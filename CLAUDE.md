@@ -1,8 +1,8 @@
 # OpenPMS-Dental-API: working notes for Claude
 
 The public specification of an HTTP API for Open PMS - Dental (`../OpenPMS-Dental`), licensed GPL v3.
-The design is proposed in `docs/proposal.md` (for review); accepted decisions go in `docs/decisions.md`.
-Don't treat the proposal as decided, and don't write OpenAPI files before it is accepted.
+The design is `docs/proposal.md`, accepted on 2026-11-28; `docs/decisions.md` records every decision and wins
+where the two differ. The OpenAPI 3.1 files go in `openapi/`, one per part, spec-first.
 
 ## Hard rules
 

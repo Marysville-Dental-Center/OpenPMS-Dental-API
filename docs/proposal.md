@@ -1,7 +1,8 @@
 # OpenPMS API: proposal
 
-Status: **proposal, for review.** Nothing here is final until it is accepted; then the decisions move to
-[decisions.md](decisions.md) and the specification itself is written as OpenAPI files in `openapi/`.
+Status: **accepted on 2026-11-28.** The decisions taken while reviewing it are in [decisions.md](decisions.md);
+the specification itself is written next, as OpenAPI files in `openapi/`. Where this document and
+decisions.md differ, decisions.md wins.
 
 ## 1. What the API is for
 
@@ -82,35 +83,70 @@ The data a CRM needs, so a CRM can be built on it, in the Open PMS client or in 
 | `comm/calls` | Call history from the phone system: direction, outcome, duration, staff, recording reference |
 | `comm/calls/{id}/recording`, `comm/voicemails` (+ audio) | Recordings and voicemail, streamed |
 | `comm/texts` | Text history; `POST` sends a text, after the opt-out list and the patient's text consent are checked (fail closed) |
-| `comm/optouts` | STOP/START state per number |
+| `comm/emails` | Email history; `POST` sends an email (templates come from workflow); bounces and failures recorded |
+| `comm/faxes` | Fax history; `POST` sends a fax (a PDF to a number), with the delivery confirmation or failure; incoming faxes listed and fetched |
+| `comm/optouts` | STOP/START state per number, and unsubscribes per email address |
 | `comm/inbox` | The follow-up inbox: items that need a person, with actions (handled, not a fit, reopen) |
 | `comm/lines` | Phone lines and softphone settings for a workstation, **without** credentials (those stay on the workstation) |
 
-Phone and texting providers sit behind this part; the spec names no provider. Calls themselves are
-placed by a softphone in the client, not by the API.
+Phone, texting, email and fax providers sit behind this part; the spec names no provider. Calls
+themselves are placed by a softphone in the client, not by the API: the API holds the call log, texts,
+voicemail and the rest, and gives a client what it needs to set up its softphone except the credentials.
 
 ### 4.3 Clearinghouse
 
 | Resource | Purpose |
 |---|---|
-| `clearinghouse/batches` | `POST` an X12 837 claim batch; the answer carries the batch ID and an immediate 999 (or TA1) |
+| `clearinghouse/batches` | `POST` an X12 837 claim batch, for **every** payer; the answer carries the batch ID and an immediate 999 (or TA1). The implementation routes each claim (7.2) |
 | `clearinghouse/reports` | Replies waiting to be picked up (999, 277CA, 277, 835), each fetched as raw X12 and then acknowledged |
 | `clearinghouse/eligibility` | `POST` a 270, get the 271 (at once, or `202` and fetch it when ready) |
 | `clearinghouse/claimstatus` | `POST` a 276, get the 277 |
 | `clearinghouse/attachments` | Images and narrative for a claim; returns the attachment ID that goes in the 837's PWK segment |
-| `clearinghouse/paperclaims` | For payers with no electronic route: a print-ready PDF of the claim form, its attachments and a mailing label |
-| `clearinghouse/payers` | The payers the implementation can reach, and how (electronic or paper) |
+| `clearinghouse/deliveries` | How each claim was sent: electronically, by fax or by mail, part by part (a claim faxed with its radiographs mailed is one delivery in two parts), with fax confirmations |
+| `clearinghouse/mailings` | What must go by mail: print-ready PDFs (the claim form, the attachments that cannot be faxed, a mailing label), waiting to be printed and marked mailed |
+| `clearinghouse/payers` | The payers the implementation can reach, and by which channels (electronic, fax number, mailing address) |
 
 Details in section 7.
 
 ### 4.4 Workflow
 
+Work the API does on its own, on a schedule or when something happens, configured from the Open PMS
+client instead of from server settings.
+
+**Configuration**
+
 | Resource | Purpose |
 |---|---|
-| `workflow/jobs` | The kinds of scheduled work (appointment reminders, recall reminders, follow-up sequences, claim submission, claim status polling, ERA posting): enabled or not, schedule, settings |
-| `workflow/templates` | Message templates per channel and language |
-| `workflow/runs` | What ran, when, with what result (no patient data in the summary) |
-| `workflow/bookingrules` | Online scheduling rules as data: which operatories, days, hours, lunch, lead time, closed dates, so every client offers the same times |
+| `workflow/jobtypes` | What the implementation can run, each with a JSON Schema for its settings, so a client can draw the setup screen without knowing each job type in advance |
+| `workflow/jobs` | One configured job each: type, enabled, schedule (practice time), trigger (a schedule, or an event such as `appointment.created`), settings, a **start-at** time (turning a job on never acts on events before it), ETag |
+| `workflow/templates` | Message text per job, step, channel and language, with the variables it can use; `POST .../Preview` renders it for a sample patient |
+| `workflow/calendar` | Quiet hours for sending, and closed dates; office hours come from the schedule |
+| `workflow/bookingrules` | Online scheduling rules as data: which operatories, days, hours, breaks, lead time, so every client offers the same times |
+
+A follow-up **sequence** is one job's settings: ordered steps, each with its delay, channel, template and,
+optionally, a staff task to file (task list, priority).
+
+**What happened and why**
+
+| Resource | Purpose |
+|---|---|
+| `workflow/runs` | Each run: job, start and end, counts, errors (no patient data in the summary) |
+| `workflow/runs/{id}/items` | One row per patient, appointment or claim: sent, skipped or failed, and **why** (no text consent, opted out, quiet hours, already sent, no address) |
+| `workflow/history?PatNum=` | Everything workflow did for one patient |
+
+**Control:** `POST workflow/jobs/{id}/Preview` (a dry run listing who would get what, without sending; it
+needs a permission, as it lists patients), `POST workflow/jobs/{id}/Run`, and `Enabled: false` to pause.
+A global send switch stops every outgoing message at once.
+
+**Job types** an implementation is expected to offer: appointment reminders, recall reminders, follow-up
+sequences (unscheduled treatment, recalls, missed and late-cancelled visits, balances, remaining
+benefits), closing booked requests, insurance checks before appointments, claim submission, claim status
+tracking, and **ERA posting** (turning 835s into claim payments, 7.2).
+
+**Rules the engine keeps:** exactly once per patient, job and step (a deduplication key, so a retry never
+sends twice); one instance runs at a time (a lease); consent, opt-outs and quiet hours fail closed; an
+allowlist of test recipients for non-production setups; events out (`workflow.run.completed`,
+`workflow.item.failed`). Workflow reaches people only through the communication part.
 
 ## 5. Conventions
 
@@ -270,9 +306,19 @@ it to decide, per area, whether to call the API or (during the transition) the d
 - **Slow payers:** eligibility and status may take minutes when a payer answers slowly. Those calls may
   answer `202 Accepted` with a `Location` to fetch, and an event (`clearinghouse.report.available`) tells
   the client when a reply is ready, replacing the client's report polling timer.
-- **Paper claims** are part of the clearinghouse, not the printer: `POST clearinghouse/paperclaims` with
-  claim numbers returns one PDF per payer address (claim forms, the attachments taken from the patient's
-  documents, and a mailing label), and the client logs it as a printed claim.
+- **Routing: electronic, then fax, then mail.** The client sends every claim as an 837, whatever the
+  payer. For each claim the implementation uses the best channel the payer offers: electronic where it
+  can, fax where the payer takes faxes, mail only when nothing else exists. A claim can be **mixed**:
+  attachments a channel cannot carry well go by another one (radiographs lose too much over fax, so a
+  faxed claim's radiographs go by mail). `deliveries` records what went where; `mailings` holds what
+  must be printed (claim forms, attachments, a mailing label), and the client logs it as a printed claim.
+  Faxes are sent through the communication part.
+- **Every reply the implementation builds is validated** before the client sees it: X12 syntax, and for
+  an 835 that it balances (claim payments, adjustments and the payment total agree), or ERA posting would
+  fail.
+- **ERA posting can run in the API** as a workflow job (4.4): it turns each 835 into claim payments through
+  PMS core. When it does, the client's own automatic ERA posting is turned off for that clearinghouse, so
+  nothing is posted twice.
 - **Credentials** to payers and networks live with the implementation (in its key management), never in
   the client's `clearinghouse` row. The client authenticates to the API with its certificate.
 - **Audit and evidence:** every transaction is kept by the implementation with its raw payloads (and any other evidence of
@@ -309,9 +355,9 @@ The client stays thick for a long time. The move is gradual and reversible, area
 
 ## 9. Open questions
 
-1. Event retention (7 days) and webhook retry policy.
-2. Whether `comm/` and `clearinghouse/` are versioned with core or separately.
-3. Which report endpoints come first.
+1. Which report endpoints come first, if any: none until a client needs one (proposed).
+2. ~~Event retention and webhook retries~~: decided 2026-11-28, 7 days of events; webhooks retried for 3 days ([decisions.md](decisions.md)).
+3. ~~Versioning of `comm/` and `clearinghouse/`~~: decided 2026-11-28, together under `/api/v1` ([decisions.md](decisions.md)).
 4. ~~Wire-compatible or shape-compatible with Open Dental's API~~: decided 2026-11-28, shape-compatible
    ([decisions.md](decisions.md)).
 5. ~~Which parts are public~~: decided 2026-11-28, every interface is public; adapters for particular payers
