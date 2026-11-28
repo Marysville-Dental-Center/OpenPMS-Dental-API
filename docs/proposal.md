@@ -315,4 +315,4 @@ The client stays thick for a long time. The move is gradual and reversible, area
 2. Event retention (7 days) and webhook retry policy.
 3. Whether `comm/` and `clearinghouse/` are versioned with core or separately.
 4. Which report endpoints come first.
-5. The format of the specification: OpenAPI 3.1 (proposed), one file per part.
+5. ~~The format of the specification~~: decided 2026-11-28, OpenAPI 3.1, spec-first ([decisions.md](decisions.md)).
