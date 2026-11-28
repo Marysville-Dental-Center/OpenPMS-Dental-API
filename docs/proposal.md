@@ -355,7 +355,7 @@ The client stays thick for a long time. The move is gradual and reversible, area
 
 ## 9. Open questions
 
-1. Which report endpoints come first, if any: none until a client needs one (proposed).
+1. ~~Which report endpoints come first~~: decided 2026-11-28, none until a client needs one ([decisions.md](decisions.md)).
 2. ~~Event retention and webhook retries~~: decided 2026-11-28, 7 days of events; webhooks retried for 3 days ([decisions.md](decisions.md)).
 3. ~~Versioning of `comm/` and `clearinghouse/`~~: decided 2026-11-28, together under `/api/v1` ([decisions.md](decisions.md)).
 4. ~~Wire-compatible or shape-compatible with Open Dental's API~~: decided 2026-11-28, shape-compatible
