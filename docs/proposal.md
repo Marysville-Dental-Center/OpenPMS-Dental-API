@@ -309,11 +309,11 @@ The client stays thick for a long time. The move is gradual and reversible, area
 
 ## 9. Open questions
 
-1. ~~Wire-compatible or shape-compatible with Open Dental's API~~: decided 2026-11-28, shape-compatible
+1. Event retention (7 days) and webhook retry policy.
+2. Whether `comm/` and `clearinghouse/` are versioned with core or separately.
+3. Which report endpoints come first.
+4. ~~Wire-compatible or shape-compatible with Open Dental's API~~: decided 2026-11-28, shape-compatible
    ([decisions.md](decisions.md)).
-2. ~~Which parts are public~~: decided 2026-11-28, every interface is public; adapters for particular payers
+5. ~~Which parts are public~~: decided 2026-11-28, every interface is public; adapters for particular payers
    or providers stay with implementations ([decisions.md](decisions.md)).
-3. Event retention (7 days) and webhook retry policy.
-4. Whether `comm/` and `clearinghouse/` are versioned with core or separately.
-5. Which report endpoints come first.
-5. ~~The format of the specification~~: decided 2026-11-28, OpenAPI 3.1, spec-first ([decisions.md](decisions.md)).
+6. ~~The format of the specification~~: decided 2026-11-28, OpenAPI 3.1, spec-first ([decisions.md](decisions.md)).
