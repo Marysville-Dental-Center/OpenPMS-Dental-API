@@ -309,9 +309,8 @@ The client stays thick for a long time. The move is gradual and reversible, area
 
 ## 9. Open questions
 
-1. Follow Open Dental's field names exactly enough to be **wire-compatible** with existing Open Dental
-   API integrations (a compatibility profile with its sentinel values and string booleans), or only
-   shape-compatible as proposed?
+1. ~~Wire-compatible or shape-compatible with Open Dental's API~~: decided 2026-11-28, shape-compatible
+   ([decisions.md](decisions.md)).
 2. Event retention (7 days) and webhook retry policy.
 3. Whether `comm/` and `clearinghouse/` are versioned with core or separately.
 4. Which report endpoints come first.
