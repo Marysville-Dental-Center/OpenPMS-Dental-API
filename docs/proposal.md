@@ -1,0 +1,318 @@
+# OpenPMS API: proposal
+
+Status: **proposal, for review.** Nothing here is final until it is accepted; then the decisions move to
+[decisions.md](decisions.md) and the specification itself is written as OpenAPI files in `openapi/`.
+
+## 1. What the API is for
+
+Open PMS - Dental is a thick Windows client: every workstation reads and writes the database directly,
+and every program that integrates with it does
+the same. That makes the database schema the only contract, spreads business rules across programs,
+and leaves security to each client.
+
+The OpenPMS API is an HTTP API that sits in front of that database and becomes, over time, **the one way
+in**. Its goals:
+
+1. **One authoritative service per kind of data.** Each resource has one owner, which every client uses.
+2. **Thinner clients.** Business rules move from the client into the service, one area at a time, without a
+   rewrite. The Open PMS client keeps working at every step.
+3. **One API for every client:** the Open PMS client and any other program that needs the practice's
+   data.
+4. **Open.** The specification is published under the GPL v3 so anyone can implement it, and the Open PMS
+   client integrates only through it.
+
+## 2. What it learns from
+
+| Source | Keep | Do differently |
+|---|---|---|
+| **Open Dental's published REST API** | Resource names and URL style (`/api/v1/patients/{PatNum}`); field names that mirror the database columns (PascalCase); database primary keys as IDs; partial `PUT`; `Offset`/`Limit` paging; the `DateTStamp` "changed since" filter with a returned server time; its resource catalog as the map of what to cover | No per-user identity (every action is "user 0 through API"); keys issued by a vendor; sentinel values (`0001-01-01`, `0`, `""`) instead of `null`; booleans as strings; inconsistent date formats with no time zone; no structured errors; no concurrency control; paging capped at 100; unsigned, polling-based webhooks that need a workstation running; raw SQL for bulk reads |
+| **Open Dental's Middle Tier** (in the Open PMS code) | Its interception point: every business method already decides "run locally or remotely" in one line, which is where the client can switch to this API method by method | It is remote procedure call to *any* public business method by name, by reflection, with the plain-text password in every request and no server-side authorization; XML tied to .NET type names. It must not be exposed or copied |
+
+## 3. Shape of the API
+
+One API, one version prefix, four parts. An implementation may implement some parts and not others; it
+says which in `GET /api/v1/capabilities` (section 5.9).
+
+| Part | Paths | What it serves |
+|---|---|---|
+| **PMS core** | `/api/v1/patients`, `/appointments`, `/claims`, ... (Open Dental's resource names) | The practice management data: patients and families, scheduling, insurance, ledger, procedures and treatment plans, clinical records, documents, forms, tasks, users and security, setup |
+| **Communication** | `/api/v1/comm/...` | Phone calls, voicemail, texts, contacts and prospects, notes, the follow-up inbox, opt-outs |
+| **Clearinghouse** | `/api/v1/clearinghouse/...` | Eligibility and benefits, claim submission and status, remittance (ERA), attachments, paper claims |
+| **Workflow** | `/api/v1/workflow/...` | Scheduled and event-driven work: reminders, recalls, follow-ups, claim automation; configured from the Open PMS client |
+
+It is one API rather than four because a single workflow often needs all of them at once (a reminder
+needs the appointment, the patient's consent and the texting channel). Implementations are free to be
+one service or several behind one host; the reference implementation is one service.
+
+## 4. Resource catalog
+
+### 4.1 PMS core
+
+Follow Open Dental's published resource list and fields where it has one; add what it lacks. An
+implementation may start with any subset (it says which in its capabilities); Open Dental's full catalog
+(about 110 resources) is the long-term map.
+
+| Domain | Resources |
+|---|---|
+| Patients and families | `patients` (+ `Simple`, family), `patientnotes`, `patfields`, `guardians`, `employers` |
+| Scheduling | `appointments` (+ `Slots`, `Confirm`, `Arrive`, `CancelRequest`, `Asap`, `Note`), `appointmenttypes`, `operatories`, `providers`, `schedules`, `recalls`, `recalltypes`, `histappointments` |
+| Insurance | `carriers`, `insplans`, `inssubs`, `patplans`, `benefits`, `insverifies`, `claims`, `claimprocs`, `claimpayments`, `etrans` |
+| Ledger | `account` (`Balance`, `Ledger`, `Aging`), `payments`, `paysplits`, `adjustments`, `statements`, `payplans` |
+| Procedures and plans | `procedurelogs`, `procedurecodes`, `procnotes`, `treatplans` (+ `Accept` with signature), `proctps`, `toothinitials` (tooth chart) |
+| Clinical | `allergies`, `allergydefs`, `diseases`, `diseasedefs`, `medicationpats`, `medications` (+ a health-history composite) |
+| Documents | `documents` (upload, download, thumbnails; files streamed, not base64 in JSON) |
+| Forms | `eforms`, `eformdefs`, `eformfields` (fill and sign), `sheets` |
+| Tasks and comm log | `tasks`, `tasknotes`, `tasklists`, `commlogs` |
+| Referrals | `referrals`, `refattaches` |
+| Staff and time | `userods`, `usergroups`, `employees`, `clockevents` (+ `Punch`), `timecardrules` |
+| Setup | `definitions`, `preferences` (read; writes by permission), `clinics`, `computers` |
+
+**Not included:** a raw SQL endpoint (Open Dental's `queries`). Reports get their own read-only
+endpoints, one per report, with server-side permission checks.
+
+### 4.2 Communication
+
+The data a CRM needs, so a CRM can be built on it, in the Open PMS client or in any other client.
+
+| Resource | Purpose |
+|---|---|
+| `comm/contacts` | One per phone number or person: category (prospect, patient, vendor, spam...), status, assignee, follow-up date, linked `PatNum` |
+| `comm/contacts/{id}/timeline` | Calls, texts, voicemails, notes and changes, in order |
+| `comm/notes` | Notes with revisions; never hard-deleted |
+| `comm/calls` | Call history from the phone system: direction, outcome, duration, staff, recording reference |
+| `comm/calls/{id}/recording`, `comm/voicemails` (+ audio) | Recordings and voicemail, streamed |
+| `comm/texts` | Text history; `POST` sends a text, after the opt-out list and the patient's text consent are checked (fail closed) |
+| `comm/optouts` | STOP/START state per number |
+| `comm/inbox` | The follow-up inbox: items that need a person, with actions (handled, not a fit, reopen) |
+| `comm/lines` | Phone lines and softphone settings for a workstation, **without** credentials (those stay on the workstation) |
+
+Phone and texting providers sit behind this part; the spec names no provider. Calls themselves are
+placed by a softphone in the client, not by the API.
+
+### 4.3 Clearinghouse
+
+| Resource | Purpose |
+|---|---|
+| `clearinghouse/batches` | `POST` an X12 837 claim batch; the answer carries the batch ID and an immediate 999 (or TA1) |
+| `clearinghouse/reports` | Replies waiting to be picked up (999, 277CA, 277, 835), each fetched as raw X12 and then acknowledged |
+| `clearinghouse/eligibility` | `POST` a 270, get the 271 (at once, or `202` and fetch it when ready) |
+| `clearinghouse/claimstatus` | `POST` a 276, get the 277 |
+| `clearinghouse/attachments` | Images and narrative for a claim; returns the attachment ID that goes in the 837's PWK segment |
+| `clearinghouse/paperclaims` | For payers with no electronic route: a print-ready PDF of the claim form, its attachments and a mailing label |
+| `clearinghouse/payers` | The payers the implementation can reach, and how (electronic or paper) |
+
+Details in section 7.
+
+### 4.4 Workflow
+
+| Resource | Purpose |
+|---|---|
+| `workflow/jobs` | The kinds of scheduled work (appointment reminders, recall reminders, follow-up sequences, claim submission, claim status polling, ERA posting): enabled or not, schedule, settings |
+| `workflow/templates` | Message templates per channel and language |
+| `workflow/runs` | What ran, when, with what result (no patient data in the summary) |
+| `workflow/bookingrules` | Online scheduling rules as data: which operatories, days, hours, lunch, lead time, closed dates, so every client offers the same times |
+
+## 5. Conventions
+
+### 5.1 URLs and versioning
+
+- Base path `/api/v1`. Changes inside `v1` are additive only (new resources, new optional fields, new
+  enum values). A breaking change is a new major version, served alongside the old one.
+- Resources are lowercase plural Open Dental names (`/appointments`); actions on a resource are a
+  PascalCase sub-path (`POST /appointments/{AptNum}/Confirm`), as Open Dental does.
+- Each operation records the version that added it (`x-since`), so a client can work with older servers.
+
+### 5.2 Fields
+
+- **PascalCase, mirroring the database column** for PMS core resources (`PatNum`, `DateTStamp`,
+  `AptDateTime`), so the schema documentation explains every field. New parts (communication,
+  clearinghouse, workflow) use the same style.
+- **Real JSON types:** numbers, `true`/`false`, `null` for "no value". The server maps the schema's
+  sentinels (`0001-01-01`, `0` foreign keys) to `null` and back.
+- **Enums as strings** of their names (`"Scheduled"`), as Open Dental does.
+- **Money:** JSON numbers in the currency's major unit with at most two decimals; clients must not do
+  arithmetic in binary floating point.
+
+### 5.3 Dates and times
+
+- The schema stores the practice's **local wall-clock time** with no zone. The API always sends a zone:
+  - Clinical and schedule times: RFC 3339 with the practice's offset, `2026-03-10T09:00:00-07:00`.
+  - Dates: `2026-03-10`.
+  - New records the API owns (calls, texts, runs): UTC, `...Z`.
+- `GET /api/v1/capabilities` states the practice time zone (IANA name). The server does the conversion;
+  no client guesses.
+
+### 5.4 Reading lists
+
+- `Offset` and `Limit` (default 100, maximum 1000), plus a `next` link in the response.
+- Lists return `{ "items": [...], "next": "..." }`, never a bare array, so fields can be added.
+- Sync: `?DateTStamp=` (changed since) on every resource whose table has a change stamp, and every
+  response carries `ServerDateTime` to use as the next starting point. Deletions are reported as
+  events (5.8), not by watching "deleted" tables.
+
+### 5.5 Writing
+
+- `POST` creates (201 + the object + `Location`); `PUT` updates only the fields sent (200 + the object);
+  `DELETE` removes where the schema allows it (204).
+- **Concurrency:** every single-object response has an `ETag`; `PUT` and `DELETE` require `If-Match` and
+  return `412` if the object changed. A client can never silently overwrite someone else's edit.
+- **Idempotency:** every `POST` (and any non-idempotent action) accepts `Idempotency-Key`. The server stores
+  the key with a fingerprint of the method, path and body, per principal, for 24 hours: a retry with the
+  same key and body replays the first response (`Idempotent-Replayed: true`); the same key with a
+  different body is `422`.
+- Writes go through the same business rules the Open PMS client applies (security log, histories,
+  signals to other workstations), never around them.
+
+### 5.6 Errors
+
+- `application/problem+json` (RFC 9457): `type`, `title`, `status`, `detail`, plus a stable `code`
+  (`plan_changed`, `slot_taken`, `consent_required`...) that clients branch on, and `errors` for field
+  validation.
+- Status codes: 400 invalid, 401 not authenticated, 403 not permitted, 404 not found, 409 conflict with
+  current state, 412 precondition failed, 422 idempotency mismatch or semantic error, 423 account or
+  device locked, 429 rate limited (with `Retry-After`), 503 a dependency is down (with `Retry-After`).
+- Error text never contains patient data; database messages are never passed through.
+
+### 5.7 Files
+
+- Uploads are `multipart/form-data` or a raw body with its media type; downloads stream with the stored
+  media type. No base64 inside JSON.
+
+### 5.8 Events
+
+- `GET /api/v1/events` is a **Server-Sent Events** stream for connected clients (a ringing phone, a changed
+  appointment, a new inbox item). Each event: `Type` (`appointment.updated`, `comm.call.ringing`...),
+  the resource's ID, `PatNum` where relevant, and `ServerDateTime`; never the record itself, which the
+  client fetches with its own permissions.
+- Each event has an ID; a client reconnecting with `Last-Event-ID` gets what it missed (retained 7 days).
+- **Webhooks** for integrations: `POST /api/v1/subscriptions`, delivered by the server (not a workstation),
+  signed with HMAC-SHA256 over the body and a timestamp, retried with backoff.
+- Events are emitted when the API writes. While some clients still write the database directly, the
+  server also detects changes through `DateTStamp`, so no change is missed.
+
+### 5.9 Capabilities
+
+`GET /api/v1/capabilities` returns the implementation's name and version, the parts and resources it
+implements (with their `x-since` versions), the practice time zone, and limits. The Open PMS client uses
+it to decide, per area, whether to call the API or (during the transition) the database.
+
+## 6. Security
+
+### 6.1 Clients
+
+- **Every client has a certificate** and connects with mutual TLS: each workstation, server-side
+  service, device and integration. The certificate says *which client* is calling.
+- Private keys stay in hardware where the platform has it (TPM-backed, non-exportable on Windows and
+  Linux; the platform keystore on mobile devices). How certificates are issued is up to the deployment;
+  automatic issuance and renewal (ACME) is recommended.
+
+### 6.2 People
+
+- **Staff:** `POST /api/v1/sessions` with the Open PMS username and password (or another configured
+  method) returns a short-lived access token **bound to the client certificate** (RFC 8705), so a stolen
+  token is useless on another machine. Refreshing is by the same client only.
+- **Patients:** a patient-facing application authenticates patients itself and calls the API as a trusted service with a
+  patient-scoped token (OAuth 2.0 token exchange, RFC 8693). The token names the patient's `PatNum` and
+  the family members they may act for; the server enforces it on every request. A patient token can
+  never reach another patient's data.
+- **Shared devices:** a shared device's certificate identifies it; a staff PIN or a patient check-in
+  (verified against today's appointments) opens a short session on it.
+- Passwords and PINs are verified with a slow hash (Argon2id).
+
+### 6.3 Authorization
+
+- **Enforced on the server, every request,** using the Open PMS permission model (user groups and
+  group permissions, including date limits). The client may hide what a user cannot do, but the
+  server decides.
+- Service principals (programs acting on their own behalf) get only the permissions they need, listed in their
+  configuration.
+- **Audit:** every write and every read of patient data is recorded with the person, the client and the
+  request ID. Writes also go to the Open PMS security log under the real user, not "user 0".
+
+### 6.4 Credentials
+
+- The API holds the credentials for the systems behind it (database, telephony, messaging,
+  payers) in the host's key management (TPM-sealed). None are stored in the database or sent to
+  clients.
+
+## 7. Clearinghouse
+
+### 7.1 How Open PMS sends claims today
+
+- A `clearinghouse` row per clearinghouse holds the claim format, a "comm bridge" (how files travel),
+  export and response folders, the X12 envelope values, and the login. Payers are routed to a
+  clearinghouse by payer ID; a carrier marked "no electronic" prints on paper.
+- **The X12 layer is cleanly separate from transport.** The 837 batch is generated as a string; every
+  incoming reply (999, 997, TA1, 277, 835) goes through one import routine that works on raw text,
+  whatever brought it. Bridges differ only in how bytes move: writing a folder for another program,
+  HTTPS posts, SOAP, SFTP, even a modem.
+- The bridges with the most features (eligibility, ERA download, attachments) are vendor web services.
+  Nothing sends a 276 claim-status request; 277s only arrive unsolicited.
+- Every transaction is kept as an `etrans` row with its raw text: acknowledgements match claims by batch
+  number, 277s and 835s by claim identifier, and ERAs can post claim payments automatically.
+- Paper claims print from the claim form layout, with carrier address labels; attachments are not printed.
+- Clearinghouse passwords are stored in the database, encrypted with a key compiled into the program.
+
+### 7.2 Design
+
+- **The interface speaks X12 at the boundary**, wrapped in HTTP resources. Everything downstream in the
+  client (the etrans log, acknowledgement matching, ERA auto-posting, benefit import) already consumes
+  raw X12, so the client needs a new transport and nothing else. Media type `application/edi-x12`; JSON
+  carries only metadata (IDs, status, timestamps).
+- **What an implementation does behind it is its own business.** It may forward X12 to a payer network,
+  or reach a payer by any other means the payer offers and **build** the 271, 277 and 835 from what it
+  gets back. The spec only requires that replies are valid X12 and **echo the identifiers** the client
+  matches on (claim identifier CLM01, the GS06 batch number), or matching fails.
+- **Versions:** 837 in 5010 (dental, professional, institutional). 270/271: accept both 4010 (what the
+  client sends today) and 5010 (`005010X279A1`); the client should move to 5010.
+- **Claim status:** an implementation may also send status changes on its own, as unsolicited 277s in
+  `reports`, so the client needs no 276 sender to track claims.
+- **Slow payers:** eligibility and status may take minutes when a payer answers slowly. Those calls may
+  answer `202 Accepted` with a `Location` to fetch, and an event (`clearinghouse.report.available`) tells
+  the client when a reply is ready, replacing the client's report polling timer.
+- **Paper claims** are part of the clearinghouse, not the printer: `POST clearinghouse/paperclaims` with
+  claim numbers returns one PDF per payer address (claim forms, the attachments taken from the patient's
+  documents, and a mailing label), and the client logs it as a printed claim.
+- **Credentials** to payers and networks live with the implementation (in its key management), never in
+  the client's `clearinghouse` row. The client authenticates to the API with its certificate.
+- **Audit and evidence:** every transaction is kept by the implementation with its raw payloads (and any other evidence of
+  what the payer returned), as patient data.
+
+### 7.3 In the Open PMS client
+
+- **A native comm bridge, "OpenPMS API",** in the places every bridge already plugs into: sending a batch,
+  retrieving reports, requesting eligibility (and lifting the gates that allow eligibility only for some
+  bridges), attachments, and the clearinghouse setup window. Its enum number is fork-only and chosen
+  so a future upstream value cannot collide.
+- Users see the same screens as with any other clearinghouse: Send Claims, Get Reports, eligibility from
+  the insurance plan, ERAs in Manage.
+- For testing, an implementation can also work with the existing folder bridge (837 files out, reply
+  files in), which needs no client change but does not support eligibility.
+
+## 8. Moving the Open PMS client onto the API
+
+The client stays thick for a long time. The move is gradual and reversible, area by area.
+
+1. **A new client mode, "API".** Today a business method either runs locally against the database or
+   (in Middle Tier mode) is sent to a Middle Tier server. A third mode routes a method to its API
+   endpoint **when the server's capabilities list it**, and otherwise runs it locally as before. The
+   switch is in the one place every business method already passes through, so no screen changes.
+2. **Table by table, one writer.** All the methods that write a table move to the API together. Until
+   then the table has one writer, the client. Afterwards it has one writer, the API.
+3. **Order:** first the tables other programs most often write (patients, appointments, documents,
+   forms), so that each gets a single writer; then insurance and claims with the clearinghouse; then
+   the rest.
+4. **The end state:** workstations hold a certificate, not database credentials. Only the API connects
+   to the database.
+5. **The Middle Tier server is not extended.** It is not shipped, and its protocol is not a safe
+   boundary. This API is the server component the client talks to.
+
+## 9. Open questions
+
+1. Follow Open Dental's field names exactly enough to be **wire-compatible** with existing Open Dental
+   API integrations (a compatibility profile with its sentinel values and string booleans), or only
+   shape-compatible as proposed?
+2. Event retention (7 days) and webhook retry policy.
+3. Whether `comm/` and `clearinghouse/` are versioned with core or separately.
+4. Which report endpoints come first.
+5. The format of the specification: OpenAPI 3.1 (proposed), one file per part.
