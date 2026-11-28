@@ -13,4 +13,9 @@ yet. Ask before assuming them, and record each decision here once it is made.
   that schema and the OpenPMS-Dental code, not from guesses. It is not Open Dental's own REST API, which
   Open PMS - Dental does not ship.
 - The implementation lives in a separate repository; keep this one to the specification and its docs.
-- Commit and push straight to `main`.
+
+## Git
+
+- **Work directly on `main`.** No feature branches and no pull requests, however long the work takes: commit to `main` and push it.
+- **When a piece of work is finished, commit and push it** (after its build and tests pass). Commit only your own files: other
+  sessions may have uncommitted work in the same tree.
