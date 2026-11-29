@@ -2,6 +2,8 @@
 x-tags:
   - name: System
     description: What the server implements, whether it is healthy, and how clients hear about changes.
+x-events:
+  - {Type: subscription.failing, Resource: /subscriptions, Description: A webhook subscription stopped receiving deliveries after 3 days of retries., Permission: [ApiSubscription]}
 paths:
   /health:
     get:

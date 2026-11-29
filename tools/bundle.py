@@ -54,13 +54,15 @@ def bundle(only=None, core=None):
     out["tags"] = list(root.get("tags", []))
     out["paths"], out["components"] = {}, {s: {} for s in SECTIONS}
     out["webhooks"] = {}
+    out["x-events"] = []
+    event_types = set()
     tag_names = {t["name"] for t in out["tags"]}
     for f in files:
         path = core if (core and f == "core.gen.yaml") else os.path.join(SRC, f)
         if not os.path.exists(path):
             print(f"warning: part {f} does not exist yet"); continue
         part = yaml.safe_load(open(path)) or {}
-        extra = set(part) - {"x-tags", "paths", "components", "webhooks", "x-generated"}
+        extra = set(part) - {"x-tags", "x-events", "paths", "components", "webhooks", "x-generated"}
         if extra:
             errors.append(f"{f}: unexpected top-level keys {sorted(extra)}")
         part = rewrite(part, f, errors)
@@ -68,6 +70,10 @@ def bundle(only=None, core=None):
             if t["name"] in tag_names:
                 errors.append(f"{f}: tag {t['name']} defined twice")
             tag_names.add(t["name"]); out["tags"].append(t)
+        for ev in part.get("x-events", []):
+            if ev["Type"] in event_types:
+                errors.append(f"{f}: event type {ev['Type']} declared twice")
+            event_types.add(ev["Type"]); out["x-events"].append(ev)
         for p, item in (part.get("paths") or {}).items():
             if p in out["paths"]:
                 errors.append(f"{f}: path {p} already defined")

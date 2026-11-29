@@ -14,8 +14,18 @@ what it can. The design behind it is in [proposal.md](proposal.md) and [decision
 | `openapi/core.gen.yaml` | **Generated** from the catalog and the Open PMS table classes by `tools/gen_core.py`. Never edit by hand |
 | `dist/openapi.yaml` | **Generated** single-file bundle of everything, by `tools/bundle.py`, for code generators and readers |
 
-Each part file is a fragment with three top-level keys: `x-tags` (its tags, each with a description),
-`paths` and `components`.
+Each part file is a fragment with these top-level keys: `x-tags` (its tags, each with a description),
+`x-events` (the event types it emits), `paths`, `components`, and `webhooks` if it has any.
+
+## Events
+
+Every event type a part emits is declared in its `x-events`, as
+`{Type, Resource, Description, Permission}`: `Type` is `<noun>.<past-tense verb>` in lowercase
+(`appointment.confirmed`, `comm.call.ringing`, `workflow.alert.raised`); parts prefix the noun with the
+part (`comm.`, `clearinghouse.`, `workflow.`, `scheduling.`...). Core resources get `created`, `updated`
+and `deleted` from the generator; an action that changes a record emits `<noun>.updated` unless the
+catalog names a more specific event. The bundle lists them all under `x-events`; `GET /events/types`
+serves the same list.
 
 ## References
 

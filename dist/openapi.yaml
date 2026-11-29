@@ -908,3 +908,9 @@ webhooks:
           description: Received.
         default:
           description: Not received; the delivery is retried.
+x-events:
+- Type: subscription.failing
+  Resource: /subscriptions
+  Description: A webhook subscription stopped receiving deliveries after 3 days of retries.
+  Permission:
+  - ApiSubscription
