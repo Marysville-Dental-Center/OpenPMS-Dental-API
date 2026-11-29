@@ -68688,7 +68688,11 @@ paths:
 
         `frontdesk.checkin.arrived` are written; check-in failures are cleared. A patient already arrived
 
-        still gets a session (and their attempt back).
+        still gets a session (and their attempt back). The arrival is entered under the user the device acts
+
+        as; a server whose devices act as no user leaves the arrival to the front desk, gives the attempt
+
+        back and answers the same.
 
 
         The answer is a **self check-in** patient session (5 minutes idle, 60 in all) and the patient''s
@@ -110307,6 +110311,10 @@ components:
           - Administrator
           - Unused
           - null
+        Settings:
+          description: On `GET /frontdesk/devices/Me` only, the settings that apply to the device's sessions.
+          allOf:
+          - $ref: '#/components/schemas/FrontdeskSettings'
     FrontdeskDeviceList:
       type: object
       required:

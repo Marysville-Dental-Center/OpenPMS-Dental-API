@@ -23,7 +23,9 @@ arrival time is set (if not already) and the confirmation status becomes the pra
 status, unless the appointment's status is one the practice excludes from check-in or is further
 along (seated, in chair), which is never moved back. The history row and
 `frontdesk.checkin.arrived` are written; check-in failures are cleared. A patient already arrived
-still gets a session (and their attempt back).
+still gets a session (and their attempt back). The arrival is entered under the user the device acts
+as; a server whose devices act as no user leaves the arrival to the front desk, gives the attempt
+back and answers the same.
 
 The answer is a **self check-in** patient session (5 minutes idle, 60 in all) and the patient's
 first (or preferred) name and appointment time; never their last name or PatNum.

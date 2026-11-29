@@ -218,6 +218,7 @@ Request body (`application/json`): [FrontdeskSettings](#frontdesksettings)
 | `DateTimeLastSeen` | string (date-time), or null |  |
 | `DateTimeRevoked` | string (date-time), or null |  |
 | `RevokedReason` | one of `Administrator`, `Unused`, `None`, or null |  |
+| `Settings` | [FrontdeskSettings](#frontdesksettings) | On `GET /frontdesk/devices/Me` only, the settings that apply to the device's sessions. |
 
 ### FrontdeskDeviceList
 
