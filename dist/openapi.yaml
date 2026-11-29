@@ -64366,20 +64366,37 @@ paths:
       description: "Re-checks the time against the rules for that one day (422 `slot_not_offered`, `too_soon`,\n`past_slot`,\
         \ `beyond_horizon`, `closed`), then, in one transaction that locks the operatory's\nappointments for the time, checks\
         \ for an overlap (409 `slot_taken`) and the patient's number of\nfuture appointments (422 `too_many_appointments`,\
-        \ at the rule set's `MaxFutureAppointments`).\n\nIt then writes the appointment the way the Open PMS client does:\n\
-        - `AptStatus` Scheduled; `Pattern` and `AppointmentTypeNum` from the type; `ProvNum` the slot's\n  provider (else\
-        \ the patient's primary provider); `ProvHyg` the patient's secondary provider and\n  `IsHygiene` true for a hygiene\
-        \ type; `IsNewPatient` true when the patient has no completed visit;\n  `Confirmed` the rule set's status for the\
-        \ audience; `ClinicNum` the operatory's; the note given,\n  prefixed by a stamp naming the source.\n- The type's procedure\
-        \ codes become **treatment-planned procedures** on the appointment, priced from\n  the patient's fee schedule (else\
-        \ the provider's), each with a procedure note marking it as added by\n  booking so a cancel or a later change can\
-        \ remove it. Existing unattached treatment-planned\n  procedures with the same code are attached instead of duplicated;\
-        \ `ProcNums` attaches more.\n- With `RecallNum` (or when a linked procedure is in a recall type), the recall's scheduled\
-        \ date is\n  set, as the client does when an appointment is made from a recall.\n- The appointment history row (created,\
-        \ by the API, from the source), the security log\n  (`AppointmentCreate`) and the events `appointment.created` and\
-        \ `scheduling.booking.created`.\n\nFiles a staff task when the rule set's `StaffTasks.Booked` is on (on by default).\
-        \ The answer tells whether the \"24 hours' notice\" wording applies\n(`NoticeApplies`: booked at least the cancellation\
-        \ window ahead).\n"
+        \ at the rule set's `MaxFutureAppointments`).\n\nIt then writes the appointment the way the Open PMS client does when\
+        \ another program books one\n(`Appointments.UpsertApptFromWeb`):\n- `AptStatus` Scheduled; `Pattern`, `AppointmentTypeNum`\
+        \ and `ColorOverride` from the type; `ProvNum`\n  the slot's provider (else the patient's primary provider); `ProvHyg`\
+        \ the patient's secondary\n  provider and `IsHygiene` true for a hygiene type; `IsNewPatient` true when the patient\
+        \ has no\n  completed visit; `Confirmed` the rule set's status for the audience; `ClinicNum` the operatory's;\n  `InsPlan1`\
+        \ and `InsPlan2` the patient's first two plans; `ProcDescript` and `ProcsColored` from its\n  procedures; the note\
+        \ given, after a first line `[Booked by <Source>]` naming the source.\n- The type's procedure codes become **treatment-planned\
+        \ procedures** on the appointment, made as the\n  client makes them (`Procedures.ConstructProcedureForAppt`): the\
+        \ appointment's provider (the code's\n  default provider, or the hygienist for a hygiene code), the code's base units,\
+        \ revenue and\n  diagnostic codes, the clinic's place of service, and the fee in effect today from the primary\n \
+        \ plan's fee schedule, else the patient's, else the provider's (a PPO plan never below the\n  provider's fee); the\
+        \ discount a discount plan gives (`DiscountPlanAmt`, within its frequency limits\n  and annual maximum). Each gets\
+        \ its procedure note: the code's treatment-plan note, then the line\n  `[Added by booking]`, which marks it as added\
+        \ by booking so a cancel or a later change can tell it\n  from the patient's own treatment plan. Its insurance estimates\
+        \ are written as the client writes a\n  new procedure's (`Procedures.ComputeEstimates`: a `claimproc` estimate per\
+        \ current plan, with the\n  allowed fee, copay, percentage, coordination of benefits, exclusions, waiting periods\
+        \ and the PPO\n  write-off; deductibles, maximums and frequency limits are left to the treatment plan, which\n  recomputes\
+        \ them from history). Estimates are not a ledger write. Existing unattached\n  treatment-planned procedures with the\
+        \ same code are attached instead of duplicated (their\n  estimates left as they are); `ProcNums` attaches more of\
+        \ the patient's treatment-planned\n  procedures (422 `invalid_procedure` for any other; 409 `procedure_scheduled`\
+        \ for one on another\n  appointment that is still open). Every procedure on the appointment takes its date, provider\
+        \ and\n  clinic (`Procedures.ChangeProcInAppointment`). With no procedure codes on the type, none are added.\n- The\
+        \ patient's first visit date is set when the patient has no completed procedure yet\n  (`Procedures.SetDateFirstVisit`).\n\
+        - The patient's recalls are scheduled on their first appointment holding a procedure of a recall\n  type (`Recalls.SynchScheduledApptFull`),\
+        \ as after every appointment change. `RecallNum` must be one\n  of the patient's recalls (404 otherwise); a booking's\
+        \ `RecallNum` is the patient's recall scheduled\n  on its date.\n- The appointment history row (created, by the API),\
+        \ the security log (`AppointmentCreate`, \"New\n  appointment created from API by <user name>\"), the program's refresh\
+        \ signals and the\n  events `appointment.created` and `scheduling.booking.created`.\n\nThe booking is entered under\
+        \ the signed-in user; a client acting as no user is refused (403\n`user_required`).\n\nFiles a staff task when the\
+        \ rule set's `StaffTasks.Booked` is on (on by default). The answer tells whether the \"24 hours' notice\" wording\
+        \ applies\n(`NoticeApplies`: booked at least the cancellation window ahead).\n"
       tags:
       - SchedulingBookings
       x-since: '1.0'
@@ -142408,7 +142425,8 @@ components:
           - integer
           - 'null'
           format: int64
-          description: The task list the tasks go to; null for the practice's default.
+          description: 'The task list the tasks go to; with none, no task is filed (there is no list to file it in). Tasks
+            are filed only for what patients do: a staff booking or cancellation files none.'
     SchedulingTimeRange:
       type: object
       required:

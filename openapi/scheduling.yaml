@@ -490,20 +490,44 @@ paths:
         appointments for the time, checks for an overlap (409 `slot_taken`) and the patient's number of
         future appointments (422 `too_many_appointments`, at the rule set's `MaxFutureAppointments`).
 
-        It then writes the appointment the way the Open PMS client does:
-        - `AptStatus` Scheduled; `Pattern` and `AppointmentTypeNum` from the type; `ProvNum` the slot's
-          provider (else the patient's primary provider); `ProvHyg` the patient's secondary provider and
-          `IsHygiene` true for a hygiene type; `IsNewPatient` true when the patient has no completed visit;
-          `Confirmed` the rule set's status for the audience; `ClinicNum` the operatory's; the note given,
-          prefixed by a stamp naming the source.
-        - The type's procedure codes become **treatment-planned procedures** on the appointment, priced from
-          the patient's fee schedule (else the provider's), each with a procedure note marking it as added by
-          booking so a cancel or a later change can remove it. Existing unattached treatment-planned
-          procedures with the same code are attached instead of duplicated; `ProcNums` attaches more.
-        - With `RecallNum` (or when a linked procedure is in a recall type), the recall's scheduled date is
-          set, as the client does when an appointment is made from a recall.
-        - The appointment history row (created, by the API, from the source), the security log
-          (`AppointmentCreate`) and the events `appointment.created` and `scheduling.booking.created`.
+        It then writes the appointment the way the Open PMS client does when another program books one
+        (`Appointments.UpsertApptFromWeb`):
+        - `AptStatus` Scheduled; `Pattern`, `AppointmentTypeNum` and `ColorOverride` from the type; `ProvNum`
+          the slot's provider (else the patient's primary provider); `ProvHyg` the patient's secondary
+          provider and `IsHygiene` true for a hygiene type; `IsNewPatient` true when the patient has no
+          completed visit; `Confirmed` the rule set's status for the audience; `ClinicNum` the operatory's;
+          `InsPlan1` and `InsPlan2` the patient's first two plans; `ProcDescript` and `ProcsColored` from its
+          procedures; the note given, after a first line `[Booked by <Source>]` naming the source.
+        - The type's procedure codes become **treatment-planned procedures** on the appointment, made as the
+          client makes them (`Procedures.ConstructProcedureForAppt`): the appointment's provider (the code's
+          default provider, or the hygienist for a hygiene code), the code's base units, revenue and
+          diagnostic codes, the clinic's place of service, and the fee in effect today from the primary
+          plan's fee schedule, else the patient's, else the provider's (a PPO plan never below the
+          provider's fee); the discount a discount plan gives (`DiscountPlanAmt`, within its frequency limits
+          and annual maximum). Each gets its procedure note: the code's treatment-plan note, then the line
+          `[Added by booking]`, which marks it as added by booking so a cancel or a later change can tell it
+          from the patient's own treatment plan. Its insurance estimates are written as the client writes a
+          new procedure's (`Procedures.ComputeEstimates`: a `claimproc` estimate per current plan, with the
+          allowed fee, copay, percentage, coordination of benefits, exclusions, waiting periods and the PPO
+          write-off; deductibles, maximums and frequency limits are left to the treatment plan, which
+          recomputes them from history). Estimates are not a ledger write. Existing unattached
+          treatment-planned procedures with the same code are attached instead of duplicated (their
+          estimates left as they are); `ProcNums` attaches more of the patient's treatment-planned
+          procedures (422 `invalid_procedure` for any other; 409 `procedure_scheduled` for one on another
+          appointment that is still open). Every procedure on the appointment takes its date, provider and
+          clinic (`Procedures.ChangeProcInAppointment`). With no procedure codes on the type, none are added.
+        - The patient's first visit date is set when the patient has no completed procedure yet
+          (`Procedures.SetDateFirstVisit`).
+        - The patient's recalls are scheduled on their first appointment holding a procedure of a recall
+          type (`Recalls.SynchScheduledApptFull`), as after every appointment change. `RecallNum` must be one
+          of the patient's recalls (404 otherwise); a booking's `RecallNum` is the patient's recall scheduled
+          on its date.
+        - The appointment history row (created, by the API), the security log (`AppointmentCreate`, "New
+          appointment created from API by <user name>"), the program's refresh signals and the
+          events `appointment.created` and `scheduling.booking.created`.
+
+        The booking is entered under the signed-in user; a client acting as no user is refused (403
+        `user_required`).
 
         Files a staff task when the rule set's `StaffTasks.Booked` is on (on by default). The answer tells whether the "24 hours' notice" wording applies
         (`NoticeApplies`: booked at least the cancellation window ahead).
@@ -1473,7 +1497,7 @@ components:
         Cancelled: {type: boolean, default: true, description: A patient cancelled.}
         BookedFromLink: {type: boolean, default: true, description: A patient booked from a one-time link in a message.}
         WaitlistJoined: {type: boolean, default: true, description: A patient asked for an earlier time.}
-        TaskListNum: {type: [integer, 'null'], format: int64, description: The task list the tasks go to; null for the practice's default.}
+        TaskListNum: {type: [integer, 'null'], format: int64, description: 'The task list the tasks go to; with none, no task is filed (there is no list to file it in). Tasks are filed only for what patients do: a staff booking or cancellation files none.'}
     SchedulingRule:
       type: object
       required: [RuleNum, Name, IsEnabled, Audiences, OperatoryNums, VisitTypes, Days, SlotStep, LeadTime, MaxDaysAhead]
