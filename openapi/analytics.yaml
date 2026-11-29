@@ -78,11 +78,19 @@ paths:
                   - MetricNum: 2
                     Key: production.completed
                     Name: Production, completed
+                    Definition:
+                      Summary: The fees of procedures completed in the period.
+                      Counts: Each completed procedure's fee, less nothing; procedures later deleted are excluded.
+                      Source: [procedurelog]
+                      DateAssignment: The procedure's date.
+                      ProviderAssignment: The procedure's provider.
+                      ClinicAssignment: The procedure's clinic.
                     Unit: Money
                     Kind: Flow
                     GroupBy: [Day, Week, Month, Quarter, Year, Provider, Operatory, AppointmentType, Payer, ProcedureCategory, Clinic]
                     Filters: [ProvNum, OperatoryNum, AppointmentTypeNum, CarrierNum, ProcCat, ClinicNum]
                     Permission: [ReportProdInc]
+                    DrillDown: true
                     Freshness: {Source: Precomputed, AsOf: '2026-03-10T06:00:00Z', State: Current}
                 Next: null
                 ServerDateTime: '2026-03-10T15:04:05Z'

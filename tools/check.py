@@ -57,6 +57,12 @@ def main():
         if k not in doc: E(f"missing {k}")
     tags = {t["name"] for t in doc.get("tags", [])}
 
+    # YAML 1.1 turns bare Yes/No/On/Off into booleans: a string enum must never contain one
+    def chk_enum(node, where):
+        if "enum" in node and any(isinstance(v, bool) for v in node["enum"]):
+            E(f"enum at {where} contains a boolean (quote Yes/No/On/Off in YAML)")
+    walk(doc, chk_enum)
+
     # every $ref resolves
     def chk_ref(node, where):
         r = node.get("$ref")

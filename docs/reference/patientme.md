@@ -720,7 +720,7 @@ Operation: `getPatientMeImageFile` · since 1.0 · permission: any signed-in use
 | `Zip` | string |  |
 | `Language` | string | ISO 639-2. |
 | `PreferContactMethod` | [PatientMeContactMethod](enums.md#patientmecontactmethod) |  |
-| `TxtMsgOk` | one of `Unknown`, `True`, `False` |  |
+| `TxtMsgOk` | one of `Unknown`, `Yes`, `No` |  |
 | `ICEName` | string | Emergency contact. |
 | `ICEPhone` | string |  |
 | `Guarantor` | integer (int64) |  |
@@ -859,7 +859,7 @@ The questionnaire answers kept in the medical note (and on the archived PDF).
 | `PreferContactMethod` | [PatientMeContactMethod](enums.md#patientmecontactmethod) |  |
 | `PreferConfirmMethod` | [PatientMeContactMethod](enums.md#patientmecontactmethod) |  |
 | `PreferRecallMethod` | [PatientMeContactMethod](enums.md#patientmecontactmethod) |  |
-| `TxtMsgOk` | one of `Unknown`, `True`, `False` |  |
+| `TxtMsgOk` | one of `Unknown`, `Yes`, `No` |  |
 | `Language` | string |  |
 | `Preferred` | string |  |
 | `TextsStopped` | boolean | read-only · The number replied STOP; texts are not sent until it resumes. |
@@ -898,7 +898,7 @@ The questionnaire answers kept in the medical note (and on the archived PDF).
 | `State` | string |  |
 | `Zip` | string |  |
 | `PreferContactMethod` | [PatientMeContactMethod](enums.md#patientmecontactmethod) |  |
-| `TxtMsgOk` | one of `Unknown`, `True`, `False` |  |
+| `TxtMsgOk` | one of `Unknown`, `Yes`, `No` |  |
 | `ICEName` | string |  |
 | `ICEPhone` | string |  |
 

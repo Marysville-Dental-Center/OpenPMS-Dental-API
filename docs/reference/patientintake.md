@@ -204,7 +204,7 @@ Request body (`multipart/form-data`): object
 | `State` | string, or null |  |
 | `Zip` | string, or null |  |
 | `Language` | string, or null |  |
-| `TxtMsgOk` | one of `Unknown`, `True`, `False` |  |
+| `TxtMsgOk` | one of `Unknown`, `Yes`, `No` |  |
 
 ### PatientMeIntakeReferral
 

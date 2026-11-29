@@ -75,7 +75,7 @@ paths:
                 Zip: '97477'
                 Language: eng
                 PreferContactMethod: TextMessage
-                TxtMsgOk: Yes
+                TxtMsgOk: 'Yes'
                 ICEName: Sam Rivera
                 ICEPhone: (555) 010-0143
                 PendingEmailChange: null
@@ -1211,7 +1211,7 @@ components:
         Zip: {type: string}
         Language: {type: string, description: ISO 639-2.}
         PreferContactMethod: {$ref: '#/components/schemas/PatientMeContactMethod'}
-        TxtMsgOk: {type: string, enum: [Unknown, Yes, No]}
+        TxtMsgOk: {type: string, enum: [Unknown, 'Yes', 'No']}
         ICEName: {type: string, description: Emergency contact.}
         ICEPhone: {type: string}
         Guarantor: {type: integer, format: int64}
@@ -1256,7 +1256,7 @@ components:
         PreferContactMethod: {$ref: '#/components/schemas/PatientMeContactMethod'}
         PreferConfirmMethod: {$ref: '#/components/schemas/PatientMeContactMethod'}
         PreferRecallMethod: {$ref: '#/components/schemas/PatientMeContactMethod'}
-        TxtMsgOk: {type: string, enum: [Unknown, Yes, No]}
+        TxtMsgOk: {type: string, enum: [Unknown, 'Yes', 'No']}
         Language: {type: string, pattern: '^[a-z]{3}$'}
         Preferred: {type: string, maxLength: 100}
         TextsStopped: {type: boolean, readOnly: true, description: The number replied STOP; texts are not sent until it resumes.}
@@ -1316,7 +1316,7 @@ components:
         State: {type: string, maxLength: 100}
         Zip: {type: string, maxLength: 100}
         PreferContactMethod: {$ref: '#/components/schemas/PatientMeContactMethod'}
-        TxtMsgOk: {type: string, enum: [Unknown, Yes, No]}
+        TxtMsgOk: {type: string, enum: [Unknown, 'Yes', 'No']}
         ICEName: {type: string, maxLength: 255}
         ICEPhone: {type: string, maxLength: 30}
     PatientMeInsuranceInput:
@@ -1631,7 +1631,7 @@ components:
         State: {type: [string, 'null'], maxLength: 100}
         Zip: {type: [string, 'null'], maxLength: 100}
         Language: {type: [string, 'null'], maxLength: 50}
-        TxtMsgOk: {type: string, enum: [Unknown, Yes, No], default: Unknown}
+        TxtMsgOk: {type: string, enum: [Unknown, 'Yes', 'No'], default: Unknown}
     PatientMeIntakeNewPatient:
       type: object
       required: [Person, Coverage]

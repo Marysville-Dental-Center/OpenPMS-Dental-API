@@ -66410,7 +66410,7 @@ paths:
                 Zip: '97477'
                 Language: eng
                 PreferContactMethod: TextMessage
-                TxtMsgOk: true
+                TxtMsgOk: 'Yes'
                 ICEName: Sam Rivera
                 ICEPhone: (555) 010-0143
                 PendingEmailChange: null
@@ -76779,6 +76779,14 @@ paths:
                 - MetricNum: 2
                   Key: production.completed
                   Name: Production, completed
+                  Definition:
+                    Summary: The fees of procedures completed in the period.
+                    Counts: Each completed procedure's fee, less nothing; procedures later deleted are excluded.
+                    Source:
+                    - procedurelog
+                    DateAssignment: The procedure's date.
+                    ProviderAssignment: The procedure's provider.
+                    ClinicAssignment: The procedure's clinic.
                   Unit: Money
                   Kind: Flow
                   GroupBy:
@@ -76802,6 +76810,7 @@ paths:
                   - ClinicNum
                   Permission:
                   - ReportProdInc
+                  DrillDown: true
                   Freshness:
                     Source: Precomputed
                     AsOf: '2026-03-10T06:00:00Z'
@@ -124674,8 +124683,8 @@ components:
           type: string
           enum:
           - Unknown
-          - true
-          - false
+          - 'Yes'
+          - 'No'
         ICEName:
           type: string
           description: Emergency contact.
@@ -125530,8 +125539,8 @@ components:
           type: string
           enum:
           - Unknown
-          - true
-          - false
+          - 'Yes'
+          - 'No'
           default: Unknown
     PatientMeIntakeReferral:
       type: object
@@ -125810,8 +125819,8 @@ components:
           type: string
           enum:
           - Unknown
-          - true
-          - false
+          - 'Yes'
+          - 'No'
         Language:
           type: string
           pattern: ^[a-z]{3}$
@@ -125968,8 +125977,8 @@ components:
           type: string
           enum:
           - Unknown
-          - true
-          - false
+          - 'Yes'
+          - 'No'
         ICEName:
           type: string
           maxLength: 255
