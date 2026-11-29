@@ -4,6 +4,10 @@ Accepted decisions about the API, newest first. Proposals are in [proposal.md](p
 
 | Date | Decision |
 |---|---|
+| 2026-11-28 | **The first version of the specification covers everything at once:** every part, and the whole PMS core catalog (Open Dental's published resources, about 110). |
+| 2026-11-28 | **Access tokens are opaque**, looked up by the API on every request, bound to the client certificate (RFC 8705); revocation is immediate. |
+| 2026-11-28 | **Sensitive fields are returned as stored** (SSNs, subscriber IDs, birth dates) to callers with the resource's read permission; the API is internal, never on the internet. Credentials are never returned (password hashes, stored keys and secrets). Server-side permission checks (proposal 6.3) still apply to every request. |
+| 2026-11-28 | **Clinics are supported:** resources carry `ClinicNum` where the schema has it, accept clinic filters, and permissions may be limited to clinics; a single-location practice has one. |
 | 2026-11-28 | **Workflow failures are shown to staff in their client:** `workflow/alerts` (open until acknowledged or resolved) and alert events. The clearinghouse's jobs are workflow jobs, so a broken payer adapter appears there too. |
 | 2026-11-28 | **The billing engine, when built, is part of the workflow part**, not a separate part: insurance estimates, the ledger, aging and statements. |
 | 2026-11-28 | **Billing writes, made precise:** the client keeps writes that change the ledger or insurance (completed procedures, claims and claim procedures, payments, pay splits, adjustments). Treatment-planned procedures are not billing writes; the API may create them, priced from the fee schedule, and the client computes their estimates as it does today. No API feature becomes a staff task because of the billing rule. |
