@@ -225,7 +225,7 @@ Operation: `getFormDocument` · since 1.0 · permission: `ImagingModule` · pati
 
 **Make a signed form's PDF again, when it could not be archived.**
 
-For a signed form whose PDF is missing (`DocNum` null, the alert `form_pdf_failed.<FormNum>`): the PDF is made from the stored copy as at signing and archived as signing would have; the form's `DocNum` is set and the alert resolves itself. A form with its PDF already is `409` `document_exists`. Workflow also tries each missing one again on its own, a few times an hour, so a person rarely needs this.
+For a signed form whose PDF is missing (`DocNum` null, the alert `form_pdf_failed.<FormNum>`): the PDF is made from the stored copy as at signing and archived as signing would have; the form's `DocNum` is set and the alert resolves itself. A form with its PDF already is `409` `document_exists`; while the PDF is being made (by workflow or another request) `409` `remake_in_progress`, so no form gets two documents. Workflow also tries each missing one again on its own (the forms settings' `PdfRetryEvery` and `PdfRetryTries`: every 15 minutes, 12 times, by default), so a person rarely needs this.
 
 Operation: `remakeFormDocument` · since 1.0 · permission: `EFormEdit`
 

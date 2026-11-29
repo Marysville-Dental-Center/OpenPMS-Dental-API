@@ -517,8 +517,10 @@ paths:
       description: >-
         For a signed form whose PDF is missing (`DocNum` null, the alert `form_pdf_failed.<FormNum>`): the PDF is made
         from the stored copy as at signing and archived as signing would have; the form's `DocNum` is set and the
-        alert resolves itself. A form with its PDF already is `409` `document_exists`. Workflow also tries each
-        missing one again on its own, a few times an hour, so a person rarely needs this.
+        alert resolves itself. A form with its PDF already is `409` `document_exists`; while the PDF is being made (by
+        workflow or another request) `409` `remake_in_progress`, so no form gets two documents. Workflow also tries each
+        missing one again on its own (the forms settings' `PdfRetryEvery` and `PdfRetryTries`: every 15 minutes, 12
+        times, by default), so a person rarely needs this.
       tags: [Forms]
       x-since: "1.0"
       x-permission: [EFormEdit]
@@ -683,6 +685,8 @@ components:
             PatientInformation: {type: [integer, 'null'], format: int64, description: Photo IDs and other papers a patient brings.}
             TreatmentPlan: {type: [integer, 'null'], format: int64, description: Signed treatment plans' PDFs.}
             MedicalHistory: {type: [integer, 'null'], format: int64, description: 'The health history''s archived PDFs (`updatePatientMeHealthHistory`); seeded from a category named for medical or health history.'}
+        PdfRetryEvery: {type: string, format: duration-hms, default: '00:15:00', description: 'How often a signed form''s PDF that could not be archived is made again on its own (at least a minute).'}
+        PdfRetryTries: {type: integer, minimum: 0, default: 12, description: How many times in all; then only `remakeFormDocument` makes it.}
     FormsDueReason:
       type: string
       description: >-
