@@ -24,19 +24,70 @@ with the change; CI fails on stale generated files. Within `v1`, changes are add
   account, and is off until the practice turns it on. Don't specify anything that would only work with an
   internet connection unless the feature is itself about an outside party.
 
-- **Public repository, practice-neutral.** No practice, person, server, host or developer-path names in
-  tracked files, and nothing about a particular office's status or plans: the same rule as OpenPMS-Dental.
-- **Don't describe what any office runs**, even without names: its other programs, devices, vendors,
-  payers or integrations. Write for any office ("a patient-facing application", "a payer"), never from
-  one office's setup.
-- **Synthetic data only** in examples: fictional patients, 555-01xx phone numbers, example.com addresses.
+- In the specification, write "a patient-facing application", "a payer", "a phone system": never one office's setup.
 - The API is over Open PMS - Dental's database, which keeps Open Dental's schema. Describe resources from
   that schema and the OpenPMS-Dental code, not from guesses. It is not Open Dental's own REST API, which
   Open PMS - Dental does not ship.
 - The implementation lives in a separate repository; keep this one to the specification and its docs.
 
-## Git
+<!-- BEGIN common rules: shared by every repository of the organization and maintained centrally; do not edit between these markers -->
 
-- **Work directly on `main`.** No feature branches and no pull requests, however long the work takes: commit to `main` and push it.
-- **When a piece of work is finished, commit and push it** (after its build and tests pass). Commit only your own files: other
-  sessions may have uncommitted work in the same tree.
+## Common rules (every repository)
+
+These are the organization's standing rules, the same in every repository; this repository's own rules are
+above. Where the two differ, the repository's own rule wins.
+
+### Working
+- **Read first:** this file, the README and the design documents the README points to. Ask the owner rather
+  than assume; a standing rule is added only when the owner makes one.
+- **Automate as much as possible; minimize staff tasks.** Software finishes its own work; a staff task is
+  created only where a person must decide or act.
+- **Everything local.** Systems run on the practice's own servers and network and depend on no vendor's
+  servers to work; nothing phones home; every outside integration is off until the practice turns it on.
+- **One authoritative home for each kind of data**, and one writer per table; other systems go through it.
+- **Decisions** are recorded with the date and the owner's words; one that supersedes another updates the
+  older document in the same piece of work.
+
+### Git
+- **Work directly on the default branch.** No feature branches and no pull requests, however long the work
+  takes. Release branches and tags follow the repository's own release rules.
+- **When a piece of work is finished, commit and push it**, after its build and tests pass. Commit only your
+  own files: other sessions may have uncommitted work in the same tree; never touch theirs to make a build
+  pass (build a clean copy instead).
+- A change that spans repositories names the related commits in each commit message.
+- Keep each file's line endings and byte-order mark as they are; never run `sed -i` on tracked files that
+  have CRLF or a BOM.
+
+### Docs
+- **Docs always reflect the current state.** A change that alters behaviour, setup, versions, paths or status
+  updates every document that describes it in the same commit; no document describes something that is no
+  longer true.
+- **Links must be valid**; where the repository has a link checker, it must pass.
+
+### Secrets and patient data
+- **No secrets in any repository:** no passwords, keys, tokens, private keys or certificates' keys. Point to
+  where they are kept. A secret found in a repository is changed, not just deleted: it stays in git history.
+- **Never read production secrets files, and never ask for credentials in chat.** Steps that need secrets
+  are scripts the owner runs.
+- **Patient data never goes into a repository, a log, a URL or chat.** Logs, URL paths and error messages
+  carry IDs only, never names, phone numbers, birth dates, message bodies or notes. Database error messages
+  can quote values: never pass them through.
+- **Synthetic data only** in tests, examples and screenshots: fictional patients, 555-01xx phone numbers,
+  example.com addresses.
+
+## Common rules (public repositories)
+
+This repository is **public**. These rules are the same in every public repository of the organization.
+
+- **Practice-neutral.** No practice, person, server, host, address or developer-path names in tracked files,
+  and nothing about a particular office: its status or plans, and what it runs, even unnamed (its other
+  programs, devices, vendors, payers, integrations). Write for any practice. Office material belongs in the
+  organization's private repositories.
+- **Check before every push:** search the change for office names, hosts and office systems.
+- **Open all the way down:** every shipped file has published source, every dependency's licence is
+  compatible with this repository's licence, and nothing is decompiled.
+- **GitHub Actions may run** this repository's checks (public repositories only).
+- Decisions recorded here are written for any practice; the office's own reasons stay in its private
+  repositories.
+
+<!-- END common rules -->
