@@ -1675,6 +1675,7 @@ components:
           properties:
             TaskListNum: {type: [integer, 'null'], format: int64}
             PriorityDefNum: {type: [integer, 'null'], format: int64}
+            DiscountPlanRequestDays: {type: integer, minimum: 1, maximum: 3650, default: 365, description: 'How long a request to join a discount plan (registration''s `DiscountPlan` answer) stands as the coverage answer and keeps the plan''s agreement due, in days.'}
             PlaceholderCarrierNum: {type: [integer, 'null'], format: int64, description: 'The carrier a pending plan goes on when the payer typed matches no visible carrier (the typed name is kept in the plan''s note for staff to re-point); an implementation makes one on first need when none is named.'}
         DateTimeModified: {type: [string, 'null'], format: date-time, readOnly: true}
     PatientMeStatement:

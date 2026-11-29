@@ -127372,6 +127372,13 @@ components:
               - integer
               - 'null'
               format: int64
+            DiscountPlanRequestDays:
+              type: integer
+              minimum: 1
+              maximum: 3650
+              default: 365
+              description: How long a request to join a discount plan (registration's `DiscountPlan` answer) stands as the
+                coverage answer and keeps the plan's agreement due, in days.
             PlaceholderCarrierNum:
               type:
               - integer
