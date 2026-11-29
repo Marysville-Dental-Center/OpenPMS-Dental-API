@@ -467,9 +467,16 @@ The client stays thick for a long time. The move is gradual and reversible, area
    switch is in the one place every business method already passes through, so no screen changes.
 2. **Table by table, one writer.** All the methods that write a table move to the API together. Until
    then the table has one writer, the client. Afterwards it has one writer, the API.
-3. **Order:** first the tables other programs most often write (patients, appointments, documents,
-   forms), so that each gets a single writer; then insurance and claims with the clearinghouse; then
-   the rest.
+3. **Order: new features first** (owner, 2026-11-29). Features whose data the API owns from the start
+   (workflow alerts, the communication part the crm uses, the API's other new parts) come to the client
+   before any existing table moves. Existing tables follow: first those other programs most often write
+   (patients, appointments, documents, forms), so that each gets a single writer; then insurance and
+   claims with the clearinghouse; then the rest. The owner confirms that order when the first table move
+   is planned.
+   **Per area, office-wide:** an area is switched to the API for the whole office at once; while the API
+   is down a routed area is unavailable (no fallback to the database, which would make a second writer);
+   a `412` conflict is refused with a message for the user to reload. The client's design is
+   OpenPMS-Dental `docs/specs/openpms-api-mode.md`.
 4. **Billing writes stay in the client for now.** Writes that change the ledger or insurance, and so need
    the client's billing logic (insurance estimates, the ledger, aging, statements), keep the client as
    their only writer: completed procedures, claims and their claim procedures, payments, pay splits,
@@ -482,7 +489,10 @@ The client stays thick for a long time. The move is gradual and reversible, area
    An API feature must not turn into work for staff because of this rule: it either does what it can
    within it or waits for the billing engine.
 5. **The end state:** workstations hold a certificate, not database credentials. Only the API connects
-   to the database.
+   to the database. Today every workstation presents the one client certificate it already holds for the
+   database (owner, 2026-11-29), registered as the office's workstation client: the API knows a request
+   comes from one of the office's workstations, not which one (the computer the client names is for the
+   log). A certificate per computer later needs no change to the API.
 6. **The Middle Tier server is not extended.** It is not shipped, and its protocol is not a safe
    boundary. This API is the server component the client talks to.
 
