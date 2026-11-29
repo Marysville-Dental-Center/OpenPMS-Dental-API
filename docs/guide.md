@@ -46,9 +46,10 @@ Base URL: `https://<server>/api/v1`.
 
 ### Staff
 
-People sign in to their client, never to the API. The client authenticates the person by its own means (the
-program's own sign-in, a directory account, the workstation's operating-system sign-in) and then opens a
-session for them, saying who and how, with no password:
+Staff never sign in to the API. They sign in to their client (the Open PMS program, a staff website), which
+authenticates them by its own means (a directory account, the program's own sign-in, the workstation's
+operating-system sign-in) and then opens a session for them, saying who and how. No staff credential ever
+reaches the API:
 
 ```http
 POST /api/v1/auth/sessions
@@ -58,8 +59,9 @@ Content-Type: application/json
 ```
 
 Only a client the practice registered to authenticate its users (`AuthenticatesUsers`) may do this: its
-certificate is what the server trusts. A client may instead send the Open PMS user name and password
-(`"Method": "Password"`) for the server to check.
+certificate is what the server trusts. **What the user may do** is the Open PMS permission model: user groups
+and their permissions, kept in the practice database and managed in the program's security settings by its
+administrator. The server checks them on every request, whichever client sends it.
 
 The answer carries an opaque access token, its expiry and a refresh token. Send the access token as
 `Authorization: Bearer <token>`. Tokens are bound to the client certificate they were issued to (RFC 8705):

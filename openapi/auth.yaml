@@ -8,12 +8,11 @@ x-tags:
       certificate** it was issued to (RFC 8705), so a token is refused from any other client and signing out
       or revoking takes effect at once.
 
-      - **Staff sign in to their client, not to the API.** The client authenticates the person by its own
-        means (the program's own sign-in, a directory account, the workstation's operating-system sign-in) and
-        opens a session for them with `POST /auth/sessions` and `Method: Client`, sending no password; only a
-        client registered to authenticate its users (`AuthenticatesUsers`) may. A client may instead send the
-        Open PMS user name and password (`Method: Password`) for the server to check. Directory sign-in by the
-        server is reserved for a later version (`Method: Directory`, see `GET /auth/methods`).
+      - **Staff never sign in to the API.** They sign in to their client (the Open PMS program, a staff
+        website), which authenticates them by its own means (a directory account, the program's own sign-in, the
+        workstation's operating-system sign-in) and then opens a session for them (`POST /auth/sessions`) saying
+        who and how. No staff credential ever reaches the API. Only a client registered to authenticate its users
+        (`AuthenticatesUsers`) may open staff sessions; its certificate is what the server trusts.
       - **Patients** never sign in to the API. A trusted patient-facing application authenticates them
         itself and exchanges its own token for one scoped to one patient and the family members that
         patient may act for (`POST /auth/token`, OAuth 2.0 token exchange, RFC 8693).
@@ -43,12 +42,10 @@ paths:
   /auth/methods:
     get:
       operationId: listAuthMethods
-      summary: List the sign-in methods this server offers.
+      summary: List the ways this client may open sessions.
       description: >-
-        Needs only a client certificate. `Password` is always offered. `Client` (the client vouches for a user
-        it authenticated itself) is listed with `Enabled: true` for a client registered to authenticate its
-        users, and `Enabled: false` for any other. `Directory` (the server checking a directory account linked
-        to the Open PMS user) is reserved: listed with `Enabled: false` until a version of the API specifies it.
+        Needs only a client certificate. `Client` (the client opens a session for a user it signed in itself)
+        is `Enabled` for a client registered to authenticate its users, and not for any other.
       tags: [Auth]
       x-since: "1.0"
       x-permission: []
@@ -61,11 +58,9 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [Items, UserNameManualEntry]
+                required: [Items]
                 properties:
                   Items: {type: array, items: {$ref: '#/components/schemas/AuthMethod'}}
-                  UserNameManualEntry: {type: boolean, description: 'Whether the practice wants user names typed rather than picked from a list (the client''s own preference).'}
-                  PasswordRules: {$ref: '#/components/schemas/AuthPasswordRules'}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /auth/sessions:
@@ -110,47 +105,25 @@ paths:
         default: {$ref: 'common.yaml#/components/responses/Problem'}
     post:
       operationId: createAuthSession
-      summary: Open a staff session on this client and get an access token bound to its certificate.
+      summary: Open a session for a user this client signed in, and get an access token bound to its certificate.
       description: |
-        Needs only a client certificate. Two ways, by `Method`:
-
-        **`Client`: the client has already signed the person in.** Users sign in to their client, not to the
-        API: the client authenticates them by its own means (the program's own password check, a directory
-        account, the workstation's operating-system sign-in, a PIN on a shared device) and says who, by
-        `UserNum` or `UserName`, with `AuthMethod` saying how (kept in the audit log). No password is sent.
+        Needs only a client certificate. Staff never sign in to the API: they sign in to their client, which
+        authenticates them by its own means (a directory account, the program's own sign-in, the
+        workstation's operating-system sign-in, a PIN on a shared device) and then says who, by `UserNum` or
+        `UserName`, with `AuthMethod` saying how (kept in the audit log). No staff credential is ever sent.
 
         - Only a client registered with `AuthenticatesUsers: true` may (otherwise 403
           `client_not_trusted_for_users`). Its certificate is what the server trusts, so the practice issues
           such certificates only to its own programs and keeps their keys in hardware.
-        - The user must exist and not be hidden (422 `user_not_available`) and not be locked out (423
-          `locked_out`); the attempt is not counted toward the lockout, which belongs to the client's own sign-in.
+        - The user must exist and not be hidden (422 `user_not_available`) and not be locked out by the
+          program's own sign-in (423 `locked_out`, with `Retry-After`). Nothing here counts toward the
+          lockout, which belongs to the client's sign-in.
         - The client writes its own sign-in to the security log, as it does today; the server records the
-          session in its audit log and emits `auth.session.created`.
-        - `PasswordChangeRequired` is always false: changing a password is the client's own sign-in's business.
-        - Lifetimes, refresh, clinic and everything else are as below.
-
-        **`Password`: the server checks the Open PMS user name and password**, the same way the client does:
-
-        - The answer for an unknown user, a hidden user and a wrong password is the same
-          (401, `invalid_credentials`). A blank password is never accepted.
-        - **Lockout:** 5 failed attempts with less than 5 minutes between the last failure and now lock the
-          user (423, `locked_out`, with `Retry-After`); the window slides from the last failure, attempts
-          while locked are not counted, and an administrator can unlock early
-          (`POST /userods/{UserNum}/Unlock`). The counters are the user's own (`FailedAttempts`,
-          `DateTFail`), so the lockout is shared with the Open PMS client. Times are the database server's.
-        - Rate limited per client certificate and per user name (429).
-        - On success a legacy password hash is upgraded to the current one; `DateTLastLogin` is set; the
-          security log gets a `UserLogOnOff` entry ("has logged on") under the real user; and
-          `auth.session.created` is emitted.
-        - `PasswordChangeRequired` is true when the user must reset their password, or when the practice
-          requires strong passwords and this one is weak; until it is changed
-          (`POST /auth/me/ChangePassword`) every other call is refused with 403 `password_change_required`.
+          session in its audit log (with `AuthMethod`) and emits `auth.session.created`.
         - The access token lives 15 minutes and the refresh token 12 hours, or less when the practice's
           log-off-after-inactivity setting is shorter (the session then ends after that much inactivity).
         - A client may name the clinic the user works in (`ClinicNum`); it must be one of the user's
           clinics, and becomes the default clinic for the session's writes.
-
-        The request body carries the password, so it is described here and never stored or returned.
       tags: [Auth]
       x-since: "1.0"
       x-permission: []
@@ -164,25 +137,18 @@ paths:
           application/json:
             schema:
               type: object
-              required: [Method, UserName]
+              required: [Method, AuthMethod]
               properties:
-                Method: {type: string, enum: [Password, Client, Directory], default: Password, description: '`Client`: the client signed the user in itself. `Directory` is reserved and refused with 422 `method_not_enabled`.'}
-                UserName: {type: string, maxLength: 255, description: 'The Open PMS user name. Required for `Password`; for `Client`, this or `UserNum`.'}
-                UserNum: {type: [integer, 'null'], format: int64, description: 'For `Client`: the Open PMS user, instead of `UserName`.'}
+                Method: {type: string, enum: [Client], description: 'The client signed the user in itself. The only method: staff never sign in to the API.'}
+                UserName: {type: [string, 'null'], maxLength: 255, description: The Open PMS user name; this or `UserNum`.}
+                UserNum: {type: [integer, 'null'], format: int64, description: The Open PMS user, instead of `UserName`.}
                 AuthMethod:
-                  type: [string, 'null']
-                  description: 'For `Client`: how the client authenticated the user, for the audit log. Required for `Client`.'
-                  enum: [Password, Directory, OperatingSystem, Pin, Badge, Other, null]
-                Password: {type: string, writeOnly: true, maxLength: 1024, description: The user's password. Required for `Password`; never sent for `Client`.}
+                  type: string
+                  description: How the client authenticated the user, for the audit log.
+                  enum: [Directory, Password, OperatingSystem, Pin, Badge, Other]
                 ClinicNum: {type: [integer, 'null'], format: int64, description: The clinic to work in; the user's default clinic when absent.}
                 SessionName: {type: [string, 'null'], maxLength: 100, description: 'A label shown in the session list (for example the workstation''s name).'}
-            examples:
-              client:
-                summary: The client signed the user in itself
-                value: {Method: Client, UserName: jsmith, AuthMethod: Directory, ClinicNum: 1, SessionName: Front desk 2}
-              password:
-                summary: The server checks the password
-                value: {Method: Password, UserName: jsmith, Password: '(the password)', ClinicNum: 1, SessionName: Front desk 2}
+            example: {Method: Client, UserName: jsmith, AuthMethod: Directory, ClinicNum: 1, SessionName: Front desk 2}
       responses:
         "201":
           description: Signed in. The tokens are returned once, here.
@@ -197,7 +163,6 @@ paths:
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         "423": {$ref: 'common.yaml#/components/responses/Locked'}
-        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /auth/sessions/Refresh:
     post:
@@ -442,37 +407,6 @@ paths:
         "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /auth/me/ChangePassword:
-    post:
-      operationId: changeAuthMePassword
-      summary: Change the signed-in user's own password.
-      description: >-
-        Checks the current password (failures count toward the lockout), applies the practice's password
-        rules (`PasswordRules` in `GET /auth/methods`), stores the new password with the current hash, clears
-        a required reset, and records the change in the security log. Every other session of the user ends.
-        The body carries passwords, so it is described here and never stored or returned.
-      tags: [Auth]
-      x-since: "1.0"
-      x-permission: []
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [CurrentPassword, NewPassword]
-              properties:
-                CurrentPassword: {type: string, writeOnly: true, maxLength: 1024}
-                NewPassword: {type: string, writeOnly: true, minLength: 1, maxLength: 1024}
-      responses:
-        "204": {description: Changed.}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
-        "423": {$ref: 'common.yaml#/components/responses/Locked'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /auth/clients:
     get:
       operationId: listAuthClients
@@ -629,16 +563,9 @@ components:
       type: object
       required: [Method, Enabled]
       properties:
-        Method: {type: string, enum: [Password, Client, Directory]}
+        Method: {type: string, enum: [Client]}
         Enabled: {type: boolean}
         Description: {type: string}
-    AuthPasswordRules:
-      type: object
-      description: The practice's password rules, from its preferences.
-      properties:
-        MustBeStrong: {type: boolean, description: 'At least 8 characters, with an uppercase letter, a lowercase letter and a digit.'}
-        IncludeSpecial: {type: boolean, description: Also a character that is neither a letter nor a digit.}
-        WeakMustChange: {type: boolean, description: Users with a weak password must change it at their next sign-in.}
     AuthSessionKind:
       type: string
       description: >-
@@ -664,7 +591,7 @@ components:
         ExpiresAt: {type: string, format: date-time, description: When the session ends at the latest (the refresh token's expiry).}
         IdleTimeout: {type: [string, 'null'], format: duration-hms, description: The session ends after this long without a request.}
         State: {type: string, enum: [Active, Ended]}
-        EndedReason: {type: [string, 'null'], enum: [SignedOut, Revoked, Expired, Idle, RefreshReused, ClientRevoked, PasswordChanged, null]}
+        EndedReason: {type: [string, 'null'], enum: [SignedOut, Revoked, Expired, Idle, RefreshReused, ClientRevoked, null]}
         DateTimeEnd: {type: [string, 'null'], format: date-time}
         IsCurrent: {type: boolean, readOnly: true, description: Whether it is the session of the token in this request.}
     AuthSessionIssued:
@@ -677,7 +604,6 @@ components:
             AccessTokenExpiresAt: {type: string, format: date-time}
             TokenType: {type: string, const: Bearer}
             RefreshToken: {type: [string, 'null'], description: Opaque; for `POST /auth/sessions/Refresh`. Shown once.}
-            PasswordChangeRequired: {type: boolean, description: The user must change their password before anything else.}
     AuthSessionList:
       type: object
       required: [Items, Next, ServerDateTime]
@@ -819,7 +745,6 @@ components:
             ProvNum: {type: [integer, 'null'], format: int64}
             UserGroupNums: {type: array, items: {type: integer, format: int64}}
             IsSecurityAdmin: {type: boolean}
-            PasswordChangeRequired: {type: boolean}
             DateTLastLogin: {type: [string, 'null'], format: date-time}
         Employee:
           type: [object, 'null']
