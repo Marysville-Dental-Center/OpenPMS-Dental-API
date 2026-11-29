@@ -55,6 +55,15 @@ above. Where the two differ, the repository's own rule wins.
 - **Permissions are Open PMS's own model**, kept only in the practice database and granted in the program by
   its administrator. The API checks them on every request; a client only hides what a user cannot do.
 
+### Security
+- **No security by obscurity** (owner, 2026-11-28: "remove security by obscurity"). Security rests only on what
+  still holds when an attacker knows exactly how the system works: authentication, authorization checked on the
+  server, encryption and signatures whose keys are kept in the key store, and database permissions. Never on a
+  secret algorithm or format, a key, salt or password in the source code, an unkeyed hash presented as tamper
+  protection, an address or port nobody is told about, or a control that is only hidden. A random credential
+  kept secret (a token, a key in the key store) is not obscurity. Code that relies on obscurity today is listed
+  and removed over time; none is added.
+
 ### Git
 - **Work directly on the default branch.** No feature branches and no pull requests, however long the work
   takes. Release branches and tags follow the repository's own release rules.
