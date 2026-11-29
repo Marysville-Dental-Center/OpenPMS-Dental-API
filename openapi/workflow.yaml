@@ -1255,7 +1255,13 @@ components:
         Channel: {$ref: '#/components/schemas/WorkflowChannel'}
         Language: {type: string, description: 'BCP 47 language tag.', default: en, examples: [es]}
         Subject: {type: [string, 'null'], maxLength: 255, description: For email.}
-        Body: {type: string, description: 'The text, with variables in braces.', examples: ['Hi {PatientFirstName}, this is a reminder of your visit on {AppointmentDateTime}. Reply C to confirm.']}
+        Body:
+          type: string
+          description: >-
+            The text, with variables in braces. A section `{#Name}…{/Name}` appears only when the variable has a value,
+            and `{^Name}…{/Name}` only when it has none, so one template covers a patient with and without, say, a
+            confirmation link.
+          examples: ['Hi {PatientFirstName}, this is a reminder of your visit on {AppointmentDateTime}.{#ConfirmLink} Confirm: {ConfirmLink}{/ConfirmLink}']
         BodyHtml: {type: [string, 'null'], description: For email, an HTML body; plain `Body` is sent alongside it.}
         Variables:
           type: array
@@ -1457,7 +1463,8 @@ components:
         landline number), `BookedOnline` (booked so recently that the reminder would repeat the booking
         confirmation), `CheckUnavailable` (consent, opt-outs or history could not be read: fail closed). Failures: `ProviderRejected`, `ProviderUnavailable`, `TemplateMissing`,
         `RenderFailed`, `PayerUnreachable`, `NeedsPerson` (an outside site needs a person to act, such as a
-        sign-in step), `ValidationFailed`, `InternalError`. `None` for an item that went as planned.
+        sign-in step; or a write into the practice database that is entered under a user, such as a staff task, while
+        the job acts as none), `ValidationFailed`, `InternalError`. `None` for an item that went as planned.
       enum: [None, NoTextConsent, NoEmailConsent, OptedOut, QuietHours, AlreadySent, NoAddress, InvalidAddress,
              NotEligible, AppointmentChanged, Booked, Replied, Paid, PatientInactive, Deceased, SendingDisabled,
              NotOnTestAllowlist, ClosedDate, TooLate, LimitReached, ChannelUnavailable, DoNotContact, MessagedRecently,
@@ -1487,7 +1494,11 @@ components:
         Outcome: {$ref: '#/components/schemas/WorkflowItemOutcome'}
         Reason: {$ref: '#/components/schemas/WorkflowItemReason'}
         ReasonDetail: {type: [string, 'null'], maxLength: 500, description: 'More about the reason, such as the provider''s error code. No message text.'}
-        DedupKey: {type: string, description: 'The deduplication key (patient, job, step and the record); a key is used once.'}
+        DedupKey:
+          type: string
+          description: >-
+            The deduplication key (the job type, step and the record, and for an appointment its time); a key is used
+            once, so a job that replaces another of its type does not send again what the first sent.
         TemplateNum: {type: [integer, 'null'], format: int64}
         MessageResource: {type: [string, 'null'], description: 'The message sent, for example `/comm/texts/88`.'}
         TaskNum: {type: [integer, 'null'], format: int64, description: The staff task filed.}

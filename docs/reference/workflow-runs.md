@@ -209,7 +209,7 @@ The server's time when the response was produced; use it as the next `DateTStamp
 | `Outcome` | [WorkflowItemOutcome](enums.md#workflowitemoutcome) | **required** |
 | `Reason` | [WorkflowItemReason](enums.md#workflowitemreason) | **required** |
 | `ReasonDetail` | string, or null | More about the reason, such as the provider's error code. No message text. |
-| `DedupKey` | string | The deduplication key (patient, job, step and the record); a key is used once. |
+| `DedupKey` | string | The deduplication key (the job type, step and the record, and for an appointment its time); a key is used once, so a job that replaces another of its type does not send again what the first sent. |
 | `TemplateNum` | integer (int64), or null |  |
 | `MessageResource` | string, or null | The message sent, for example `/comm/texts/88`. |
 | `TaskNum` | integer (int64), or null | The staff task filed. |

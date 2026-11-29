@@ -154884,7 +154884,9 @@ components:
 
         `RenderFailed`, `PayerUnreachable`, `NeedsPerson` (an outside site needs a person to act, such as a
 
-        sign-in step), `ValidationFailed`, `InternalError`. `None` for an item that went as planned.
+        sign-in step; or a write into the practice database that is entered under a user, such as a staff task, while
+
+        the job acts as none), `ValidationFailed`, `InternalError`. `None` for an item that went as planned.
 
         '
       enum:
@@ -155519,7 +155521,8 @@ components:
           description: More about the reason, such as the provider's error code. No message text.
         DedupKey:
           type: string
-          description: The deduplication key (patient, job, step and the record); a key is used once.
+          description: The deduplication key (the job type, step and the record, and for an appointment its time); a key is
+            used once, so a job that replaces another of its type does not send again what the first sent.
         TemplateNum:
           type:
           - integer
@@ -155932,9 +155935,11 @@ components:
           description: For email.
         Body:
           type: string
-          description: The text, with variables in braces.
+          description: The text, with variables in braces. A section `{#Name}…{/Name}` appears only when the variable has
+            a value, and `{^Name}…{/Name}` only when it has none, so one template covers a patient with and without, say,
+            a confirmation link.
           examples:
-          - Hi {PatientFirstName}, this is a reminder of your visit on {AppointmentDateTime}. Reply C to confirm.
+          - 'Hi {PatientFirstName}, this is a reminder of your visit on {AppointmentDateTime}.{#ConfirmLink} Confirm: {ConfirmLink}{/ConfirmLink}'
         BodyHtml:
           type:
           - string

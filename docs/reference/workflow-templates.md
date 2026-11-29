@@ -162,7 +162,7 @@ Request body (`application/json`): [WorkflowTemplatePreviewRequest](#workflowtem
 | `Channel` | [WorkflowChannel](enums.md#workflowchannel) | **required** |
 | `Language` | string | **required** · BCP 47 language tag. |
 | `Subject` | string, or null | For email. |
-| `Body` | string | **required** · The text, with variables in braces. |
+| `Body` | string | **required** · The text, with variables in braces. A section `{#Name}…{/Name}` appears only when the variable has a value, and `{^Name}…{/Name}` only when it has none, so one template covers a patient with and without, say, a confirmation link. |
 | `BodyHtml` | string, or null | For email |
 | `Variables` | array of [WorkflowVariable](#workflowvariable) | read-only · The variables this template may use. |
 | `DateTimeModified` | string (date-time) | read-only |
