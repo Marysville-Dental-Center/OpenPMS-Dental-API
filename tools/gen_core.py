@@ -1,0 +1,409 @@
+#!/usr/bin/env python3
+"""Generate openapi/core.gen.yaml: the PMS core paths and schemas.
+
+Inputs:
+  tools/catalog/*.yaml      the core catalog (one entry per resource; see docs/style.md)
+  <opms>/OpenPmsDentalBusiness/TableTypes/*.cs and the enums under OpenPmsDentalBusiness/
+                            the Open PMS - Dental table classes, whose fields are the database columns
+
+Usage: python3 tools/gen_core.py [--opms ../OpenPMS-Dental]
+
+The table classes are read, not run: a field is a database column unless marked IsNotDbColumn; its C# type,
+its CrudColumn attributes and its <summary> give the schema. Credentials are never emitted.
+"""
+import argparse, glob, os, re, sys
+import yaml
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+COMMON = "common.yaml#/components"
+
+# Fields that hold credentials or internal tamper stamps: never in the API (decisions.md, 2026-11-28).
+CREDENTIAL = re.compile(r"^(Password|.*PassHash|.*PasswordHash|.*KeyHash|.*ApiKey|.*APIKey|.*Secret.*|.*Token|"
+                        r"SecurityHash|LogHash|ChartLetterHash|.*PrivateKey.*|.*Salt)$")
+MONEY = re.compile(r"(Fee|Amt|Amount|Price|Charge|Bal|Balance|Pay(?!Plan|Type|Num)|WriteOff|InsEst|Copay|Deductible|"
+                   r"Cost|Discount|Est$|Total|Paid|Owed|Due)", re.I)
+INT32 = {"int": (None, None), "short": (-32768, 32767), "byte": (0, 255), "sbyte": (-128, 127)}
+
+# ---------------------------------------------------------------- reading C#
+
+def strip_xml(text):
+    text = re.sub(r"<see\s+cref=\"([^\"]+)\"\s*/>", r"\1", text)
+    text = re.sub(r"</?(summary|remarks|para|c|code|b|i|br)\s*/?>", " ", text)
+    text = re.sub(r"<[^>]+>", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+def read_enums(opms):
+    """name -> {members: [(name, value)], flags: bool, summary: str}"""
+    enums = {}
+    for path in glob.glob(os.path.join(opms, "OpenPmsDentalBusiness", "**", "*.cs"), recursive=True):
+        try:
+            src = open(path, encoding="utf-8-sig", errors="replace").read()
+        except OSError:
+            continue
+        for m in re.finditer(r"((?:[ \t]*///[^\n]*\n|[ \t]*\[[^\n]*\]\s*\n)*)[ \t]*public\s+enum\s+(\w+)\s*(?::\s*\w+)?\s*\{(.*?)\}",
+                             src, re.S):
+            pre, name, body = m.group(1), m.group(2), m.group(3)
+            flags = "[Flags" in pre
+            summary = strip_xml(" ".join(l.strip().lstrip("/") for l in pre.splitlines() if l.strip().startswith("///")))
+            body = re.sub(r"//[^\n]*", "", body)
+            body = re.sub(r"/\*.*?\*/", "", body, flags=re.S)
+            body = re.sub(r"\[[^\]]*\]", "", body)
+            members, nxt = [], 0
+            for part in body.split(","):
+                part = part.strip()
+                if not part:
+                    continue
+                mm = re.match(r"^(\w+)\s*(?:=\s*(.+))?$", part, re.S)
+                if not mm:
+                    continue
+                val = nxt
+                if mm.group(2):
+                    try:
+                        val = int(eval(mm.group(2).strip(), {"__builtins__": {}}, {}))  # numeric literals, shifts
+                    except Exception:
+                        val = None
+                members.append((mm.group(1), val))
+                nxt = (val + 1) if isinstance(val, int) else nxt + 1
+            if members and name not in enums:
+                enums[name] = {"members": members, "flags": flags, "summary": summary}
+    return enums
+
+def read_tables(opms):
+    """class name -> {summary, fields: [ {name, type, summary, attrs} ]} for classes deriving from TableBase."""
+    tables = {}
+    for path in sorted(glob.glob(os.path.join(opms, "OpenPmsDentalBusiness", "TableTypes", "*.cs"))):
+        src = open(path, encoding="utf-8-sig", errors="replace").read()
+        for cm in re.finditer(r"((?:[ \t]*///[^\n]*\n|[ \t]*\[[^\n]*\]\s*\n)*)[ \t]*public\s+(?:partial\s+)?class\s+(\w+)\s*:\s*TableBase\b[^{]*\{", src):
+            name = cm.group(2)
+            pre = cm.group(1)
+            summary = strip_xml(" ".join(l.strip().lstrip("/") for l in pre.splitlines() if l.strip().startswith("///")))
+            table_attr = re.search(r"CrudTable\(([^)]*)\)", pre)
+            tname = name.lower()
+            if table_attr:
+                tn = re.search(r"TableName\s*=\s*\"(\w+)\"", table_attr.group(1))
+                if tn:
+                    tname = tn.group(1)
+            # class body: from the brace to its matching close
+            i, depth = cm.end(), 1
+            while depth and i < len(src):
+                depth += {"{": 1, "}": -1}.get(src[i], 0)
+                i += 1
+            body = src[cm.end():i - 1]
+            fields, doc, attrs = [], [], []
+            depth = 0
+            for line in body.splitlines():
+                s = line.strip()
+                if depth == 0:
+                    if s.startswith("///"):
+                        doc.append(s[3:])
+                        continue
+                    if s.startswith("[") and s.endswith("]"):
+                        attrs.append(s)
+                        continue
+                    fm = re.match(r"^public\s+([\w<>\[\],\. ?]+?)\s+(\w+)\s*(=.*)?;$", s)
+                    if fm and "(" not in fm.group(1):
+                        fields.append({"type": fm.group(1).strip(), "name": fm.group(2),
+                                       "summary": strip_xml(" ".join(doc)), "attrs": " ".join(attrs)})
+                depth += s.count("{") - s.count("}")
+                if s and not s.startswith("///") and not (s.startswith("[") and s.endswith("]")):
+                    doc, attrs = [], []
+            tables[name] = {"summary": summary, "table": tname, "fields": fields, "file": os.path.basename(path)}
+    return tables
+
+# ---------------------------------------------------------------- schemas
+
+def field_schema(f, enums, used_enums, warnings, cls):
+    t, attrs, name, summ = f["type"], f["attrs"], f["name"], f["summary"]
+    if "IsNotDbColumn" in attrs or "XmlIgnore" in attrs and "CrudColumn" not in attrs and t.startswith("List"):
+        return None
+    if CREDENTIAL.match(name):
+        return "credential"
+    desc = re.sub(r"^Enum\s*:\s*\w+\s*", "", summ).strip(" .") or None
+    sch = {}
+    special = re.search(r"SpecialType\s*=\s*CrudSpecialColType\.(\w+)", attrs)
+    special = special.group(1) if special else ""
+    nullable = False
+    base = t.rstrip("?")
+    if base in ("long",):
+        sch = {"type": "integer", "format": "int64"}
+        if re.search(r"\bFK\b", summ):
+            nullable = True
+            ref = re.search(r"FK to (?:the )?(\w+)\.(\w+)", summ)
+            if ref:
+                sch["x-references"] = f"{ref.group(1)}.{ref.group(2)}"
+    elif base in INT32:
+        sch = {"type": "integer", "format": "int32"}
+        lo, hi = INT32[base]
+        if lo is not None:
+            sch["minimum"], sch["maximum"] = lo, hi
+    elif base == "bool":
+        sch = {"type": "boolean"}
+    elif base in ("double", "float", "decimal"):
+        sch = {"type": "number"}
+        if MONEY.search(name):
+            sch["x-money"] = True
+    elif base in ("string", "String"):
+        sch = {"type": "string"}
+    elif base == "DateTime":
+        dt = special in ("DateT", "DateTEntry", "DateTEntryEditable", "TimeStamp") or re.search(r"DateT(?![a-z])|DateTime|TStamp", name)
+        sch = {"type": "string", "format": "date-time" if dt else "date"}
+        nullable = True
+    elif base == "TimeSpan":
+        sch = {"type": "string", "format": "duration-hms", "pattern": r"^-?\d{1,3}:\d{2}:\d{2}$"}
+    elif base == "Color":
+        sch = {"type": "integer", "format": "int32", "x-color": "ARGB"}
+    elif base in enums:
+        used_enums.add(base)
+        ref = {"$ref": f"#/components/schemas/{base}"}
+        sch = {"type": "array", "items": ref} if enums[base]["flags"] else ref
+    else:
+        warnings.append(f"{cls}.{name}: type {t} not mapped; field left out")
+        return None
+    if nullable and "$ref" not in sch:
+        sch["type"] = [sch["type"], "null"]
+    ro = ("IsPriKey" in attrs or special in ("TimeStamp", "DateTEntry", "DateEntry")
+          or name.startswith("SecDate") or name in ("SecUserNumEntry",))
+    if ro:
+        sch["readOnly"] = True
+    if special == "ExcludeFromUpdate":
+        sch["x-write-once"] = True
+    if desc:
+        if "$ref" in sch:
+            sch = {"allOf": [sch], "description": desc, **{k: v for k, v in sch.items() if k != "$ref"}}
+            sch["allOf"] = [{"$ref": sch["allOf"][0]["$ref"]}]
+        else:
+            sch["description"] = desc
+    return sch
+
+def enum_schema(name, e):
+    names = [m for m, _ in e["members"]]
+    s = {"type": "string", "enum": names,
+         "x-enum-values": {m: v for m, v in e["members"] if v is not None}}
+    if e["summary"]:
+        s["description"] = e["summary"]
+    return s
+
+def table_schemas(cls, t, res, enums, used_enums, warnings):
+    props, excluded = {}, []
+    exclude = set(res.get("exclude", []))
+    for f in t["fields"]:
+        if f["name"] in exclude:
+            excluded.append(f["name"]); continue
+        sch = field_schema(f, enums, used_enums, warnings, cls)
+        if sch == "credential":
+            excluded.append(f["name"]); continue
+        if sch is None:
+            continue
+        props[f["name"]] = sch
+    for name, ro in (res.get("read_only") or {}).items() if isinstance(res.get("read_only"), dict) else []:
+        pass
+    for name in res.get("read_only", []) if isinstance(res.get("read_only"), list) else []:
+        if name in props:
+            props[name] = dict(props[name], readOnly=True)
+    key = res.get("key") or next((n for n, s in props.items() if s.get("readOnly") and n.endswith("Num")), None)
+    full = {"type": "object", "description": (res.get("description") or t["summary"] or cls).strip(),
+            "x-table": t["table"], "properties": props}
+    if key:
+        full["x-key"] = key
+    if excluded:
+        full["x-excluded-fields"] = sorted(excluded)
+    writable = {n: s for n, s in props.items() if not s.get("readOnly")}
+    create = {"type": "object", "description": f"Fields for a new {cls}.", "properties": writable}
+    req = [r for r in res.get("create_required", []) if r in writable]
+    if req:
+        create["required"] = req
+    update = {"type": "object", "description": f"The {cls} fields to change; fields left out keep their value.",
+              "minProperties": 1, "properties": {n: s for n, s in writable.items() if not s.get("x-write-once")}}
+    return full, create, update, key
+
+# ---------------------------------------------------------------- paths
+
+ERR = lambda *names: {code: {"$ref": f"{COMMON}/responses/{n}"} for code, n in names}
+STD_READ = [("401", "Unauthorized"), ("403", "Forbidden")]
+
+def json_ok(schema_ref, desc, etag=False):
+    r = {"description": desc, "content": {"application/json": {"schema": schema_ref}}}
+    if etag:
+        r["headers"] = {"ETag": {"$ref": f"{COMMON}/headers/ETag"}}
+    return r
+
+def responses(ok_code, ok, *errs):
+    r = {ok_code: ok}
+    r.update(ERR(*errs))
+    r["default"] = {"$ref": f"{COMMON}/responses/Problem"}
+    return r
+
+def schema_from(spec, cls, key):
+    """An action's request/response: a $ref name, 'self', 'list', 'none', or an inline schema."""
+    if spec in (None, "none"):
+        return None
+    if spec == "self":
+        return {"$ref": f"#/components/schemas/{cls}"}
+    if spec == "list":
+        return {"$ref": f"#/components/schemas/{cls}List"}
+    if isinstance(spec, str):
+        return {"$ref": spec if spec.startswith(("#", "common.yaml")) else f"#/components/schemas/{spec}"}
+    return spec
+
+def filter_param(flt, props):
+    if isinstance(flt, dict):
+        p = {"name": flt["name"], "in": "query", "description": flt.get("description", ""), "schema": flt.get("schema", {"type": "string"})}
+        return p
+    if flt in ("DateTStamp", "ClinicNum", "PatNum"):
+        return {"$ref": f"{COMMON}/parameters/{flt}"}
+    s = props.get(flt)
+    if s is None:
+        return None
+    sch = dict(s)
+    for k in ("readOnly", "description", "x-write-once", "x-references", "x-money"):
+        sch.pop(k, None)
+    if isinstance(sch.get("type"), list):
+        sch["type"] = [x for x in sch["type"] if x != "null"][0]
+    if "allOf" in sch:
+        sch = sch["allOf"][0]
+    return {"name": flt, "in": "query", "description": f"Only items whose {flt} is this value.", "schema": sch}
+
+def build(catalog, tables, enums):
+    paths, schemas, warnings, used_enums, tags = {}, {}, [], set(), []
+    seen_ops = set()
+    def opid(x):
+        if x in seen_ops:
+            warnings.append(f"duplicate operationId {x}")
+        seen_ops.add(x); return x
+    for domain in catalog:
+        tag = domain["tag"]
+        tags.append({"name": tag, "description": domain.get("description", "")})
+        for res in domain["resources"]:
+            cls = res["table"]
+            p = "/" + res["path"].strip("/")
+            since = str(res.get("since", "1.0"))
+            perms = res.get("permissions", {})
+            if cls not in tables:
+                warnings.append(f"{p}: table class {cls} not found"); continue
+            full, create, update, key = table_schemas(cls, tables[cls], res, enums, used_enums, warnings)
+            schemas[cls] = full
+            schemas[cls + "Create"] = create
+            schemas[cls + "Update"] = update
+            schemas[cls + "List"] = {"type": "object", "required": ["Items", "Next", "ServerDateTime"], "properties": {
+                "Items": {"type": "array", "items": {"$ref": f"#/components/schemas/{cls}"}},
+                "Next": {"$ref": f"{COMMON}/schemas/NextLink"},
+                "ServerDateTime": {"$ref": f"{COMMON}/schemas/ServerDateTime"}}}
+            noun = res.get("noun") or cls
+            plural = res.get("plural") or (noun + "s" if not noun.endswith("s") else noun + "es")
+            ops = res.get("ops", [])
+            props = full["properties"]
+            coll, item = {}, {}
+            if "list" in ops:
+                params = [{"$ref": f"{COMMON}/parameters/Offset"}, {"$ref": f"{COMMON}/parameters/Limit"}]
+                auto = []
+                if any(n in props for n in ("DateTStamp",)):
+                    auto.append("DateTStamp")
+                if "ClinicNum" in props:
+                    auto.append("ClinicNum")
+                if "PatNum" in props and key != "PatNum":
+                    auto.append("PatNum")
+                for flt in auto + [f for f in res.get("filters", []) if f not in auto]:
+                    fp = filter_param(flt, props)
+                    if fp: params.append(fp)
+                    else: warnings.append(f"{p}: filter {flt} is not a field")
+                coll["get"] = {"operationId": opid("list" + plural), "summary": f"List {res.get('label', plural)}.",
+                               "tags": [tag], "x-since": since, "x-permission": perms.get("read", []),
+                               "parameters": params,
+                               "responses": responses("200", json_ok({"$ref": f"#/components/schemas/{cls}List"}, "A page of items."), *STD_READ, ("400", "BadRequest"))}
+            if "create" in ops:
+                coll["post"] = {"operationId": opid("create" + noun), "summary": f"Create a {res.get('label_one', noun)}.",
+                                "tags": [tag], "x-since": since, "x-permission": perms.get("create", []),
+                                "parameters": [{"$ref": f"{COMMON}/parameters/IdempotencyKey"}],
+                                "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": f"#/components/schemas/{cls}Create"}}}},
+                                "responses": responses("201", {"description": "Created.", "headers": {"ETag": {"$ref": f"{COMMON}/headers/ETag"}, "Location": {"$ref": f"{COMMON}/headers/Location"}},
+                                                               "content": {"application/json": {"schema": {"$ref": f"#/components/schemas/{cls}"}}}},
+                                                       ("400", "BadRequest"), *STD_READ, ("409", "Conflict"), ("422", "UnprocessableEntity"))}
+            if key and any(o in ops for o in ("get", "update", "delete")):
+                kp = {"name": key, "in": "path", "required": True, "schema": {"type": "integer", "format": "int64", "minimum": 1}}
+                if "get" in ops:
+                    item["get"] = {"operationId": opid("get" + noun), "summary": f"Get one {res.get('label_one', noun)}.", "tags": [tag],
+                                   "x-since": since, "x-permission": perms.get("read", []),
+                                   "responses": responses("200", json_ok({"$ref": f"#/components/schemas/{cls}"}, "The item.", etag=True), *STD_READ, ("404", "NotFound"))}
+                if "update" in ops:
+                    item["put"] = {"operationId": opid("update" + noun), "summary": f"Update a {res.get('label_one', noun)}: only the fields sent change.",
+                                   "tags": [tag], "x-since": since, "x-permission": perms.get("update", []),
+                                   "parameters": [{"$ref": f"{COMMON}/parameters/IfMatch"}],
+                                   "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": f"#/components/schemas/{cls}Update"}}}},
+                                   "responses": responses("200", json_ok({"$ref": f"#/components/schemas/{cls}"}, "The updated item.", etag=True),
+                                                          ("400", "BadRequest"), *STD_READ, ("404", "NotFound"), ("412", "PreconditionFailed"), ("422", "UnprocessableEntity"))}
+                if "delete" in ops:
+                    item["delete"] = {"operationId": opid("delete" + noun), "summary": f"Delete a {res.get('label_one', noun)}.",
+                                      "tags": [tag], "x-since": since, "x-permission": perms.get("delete", []),
+                                      "parameters": [{"$ref": f"{COMMON}/parameters/IfMatch"}],
+                                      "responses": responses("204", {"description": "Deleted."}, *STD_READ, ("404", "NotFound"), ("409", "Conflict"), ("412", "PreconditionFailed"))}
+                if item:
+                    item["parameters"] = [kp]
+            if coll: paths[p] = coll
+            if item: paths[f"{p}/{{{key}}}"] = item
+            for a in res.get("actions", []):
+                if True in a or "on" in a:
+                    warnings.append(f"{p} action {a['name']}: use scope: item|collection, not on:")
+                on_item = a.get("scope", "item") == "item"
+                ap = f"{p}/{{{key}}}/{a['name']}" if on_item else f"{p}/{a['name']}"
+                method = a.get("method", "POST").lower()
+                op = {"operationId": opid(a.get("operationId") or (a["name"][0].lower() + a["name"][1:] + noun)),
+                      "summary": a["summary"], "tags": [tag], "x-since": str(a.get("since", since)),
+                      "x-permission": a.get("permission", perms.get("update", []))}
+                if a.get("description"): op["description"] = a["description"]
+                params = []
+                if on_item:
+                    params.append({"name": key, "in": "path", "required": True, "schema": {"type": "integer", "format": "int64", "minimum": 1}})
+                for q in a.get("query", []):
+                    fp = filter_param(q, props)
+                    if fp: params.append(fp)
+                if method == "post":
+                    params.append({"$ref": f"{COMMON}/parameters/IdempotencyKey"})
+                if params: op["parameters"] = params
+                req = schema_from(a.get("request"), cls, key)
+                if req is not None:
+                    op["requestBody"] = {"required": True, "content": {"application/json": {"schema": req}}}
+                resp = schema_from(a.get("response", "self"), cls, key)
+                ok = ({"description": a.get("response_description", "Done.")} if resp is None
+                      else json_ok(resp, a.get("response_description", "The result.")))
+                errs = [("400", "BadRequest"), *STD_READ, ("404", "NotFound")] + ([("409", "Conflict"), ("422", "UnprocessableEntity")] if method == "post" else [])
+                op["responses"] = responses("204" if resp is None else "200", ok, *errs)
+                if ap in paths and method in paths[ap]:
+                    warnings.append(f"duplicate {method} {ap}")
+                paths.setdefault(ap, {})[method] = op
+            for s_name, s in (res.get("schemas") or {}).items():
+                schemas[s_name] = s
+    for e in sorted(used_enums):
+        schemas[e] = enum_schema(e, enums[e])
+    return paths, schemas, tags, warnings
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--opms", default=os.path.join(os.path.dirname(ROOT), "OpenPMS-Dental"))
+    ap.add_argument("--catalog", nargs="*", help="catalog files (default: tools/catalog/*.yaml)")
+    ap.add_argument("--out", default=os.path.join(ROOT, "openapi", "core.gen.yaml"))
+    args = ap.parse_args()
+    if not os.path.isdir(os.path.join(args.opms, "OpenPmsDentalBusiness")):
+        sys.exit(f"Open PMS - Dental source not found at {args.opms} (use --opms)")
+    tables, enums = read_tables(args.opms), read_enums(args.opms)
+    catalog = []
+    for path in args.catalog or sorted(glob.glob(os.path.join(HERE, "catalog", "*.yaml"))):
+        try:
+            catalog.extend(yaml.safe_load(open(path))["domains"])
+        except Exception as exc:
+            print(f"error: {path}: {exc}"); return 1
+    paths, schemas, tags, warnings = build(catalog, tables, enums)
+    out = {"x-generated": "by tools/gen_core.py from tools/catalog/ and the Open PMS - Dental table classes; do not edit",
+           "x-tags": tags, "paths": dict(sorted(paths.items())), "components": {"schemas": dict(sorted(schemas.items()))}}
+    os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+    with open(args.out, "w") as fh:
+        fh.write("# GENERATED by tools/gen_core.py. Do not edit: change tools/catalog/ and regenerate.\n")
+        yaml.safe_dump(out, fh, sort_keys=False, allow_unicode=True, width=120)
+    n_res = sum(len(d["resources"]) for d in catalog)
+    print(f"{n_res} resources, {len(paths)} paths, {len(schemas)} schemas; {len(tables)} tables and {len(enums)} enums read")
+    for w in warnings:
+        print("warning:", w)
+    return 1 if any(w.startswith("duplicate") or "not found" in w for w in warnings) else 0
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,94 @@
+# Writing the specification
+
+How the OpenAPI files are written. Everyone who edits `openapi/` follows this; `tools/check.py` enforces
+what it can. The design behind it is in [proposal.md](proposal.md) and [decisions.md](decisions.md).
+
+## Files
+
+| Path | What it holds |
+|---|---|
+| `openapi/openapi.yaml` | The root: `info`, `servers`, `security`, `tags`. Paths and components come from the part files |
+| `openapi/common.yaml` | Shared components: parameters, headers, responses, the problem schema, security schemes |
+| `openapi/<part>.yaml` | One file per part: `system`, `auth`, `audit`, `scheduling`, `forms`, `patient`, `frontdesk`, `comm`, `clearinghouse`, `workflow`, `payments`, `analytics` |
+| `tools/catalog/<domain>.yaml` | The PMS core catalog: one entry per core resource (its table, operations, filters, actions, permissions) |
+| `openapi/core.gen.yaml` | **Generated** from the catalog and the Open PMS table classes by `tools/gen_core.py`. Never edit by hand |
+| `dist/openapi.yaml` | **Generated** single-file bundle of everything, by `tools/bundle.py`, for code generators and readers |
+
+Each part file is a fragment with three top-level keys: `x-tags` (its tags, each with a description),
+`paths` and `components`.
+
+## References
+
+- Inside a part file: `#/components/schemas/CommContact`.
+- To shared components: `common.yaml#/components/responses/NotFound` (likewise `parameters`, `headers`,
+  `schemas`).
+- To a core schema: `core.gen.yaml#/components/schemas/Patient`.
+- Never reference another part's file directly. If two parts need the same schema, it goes in `common.yaml`.
+
+## Names
+
+- **Paths:** lowercase; core resources use Open Dental's plural names (`/patients`, `/claimprocs`); the other
+  parts use their prefix and lowercase plural nouns (`/comm/contacts`). An action on a resource is a
+  PascalCase sub-path: `POST` when it changes something (`/appointments/{AptNum}/Confirm`), `GET` when it
+  is a computed view (`/appointments/Slots`).
+- **Path parameters** are named after the key column (`{PatNum}`, `{AptNum}`); in the new parts, after the
+  resource (`{ContactNum}`), always an integer.
+- **Fields:** PascalCase. Core fields are the database column names exactly. New parts use the same style
+  (`ContactNum`, `DateTimeStart`, `IsHandled`). Keys end in `Num`, foreign keys repeat the key's name.
+- **Schemas:** core schemas are the table class names (`Patient`). Every other schema starts with its part's
+  prefix, so names never collide in the bundle: `Comm`, `Clearinghouse`, `Workflow`, `Scheduling`, `Forms`,
+  `Patient` → `PatientMe`, `Frontdesk`, `Auth`, `Audit`, `Payments`, `Analytics`, `System`.
+- **operationId:** camelCase verb + noun, unique in the whole API: `listPatients`, `getPatient`,
+  `createPatient`, `updatePatient`, `deletePatient`, `confirmAppointment`, `listCommContacts`.
+- **Tags:** one per resource group; core tags are the domain names in the catalog.
+- **Enums:** string values with the enum member's name (`"Scheduled"`). A flags enum is an array of names.
+
+## Every operation has
+
+- `operationId`, `summary` (a short imperative sentence), `description` where behaviour needs explaining,
+  `tags`.
+- `x-since: "1.0"` (the API version that added it).
+- `x-permission`: the Open PMS permission(s) the server checks, as a list of `EnumPermType` names (any one
+  suffices), or `[]` when any signed-in user may call it. Patient tokens are described with
+  `x-patient-scope: true` (the token's patient and family only).
+- Responses: the success response, then `$ref`s to the shared error responses that apply, and always a
+  `default` that refers to `common.yaml#/components/responses/Problem`.
+- Writes: `POST` creates return `201` with the object and a `Location` header; `PUT` updates send only the
+  fields to change and require `If-Match`; `DELETE` requires `If-Match` and returns `204`. Every `POST`
+  accepts `Idempotency-Key`.
+- Single-object responses carry `ETag`. Lists return the envelope `{ "Items": [...], "Next": ..., "ServerDateTime": ... }`.
+
+## Values
+
+- Dates `format: date`; date-times `format: date-time` with the practice's offset (RFC 3339); new records the
+  API owns use UTC (`Z`). Durations as `HH:MM:SS` strings (`format: duration-hms`).
+- Money: `type: number`, `x-money: true`, at most two decimals.
+- "No value" is `null`: declare the field `type: [<type>, "null"]`. Never invent sentinel values.
+- IDs: `type: integer`, `format: int64`.
+- Free text is `type: string`; give `maxLength` where the schema has one.
+- Examples use synthetic data only: fictional patients, 555-01xx phone numbers, example.com addresses.
+
+## What never appears
+
+- Credentials: passwords, password hashes, keys, tokens, stored secrets. Excluded from every schema.
+- Anything tied to one office, one vendor or one payer: the specification is practice-neutral, and adapters
+  for a particular payer or provider belong to implementations.
+- A way to send SQL.
+
+## Checking
+
+```sh
+python3 tools/gen_core.py      # regenerate openapi/core.gen.yaml from the catalog and ../OpenPMS-Dental
+python3 tools/bundle.py        # write dist/openapi.yaml
+python3 tools/check.py         # structure, references, naming and the rules above
+```
+
+To check only your own files while others are editing theirs, write to a scratch directory:
+
+```sh
+python3 tools/gen_core.py --catalog tools/catalog/<yours>.yaml --out /tmp/<you>/core.gen.yaml
+python3 tools/bundle.py --parts system common core.gen <your parts> --core /tmp/<you>/core.gen.yaml --out /tmp/<you>/openapi.yaml
+python3 tools/check.py /tmp/<you>/openapi.yaml --assume-core
+```
+GitHub Actions on this repository also run Spectral (`.spectral.yaml`) and a breaking-change check (oasdiff)
+against `main`.

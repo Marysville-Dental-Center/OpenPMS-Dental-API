@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Check dist/openapi.yaml against OpenAPI 3.1's structure and the rules in docs/style.md.
+
+Run tools/bundle.py first. Exit status 1 on any error; warnings do not fail.
+"""
+import argparse, os, re, sys
+import yaml
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+METHODS = ("get", "put", "post", "delete", "patch")
+PART_PREFIXES = ("System", "Auth", "Audit", "Scheduling", "Forms", "PatientMe", "Frontdesk", "Comm",
+                 "Clearinghouse", "Workflow", "Payments", "Analytics")
+STANDARD_LOWER = {"Problem", "FieldError"}  # RFC 9457 member names stay lowercase
+FORBIDDEN_FIELD = re.compile(r"^(Password|PasswordHash|.*PassHash|.*PrivateKey|ApiKey|APIKeyHash)$", re.I)
+PASCAL = re.compile(r"^[A-Z][A-Za-z0-9]*$")
+COLUMN = re.compile(r"^[A-Z][A-Za-z0-9_]*$")  # core fields keep their database column names
+CAMEL = re.compile(r"^[a-z][A-Za-z0-9]*$")
+
+def resolve(doc, ref):
+    if not ref.startswith("#/"):
+        return None
+    node = doc
+    for part in ref[2:].split("/"):
+        part = part.replace("~1", "/").replace("~0", "~")
+        if not isinstance(node, dict) or part not in node:
+            return None
+        node = node[part]
+    return node
+
+def walk(node, fn, where=""):
+    if isinstance(node, dict):
+        fn(node, where)
+        for k, v in node.items():
+            walk(v, fn, f"{where}/{k}")
+    elif isinstance(node, list):
+        for i, v in enumerate(node):
+            walk(v, fn, f"{where}/{i}")
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("path", nargs="?", default=os.path.join(ROOT, "dist", "openapi.yaml"))
+    ap.add_argument("--assume-core", action="store_true",
+                    help="treat unresolved references to core table schemas as warnings (while the core catalog is incomplete)")
+    args = ap.parse_args()
+    doc = yaml.safe_load(open(args.path))
+    core_names = set()
+    if args.assume_core:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import gen_core
+        tables = gen_core.read_tables(os.path.join(os.path.dirname(ROOT), "OpenPMS-Dental"))
+        core_names = {n + s for n in tables for s in ("", "Create", "Update", "List")}
+    errors, warnings = [], []
+    E, W = errors.append, warnings.append
+
+    if doc.get("openapi") != "3.1.0": E("openapi must be 3.1.0")
+    for k in ("info", "paths", "components"):
+        if k not in doc: E(f"missing {k}")
+    tags = {t["name"] for t in doc.get("tags", [])}
+
+    # every $ref resolves
+    def chk_ref(node, where):
+        r = node.get("$ref")
+        if isinstance(r, str) and resolve(doc, r) is None:
+            if r.rsplit("/", 1)[-1] in core_names:
+                W(f"core schema not generated yet: {r}")
+            else:
+                E(f"unresolved $ref {r} at {where}")
+    walk(doc, chk_ref)
+
+    # operations
+    op_ids = {}
+    for p, item in doc["paths"].items():
+        if not p.startswith("/"): E(f"path {p} must start with /")
+        if p != p.lower() and not re.search(r"/[A-Z][A-Za-z]+$|/[A-Z][A-Za-z]+/", p) and "{" not in p:
+            W(f"path {p}: segments should be lowercase except PascalCase actions")
+        tmpl = set(re.findall(r"\{(\w+)\}", p))
+        item_params = item.get("parameters", [])
+        for m in METHODS:
+            op = item.get(m)
+            if not op: continue
+            w = f"{m.upper()} {p}"
+            oid = op.get("operationId")
+            if not oid: E(f"{w}: no operationId")
+            elif not CAMEL.match(oid): E(f"{w}: operationId {oid} is not camelCase")
+            elif oid in op_ids: E(f"{w}: operationId {oid} also used by {op_ids[oid]}")
+            else: op_ids[oid] = w
+            for k in ("summary", "tags", "x-since", "x-permission", "responses"):
+                if k not in op: E(f"{w}: no {k}")
+            if not isinstance(op.get("x-permission", []), list): E(f"{w}: x-permission must be a list")
+            for t in op.get("tags", []):
+                if t not in tags: E(f"{w}: tag {t} is not declared")
+            if "default" not in op.get("responses", {}): E(f"{w}: no default response")
+            params = item_params + op.get("parameters", [])
+            names = set()
+            for prm in params:
+                prm = resolve(doc, prm["$ref"]) if "$ref" in prm else prm
+                if prm is None: continue
+                names.add((prm.get("in"), prm.get("name")))
+            for t in tmpl:
+                if ("path", t) not in names: E(f"{w}: path parameter {{{t}}} not declared")
+            if m in ("put", "delete") and ("header", "If-Match") not in names and not op.get("x-no-if-match"):
+                E(f"{w}: PUT and DELETE require If-Match")
+            if m == "post" and ("header", "Idempotency-Key") not in names and not op.get("x-no-idempotency"):
+                E(f"{w}: POST must accept Idempotency-Key")
+            if m in ("post", "put", "patch") and "requestBody" not in op and not op.get("x-no-body"):
+                W(f"{w}: no requestBody")
+
+    # schemas
+    for name, s in doc["components"].get("schemas", {}).items():
+        core = "x-table" in s or name.endswith(("Create", "Update", "List")) and (name[:-6] in doc["components"]["schemas"] or name[:-4] in doc["components"]["schemas"])
+        is_enum = s.get("type") == "string" and "enum" in s
+        if not core and not is_enum and not name.startswith(PART_PREFIXES) and name not in STANDARD_LOWER | {"ServerDateTime", "NextLink"}:
+            W(f"schema {name}: a part's schema should start with its part prefix")
+        for pname in (s.get("properties") or {}):
+            if FORBIDDEN_FIELD.match(pname): E(f"schema {name}: credential field {pname} must not appear")
+            rule = COLUMN if core else PASCAL
+            if name not in STANDARD_LOWER and not rule.match(pname): E(f"schema {name}: property {pname} is not PascalCase")
+
+    for w in warnings: print("warning:", w)
+    for e in errors: print("error:", e)
+    print(f"{len(op_ids)} operations checked: {len(errors)} errors, {len(warnings)} warnings")
+    return 1 if errors else 0
+
+if __name__ == "__main__":
+    sys.exit(main())

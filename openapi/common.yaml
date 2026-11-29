@@ -1,0 +1,176 @@
+# Shared components for every part of the OpenPMS API. See docs/style.md.
+paths: {}
+components:
+  securitySchemes:
+    clientCertificate:
+      type: mutualTLS
+      description: >-
+        Every client presents a certificate issued by the practice's certificate authority. The
+        certificate identifies the client (a workstation, a server-side service, a shared device, an
+        integration); the person is identified by the bearer token.
+    bearerToken:
+      type: http
+      scheme: bearer
+      description: >-
+        An opaque access token from `POST /auth/sessions` (staff) or `POST /auth/token` (a token scoped to
+        one patient, for a patient-facing application). The API looks the token up on every request, so
+        signing out or revoking takes effect at once. A token is bound to the client certificate it was
+        issued to (RFC 8705) and is refused from any other.
+
+  parameters:
+    Offset:
+      name: Offset
+      in: query
+      description: Number of items to skip.
+      schema: {type: integer, minimum: 0, default: 0}
+    Limit:
+      name: Limit
+      in: query
+      description: Maximum number of items to return.
+      schema: {type: integer, minimum: 1, maximum: 1000, default: 100}
+    DateTStamp:
+      name: DateTStamp
+      in: query
+      description: >-
+        Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to
+        read changes since then.
+      schema: {type: string, format: date-time}
+    ClinicNum:
+      name: ClinicNum
+      in: query
+      description: Only items of this clinic. `0` is the practice's headquarters (no clinic).
+      schema: {type: integer, format: int64, minimum: 0}
+    PatNum:
+      name: PatNum
+      in: query
+      description: Only items of this patient.
+      schema: {type: integer, format: int64, minimum: 1}
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: The `ETag` of the object as last read. The write is refused with 412 if it has changed since.
+      schema: {type: string}
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      description: >-
+        A unique key for this request, at most 80 characters. A retry with the same key and the same
+        request replays the first response; the same key with a different request is refused with 422.
+        Keys are kept 24 hours per caller.
+      schema: {type: string, maxLength: 80}
+
+  headers:
+    ETag:
+      description: The object's version. Send it back in `If-Match` to update or delete it.
+      schema: {type: string}
+    Location:
+      description: The URL of the created object.
+      schema: {type: string, format: uri-reference}
+    IdempotentReplayed:
+      description: Present and `true` when this response replays the first response to the same `Idempotency-Key`.
+      schema: {type: boolean}
+    RetryAfter:
+      description: Seconds to wait before trying again.
+      schema: {type: integer, minimum: 0}
+
+  schemas:
+    Problem:
+      type: object
+      description: >-
+        An error, as `application/problem+json` (RFC 9457). Its members keep the standard's lowercase names.
+        Text never contains patient data, and database messages are never passed through.
+      required: [type, title, status, code]
+      properties:
+        type: {type: string, format: uri-reference, description: A URI identifying the kind of problem.}
+        title: {type: string, description: A short summary of the kind of problem.}
+        status: {type: integer, description: The HTTP status code.}
+        detail: {type: string, description: What went wrong in this case, and how to fix it.}
+        instance: {type: string, description: The request's ID, for the audit log and support.}
+        code:
+          type: string
+          description: >-
+            A stable, machine-readable code clients branch on, such as `not_found`, `validation_failed`,
+            `precondition_failed`, `slot_taken`, `consent_required`, `plan_changed`, `idempotency_mismatch`.
+        errors:
+          type: array
+          description: Field-level validation errors.
+          items: {$ref: '#/components/schemas/FieldError'}
+    FieldError:
+      type: object
+      required: [field, code]
+      properties:
+        field: {type: string, description: The field's name, as in the request.}
+        code: {type: string, description: 'A stable code: `required`, `too_long`, `invalid`, `not_found`, `not_allowed`.'}
+        message: {type: string}
+    ServerDateTime:
+      type: string
+      format: date-time
+      description: The server's time when the response was produced; use it as the next `DateTStamp`.
+    NextLink:
+      type: [string, 'null']
+      format: uri-reference
+      description: The URL of the next page, or null on the last page.
+
+  responses:
+    Problem:
+      description: An error.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    BadRequest:
+      description: The request is invalid (`validation_failed` and field errors, or a malformed body).
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Unauthorized:
+      description: No valid client certificate or token, or the token belongs to another certificate.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Forbidden:
+      description: Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope).
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    NotFound:
+      description: No such object, or not visible to this caller.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Conflict:
+      description: The request conflicts with the current state (for example `slot_taken`).
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    PreconditionFailed:
+      description: The object changed since it was read (`If-Match` does not match its `ETag`).
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    UnprocessableEntity:
+      description: Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Locked:
+      description: The account or device is locked after repeated failures.
+      headers:
+        Retry-After: {$ref: '#/components/headers/RetryAfter'}
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    TooManyRequests:
+      description: Rate limited.
+      headers:
+        Retry-After: {$ref: '#/components/headers/RetryAfter'}
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    ServiceUnavailable:
+      description: A dependency is down (the database, the file store, an outside party).
+      headers:
+        Retry-After: {$ref: '#/components/headers/RetryAfter'}
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}

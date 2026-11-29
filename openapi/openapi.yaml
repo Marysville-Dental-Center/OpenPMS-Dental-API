@@ -1,0 +1,31 @@
+openapi: 3.1.0
+info:
+  title: OpenPMS API
+  version: 1.0.0-draft
+  summary: One API in front of an Open PMS - Dental practice's database, for every program the practice runs.
+  description: |
+    The OpenPMS API serves the Open PMS client and every other program that needs a dental practice's data:
+    the practice management data in Open Dental's shape (PMS core), the business rules several clients share
+    (scheduling, forms, patient self-service, front desk), communication, an in-house clearinghouse
+    interface, workflow, identity and audit, payments and analytics.
+
+    **Local to the practice.** The API runs on the practice's own server and network and is never on the
+    internet. It depends on no vendor's servers; outside parties are reached only from inside, with the
+    practice's own accounts, and each integration is off until the practice turns it on.
+
+    Design: `docs/proposal.md`; decisions: `docs/decisions.md`; how the files are written: `docs/style.md`.
+  license:
+    name: GNU General Public License v3.0
+    identifier: GPL-3.0-only
+servers:
+  - url: https://{host}/api/v1
+    description: The practice's own server, on its own network.
+    variables:
+      host:
+        default: pms.example.com
+        description: The API server's name on the practice network.
+security:
+  - clientCertificate: []
+    bearerToken: []
+x-parts: [system, auth, audit, core.gen, scheduling, forms, patient, frontdesk, comm, clearinghouse, workflow, payments, analytics, common]
+tags: []
