@@ -298,7 +298,10 @@ paths:
     put:
       operationId: updateFrontdeskSettings
       summary: Change the session timeouts, lockout rules and device settings.
-      description: New values apply to sessions opened afterwards; open sessions keep the limits they were opened with.
+      description: >-
+        New values apply to sessions opened afterwards; open sessions keep the limits they were opened with.
+        `PracticePinFailureAlert` above `PracticePinFailureCap` could never be reached and is refused (422
+        `alert_above_cap`).
       tags: [FrontdeskDevices]
       x-since: "1.0"
       x-permission: [SecurityAdmin]
@@ -321,6 +324,7 @@ paths:
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /frontdesk/pins:
     get:
@@ -657,11 +661,12 @@ paths:
       operationId: handoffFrontdesk
       summary: Hand the device to a patient at the chair (staff).
       description: >-
-        With a staff session's token. The appointment must be from yesterday to 7 days ahead and scheduled,
-        complete or ASAP (404 otherwise). Opens a **chairside** patient session (15 minutes idle, 60 in all)
+        With a staff session's token. The appointment must be from yesterday to 7 days ahead, scheduled,
+        complete or ASAP, and at the device's clinic when the device has one (404 otherwise). Opens a **chairside** patient session (15 minutes idle, 60 in all)
         that records the staff member as present (so a guardian may sign for a minor and staff-only signature
         fields are shown, and the staff member becomes the presenter of an accepted treatment plan). It does
-        not mark arrival. The staff session stays open unless `EndStaffSession` is true; taking the device
+        not mark arrival. The staff session ends once the patient session has opened, unless `EndStaffSession`
+        is false (if the patient session cannot open, the staff member stays signed in); taking the device
         back needs the staff PIN again. Emits `frontdesk.session.handedoff`.
       tags: [FrontdeskCheckins]
       x-since: "1.0"
@@ -707,7 +712,8 @@ paths:
         - `TreatmentPlan`: `None`, `Unsigned`, or `Signed` (a plan signed in the last 24 hours);
         - `Insurance`: `Verified`, `Pending`, `None`.
         A value that could not be worked out is `null` (or `Unknown`), never a confident "done". On a device
-        session the day must be within 31 days of today. Mark a timed refresh with `Openpms-Background`: it
+        session the day must be within 31 days of today, and a device with a clinic reads only that clinic's
+        schedule (its clinic when `ClinicNum` is absent; another clinic is 403 `other_clinic`). Mark a timed refresh with `Openpms-Background`: it
         is not activity and is audited at most every 5 minutes.
       tags: [FrontdeskSchedule]
       x-since: "1.0"
@@ -927,7 +933,7 @@ components:
         LockoutDuration: {type: string, format: duration-hms, default: '00:15:00'}
         FailureWindow: {type: string, format: duration-hms, default: '01:00:00', description: A run of failures lapses this long after its first.}
         PracticePinFailureCap: {type: integer, minimum: 1, default: 300, description: Wrong PINs across all devices per 15 minutes.}
-        PracticePinFailureAlert: {type: integer, minimum: 1, default: 20, description: 'Wrong PINs across all devices in the cap''s window at which a workflow alert is raised (`UnusualActivity`, code `practice_pin_failures`), once per window.'}
+        PracticePinFailureAlert: {type: integer, minimum: 1, default: 20, description: 'Wrong PINs across all devices in the cap''s window at which a workflow alert is raised (`UnusualActivity`, code `practice_pin_failures`), once per window, the wrong PIN that locks a device counting too. At most `PracticePinFailureCap`.'}
         DeviceUnusedRevokeDays: {type: integer, minimum: 1, default: 30}
         EnrollCodeLifetime: {type: string, format: duration-hms, default: '00:10:00'}
         ScheduleDayRange: {type: integer, minimum: 0, default: 31, description: How many days from today a device session may read the schedule.}

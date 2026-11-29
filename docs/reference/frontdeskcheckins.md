@@ -52,7 +52,7 @@ Request body (`application/json`): object
 
 **Hand the device to a patient at the chair (staff).**
 
-With a staff session's token. The appointment must be from yesterday to 7 days ahead and scheduled, complete or ASAP (404 otherwise). Opens a **chairside** patient session (15 minutes idle, 60 in all) that records the staff member as present (so a guardian may sign for a minor and staff-only signature fields are shown, and the staff member becomes the presenter of an accepted treatment plan). It does not mark arrival. The staff session stays open unless `EndStaffSession` is true; taking the device back needs the staff PIN again. Emits `frontdesk.session.handedoff`.
+With a staff session's token. The appointment must be from yesterday to 7 days ahead, scheduled, complete or ASAP, and at the device's clinic when the device has one (404 otherwise). Opens a **chairside** patient session (15 minutes idle, 60 in all) that records the staff member as present (so a guardian may sign for a minor and staff-only signature fields are shown, and the staff member becomes the presenter of an accepted treatment plan). It does not mark arrival. The staff session ends once the patient session has opened, unless `EndStaffSession` is false (if the patient session cannot open, the staff member stays signed in); taking the device back needs the staff PIN again. Emits `frontdesk.session.handedoff`.
 
 Operation: `handoffFrontdesk` · since 1.0 · permission: `AppointmentsModule`
 

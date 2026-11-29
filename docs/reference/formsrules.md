@@ -171,7 +171,7 @@ Request body (`application/json`): [FormsSettings](#formssettings)
 | `ExcludeDiscountPlanNums` | array of integer (int64) | Members of these plans are never asked. |
 | `ClinicNum` | integer (int64), or null |  |
 | `RequiredBeforeVisit` | boolean | Shown as needed on the day's schedule and the check-in checklist. |
-| `StaffPresentOnly` | boolean | May be filled only with staff present (for example a consent the provider explains). |
+| `StaffPresentOnly` | boolean | May be filled only with staff present (for example a consent the provider explains). A form is filled with staff present when any rule for it that applies to the patient says so, whichever rule makes it due. |
 | `OnSigned` | [FormsOnSigned](#formsonsigned) |  |
 | `ItemOrder` | integer |  |
 | `StoredAs` | one of `CheckInRule`, `Api` | read-only · `CheckInRule`: stored as an Open PMS check-in form rule (`eclipboardsheetdef`). |

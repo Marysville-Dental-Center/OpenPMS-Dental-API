@@ -1033,7 +1033,8 @@ paths:
         appointment or an open request (422 `nothing_to_move_up`). The target
         is the earliest scheduled appointment more than `Waitlist.MinDaysOut` away, which is flagged ASAP
         (`Priority`) with a note stamp and history row; without one, the open request carries the
-        availability. One open entry per patient (a new one replaces it). Staff see the ASAP list in their client, and
+        availability. One open entry per patient (a new one replaces it; of two joins at once, one wins and
+        the other is 409 `waitlist_changed`). Staff see the ASAP list in their client, and
         workflow may offer earlier openings by one-time link; Files a staff task when the rule set's `StaffTasks.WaitlistJoined` is on (on by default). Emits
         `scheduling.waitlist.joined`.
       tags: [SchedulingWaitlist]
@@ -1065,6 +1066,7 @@ paths:
         "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /scheduling/waitlist/{WaitlistNum}:
@@ -1255,8 +1257,9 @@ paths:
         - `Nothing`: nothing to offer (the patient is not active, the treatment is done).
         - `Expired`: the token expired, was revoked or was spent.
 
-        Only the patient's preferred or first name is returned, never other details. Rate limited per caller
-        and per link; the opening is audited.
+        Only the patient's preferred or first name is returned, never other details. Tokens that open no
+        link are rate limited per caller (the guessing defence); a link that opens is limited on its own, so
+        an application serving many patients shares no budget across their links. The opening is audited.
       tags: [SchedulingLinks]
       x-since: "1.0"
       x-permission: [PatientPortal]

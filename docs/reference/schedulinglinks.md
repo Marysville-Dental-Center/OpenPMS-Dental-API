@@ -118,8 +118,9 @@ The answer is decided at that moment:
 - `Nothing`: nothing to offer (the patient is not active, the treatment is done).
 - `Expired`: the token expired, was revoked or was spent.
 
-Only the patient's preferred or first name is returned, never other details. Rate limited per caller
-and per link; the opening is audited.
+Only the patient's preferred or first name is returned, never other details. Tokens that open no
+link are rate limited per caller (the guessing defence); a link that opens is limited on its own, so
+an application serving many patients shares no budget across their links. The opening is audited.
 
 Operation: `resolveSchedulingLink` · since 1.0 · permission: `PatientPortal`
 

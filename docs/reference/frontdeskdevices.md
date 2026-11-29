@@ -180,7 +180,7 @@ Operation: `getFrontdeskSettings` · since 1.0 · permission: any signed-in user
 
 **Change the session timeouts, lockout rules and device settings.**
 
-New values apply to sessions opened afterwards; open sessions keep the limits they were opened with.
+New values apply to sessions opened afterwards; open sessions keep the limits they were opened with. `PracticePinFailureAlert` above `PracticePinFailureCap` could never be reached and is refused (422 `alert_above_cap`).
 
 Operation: `updateFrontdeskSettings` · since 1.0 · permission: `SecurityAdmin`
 
@@ -197,6 +197,7 @@ Request body (`application/json`): [FrontdeskSettings](#frontdesksettings)
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ## Schemas
@@ -244,7 +245,7 @@ Request body (`application/json`): [FrontdeskSettings](#frontdesksettings)
 | `LockoutDuration` | string (duration-hms) |  |
 | `FailureWindow` | string (duration-hms) | A run of failures lapses this long after its first. |
 | `PracticePinFailureCap` | integer | Wrong PINs across all devices per 15 minutes. |
-| `PracticePinFailureAlert` | integer | Wrong PINs across all devices in the cap's window at which a workflow alert is raised (`UnusualActivity`, code `practice_pin_failures`), once per window. |
+| `PracticePinFailureAlert` | integer | Wrong PINs across all devices in the cap's window at which a workflow alert is raised (`UnusualActivity`, code `practice_pin_failures`), once per window, the wrong PIN that locks a device counting too. At most `PracticePinFailureCap`. |
 | `DeviceUnusedRevokeDays` | integer |  |
 | `EnrollCodeLifetime` | string (duration-hms) |  |
 | `ScheduleDayRange` | integer | How many days from today a device session may read the schedule. |

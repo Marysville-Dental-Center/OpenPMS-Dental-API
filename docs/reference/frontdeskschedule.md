@@ -22,7 +22,8 @@ visit still needs, computed in batches for the day:
 - `TreatmentPlan`: `None`, `Unsigned`, or `Signed` (a plan signed in the last 24 hours);
 - `Insurance`: `Verified`, `Pending`, `None`.
 A value that could not be worked out is `null` (or `Unknown`), never a confident "done". On a device
-session the day must be within 31 days of today. Mark a timed refresh with `Openpms-Background`: it
+session the day must be within 31 days of today, and a device with a clinic reads only that clinic's
+schedule (its clinic when `ClinicNum` is absent; another clinic is 403 `other_clinic`). Mark a timed refresh with `Openpms-Background`: it
 is not activity and is audited at most every 5 minutes.
 
 Operation: `getFrontdeskSchedule` · since 1.0 · permission: `AppointmentsModule`

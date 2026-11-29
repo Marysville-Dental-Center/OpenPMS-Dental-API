@@ -65114,9 +65114,9 @@ paths:
       description: The waitlist must be on in the rule set (422 `waitlist_off`). The patient needs a scheduled appointment
         or an open request (422 `nothing_to_move_up`). The target is the earliest scheduled appointment more than `Waitlist.MinDaysOut`
         away, which is flagged ASAP (`Priority`) with a note stamp and history row; without one, the open request carries
-        the availability. One open entry per patient (a new one replaces it). Staff see the ASAP list in their client, and
-        workflow may offer earlier openings by one-time link; Files a staff task when the rule set's `StaffTasks.WaitlistJoined`
-        is on (on by default). Emits `scheduling.waitlist.joined`.
+        the availability. One open entry per patient (a new one replaces it; of two joins at once, one wins and the other
+        is 409 `waitlist_changed`). Staff see the ASAP list in their client, and workflow may offer earlier openings by one-time
+        link; Files a staff task when the rule set's `StaffTasks.WaitlistJoined` is on (on by default). Emits `scheduling.waitlist.joined`.
       tags:
       - SchedulingWaitlist
       x-since: '1.0'
@@ -65165,6 +65165,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
         default:
@@ -65424,9 +65426,11 @@ paths:
         - `Expired`: the token expired, was revoked or was spent.
 
 
-        Only the patient''s preferred or first name is returned, never other details. Rate limited per caller
+        Only the patient''s preferred or first name is returned, never other details. Tokens that open no
 
-        and per link; the opening is audited.
+        link are rate limited per caller (the guessing defence); a link that opens is limited on its own, so
+
+        an application serving many patients shares no budget across their links. The opening is audited.
 
         '
       tags:
@@ -66038,10 +66042,11 @@ paths:
       description: 'The form must be one the patient may fill (a listed patient form, a consent their treatment triggers,
         a discount-plan agreement while it is offered); anything else is 404, even if the definition exists. Returns the fields
         in the requested language (falling back to English field by field where a translation does not fit), with prefilled
-        values: planned teeth and surfaces for a consent, then the patient''s last signed answers (never signatures or signing
-        dates), then the chart (names, birth date, address, phones, email, emergency contact, gender, contact method). A signing-date
-        field is prefilled with today. A minor''s form without staff present is refused (403 `guardian_required`). An open
-        fill of the same form for the patient is returned instead of a new one. Emits `forms.form.started`.'
+        values: planned teeth and surfaces for a consent (its `PlannedTeeth` field, read-only), then the patient''s last signed
+        answers (never signatures or signing dates), then the chart (names, birth date, address, phones, email, emergency
+        contact, gender, contact method). A signing-date field is prefilled with today. A minor''s form without staff present
+        is refused (403 `guardian_required`). An open fill of the same form for the patient is returned instead of a new one.
+        Emits `forms.form.started`.'
       tags:
       - Forms
       x-since: '1.0'
@@ -66229,7 +66234,11 @@ paths:
 
         `validation_failed`, the field named); each answer at most 4,000 characters; staff-only fields
 
-        dropped without staff present; planned teeth and surfaces override what was sent for a consent.
+        dropped without staff present; planned teeth and surfaces override what was sent for a consent (a
+
+        text field whose `ReportableName` is `PlannedTeeth`, filled as `3 MOD, 14 O` from the planned
+
+        procedures that make the consent due, empty when none do).
 
 
         **Signatures** are pen strokes in the pad''s own coordinates (at least 2 points, at most 20,000,
@@ -66243,9 +66252,12 @@ paths:
         `signature_too_large`).
 
 
-        Then, in one transaction: the `eforms` record (status filled, shown and edited times now, the
+        Then, together: the `eforms` record (status filled, shown and edited times now, the language''s title)
 
-        language''s title) and one field record per definition field. After it, the PDF of the signed form is
+        and one field record per definition field. If any of them cannot be written, what was written is
+
+        removed and the fill stays open with its draft, so no partial copy counts as a signed form. After it, the PDF of the
+        signed form is
 
         archived as a document (the form''s image category, else the practice''s default form category; the
 
@@ -66253,7 +66265,9 @@ paths:
 
         note that the authoritative copy is the form record. A failed PDF does not undo the signature: the
 
-        answer has `DocNum` null and a workflow alert is raised so it can be produced again. A rule''s
+        answer has `DocNum` null and a workflow alert is raised so it can be produced again (`JobFailed`,
+
+        code `form_pdf_failed.<FormNum>`, the form as its resource). A rule''s
 
         `OnSigned` task is filed when a person must act on the signed form. Emits `forms.form.signed` and
 
@@ -68252,7 +68266,8 @@ paths:
     put:
       operationId: updateFrontdeskSettings
       summary: Change the session timeouts, lockout rules and device settings.
-      description: New values apply to sessions opened afterwards; open sessions keep the limits they were opened with.
+      description: New values apply to sessions opened afterwards; open sessions keep the limits they were opened with. `PracticePinFailureAlert`
+        above `PracticePinFailureCap` could never be reached and is refused (422 `alert_above_cap`).
       tags:
       - FrontdeskDevices
       x-since: '1.0'
@@ -68284,6 +68299,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
   /frontdesk/pins:
@@ -68761,11 +68778,13 @@ paths:
     post:
       operationId: handoffFrontdesk
       summary: Hand the device to a patient at the chair (staff).
-      description: With a staff session's token. The appointment must be from yesterday to 7 days ahead and scheduled, complete
-        or ASAP (404 otherwise). Opens a **chairside** patient session (15 minutes idle, 60 in all) that records the staff
-        member as present (so a guardian may sign for a minor and staff-only signature fields are shown, and the staff member
-        becomes the presenter of an accepted treatment plan). It does not mark arrival. The staff session stays open unless
-        `EndStaffSession` is true; taking the device back needs the staff PIN again. Emits `frontdesk.session.handedoff`.
+      description: With a staff session's token. The appointment must be from yesterday to 7 days ahead, scheduled, complete
+        or ASAP, and at the device's clinic when the device has one (404 otherwise). Opens a **chairside** patient session
+        (15 minutes idle, 60 in all) that records the staff member as present (so a guardian may sign for a minor and staff-only
+        signature fields are shown, and the staff member becomes the presenter of an accepted treatment plan). It does not
+        mark arrival. The staff session ends once the patient session has opened, unless `EndStaffSession` is false (if the
+        patient session cannot open, the staff member stays signed in); taking the device back needs the staff PIN again.
+        Emits `frontdesk.session.handedoff`.
       tags:
       - FrontdeskCheckins
       x-since: '1.0'
@@ -68841,7 +68860,10 @@ paths:
 
         A value that could not be worked out is `null` (or `Unknown`), never a confident "done". On a device
 
-        session the day must be within 31 days of today. Mark a timed refresh with `Openpms-Background`: it
+        session the day must be within 31 days of today, and a device with a clinic reads only that clinic''s
+
+        schedule (its clinic when `ClinicNum` is absent; another clinic is 403 `other_clinic`). Mark a timed refresh with
+        `Openpms-Background`: it
 
         is not activity and is audited at most every 5 minutes.
 
@@ -109722,7 +109744,8 @@ components:
           witness); accepted only with staff present.: null
         IsReadOnly:
           type: boolean
-          description: Filled by the server (planned teeth and surfaces).
+          description: 'Filled by the server: a consent''s planned teeth and surfaces (a text field whose `ReportableName`
+            is `PlannedTeeth`); a value sent for it is ignored.'
         ConditionalParent:
           type:
           - string
@@ -109953,7 +109976,8 @@ components:
           description: Shown as needed on the day's schedule and the check-in checklist.
         StaffPresentOnly:
           type: boolean
-          description: May be filled only with staff present (for example a consent the provider explains).
+          description: May be filled only with staff present (for example a consent the provider explains). A form is filled
+            with staff present when any rule for it that applies to the patient says so, whichever rule makes it due.
         OnSigned:
           $ref: '#/components/schemas/FormsOnSigned'
         ItemOrder:
@@ -110673,7 +110697,7 @@ components:
           minimum: 1
           default: 20
           description: Wrong PINs across all devices in the cap's window at which a workflow alert is raised (`UnusualActivity`,
-            code `practice_pin_failures`), once per window.
+            code `practice_pin_failures`), once per window, the wrong PIN that locks a device counting too. At most `PracticePinFailureCap`.
         DeviceUnusedRevokeDays:
           type: integer
           minimum: 1
@@ -154677,7 +154701,9 @@ components:
           - 'null'
     WorkflowAlertKind:
       type: string
-      description: '`JobFailed`: a run failed. `JobFailing`: runs keep failing. `ItemsFailing`: many items of a job fail.
+      description: '`JobFailed`: a run failed, or work that follows a write did (a signed form''s PDF, code
+
+        `form_pdf_failed.<FormNum>`). `JobFailing`: runs keep failing. `ItemsFailing`: many items of a job fail.
 
         `AdapterBroken`: an outside site or service an adapter uses can no longer be used as expected (its pages
 

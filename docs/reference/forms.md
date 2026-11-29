@@ -63,7 +63,7 @@ Operation: `listForms` · since 1.0 · permission: `FamilyModule` or `EFormEdit`
 
 **Start filling a form for a patient.**
 
-The form must be one the patient may fill (a listed patient form, a consent their treatment triggers, a discount-plan agreement while it is offered); anything else is 404, even if the definition exists. Returns the fields in the requested language (falling back to English field by field where a translation does not fit), with prefilled values: planned teeth and surfaces for a consent, then the patient's last signed answers (never signatures or signing dates), then the chart (names, birth date, address, phones, email, emergency contact, gender, contact method). A signing-date field is prefilled with today. A minor's form without staff present is refused (403 `guardian_required`). An open fill of the same form for the patient is returned instead of a new one. Emits `forms.form.started`.
+The form must be one the patient may fill (a listed patient form, a consent their treatment triggers, a discount-plan agreement while it is offered); anything else is 404, even if the definition exists. Returns the fields in the requested language (falling back to English field by field where a translation does not fit), with prefilled values: planned teeth and surfaces for a consent (its `PlannedTeeth` field, read-only), then the patient's last signed answers (never signatures or signing dates), then the chart (names, birth date, address, phones, email, emergency contact, gender, contact method). A signing-date field is prefilled with today. A minor's form without staff present is refused (403 `guardian_required`). An open fill of the same form for the patient is returned instead of a new one. Emits `forms.form.started`.
 
 Operation: `startForm` · since 1.0 · permission: `EFormEdit` · patient token: own data and family only
 
@@ -157,7 +157,9 @@ Operation: `discardForm` · since 1.0 · permission: `EFormEdit` · patient toke
 Checks, in order: the form is still one the patient may fill; the guardian rule for a minor
 (403 `guardian_required`; `SignerRelationship` required); every required field answered (400
 `validation_failed`, the field named); each answer at most 4,000 characters; staff-only fields
-dropped without staff present; planned teeth and surfaces override what was sent for a consent.
+dropped without staff present; planned teeth and surfaces override what was sent for a consent (a
+text field whose `ReportableName` is `PlannedTeeth`, filled as `3 MOD, 14 O` from the planned
+procedures that make the consent due, empty when none do).
 
 **Signatures** are pen strokes in the pad's own coordinates (at least 2 points, at most 20,000,
 coordinates up to 100,000). The server scales them into the form's signature box and stores them as
@@ -165,12 +167,14 @@ Open PMS stores eForm signatures (bound to the answers they were given with, so 
 invalidates the signature); a stored signature larger than the field allows is refused (400
 `signature_too_large`).
 
-Then, in one transaction: the `eforms` record (status filled, shown and edited times now, the
-language's title) and one field record per definition field. After it, the PDF of the signed form is
+Then, together: the `eforms` record (status filled, shown and edited times now, the language's title)
+and one field record per definition field. If any of them cannot be written, what was written is
+removed and the fill stays open with its draft, so no partial copy counts as a signed form. After it, the PDF of the signed form is
 archived as a document (the form's image category, else the practice's default form category; the
 file named from the form's title and the time, in the patient's folder of the file store), with a
 note that the authoritative copy is the form record. A failed PDF does not undo the signature: the
-answer has `DocNum` null and a workflow alert is raised so it can be produced again. A rule's
+answer has `DocNum` null and a workflow alert is raised so it can be produced again (`JobFailed`,
+code `form_pdf_failed.<FormNum>`, the form as its resource). A rule's
 `OnSigned` task is filed when a person must act on the signed form. Emits `forms.form.signed` and
 `document.created`.
 
@@ -314,7 +318,7 @@ Never returned: `ChartLetterHash`, `ExternalSource`, `RawBase64`, `Thumbnail`.
 | `ValueSource` | one of `Chart`, `LastSigned`, `PlannedTreatment`, `Draft`, `Today`, `None`, or null |  |
 | `IsSigningDate` | boolean | A date field that records the signing date. |
 | `IsStaffOnly` | boolean | A staff signature (dentist |
-| `IsReadOnly` | boolean | Filled by the server (planned teeth and surfaces). |
+| `IsReadOnly` | boolean | Filled by the server: a consent's planned teeth and surfaces (a text field whose `ReportableName` is `PlannedTeeth`); a value sent for it is ignored. |
 | `ConditionalParent` | string, or null | The label of the field this one depends on. |
 | `ConditionalValue` | string, or null | Shown only when the parent has this value. |
 | `Width` | integer, or null |  |
