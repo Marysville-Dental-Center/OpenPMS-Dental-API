@@ -10,6 +10,7 @@ rules:
   no-$ref-siblings: off            # OpenAPI 3.1 allows siblings of $ref
   oas3-unused-component: warn
   info-contact: off
+  operation-description: off      # docs/style.md asks for a description only where behaviour needs explaining
   openpms-summary:
     description: Every operation has a summary.
     given: "$.paths[*][get,put,post,delete,patch]"

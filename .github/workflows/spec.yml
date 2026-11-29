@@ -56,7 +56,7 @@ jobs:
         run: openapi-spec-validator dist/openapi.yaml
 
       - name: Spectral
-        run: npx --yes @stoplight/spectral-cli@6.14.2 lint dist/openapi.yaml --fail-severity error
+        run: npx --yes @stoplight/spectral-cli@6.14.2 lint dist/openapi.yaml --fail-severity error --display-only-failures
 
       - name: No breaking change against main
         if: github.event_name == 'pull_request'
