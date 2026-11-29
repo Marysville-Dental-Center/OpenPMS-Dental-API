@@ -322,6 +322,7 @@ The URL of the next page, or null on the last page.
 | `Mode` | one of `Book`, `Request`, `Confirm`, `Booked`, `Pending`, `Nothing`, `Expired` | **required** |
 | `Purpose` | [SchedulingLinkPurpose](enums.md#schedulinglinkpurpose) or null |  |
 | `FirstName` | string, or null | The preferred name |
+| `PatNum` | integer (int64), or null | The patient the link reaches, for a caller that may read patients (`FamilyModule`), so it can tie the visit to the patient it already knows; null for any other caller, and for `Expired`. |
 | `VisitType` | [SchedulingVisitType](#schedulingvisittype) or null |  |
 | `WindowFrom` | string (date), or null |  |
 | `WindowTo` | string (date), or null |  |
@@ -362,12 +363,14 @@ The URL of the next page, or null on the last page.
 
 ### SchedulingAvailability
 
-A part of the week the patient can come.
+A part of the week the patient can come: a part of the day, or a time window (`From` and `To`, practice time, both or neither; `Part` is then `Any` or the part the window lies in).
 
 | Field | Type | Notes |
 |---|---|---|
 | `Day` | [SchedulingWeekday](enums.md#schedulingweekday) | **required** |
 | `Part` | one of `Morning`, `Afternoon`, `Evening`, `Any` | **required** |
+| `From` | string, or null | From this time of day (HH:MM, practice time). |
+| `To` | string, or null | Until this time of day (HH:MM, practice time), after `From`. |
 
 ### SchedulingSlot
 

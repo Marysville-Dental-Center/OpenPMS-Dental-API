@@ -1788,11 +1788,15 @@ components:
       enum: [Open, Booked, Withdrawn, Declined]
     SchedulingAvailability:
       type: object
-      description: A part of the week the patient can come.
+      description: >-
+        A part of the week the patient can come: a part of the day, or a time window (`From` and `To`, practice time,
+        both or neither; `Part` is then `Any` or the part the window lies in).
       required: [Day, Part]
       properties:
         Day: {$ref: '#/components/schemas/SchedulingWeekday'}
         Part: {type: string, enum: [Morning, Afternoon, Evening, Any]}
+        From: {type: [string, 'null'], pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: 'From this time of day (HH:MM, practice time).'}
+        To: {type: [string, 'null'], pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: 'Until this time of day (HH:MM, practice time), after `From`.'}
     SchedulingRequestCreate:
       type: object
       required: [PatNum, Reason]
@@ -1918,6 +1922,7 @@ components:
         Mode: {type: string, enum: [Book, Request, Confirm, Booked, Pending, Nothing, Expired]}
         Purpose: {oneOf: [{$ref: '#/components/schemas/SchedulingLinkPurpose'}, {type: 'null'}]}
         FirstName: {type: [string, 'null'], description: The preferred name, else the first name. Nothing else about the patient.}
+        PatNum: {type: [integer, 'null'], format: int64, description: 'The patient the link reaches, for a caller that may read patients (`FamilyModule`), so it can tie the visit to the patient it already knows; null for any other caller, and for `Expired`.'}
         VisitType: {oneOf: [{$ref: '#/components/schemas/SchedulingVisitType'}, {type: 'null'}]}
         WindowFrom: {type: [string, 'null'], format: date}
         WindowTo: {type: [string, 'null'], format: date}

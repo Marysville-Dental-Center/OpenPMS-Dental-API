@@ -853,7 +853,7 @@ Operation: `listPatients` · since 1.0 · permission: `FamilyModule` or `Appoint
 
 **Create a patient.**
 
-Creates the patient (and their empty patient note). Without `Guarantor` the patient heads a new family; with one (a family's head), they join it. `PriProv` and `BillingType` default from the clinic and the practice. A patient with the same first name, last name and birth date as an existing one is refused with 409 `duplicate_patient`. Entered in the security log; emits `patient.created`.
+Creates the patient (and their empty patient note). Without `Guarantor` the patient heads a new family; with one (a family's head), they join it. `PriProv` and `BillingType` default from the clinic and the practice. A patient with the same first name, last name and birth date as an existing one is refused with 409 `duplicate_patient`, except a `NonPatient` (a subscriber entered for an insurance plan): that person is not entered twice, and the answer is 200 with the existing person, to link as the subscriber, as the program links an existing subscriber. Entered in the security log; emits `patient.created`.
 
 Operation: `createPatient` · since 1.0 · permission: `PatientCreate`
 
@@ -952,7 +952,7 @@ Operation: `getPatient` · since 1.0 · permission: `FamilyModule` or `Appointme
 
 **Update a patient: only the fields sent change.**
 
-Changes only the fields sent. Aging, balances and other computed fields cannot be written. Changing `Guarantor` moves only this patient (use `Move` and `SetGuarantor` for family changes), and a head of household whose family has other members cannot change it (409 `guarantor_has_family`); `SuperFamily` null takes the family out of its super family. Address, phone and billing changes the practice shares across the family (by preference) are copied to the other members. Entered in the security log; emits `patient.updated`.
+Changes only the fields sent. Aging, balances and other computed fields cannot be written. Changing `Guarantor` moves only this patient (use `Move` and `SetGuarantor` for family changes), and a head of household whose family has other members cannot change it (409 `guarantor_has_family`); `SuperFamily` null takes the family out of its super family. Address, phone and billing changes the practice shares across the family (by preference) are copied to the other members. An `Email` another active patient already uses is refused with 409 `email_taken` (the address signs a patient in to the practice's portal). Entered in the security log; emits `patient.updated`.
 
 Operation: `updatePatient` · since 1.0 · permission: `PatientEdit`
 

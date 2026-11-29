@@ -111,12 +111,14 @@ Operation: `leaveSchedulingWaitlist` · since 1.0 · permission: `AppointmentEdi
 
 ### SchedulingAvailability
 
-A part of the week the patient can come.
+A part of the week the patient can come: a part of the day, or a time window (`From` and `To`, practice time, both or neither; `Part` is then `Any` or the part the window lies in).
 
 | Field | Type | Notes |
 |---|---|---|
 | `Day` | [SchedulingWeekday](enums.md#schedulingweekday) | **required** |
 | `Part` | one of `Morning`, `Afternoon`, `Evening`, `Any` | **required** |
+| `From` | string, or null | From this time of day (HH:MM, practice time). |
+| `To` | string, or null | Until this time of day (HH:MM, practice time), after `From`. |
 
 ### SchedulingWaitlistList
 
