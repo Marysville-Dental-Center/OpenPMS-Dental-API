@@ -508,6 +508,52 @@ paths:
         "404": {$ref: 'common.yaml#/components/responses/NotFound'}
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/settings:
+    get:
+      operationId: getWorkflowSettings
+      summary: Get the workflow part's practice settings.
+      tags: [Workflow sending]
+      x-since: "1.0"
+      x-permission: []
+      responses:
+        "200":
+          description: The settings.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowSettings'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    put:
+      operationId: updateWorkflowSettings
+      summary: Change the workflow part's practice settings.
+      description: >-
+        Only the fields sent change. Choosing `ActsAsUserNum` needs `SecurityAdmin` besides `WorkflowSetup`, and an
+        active user.
+      tags: [Workflow sending]
+      x-since: "1.0"
+      x-permission: [WorkflowSetup]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkflowSettings'}
+      responses:
+        "200":
+          description: The updated settings.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowSettings'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /workflow/calendar:
     get:
       operationId: getWorkflowCalendar
@@ -868,11 +914,12 @@ paths:
       description: >-
         Records who acknowledged it and when. An acknowledged alert stops being shown as new but stays listed
         until it is resolved; if the failure happens again after acknowledgement, it is raised again
-        (`workflow.alert.raised`). Acknowledging a resolved alert is `409`. Emits
-        `workflow.alert.acknowledged`.
+        (`workflow.alert.raised`). Acknowledging a resolved alert is `409`. Every signed-in user sees alerts;
+        acknowledging one needs `WorkflowSetup`. The staff task an alert left waiting filed (`TaskNum`) is closed.
+        Emits `workflow.alert.acknowledged`.
       tags: [Workflow alerts]
       x-since: "1.0"
-      x-permission: []
+      x-permission: [WorkflowSetup]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
       requestBody:
@@ -892,6 +939,7 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/WorkflowAlert'}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "404": {$ref: 'common.yaml#/components/responses/NotFound'}
         "409": {$ref: 'common.yaml#/components/responses/Conflict'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
@@ -906,8 +954,8 @@ paths:
       summary: Close an alert by hand, when the condition is known to be fixed.
       description: >-
         Most alerts resolve on their own (the job succeeds again, the provider answers). This closes one that
-        will not, for example after an adapter was replaced. If the failure recurs, a new alert is raised.
-        Emits `workflow.alert.cleared`.
+        will not, for example after an adapter was replaced. If the failure recurs, a new alert is raised. A
+        resolved alert's staff task (`TaskNum`) is closed, whoever resolved it. Emits `workflow.alert.cleared`.
       tags: [Workflow alerts]
       x-since: "1.0"
       x-permission: [WorkflowSetup]
@@ -1334,6 +1382,23 @@ components:
           type: array
           description: Names in braces that are not variables of this template.
           items: {type: string}
+    WorkflowSettings:
+      type: object
+      properties:
+        AlertTask:
+          type: object
+          description: >-
+            An alert left unacknowledged this long files one staff task in this list, so a person sees it in the
+            program; acknowledging or resolving the alert closes the task. No task list: no task.
+          properties:
+            Delay: {type: string, format: duration-hms, default: '01:00:00'}
+            TaskListNum: {type: [integer, 'null'], format: int64}
+            PriorityDefNum: {type: [integer, 'null'], format: int64}
+        ActsAsUserNum:
+          type: [integer, 'null']
+          format: int64
+          description: The Open PMS user the alert tasks are filed and closed under; null files none.
+        DateTimeModified: {type: [string, 'null'], format: date-time, readOnly: true}
     WorkflowQuietHours:
       type: object
       description: 'A quiet period on a day of the week, `HH:MM` practice time. `End` before `Start` runs past midnight.'
@@ -1568,6 +1633,12 @@ components:
         ResolvedBy: {type: [string, 'null'], enum: [Automatic, Person, null], description: Whether it resolved on its own or a person closed it.}
         ResolvedByUserNum: {type: [integer, 'null'], format: int64}
         ResolveNote: {type: [string, 'null']}
+        TaskNum:
+          type: [integer, 'null']
+          format: int64
+          description: >-
+            The staff task filed because the alert waited unacknowledged longer than the workflow settings'
+            `AlertTask.Delay` (one per alert); closed when it is acknowledged or resolved.
     WorkflowAlertList:
       type: object
       required: [Items, Next, ServerDateTime]

@@ -55,9 +55,9 @@ Operation: `getWorkflowAlert` · since 1.0 · permission: any signed-in user
 
 **Acknowledge an alert, with an optional note.**
 
-Records who acknowledged it and when. An acknowledged alert stops being shown as new but stays listed until it is resolved; if the failure happens again after acknowledgement, it is raised again (`workflow.alert.raised`). Acknowledging a resolved alert is `409`. Emits `workflow.alert.acknowledged`.
+Records who acknowledged it and when. An acknowledged alert stops being shown as new but stays listed until it is resolved; if the failure happens again after acknowledgement, it is raised again (`workflow.alert.raised`). Acknowledging a resolved alert is `409`. Every signed-in user sees alerts; acknowledging one needs `WorkflowSetup`. The staff task an alert left waiting filed (`TaskNum`) is closed. Emits `workflow.alert.acknowledged`.
 
-Operation: `acknowledgeWorkflowAlert` · since 1.0 · permission: any signed-in user
+Operation: `acknowledgeWorkflowAlert` · since 1.0 · permission: `WorkflowSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -70,6 +70,7 @@ Request body (`application/json`): object
 |---|---|
 | `200` | The acknowledged alert. (application/json: [WorkflowAlert](#workflowalert)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
@@ -78,7 +79,7 @@ Request body (`application/json`): object
 
 **Close an alert by hand, when the condition is known to be fixed.**
 
-Most alerts resolve on their own (the job succeeds again, the provider answers). This closes one that will not, for example after an adapter was replaced. If the failure recurs, a new alert is raised. Emits `workflow.alert.cleared`.
+Most alerts resolve on their own (the job succeeds again, the provider answers). This closes one that will not, for example after an adapter was replaced. If the failure recurs, a new alert is raised. A resolved alert's staff task (`TaskNum`) is closed, whoever resolved it. Emits `workflow.alert.cleared`.
 
 Operation: `resolveWorkflowAlert` · since 1.0 · permission: `WorkflowSetup`
 
@@ -126,6 +127,7 @@ Request body (`application/json`): object
 | `ResolvedBy` | one of `Automatic`, `Person`, `None`, or null | Whether it resolved on its own or a person closed it. |
 | `ResolvedByUserNum` | integer (int64), or null |  |
 | `ResolveNote` | string, or null |  |
+| `TaskNum` | integer (int64), or null | The staff task filed because the alert waited unacknowledged longer than the workflow settings' `AlertTask.Delay` (one per alert); closed when it is acknowledged or resolved. |
 
 ### WorkflowAlertList
 

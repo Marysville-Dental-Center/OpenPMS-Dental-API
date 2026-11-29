@@ -8,6 +8,41 @@ The practice-wide controls on outgoing messages: quiet hours, the global send sw
 
 ## Operations
 
+### `GET /workflow/settings`
+
+**Get the workflow part's practice settings.**
+
+Operation: `getWorkflowSettings` · since 1.0 · permission: any signed-in user
+
+| Response | Meaning |
+|---|---|
+| `200` | The settings. (application/json: [WorkflowSettings](#workflowsettings)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `default` | An error. |
+
+### `PUT /workflow/settings`
+
+**Change the workflow part's practice settings.**
+
+Only the fields sent change. Choosing `ActsAsUserNum` needs `SecurityAdmin` besides `WorkflowSetup`, and an active user.
+
+Operation: `updateWorkflowSettings` · since 1.0 · permission: `WorkflowSetup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [WorkflowSettings](#workflowsettings)
+
+| Response | Meaning |
+|---|---|
+| `200` | The updated settings. (application/json: [WorkflowSettings](#workflowsettings)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
 ### `GET /workflow/calendar`
 
 **Get the quiet hours for sending.**
@@ -151,3 +186,11 @@ A quiet period on a day of the week, `HH:MM` practice time. `End` before `Start`
 | `StopsManualMessages` | boolean |  |
 | `TestRecipients` | array of string |  |
 | `Reason` | string, or null |  |
+
+### WorkflowSettings
+
+| Field | Type | Notes |
+|---|---|---|
+| `AlertTask` | object | An alert left unacknowledged this long files one staff task in this list, so a person sees it in the program; acknowledging or resolving the alert closes the task. No task list: no task. |
+| `ActsAsUserNum` | integer (int64), or null | The Open PMS user the alert tasks are filed and closed under; null files none. |
+| `DateTimeModified` | string (date-time), or null | read-only |
