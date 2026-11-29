@@ -47,7 +47,7 @@ Request body (`application/json`): [WorkflowSettings](#workflowsettings)
 
 **Get the quiet hours for sending.**
 
-Quiet hours are when workflow sends nothing on the channels they cover; an item due inside them waits for the end of the quiet period (outcome `Deferred`, reason `QuietHours`) or is skipped if it would be too late by then. Closed dates come from `scheduling/rules` and office hours from the schedule, not from here. Each clinic may have its own; without `ClinicNum` the practice-wide calendar is returned.
+Quiet hours are when workflow sends nothing on the channels they cover; an item due inside them waits for the end of the quiet period (outcome `Deferred`, reason `QuietHours`) or is skipped if it would be too late by then. Closed dates come from `scheduling/rules` and office hours from the schedule, not from here. Each clinic may have its own; without `ClinicNum` the practice-wide calendar is returned. Until it is changed, the calendar is quiet every day from 20:00 to 08:00 on `Text`. Every job keeps it, however its run was started (on schedule or with `runWorkflowJob`): a text due inside the quiet hours is held, never sent there.
 
 Operation: `getWorkflowCalendar` · since 1.0 · permission: any signed-in user
 

@@ -364,8 +364,8 @@ paths:
         visible user (employee PINs belong to the time clock, which is not offered). The person's old PIN, if any, is
         disabled and their open device sessions end. The new PIN is in the response this once (`Pin`, never stored
         unhashed, never returned again; the response is not kept for idempotent replay); the PIN record keeps only a
-        slow hash. Written to the security log. A person gets at most 5 new PINs in an hour, by this operation and
-        `assignFrontdeskPinMe` together (429 `too_many_new_pins` with `Retry-After`). Signing in still accepts the 4 to
+        slow hash. Written to the security log. A person gets at most the settings' `NewPinsPerHour` new PINs in an hour (5 by default), by this
+        operation and `assignFrontdeskPinMe` together (429 `too_many_new_pins` with `Retry-After`). Signing in still accepts the 4 to
         8 digits existing PINs may have.
       tags: [FrontdeskSessions]
       x-since: "1.0"
@@ -431,8 +431,8 @@ paths:
         every active staff PIN; there is no way to choose one, so no answer says a PIN is someone else's) and is in the
         response this once. The old PIN stops working, the person's sessions on whichever shared devices they are
         signed in on end, and the change is written to the security log. The PIN belongs to the person and works on
-        every one of the practice's shared devices. At most 5 new PINs a person in an hour (429 `too_many_new_pins`
-        with `Retry-After`). Having another person's PIN made stays `assignFrontdeskPin` (`SecurityAdmin`).
+        every one of the practice's shared devices. At most the settings' `NewPinsPerHour` new PINs a person in an hour (5 by default; 429
+        `too_many_new_pins` with `Retry-After`). Having another person's PIN made stays `assignFrontdeskPin` (`SecurityAdmin`).
       tags: [FrontdeskSessions]
       x-since: "1.0"
       x-permission: []
@@ -994,6 +994,7 @@ components:
         HandoffDaysBefore: {type: integer, minimum: 0, default: 1}
         HandoffDaysAfter: {type: integer, minimum: 0, default: 7}
         HealthHistoryStaleDays: {type: integer, minimum: 1, default: 365}
+        NewPinsPerHour: {type: integer, minimum: 1, default: 5, description: 'New PINs the API makes for one person in an hour, by `assignFrontdeskPinMe` and `assignFrontdeskPin` together (429 `too_many_new_pins` beyond).'}
         DevicesActAsUserNum:
           type: [integer, 'null']
           format: int64

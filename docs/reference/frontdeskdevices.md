@@ -252,6 +252,7 @@ Request body (`application/json`): [FrontdeskSettings](#frontdesksettings)
 | `HandoffDaysBefore` | integer |  |
 | `HandoffDaysAfter` | integer |  |
 | `HealthHistoryStaleDays` | integer |  |
+| `NewPinsPerHour` | integer | New PINs the API makes for one person in an hour, by `assignFrontdeskPinMe` and `assignFrontdeskPin` together (429 `too_many_new_pins` beyond). |
 | `DevicesActAsUserNum` | integer (int64), or null | The Open PMS user shared devices write as where no staff member is signed in: a self check-in's arrival, a patient's own changes on a device, a signed form's staff task. It must be an active user; the writes are logged and limited as that user's. Null: those writes are refused (`403` `user_required`), and a self check-in leaves the arrival to the front desk. A chairside session writes under the staff member present. |
 
 ### NextLink

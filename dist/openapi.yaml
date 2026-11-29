@@ -68526,8 +68526,9 @@ paths:
         PINs belong to the time clock, which is not offered). The person''s old PIN, if any, is disabled and their open device
         sessions end. The new PIN is in the response this once (`Pin`, never stored unhashed, never returned again; the response
         is not kept for idempotent replay); the PIN record keeps only a slow hash. Written to the security log. A person gets
-        at most 5 new PINs in an hour, by this operation and `assignFrontdeskPinMe` together (429 `too_many_new_pins` with
-        `Retry-After`). Signing in still accepts the 4 to 8 digits existing PINs may have.'
+        at most the settings'' `NewPinsPerHour` new PINs in an hour (5 by default), by this operation and `assignFrontdeskPinMe`
+        together (429 `too_many_new_pins` with `Retry-After`). Signing in still accepts the 4 to 8 digits existing PINs may
+        have.'
       tags:
       - FrontdeskSessions
       x-since: '1.0'
@@ -68614,8 +68615,8 @@ paths:
         staff PIN; there is no way to choose one, so no answer says a PIN is someone else''s) and is in the response this
         once. The old PIN stops working, the person''s sessions on whichever shared devices they are signed in on end, and
         the change is written to the security log. The PIN belongs to the person and works on every one of the practice''s
-        shared devices. At most 5 new PINs a person in an hour (429 `too_many_new_pins` with `Retry-After`). Having another
-        person''s PIN made stays `assignFrontdeskPin` (`SecurityAdmin`).'
+        shared devices. At most the settings'' `NewPinsPerHour` new PINs a person in an hour (5 by default; 429 `too_many_new_pins`
+        with `Retry-After`). Having another person''s PIN made stays `assignFrontdeskPin` (`SecurityAdmin`).'
       tags:
       - FrontdeskSessions
       x-since: '1.0'
@@ -75546,10 +75547,12 @@ paths:
     get:
       operationId: getWorkflowCalendar
       summary: Get the quiet hours for sending.
-      description: Quiet hours are when workflow sends nothing on the channels they cover; an item due inside them waits for
-        the end of the quiet period (outcome `Deferred`, reason `QuietHours`) or is skipped if it would be too late by then.
-        Closed dates come from `scheduling/rules` and office hours from the schedule, not from here. Each clinic may have
-        its own; without `ClinicNum` the practice-wide calendar is returned.
+      description: 'Quiet hours are when workflow sends nothing on the channels they cover; an item due inside them waits
+        for the end of the quiet period (outcome `Deferred`, reason `QuietHours`) or is skipped if it would be too late by
+        then. Closed dates come from `scheduling/rules` and office hours from the schedule, not from here. Each clinic may
+        have its own; without `ClinicNum` the practice-wide calendar is returned. Until it is changed, the calendar is quiet
+        every day from 20:00 to 08:00 on `Text`. Every job keeps it, however its run was started (on schedule or with `runWorkflowJob`):
+        a text due inside the quiet hours is held, never sent there.'
       tags:
       - Workflow sending
       x-since: '1.0'
@@ -111384,6 +111387,12 @@ components:
           type: integer
           minimum: 1
           default: 365
+        NewPinsPerHour:
+          type: integer
+          minimum: 1
+          default: 5
+          description: New PINs the API makes for one person in an hour, by `assignFrontdeskPinMe` and `assignFrontdeskPin`
+            together (429 `too_many_new_pins` beyond).
         DevicesActAsUserNum:
           type:
           - integer
