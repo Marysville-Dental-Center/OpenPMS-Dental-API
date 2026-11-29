@@ -98321,8 +98321,10 @@ components:
       description: Used for marking procedures on medical claims as 'Emergency' on the 1500 claim form.
     Procedure:
       type: object
-      description: Procedure
-      x-table: procedure
+      description: Database table is procedurelog. A procedure for a patient. Can be treatment planned or completed. Once
+        it's completed, it gets tracked more closely by the security portion of the program. A procedure can NEVER be deleted.
+        Status can just be changed to "deleted".
+      x-table: procedurelog
       properties:
         ProcNum:
           type: integer

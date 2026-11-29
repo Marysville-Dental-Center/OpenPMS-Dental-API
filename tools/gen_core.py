@@ -77,7 +77,7 @@ def read_tables(opms):
     tables = {}
     for path in sorted(glob.glob(os.path.join(opms, "OpenPmsDentalBusiness", "TableTypes", "*.cs"))):
         src = open(path, encoding="utf-8-sig", errors="replace").read()
-        for cm in re.finditer(r"((?:[ \t]*///[^\n]*\n|[ \t]*\[[^\n]*\]\s*\n)*)[ \t]*public\s+(?:partial\s+)?class\s+(\w+)\s*:\s*TableBase\b[^{]*\{", src):
+        for cm in re.finditer(r"((?:[ \t]*///[^\n]*\n|[ \t]*\[[^\]]*\]\s*\n)*)[ \t]*public\s+(?:partial\s+)?class\s+(\w+)\s*:\s*TableBase\b[^{]*\{", src):
             name = cm.group(2)
             pre = cm.group(1)
             summary = strip_xml(" ".join(l.strip().lstrip("/") for l in pre.splitlines() if l.strip().startswith("///")))

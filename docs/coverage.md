@@ -253,7 +253,7 @@ serves, which are left out on purpose, and which are not decided yet.
 | `procmultivisit` (ProcMultiVisit) | `/procmultivisits` |
 | `procnote` (ProcNote) | `/procnotes` |
 | `proctp` (ProcTP) | `/proctps` |
-| `procedure` (Procedure) | `/procedurelogs` |
+| `procedurelog` (Procedure) | `/procedurelogs` |
 | `procedurecode` (ProcedureCode) | `/procedurecodes` |
 | `program` (Program) | `/programs` |
 | `programproperty` (ProgramProperty) | `/programproperties` |

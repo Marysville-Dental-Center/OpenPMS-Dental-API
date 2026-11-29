@@ -1840,7 +1840,7 @@ The ProcTP fields to change; fields left out keep their value.
 
 ### Procedure
 
-Procedure
+Database table is procedurelog. A procedure for a patient. Can be treatment planned or completed. Once it's completed, it gets tracked more closely by the security portion of the program. A procedure can NEVER be deleted. Status can just be changed to "deleted".
 
 | Field | Type | Notes |
 |---|---|---|
