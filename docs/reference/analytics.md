@@ -172,7 +172,7 @@ event records the caller, the metric, the range, the filters and the patients re
 limits apply as for the values. Ratio metrics drill into their numerator or denominator, chosen by
 `Part`. Not every metric supports a drill-down (`DrillDown` in its definition).
 
-Operation: `listAnalyticsMetricPatients` · since 1.0 · permission: `UserQuery`
+Operation: `listAnalyticsMetricPatients` · since 1.0 · permission: `AnalyticsDrillDown`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

@@ -14,7 +14,7 @@ Call history from the phone system, calls placed and answered by a client's soft
 
 Calls to and from the practice's lines, read from the phone system: direction, outcome, duration, who answered, and whether a recording or voicemail exists. Calls between extensions are left out. Calls still in progress have `State` `Ringing` or `Answered`.
 
-Operation: `listCommCalls` · since 1.0 · permission: `CommlogCreate`
+Operation: `listCommCalls` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -51,7 +51,7 @@ be incomplete.
 `comm.call.ringing`, `comm.call.answered` and `comm.call.ended` events announce changes, so a client
 re-reads this list when one arrives instead of polling.
 
-Operation: `listCommLiveCalls` · since 1.0 · permission: `CommlogCreate`
+Operation: `listCommLiveCalls` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -68,7 +68,7 @@ Operation: `listCommLiveCalls` · since 1.0 · permission: `CommlogCreate`
 
 **Get one call.**
 
-Operation: `getCommCall` · since 1.0 · permission: `CommlogCreate`
+Operation: `getCommCall` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -88,7 +88,7 @@ Operation: `getCommCall` · since 1.0 · permission: `CommlogCreate`
 
 For a call on the contact for callers with no caller ID: moves the call and its notes to the contact for `Phone` (created if new) and evaluates it again for the inbox. A practice line's own number is refused (`422`). Emits `comm.call.updated`.
 
-Operation: `assignCommCallNumber` · since 1.0 · permission: `CommlogCreate`
+Operation: `assignCommCallNumber` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -114,7 +114,7 @@ Request body (`application/json`): object
 
 Streams the audio from the phone system with its media type (`audio/mpeg` or `audio/wav`); supports `Range` for seeking, and is never cached (`Cache-Control: no-store`). Only calls with `HasRecording: true`, and only recordings the practice has chosen to make playable (for example, those of an answering service), are served. Each listen from the start is recorded in the audit log. `404` when the phone system no longer has it.
 
-Operation: `getCommCallRecording` · since 1.0 · permission: `ChanSpy`
+Operation: `getCommCallRecording` · since 1.0 · permission: `CallRecordingListen`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -135,7 +135,7 @@ Operation: `getCommCallRecording` · since 1.0 · permission: `ChanSpy`
 
 **List voicemails, newest first.**
 
-Operation: `listCommVoicemails` · since 1.0 · permission: `CommlogCreate`
+Operation: `listCommVoicemails` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -159,7 +159,7 @@ Operation: `listCommVoicemails` · since 1.0 · permission: `CommlogCreate`
 
 **Get one voicemail.**
 
-Operation: `getCommVoicemail` · since 1.0 · permission: `CommlogCreate`
+Operation: `getCommVoicemail` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -179,7 +179,7 @@ Operation: `getCommVoicemail` · since 1.0 · permission: `CommlogCreate`
 
 Streamed from the phone system with its media type; supports `Range`; never cached. The first listen by each user is recorded (`HeardByUserNums`) and every listen from the start goes to the audit log. `404` when the phone system no longer has it.
 
-Operation: `getCommVoicemailAudio` · since 1.0 · permission: `CommlogCreate`
+Operation: `getCommVoicemailAudio` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -200,7 +200,7 @@ Operation: `getCommVoicemailAudio` · since 1.0 · permission: `CommlogCreate`
 
 **List calls made and answered by client softphones.**
 
-Operation: `listCommPlacedCalls` · since 1.0 · permission: `CommlogCreate`
+Operation: `listCommPlacedCalls` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -233,7 +233,7 @@ Each user has one open softphone call at a time (`409` `already_on_a_call`). The
 the phone system's history when that is read, so the timeline shows one call. Emits
 `comm.placedcall.updated`.
 
-Operation: `createCommPlacedCall` · since 1.0 · permission: `CommlogCreate`
+Operation: `createCommPlacedCall` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -256,7 +256,7 @@ Request body (`application/json`): [CommPlacedCallCreate](#commplacedcallcreate)
 
 **Get one softphone call.**
 
-Operation: `getCommPlacedCall` · since 1.0 · permission: `CommlogCreate`
+Operation: `getCommPlacedCall` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -276,7 +276,7 @@ Operation: `getCommPlacedCall` · since 1.0 · permission: `CommlogCreate`
 
 The softphone that placed or answered the call reports `DateTimeAnswered`, then `DateTimeEnded` with `EndReason`; only the user who owns the call may update it (`403`). `Phone` moves an answered call from a caller with no caller ID to the contact for the number the caller gave. An ended call cannot be changed again (`409`). Open calls not ended when the server restarts are ended with `Lost`. Emits `comm.placedcall.updated`.
 
-Operation: `updateCommPlacedCall` · since 1.0 · permission: `CommlogCreate`
+Operation: `updateCommPlacedCall` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

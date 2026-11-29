@@ -80,7 +80,7 @@ Request body (`application/json`): object
 
 Most alerts resolve on their own (the job succeeds again, the provider answers). This closes one that will not, for example after an adapter was replaced. If the failure recurs, a new alert is raised. Emits `workflow.alert.cleared`.
 
-Operation: `resolveWorkflowAlert` · since 1.0 · permission: `EServicesSetup`
+Operation: `resolveWorkflowAlert` · since 1.0 · permission: `WorkflowSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

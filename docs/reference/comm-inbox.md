@@ -31,7 +31,7 @@ stage the contact already has still closes what was reopened since. The contact 
 caller ID may only be `New`, `Spam` or `Business`. Emits `comm.contact.updated`, and
 `comm.inboxitem.closed` or `comm.inboxitem.reopened` for each item.
 
-Operation: `classifyCommContact` · since 1.0 · permission: `CommlogCreate`
+Operation: `classifyCommContact` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -64,7 +64,7 @@ Items open and close on their own as calls, texts and notes arrive: a reply to t
 what came before it (`Responded`), a booked visit closes everything (`Booked`), a note closes a
 `CallNote` item. People close the rest with `Handle`, `NotAFit` and `Classify`.
 
-Operation: `listCommInbox` · since 1.0 · permission: `CommlogCreate`
+Operation: `listCommInbox` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -90,7 +90,7 @@ Operation: `listCommInbox` · since 1.0 · permission: `CommlogCreate`
 
 Adds a note to the contact and opens a `PutInInbox` item that refers to it, so someone picks it up. Not for spam or the contact for callers with no caller ID (`409`). Emits `comm.note.created` and `comm.inboxitem.opened`.
 
-Operation: `putCommContactInInbox` · since 1.0 · permission: `CommlogCreate`
+Operation: `putCommContactInInbox` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -115,7 +115,7 @@ Request body (`application/json`): object
 
 `NewestItemNum` is the highest open item that a person must act on (not new numbers to sort, calls waiting for a note or items put in by staff), so a client can notify when it grows.
 
-Operation: `countCommInbox` · since 1.0 · permission: `CommlogCreate`
+Operation: `countCommInbox` · since 1.0 · permission: `CommContacts`
 
 | Response | Meaning |
 |---|---|
@@ -128,7 +128,7 @@ Operation: `countCommInbox` · since 1.0 · permission: `CommlogCreate`
 
 **List inbox items, open or closed.**
 
-Operation: `listCommInboxItems` · since 1.0 · permission: `CommlogCreate`
+Operation: `listCommInboxItems` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -152,7 +152,7 @@ Operation: `listCommInboxItems` · since 1.0 · permission: `CommlogCreate`
 
 **Get one inbox item.**
 
-Operation: `getCommInboxItem` · since 1.0 · permission: `CommlogCreate`
+Operation: `getCommInboxItem` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -172,7 +172,7 @@ Operation: `getCommInboxItem` · since 1.0 · permission: `CommlogCreate`
 
 Undoes a close made by mistake. If the contact was sorted as spam or not a lead by that close, it becomes unreviewed again; a lost prospect becomes open again; its calls and texts are evaluated again. A follow-up item whose date has since been moved cannot be reopened (`409`), nor an item while another open item has the same contact and reason. Emits `comm.inboxitem.reopened`.
 
-Operation: `reopenCommInboxItem` · since 1.0 · permission: `CommlogCreate`
+Operation: `reopenCommInboxItem` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -200,7 +200,7 @@ Refused with `409` `changed_since_read` if any listed item had a new event after
 call or text from the contact arrived after `ReadAt`, so nobody closes something they have not seen.
 Emits `comm.note.created` and `comm.inboxitem.closed`.
 
-Operation: `handleCommInboxContact` · since 1.0 · permission: `CommlogCreate`
+Operation: `handleCommInboxContact` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -225,7 +225,7 @@ Request body (`application/json`): object
 
 In one step: makes the contact a prospect if it is not one, sets it lost with `LostReason`, and closes its open items as `NotALead`. Equivalent to `Classify` with `Stage: Lost`. Emits `comm.contact.updated` and `comm.inboxitem.closed`.
 
-Operation: `markCommContactNotAFit` · since 1.0 · permission: `CommlogCreate`
+Operation: `markCommContactNotAFit` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

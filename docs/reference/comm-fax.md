@@ -12,7 +12,7 @@ Faxes sent (a PDF to a number, with delivery confirmation) and received.
 
 **List faxes sent and received, newest first.**
 
-Operation: `listCommFaxes` · since 1.0 · permission: `CommlogCreate`
+Operation: `listCommFaxes` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -40,7 +40,7 @@ Operation: `listCommFaxes` · since 1.0 · permission: `CommlogCreate`
 
 `multipart/form-data` with a `Fax` JSON part (the number, and what it is for) and a `Document` PDF part. The fax is queued and sent through the practice's fax service, retried on a busy line or no answer up to the service's limit; the answer is `202` with `State: Queued`. The confirmation (pages sent, the remote machine's ID, when) or the failure arrives later: `comm.fax.sent` or `comm.fax.failed`. The clearinghouse part sends claim faxes this way.
 
-Operation: `sendCommFax` · since 1.0 · permission: `CommlogCreate` or `ClaimSend`
+Operation: `sendCommFax` · since 1.0 · permission: `CommContacts` or `ClaimSend`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -63,7 +63,7 @@ Request body (`multipart/form-data`): object
 
 **Get one fax, with its delivery confirmation or failure.**
 
-Operation: `getCommFax` · since 1.0 · permission: `CommlogCreate`
+Operation: `getCommFax` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -83,7 +83,7 @@ Operation: `getCommFax` · since 1.0 · permission: `CommlogCreate`
 
 Sets the patient an incoming fax is about and whether it has been filed (for example, saved into the patient's documents through `documents`). Filing closes its `IncomingFax` inbox item. Outgoing faxes cannot be changed (`409`).
 
-Operation: `updateCommFax` · since 1.0 · permission: `CommlogCreate`
+Operation: `updateCommFax` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -107,7 +107,7 @@ Request body (`application/json`): object
 
 **Fetch a fax's pages as a PDF.**
 
-Operation: `getCommFaxDocument` · since 1.0 · permission: `CommlogCreate`
+Operation: `getCommFaxDocument` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

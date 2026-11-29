@@ -12,7 +12,7 @@ Configured jobs: a job type, a trigger (a schedule in practice time, or events),
 
 **List configured jobs.**
 
-Operation: `listWorkflowJobs` · since 1.0 · permission: `EServicesSetup`
+Operation: `listWorkflowJobs` · since 1.0 · permission: `WorkflowSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -44,7 +44,7 @@ or claims dated before it, so turning a job on never sends a backlog. A job whos
 `WaitingForBillingEngine` may be saved, but only with `Enabled: false` (otherwise `409`
 `job_type_unavailable`). Emits `workflow.job.created`.
 
-Operation: `createWorkflowJob` · since 1.0 · permission: `EServicesSetup`
+Operation: `createWorkflowJob` · since 1.0 · permission: `WorkflowSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -66,7 +66,7 @@ Request body (`application/json`): [WorkflowJobCreate](#workflowjobcreate)
 
 **Get one job, with its state and its last and next runs.**
 
-Operation: `getWorkflowJob` · since 1.0 · permission: `EServicesSetup`
+Operation: `getWorkflowJob` · since 1.0 · permission: `WorkflowSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -86,7 +86,7 @@ Operation: `getWorkflowJob` · since 1.0 · permission: `EServicesSetup`
 
 Send only the fields to change. `Enabled: false` pauses the job: no new run starts, and a run in progress finishes the item it is on and stops. Resuming does not send what was missed while paused unless `StartAt` is moved back on purpose. `Settings` are replaced as a whole and validated as on create. Changing a job does not change runs already made. Emits `workflow.job.updated`.
 
-Operation: `updateWorkflowJob` · since 1.0 · permission: `EServicesSetup`
+Operation: `updateWorkflowJob` · since 1.0 · permission: `WorkflowSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -112,7 +112,7 @@ Request body (`application/json`): [WorkflowJobUpdate](#workflowjobupdate)
 
 A job with a run in progress cannot be deleted (`409` `run_in_progress`); pause it first. Its runs, run items and templates' history are kept, so what it did stays visible in `workflow/history`. Templates that belong only to this job are deleted with it. Emits `workflow.job.deleted`.
 
-Operation: `deleteWorkflowJob` · since 1.0 · permission: `EServicesSetup`
+Operation: `deleteWorkflowJob` · since 1.0 · permission: `WorkflowSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -141,10 +141,10 @@ no task is filed, and no deduplication key is used up.
 `Settings` in the body previews unsaved settings (the setup screen's "preview before saving"); they
 are validated against the job type's schema. `IncludeText: true` renders each message's text.
 
-The preview lists patients, so it needs `EServicesSetup`, and every patient in it is recorded in the
+The preview lists patients, so it needs `WorkflowSetup`, and every patient in it is recorded in the
 audit log as viewed.
 
-Operation: `previewWorkflowJob` · since 1.0 · permission: `EServicesSetup`
+Operation: `previewWorkflowJob` · since 1.0 · permission: `WorkflowSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -178,7 +178,7 @@ Only one run of a job is in progress at a time (the engine holds a lease): `409`
 if one is. A paused job is not run (`409` `job_disabled`), nor one whose type waits for the billing
 engine (`409` `job_type_unavailable`).
 
-Operation: `runWorkflowJob` · since 1.0 · permission: `EServicesSetup`
+Operation: `runWorkflowJob` · since 1.0 · permission: `WorkflowSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

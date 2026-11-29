@@ -288,6 +288,7 @@ The URL of the next page, or null on the last page.
 | `Cancellation` | [SchedulingCancellationRule](#schedulingcancellationrule) |  |
 | `Requests` | [SchedulingRequestRules](#schedulingrequestrules) |  |
 | `Waitlist` | [SchedulingWaitlistRules](#schedulingwaitlistrules) |  |
+| `StaffTasks` | [SchedulingStaffTasks](#schedulingstafftasks) |  |
 | `Links` | [SchedulingLinkRules](#schedulinglinkrules) |  |
 | `DateTStamp` | string (date-time) | read-only |
 
@@ -376,6 +377,7 @@ Packing the day so online bookings leave no unusable gaps.
 | `Cancellation` | [SchedulingCancellationRule](#schedulingcancellationrule) |  |
 | `Requests` | [SchedulingRequestRules](#schedulingrequestrules) |  |
 | `Waitlist` | [SchedulingWaitlistRules](#schedulingwaitlistrules) |  |
+| `StaffTasks` | [SchedulingStaffTasks](#schedulingstafftasks) |  |
 | `Links` | [SchedulingLinkRules](#schedulinglinkrules) |  |
 
 ### SchedulingRuleList
@@ -408,7 +410,20 @@ Packing the day so online bookings leave no unusable gaps.
 | `Cancellation` | [SchedulingCancellationRule](#schedulingcancellationrule) |  |
 | `Requests` | [SchedulingRequestRules](#schedulingrequestrules) |  |
 | `Waitlist` | [SchedulingWaitlistRules](#schedulingwaitlistrules) |  |
+| `StaffTasks` | [SchedulingStaffTasks](#schedulingstafftasks) |  |
 | `Links` | [SchedulingLinkRules](#schedulinglinkrules) |  |
+
+### SchedulingStaffTasks
+
+Which online scheduling events file a task for staff in the practice's task list. All are on by default, so a practice that relies on them keeps them; a practice that sees these events in its client instead can turn them off. A request for a time always files a task, because a person must choose the time.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Booked` | boolean | A patient booked a time. |
+| `Cancelled` | boolean | A patient cancelled. |
+| `BookedFromLink` | boolean | A patient booked from a one-time link in a message. |
+| `WaitlistJoined` | boolean | A patient asked for an earlier time. |
+| `TaskListNum` | integer (int64), or null | The task list the tasks go to; null for the practice's default. |
 
 ### SchedulingTimeRange
 

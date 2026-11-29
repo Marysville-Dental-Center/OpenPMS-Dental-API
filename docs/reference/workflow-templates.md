@@ -14,7 +14,7 @@ Message text per job, step, channel and language, with the variables it may use,
 
 Templates belong to a job and step, or are shared (`JobNum: null`), such as the email templates staff pick from when sending a one-off email through `comm/emails`.
 
-Operation: `listWorkflowTemplates` · since 1.0 · permission: `EServicesSetup` or `EmailSend` or `TextMessageSend`
+Operation: `listWorkflowTemplates` · since 1.0 · permission: `WorkflowSetup` or `EmailSend` or `TextMessageSend`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -39,7 +39,7 @@ Operation: `listWorkflowTemplates` · since 1.0 · permission: `EServicesSetup` 
 
 The text may use only the variables listed for its job type and step (`{PatientFirstName}`, `{AppointmentDateTime}`...); an unknown variable is `400` with code `unknown_variable`. There is at most one template per job, step, channel and language (`409`). A text template whose rendered length would always exceed the provider's limit is refused. Emits `workflow.template.created`.
 
-Operation: `createWorkflowTemplate` · since 1.0 · permission: `EServicesSetup`
+Operation: `createWorkflowTemplate` · since 1.0 · permission: `WorkflowSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -61,7 +61,7 @@ Request body (`application/json`): [WorkflowTemplateCreate](#workflowtemplatecre
 
 **Get one template, with the variables it may use.**
 
-Operation: `getWorkflowTemplate` · since 1.0 · permission: `EServicesSetup` or `EmailSend` or `TextMessageSend`
+Operation: `getWorkflowTemplate` · since 1.0 · permission: `WorkflowSetup` or `EmailSend` or `TextMessageSend`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -81,7 +81,7 @@ Operation: `getWorkflowTemplate` · since 1.0 · permission: `EServicesSetup` or
 
 Validated as on create. Messages already sent keep the text they were sent with. Emits `workflow.template.updated`.
 
-Operation: `updateWorkflowTemplate` · since 1.0 · permission: `EServicesSetup`
+Operation: `updateWorkflowTemplate` · since 1.0 · permission: `WorkflowSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -107,7 +107,7 @@ Request body (`application/json`): [WorkflowTemplateUpdate](#workflowtemplateupd
 
 Refused (`409` `template_in_use`) while an enabled job's step needs it and no other template in that channel would take its place. Emits `workflow.template.deleted`.
 
-Operation: `deleteWorkflowTemplate` · since 1.0 · permission: `EServicesSetup`
+Operation: `deleteWorkflowTemplate` · since 1.0 · permission: `WorkflowSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -130,7 +130,7 @@ Operation: `deleteWorkflowTemplate` · since 1.0 · permission: `EServicesSetup`
 
 Renders the stored template, or the unsaved `Subject` and `Body` in the request, with the variables of the given patient (and appointment, recall or claim where the step uses one). Without a `PatNum` the server uses built-in sample values. For texts the answer gives the length and the number of message segments. Variables that have no value for this patient are listed, so staff see what a patient with missing details would receive.
 
-Operation: `previewWorkflowTemplate` · since 1.0 · permission: `EServicesSetup` or `EmailSend` or `TextMessageSend`
+Operation: `previewWorkflowTemplate` · since 1.0 · permission: `WorkflowSetup` or `EmailSend` or `TextMessageSend`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

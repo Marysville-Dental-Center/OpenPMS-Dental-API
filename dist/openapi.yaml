@@ -302,7 +302,9 @@ tags:
 
     posts the rule set''s cancellation-fee procedure as treatment-planned, for staff to charge or void at
 
-    the next visit, and creates no staff task.
+    the next visit; a staff task about the cancellation is filed when the rule set''s `StaffTasks.Cancelled` is on
+
+    (on by default).
 
     '
 - name: SchedulingRequests
@@ -330,9 +332,11 @@ tags:
     \ types, or all).\n- **Treatment**: a consent due when the patient has a treatment-planned procedure whose code falls\
     \ in\n  one of the rule's code ranges, until a copy is signed on or after the latest of those procedures'\n  planned dates.\n\
     - **DiscountPlan**: due when the patient has joined, or asked to join, a discount plan, until signed\n  on or after that\
-    \ day.\n\nPatient and appointment rules with a frequency and an age range are stored as Open PMS's check-in form\nrules,\
-    \ so the Open PMS client shows the same forms; the other triggers are kept by the API. With no\nrules configured at all,\
-    \ every unsigned patient form is due, as in the client. A form without a rule,\nonce any rule exists, is never due.\n"
+    \ day. When a patient who asked to join signs it, the API enrolls them in the plan\n  (`discountplansubs`); their estimates\
+    \ refresh when the client next opens the patient.\n\nPatient and appointment rules with a frequency and an age range are\
+    \ stored as Open PMS's check-in form\nrules, so the Open PMS client shows the same forms; the other triggers are kept\
+    \ by the API. With no\nrules configured at all, every unsigned patient form is due, as in the client. A form without a\
+    \ rule,\nonce any rule exists, is never due.\n"
 - name: Forms
   description: 'Filling and signing one form. `POST /forms` starts a fill from a form definition for a patient, with
 
@@ -467,7 +471,10 @@ tags:
 
     staff present, which some operations refuse. An employee session reaches only the time clock. Staff
 
-    PINs and employee PINs are kept by the API (as a slow hash), separate from passwords; they are set by an
+    PINs and employee PINs are kept by the API (as a slow hash, Argon2id; a PIN an earlier system stored
+
+    with a fast hash is re-hashed the first time it is used, so nobody has to set a new one), separate from passwords; they
+    are set by an
 
     administrator.
 
@@ -1728,6 +1735,7 @@ paths:
           enum:
           - Api
           - SecurityLog
+          - Imported
           - All
           default: All
       - name: LogSource
@@ -64398,8 +64406,9 @@ paths:
         \ `ProcNums` attaches more.\n- With `RecallNum` (or when a linked procedure is in a recall type), the recall's scheduled\
         \ date is\n  set, as the client does when an appointment is made from a recall.\n- The appointment history row (created,\
         \ by the API, from the source), the security log\n  (`AppointmentCreate`) and the events `appointment.created` and\
-        \ `scheduling.booking.created`.\n\nNo staff task is created. The answer tells whether the \"24 hours' notice\" wording\
-        \ applies\n(`NoticeApplies`: booked at least the cancellation window ahead).\n"
+        \ `scheduling.booking.created`.\n\nFiles a staff task when the rule set's `StaffTasks.Booked` is on (on by default).\
+        \ The answer tells whether the \"24 hours' notice\" wording applies\n(`NoticeApplies`: booked at least the cancellation\
+        \ window ahead).\n"
       tags:
       - SchedulingBookings
       x-since: '1.0'
@@ -65104,11 +65113,11 @@ paths:
     post:
       operationId: joinSchedulingWaitlist
       summary: Join the waitlist for an earlier time.
-      description: 'The patient needs a scheduled appointment or an open request (422 `nothing_to_move_up`). The target is
+      description: The patient needs a scheduled appointment or an open request (422 `nothing_to_move_up`). The target is
         the earliest scheduled appointment more than `Waitlist.MinDaysOut` away, which is flagged ASAP (`Priority`) with a
         note stamp and history row; without one, the open request carries the availability. One open entry per patient (a
-        new one replaces it). No task is filed: staff see the ASAP list in their client, and workflow may offer earlier openings
-        by one-time link. Emits `scheduling.waitlist.joined`.'
+        new one replaces it). Staff see the ASAP list in their client, and workflow may offer earlier openings by one-time
+        link; Files a staff task when the rule set's `StaffTasks.WaitlistJoined` is on (on by default). Emits `scheduling.waitlist.joined`.
       tags:
       - SchedulingWaitlist
       x-since: '1.0'
@@ -65519,7 +65528,8 @@ paths:
       summary: Book with a link.
       description: As `POST /scheduling/bookings` for the link's patient and visit type, with the link's source. For a recall
         link the recall's scheduled date is set; for a missed-visit link the note says it rebooks that appointment. The link
-        is spent. No staff task. Emits `scheduling.link.used` and `scheduling.booking.created`.
+        is spent. Files a staff task when the rule set's `StaffTasks.BookedFromLink` is on (on by default). Emits `scheduling.link.used`
+        and `scheduling.booking.created`.
       tags:
       - SchedulingLinks
       x-since: '1.0'
@@ -69044,7 +69054,7 @@ paths:
       - Comm contacts
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       parameters:
       - name: Q
         in: query
@@ -69121,7 +69131,7 @@ paths:
       - Comm contacts
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -69185,7 +69195,7 @@ paths:
       - Comm contacts
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       parameters:
       - name: Phone
         in: query
@@ -69228,7 +69238,7 @@ paths:
       - Comm contacts
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       responses:
         '200':
           description: The contact.
@@ -69273,7 +69283,7 @@ paths:
       - Comm contacts
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -69360,7 +69370,7 @@ paths:
       - Comm inbox
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -69413,7 +69423,7 @@ paths:
       - Comm contacts
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
@@ -69473,7 +69483,7 @@ paths:
       - Comm contacts
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       responses:
         '200':
           description: The candidate charts.
@@ -69716,7 +69726,7 @@ paths:
       - Comm contacts
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       parameters:
       - name: Kinds
         in: query
@@ -69760,7 +69770,7 @@ paths:
       - Comm notes
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       parameters:
       - name: ContactNum
         in: query
@@ -69825,7 +69835,7 @@ paths:
       - Comm notes
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -69876,7 +69886,7 @@ paths:
       - Comm notes
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       responses:
         '200':
           description: The note.
@@ -69904,7 +69914,7 @@ paths:
       - Comm notes
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       - CommlogEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
@@ -69959,7 +69969,7 @@ paths:
       - Comm notes
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       responses:
         '200':
           description: The revisions.
@@ -69993,7 +70003,7 @@ paths:
       - Comm calls
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       parameters:
       - name: ContactNum
         in: query
@@ -70078,7 +70088,7 @@ paths:
       - Comm calls
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       parameters:
       - name: LineNum
         in: query
@@ -70115,7 +70125,7 @@ paths:
       - Comm calls
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       responses:
         '200':
           description: The call.
@@ -70153,7 +70163,7 @@ paths:
       - Comm calls
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -70211,7 +70221,7 @@ paths:
       - Comm calls
       x-since: '1.0'
       x-permission:
-      - ChanSpy
+      - CallRecordingListen
       parameters:
       - name: Range
         in: header
@@ -70260,7 +70270,7 @@ paths:
       - Comm calls
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       parameters:
       - name: ContactNum
         in: query
@@ -70318,7 +70328,7 @@ paths:
       - Comm calls
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       responses:
         '200':
           description: The voicemail.
@@ -70356,7 +70366,7 @@ paths:
       - Comm calls
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       parameters:
       - name: Range
         in: header
@@ -70403,7 +70413,7 @@ paths:
       - Comm calls
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       parameters:
       - name: ContactNum
         in: query
@@ -70469,7 +70479,7 @@ paths:
       - Comm calls
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -70520,7 +70530,7 @@ paths:
       - Comm calls
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       responses:
         '200':
           description: The softphone call.
@@ -70550,7 +70560,7 @@ paths:
       - Comm calls
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -71057,7 +71067,7 @@ paths:
       - Comm fax
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       parameters:
       - name: Direction
         in: query
@@ -71113,7 +71123,7 @@ paths:
       - Comm fax
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       - ClaimSend
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -71179,7 +71189,7 @@ paths:
       - Comm fax
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       responses:
         '200':
           description: The fax.
@@ -71207,7 +71217,7 @@ paths:
       - Comm fax
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -71274,7 +71284,7 @@ paths:
       - Comm fax
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       responses:
         '200':
           description: The PDF.
@@ -71454,7 +71464,7 @@ paths:
       - Comm inbox
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       parameters:
       - name: State
         in: query
@@ -71515,7 +71525,7 @@ paths:
       - Comm inbox
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -71569,7 +71579,7 @@ paths:
       - Comm inbox
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       responses:
         '200':
           description: The counts.
@@ -71606,7 +71616,7 @@ paths:
       - Comm inbox
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       parameters:
       - name: ContactNum
         in: query
@@ -71660,7 +71670,7 @@ paths:
       - Comm inbox
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       responses:
         '200':
           description: The item.
@@ -71699,7 +71709,7 @@ paths:
       - Comm inbox
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       x-no-body: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -71750,7 +71760,7 @@ paths:
       - Comm inbox
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -71819,7 +71829,7 @@ paths:
       - Comm inbox
       x-since: '1.0'
       x-permission:
-      - CommlogCreate
+      - CommContacts
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -74421,7 +74431,7 @@ paths:
       - Workflow job types
       x-since: '1.0'
       x-permission:
-      - EServicesSetup
+      - WorkflowSetup
       parameters:
       - name: Category
         in: query
@@ -74454,7 +74464,7 @@ paths:
       - Workflow jobs
       x-since: '1.0'
       x-permission:
-      - EServicesSetup
+      - WorkflowSetup
       parameters:
       - name: JobType
         in: query
@@ -74510,7 +74520,7 @@ paths:
       - Workflow jobs
       x-since: '1.0'
       x-permission:
-      - EServicesSetup
+      - WorkflowSetup
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -74559,7 +74569,7 @@ paths:
       - Workflow jobs
       x-since: '1.0'
       x-permission:
-      - EServicesSetup
+      - WorkflowSetup
       responses:
         '200':
           description: The job.
@@ -74589,7 +74599,7 @@ paths:
       - Workflow jobs
       x-since: '1.0'
       x-permission:
-      - EServicesSetup
+      - WorkflowSetup
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -74632,7 +74642,7 @@ paths:
       - Workflow jobs
       x-since: '1.0'
       x-permission:
-      - EServicesSetup
+      - WorkflowSetup
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       responses:
@@ -74676,7 +74686,7 @@ paths:
         are validated against the job type''s schema. `IncludeText: true` renders each message''s text.
 
 
-        The preview lists patients, so it needs `EServicesSetup`, and every patient in it is recorded in the
+        The preview lists patients, so it needs `WorkflowSetup`, and every patient in it is recorded in the
 
         audit log as viewed.
 
@@ -74685,7 +74695,7 @@ paths:
       - Workflow jobs
       x-since: '1.0'
       x-permission:
-      - EServicesSetup
+      - WorkflowSetup
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/Offset'
@@ -74747,7 +74757,7 @@ paths:
       - Workflow jobs
       x-since: '1.0'
       x-permission:
-      - EServicesSetup
+      - WorkflowSetup
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -74793,7 +74803,7 @@ paths:
       - Workflow templates
       x-since: '1.0'
       x-permission:
-      - EServicesSetup
+      - WorkflowSetup
       - EmailSend
       - TextMessageSend
       parameters:
@@ -74842,7 +74852,7 @@ paths:
       - Workflow templates
       x-since: '1.0'
       x-permission:
-      - EServicesSetup
+      - WorkflowSetup
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -74891,7 +74901,7 @@ paths:
       - Workflow templates
       x-since: '1.0'
       x-permission:
-      - EServicesSetup
+      - WorkflowSetup
       - EmailSend
       - TextMessageSend
       responses:
@@ -74920,7 +74930,7 @@ paths:
       - Workflow templates
       x-since: '1.0'
       x-permission:
-      - EServicesSetup
+      - WorkflowSetup
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -74962,7 +74972,7 @@ paths:
       - Workflow templates
       x-since: '1.0'
       x-permission:
-      - EServicesSetup
+      - WorkflowSetup
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       responses:
@@ -75000,7 +75010,7 @@ paths:
       - Workflow templates
       x-since: '1.0'
       x-permission:
-      - EServicesSetup
+      - WorkflowSetup
       - EmailSend
       - TextMessageSend
       parameters:
@@ -75069,7 +75079,7 @@ paths:
       - Workflow sending
       x-since: '1.0'
       x-permission:
-      - EServicesSetup
+      - WorkflowSetup
       parameters:
       - $ref: '#/components/parameters/ClinicNum'
       - $ref: '#/components/parameters/IfMatch'
@@ -75148,7 +75158,7 @@ paths:
       - Workflow sending
       x-since: '1.0'
       x-permission:
-      - EServicesSetup
+      - WorkflowSetup
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -75186,7 +75196,7 @@ paths:
       - Workflow runs
       x-since: '1.0'
       x-permission:
-      - EServicesSetup
+      - WorkflowSetup
       parameters:
       - name: JobNum
         in: query
@@ -75248,7 +75258,7 @@ paths:
       - Workflow runs
       x-since: '1.0'
       x-permission:
-      - EServicesSetup
+      - WorkflowSetup
       responses:
         '200':
           description: The run.
@@ -75285,7 +75295,7 @@ paths:
       - Workflow runs
       x-since: '1.0'
       x-permission:
-      - EServicesSetup
+      - WorkflowSetup
       x-no-body: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -75324,7 +75334,7 @@ paths:
       - Workflow runs
       x-since: '1.0'
       x-permission:
-      - EServicesSetup
+      - WorkflowSetup
       parameters:
       - name: Outcome
         in: query
@@ -75369,7 +75379,7 @@ paths:
       - Workflow runs
       x-since: '1.0'
       x-permission:
-      - EServicesSetup
+      - WorkflowSetup
       - FamilyModule
       parameters:
       - name: PatNum
@@ -75565,7 +75575,7 @@ paths:
       - Workflow alerts
       x-since: '1.0'
       x-permission:
-      - EServicesSetup
+      - WorkflowSetup
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -77029,7 +77039,7 @@ paths:
       - Analytics
       x-since: '1.0'
       x-permission:
-      - UserQuery
+      - AnalyticsDrillDown
       parameters:
       - $ref: '#/components/parameters/AnalyticsFrom'
       - $ref: '#/components/parameters/AnalyticsTo'
@@ -81264,9 +81274,10 @@ components:
       type: object
       description: 'One offer of an opening to a patient on the ASAP list: which appointment or recall it is for (`FKey`,
         `FKeyType`), the opening (`ScheduleNum`, `DateTimeOrig`), when it expires, the text and email sent, and how the patient
-        answered. Creating one schedules the offer; the message itself is sent by the communication part, after the patient''s
-        consent and opt-outs are checked, and the send times and statuses are filled in as it goes. A record can be updated
-        with the patient''s answer or a note.'
+        answered. Creating one schedules the offer and, as Open Dental does, adds the ASAP blockout for the opening to the
+        schedule; the message itself is sent by the communication part, after the patient''s consent and opt-outs are checked,
+        and the send times and statuses are filled in as it goes. A record can be updated with the patient''s answer or a
+        note.'
       x-table: asapcomm
       properties:
         AsapCommNum:
@@ -81646,6 +81657,15 @@ components:
           enum:
           - Api
           - SecurityLog
+          - Imported
+          description: '`Api`: recorded by the API. `SecurityLog`: an Open PMS security log row. `Imported`: brought in from
+            the earlier audit log of a program that kept its own before it used the API, with its original time, so a patient''s
+            access history covers that time too.'
+        ImportedFrom:
+          type:
+          - string
+          - 'null'
+          description: For an imported event, which program's log it came from.
         DateTime:
           type: string
           format: date-time
@@ -142155,6 +142175,8 @@ components:
           $ref: '#/components/schemas/SchedulingRequestRules'
         Waitlist:
           $ref: '#/components/schemas/SchedulingWaitlistRules'
+        StaffTasks:
+          $ref: '#/components/schemas/SchedulingStaffTasks'
         Links:
           $ref: '#/components/schemas/SchedulingLinkRules'
         DateTStamp:
@@ -142245,6 +142267,8 @@ components:
           $ref: '#/components/schemas/SchedulingRequestRules'
         Waitlist:
           $ref: '#/components/schemas/SchedulingWaitlistRules'
+        StaffTasks:
+          $ref: '#/components/schemas/SchedulingStaffTasks'
         Links:
           $ref: '#/components/schemas/SchedulingLinkRules'
     SchedulingRuleList:
@@ -142337,6 +142361,8 @@ components:
           $ref: '#/components/schemas/SchedulingRequestRules'
         Waitlist:
           $ref: '#/components/schemas/SchedulingWaitlistRules'
+        StaffTasks:
+          $ref: '#/components/schemas/SchedulingStaffTasks'
         Links:
           $ref: '#/components/schemas/SchedulingLinkRules'
     SchedulingSlot:
@@ -142374,6 +142400,34 @@ components:
       - Staff
       - Device
       - Workflow
+    SchedulingStaffTasks:
+      type: object
+      description: Which online scheduling events file a task for staff in the practice's task list. All are on by default,
+        so a practice that relies on them keeps them; a practice that sees these events in its client instead can turn them
+        off. A request for a time always files a task, because a person must choose the time.
+      properties:
+        Booked:
+          type: boolean
+          default: true
+          description: A patient booked a time.
+        Cancelled:
+          type: boolean
+          default: true
+          description: A patient cancelled.
+        BookedFromLink:
+          type: boolean
+          default: true
+          description: A patient booked from a one-time link in a message.
+        WaitlistJoined:
+          type: boolean
+          default: true
+          description: A patient asked for an earlier time.
+        TaskListNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The task list the tasks go to; null for the practice's default.
     SchedulingTimeRange:
       type: object
       required:
@@ -154752,7 +154806,8 @@ components:
           description: 'Who enters: `UnscheduledTreatment` (treatment planned, nothing booked), `Recall` (due, not booked),
             `MissedAppointment`, `LateCancellation`, `Balance` (an overdue balance after insurance), `RemainingBenefits` (planned
             treatment and benefits that reset at the plan year''s end), `UnconfirmedAppointment`, `UnpaidClaim` (staff tasks
-            only), `NewPatientLead` (a `comm` prospect).'
+            only), `NewPatientLead` (a `comm` prospect), `GoodFaithEstimate` (a patient without insurance, or choosing not
+            to use it, with treatment planned or booked who has not been given a good-faith estimate of its cost).'
           enum:
           - UnscheduledTreatment
           - Recall
@@ -154763,6 +154818,7 @@ components:
           - UnconfirmedAppointment
           - UnpaidClaim
           - NewPatientLead
+          - GoodFaithEstimate
         Steps:
           type: array
           minItems: 1
@@ -159848,59 +159904,59 @@ x-events:
   Resource: /comm/contacts
   Description: A contact was created (a new number called or texted, or staff added one).
   Permission:
-  - CommlogCreate
+  - CommContacts
 - Type: comm.contact.updated
   Resource: /comm/contacts
   Description: A contact's details, category, status, assignee, follow-up or chart link changed.
   Permission:
-  - CommlogCreate
+  - CommContacts
 - Type: comm.contact.merged
   Resource: /comm/contacts
   Description: Another contact was merged into this one; the merged contact's key is gone.
   Permission:
-  - CommlogCreate
+  - CommContacts
 - Type: comm.note.created
   Resource: /comm/notes
   Description: A note was added.
   Permission:
-  - CommlogCreate
+  - CommContacts
 - Type: comm.note.updated
   Resource: /comm/notes
   Description: A note was edited (its previous text is kept as a revision).
   Permission:
-  - CommlogCreate
+  - CommContacts
 - Type: comm.call.ringing
   Resource: /comm/calls
   Description: An incoming call is ringing. The event names the call; `GET /comm/calls/Live` gives the number, the caller's
     name and the contact.
   Permission:
-  - CommlogCreate
+  - CommContacts
 - Type: comm.call.answered
   Resource: /comm/calls
   Description: A ringing call was answered (by staff or an answering service).
   Permission:
-  - CommlogCreate
+  - CommContacts
 - Type: comm.call.ended
   Resource: /comm/calls
   Description: A call ended; its outcome may still change when the phone system's history is read.
   Permission:
-  - CommlogCreate
+  - CommContacts
 - Type: comm.call.updated
   Resource: /comm/calls
   Description: 'A call''s history changed: its outcome, its recording or voicemail became available, or it moved to another
     contact.'
   Permission:
-  - CommlogCreate
+  - CommContacts
 - Type: comm.voicemail.received
   Resource: /comm/voicemails
   Description: A voicemail was left.
   Permission:
-  - CommlogCreate
+  - CommContacts
 - Type: comm.placedcall.updated
   Resource: /comm/placedcalls
   Description: A softphone call was answered or ended.
   Permission:
-  - CommlogCreate
+  - CommContacts
 - Type: comm.text.received
   Resource: /comm/texts
   Description: A text arrived.
@@ -159940,17 +159996,17 @@ x-events:
   Resource: /comm/faxes
   Description: A fax arrived.
   Permission:
-  - CommlogCreate
+  - CommContacts
 - Type: comm.fax.sent
   Resource: /comm/faxes
   Description: A fax was delivered (the receiving machine confirmed it).
   Permission:
-  - CommlogCreate
+  - CommContacts
 - Type: comm.fax.failed
   Resource: /comm/faxes
   Description: A fax failed after its retries.
   Permission:
-  - CommlogCreate
+  - CommContacts
 - Type: comm.optout.updated
   Resource: /comm/optouts
   Description: A number replied STOP or START, or an email address unsubscribed or was opted back in.
@@ -159961,17 +160017,17 @@ x-events:
   Resource: /comm/inbox/items
   Description: An inbox item opened, or an open one had a new event (a new inbox row for a client to show).
   Permission:
-  - CommlogCreate
+  - CommContacts
 - Type: comm.inboxitem.closed
   Resource: /comm/inbox/items
   Description: An inbox item closed (answered, booked, handled, sorted).
   Permission:
-  - CommlogCreate
+  - CommContacts
 - Type: comm.inboxitem.reopened
   Resource: /comm/inbox/items
   Description: A closed inbox item was reopened.
   Permission:
-  - CommlogCreate
+  - CommContacts
 - Type: comm.line.updated
   Resource: /comm/lines
   Description: A phone line's settings or registration state changed.
@@ -160060,32 +160116,32 @@ x-events:
   Resource: /workflow/jobs
   Description: A job was configured.
   Permission:
-  - EServicesSetup
+  - WorkflowSetup
 - Type: workflow.job.updated
   Resource: /workflow/jobs
   Description: A job's settings, trigger or state changed (including pausing and resuming).
   Permission:
-  - EServicesSetup
+  - WorkflowSetup
 - Type: workflow.job.deleted
   Resource: /workflow/jobs
   Description: A job was deleted; its runs are kept.
   Permission:
-  - EServicesSetup
+  - WorkflowSetup
 - Type: workflow.template.created
   Resource: /workflow/templates
   Description: A template was added.
   Permission:
-  - EServicesSetup
+  - WorkflowSetup
 - Type: workflow.template.updated
   Resource: /workflow/templates
   Description: A template's text changed.
   Permission:
-  - EServicesSetup
+  - WorkflowSetup
 - Type: workflow.template.deleted
   Resource: /workflow/templates
   Description: A template was deleted.
   Permission:
-  - EServicesSetup
+  - WorkflowSetup
 - Type: workflow.calendar.updated
   Resource: /workflow/calendar
   Description: Quiet hours changed.
@@ -160098,18 +160154,18 @@ x-events:
   Resource: /workflow/runs
   Description: A run began.
   Permission:
-  - EServicesSetup
+  - WorkflowSetup
 - Type: workflow.run.completed
   Resource: /workflow/runs
   Description: A run finished (succeeded, partly succeeded, failed or was cancelled); its counts are in the run.
   Permission:
-  - EServicesSetup
+  - WorkflowSetup
 - Type: workflow.item.failed
   Resource: /workflow/runs
   Description: One item of a run failed (a message the provider refused, a claim that could not be sent). The event names
     the run item and its patient.
   Permission:
-  - EServicesSetup
+  - WorkflowSetup
 - Type: workflow.alert.raised
   Resource: /workflow/alerts
   Description: An alert was raised, or an open one happened again.

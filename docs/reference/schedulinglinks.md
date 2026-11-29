@@ -165,7 +165,7 @@ Request body (`application/json`): [SchedulingLinkToken](#schedulinglinktoken) a
 
 **Book with a link.**
 
-As `POST /scheduling/bookings` for the link's patient and visit type, with the link's source. For a recall link the recall's scheduled date is set; for a missed-visit link the note says it rebooks that appointment. The link is spent. No staff task. Emits `scheduling.link.used` and `scheduling.booking.created`.
+As `POST /scheduling/bookings` for the link's patient and visit type, with the link's source. For a recall link the recall's scheduled date is set; for a missed-visit link the note says it rebooks that appointment. The link is spent. Files a staff task when the rule set's `StaffTasks.BookedFromLink` is on (on by default). Emits `scheduling.link.used` and `scheduling.booking.created`.
 
 Operation: `bookSchedulingLink` · since 1.0 · permission: `PatientPortal`
 

@@ -76,7 +76,7 @@ paths:
           schema: {type: string, enum: [Staff, Service, Patient, DeviceStaff, DevicePatient, DeviceEmployee, Client]}
         - name: Source
           in: query
-          schema: {type: string, enum: [Api, SecurityLog, All], default: All}
+          schema: {type: string, enum: [Api, SecurityLog, Imported, All], default: All}
         - name: LogSource
           in: query
           description: 'Only security log rows from this source (the Open PMS `LogSources` name, such as `API`, `PatientPortal`, `WebSched`).'
@@ -315,7 +315,14 @@ components:
       required: [AuditEventNum, Source, DateTime, Action, Outcome]
       properties:
         AuditEventNum: {type: integer, format: int64, readOnly: true, description: 'The event''s number; for a security log row, its `SecurityLogNum`.'}
-        Source: {type: string, enum: [Api, SecurityLog]}
+        Source:
+          type: string
+          enum: [Api, SecurityLog, Imported]
+          description: >-
+            `Api`: recorded by the API. `SecurityLog`: an Open PMS security log row. `Imported`: brought in from
+            the earlier audit log of a program that kept its own before it used the API, with its original time,
+            so a patient's access history covers that time too.
+        ImportedFrom: {type: [string, 'null'], description: 'For an imported event, which program''s log it came from.'}
         DateTime: {type: string, format: date-time, description: When it happened (UTC for API events; the practice's offset for security log rows).}
         Action: {$ref: '#/components/schemas/AuditAction'}
         Outcome: {type: string, enum: [Allowed, Denied, Failed], description: '`Denied`: refused by a permission or scope check; `Failed`: refused for another reason after the check.'}

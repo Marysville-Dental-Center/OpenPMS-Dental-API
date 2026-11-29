@@ -37,7 +37,7 @@ Operation: `listAuditEvents` · since 1.0 · permission: `AuditTrail` or `ViewAp
 | `Outcome` | query | one of `Allowed`, `Denied`, `Failed` |  |
 | `PermType` | query | string | Only events checked against this permission (an `EnumPermType` name). |
 | `Actor` | query | one of `Staff`, `Service`, `Patient`, `DeviceStaff`, `DevicePatient`, `DeviceEmployee`, `Client` | Only events by this kind of caller. |
-| `Source` | query | one of `Api`, `SecurityLog`, `All` |  |
+| `Source` | query | one of `Api`, `SecurityLog`, `Imported`, `All` |  |
 | `LogSource` | query | string | Only security log rows from this source (the Open PMS `LogSources` name, such as `API`, `PatientPortal`, `WebSched`). |
 | `RequestId` | query | string |  |
 | `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
@@ -192,7 +192,8 @@ Operation: `getAuditExportFile` · since 1.0 · permission: `AuditTrail`
 | Field | Type | Notes |
 |---|---|---|
 | `AuditEventNum` | integer (int64) | **required** · read-only · The event's number; for a security log row, its `SecurityLogNum`. |
-| `Source` | one of `Api`, `SecurityLog` | **required** |
+| `Source` | one of `Api`, `SecurityLog`, `Imported` | **required** · `Api`: recorded by the API. `SecurityLog`: an Open PMS security log row. `Imported`: brought in from the earlier audit log of a program that kept its own before it used the API, with its original time, so a patient's access history covers that time too. |
+| `ImportedFrom` | string, or null | For an imported event, which program's log it came from. |
 | `DateTime` | string (date-time) | **required** · When it happened (UTC for API events; the practice's offset for security log rows). |
 | `Action` | [AuditAction](enums.md#auditaction) | **required** |
 | `Outcome` | one of `Allowed`, `Denied`, `Failed` | **required** · `Denied`: refused by a permission or scope check; `Failed`: refused for another reason after the check. |

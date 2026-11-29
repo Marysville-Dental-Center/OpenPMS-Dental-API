@@ -14,7 +14,7 @@ What each run did, and why, item by item; and everything workflow did for one pa
 
 A run's summary holds counts and errors, never patient data.
 
-Operation: `listWorkflowRuns` · since 1.0 · permission: `EServicesSetup`
+Operation: `listWorkflowRuns` · since 1.0 · permission: `WorkflowSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -39,7 +39,7 @@ Operation: `listWorkflowRuns` · since 1.0 · permission: `EServicesSetup`
 
 **Get one run, with its counts and errors.**
 
-Operation: `getWorkflowRun` · since 1.0 · permission: `EServicesSetup`
+Operation: `getWorkflowRun` · since 1.0 · permission: `WorkflowSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -59,7 +59,7 @@ Operation: `getWorkflowRun` · since 1.0 · permission: `EServicesSetup`
 
 The run finishes the item it is on and stops; the rest are not attempted and appear in the next run if still due. A run that has already ended is `409`. Emits `workflow.run.completed` with state `Cancelled`.
 
-Operation: `cancelWorkflowRun` · since 1.0 · permission: `EServicesSetup`
+Operation: `cancelWorkflowRun` · since 1.0 · permission: `WorkflowSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -81,7 +81,7 @@ Operation: `cancelWorkflowRun` · since 1.0 · permission: `EServicesSetup`
 
 Each row says what happened (sent, done, skipped, deferred, failed) and why. Rows name patients, so every patient listed is recorded in the audit log as viewed.
 
-Operation: `listWorkflowRunItems` · since 1.0 · permission: `EServicesSetup`
+Operation: `listWorkflowRunItems` · since 1.0 · permission: `WorkflowSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -108,7 +108,7 @@ Operation: `listWorkflowRunItems` · since 1.0 · permission: `EServicesSetup`
 
 Every run item for the patient, across all jobs and runs, including sequences still in progress (the next step and when it is due), so staff can answer "why did (or didn't) this patient get a reminder?". `PatNum` is required.
 
-Operation: `listWorkflowHistory` · since 1.0 · permission: `EServicesSetup` or `FamilyModule`
+Operation: `listWorkflowHistory` · since 1.0 · permission: `WorkflowSetup` or `FamilyModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

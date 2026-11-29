@@ -246,7 +246,7 @@ paths:
         `Part`. Not every metric supports a drill-down (`DrillDown` in its definition).
       tags: [Analytics]
       x-since: "1.0"
-      x-permission: [UserQuery]
+      x-permission: [AnalyticsDrillDown]
       parameters:
         - {$ref: '#/components/parameters/AnalyticsFrom'}
         - {$ref: '#/components/parameters/AnalyticsTo'}

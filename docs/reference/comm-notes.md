@@ -12,7 +12,7 @@ Notes on a contact, a call or a text, with every earlier version kept. Notes are
 
 **List notes.**
 
-Operation: `listCommNotes` · since 1.0 · permission: `CommlogCreate`
+Operation: `listCommNotes` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -44,7 +44,7 @@ Any note on a contact closes its open `CallNote` item (an answered call waiting 
 (`PutInInbox` item); not for spam or the contact for callers with no caller ID. Emits
 `comm.note.created`.
 
-Operation: `createCommNote` · since 1.0 · permission: `CommlogCreate`
+Operation: `createCommNote` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -67,7 +67,7 @@ Request body (`application/json`): [CommNoteCreate](#commnotecreate)
 
 **Get one note.**
 
-Operation: `getCommNote` · since 1.0 · permission: `CommlogCreate`
+Operation: `getCommNote` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -87,7 +87,7 @@ Operation: `getCommNote` · since 1.0 · permission: `CommlogCreate`
 
 Only the note's author may edit it (`403` otherwise), unless the caller has `CommlogEdit`. The text it replaces is kept in `revisions` with who replaced it and when. Notes are never deleted. Emits `comm.note.updated`.
 
-Operation: `updateCommNote` · since 1.0 · permission: `CommlogCreate` or `CommlogEdit`
+Operation: `updateCommNote` · since 1.0 · permission: `CommContacts` or `CommlogEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -110,7 +110,7 @@ Request body (`application/json`): object
 
 **List a note's earlier versions, newest first.**
 
-Operation: `listCommNoteRevisions` · since 1.0 · permission: `CommlogCreate`
+Operation: `listCommNoteRevisions` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

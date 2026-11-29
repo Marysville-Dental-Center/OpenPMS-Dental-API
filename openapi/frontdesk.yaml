@@ -32,7 +32,8 @@ x-tags:
       (`Openpms-Background: true`) is served without counting as activity. A patient session is a patient
       token for one patient (the patient part, forms, the patient's bookings); a self check-in session has no
       staff present, which some operations refuse. An employee session reaches only the time clock. Staff
-      PINs and employee PINs are kept by the API (as a slow hash), separate from passwords; they are set by an
+      PINs and employee PINs are kept by the API (as a slow hash, Argon2id; a PIN an earlier system stored
+      with a fast hash is re-hashed the first time it is used, so nobody has to set a new one), separate from passwords; they are set by an
       administrator.
   - name: FrontdeskCheckins
     description: >-

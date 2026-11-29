@@ -885,17 +885,17 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `frontdesk.checkin.arrived` | `/frontdesk/checkins` | A patient checked in and was marked arrived (also emits appointment.updated). | `AppointmentsModule` |
 | `frontdesk.session.handedoff` | `/frontdesk/sessions` | Staff handed a shared device to a patient. | `AppointmentsModule` |
 | `frontdesk.timeclock.punched` | `/frontdesk/timeclock` | An employee clocked in or out or took a break (also emits clockevent events). | `TimecardsEditAll` |
-| `comm.contact.created` | `/comm/contacts` | A contact was created (a new number called or texted, or staff added one). | `CommlogCreate` |
-| `comm.contact.updated` | `/comm/contacts` | A contact's details, category, status, assignee, follow-up or chart link changed. | `CommlogCreate` |
-| `comm.contact.merged` | `/comm/contacts` | Another contact was merged into this one; the merged contact's key is gone. | `CommlogCreate` |
-| `comm.note.created` | `/comm/notes` | A note was added. | `CommlogCreate` |
-| `comm.note.updated` | `/comm/notes` | A note was edited (its previous text is kept as a revision). | `CommlogCreate` |
-| `comm.call.ringing` | `/comm/calls` | An incoming call is ringing. The event names the call; `GET /comm/calls/Live` gives the number, the caller's name and the contact. | `CommlogCreate` |
-| `comm.call.answered` | `/comm/calls` | A ringing call was answered (by staff or an answering service). | `CommlogCreate` |
-| `comm.call.ended` | `/comm/calls` | A call ended; its outcome may still change when the phone system's history is read. | `CommlogCreate` |
-| `comm.call.updated` | `/comm/calls` | A call's history changed: its outcome, its recording or voicemail became available, or it moved to another contact. | `CommlogCreate` |
-| `comm.voicemail.received` | `/comm/voicemails` | A voicemail was left. | `CommlogCreate` |
-| `comm.placedcall.updated` | `/comm/placedcalls` | A softphone call was answered or ended. | `CommlogCreate` |
+| `comm.contact.created` | `/comm/contacts` | A contact was created (a new number called or texted, or staff added one). | `CommContacts` |
+| `comm.contact.updated` | `/comm/contacts` | A contact's details, category, status, assignee, follow-up or chart link changed. | `CommContacts` |
+| `comm.contact.merged` | `/comm/contacts` | Another contact was merged into this one; the merged contact's key is gone. | `CommContacts` |
+| `comm.note.created` | `/comm/notes` | A note was added. | `CommContacts` |
+| `comm.note.updated` | `/comm/notes` | A note was edited (its previous text is kept as a revision). | `CommContacts` |
+| `comm.call.ringing` | `/comm/calls` | An incoming call is ringing. The event names the call; `GET /comm/calls/Live` gives the number, the caller's name and the contact. | `CommContacts` |
+| `comm.call.answered` | `/comm/calls` | A ringing call was answered (by staff or an answering service). | `CommContacts` |
+| `comm.call.ended` | `/comm/calls` | A call ended; its outcome may still change when the phone system's history is read. | `CommContacts` |
+| `comm.call.updated` | `/comm/calls` | A call's history changed: its outcome, its recording or voicemail became available, or it moved to another contact. | `CommContacts` |
+| `comm.voicemail.received` | `/comm/voicemails` | A voicemail was left. | `CommContacts` |
+| `comm.placedcall.updated` | `/comm/placedcalls` | A softphone call was answered or ended. | `CommContacts` |
 | `comm.text.received` | `/comm/texts` | A text arrived. | `TextMessageView` |
 | `comm.text.sent` | `/comm/texts` | The messaging provider accepted an outgoing text. | `TextMessageView` |
 | `comm.text.updated` | `/comm/texts` | An outgoing text's state changed (delivered, failed, confirmed in the provider's history). | `TextMessageView` |
@@ -903,13 +903,13 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `comm.email.sent` | `/comm/emails` | An email was sent. | `EmailSend` |
 | `comm.email.failed` | `/comm/emails` | An email could not be sent. | `EmailSend` |
 | `comm.email.bounced` | `/comm/emails` | A sent email bounced or was reported undeliverable. | `EmailSend` |
-| `comm.fax.received` | `/comm/faxes` | A fax arrived. | `CommlogCreate` |
-| `comm.fax.sent` | `/comm/faxes` | A fax was delivered (the receiving machine confirmed it). | `CommlogCreate` |
-| `comm.fax.failed` | `/comm/faxes` | A fax failed after its retries. | `CommlogCreate` |
+| `comm.fax.received` | `/comm/faxes` | A fax arrived. | `CommContacts` |
+| `comm.fax.sent` | `/comm/faxes` | A fax was delivered (the receiving machine confirmed it). | `CommContacts` |
+| `comm.fax.failed` | `/comm/faxes` | A fax failed after its retries. | `CommContacts` |
 | `comm.optout.updated` | `/comm/optouts` | A number replied STOP or START, or an email address unsubscribed or was opted back in. | `TextMessageView`, `EmailSend` |
-| `comm.inboxitem.opened` | `/comm/inbox/items` | An inbox item opened, or an open one had a new event (a new inbox row for a client to show). | `CommlogCreate` |
-| `comm.inboxitem.closed` | `/comm/inbox/items` | An inbox item closed (answered, booked, handled, sorted). | `CommlogCreate` |
-| `comm.inboxitem.reopened` | `/comm/inbox/items` | A closed inbox item was reopened. | `CommlogCreate` |
+| `comm.inboxitem.opened` | `/comm/inbox/items` | An inbox item opened, or an open one had a new event (a new inbox row for a client to show). | `CommContacts` |
+| `comm.inboxitem.closed` | `/comm/inbox/items` | An inbox item closed (answered, booked, handled, sorted). | `CommContacts` |
+| `comm.inboxitem.reopened` | `/comm/inbox/items` | A closed inbox item was reopened. | `CommContacts` |
 | `comm.line.updated` | `/comm/lines` | A phone line's settings or registration state changed. | any signed-in user |
 | `comm.softphone.updated` | `/comm/softphones` | A workstation's softphone settings changed. | any signed-in user |
 | `clearinghouse.batch.accepted` | `/clearinghouse/batches` | An 837 batch was accepted (999 `A`) and its claims are being delivered. | `ClaimSend` |
@@ -926,17 +926,17 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `clearinghouse.reply.held` | `/clearinghouse/transactions` | A reply the implementation built (271, 277 or 835) failed validation and was held back; a workflow alert is raised too. | `ClaimSend` |
 | `clearinghouse.intervention.requested` | `/clearinghouse/interventions` | A payer's site needs a person (a one-time code, a terms page, a changed sign-in). | `ClaimSend` |
 | `clearinghouse.intervention.updated` | `/clearinghouse/interventions` | An intervention was answered | `ClaimSend` |
-| `workflow.job.created` | `/workflow/jobs` | A job was configured. | `EServicesSetup` |
-| `workflow.job.updated` | `/workflow/jobs` | A job's settings, trigger or state changed (including pausing and resuming). | `EServicesSetup` |
-| `workflow.job.deleted` | `/workflow/jobs` | A job was deleted; its runs are kept. | `EServicesSetup` |
-| `workflow.template.created` | `/workflow/templates` | A template was added. | `EServicesSetup` |
-| `workflow.template.updated` | `/workflow/templates` | A template's text changed. | `EServicesSetup` |
-| `workflow.template.deleted` | `/workflow/templates` | A template was deleted. | `EServicesSetup` |
+| `workflow.job.created` | `/workflow/jobs` | A job was configured. | `WorkflowSetup` |
+| `workflow.job.updated` | `/workflow/jobs` | A job's settings, trigger or state changed (including pausing and resuming). | `WorkflowSetup` |
+| `workflow.job.deleted` | `/workflow/jobs` | A job was deleted; its runs are kept. | `WorkflowSetup` |
+| `workflow.template.created` | `/workflow/templates` | A template was added. | `WorkflowSetup` |
+| `workflow.template.updated` | `/workflow/templates` | A template's text changed. | `WorkflowSetup` |
+| `workflow.template.deleted` | `/workflow/templates` | A template was deleted. | `WorkflowSetup` |
 | `workflow.calendar.updated` | `/workflow/calendar` | Quiet hours changed. | any signed-in user |
 | `workflow.sending.updated` | `/workflow/sending` | The global send switch, or the test allowlist, changed. | any signed-in user |
-| `workflow.run.started` | `/workflow/runs` | A run began. | `EServicesSetup` |
-| `workflow.run.completed` | `/workflow/runs` | A run finished (succeeded, partly succeeded, failed or was cancelled); its counts are in the run. | `EServicesSetup` |
-| `workflow.item.failed` | `/workflow/runs` | One item of a run failed (a message the provider refused, a claim that could not be sent). The event names the run item and its patient. | `EServicesSetup` |
+| `workflow.run.started` | `/workflow/runs` | A run began. | `WorkflowSetup` |
+| `workflow.run.completed` | `/workflow/runs` | A run finished (succeeded, partly succeeded, failed or was cancelled); its counts are in the run. | `WorkflowSetup` |
+| `workflow.item.failed` | `/workflow/runs` | One item of a run failed (a message the provider refused, a claim that could not be sent). The event names the run item and its patient. | `WorkflowSetup` |
 | `workflow.alert.raised` | `/workflow/alerts` | An alert was raised, or an open one happened again. | any signed-in user |
 | `workflow.alert.acknowledged` | `/workflow/alerts` | A person acknowledged an alert. | any signed-in user |
 | `workflow.alert.cleared` | `/workflow/alerts` | An alert was resolved: its job succeeded again, or the condition went away. | any signed-in user |

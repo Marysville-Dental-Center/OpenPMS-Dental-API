@@ -14,7 +14,7 @@ One contact per phone number (or person): who they are, what they are to the pra
 
 Searches by name or by part of a number (`Q`: a name, or at least three digits), and filters by stage, category, assignee and due follow-ups. `Sort` orders by the latest inbound call or text (`Heard`, the default), name, when added, follow-up date or status.
 
-Operation: `listCommContacts` · since 1.0 · permission: `CommlogCreate`
+Operation: `listCommContacts` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -45,7 +45,7 @@ Operation: `listCommContacts` · since 1.0 · permission: `CommlogCreate`
 
 The number is normalized (E.164, or a short code's digits). There is one contact per number: if the number already has one, that contact is returned with `200` (and any names it lacked are filled in from the request) instead of a second one being created. Contacts are also created by the server when a new number calls or texts. Emits `comm.contact.created`.
 
-Operation: `createCommContact` · since 1.0 · permission: `CommlogCreate`
+Operation: `createCommContact` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -75,7 +75,7 @@ lines and whether it can receive texts (a mobile number, not toll-free, not a pr
 A client uses it for caller ID and to pick the chart for an incoming call. It reads only; it creates
 no contact.
 
-Operation: `matchCommPhoneNumber` · since 1.0 · permission: `CommlogCreate`
+Operation: `matchCommPhoneNumber` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -96,7 +96,7 @@ Operation: `matchCommPhoneNumber` · since 1.0 · permission: `CommlogCreate`
 
 Includes its stage, its chart link and why it was linked or sorted automatically, its opt-out state, and a summary of its open inbox items.
 
-Operation: `getCommContact` · since 1.0 · permission: `CommlogCreate`
+Operation: `getCommContact` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -125,7 +125,7 @@ has no details, assignee or follow-up (`409`).
 Category and prospect status change through `Classify`, and the chart link through `LinkPatient` and
 `CreatePatient`, because they close inbox items. Emits `comm.contact.updated`.
 
-Operation: `updateCommContact` · since 1.0 · permission: `CommlogCreate`
+Operation: `updateCommContact` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -168,7 +168,7 @@ stage the contact already has still closes what was reopened since. The contact 
 caller ID may only be `New`, `Spam` or `Business`. Emits `comm.contact.updated`, and
 `comm.inboxitem.closed` or `comm.inboxitem.reopened` for each item.
 
-Operation: `classifyCommContact` · since 1.0 · permission: `CommlogCreate`
+Operation: `classifyCommContact` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -194,7 +194,7 @@ Request body (`application/json`): [CommClassifyRequest](#commclassifyrequest)
 
 Moves the other contact's calls, texts, voicemails, notes, emails, faxes and inbox items to this contact, and keeps its phone number as one of this contact's `OtherPhones`. Details this contact lacks are taken from the other one; where both have a value, this contact's wins. The other contact is then removed, and requests for its `ContactNum` answer `404`. The contact for callers with no caller ID cannot be merged (`409`). Emits `comm.contact.merged`.
 
-Operation: `mergeCommContacts` · since 1.0 · permission: `CommlogCreate`
+Operation: `mergeCommContacts` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -221,7 +221,7 @@ Request body (`application/json`): object
 
 The duplicate check: charts with the contact's phone number, with the same first and last name, and with the same email (at most 20 of each), with each chart's status, guarantor and birth date. Pass the `PatNum`s shown to `CreatePatient`, so a chart added meanwhile is not missed.
 
-Operation: `listCommContactPatientMatches` · since 1.0 · permission: `CommlogCreate`
+Operation: `listCommContactPatientMatches` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -328,7 +328,7 @@ Request body (`application/json`): object
 
 Calls (with the softphone call matched to the phone system's record), voicemails, texts, emails, faxes, notes (attached to the call or text they are about) and changes to the contact (who sorted, assigned, linked or changed it, and automatic decisions with their reason), each with a reference to the full record. Grouping texts into conversations is left to the client. Entries a caller lacks the permission for (texts without `TextMessageView`) are left out.
 
-Operation: `listCommContactTimeline` · since 1.0 · permission: `CommlogCreate`
+Operation: `listCommContactTimeline` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

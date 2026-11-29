@@ -22,7 +22,8 @@ x-tags:
       appointment type's procedures added as **treatment-planned** procedures priced from the fee schedule
       (not a billing write). Cancelling under the rules breaks the appointment; a **late** cancellation
       posts the rule set's cancellation-fee procedure as treatment-planned, for staff to charge or void at
-      the next visit, and creates no staff task.
+      the next visit; a staff task about the cancellation is filed when the rule set's `StaffTasks.Cancelled` is on
+      (on by default).
   - name: SchedulingRequests
     description: >-
       A request for a time that staff confirm later: an unscheduled appointment (with its procedures) and a
@@ -496,7 +497,7 @@ paths:
         - The appointment history row (created, by the API, from the source), the security log
           (`AppointmentCreate`) and the events `appointment.created` and `scheduling.booking.created`.
 
-        No staff task is created. The answer tells whether the "24 hours' notice" wording applies
+        Files a staff task when the rule set's `StaffTasks.Booked` is on (on by default). The answer tells whether the "24 hours' notice" wording applies
         (`NoticeApplies`: booked at least the cancellation window ahead).
       tags: [SchedulingBookings]
       x-since: "1.0"
@@ -997,8 +998,8 @@ paths:
         The patient needs a scheduled appointment or an open request (422 `nothing_to_move_up`). The target
         is the earliest scheduled appointment more than `Waitlist.MinDaysOut` away, which is flagged ASAP
         (`Priority`) with a note stamp and history row; without one, the open request carries the
-        availability. One open entry per patient (a new one replaces it). No task is filed: staff see the
-        ASAP list in their client, and workflow may offer earlier openings by one-time link. Emits
+        availability. One open entry per patient (a new one replaces it). Staff see the ASAP list in their client, and
+        workflow may offer earlier openings by one-time link; Files a staff task when the rule set's `StaffTasks.WaitlistJoined` is on (on by default). Emits
         `scheduling.waitlist.joined`.
       tags: [SchedulingWaitlist]
       x-since: "1.0"
@@ -1287,7 +1288,7 @@ paths:
       description: >-
         As `POST /scheduling/bookings` for the link's patient and visit type, with the link's source. For a
         recall link the recall's scheduled date is set; for a missed-visit link the note says it rebooks that
-        appointment. The link is spent. No staff task. Emits `scheduling.link.used` and
+        appointment. The link is spent. Files a staff task when the rule set's `StaffTasks.BookedFromLink` is on (on by default). Emits `scheduling.link.used` and
         `scheduling.booking.created`.
       tags: [SchedulingLinks]
       x-since: "1.0"
@@ -1453,6 +1454,18 @@ components:
         OperatoryNums: {type: [array, 'null'], items: {type: integer, format: int64}, description: Narrows the rule set's operatories for this type.}
         ProvNums: {type: [array, 'null'], items: {type: integer, format: int64}, description: Only these providers; null for any provider scheduled in an allowed operatory.}
         IsDefault: {type: boolean, description: Offered first.}
+    SchedulingStaffTasks:
+      type: object
+      description: >-
+        Which online scheduling events file a task for staff in the practice's task list. All are on by default,
+        so a practice that relies on them keeps them; a practice that sees these events in its client instead can
+        turn them off. A request for a time always files a task, because a person must choose the time.
+      properties:
+        Booked: {type: boolean, default: true, description: A patient booked a time.}
+        Cancelled: {type: boolean, default: true, description: A patient cancelled.}
+        BookedFromLink: {type: boolean, default: true, description: A patient booked from a one-time link in a message.}
+        WaitlistJoined: {type: boolean, default: true, description: A patient asked for an earlier time.}
+        TaskListNum: {type: [integer, 'null'], format: int64, description: The task list the tasks go to; null for the practice's default.}
     SchedulingRule:
       type: object
       required: [RuleNum, Name, IsEnabled, Audiences, OperatoryNums, VisitTypes, Days, SlotStep, LeadTime, MaxDaysAhead]
@@ -1476,6 +1489,7 @@ components:
         Cancellation: {$ref: '#/components/schemas/SchedulingCancellationRule'}
         Requests: {$ref: '#/components/schemas/SchedulingRequestRules'}
         Waitlist: {$ref: '#/components/schemas/SchedulingWaitlistRules'}
+        StaffTasks: {$ref: '#/components/schemas/SchedulingStaffTasks'}
         Links: {$ref: '#/components/schemas/SchedulingLinkRules'}
         DateTStamp: {type: string, format: date-time, readOnly: true}
     SchedulingPacking:
@@ -1555,6 +1569,7 @@ components:
         Cancellation: {$ref: '#/components/schemas/SchedulingCancellationRule'}
         Requests: {$ref: '#/components/schemas/SchedulingRequestRules'}
         Waitlist: {$ref: '#/components/schemas/SchedulingWaitlistRules'}
+        StaffTasks: {$ref: '#/components/schemas/SchedulingStaffTasks'}
         Links: {$ref: '#/components/schemas/SchedulingLinkRules'}
     SchedulingRuleUpdate:
       type: object
@@ -1578,6 +1593,7 @@ components:
         Cancellation: {$ref: '#/components/schemas/SchedulingCancellationRule'}
         Requests: {$ref: '#/components/schemas/SchedulingRequestRules'}
         Waitlist: {$ref: '#/components/schemas/SchedulingWaitlistRules'}
+        StaffTasks: {$ref: '#/components/schemas/SchedulingStaffTasks'}
         Links: {$ref: '#/components/schemas/SchedulingLinkRules'}
     SchedulingRuleList:
       type: object

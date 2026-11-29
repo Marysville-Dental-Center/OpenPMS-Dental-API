@@ -43,7 +43,7 @@ and lists only what it can run):
 A job type with `Availability: WaitingForBillingEngine` is listed so clients can show it, but a job of
 that type cannot be enabled until the implementation has the billing engine.
 
-Operation: `listWorkflowJobTypes` · since 1.0 · permission: `EServicesSetup`
+Operation: `listWorkflowJobTypes` · since 1.0 · permission: `WorkflowSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

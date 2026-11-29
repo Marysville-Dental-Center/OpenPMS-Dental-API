@@ -23,17 +23,17 @@ x-tags:
     description: >-
       Failures that need a person, shown to staff in their own client and open until acknowledged or resolved.
 x-events:
-  - {Type: workflow.job.created, Resource: /workflow/jobs, Description: A job was configured., Permission: [EServicesSetup]}
-  - {Type: workflow.job.updated, Resource: /workflow/jobs, Description: 'A job''s settings, trigger or state changed (including pausing and resuming).', Permission: [EServicesSetup]}
-  - {Type: workflow.job.deleted, Resource: /workflow/jobs, Description: A job was deleted; its runs are kept., Permission: [EServicesSetup]}
-  - {Type: workflow.template.created, Resource: /workflow/templates, Description: A template was added., Permission: [EServicesSetup]}
-  - {Type: workflow.template.updated, Resource: /workflow/templates, Description: A template's text changed., Permission: [EServicesSetup]}
-  - {Type: workflow.template.deleted, Resource: /workflow/templates, Description: A template was deleted., Permission: [EServicesSetup]}
+  - {Type: workflow.job.created, Resource: /workflow/jobs, Description: A job was configured., Permission: [WorkflowSetup]}
+  - {Type: workflow.job.updated, Resource: /workflow/jobs, Description: 'A job''s settings, trigger or state changed (including pausing and resuming).', Permission: [WorkflowSetup]}
+  - {Type: workflow.job.deleted, Resource: /workflow/jobs, Description: A job was deleted; its runs are kept., Permission: [WorkflowSetup]}
+  - {Type: workflow.template.created, Resource: /workflow/templates, Description: A template was added., Permission: [WorkflowSetup]}
+  - {Type: workflow.template.updated, Resource: /workflow/templates, Description: A template's text changed., Permission: [WorkflowSetup]}
+  - {Type: workflow.template.deleted, Resource: /workflow/templates, Description: A template was deleted., Permission: [WorkflowSetup]}
   - {Type: workflow.calendar.updated, Resource: /workflow/calendar, Description: Quiet hours changed., Permission: []}
   - {Type: workflow.sending.updated, Resource: /workflow/sending, Description: 'The global send switch, or the test allowlist, changed.', Permission: []}
-  - {Type: workflow.run.started, Resource: /workflow/runs, Description: A run began., Permission: [EServicesSetup]}
-  - {Type: workflow.run.completed, Resource: /workflow/runs, Description: 'A run finished (succeeded, partly succeeded, failed or was cancelled); its counts are in the run.', Permission: [EServicesSetup]}
-  - {Type: workflow.item.failed, Resource: /workflow/runs, Description: 'One item of a run failed (a message the provider refused, a claim that could not be sent). The event names the run item and its patient.', Permission: [EServicesSetup]}
+  - {Type: workflow.run.started, Resource: /workflow/runs, Description: A run began., Permission: [WorkflowSetup]}
+  - {Type: workflow.run.completed, Resource: /workflow/runs, Description: 'A run finished (succeeded, partly succeeded, failed or was cancelled); its counts are in the run.', Permission: [WorkflowSetup]}
+  - {Type: workflow.item.failed, Resource: /workflow/runs, Description: 'One item of a run failed (a message the provider refused, a claim that could not be sent). The event names the run item and its patient.', Permission: [WorkflowSetup]}
   - {Type: workflow.alert.raised, Resource: /workflow/alerts, Description: 'An alert was raised, or an open one happened again.', Permission: []}
   - {Type: workflow.alert.acknowledged, Resource: /workflow/alerts, Description: A person acknowledged an alert., Permission: []}
   - {Type: workflow.alert.cleared, Resource: /workflow/alerts, Description: 'An alert was resolved: its job succeeded again, or the condition went away.', Permission: []}
@@ -75,7 +75,7 @@ paths:
         that type cannot be enabled until the implementation has the billing engine.
       tags: [Workflow job types]
       x-since: "1.0"
-      x-permission: [EServicesSetup]
+      x-permission: [WorkflowSetup]
       parameters:
         - name: Category
           in: query
@@ -100,7 +100,7 @@ paths:
       summary: List configured jobs.
       tags: [Workflow jobs]
       x-since: "1.0"
-      x-permission: [EServicesSetup]
+      x-permission: [WorkflowSetup]
       parameters:
         - name: JobType
           in: query
@@ -140,7 +140,7 @@ paths:
         `job_type_unavailable`). Emits `workflow.job.created`.
       tags: [Workflow jobs]
       x-since: "1.0"
-      x-permission: [EServicesSetup]
+      x-permission: [WorkflowSetup]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
       requestBody:
@@ -174,7 +174,7 @@ paths:
       summary: Get one job, with its state and its last and next runs.
       tags: [Workflow jobs]
       x-since: "1.0"
-      x-permission: [EServicesSetup]
+      x-permission: [WorkflowSetup]
       responses:
         "200":
           description: The job.
@@ -197,7 +197,7 @@ paths:
         create. Changing a job does not change runs already made. Emits `workflow.job.updated`.
       tags: [Workflow jobs]
       x-since: "1.0"
-      x-permission: [EServicesSetup]
+      x-permission: [WorkflowSetup]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IfMatch'}
       requestBody:
@@ -229,7 +229,7 @@ paths:
         Templates that belong only to this job are deleted with it. Emits `workflow.job.deleted`.
       tags: [Workflow jobs]
       x-since: "1.0"
-      x-permission: [EServicesSetup]
+      x-permission: [WorkflowSetup]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IfMatch'}
       responses:
@@ -258,11 +258,11 @@ paths:
         `Settings` in the body previews unsaved settings (the setup screen's "preview before saving"); they
         are validated against the job type's schema. `IncludeText: true` renders each message's text.
 
-        The preview lists patients, so it needs `EServicesSetup`, and every patient in it is recorded in the
+        The preview lists patients, so it needs `WorkflowSetup`, and every patient in it is recorded in the
         audit log as viewed.
       tags: [Workflow jobs]
       x-since: "1.0"
-      x-permission: [EServicesSetup]
+      x-permission: [WorkflowSetup]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
         - {$ref: 'common.yaml#/components/parameters/Offset'}
@@ -304,7 +304,7 @@ paths:
         engine (`409` `job_type_unavailable`).
       tags: [Workflow jobs]
       x-since: "1.0"
-      x-permission: [EServicesSetup]
+      x-permission: [WorkflowSetup]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
       requestBody:
@@ -338,7 +338,7 @@ paths:
         pick from when sending a one-off email through `comm/emails`.
       tags: [Workflow templates]
       x-since: "1.0"
-      x-permission: [EServicesSetup, EmailSend, TextMessageSend]
+      x-permission: [WorkflowSetup, EmailSend, TextMessageSend]
       parameters:
         - name: JobNum
           in: query
@@ -374,7 +374,7 @@ paths:
         would always exceed the provider's limit is refused. Emits `workflow.template.created`.
       tags: [Workflow templates]
       x-since: "1.0"
-      x-permission: [EServicesSetup]
+      x-permission: [WorkflowSetup]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
       requestBody:
@@ -408,7 +408,7 @@ paths:
       summary: Get one template, with the variables it may use.
       tags: [Workflow templates]
       x-since: "1.0"
-      x-permission: [EServicesSetup, EmailSend, TextMessageSend]
+      x-permission: [WorkflowSetup, EmailSend, TextMessageSend]
       responses:
         "200":
           description: The template.
@@ -429,7 +429,7 @@ paths:
         `workflow.template.updated`.
       tags: [Workflow templates]
       x-since: "1.0"
-      x-permission: [EServicesSetup]
+      x-permission: [WorkflowSetup]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IfMatch'}
       requestBody:
@@ -460,7 +460,7 @@ paths:
         channel would take its place. Emits `workflow.template.deleted`.
       tags: [Workflow templates]
       x-since: "1.0"
-      x-permission: [EServicesSetup]
+      x-permission: [WorkflowSetup]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IfMatch'}
       responses:
@@ -488,7 +488,7 @@ paths:
         missing details would receive.
       tags: [Workflow templates]
       x-since: "1.0"
-      x-permission: [EServicesSetup, EmailSend, TextMessageSend]
+      x-permission: [WorkflowSetup, EmailSend, TextMessageSend]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
       requestBody:
@@ -542,7 +542,7 @@ paths:
         Emits `workflow.calendar.updated`.
       tags: [Workflow sending]
       x-since: "1.0"
-      x-permission: [EServicesSetup]
+      x-permission: [WorkflowSetup]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/ClinicNum'}
         - {$ref: 'common.yaml#/components/parameters/IfMatch'}
@@ -599,7 +599,7 @@ paths:
         when it is turned back on.
       tags: [Workflow sending]
       x-since: "1.0"
-      x-permission: [EServicesSetup]
+      x-permission: [WorkflowSetup]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IfMatch'}
       requestBody:
@@ -627,7 +627,7 @@ paths:
       description: A run's summary holds counts and errors, never patient data.
       tags: [Workflow runs]
       x-since: "1.0"
-      x-permission: [EServicesSetup]
+      x-permission: [WorkflowSetup]
       parameters:
         - name: JobNum
           in: query
@@ -670,7 +670,7 @@ paths:
       summary: Get one run, with its counts and errors.
       tags: [Workflow runs]
       x-since: "1.0"
-      x-permission: [EServicesSetup]
+      x-permission: [WorkflowSetup]
       responses:
         "200":
           description: The run.
@@ -698,7 +698,7 @@ paths:
         `Cancelled`.
       tags: [Workflow runs]
       x-since: "1.0"
-      x-permission: [EServicesSetup]
+      x-permission: [WorkflowSetup]
       x-no-body: true
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
@@ -727,7 +727,7 @@ paths:
         every patient listed is recorded in the audit log as viewed.
       tags: [Workflow runs]
       x-since: "1.0"
-      x-permission: [EServicesSetup]
+      x-permission: [WorkflowSetup]
       parameters:
         - name: Outcome
           in: query
@@ -763,7 +763,7 @@ paths:
         `PatNum` is required.
       tags: [Workflow runs]
       x-since: "1.0"
-      x-permission: [EServicesSetup, FamilyModule]
+      x-permission: [WorkflowSetup, FamilyModule]
       parameters:
         - name: PatNum
           in: query
@@ -910,7 +910,7 @@ paths:
         Emits `workflow.alert.cleared`.
       tags: [Workflow alerts]
       x-since: "1.0"
-      x-permission: [EServicesSetup]
+      x-permission: [WorkflowSetup]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
       requestBody:
@@ -1113,8 +1113,10 @@ components:
             Who enters: `UnscheduledTreatment` (treatment planned, nothing booked), `Recall` (due, not booked),
             `MissedAppointment`, `LateCancellation`, `Balance` (an overdue balance after insurance), `RemainingBenefits`
             (planned treatment and benefits that reset at the plan year's end), `UnconfirmedAppointment`,
-            `UnpaidClaim` (staff tasks only), `NewPatientLead` (a `comm` prospect).
-          enum: [UnscheduledTreatment, Recall, MissedAppointment, LateCancellation, Balance, RemainingBenefits, UnconfirmedAppointment, UnpaidClaim, NewPatientLead]
+            `UnpaidClaim` (staff tasks only), `NewPatientLead` (a `comm` prospect), `GoodFaithEstimate` (a patient without
+            insurance, or choosing not to use it, with treatment planned or booked who has not been given a
+            good-faith estimate of its cost).
+          enum: [UnscheduledTreatment, Recall, MissedAppointment, LateCancellation, Balance, RemainingBenefits, UnconfirmedAppointment, UnpaidClaim, NewPatientLead, GoodFaithEstimate]
         Steps:
           type: array
           minItems: 1

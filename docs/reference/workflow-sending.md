@@ -33,7 +33,7 @@ Operation: `getWorkflowCalendar` · since 1.0 · permission: any signed-in user
 
 Replaces the given fields of the calendar (of `ClinicNum`, or the practice-wide one). Sending a clinic's calendar for the first time creates it; `UsePracticeCalendar: true` removes the clinic's own. Emits `workflow.calendar.updated`.
 
-Operation: `updateWorkflowCalendar` · since 1.0 · permission: `EServicesSetup`
+Operation: `updateWorkflowCalendar` · since 1.0 · permission: `WorkflowSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -80,7 +80,7 @@ call) leaves, whatever the job; items due meanwhile are recorded as skipped with
 Emits `workflow.sending.updated`; turning sending off also raises a `SendingStopped` alert, cleared
 when it is turned back on.
 
-Operation: `updateWorkflowSending` · since 1.0 · permission: `EServicesSetup`
+Operation: `updateWorkflowSending` · since 1.0 · permission: `WorkflowSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

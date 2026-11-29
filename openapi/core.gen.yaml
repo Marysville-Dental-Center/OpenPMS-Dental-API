@@ -67281,9 +67281,10 @@ components:
       type: object
       description: 'One offer of an opening to a patient on the ASAP list: which appointment or recall it is for (`FKey`,
         `FKeyType`), the opening (`ScheduleNum`, `DateTimeOrig`), when it expires, the text and email sent, and how the patient
-        answered. Creating one schedules the offer; the message itself is sent by the communication part, after the patient''s
-        consent and opt-outs are checked, and the send times and statuses are filled in as it goes. A record can be updated
-        with the patient''s answer or a note.'
+        answered. Creating one schedules the offer and, as Open Dental does, adds the ASAP blockout for the opening to the
+        schedule; the message itself is sent by the communication part, after the patient''s consent and opt-outs are checked,
+        and the send times and statuses are filled in as it goes. A record can be updated with the patient''s answer or a
+        note.'
       x-table: asapcomm
       properties:
         AsapCommNum:

@@ -29,17 +29,17 @@ x-tags:
   - name: Comm setup
     description: Phone lines, softphone settings for workstations (without credentials), and the health of each connection.
 x-events:
-  - {Type: comm.contact.created, Resource: /comm/contacts, Description: 'A contact was created (a new number called or texted, or staff added one).', Permission: [CommlogCreate]}
-  - {Type: comm.contact.updated, Resource: /comm/contacts, Description: 'A contact''s details, category, status, assignee, follow-up or chart link changed.', Permission: [CommlogCreate]}
-  - {Type: comm.contact.merged, Resource: /comm/contacts, Description: 'Another contact was merged into this one; the merged contact''s key is gone.', Permission: [CommlogCreate]}
-  - {Type: comm.note.created, Resource: /comm/notes, Description: A note was added., Permission: [CommlogCreate]}
-  - {Type: comm.note.updated, Resource: /comm/notes, Description: A note was edited (its previous text is kept as a revision)., Permission: [CommlogCreate]}
-  - {Type: comm.call.ringing, Resource: /comm/calls, Description: 'An incoming call is ringing. The event names the call; `GET /comm/calls/Live` gives the number, the caller''s name and the contact.', Permission: [CommlogCreate]}
-  - {Type: comm.call.answered, Resource: /comm/calls, Description: A ringing call was answered (by staff or an answering service)., Permission: [CommlogCreate]}
-  - {Type: comm.call.ended, Resource: /comm/calls, Description: A call ended; its outcome may still change when the phone system's history is read., Permission: [CommlogCreate]}
-  - {Type: comm.call.updated, Resource: /comm/calls, Description: 'A call''s history changed: its outcome, its recording or voicemail became available, or it moved to another contact.', Permission: [CommlogCreate]}
-  - {Type: comm.voicemail.received, Resource: /comm/voicemails, Description: A voicemail was left., Permission: [CommlogCreate]}
-  - {Type: comm.placedcall.updated, Resource: /comm/placedcalls, Description: 'A softphone call was answered or ended.', Permission: [CommlogCreate]}
+  - {Type: comm.contact.created, Resource: /comm/contacts, Description: 'A contact was created (a new number called or texted, or staff added one).', Permission: [CommContacts]}
+  - {Type: comm.contact.updated, Resource: /comm/contacts, Description: 'A contact''s details, category, status, assignee, follow-up or chart link changed.', Permission: [CommContacts]}
+  - {Type: comm.contact.merged, Resource: /comm/contacts, Description: 'Another contact was merged into this one; the merged contact''s key is gone.', Permission: [CommContacts]}
+  - {Type: comm.note.created, Resource: /comm/notes, Description: A note was added., Permission: [CommContacts]}
+  - {Type: comm.note.updated, Resource: /comm/notes, Description: A note was edited (its previous text is kept as a revision)., Permission: [CommContacts]}
+  - {Type: comm.call.ringing, Resource: /comm/calls, Description: 'An incoming call is ringing. The event names the call; `GET /comm/calls/Live` gives the number, the caller''s name and the contact.', Permission: [CommContacts]}
+  - {Type: comm.call.answered, Resource: /comm/calls, Description: A ringing call was answered (by staff or an answering service)., Permission: [CommContacts]}
+  - {Type: comm.call.ended, Resource: /comm/calls, Description: A call ended; its outcome may still change when the phone system's history is read., Permission: [CommContacts]}
+  - {Type: comm.call.updated, Resource: /comm/calls, Description: 'A call''s history changed: its outcome, its recording or voicemail became available, or it moved to another contact.', Permission: [CommContacts]}
+  - {Type: comm.voicemail.received, Resource: /comm/voicemails, Description: A voicemail was left., Permission: [CommContacts]}
+  - {Type: comm.placedcall.updated, Resource: /comm/placedcalls, Description: 'A softphone call was answered or ended.', Permission: [CommContacts]}
   - {Type: comm.text.received, Resource: /comm/texts, Description: A text arrived., Permission: [TextMessageView]}
   - {Type: comm.text.sent, Resource: /comm/texts, Description: The messaging provider accepted an outgoing text., Permission: [TextMessageView]}
   - {Type: comm.text.updated, Resource: /comm/texts, Description: 'An outgoing text''s state changed (delivered, failed, confirmed in the provider''s history).', Permission: [TextMessageView]}
@@ -47,13 +47,13 @@ x-events:
   - {Type: comm.email.sent, Resource: /comm/emails, Description: An email was sent., Permission: [EmailSend]}
   - {Type: comm.email.failed, Resource: /comm/emails, Description: An email could not be sent., Permission: [EmailSend]}
   - {Type: comm.email.bounced, Resource: /comm/emails, Description: A sent email bounced or was reported undeliverable., Permission: [EmailSend]}
-  - {Type: comm.fax.received, Resource: /comm/faxes, Description: A fax arrived., Permission: [CommlogCreate]}
-  - {Type: comm.fax.sent, Resource: /comm/faxes, Description: A fax was delivered (the receiving machine confirmed it)., Permission: [CommlogCreate]}
-  - {Type: comm.fax.failed, Resource: /comm/faxes, Description: A fax failed after its retries., Permission: [CommlogCreate]}
+  - {Type: comm.fax.received, Resource: /comm/faxes, Description: A fax arrived., Permission: [CommContacts]}
+  - {Type: comm.fax.sent, Resource: /comm/faxes, Description: A fax was delivered (the receiving machine confirmed it)., Permission: [CommContacts]}
+  - {Type: comm.fax.failed, Resource: /comm/faxes, Description: A fax failed after its retries., Permission: [CommContacts]}
   - {Type: comm.optout.updated, Resource: /comm/optouts, Description: 'A number replied STOP or START, or an email address unsubscribed or was opted back in.', Permission: [TextMessageView, EmailSend]}
-  - {Type: comm.inboxitem.opened, Resource: /comm/inbox/items, Description: 'An inbox item opened, or an open one had a new event (a new inbox row for a client to show).', Permission: [CommlogCreate]}
-  - {Type: comm.inboxitem.closed, Resource: /comm/inbox/items, Description: 'An inbox item closed (answered, booked, handled, sorted).', Permission: [CommlogCreate]}
-  - {Type: comm.inboxitem.reopened, Resource: /comm/inbox/items, Description: A closed inbox item was reopened., Permission: [CommlogCreate]}
+  - {Type: comm.inboxitem.opened, Resource: /comm/inbox/items, Description: 'An inbox item opened, or an open one had a new event (a new inbox row for a client to show).', Permission: [CommContacts]}
+  - {Type: comm.inboxitem.closed, Resource: /comm/inbox/items, Description: 'An inbox item closed (answered, booked, handled, sorted).', Permission: [CommContacts]}
+  - {Type: comm.inboxitem.reopened, Resource: /comm/inbox/items, Description: A closed inbox item was reopened., Permission: [CommContacts]}
   - {Type: comm.line.updated, Resource: /comm/lines, Description: A phone line's settings or registration state changed., Permission: []}
   - {Type: comm.softphone.updated, Resource: /comm/softphones, Description: A workstation's softphone settings changed., Permission: []}
 paths:
@@ -68,7 +68,7 @@ paths:
         default), name, when added, follow-up date or status.
       tags: [Comm contacts]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       parameters:
         - name: Q
           in: query
@@ -122,7 +122,7 @@ paths:
         a new number calls or texts. Emits `comm.contact.created`.
       tags: [Comm contacts]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
       requestBody:
@@ -166,7 +166,7 @@ paths:
         no contact.
       tags: [Comm contacts]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       parameters:
         - name: Phone
           in: query
@@ -197,7 +197,7 @@ paths:
         and a summary of its open inbox items.
       tags: [Comm contacts]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       responses:
         "200":
           description: The contact.
@@ -226,7 +226,7 @@ paths:
         `CreatePatient`, because they close inbox items. Emits `comm.contact.updated`.
       tags: [Comm contacts]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IfMatch'}
       requestBody:
@@ -279,7 +279,7 @@ paths:
         `comm.inboxitem.closed` or `comm.inboxitem.reopened` for each item.
       tags: [Comm contacts, Comm inbox]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
       requestBody:
@@ -319,7 +319,7 @@ paths:
         cannot be merged (`409`). Emits `comm.contact.merged`.
       tags: [Comm contacts]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
         - {$ref: 'common.yaml#/components/parameters/IfMatch'}
@@ -362,7 +362,7 @@ paths:
         the `PatNum`s shown to `CreatePatient`, so a chart added meanwhile is not missed.
       tags: [Comm contacts]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       responses:
         "200":
           description: The candidate charts.
@@ -533,7 +533,7 @@ paths:
         permission for (texts without `TextMessageView`) are left out.
       tags: [Comm contacts]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       parameters:
         - name: Kinds
           in: query
@@ -567,7 +567,7 @@ paths:
       summary: List notes.
       tags: [Comm notes]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       parameters:
         - name: ContactNum
           in: query
@@ -607,7 +607,7 @@ paths:
         `comm.note.created`.
       tags: [Comm notes]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
       requestBody:
@@ -642,7 +642,7 @@ paths:
       summary: Get one note.
       tags: [Comm notes]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       responses:
         "200":
           description: The note.
@@ -664,7 +664,7 @@ paths:
         `comm.note.updated`.
       tags: [Comm notes]
       x-since: "1.0"
-      x-permission: [CommlogCreate, CommlogEdit]
+      x-permission: [CommContacts, CommlogEdit]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IfMatch'}
       requestBody:
@@ -701,7 +701,7 @@ paths:
       summary: List a note's earlier versions, newest first.
       tags: [Comm notes]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       responses:
         "200":
           description: The revisions.
@@ -729,7 +729,7 @@ paths:
         Calls still in progress have `State` `Ringing` or `Answered`.
       tags: [Comm calls]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       parameters:
         - name: ContactNum
           in: query
@@ -785,7 +785,7 @@ paths:
         re-reads this list when one arrives instead of polling.
       tags: [Comm calls]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       parameters:
         - name: LineNum
           in: query
@@ -810,7 +810,7 @@ paths:
       summary: Get one call.
       tags: [Comm calls]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       responses:
         "200":
           description: The call.
@@ -838,7 +838,7 @@ paths:
         refused (`422`). Emits `comm.call.updated`.
       tags: [Comm calls]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
       requestBody:
@@ -880,7 +880,7 @@ paths:
         when the phone system no longer has it.
       tags: [Comm calls]
       x-since: "1.0"
-      x-permission: [ChanSpy]
+      x-permission: [CallRecordingListen]
       parameters:
         - name: Range
           in: header
@@ -911,7 +911,7 @@ paths:
       summary: List voicemails, newest first.
       tags: [Comm calls]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       parameters:
         - name: ContactNum
           in: query
@@ -949,7 +949,7 @@ paths:
       summary: Get one voicemail.
       tags: [Comm calls]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       responses:
         "200":
           description: The voicemail.
@@ -977,7 +977,7 @@ paths:
         `404` when the phone system no longer has it.
       tags: [Comm calls]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       parameters:
         - name: Range
           in: header
@@ -1008,7 +1008,7 @@ paths:
       summary: List calls made and answered by client softphones.
       tags: [Comm calls]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       parameters:
         - name: ContactNum
           in: query
@@ -1050,7 +1050,7 @@ paths:
         `comm.placedcall.updated`.
       tags: [Comm calls]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
       requestBody:
@@ -1085,7 +1085,7 @@ paths:
       summary: Get one softphone call.
       tags: [Comm calls]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       responses:
         "200":
           description: The softphone call.
@@ -1109,7 +1109,7 @@ paths:
         `comm.placedcall.updated`.
       tags: [Comm calls]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IfMatch'}
       requestBody:
@@ -1448,7 +1448,7 @@ paths:
       summary: List faxes sent and received, newest first.
       tags: [Comm fax]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       parameters:
         - name: Direction
           in: query
@@ -1491,7 +1491,7 @@ paths:
         `comm.fax.failed`. The clearinghouse part sends claim faxes this way.
       tags: [Comm fax]
       x-since: "1.0"
-      x-permission: [CommlogCreate, ClaimSend]
+      x-permission: [CommContacts, ClaimSend]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
       requestBody:
@@ -1534,7 +1534,7 @@ paths:
       summary: Get one fax, with its delivery confirmation or failure.
       tags: [Comm fax]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       responses:
         "200":
           description: The fax.
@@ -1556,7 +1556,7 @@ paths:
         cannot be changed (`409`).
       tags: [Comm fax]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IfMatch'}
       requestBody:
@@ -1597,7 +1597,7 @@ paths:
       summary: Fetch a fax's pages as a PDF.
       tags: [Comm fax]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       responses:
         "200":
           description: The PDF.
@@ -1722,7 +1722,7 @@ paths:
         `CallNote` item. People close the rest with `Handle`, `NotAFit` and `Classify`.
       tags: [Comm inbox]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       parameters:
         - name: State
           in: query
@@ -1760,7 +1760,7 @@ paths:
         `comm.inboxitem.opened`.
       tags: [Comm inbox]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
       requestBody:
@@ -1797,7 +1797,7 @@ paths:
         waiting for a note or items put in by staff), so a client can notify when it grows.
       tags: [Comm inbox]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       responses:
         "200":
           description: The counts.
@@ -1820,7 +1820,7 @@ paths:
       summary: List inbox items, open or closed.
       tags: [Comm inbox]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       parameters:
         - name: ContactNum
           in: query
@@ -1858,7 +1858,7 @@ paths:
       summary: Get one inbox item.
       tags: [Comm inbox]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       responses:
         "200":
           description: The item.
@@ -1887,7 +1887,7 @@ paths:
         another open item has the same contact and reason. Emits `comm.inboxitem.reopened`.
       tags: [Comm inbox]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       x-no-body: true
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
@@ -1921,7 +1921,7 @@ paths:
         Emits `comm.note.created` and `comm.inboxitem.closed`.
       tags: [Comm inbox]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
       requestBody:
@@ -1966,7 +1966,7 @@ paths:
         `comm.contact.updated` and `comm.inboxitem.closed`.
       tags: [Comm inbox]
       x-since: "1.0"
-      x-permission: [CommlogCreate]
+      x-permission: [CommContacts]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
       requestBody:
