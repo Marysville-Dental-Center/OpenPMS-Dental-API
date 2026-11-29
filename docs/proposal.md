@@ -183,7 +183,8 @@ page collect them and the API receives only a token.
 | Resource | Purpose |
 |---|---|
 | `payments/intents` | Start a payment for a patient or family (amount, what it pays: balance, a statement, a payment plan); returns what the client needs to show the processor's hosted fields or page |
-| `payments/{id}` | The result: approved, declined or failed; once approved, posted to the ledger (`payments`, `paysplits` in core) |
+| `payments/{id}` | The result: approved, declined or failed. An approved payment waits in `payments/toPost` until it is posted to the ledger (`payments`, `paysplits` in core): by the Open PMS client for now, by the API once it has its billing engine (section 8) |
+| `payments/toPost` | Approved payments not yet in the ledger, for the client to post (with the processor's reference), then marked posted |
 | `payments/{id}/Refund` | Full or partial refund, by permission |
 | `payments/methods` | Saved payment methods as processor tokens, with the patient's consent |
 | `payments/schedules` | Recurring charges: payment plans and membership plans, with their next dates and outcomes |
