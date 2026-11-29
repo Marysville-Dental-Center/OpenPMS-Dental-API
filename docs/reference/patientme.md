@@ -457,7 +457,7 @@ Operation: `listPatientMeVisits` · since 1.0 · permission: any signed-in user 
 
 **Get one visit's summary.**
 
-Scope `read`. When and with whom, the procedures done or planned for it (names, teeth, fees and estimates), and the insurance verification state for an upcoming visit.
+Scope `read`. When and with whom, the procedures done or planned for it (names, teeth and surfaces, fees, what insurance is estimated to pay apart from what it paid, the patient portion) with their totals, and the insurance verification state for an upcoming visit. A procedure the booking added that is still planned (its note marks it `[Added by booking]`) is listed as planned, with its estimate.
 
 Operation: `getPatientMeVisit` · since 1.0 · permission: any signed-in user · patient token: own data and family only
 
@@ -893,7 +893,14 @@ The questionnaire answers kept in the medical note (and on the archived PDF).
 | `SubscriberName` | string, or null |  |
 | `Relationship` | string |  |
 | `IsPending` | boolean | **required** · Entered by the patient and not yet verified by staff. |
+| `SubscriberID` | string, or null | The member ID on the card. |
+| `GroupName` | string, or null |  |
+| `PlanType` | string, or null | The plan's type as the program keeps it (blank for percentage, `p` PPO, `f` flat copay, `c` capitation); null when blank. |
+| `DateEffective` | string (date), or null |  |
+| `DateTerm` | string (date), or null |  |
+| `IsTerminated` | boolean | The coverage ended before today (its `DateTerm` passed): kept on file, no longer coverage. |
 | `AnnualMax` | number, money, or null |  |
+| `InsUsed` | number, money, or null | What this plan paid in the benefit year so far (received and supplemental payments). |
 | `AnnualRemaining` | number, money, or null |  |
 | `CardDocNums` | array of integer (int64) |  |
 
@@ -1107,6 +1114,7 @@ All of: [PatientMeRegistrationFields](#patientmeregistrationfields), the fields 
 | `MayConfirm` | boolean |  |
 | `ChangeRequested` | boolean |  |
 | `Procedures` | array of object |  |
+| `Totals` | [PatientMePlanTotals](#patientmeplantotals) |  |
 | `InsuranceVerification` | one of `Verified`, `Pending`, `NotVerified`, `None`, `None`, or null |  |
 | `FeedbackGiven` | boolean |  |
 

@@ -26,9 +26,12 @@ Scope `intake`. In order:
    `Request`, as `POST /scheduling/requests`.
 4. **Coverage:** insurance details are written as a pending plan (as registration does); a discount
    plan or self-pay answer is recorded.
-5. **One task** for staff to verify and activate the chart (high priority), with the booking, the
-   coverage, the possible duplicates, and the insurance checks to make before the visit.
-Rate limited per caller (429). Emits `patient.intake.created`.
+5. **One task** for staff to verify and activate the chart, in the patient settings' `Registration` task list
+   and priority, with the booking, the coverage, the possible duplicates, and the insurance checks to make
+   before the visit (none when the settings name no list).
+Everything is checked before the chart is made (the person, the coverage, the visit type offered to new
+patients); the writes are entered under the user the application acts as (403 `user_required` without
+one). Rate limited per caller (429). Emits `patient.intake.created`.
 
 Operation: `createPatientMeIntakeNewPatient` · since 1.0 · permission: any signed-in user · patient token: own data and family only
 

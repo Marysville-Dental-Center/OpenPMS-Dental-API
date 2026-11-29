@@ -67403,8 +67403,10 @@ paths:
     get:
       operationId: getPatientMeVisit
       summary: Get one visit's summary.
-      description: Scope `read`. When and with whom, the procedures done or planned for it (names, teeth, fees and estimates),
-        and the insurance verification state for an upcoming visit.
+      description: Scope `read`. When and with whom, the procedures done or planned for it (names, teeth and surfaces, fees,
+        what insurance is estimated to pay apart from what it paid, the patient portion) with their totals, and the insurance
+        verification state for an upcoming visit. A procedure the booking added that is still planned (its note marks it `[Added
+        by booking]`) is listed as planned, with its estimate.
       tags:
       - PatientMe
       x-since: '1.0'
@@ -67962,8 +67964,11 @@ paths:
         \   returns `Outcome: CreatedNotBooked` with the chart kept, so the person can pick again. With\n   `Request`, as\
         \ `POST /scheduling/requests`.\n4. **Coverage:** insurance details are written as a pending plan (as registration\
         \ does); a discount\n   plan or self-pay answer is recorded.\n5. **One task** for staff to verify and activate the\
-        \ chart (high priority), with the booking, the\n   coverage, the possible duplicates, and the insurance checks to\
-        \ make before the visit.\nRate limited per caller (429). Emits `patient.intake.created`.\n"
+        \ chart, in the patient settings' `Registration` task list\n   and priority, with the booking, the coverage, the possible\
+        \ duplicates, and the insurance checks to make\n   before the visit (none when the settings name no list).\nEverything\
+        \ is checked before the chart is made (the person, the coverage, the visit type offered to new\npatients); the writes\
+        \ are entered under the user the application acts as (403 `user_required` without\none). Rate limited per caller (429).\
+        \ Emits `patient.intake.created`.\n"
       tags:
       - PatientIntake
       x-since: '1.0'
@@ -126662,11 +126667,45 @@ components:
         IsPending:
           type: boolean
           description: Entered by the patient and not yet verified by staff.
+        SubscriberID:
+          type:
+          - string
+          - 'null'
+          description: The member ID on the card.
+        GroupName:
+          type:
+          - string
+          - 'null'
+        PlanType:
+          type:
+          - string
+          - 'null'
+          description: The plan's type as the program keeps it (blank for percentage, `p` PPO, `f` flat copay, `c` capitation);
+            null when blank.
+        DateEffective:
+          type:
+          - string
+          - 'null'
+          format: date
+        DateTerm:
+          type:
+          - string
+          - 'null'
+          format: date
+        IsTerminated:
+          type: boolean
+          description: 'The coverage ended before today (its `DateTerm` passed): kept on file, no longer coverage.'
         AnnualMax:
           type:
           - number
           - 'null'
           x-money: true
+        InsUsed:
+          type:
+          - number
+          - 'null'
+          x-money: true
+          description: What this plan paid in the benefit year so far (received and supplemental payments).
         AnnualRemaining:
           type:
           - number
@@ -127769,6 +127808,9 @@ components:
           items:
             type: object
             properties:
+              ProcNum:
+                type: integer
+                format: int64
               ProcCode:
                 type: string
               Descript:
@@ -127777,19 +127819,40 @@ components:
                 type:
                 - string
                 - 'null'
+              Surf:
+                type:
+                - string
+                - 'null'
+                description: The surfaces or the area (quadrant
+                sextant: null
+                arch).: null
+              IsComplete:
+                type: boolean
+                description: Completed; otherwise still treatment-planned on this visit.
               Fee:
                 type: number
                 x-money: true
+                description: The fee times units.
               InsEst:
                 type:
                 - number
                 - 'null'
                 x-money: true
+                description: What insurance is estimated to pay and has not paid yet.
+              InsPaid:
+                type:
+                - number
+                - 'null'
+                x-money: true
+                description: What insurance paid (received and supplemental payments).
               PatPortion:
                 type:
                 - number
                 - 'null'
                 x-money: true
+                description: The fee less discounts, write-offs, the estimate and what insurance paid; never below zero.
+        Totals:
+          $ref: '#/components/schemas/PatientMePlanTotals'
         InsuranceVerification:
           type:
           - string
