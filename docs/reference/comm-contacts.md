@@ -388,6 +388,7 @@ Operation: `listCommContactTimeline` · since 1.0 · permission: `CommContacts`
 | `LinkedHow` | [CommLinkedHow](enums.md#commlinkedhow) or null | read-only |
 | `PatientName` | string, or null | read-only · The linked chart's name. |
 | `MatchReason` | [CommMatchReason](enums.md#commmatchreason) or null | read-only |
+| `CallerName` | string, or null | read-only · For a contact without a name of its own, the caller ID name of its latest inbound call that had one. |
 | `DismissedPatNums` | array of integer (int64) | read-only · Charts staff said are not this contact; never matched again. |
 | `AssignedUserNum` | integer (int64), or null |  |
 | `FollowUpAt` | string (date-time), or null |  |
@@ -491,12 +492,17 @@ What a `Change` entry changed, so a client can word it without reading the audit
 |---|---|---|
 | `Action` | string | **required** · What was done: `ContactAdded`, `Classified`, `StatusChanged`, `DetailsChanged`, `Assigned`, `FollowUpSet`, `Merged`, `ChartCreated`, `ChartLinked`, `ChartUnlinked`, `ChartMatched`, `GuarantorSet`, `InboxSorted`, `InboxHandled`, `InboxReopened`, `InboxPut`, `CallMoved`, or `Other`. New actions may be added. |
 | `From` | string, or null | The value before, where there is one (a category, a status). |
-| `To` | string, or null | The value after (a category, a status). |
+| `To` | string, or null | The value after (a category, a status; for `InboxSorted`, what it was sorted as again: the status, else the category). |
 | `PatNum` | integer (int64), or null | The chart linked |
 | `FollowUpAt` | string (date-time), or null | The follow-up time set (null when cleared). |
 | `AssigneeUserNum` | integer (int64), or null | The user it was assigned to (null when unassigned). |
 | `Reason` | string, or null | Why, where the server records it: a chart match's or unlink's reason, a lost lead's reason. |
 | `Fields` | array of string | The details changed (`DetailsChanged`). |
+| `BookedBy` | one of `Staff`, `Online`, `AnsweringService`, `None`, or null | Who booked the appointment that made the contact a patient (`StatusChanged` by the server): staff, the person online, or an answering service. |
+| `EmailLeftOut` | boolean, or null | `ChartCreated`: the email was left off the new chart because another chart holds it. |
+| `GuarantorSet` | boolean, or null | `ChartCreated`, `ChartLinked`, `GuarantorSet`: whether Open PMS took making the chart its own guarantor (false: it did not; null when not tried). |
+| `NowPatNum` | integer (int64), or null | `ChartUnlinked` because the chart was gone: the chart the contact was linked to instead, if any. |
+| `NowMatched` | boolean, or null | With `NowPatNum`: true when that chart has the number, false when the person is booked on it. |
 
 ### NextLink
 

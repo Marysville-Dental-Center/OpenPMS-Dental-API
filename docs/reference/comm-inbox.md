@@ -285,6 +285,7 @@ Request body (`application/json`): object
 | `LinkedHow` | [CommLinkedHow](enums.md#commlinkedhow) or null | read-only |
 | `PatientName` | string, or null | read-only · The linked chart's name. |
 | `MatchReason` | [CommMatchReason](enums.md#commmatchreason) or null | read-only |
+| `CallerName` | string, or null | read-only · For a contact without a name of its own, the caller ID name of its latest inbound call that had one. |
 | `DismissedPatNums` | array of integer (int64) | read-only · Charts staff said are not this contact; never matched again. |
 | `AssignedUserNum` | integer (int64), or null |  |
 | `FollowUpAt` | string (date-time), or null |  |

@@ -91691,6 +91691,12 @@ components:
           oneOf:
           - $ref: '#/components/schemas/CommMatchReason'
           - type: 'null'
+        CallerName:
+          type:
+          - string
+          - 'null'
+          readOnly: true
+          description: For a contact without a name of its own, the caller ID name of its latest inbound call that had one.
         DismissedPatNums:
           type: array
           readOnly: true
@@ -93628,7 +93634,8 @@ components:
           type:
           - string
           - 'null'
-          description: The value after (a category, a status).
+          description: 'The value after (a category, a status; for `InboxSorted`, what it was sorted as again: the status,
+            else the category).'
         PatNum:
           type:
           - integer
@@ -93659,6 +93666,39 @@ components:
           items:
             type: string
           description: The details changed (`DetailsChanged`).
+        BookedBy:
+          type:
+          - string
+          - 'null'
+          enum:
+          - Staff
+          - Online
+          - AnsweringService
+          - null
+          description: 'Who booked the appointment that made the contact a patient (`StatusChanged` by the server): staff,
+            the person online, or an answering service.'
+        EmailLeftOut:
+          type:
+          - boolean
+          - 'null'
+          description: '`ChartCreated`: the email was left off the new chart because another chart holds it.'
+        GuarantorSet:
+          type:
+          - boolean
+          - 'null'
+          description: '`ChartCreated`, `ChartLinked`, `GuarantorSet`: whether Open PMS took making the chart its own guarantor
+            (false: it did not; null when not tried).'
+        NowPatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: '`ChartUnlinked` because the chart was gone: the chart the contact was linked to instead, if any.'
+        NowMatched:
+          type:
+          - boolean
+          - 'null'
+          description: 'With `NowPatNum`: true when that chart has the number, false when the person is booked on it.'
     CommTimelineEntry:
       type: object
       required:
