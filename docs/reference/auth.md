@@ -62,8 +62,12 @@ workstation's operating-system sign-in, a PIN on a shared device) and then says 
 - The user must exist and not be hidden (422 `user_not_available`) and not be locked out by the
   program's own sign-in (423 `locked_out`, with `Retry-After`). Nothing here counts toward the
   lockout, which belongs to the client's sign-in.
-- The client writes its own sign-in to the security log, as it does today; the server records the
-  session in its audit log (with `AuthMethod`) and emits `auth.session.created`.
+- The client writes its own sign-in to the security log, or asks the server to with `LogSignIn`: the
+  server then writes the program's log-on entry (permission `UserLogOnOff`, "User: <UserName> has logged
+  on.", under that user, `SessionName` as the workstation) before it opens the session, and opens none if
+  that entry cannot be written (signing a staff session out writes the log-off entry in any case:
+  `signOutAuthSession`). A client with no access to the practice database of its own uses it. The
+  server records the session in its audit log (with `AuthMethod`) and emits `auth.session.created`.
 - The access token lives 15 minutes and the refresh token 12 hours, or less when the practice's
   log-off-after-inactivity setting is shorter (the session then ends after that much inactivity).
 - A client may name the clinic the user works in (`ClinicNum`); it must be one of the user's
@@ -266,7 +270,123 @@ Operation: `checkAuthMePermission` · since 1.0 · permission: any signed-in use
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `default` | An error. |
 
+### `GET /auth/directory`
+
+**Say whether and where the practice's staff sign in with their directory account.**
+
+For a client registered to authenticate its users (`AuthenticatesUsers`; otherwise 403 `client_not_trusted_for_users`), before anyone is signed in: the program's domain sign-in settings (`DomainLoginEnabled`, `DomainLoginPath`, `DomainObjectGuid`), so a client that checks directory passwords itself asks the same directory the program does. The client checks the password; no password ever reaches the API. `IsUsable` is false, with the reason, when nobody can sign in this way yet.
+
+Operation: `getAuthDirectory` · since 1.0 · client certificate only, no token
+
+| Response | Meaning |
+|---|---|
+| `200` | The settings. (application/json: [AuthDirectory](#authdirectory)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
+### `POST /auth/directory/Users`
+
+**Find the Open PMS users linked to a directory account, with their lockout state.**
+
+For a client registered to authenticate its users, before it checks the account's password. `Account` is what the person typed; the server reduces it as the program does (`DOMAIN\name` and `name@domain` are both `name`) and finds the users whose `DomainUser` is `<DomainObjectGuid>\<name>`, compared without regard to case, leaving out hidden users. Each says whether the program's lockout holds it (5 failed sign-ins, the last within 5 minutes); a client asks the directory nothing when every linked user is locked out. A read, sent as a `POST` so the account name never appears in a URL. 409 `directory_sign_in_off` when the practice's domain sign-in is off or not set up (`getAuthDirectory`).
+
+Operation: `findAuthDirectoryUsers` · since 1.0 · client certificate only, no token
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [AuthDirectoryAccount](#authdirectoryaccount)
+
+| Response | Meaning |
+|---|---|
+| `200` | The linked users (none when the account is linked to nobody). (application/json: [AuthDirectoryUsers](#authdirectoryusers)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `default` | An error. |
+
+### `POST /auth/directory/Attempts`
+
+**Record a directory sign-in attempt the client checked, toward the program's lockout.**
+
+For a client registered to authenticate its users, once the directory has answered whether the password
+was right (the program's `RecordLogOnAttempt`). The attempt is recorded on each user linked to `Account`
+(as `findAuthDirectoryUsers` finds them; only those of `UserNums` when given) that is not locked out, with
+the database's clock, as the program's lockout counts it:
+
+- a failure more than 5 minutes ago is forgotten first;
+- a failed attempt stamps `DateTFail` and adds one to `FailedAttempts` (at most 255), never moving
+  `DateTFail` back; the fifth within 5 minutes locks the user (`auth.user.lockedout`);
+- a successful one changes nothing more: recent failures still count, as in the program.
+
+`Outcome` is `Recorded`, or `LockedOut` (every linked user is locked out: nothing recorded) or
+`NoLinkedUser` (nothing to record). The users returned are the ones recorded on, with their state after
+it; after a successful attempt they are who the client may open a session for (`createAuthSession`, one
+picked by the person when several). The attempt goes into the server's audit log under the client, with
+the users' numbers and never the account name. 409 `directory_sign_in_off` as `findAuthDirectoryUsers`.
+
+Operation: `recordAuthDirectoryAttempt` · since 1.0 · client certificate only, no token
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [AuthDirectoryAccount](#authdirectoryaccount) and object
+
+| Response | Meaning |
+|---|---|
+| `200` | What was recorded. (application/json: [AuthDirectoryAttempt](#authdirectoryattempt)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `default` | An error. |
+
 ## Schemas
+
+### AuthDirectory
+
+| Field | Type | Notes |
+|---|---|---|
+| `Enabled` | boolean | **required** · The program's `DomainLoginEnabled`. |
+| `Path` | string | **required** · The program's `DomainLoginPath` (`LDAP://server/DC=...`): the directory the program asks. |
+| `DomainObjectGuid` | string | **required** · The program's `DomainObjectGuid`, the first part of every `userod.DomainUser`; empty until the program records it at its first domain sign-in. |
+| `IsUsable` | boolean | **required** · Whether staff can sign in this way now. |
+| `Unusable` | one of `NotEnabled`, `NoPath`, `NoDomainGuid`, `None`, or null | **required** · Why not. |
+
+### AuthDirectoryAccount
+
+| Field | Type | Notes |
+|---|---|---|
+| `Account` | string | **required** · The account name as the person typed it (`name`, `DOMAIN\name` or `name@domain`). Never logged. |
+
+### AuthDirectoryAttempt
+
+| Field | Type | Notes |
+|---|---|---|
+| `Outcome` | one of `Recorded`, `LockedOut`, `NoLinkedUser` | **required** |
+| `Items` | array of [AuthDirectoryUser](#authdirectoryuser) | **required** · The users the attempt was recorded on, by user name, after it. |
+
+### AuthDirectoryUser
+
+| Field | Type | Notes |
+|---|---|---|
+| `UserNum` | integer (int64) | **required** |
+| `UserName` | string | **required** |
+| `DisplayName` | string | **required** · The employee's first and last name, else the user name. |
+| `IsLockedOut` | boolean | **required** |
+| `FailedAttempts` | integer | **required** · Failed sign-ins counting toward the lockout. |
+| `LockedUntil` | string (date-time), or null | When the lockout ends |
+
+### AuthDirectoryUsers
+
+| Field | Type | Notes |
+|---|---|---|
+| `Account` | string | **required** · The account name as the server reduced it. |
+| `Items` | array of [AuthDirectoryUser](#authdirectoryuser) | **required** · The visible users linked to it, by user name. |
 
 ### AuthMe
 
