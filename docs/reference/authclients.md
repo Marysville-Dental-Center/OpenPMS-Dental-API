@@ -134,6 +134,7 @@ Request body (`application/json`): object
 | `Permissions` | array of string | For a service or application: the `EnumPermType` names it may use (each also held by its user). |
 | `ClinicNums` | array of integer (int64), or null | The clinics it may reach; null for all. |
 | `ComputerNum` | integer (int64), or null | The workstation's Open PMS computer record. |
+| `AuthenticatesUsers` | boolean | The client signs its users in itself and may open sessions for them without a password (`POST /auth/sessions`, `Method: Client`). For the practice's own programs only. |
 | `DeviceNum` | integer (int64), or null | read-only · For a shared device. |
 | `State` | one of `Active`, `Revoked` | **required** |
 | `DateTimeCreated` | string (date-time) | read-only |
@@ -151,6 +152,7 @@ Request body (`application/json`): object
 | `Permissions` | array of string |  |
 | `ClinicNums` | array of integer (int64), or null |  |
 | `ComputerNum` | integer (int64), or null |  |
+| `AuthenticatesUsers` | boolean | The client signs its users in itself and may open sessions for them without a password (`POST /auth/sessions`, `Method: Client`). For the practice's own programs only. |
 
 ### AuthClientList
 
@@ -170,6 +172,7 @@ Request body (`application/json`): object
 | `Permissions` | array of string |  |
 | `ClinicNums` | array of integer (int64), or null |  |
 | `ComputerNum` | integer (int64), or null |  |
+| `AuthenticatesUsers` | boolean | The client signs its users in itself and may open sessions for them without a password (`POST /auth/sessions`, `Method: Client`). For the practice's own programs only. |
 
 ### NextLink
 

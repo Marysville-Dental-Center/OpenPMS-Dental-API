@@ -43,16 +43,19 @@ tags:
   description: "Who is calling and what they may do. Every client connects with its certificate (mutual TLS); a person\nis\
     \ identified by an **opaque** access token, looked up on every request and **bound to the client\ncertificate** it was\
     \ issued to (RFC 8705), so a token is refused from any other client and signing out\nor revoking takes effect at once.\n\
-    \n- **Staff** sign in with their Open PMS user name and password (`POST /auth/sessions`). Directory\n  sign-in is reserved\
-    \ for a later version (`Method: Directory`, see `GET /auth/methods`).\n- **Patients** never sign in to the API. A trusted\
-    \ patient-facing application authenticates them\n  itself and exchanges its own token for one scoped to one patient and\
-    \ the family members that\n  patient may act for (`POST /auth/token`, OAuth 2.0 token exchange, RFC 8693).\n- **Shared\
-    \ devices** identify themselves by certificate; their short staff, patient and employee\n  sessions are opened through\
-    \ the front desk part (`/frontdesk/sessions`) and appear here too.\n\nPermissions are checked on the server on every request,\
-    \ with the Open PMS permission model: a user's\ngroups (their permissions are the union), date limits (the most lenient\
-    \ group wins), the global lock\ndate, and clinic restrictions. `GET /auth/me` returns what the server will enforce, so\
-    \ a client can\nhide what a user cannot do. Credentials (passwords, PINs, stored hashes) are never returned; a token\n\
-    is returned once, when issued.\n"
+    \n- **Staff sign in to their client, not to the API.** The client authenticates the person by its own\n  means (the program's\
+    \ own sign-in, a directory account, the workstation's operating-system sign-in) and\n  opens a session for them with `POST\
+    \ /auth/sessions` and `Method: Client`, sending no password; only a\n  client registered to authenticate its users (`AuthenticatesUsers`)\
+    \ may. A client may instead send the\n  Open PMS user name and password (`Method: Password`) for the server to check.\
+    \ Directory sign-in by the\n  server is reserved for a later version (`Method: Directory`, see `GET /auth/methods`).\n\
+    - **Patients** never sign in to the API. A trusted patient-facing application authenticates them\n  itself and exchanges\
+    \ its own token for one scoped to one patient and the family members that\n  patient may act for (`POST /auth/token`,\
+    \ OAuth 2.0 token exchange, RFC 8693).\n- **Shared devices** identify themselves by certificate; their short staff, patient\
+    \ and employee\n  sessions are opened through the front desk part (`/frontdesk/sessions`) and appear here too.\n\nPermissions\
+    \ are checked on the server on every request, with the Open PMS permission model: a user's\ngroups (their permissions\
+    \ are the union), date limits (the most lenient group wins), the global lock\ndate, and clinic restrictions. `GET /auth/me`\
+    \ returns what the server will enforce, so a client can\nhide what a user cannot do. Credentials (passwords, PINs, stored\
+    \ hashes) are never returned; a token\nis returned once, when issued.\n"
 - name: AuthClients
   description: The clients registered with the API (workstations, server-side services, integrations, patient-facing applications),
     identified by their certificates. A service principal gets only the permissions listed for it. Shared devices are enrolled
@@ -880,9 +883,10 @@ paths:
     get:
       operationId: listAuthMethods
       summary: List the sign-in methods this server offers.
-      description: 'Needs only a client certificate. `Password` is always offered. `Directory` (signing in with a directory
-        account linked to the Open PMS user) is reserved: listed with `Enabled: false` until a version of the API specifies
-        it.'
+      description: 'Needs only a client certificate. `Password` is always offered. `Client` (the client vouches for a user
+        it authenticated itself) is listed with `Enabled: true` for a client registered to authenticate its users, and `Enabled:
+        false` for any other. `Directory` (the server checking a directory account linked to the Open PMS user) is reserved:
+        listed with `Enabled: false` until a version of the API specifies it.'
       tags:
       - Auth
       x-since: '1.0'
@@ -975,18 +979,29 @@ paths:
           $ref: '#/components/responses/Problem'
     post:
       operationId: createAuthSession
-      summary: Sign in (staff) and get an access token bound to this client's certificate.
-      description: "Needs only a client certificate. Checks the user name and password against the Open PMS user, the\nsame\
-        \ way the client does:\n\n- The answer for an unknown user, a hidden user and a wrong password is the same\n  (401,\
-        \ `invalid_credentials`). A blank password is never accepted.\n- **Lockout:** 5 failed attempts with less than 5 minutes\
-        \ between the last failure and now lock the\n  user (423, `locked_out`, with `Retry-After`); the window slides from\
-        \ the last failure, attempts\n  while locked are not counted, and an administrator can unlock early\n  (`POST /userods/{UserNum}/Unlock`).\
-        \ The counters are the user's own (`FailedAttempts`,\n  `DateTFail`), so the lockout is shared with the Open PMS client.\
-        \ Times are the database server's.\n- Rate limited per client certificate and per user name (429).\n- On success a\
-        \ legacy password hash is upgraded to the current one; `DateTLastLogin` is set; the\n  security log gets a `UserLogOnOff`\
-        \ entry (\"has logged on\") under the real user; and\n  `auth.session.created` is emitted.\n- `PasswordChangeRequired`\
-        \ is true when the user must reset their password, or when the practice\n  requires strong passwords and this one\
-        \ is weak; until it is changed\n  (`POST /auth/me/ChangePassword`) every other call is refused with 403 `password_change_required`.\n\
+      summary: Open a staff session on this client and get an access token bound to its certificate.
+      description: "Needs only a client certificate. Two ways, by `Method`:\n\n**`Client`: the client has already signed the\
+        \ person in.** Users sign in to their client, not to the\nAPI: the client authenticates them by its own means (the\
+        \ program's own password check, a directory\naccount, the workstation's operating-system sign-in, a PIN on a shared\
+        \ device) and says who, by\n`UserNum` or `UserName`, with `AuthMethod` saying how (kept in the audit log). No password\
+        \ is sent.\n\n- Only a client registered with `AuthenticatesUsers: true` may (otherwise 403\n  `client_not_trusted_for_users`).\
+        \ Its certificate is what the server trusts, so the practice issues\n  such certificates only to its own programs\
+        \ and keeps their keys in hardware.\n- The user must exist and not be hidden (422 `user_not_available`) and not be\
+        \ locked out (423\n  `locked_out`); the attempt is not counted toward the lockout, which belongs to the client's own\
+        \ sign-in.\n- The client writes its own sign-in to the security log, as it does today; the server records the\n  session\
+        \ in its audit log and emits `auth.session.created`.\n- `PasswordChangeRequired` is always false: changing a password\
+        \ is the client's own sign-in's business.\n- Lifetimes, refresh, clinic and everything else are as below.\n\n**`Password`:\
+        \ the server checks the Open PMS user name and password**, the same way the client does:\n\n- The answer for an unknown\
+        \ user, a hidden user and a wrong password is the same\n  (401, `invalid_credentials`). A blank password is never\
+        \ accepted.\n- **Lockout:** 5 failed attempts with less than 5 minutes between the last failure and now lock the\n\
+        \  user (423, `locked_out`, with `Retry-After`); the window slides from the last failure, attempts\n  while locked\
+        \ are not counted, and an administrator can unlock early\n  (`POST /userods/{UserNum}/Unlock`). The counters are the\
+        \ user's own (`FailedAttempts`,\n  `DateTFail`), so the lockout is shared with the Open PMS client. Times are the\
+        \ database server's.\n- Rate limited per client certificate and per user name (429).\n- On success a legacy password\
+        \ hash is upgraded to the current one; `DateTLastLogin` is set; the\n  security log gets a `UserLogOnOff` entry (\"\
+        has logged on\") under the real user; and\n  `auth.session.created` is emitted.\n- `PasswordChangeRequired` is true\
+        \ when the user must reset their password, or when the practice\n  requires strong passwords and this one is weak;\
+        \ until it is changed\n  (`POST /auth/me/ChangePassword`) every other call is refused with 403 `password_change_required`.\n\
         - The access token lives 15 minutes and the refresh token 12 hours, or less when the practice's\n  log-off-after-inactivity\
         \ setting is shorter (the session then ends after that much inactivity).\n- A client may name the clinic the user\
         \ works in (`ClinicNum`); it must be one of the user's\n  clinics, and becomes the default clinic for the session's\
@@ -1013,17 +1028,39 @@ paths:
                   type: string
                   enum:
                   - Password
+                  - Client
                   - Directory
                   default: Password
-                  description: '`Directory` is reserved and refused with 422 `method_not_enabled`.'
+                  description: '`Client`: the client signed the user in itself. `Directory` is reserved and refused with 422
+                    `method_not_enabled`.'
                 UserName:
                   type: string
                   maxLength: 255
+                  description: The Open PMS user name. Required for `Password`; for `Client`, this or `UserNum`.
+                UserNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  description: 'For `Client`: the Open PMS user, instead of `UserName`.'
+                AuthMethod:
+                  type:
+                  - string
+                  - 'null'
+                  description: 'For `Client`: how the client authenticated the user, for the audit log. Required for `Client`.'
+                  enum:
+                  - Password
+                  - Directory
+                  - OperatingSystem
+                  - Pin
+                  - Badge
+                  - Other
+                  - null
                 Password:
                   type: string
                   writeOnly: true
                   maxLength: 1024
-                  description: The user's password. Required for `Password`.
+                  description: The user's password. Required for `Password`; never sent for `Client`.
                 ClinicNum:
                   type:
                   - integer
@@ -1036,12 +1073,23 @@ paths:
                   - 'null'
                   maxLength: 100
                   description: A label shown in the session list (for example the workstation's name).
-            example:
-              Method: Password
-              UserName: jsmith
-              Password: (the password)
-              ClinicNum: 1
-              SessionName: Front desk 2
+            examples:
+              client:
+                summary: The client signed the user in itself
+                value:
+                  Method: Client
+                  UserName: jsmith
+                  AuthMethod: Directory
+                  ClinicNum: 1
+                  SessionName: Front desk 2
+              password:
+                summary: The server checks the password
+                value:
+                  Method: Password
+                  UserName: jsmith
+                  Password: (the password)
+                  ClinicNum: 1
+                  SessionName: Front desk 2
       responses:
         '201':
           description: Signed in. The tokens are returned once, here.
@@ -1058,6 +1106,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
         '423':
@@ -82076,6 +82126,11 @@ components:
           - 'null'
           format: int64
           description: The workstation's Open PMS computer record.
+        AuthenticatesUsers:
+          type: boolean
+          default: false
+          description: 'The client signs its users in itself and may open sessions for them without a password (`POST /auth/sessions`,
+            `Method: Client`). For the practice''s own programs only.'
         DeviceNum:
           type:
           - integer
@@ -82153,6 +82208,10 @@ components:
           - integer
           - 'null'
           format: int64
+        AuthenticatesUsers:
+          type: boolean
+          description: 'The client signs its users in itself and may open sessions for them without a password (`POST /auth/sessions`,
+            `Method: Client`). For the practice''s own programs only.'
     AuthClientKind:
       type: string
       enum:
@@ -82216,6 +82275,10 @@ components:
           - integer
           - 'null'
           format: int64
+        AuthenticatesUsers:
+          type: boolean
+          description: 'The client signs its users in itself and may open sessions for them without a password (`POST /auth/sessions`,
+            `Method: Client`). For the practice''s own programs only.'
     AuthMe:
       type: object
       required:
@@ -82405,6 +82468,7 @@ components:
           type: string
           enum:
           - Password
+          - Client
           - Directory
         Enabled:
           type: boolean

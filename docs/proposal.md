@@ -361,8 +361,10 @@ it to decide, per area, whether to call the API or (during the transition) the d
 
 ### 6.2 People
 
-- **Staff:** `POST /api/v1/auth/sessions` with the Open PMS username and password (or another configured
-  method) returns a short-lived, **opaque** access token **bound to the client certificate** (RFC 8705), so
+- **Staff** sign in to their client, not to the API (decided 2026-11-28, [decisions.md](decisions.md)): a
+  client registered to authenticate its users opens a session for the person it signed in, with no password,
+  or sends the Open PMS username and password for the server to check. `POST /api/v1/auth/sessions` returns
+  a short-lived, **opaque** access token **bound to the client certificate** (RFC 8705), so
   a stolen token is useless on another machine. The API looks the token up on every request, so signing
   out or revoking takes effect at once. Refreshing is by the same client only.
 - **Patients:** a patient-facing application authenticates patients itself and calls the API as a trusted service with a

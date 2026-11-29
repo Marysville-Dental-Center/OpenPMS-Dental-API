@@ -2,7 +2,7 @@
 
 # Auth
 
-Who is calling and what they may do. Every client connects with its certificate (mutual TLS); a person is identified by an **opaque** access token, looked up on every request and **bound to the client certificate** it was issued to (RFC 8705), so a token is refused from any other client and signing out or revoking takes effect at once.  - **Staff** sign in with their Open PMS user name and password (`POST /auth/sessions`). Directory   sign-in is reserved for a later version (`Method: Directory`, see `GET /auth/methods`). - **Patients** never sign in to the API. A trusted patient-facing application authenticates them   itself and exchanges its own token for one scoped to one patient and the family members that   patient may act for (`POST /auth/token`, OAuth 2.0 token exchange, RFC 8693). - **Shared devices** identify themselves by certificate; their short staff, patient and employee   sessions are opened through the front desk part (`/frontdesk/sessions`) and appear here too.  Permissions are checked on the server on every request, with the Open PMS permission model: a user's groups (their permissions are the union), date limits (the most lenient group wins), the global lock date, and clinic restrictions. `GET /auth/me` returns what the server will enforce, so a client can hide what a user cannot do. Credentials (passwords, PINs, stored hashes) are never returned; a token is returned once, when issued.
+Who is calling and what they may do. Every client connects with its certificate (mutual TLS); a person is identified by an **opaque** access token, looked up on every request and **bound to the client certificate** it was issued to (RFC 8705), so a token is refused from any other client and signing out or revoking takes effect at once.  - **Staff sign in to their client, not to the API.** The client authenticates the person by its own   means (the program's own sign-in, a directory account, the workstation's operating-system sign-in) and   opens a session for them with `POST /auth/sessions` and `Method: Client`, sending no password; only a   client registered to authenticate its users (`AuthenticatesUsers`) may. A client may instead send the   Open PMS user name and password (`Method: Password`) for the server to check. Directory sign-in by the   server is reserved for a later version (`Method: Directory`, see `GET /auth/methods`). - **Patients** never sign in to the API. A trusted patient-facing application authenticates them   itself and exchanges its own token for one scoped to one patient and the family members that   patient may act for (`POST /auth/token`, OAuth 2.0 token exchange, RFC 8693). - **Shared devices** identify themselves by certificate; their short staff, patient and employee   sessions are opened through the front desk part (`/frontdesk/sessions`) and appear here too.  Permissions are checked on the server on every request, with the Open PMS permission model: a user's groups (their permissions are the union), date limits (the most lenient group wins), the global lock date, and clinic restrictions. `GET /auth/me` returns what the server will enforce, so a client can hide what a user cannot do. Credentials (passwords, PINs, stored hashes) are never returned; a token is returned once, when issued.
 
 [Reference index](README.md)
 
@@ -12,7 +12,7 @@ Who is calling and what they may do. Every client connects with its certificate 
 
 **List the sign-in methods this server offers.**
 
-Needs only a client certificate. `Password` is always offered. `Directory` (signing in with a directory account linked to the Open PMS user) is reserved: listed with `Enabled: false` until a version of the API specifies it.
+Needs only a client certificate. `Password` is always offered. `Client` (the client vouches for a user it authenticated itself) is listed with `Enabled: true` for a client registered to authenticate its users, and `Enabled: false` for any other. `Directory` (the server checking a directory account linked to the Open PMS user) is reserved: listed with `Enabled: false` until a version of the API specifies it.
 
 Operation: `listAuthMethods` · since 1.0 · client certificate only, no token
 
@@ -49,10 +49,26 @@ Operation: `listAuthSessions` · since 1.0 · permission: any signed-in user
 
 ### `POST /auth/sessions`
 
-**Sign in (staff) and get an access token bound to this client's certificate.**
+**Open a staff session on this client and get an access token bound to its certificate.**
 
-Needs only a client certificate. Checks the user name and password against the Open PMS user, the
-same way the client does:
+Needs only a client certificate. Two ways, by `Method`:
+
+**`Client`: the client has already signed the person in.** Users sign in to their client, not to the
+API: the client authenticates them by its own means (the program's own password check, a directory
+account, the workstation's operating-system sign-in, a PIN on a shared device) and says who, by
+`UserNum` or `UserName`, with `AuthMethod` saying how (kept in the audit log). No password is sent.
+
+- Only a client registered with `AuthenticatesUsers: true` may (otherwise 403
+  `client_not_trusted_for_users`). Its certificate is what the server trusts, so the practice issues
+  such certificates only to its own programs and keeps their keys in hardware.
+- The user must exist and not be hidden (422 `user_not_available`) and not be locked out (423
+  `locked_out`); the attempt is not counted toward the lockout, which belongs to the client's own sign-in.
+- The client writes its own sign-in to the security log, as it does today; the server records the
+  session in its audit log and emits `auth.session.created`.
+- `PasswordChangeRequired` is always false: changing a password is the client's own sign-in's business.
+- Lifetimes, refresh, clinic and everything else are as below.
+
+**`Password`: the server checks the Open PMS user name and password**, the same way the client does:
 
 - The answer for an unknown user, a hidden user and a wrong password is the same
   (401, `invalid_credentials`). A blank password is never accepted.
@@ -88,6 +104,7 @@ Request body (`application/json`): object
 | `201` | Signed in. The tokens are returned once, here. (application/json: [AuthSessionIssued](#authsessionissued)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `423` | The account or device is locked after repeated failures. |
 | `429` | Rate limited. |

@@ -8,8 +8,12 @@ x-tags:
       certificate** it was issued to (RFC 8705), so a token is refused from any other client and signing out
       or revoking takes effect at once.
 
-      - **Staff** sign in with their Open PMS user name and password (`POST /auth/sessions`). Directory
-        sign-in is reserved for a later version (`Method: Directory`, see `GET /auth/methods`).
+      - **Staff sign in to their client, not to the API.** The client authenticates the person by its own
+        means (the program's own sign-in, a directory account, the workstation's operating-system sign-in) and
+        opens a session for them with `POST /auth/sessions` and `Method: Client`, sending no password; only a
+        client registered to authenticate its users (`AuthenticatesUsers`) may. A client may instead send the
+        Open PMS user name and password (`Method: Password`) for the server to check. Directory sign-in by the
+        server is reserved for a later version (`Method: Directory`, see `GET /auth/methods`).
       - **Patients** never sign in to the API. A trusted patient-facing application authenticates them
         itself and exchanges its own token for one scoped to one patient and the family members that
         patient may act for (`POST /auth/token`, OAuth 2.0 token exchange, RFC 8693).
@@ -41,9 +45,10 @@ paths:
       operationId: listAuthMethods
       summary: List the sign-in methods this server offers.
       description: >-
-        Needs only a client certificate. `Password` is always offered. `Directory` (signing in with a
-        directory account linked to the Open PMS user) is reserved: listed with `Enabled: false` until a
-        version of the API specifies it.
+        Needs only a client certificate. `Password` is always offered. `Client` (the client vouches for a user
+        it authenticated itself) is listed with `Enabled: true` for a client registered to authenticate its
+        users, and `Enabled: false` for any other. `Directory` (the server checking a directory account linked
+        to the Open PMS user) is reserved: listed with `Enabled: false` until a version of the API specifies it.
       tags: [Auth]
       x-since: "1.0"
       x-permission: []
@@ -105,10 +110,26 @@ paths:
         default: {$ref: 'common.yaml#/components/responses/Problem'}
     post:
       operationId: createAuthSession
-      summary: Sign in (staff) and get an access token bound to this client's certificate.
+      summary: Open a staff session on this client and get an access token bound to its certificate.
       description: |
-        Needs only a client certificate. Checks the user name and password against the Open PMS user, the
-        same way the client does:
+        Needs only a client certificate. Two ways, by `Method`:
+
+        **`Client`: the client has already signed the person in.** Users sign in to their client, not to the
+        API: the client authenticates them by its own means (the program's own password check, a directory
+        account, the workstation's operating-system sign-in, a PIN on a shared device) and says who, by
+        `UserNum` or `UserName`, with `AuthMethod` saying how (kept in the audit log). No password is sent.
+
+        - Only a client registered with `AuthenticatesUsers: true` may (otherwise 403
+          `client_not_trusted_for_users`). Its certificate is what the server trusts, so the practice issues
+          such certificates only to its own programs and keeps their keys in hardware.
+        - The user must exist and not be hidden (422 `user_not_available`) and not be locked out (423
+          `locked_out`); the attempt is not counted toward the lockout, which belongs to the client's own sign-in.
+        - The client writes its own sign-in to the security log, as it does today; the server records the
+          session in its audit log and emits `auth.session.created`.
+        - `PasswordChangeRequired` is always false: changing a password is the client's own sign-in's business.
+        - Lifetimes, refresh, clinic and everything else are as below.
+
+        **`Password`: the server checks the Open PMS user name and password**, the same way the client does:
 
         - The answer for an unknown user, a hidden user and a wrong password is the same
           (401, `invalid_credentials`). A blank password is never accepted.
@@ -145,12 +166,23 @@ paths:
               type: object
               required: [Method, UserName]
               properties:
-                Method: {type: string, enum: [Password, Directory], default: Password, description: '`Directory` is reserved and refused with 422 `method_not_enabled`.'}
-                UserName: {type: string, maxLength: 255}
-                Password: {type: string, writeOnly: true, maxLength: 1024, description: The user's password. Required for `Password`.}
+                Method: {type: string, enum: [Password, Client, Directory], default: Password, description: '`Client`: the client signed the user in itself. `Directory` is reserved and refused with 422 `method_not_enabled`.'}
+                UserName: {type: string, maxLength: 255, description: 'The Open PMS user name. Required for `Password`; for `Client`, this or `UserNum`.'}
+                UserNum: {type: [integer, 'null'], format: int64, description: 'For `Client`: the Open PMS user, instead of `UserName`.'}
+                AuthMethod:
+                  type: [string, 'null']
+                  description: 'For `Client`: how the client authenticated the user, for the audit log. Required for `Client`.'
+                  enum: [Password, Directory, OperatingSystem, Pin, Badge, Other, null]
+                Password: {type: string, writeOnly: true, maxLength: 1024, description: The user's password. Required for `Password`; never sent for `Client`.}
                 ClinicNum: {type: [integer, 'null'], format: int64, description: The clinic to work in; the user's default clinic when absent.}
                 SessionName: {type: [string, 'null'], maxLength: 100, description: 'A label shown in the session list (for example the workstation''s name).'}
-            example: {Method: Password, UserName: jsmith, Password: '(the password)', ClinicNum: 1, SessionName: Front desk 2}
+            examples:
+              client:
+                summary: The client signed the user in itself
+                value: {Method: Client, UserName: jsmith, AuthMethod: Directory, ClinicNum: 1, SessionName: Front desk 2}
+              password:
+                summary: The server checks the password
+                value: {Method: Password, UserName: jsmith, Password: '(the password)', ClinicNum: 1, SessionName: Front desk 2}
       responses:
         "201":
           description: Signed in. The tokens are returned once, here.
@@ -162,6 +194,7 @@ paths:
               schema: {$ref: '#/components/schemas/AuthSessionIssued'}
         "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         "423": {$ref: 'common.yaml#/components/responses/Locked'}
         "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
@@ -596,7 +629,7 @@ components:
       type: object
       required: [Method, Enabled]
       properties:
-        Method: {type: string, enum: [Password, Directory]}
+        Method: {type: string, enum: [Password, Client, Directory]}
         Enabled: {type: boolean}
         Description: {type: string}
     AuthPasswordRules:
@@ -718,6 +751,7 @@ components:
         Permissions: {type: array, items: {type: string}, description: 'For a service or application: the `EnumPermType` names it may use (each also held by its user).'}
         ClinicNums: {type: [array, 'null'], items: {type: integer, format: int64}, description: The clinics it may reach; null for all.}
         ComputerNum: {type: [integer, 'null'], format: int64, description: The workstation's Open PMS computer record.}
+        AuthenticatesUsers: {type: boolean, default: false, description: 'The client signs its users in itself and may open sessions for them without a password (`POST /auth/sessions`, `Method: Client`). For the practice''s own programs only.'}
         DeviceNum: {type: [integer, 'null'], format: int64, readOnly: true, description: For a shared device.}
         State: {type: string, enum: [Active, Revoked]}
         DateTimeCreated: {type: string, format: date-time, readOnly: true}
@@ -744,6 +778,7 @@ components:
         Permissions: {type: array, items: {type: string}}
         ClinicNums: {type: [array, 'null'], items: {type: integer, format: int64}}
         ComputerNum: {type: [integer, 'null'], format: int64}
+        AuthenticatesUsers: {type: boolean, description: 'The client signs its users in itself and may open sessions for them without a password (`POST /auth/sessions`, `Method: Client`). For the practice''s own programs only.'}
     AuthClientUpdate:
       type: object
       minProperties: 1
@@ -761,6 +796,7 @@ components:
         Permissions: {type: array, items: {type: string}}
         ClinicNums: {type: [array, 'null'], items: {type: integer, format: int64}}
         ComputerNum: {type: [integer, 'null'], format: int64}
+        AuthenticatesUsers: {type: boolean, description: 'The client signs its users in itself and may open sessions for them without a password (`POST /auth/sessions`, `Method: Client`). For the practice''s own programs only.'}
     AuthClientList:
       type: object
       required: [Items, Next, ServerDateTime]
