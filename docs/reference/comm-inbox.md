@@ -338,7 +338,7 @@ Request body (`application/json`): object
 | `Items` | array of [CommInboxItem](#comminboxitem) | **required** |
 | `DateTimeWaitingSince` | string (date-time) | **required** · The oldest open item's first event. |
 | `LatestInbound` | string, or null | The latest call or text from them, for example `/comm/texts/88`. |
-| `LatestInboundSummary` | string, or null | For a text, its first words; for a call, its outcome. |
+| `LatestInboundSummary` | string, or null | For a text, its first words (null to a caller without `TextMessageView`, who learns from `LatestInbound` only that a text came); for a call, its outcome. |
 | `IsOnCallNow` | boolean | The contact is on a call with the practice right now. |
 
 ### NextLink

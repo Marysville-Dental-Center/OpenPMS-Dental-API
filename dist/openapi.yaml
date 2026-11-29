@@ -4502,9 +4502,9 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: Creates the appointment. A scheduled one needs `AptDateTime` and `Op`, must not overlap another in the
-        operatory (409 `slot_taken`), and the patient must not be restricted from scheduling (409 `patient_restricted`). With
-        `AppointmentTypeNum`, the type's procedures are added as treatment-planned and its pattern and color are used unless
-        sent. Records a `Created` history row; emits `appointment.created`.
+        operatory (409 `slot_taken`, unless the practice allows overlaps), and the patient must not be restricted from scheduling
+        (409 `patient_restricted`). With `AppointmentTypeNum`, the type's procedures are added as treatment-planned and its
+        pattern and color are used unless sent. Records a `Created` history row; emits `appointment.created`.
   /appointments/ASAP:
     get:
       operationId: listAsapAppointments
@@ -79772,11 +79772,12 @@ components:
         the length in minutes is five times its length. On create, `Confirmed` defaults to the practice's first confirmation
         status, `ProvNum` to the patient's primary provider and `ClinicNum` to the operatory's clinic; the patient must not
         have an appointment-scheduling restriction (409 `patient_restricted`), and a scheduled appointment must not overlap
-        another in the same operatory (409 `slot_taken`). An update changes only the fields sent; it cannot set `AptStatus`
-        to `Complete` or `Broken` (use `Complete` and `Break`), and moving to the unscheduled list clears `Op`. `ProcDescript`,
-        `ProcsColored`, `InsPlan1` and `InsPlan2` are computed from the attached procedures and the patient's plans. Deleting
-        an appointment detaches its procedures, deletes its custom fields and records a `Deleted` history row; a completed
-        appointment needs `AppointmentCompleteDelete`. Recall dates scheduled (`recalls.DateScheduled`) follow every change.
+        another in the same operatory (409 `slot_taken`) unless the practice allows overlapping appointments (preference `ApptsAllowOverlap`,
+        as the program checks). An update changes only the fields sent; it cannot set `AptStatus` to `Complete` or `Broken`
+        (use `Complete` and `Break`), and moving to the unscheduled list clears `Op`. `ProcDescript`, `ProcsColored`, `InsPlan1`
+        and `InsPlan2` are computed from the attached procedures and the patient's plans. Deleting an appointment detaches
+        its procedures, deletes its custom fields and records a `Deleted` history row; a completed appointment needs `AppointmentCompleteDelete`.
+        Recall dates scheduled (`recalls.DateScheduled`) follow every change.
       x-table: appointment
       properties:
         AptNum:
