@@ -249,6 +249,13 @@ def responses(ok_code, ok, *errs):
     r["default"] = {"$ref": f"{COMMON}/responses/Problem"}
     return r
 
+TABLE_CLASSES = set()
+
+def list_name(cls):
+    """A list envelope's schema: `<cls>List`, or `<cls>Page` where a table class has that name (the list of
+    tasks would otherwise take the name of the task list resource)."""
+    return cls + ("Page" if cls + "List" in TABLE_CLASSES else "List")
+
 def schema_from(spec, cls, key):
     """An action's request/response: a $ref name, 'self', 'list', 'none', or an inline schema."""
     if spec in (None, "none"):
@@ -256,7 +263,7 @@ def schema_from(spec, cls, key):
     if spec == "self":
         return {"$ref": f"#/components/schemas/{cls}"}
     if spec == "list":
-        return {"$ref": f"#/components/schemas/{cls}List"}
+        return {"$ref": f"#/components/schemas/{list_name(cls)}"}
     if isinstance(spec, str):
         return {"$ref": spec if spec.startswith(("#", "common.yaml")) else f"#/components/schemas/{spec}"}
     return spec
@@ -316,7 +323,7 @@ def build(catalog, tables, enums):
                 schemas[cls] = full
                 schemas[cls + "Create"] = create
                 schemas[cls + "Update"] = update
-                schemas[cls + "List"] = {"type": "object", "required": ["Items", "Next", "ServerDateTime"], "properties": {
+                schemas[list_name(cls)] = {"type": "object", "required": ["Items", "Next", "ServerDateTime"], "properties": {
                     "Items": {"type": "array", "items": {"$ref": f"#/components/schemas/{cls}"}},
                     "Next": {"$ref": f"{COMMON}/schemas/NextLink"},
                     "ServerDateTime": {"$ref": f"{COMMON}/schemas/ServerDateTime"}}}
@@ -341,7 +348,7 @@ def build(catalog, tables, enums):
                 coll["get"] = {"operationId": opid("list" + plural), "summary": f"List {res.get('label', plural)}.",
                                "tags": [tag], "x-since": since, "x-permission": perms.get("read", []),
                                "parameters": params,
-                               "responses": responses("200", json_ok({"$ref": f"#/components/schemas/{cls}List"}, "A page of items."), *STD_READ, ("400", "BadRequest"))}
+                               "responses": responses("200", json_ok({"$ref": f"#/components/schemas/{list_name(cls)}"}, "A page of items."), *STD_READ, ("400", "BadRequest"))}
             if "create" in ops:
                 coll["post"] = {"operationId": opid("create" + noun), "summary": f"Create a {res.get('label_one', noun)}.",
                                 "tags": [tag], "x-since": since, "x-permission": perms.get("create", []),
@@ -448,6 +455,7 @@ def main():
     if not os.path.isdir(os.path.join(args.opms, "OpenPmsDentalBusiness")):
         sys.exit(f"Open PMS - Dental source not found at {args.opms} (use --opms)")
     tables, enums = read_tables(args.opms), read_enums(args.opms)
+    TABLE_CLASSES.update(tables)
     catalog = []
     for path in args.catalog or sorted(f for f in glob.glob(os.path.join(HERE, "catalog", "*.yaml")) if not os.path.basename(f).startswith("_")):
         try:

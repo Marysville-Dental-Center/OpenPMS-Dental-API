@@ -2143,6 +2143,10 @@ A hard-coded list of permissions which may be granted to usergroups.
 | `InventoryAdjust` | 10050 |
 | `SshHostKeys` | 10100 |
 | `ImageAdjustPresets` | 10150 |
+| `CommContacts` | 10200 |
+| `CallRecordingListen` | 10201 |
+| `WorkflowSetup` | 10202 |
+| `AnalyticsDrillDown` | 10203 |
 
 ## EnumPopupLevel
 

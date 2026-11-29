@@ -1227,7 +1227,7 @@ Operation: `listTasks` · since 1.0 · permission: any signed-in user
 
 | Response | Meaning |
 |---|---|
-| `200` | A page of items. (application/json: [TaskList](#tasklist)) |
+| `200` | A page of items. (application/json: [TaskPage](#taskpage)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
@@ -1271,7 +1271,7 @@ Operation: `listDueTaskReminders` · since 1.0 · permission: any signed-in user
 
 | Response | Meaning |
 |---|---|
-| `200` | The due reminders. (application/json: [TaskList](#tasklist)) |
+| `200` | The due reminders. (application/json: [TaskPage](#taskpage)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -1293,7 +1293,7 @@ Operation: `listUnreadTasks` · since 1.0 · permission: any signed-in user
 
 | Response | Meaning |
 |---|---|
-| `200` | The unread tasks. (application/json: [TaskList](#tasklist)) |
+| `200` | The unread tasks. (application/json: [TaskPage](#taskpage)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -2226,6 +2226,14 @@ The TaskNote fields to change; fields left out keep their value.
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The user who created this tasknote |
 | `DateTimeNote` | string (date-time), or null | Date and time the note was created or last modified (editable) |
 | `Note` | string | Note. Text that the user wishes to show on the task |
+
+### TaskPage
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [Task](#task) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### TaskSubscription
 

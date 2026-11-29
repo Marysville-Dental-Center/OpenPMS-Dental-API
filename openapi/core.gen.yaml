@@ -60104,7 +60104,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TaskList'
+                $ref: '#/components/schemas/TaskPage'
         '401':
           $ref: common.yaml#/components/responses/Unauthorized
         '403':
@@ -60178,7 +60178,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TaskList'
+                $ref: '#/components/schemas/TaskPage'
         '400':
           $ref: common.yaml#/components/responses/BadRequest
         '401':
@@ -60219,7 +60219,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TaskList'
+                $ref: '#/components/schemas/TaskPage'
         '400':
           $ref: common.yaml#/components/responses/BadRequest
         '401':
@@ -80537,6 +80537,10 @@ components:
       - InventoryAdjust
       - SshHostKeys
       - ImageAdjustPresets
+      - CommContacts
+      - CallRecordingListen
+      - WorkflowSetup
+      - AnalyticsDrillDown
       x-enum-values:
         None: 0
         AppointmentsModule: 1
@@ -80821,6 +80825,10 @@ components:
         InventoryAdjust: 10050
         SshHostKeys: 10100
         ImageAdjustPresets: 10150
+        CommContacts: 10200
+        CallRecordingListen: 10201
+        WorkflowSetup: 10202
+        AnalyticsDrillDown: 10203
       description: A hard-coded list of permissions which may be granted to usergroups.
     EnumPopupLevel:
       type: string
@@ -107215,6 +107223,21 @@ components:
         Patient: 1
         Appointment: 2
       description: Used when attaching objects to tasks. These are the choices.
+    TaskPage:
+      type: object
+      required:
+      - Items
+      - Next
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Task'
+        Next:
+          $ref: common.yaml#/components/schemas/NextLink
+        ServerDateTime:
+          $ref: common.yaml#/components/schemas/ServerDateTime
     TaskReminderType:
       type: string
       enum:
