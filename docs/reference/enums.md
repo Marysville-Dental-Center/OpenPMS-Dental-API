@@ -826,7 +826,7 @@ Outgoing: `Queued`, `Sending`, `Sent` (confirmed by the receiving machine), `Fai
 
 ## CommInboxReason
 
-Why an item is in the inbox: `NewNumber` (a number nobody has sorted), `MissedCall`, `AnsweredByService` (an answering service took the call; someone should follow up), `Voicemail`, `InboundText`, `RepeatHangup` (hung up during the greeting twice in a week), `FollowUpDue`, `CallNote` (an answered call is waiting for a note), `PutInInbox` (staff put it there with a note), `IncomingFax` (a fax waiting to be filed). A contact has at most one open item per reason; a new event extends it.
+Why an item is in the inbox: `NewNumber` (a number nobody has sorted), `MissedCall`, `AnsweredByService` (an answering service took the call; someone should follow up), `Voicemail`, `InboundText`, `RepeatHangup` (hung up during the greeting twice in a week), `FollowUpDue`, `CallNote` (an answered call is waiting for a note), `PutInInbox` (staff put it there with a note), `IncomingFax` (a fax waiting to be filed), `WebMessage` (a message from a web form, `/comm/webmessages`). A contact has at most one open item per reason; a new event extends it.
 
 | Value | Stored as |
 |---|---|
@@ -840,6 +840,7 @@ Why an item is in the inbox: `NewNumber` (a number nobody has sorted), `MissedCa
 | `CallNote` |  |
 | `PutInInbox` |  |
 | `IncomingFax` |  |
+| `WebMessage` |  |
 
 ## CommInboxResolution
 
@@ -1019,6 +1020,17 @@ Outgoing: `Sending` (recorded, provider not yet answered), `Sent` (accepted), `D
 | `Note` |  |
 | `Change` |  |
 | `InboxItem` |  |
+
+## CommWebMessageDelivery
+
+How forwarding the message to the practice's inbox address went: `Pending` (to be tried, or tried and to be tried again), `Delivered`, `Failed` (every try failed; `Resend` tries again), `NotConfigured` (no mail service or inbox address).
+
+| Value | Stored as |
+|---|---|
+| `Pending` |  |
+| `Delivered` |  |
+| `Failed` |  |
+| `NotConfigured` |  |
 
 ## CommlogHistSource
 

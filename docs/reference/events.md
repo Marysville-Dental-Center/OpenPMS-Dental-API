@@ -885,6 +885,8 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `frontdesk.checkin.arrived` | `/frontdesk/checkins` | A patient checked in and was marked arrived (also emits appointment.updated). | `AppointmentsModule` |
 | `frontdesk.session.handedoff` | `/frontdesk/sessions` | Staff handed a shared device to a patient. | `AppointmentsModule` |
 | `frontdesk.timeclock.punched` | `/frontdesk/timeclock` | Deprecated, never emitted: the time clock is not offered (2026-11-29). An employee clocked in or out or took a break. | `TimecardsEditAll` |
+| `comm.webmessage.received` | `/comm/webmessages` | A message arrived from a web form. | `CommContacts` |
+| `comm.webmessage.updated` | `/comm/webmessages` | A web message was forwarded to the practice, or could not be. | `CommContacts` |
 | `comm.contact.created` | `/comm/contacts` | A contact was created (a new number called or texted, or staff added one). | `CommContacts` |
 | `comm.contact.updated` | `/comm/contacts` | A contact's details, category, status, assignee, follow-up or chart link changed. | `CommContacts` |
 | `comm.contact.merged` | `/comm/contacts` | Another contact was merged into this one; the merged contact's key is gone. | `CommContacts` |

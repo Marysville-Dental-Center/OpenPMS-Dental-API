@@ -84,6 +84,7 @@ Generated from the specification (`dist/openapi.yaml`). The guide explains how t
 | [Comm email](comm-email.md) | 3 | Email sent to patients and contacts, from a workflow template or written once, with bounces and failures. |
 | [Comm fax](comm-fax.md) | 5 | Faxes sent (a PDF to a number, with delivery confirmation) and received. |
 | [Comm opt-outs](comm-opt-outs.md) | 3 | STOP and START per phone number, and unsubscribes per email address. Every send checks them. |
+| [Comm web messages](comm-web-messages.md) | 4 | Messages people send through a web form of a patient-facing application (a contact form): kept, forwarded to the practice's inbox address until delivered, and an inbox item for the contact when they gave a phone number. |
 | [Comm inbox](comm-inbox.md) | 9 | The follow-up inbox: contacts with something a person must do (a missed call, a voicemail, a text, a new number to sort, a follow-up that is due), why each is there, and the actions that close them. |
 | [Comm setup](comm-setup.md) | 7 | Phone lines, softphone settings for workstations (without credentials), and the health of each connection. |
 | [Clearinghouse batches](clearinghouse-batches.md) | 5 | 837 claim batches for every payer, answered at once with a 999 (or a TA1), and routed claim by claim to the best channel each payer offers. |

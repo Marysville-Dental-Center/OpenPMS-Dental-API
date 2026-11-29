@@ -22,6 +22,10 @@ x-tags:
     description: Faxes sent (a PDF to a number, with delivery confirmation) and received.
   - name: Comm opt-outs
     description: STOP and START per phone number, and unsubscribes per email address. Every send checks them.
+  - name: Comm web messages
+    description: >-
+      Messages people send through a web form of a patient-facing application (a contact form): kept, forwarded to
+      the practice's inbox address until delivered, and an inbox item for the contact when they gave a phone number.
   - name: Comm inbox
     description: >-
       The follow-up inbox: contacts with something a person must do (a missed call, a voicemail, a text, a new
@@ -29,6 +33,8 @@ x-tags:
   - name: Comm setup
     description: Phone lines, softphone settings for workstations (without credentials), and the health of each connection.
 x-events:
+  - {Type: comm.webmessage.received, Resource: /comm/webmessages, Description: 'A message arrived from a web form.', Permission: [CommContacts]}
+  - {Type: comm.webmessage.updated, Resource: /comm/webmessages, Description: 'A web message was forwarded to the practice, or could not be.', Permission: [CommContacts]}
   - {Type: comm.contact.created, Resource: /comm/contacts, Description: 'A contact was created (a new number called or texted, or staff added one).', Permission: [CommContacts]}
   - {Type: comm.contact.updated, Resource: /comm/contacts, Description: 'A contact''s details, category, status, assignee, follow-up or chart link changed.', Permission: [CommContacts]}
   - {Type: comm.contact.merged, Resource: /comm/contacts, Description: 'Another contact was merged into this one; the merged contact''s key is gone.', Permission: [CommContacts]}
@@ -1707,6 +1713,134 @@ paths:
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  # ------------------------------------------------------------------ web messages
+  /comm/webmessages:
+    get:
+      operationId: listCommWebMessages
+      summary: List messages from web forms, newest first.
+      tags: [Comm web messages]
+      x-since: "1.0"
+      x-permission: [CommContacts]
+      parameters:
+        - name: ContactNum
+          in: query
+          schema: {type: integer, format: int64, minimum: 1}
+        - name: Delivery
+          in: query
+          schema: {$ref: '#/components/schemas/CommWebMessageDelivery'}
+        - name: From
+          in: query
+          description: Only messages received at or after this time.
+          schema: {type: string, format: date-time}
+        - {$ref: 'common.yaml#/components/parameters/DateTStamp'}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of web messages.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommWebMessageList'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    post:
+      operationId: createCommWebMessage
+      summary: Take in a message someone sent through a web form.
+      description: |
+        Sent by a registered patient-facing application on its own certificate (no patient signs in to a contact
+        form), after its own checks against abuse (a challenge, a rate limit). The message is kept before anything
+        else, so an outage of the mail service never loses it:
+
+        - It is forwarded by email to the practice's inbox address (the implementation's setting), the reply
+          details first and the message quoted, and sent again until delivered (a few times an hour, at most a
+          dozen tries); `Delivery` says how that went. Without an address or a mail service it stays
+          `NotConfigured`, still kept and in the inbox.
+        - With a phone number, it belongs to that number's contact (made when new) and opens the contact's
+          `WebMessage` inbox item, which closes as any other does (a call or text to them, Mark handled).
+        - With an email address only, it is in the list here and in the practice's mailbox.
+
+        `Message` and one way to reply (`Phone` or `Email`) are required. The sender's network address, when
+        given, is kept for abuse reports only. Message text and reply details never reach a log or a URL. Emits
+        `comm.webmessage.received`.
+      tags: [Comm web messages]
+      x-since: "1.0"
+      x-permission: [PatientPortal]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CommWebMessageCreate'}
+      responses:
+        "201":
+          description: Kept, and forwarded or queued to be.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommWebMessageReceipt'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /comm/webmessages/{WebMessageNum}:
+    parameters:
+      - name: WebMessageNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getCommWebMessage
+      summary: Get one web message.
+      tags: [Comm web messages]
+      x-since: "1.0"
+      x-permission: [CommContacts]
+      responses:
+        "200":
+          description: The message.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommWebMessage'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /comm/webmessages/{WebMessageNum}/Resend:
+    parameters:
+      - name: WebMessageNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    post:
+      operationId: resendCommWebMessage
+      summary: Forward a web message to the practice's inbox address again now.
+      description: >-
+        For one not delivered (or delivered to a mailbox that lost it). Tries once, now, whatever the tries before;
+        `Delivery` says how it went. `503` `mail_unavailable` when there is no mail service or inbox address. Emits
+        `comm.webmessage.updated`.
+      tags: [Comm web messages]
+      x-since: "1.0"
+      x-permission: [CommContacts]
+      x-no-body: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      responses:
+        "200":
+          description: The message, with how the try went.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommWebMessage'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   # ------------------------------------------------------------------ inbox
   /comm/inbox:
     get:
@@ -2863,9 +2997,9 @@ components:
         `AnsweredByService` (an answering service took the call; someone should follow up), `Voicemail`,
         `InboundText`, `RepeatHangup` (hung up during the greeting twice in a week), `FollowUpDue`,
         `CallNote` (an answered call is waiting for a note), `PutInInbox` (staff put it there with a note),
-        `IncomingFax` (a fax waiting to be filed). A contact has at most one open item per reason; a new event
-        extends it.
-      enum: [NewNumber, MissedCall, AnsweredByService, Voicemail, InboundText, RepeatHangup, FollowUpDue, CallNote, PutInInbox, IncomingFax]
+        `IncomingFax` (a fax waiting to be filed), `WebMessage` (a message from a web form, `/comm/webmessages`).
+        A contact has at most one open item per reason; a new event extends it.
+      enum: [NewNumber, MissedCall, AnsweredByService, Voicemail, InboundText, RepeatHangup, FollowUpDue, CallNote, PutInInbox, IncomingFax, WebMessage]
     CommInboxResolution:
       type: string
       description: >-
@@ -2874,6 +3008,59 @@ components:
         (sorted as a patient, a business or lost), `FollowUpChanged` (the follow-up date was moved or cleared),
         `Noted` (a note was added), `Filed` (the fax was filed).
       enum: [Responded, Booked, Handled, MarkedSpam, NotALead, FollowUpChanged, Noted, Filed]
+    CommWebMessageDelivery:
+      type: string
+      description: >-
+        How forwarding the message to the practice's inbox address went: `Pending` (to be tried, or tried and to be
+        tried again), `Delivered`, `Failed` (every try failed; `Resend` tries again), `NotConfigured` (no mail
+        service or inbox address).
+      enum: [Pending, Delivered, Failed, NotConfigured]
+    CommWebMessageCreate:
+      type: object
+      required: [Message]
+      properties:
+        Name: {type: [string, 'null'], maxLength: 120, examples: [Pat Example]}
+        Phone: {type: [string, 'null'], maxLength: 40, examples: ['555-555-0123']}
+        Email: {type: [string, 'null'], maxLength: 200, examples: [pat@example.com]}
+        Topic: {type: [string, 'null'], maxLength: 40, description: 'What it is about, as the form offered it.', examples: [New patient]}
+        Message: {type: string, maxLength: 5000}
+        Language: {type: [string, 'null'], description: 'The form''s language (BCP 47).', examples: [en]}
+        FormUrl: {type: [string, 'null'], maxLength: 255, description: 'The page the form is on, quoted in the forwarded email.'}
+        SenderAddress: {type: [string, 'null'], maxLength: 45, description: 'The sender''s network address, for abuse reports only.'}
+    CommWebMessageReceipt:
+      type: object
+      description: 'What the sender''s application learns: that it is kept, and whether it reached the practice yet.'
+      required: [WebMessageNum, Delivery, DateTimeReceived]
+      properties:
+        WebMessageNum: {type: integer, format: int64}
+        Delivery: {$ref: '#/components/schemas/CommWebMessageDelivery'}
+        DateTimeReceived: {type: string, format: date-time}
+    CommWebMessage:
+      type: object
+      required: [WebMessageNum, Message, Delivery, DateTimeReceived]
+      properties:
+        WebMessageNum: {type: integer, format: int64}
+        ContactNum: {type: [integer, 'null'], format: int64, description: 'The phone number''s contact; null without a phone number.'}
+        InboxItemNum: {type: [integer, 'null'], format: int64}
+        Name: {type: [string, 'null']}
+        Phone: {type: [string, 'null'], description: As stored (E.164) when it could be read as a number.}
+        Email: {type: [string, 'null']}
+        Topic: {type: [string, 'null']}
+        Message: {type: string}
+        Language: {type: [string, 'null']}
+        Delivery: {$ref: '#/components/schemas/CommWebMessageDelivery'}
+        Attempts: {type: integer, description: How many times forwarding was tried.}
+        ErrorCode: {type: [string, 'null'], description: 'The last try''s failure, as a code (never the message).'}
+        DateTimeReceived: {type: string, format: date-time}
+        DateTimeDelivered: {type: [string, 'null'], format: date-time}
+        DateTStamp: {type: string, format: date-time}
+    CommWebMessageList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/CommWebMessage'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
     CommInboxItem:
       type: object
       required: [InboxItemNum, ContactNum, Reason, IsOpen, DateTimeOpened, DateTimeLastEvent]
