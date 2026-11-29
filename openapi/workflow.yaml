@@ -1510,9 +1510,10 @@ components:
         validation and was held back. `DeliveryFailed`: a claim, fax or message could not be delivered on any
         channel. `ProviderDown`: the phone system, messaging provider, fax or email service is unreachable.
         `SubscriptionFailing`: a webhook subscription stopped receiving events. `SendingStopped`: the global
-        send switch is off.
+        send switch is off. `UnusualActivity`: something that may be an attack, for example many wrong PINs
+        across the practice's shared devices (code `practice_pin_failures`).
       enum: [JobFailed, JobFailing, ItemsFailing, AdapterBroken, NeedsPerson, ReplyValidationFailed, DeliveryFailed,
-             ProviderDown, SubscriptionFailing, SendingStopped]
+             ProviderDown, SubscriptionFailing, SendingStopped, UnusualActivity]
     WorkflowAlertSeverity:
       type: string
       enum: [Info, Warning, Error]

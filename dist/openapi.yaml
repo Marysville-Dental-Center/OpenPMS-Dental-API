@@ -397,9 +397,9 @@ tags:
     yet activated) the patient may complete every detail.
 
 
-    A self check-in session on a shared device (no staff present) may not upload photo-ID or insurance
+    A self check-in session on a shared device (no staff present) may not upload photo-ID, insurance
 
-    card images, read any image back, or sign for a minor (403).
+    card or document images, read any image back, or sign for a minor (403).
 
 
     Writes are limited per patient (20 in 15 minutes per kind of write; 429 with `Retry-After`).
@@ -67566,9 +67566,9 @@ paths:
   /patient/me/images:
     get:
       operationId: listPatientMeImages
-      summary: List the patient's photo and card images (metadata).
-      description: Scope `read`. The newest image of each kind, from the patient's documents. Refused for a self check-in
-        session (403).
+      summary: List the patient's photo, card and document images (metadata).
+      description: Scope `read`. The newest image of each kind, and every `Document` (each page a paper the patient brought),
+        newest first, from the patient's documents. Refused for a self check-in session (403).
       tags:
       - PatientMe
       x-since: '1.0'
@@ -67602,15 +67602,18 @@ paths:
           $ref: '#/components/responses/Problem'
     post:
       operationId: uploadPatientMeImage
-      summary: Upload a headshot, a photo ID or an insurance card image.
+      summary: Upload a headshot, a photo ID, an insurance card or another document's image.
       description: "Scope `write`. Patients cannot reach the practice's file store, so the server stores the file:\n- accepts\
         \ JPEG, PNG, WebP or a PDF (its first page), at most 8 MB, 10,000 pixels a side;\n- applies the photo's orientation,\
         \ scales the long edge to 1,600 pixels and saves it as JPEG\n  (quality 85), never overwriting a file;\n- names it\
         \ by kind and time in the patient's folder of the file store (setting the chart's image\n  folder when it has none)\
-        \ and records a document in the kind's image category (headshot: the\n  patient-picture category; photo ID; insurance\
-        \ card).\nA self check-in session may upload only a headshot (403 for the others). The upload queue is\nlimited: when\
-        \ full, 503 with `Retry-After`. The file store being unreachable is 503\n`storage_unavailable`. Emits `patient.image.uploaded`\
-        \ and `document.created`.\n"
+        \ and records a document in the kind's image category: a headshot in the\n  patient-picture category; an insurance\
+        \ card in the category named for insurance; a photo ID or\n  another document (`Document`: any other paper the patient\
+        \ brings, a referral letter, another\n  office's records; one page per upload, each a document of its own) in the\
+        \ category named for\n  patient information, else a miscellaneous one, else the insurance one; failing those, the\
+        \ category\n  marked for patient forms, else the first shown.\nA self check-in session may upload only a headshot\
+        \ (403 for the others). The upload queue is\nlimited: when full, 503 with `Retry-After`. The file store being unreachable\
+        \ is 503\n`storage_unavailable`. Emits `patient.image.uploaded` and `document.created`.\n"
       tags:
       - PatientMe
       x-since: '1.0'
@@ -110629,6 +110632,8 @@ components:
           type: integer
           minimum: 1
           default: 20
+          description: Wrong PINs across all devices in the cap's window at which a workflow alert is raised (`UnusualActivity`,
+            code `practice_pin_failures`), once per window.
         DeviceUnusedRevokeDays:
           type: integer
           minimum: 1
@@ -125742,6 +125747,7 @@ components:
       - PhotoId
       - InsuranceCardFront
       - InsuranceCardBack
+      - Document
     PatientMeInsuranceInput:
       type: object
       required:
@@ -154645,7 +154651,9 @@ components:
 
         `SubscriptionFailing`: a webhook subscription stopped receiving events. `SendingStopped`: the global
 
-        send switch is off.
+        send switch is off. `UnusualActivity`: something that may be an attack, for example many wrong PINs
+
+        across the practice''s shared devices (code `practice_pin_failures`).
 
         '
       enum:
@@ -154659,6 +154667,7 @@ components:
       - ProviderDown
       - SubscriptionFailing
       - SendingStopped
+      - UnusualActivity
     WorkflowAlertList:
       type: object
       required:

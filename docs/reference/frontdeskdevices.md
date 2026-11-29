@@ -244,7 +244,7 @@ Request body (`application/json`): [FrontdeskSettings](#frontdesksettings)
 | `LockoutDuration` | string (duration-hms) |  |
 | `FailureWindow` | string (duration-hms) | A run of failures lapses this long after its first. |
 | `PracticePinFailureCap` | integer | Wrong PINs across all devices per 15 minutes. |
-| `PracticePinFailureAlert` | integer |  |
+| `PracticePinFailureAlert` | integer | Wrong PINs across all devices in the cap's window at which a workflow alert is raised (`UnusualActivity`, code `practice_pin_failures`), once per window. |
 | `DeviceUnusedRevokeDays` | integer |  |
 | `EnrollCodeLifetime` | string (duration-hms) |  |
 | `ScheduleDayRange` | integer | How many days from today a device session may read the schedule. |

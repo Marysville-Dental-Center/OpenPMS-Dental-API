@@ -2,7 +2,7 @@
 
 # PatientMe
 
-A patient's own details, family, preferences, checklist, registration, health history, treatment plan, visits, account and images. **The token decides whose data, never the request:** these operations accept only patient tokens (from `POST /auth/token`) and patient sessions on a shared device (`/frontdesk/checkins`), and reach only the token's patient and the family members it may act for. Where an operation takes `PatNum`, it chooses among those (the token's patient by default); anything else is 403. Each operation names the token scope it needs (`read`, `write`, `forms`).  What a patient may change directly: address, phones, preferred name, language, contact preferences, the emergency contact, and a raised premedication flag. Their legal name, birth date and gender on an active chart, and their email, change only through a request that staff (or a confirmation) settle; insurance is always entered as pending, for staff to verify. On a prospective chart (a new patient not yet activated) the patient may complete every detail.  A self check-in session on a shared device (no staff present) may not upload photo-ID or insurance card images, read any image back, or sign for a minor (403).  Writes are limited per patient (20 in 15 minutes per kind of write; 429 with `Retry-After`).
+A patient's own details, family, preferences, checklist, registration, health history, treatment plan, visits, account and images. **The token decides whose data, never the request:** these operations accept only patient tokens (from `POST /auth/token`) and patient sessions on a shared device (`/frontdesk/checkins`), and reach only the token's patient and the family members it may act for. Where an operation takes `PatNum`, it chooses among those (the token's patient by default); anything else is 403. Each operation names the token scope it needs (`read`, `write`, `forms`).  What a patient may change directly: address, phones, preferred name, language, contact preferences, the emergency contact, and a raised premedication flag. Their legal name, birth date and gender on an active chart, and their email, change only through a request that staff (or a confirmation) settle; insurance is always entered as pending, for staff to verify. On a prospective chart (a new patient not yet activated) the patient may complete every detail.  A self check-in session on a shared device (no staff present) may not upload photo-ID, insurance card or document images, read any image back, or sign for a minor (403).  Writes are limited per patient (20 in 15 minutes per kind of write; 429 with `Retry-After`).
 
 [Reference index](README.md)
 
@@ -620,9 +620,9 @@ Operation: `getPatientMeStatementFile` · since 1.0 · permission: any signed-in
 
 ### `GET /patient/me/images`
 
-**List the patient's photo and card images (metadata).**
+**List the patient's photo, card and document images (metadata).**
 
-Scope `read`. The newest image of each kind, from the patient's documents. Refused for a self check-in session (403).
+Scope `read`. The newest image of each kind, and every `Document` (each page a paper the patient brought), newest first, from the patient's documents. Refused for a self check-in session (403).
 
 Operation: `listPatientMeImages` · since 1.0 · permission: any signed-in user · patient token: own data and family only
 
@@ -640,15 +640,19 @@ Operation: `listPatientMeImages` · since 1.0 · permission: any signed-in user 
 
 ### `POST /patient/me/images`
 
-**Upload a headshot, a photo ID or an insurance card image.**
+**Upload a headshot, a photo ID, an insurance card or another document's image.**
 
 Scope `write`. Patients cannot reach the practice's file store, so the server stores the file:
 - accepts JPEG, PNG, WebP or a PDF (its first page), at most 8 MB, 10,000 pixels a side;
 - applies the photo's orientation, scales the long edge to 1,600 pixels and saves it as JPEG
   (quality 85), never overwriting a file;
 - names it by kind and time in the patient's folder of the file store (setting the chart's image
-  folder when it has none) and records a document in the kind's image category (headshot: the
-  patient-picture category; photo ID; insurance card).
+  folder when it has none) and records a document in the kind's image category: a headshot in the
+  patient-picture category; an insurance card in the category named for insurance; a photo ID or
+  another document (`Document`: any other paper the patient brings, a referral letter, another
+  office's records; one page per upload, each a document of its own) in the category named for
+  patient information, else a miscellaneous one, else the insurance one; failing those, the category
+  marked for patient forms, else the first shown.
 A self check-in session may upload only a headshot (403 for the others). The upload queue is
 limited: when full, 503 with `Retry-After`. The file store being unreachable is 503
 `storage_unavailable`. Emits `patient.image.uploaded` and `document.created`.

@@ -3342,6 +3342,7 @@ The Open PMS contact method names.
 | `PhotoId` |  |
 | `InsuranceCardFront` |  |
 | `InsuranceCardBack` |  |
+| `Document` |  |
 
 ## PatientPosition
 
@@ -5821,7 +5822,7 @@ Exported in HL7 RXA-18. Corresponds to CDC code set NIP002 (http://hl7v2-iz-test
 
 ## WorkflowAlertKind
 
-`JobFailed`: a run failed. `JobFailing`: runs keep failing. `ItemsFailing`: many items of a job fail. `AdapterBroken`: an outside site or service an adapter uses can no longer be used as expected (its pages or replies changed). `NeedsPerson`: an outside party needs a person to act (a sign-in step, an expired account). `ReplyValidationFailed`: a reply the implementation built (a 271, 277 or 835) failed validation and was held back. `DeliveryFailed`: a claim, fax or message could not be delivered on any channel. `ProviderDown`: the phone system, messaging provider, fax or email service is unreachable. `SubscriptionFailing`: a webhook subscription stopped receiving events. `SendingStopped`: the global send switch is off.
+`JobFailed`: a run failed. `JobFailing`: runs keep failing. `ItemsFailing`: many items of a job fail. `AdapterBroken`: an outside site or service an adapter uses can no longer be used as expected (its pages or replies changed). `NeedsPerson`: an outside party needs a person to act (a sign-in step, an expired account). `ReplyValidationFailed`: a reply the implementation built (a 271, 277 or 835) failed validation and was held back. `DeliveryFailed`: a claim, fax or message could not be delivered on any channel. `ProviderDown`: the phone system, messaging provider, fax or email service is unreachable. `SubscriptionFailing`: a webhook subscription stopped receiving events. `SendingStopped`: the global send switch is off. `UnusualActivity`: something that may be an attack, for example many wrong PINs across the practice's shared devices (code `practice_pin_failures`).
 
 | Value | Stored as |
 |---|---|
@@ -5835,6 +5836,7 @@ Exported in HL7 RXA-18. Corresponds to CDC code set NIP002 (http://hl7v2-iz-test
 | `ProviderDown` |  |
 | `SubscriptionFailing` |  |
 | `SendingStopped` |  |
+| `UnusualActivity` |  |
 
 ## WorkflowAlertSeverity
 

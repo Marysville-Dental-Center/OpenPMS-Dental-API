@@ -927,7 +927,7 @@ components:
         LockoutDuration: {type: string, format: duration-hms, default: '00:15:00'}
         FailureWindow: {type: string, format: duration-hms, default: '01:00:00', description: A run of failures lapses this long after its first.}
         PracticePinFailureCap: {type: integer, minimum: 1, default: 300, description: Wrong PINs across all devices per 15 minutes.}
-        PracticePinFailureAlert: {type: integer, minimum: 1, default: 20}
+        PracticePinFailureAlert: {type: integer, minimum: 1, default: 20, description: 'Wrong PINs across all devices in the cap''s window at which a workflow alert is raised (`UnusualActivity`, code `practice_pin_failures`), once per window.'}
         DeviceUnusedRevokeDays: {type: integer, minimum: 1, default: 30}
         EnrollCodeLifetime: {type: string, format: duration-hms, default: '00:10:00'}
         ScheduleDayRange: {type: integer, minimum: 0, default: 31, description: How many days from today a device session may read the schedule.}

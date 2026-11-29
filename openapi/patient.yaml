@@ -16,8 +16,8 @@ x-tags:
       insurance is always entered as pending, for staff to verify. On a prospective chart (a new patient not
       yet activated) the patient may complete every detail.
 
-      A self check-in session on a shared device (no staff present) may not upload photo-ID or insurance
-      card images, read any image back, or sign for a minor (403).
+      A self check-in session on a shared device (no staff present) may not upload photo-ID, insurance
+      card or document images, read any image back, or sign for a minor (403).
 
       Writes are limited per patient (20 in 15 minutes per kind of write; 429 with `Retry-After`).
   - name: PatientIntake
@@ -906,8 +906,8 @@ paths:
   /patient/me/images:
     get:
       operationId: listPatientMeImages
-      summary: List the patient's photo and card images (metadata).
-      description: Scope `read`. The newest image of each kind, from the patient's documents. Refused for a self check-in session (403).
+      summary: List the patient's photo, card and document images (metadata).
+      description: Scope `read`. The newest image of each kind, and every `Document` (each page a paper the patient brought), newest first, from the patient's documents. Refused for a self check-in session (403).
       tags: [PatientMe]
       x-since: "1.0"
       x-permission: []
@@ -932,15 +932,19 @@ paths:
         default: {$ref: 'common.yaml#/components/responses/Problem'}
     post:
       operationId: uploadPatientMeImage
-      summary: Upload a headshot, a photo ID or an insurance card image.
+      summary: Upload a headshot, a photo ID, an insurance card or another document's image.
       description: |
         Scope `write`. Patients cannot reach the practice's file store, so the server stores the file:
         - accepts JPEG, PNG, WebP or a PDF (its first page), at most 8 MB, 10,000 pixels a side;
         - applies the photo's orientation, scales the long edge to 1,600 pixels and saves it as JPEG
           (quality 85), never overwriting a file;
         - names it by kind and time in the patient's folder of the file store (setting the chart's image
-          folder when it has none) and records a document in the kind's image category (headshot: the
-          patient-picture category; photo ID; insurance card).
+          folder when it has none) and records a document in the kind's image category: a headshot in the
+          patient-picture category; an insurance card in the category named for insurance; a photo ID or
+          another document (`Document`: any other paper the patient brings, a referral letter, another
+          office's records; one page per upload, each a document of its own) in the category named for
+          patient information, else a miscellaneous one, else the insurance one; failing those, the category
+          marked for patient forms, else the first shown.
         A self check-in session may upload only a headshot (403 for the others). The upload queue is
         limited: when full, 503 with `Retry-After`. The file store being unreachable is 503
         `storage_unavailable`. Emits `patient.image.uploaded` and `document.created`.
@@ -1604,7 +1608,7 @@ components:
         HasFile: {type: boolean}
     PatientMeImageKind:
       type: string
-      enum: [Headshot, PhotoId, InsuranceCardFront, InsuranceCardBack]
+      enum: [Headshot, PhotoId, InsuranceCardFront, InsuranceCardBack, Document]
     PatientMeImage:
       type: object
       required: [DocNum, Kind, DateCreated]
