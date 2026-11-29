@@ -45,6 +45,8 @@ above. Where the two differ, the repository's own rule wins.
 - **Everything local.** Systems run on the practice's own servers and network and depend on no vendor's
   servers to work; nothing phones home; every outside integration is off until the practice turns it on.
 - **One authoritative home for each kind of data**, and one writer per table; other systems go through it.
+- **Each component has one function** (owner, 2026-11-29): keep the separation of concerns. A program, site or
+  service does its own job only; a feature goes into the component whose job it is, not the one that is handy.
 - **Decisions** are recorded with the date and the owner's words; one that supersedes another updates the
   older document in the same piece of work.
 - **A standing rule the owner gives goes into the repositories** (owner, 2026-11-28): into this common section
