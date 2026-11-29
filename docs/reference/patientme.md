@@ -477,7 +477,7 @@ Operation: `getPatientMeVisit` · since 1.0 · permission: any signed-in user ·
 
 **Rate a completed visit.**
 
-Scope `write`. One rating (1 to 5) per visit; a comment may be added once. A rating below the practice's threshold with a comment files one task so a person can follow up; a high rating files nothing. Emits `patient.feedback.received`.
+Scope `write`. Only for a completed visit of the patient's (404 otherwise). One rating (1 to 5) per visit (`409` `already_rated` for a second); a comment may be added once, with the rating or later. A rating below the practice's threshold (`/patient/settings` `Feedback.PositiveFrom`, 4 by default) with a comment files one task in the settings' task list, under the user the application acts as, so a person can follow up; a high rating files nothing (`IsPositive`, so the application may invite a public review). The comment never reaches a log. Emits `patient.feedback.received`.
 
 Operation: `submitPatientMeVisitFeedback` · since 1.0 · permission: any signed-in user · patient token: own data and family only
 
@@ -696,6 +696,41 @@ Operation: `getPatientMeImageFile` · since 1.0 · permission: any signed-in use
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
+| `default` | An error. |
+
+### `GET /patient/settings`
+
+**Get the patient part's practice settings.**
+
+Operation: `getPatientMeSettings` · since 1.0 · permission: any signed-in user
+
+| Response | Meaning |
+|---|---|
+| `200` | The settings. (application/json: [PatientMeSettings](#patientmesettings)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `default` | An error. |
+
+### `PUT /patient/settings`
+
+**Change the patient part's practice settings.**
+
+Only the fields sent change.
+
+Operation: `updatePatientMeSettings` · since 1.0 · permission: `EServicesSetup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [PatientMeSettings](#patientmesettings)
+
+| Response | Meaning |
+|---|---|
+| `200` | The updated settings. (application/json: [PatientMeSettings](#patientmesettings)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ## Schemas
@@ -944,6 +979,13 @@ All of: [PatientMeRegistrationFields](#patientmeregistrationfields), the fields 
 | `SubscriberName` | string, or null | When not the patient. |
 | `SubscriberBirthdate` | string (date), or null |  |
 | `Note` | string, or null |  |
+
+### PatientMeSettings
+
+| Field | Type | Notes |
+|---|---|---|
+| `Feedback` | object | How visit feedback is handled. |
+| `DateTimeModified` | string (date-time), or null | read-only |
 
 ### PatientMeTreatmentPlan
 

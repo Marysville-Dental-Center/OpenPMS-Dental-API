@@ -66331,7 +66331,9 @@ paths:
 
         answer has `DocNum` null and a workflow alert is raised so it can be produced again (`JobFailed`,
 
-        code `form_pdf_failed.<FormNum>`, the form as its resource). A rule''s
+        code `form_pdf_failed.<FormNum>`, the form as its resource): workflow tries again on its own, and
+
+        `.../document/Remake` does at once; either resolves the alert. A rule''s
 
         `OnSigned` task is filed when a person must act on the signed form. Emits `forms.form.signed` and
 
@@ -66429,6 +66431,43 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+  /forms/{FormNum}/document/Remake:
+    parameters:
+    - $ref: '#/components/parameters/FormsFormNum'
+    post:
+      operationId: remakeFormDocument
+      summary: Make a signed form's PDF again, when it could not be archived.
+      description: 'For a signed form whose PDF is missing (`DocNum` null, the alert `form_pdf_failed.<FormNum>`): the PDF
+        is made from the stored copy as at signing and archived as signing would have; the form''s `DocNum` is set and the
+        alert resolves itself. A form with its PDF already is `409` `document_exists`. Workflow also tries each missing one
+        again on its own, a few times an hour, so a person rarely needs this.'
+      tags:
+      - Forms
+      x-since: '1.0'
+      x-permission:
+      - EFormEdit
+      x-no-body: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: The form, with its document.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FormsForm'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
         default:
           $ref: '#/components/responses/Problem'
   /forms/{FormNum}/document/file:
@@ -67333,8 +67372,11 @@ paths:
     post:
       operationId: submitPatientMeVisitFeedback
       summary: Rate a completed visit.
-      description: Scope `write`. One rating (1 to 5) per visit; a comment may be added once. A rating below the practice's
-        threshold with a comment files one task so a person can follow up; a high rating files nothing. Emits `patient.feedback.received`.
+      description: Scope `write`. Only for a completed visit of the patient's (404 otherwise). One rating (1 to 5) per visit
+        (`409` `already_rated` for a second); a comment may be added once, with the rating or later. A rating below the practice's
+        threshold (`/patient/settings` `Feedback.PositiveFrom`, 4 by default) with a comment files one task in the settings'
+        task list, under the user the application acts as, so a person can follow up; a high rating files nothing (`IsPositive`,
+        so the application may invite a public review). The comment never reaches a log. Emits `patient.feedback.received`.
       tags:
       - PatientMe
       x-since: '1.0'
@@ -67782,6 +67824,65 @@ paths:
           $ref: '#/components/responses/NotFound'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Problem'
+  /patient/settings:
+    get:
+      operationId: getPatientMeSettings
+      summary: Get the patient part's practice settings.
+      tags:
+      - PatientMe
+      x-since: '1.0'
+      x-permission: []
+      responses:
+        '200':
+          description: The settings.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientMeSettings'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: updatePatientMeSettings
+      summary: Change the patient part's practice settings.
+      description: Only the fields sent change.
+      tags:
+      - PatientMe
+      x-since: '1.0'
+      x-permission:
+      - EServicesSetup
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatientMeSettings'
+      responses:
+        '200':
+          description: The updated settings.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientMeSettings'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
   /patient/intake/newpatients:
@@ -127161,6 +127262,36 @@ components:
             oneOf:
             - $ref: '#/components/schemas/PatientMeInsuranceInput'
             - type: 'null'
+    PatientMeSettings:
+      type: object
+      properties:
+        Feedback:
+          type: object
+          description: How visit feedback is handled.
+          properties:
+            PositiveFrom:
+              type: integer
+              minimum: 1
+              maximum: 5
+              default: 4
+              description: A rating at or above this is positive.
+            TaskListNum:
+              type:
+              - integer
+              - 'null'
+              format: int64
+              description: Where a low rating's comment files its task; null files none.
+            PriorityDefNum:
+              type:
+              - integer
+              - 'null'
+              format: int64
+        DateTimeModified:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
     PatientMeStatement:
       type: object
       required:
@@ -155291,7 +155422,9 @@ components:
 
         send switch is off. `UnusualActivity`: something that may be an attack, for example many wrong PINs
 
-        across the practice''s shared devices (code `practice_pin_failures`).
+        across the practice''s shared devices (code `practice_pin_failures`; it resolves itself once the cap''s window
+
+        ends with no new wrong PINs).
 
         '
       enum:

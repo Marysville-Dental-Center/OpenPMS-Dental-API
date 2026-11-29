@@ -174,7 +174,8 @@ archived as a document (the form's image category, else the practice's default f
 file named from the form's title and the time, in the patient's folder of the file store), with a
 note that the authoritative copy is the form record. A failed PDF does not undo the signature: the
 answer has `DocNum` null and a workflow alert is raised so it can be produced again (`JobFailed`,
-code `form_pdf_failed.<FormNum>`, the form as its resource). A rule's
+code `form_pdf_failed.<FormNum>`, the form as its resource): workflow tries again on its own, and
+`.../document/Remake` does at once; either resolves the alert. A rule's
 `OnSigned` task is filed when a person must act on the signed form. Emits `forms.form.signed` and
 `document.created`.
 
@@ -218,6 +219,29 @@ Operation: `getFormDocument` · since 1.0 · permission: `ImagingModule` · pati
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /forms/{FormNum}/document/Remake`
+
+**Make a signed form's PDF again, when it could not be archived.**
+
+For a signed form whose PDF is missing (`DocNum` null, the alert `form_pdf_failed.<FormNum>`): the PDF is made from the stored copy as at signing and archived as signing would have; the form's `DocNum` is set and the alert resolves itself. A form with its PDF already is `409` `document_exists`. Workflow also tries each missing one again on its own, a few times an hour, so a person rarely needs this.
+
+Operation: `remakeFormDocument` · since 1.0 · permission: `EFormEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `FormNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The form, with its document. (application/json: [FormsForm](#formsform)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
 
 ### `GET /forms/{FormNum}/document/file`
