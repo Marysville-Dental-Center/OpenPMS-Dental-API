@@ -2,7 +2,7 @@
 
 # FormsRules
 
-When each form or consent is due, as data, so every client asks the same question and gets the same answer. A rule ties one form definition (`eformdefs`) to a trigger and a frequency:  - **Patient**: due for every patient (within an age range) once, at each visit, or every so many days. - **Appointment**: due before visits (of some appointment types, or all). - **Treatment**: a consent due when the patient has a treatment-planned procedure whose code falls in   one of the rule's code ranges, until a copy is signed on or after the latest of those procedures'   planned dates. - **DiscountPlan**: due when the patient has joined, or asked to join, a discount plan, until signed   on or after that day. When a patient who asked to join signs it, the API enrolls them in the plan   (`discountplansubs`); their estimates refresh when the client next opens the patient.  A practice-wide patient rule with only a frequency and an age range is stored as one of Open PMS's check-in form rules (`eclipboardsheetdef`), where rules made before the API are kept and read; every other rule is kept by the API. A check-in rule is changed only in what it can hold (422 `check_in_rule` otherwise; delete it and create the rule anew). With no rules configured at all, every unsigned patient form is due, as in the client. A form without a rule, once any rule exists, is never due. A consent form is offered only through a rule.
+When each form or consent is due, as data, so every client asks the same question and gets the same answer. A rule ties one form definition (`eformdefs`) to a trigger and a frequency:  - **Patient**: due for every patient (within an age range) once, at each visit, or every so many days. - **Appointment**: due before visits (of some appointment types, or all). - **Treatment**: a consent due when the patient has a treatment-planned procedure whose code falls in   one of the rule's code ranges, until a copy is signed on or after the latest of those procedures'   planned dates. - **DiscountPlan**: due when the patient has joined, or asked to join, a discount plan, until signed   on or after that day. When a patient who asked to join signs it, the API enrolls them in the plan   (`discountplansubs`); their estimates refresh when the client next opens the patient.  Every rule is kept by the API. The check-in form rules Open PMS kept before (`eclipboardsheetdef`) are copied into the API's rules once, when it first reads its rules, and the program's table is never read or written again (its rows are left as they are). With no rules configured at all, every unsigned patient form is due, as in the client. A form without a rule, once any rule exists, is never due. A consent form is offered only through a rule.
 
 [Reference index](README.md)
 
@@ -174,7 +174,7 @@ Request body (`application/json`): [FormsSettings](#formssettings)
 | `StaffPresentOnly` | boolean | May be filled only with staff present (for example a consent the provider explains). A form is filled with staff present when any rule for it that applies to the patient says so, whichever rule makes it due. |
 | `OnSigned` | [FormsOnSigned](#formsonsigned) |  |
 | `ItemOrder` | integer |  |
-| `StoredAs` | one of `CheckInRule`, `Api` | read-only · `CheckInRule`: stored as an Open PMS check-in form rule (`eclipboardsheetdef`). |
+| `StoredAs` | one of `CheckInRule`, `Api` | read-only · Always `Api`: every rule is kept by the API. `CheckInRule` (a rule kept in Open PMS's check-in rules table) is no longer used. |
 | `DateTStamp` | string (date-time) | read-only |
 
 ### FormsCodeRange
@@ -249,6 +249,7 @@ A task to file when the form is signed, because a person must act on it. It is f
 | `HiddenFromPatients` | array of integer (int64) | Form definitions never offered to patients (registration and medical-history forms the patient part replaces). |
 | `DefaultImageCategory` | integer (int64), or null | The image category for signed PDFs when the form names none. |
 | `Languages` | array of string | The languages forms are offered in (ISO 639-2). |
+| `ImageCategories` | object | The image categories (definitions) the documents patients bring are filed in, named once here so a renamed category moves nothing. An implementation seeds them on first use from the categories it would have found: one named for insurance, one named for patient information (else a miscellaneous one), and for treatment plans the category marked for them, else one named for them. Null: none named (uploads fall back as `uploadPatientMeImage` says). |
 
 ### NextLink
 

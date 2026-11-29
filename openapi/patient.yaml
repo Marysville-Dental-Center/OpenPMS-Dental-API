@@ -599,7 +599,7 @@ paths:
         a snapshot of each procedure with its amounts; the signature (pen strokes, scaled to the client's
         treatment-plan signature box) and the signer's name are stored as Open PMS stores treatment-plan
         signatures, bound to the plan's text and amounts. A one-page PDF is archived in the
-        treatment-plan image category. Emits `patient.treatmentplan.accepted`; the answer lists the consents
+        treatment-plan image category (the forms settings' `ImageCategories.TreatmentPlan`). Emits `patient.treatmentplan.accepted`; the answer lists the consents
         now due for the accepted procedures.
       tags: [PatientMe]
       x-since: "1.0"
@@ -939,12 +939,13 @@ paths:
         - applies the photo's orientation, scales the long edge to 1,600 pixels and saves it as JPEG
           (quality 85), never overwriting a file;
         - names it by kind and time in the patient's folder of the file store (setting the chart's image
-          folder when it has none) and records a document in the kind's image category: a headshot in the
-          patient-picture category; an insurance card in the category named for insurance; a photo ID or
-          another document (`Document`: any other paper the patient brings, a referral letter, another
-          office's records; one page per upload, each a document of its own) in the category named for
-          patient information, else a miscellaneous one, else the insurance one; failing those, the category
-          marked for patient forms, else the first shown.
+          folder when it has none) and records a document in the kind's image category, as the forms settings
+          name them (`ImageCategories`, set once, never looked up by name at upload): a headshot in the
+          patient-picture category (the one marked for patient pictures); an insurance card in `Insurance`; a
+          photo ID or another document (`Document`: any other paper the patient brings, a referral letter,
+          another office's records; one page per upload, each a document of its own) in `PatientInformation`,
+          else `Insurance`; a category the settings do not name falls back to the one marked for patient forms,
+          else the first shown.
         A self check-in session may upload only a headshot (403 for the others). The upload queue is
         limited: when full, 503 with `Retry-After`. The file store being unreachable is 503
         `storage_unavailable`. Emits `patient.image.uploaded` and `document.created`.

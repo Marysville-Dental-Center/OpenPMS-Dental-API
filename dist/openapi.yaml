@@ -338,12 +338,11 @@ tags:
     \ in\n  one of the rule's code ranges, until a copy is signed on or after the latest of those procedures'\n  planned dates.\n\
     - **DiscountPlan**: due when the patient has joined, or asked to join, a discount plan, until signed\n  on or after that\
     \ day. When a patient who asked to join signs it, the API enrolls them in the plan\n  (`discountplansubs`); their estimates\
-    \ refresh when the client next opens the patient.\n\nA practice-wide patient rule with only a frequency and an age range\
-    \ is stored as one of Open PMS's\ncheck-in form rules (`eclipboardsheetdef`), where rules made before the API are kept\
-    \ and read; every\nother rule is kept by the API. A check-in rule is changed only in what it can hold (422 `check_in_rule`\n\
-    otherwise; delete it and create the rule anew). With no rules configured at all, every unsigned patient\nform is due,\
-    \ as in the client. A form without a rule, once any rule exists, is never due. A consent\nform is offered only through\
-    \ a rule.\n"
+    \ refresh when the client next opens the patient.\n\nEvery rule is kept by the API. The check-in form rules Open PMS kept\
+    \ before (`eclipboardsheetdef`) are\ncopied into the API's rules once, when it first reads its rules, and the program's\
+    \ table is never read or\nwritten again (its rows are left as they are). With no rules configured at all, every unsigned\
+    \ patient\nform is due, as in the client. A form without a rule, once any rule exists, is never due. A consent\nform is\
+    \ offered only through a rule.\n"
 - name: Forms
   description: 'Filling and signing one form. `POST /forms` starts a fill from a form definition for a patient, with
 
@@ -67136,7 +67135,8 @@ paths:
 
         signatures, bound to the plan''s text and amounts. A one-page PDF is archived in the
 
-        treatment-plan image category. Emits `patient.treatmentplan.accepted`; the answer lists the consents
+        treatment-plan image category (the forms settings'' `ImageCategories.TreatmentPlan`). Emits `patient.treatmentplan.accepted`;
+        the answer lists the consents
 
         now due for the accepted procedures.
 
@@ -67628,13 +67628,14 @@ paths:
         \ JPEG, PNG, WebP or a PDF (its first page), at most 8 MB, 10,000 pixels a side;\n- applies the photo's orientation,\
         \ scales the long edge to 1,600 pixels and saves it as JPEG\n  (quality 85), never overwriting a file;\n- names it\
         \ by kind and time in the patient's folder of the file store (setting the chart's image\n  folder when it has none)\
-        \ and records a document in the kind's image category: a headshot in the\n  patient-picture category; an insurance\
-        \ card in the category named for insurance; a photo ID or\n  another document (`Document`: any other paper the patient\
-        \ brings, a referral letter, another\n  office's records; one page per upload, each a document of its own) in the\
-        \ category named for\n  patient information, else a miscellaneous one, else the insurance one; failing those, the\
-        \ category\n  marked for patient forms, else the first shown.\nA self check-in session may upload only a headshot\
-        \ (403 for the others). The upload queue is\nlimited: when full, 503 with `Retry-After`. The file store being unreachable\
-        \ is 503\n`storage_unavailable`. Emits `patient.image.uploaded` and `document.created`.\n"
+        \ and records a document in the kind's image category, as the forms settings\n  name them (`ImageCategories`, set\
+        \ once, never looked up by name at upload): a headshot in the\n  patient-picture category (the one marked for patient\
+        \ pictures); an insurance card in `Insurance`; a\n  photo ID or another document (`Document`: any other paper the\
+        \ patient brings, a referral letter,\n  another office's records; one page per upload, each a document of its own)\
+        \ in `PatientInformation`,\n  else `Insurance`; a category the settings do not name falls back to the one marked for\
+        \ patient forms,\n  else the first shown.\nA self check-in session may upload only a headshot (403 for the others).\
+        \ The upload queue is\nlimited: when full, 503 with `Retry-After`. The file store being unreachable is 503\n`storage_unavailable`.\
+        \ Emits `patient.image.uploaded` and `document.created`.\n"
       tags:
       - PatientMe
       x-since: '1.0'
@@ -110324,7 +110325,8 @@ components:
           enum:
           - CheckInRule
           - Api
-          description: '`CheckInRule`: stored as an Open PMS check-in form rule (`eclipboardsheetdef`).'
+          description: 'Always `Api`: every rule is kept by the API. `CheckInRule` (a rule kept in Open PMS''s check-in rules
+            table) is no longer used.'
         DateTStamp:
           type: string
           format: date-time
@@ -110500,6 +110502,32 @@ components:
             type: string
             pattern: ^[a-z]{3}$
           description: The languages forms are offered in (ISO 639-2).
+        ImageCategories:
+          type: object
+          description: 'The image categories (definitions) the documents patients bring are filed in, named once here so a
+            renamed category moves nothing. An implementation seeds them on first use from the categories it would have found:
+            one named for insurance, one named for patient information (else a miscellaneous one), and for treatment plans
+            the category marked for them, else one named for them. Null: none named (uploads fall back as `uploadPatientMeImage`
+            says).'
+          properties:
+            Insurance:
+              type:
+              - integer
+              - 'null'
+              format: int64
+              description: Insurance cards.
+            PatientInformation:
+              type:
+              - integer
+              - 'null'
+              format: int64
+              description: Photo IDs and other papers a patient brings.
+            TreatmentPlan:
+              type:
+              - integer
+              - 'null'
+              format: int64
+              description: Signed treatment plans' PDFs.
     FormsSignRequest:
       type: object
       required:

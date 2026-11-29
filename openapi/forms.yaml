@@ -15,10 +15,9 @@ x-tags:
         on or after that day. When a patient who asked to join signs it, the API enrolls them in the plan
         (`discountplansubs`); their estimates refresh when the client next opens the patient.
 
-      A practice-wide patient rule with only a frequency and an age range is stored as one of Open PMS's
-      check-in form rules (`eclipboardsheetdef`), where rules made before the API are kept and read; every
-      other rule is kept by the API. A check-in rule is changed only in what it can hold (422 `check_in_rule`
-      otherwise; delete it and create the rule anew). With no rules configured at all, every unsigned patient
+      Every rule is kept by the API. The check-in form rules Open PMS kept before (`eclipboardsheetdef`) are
+      copied into the API's rules once, when it first reads its rules, and the program's table is never read or
+      written again (its rows are left as they are). With no rules configured at all, every unsigned patient
       form is due, as in the client. A form without a rule, once any rule exists, is never due. A consent
       form is offered only through a rule.
   - name: Forms
@@ -570,7 +569,7 @@ components:
         StaffPresentOnly: {type: boolean, description: 'May be filled only with staff present (for example a consent the provider explains). A form is filled with staff present when any rule for it that applies to the patient says so, whichever rule makes it due.'}
         OnSigned: {$ref: '#/components/schemas/FormsOnSigned'}
         ItemOrder: {type: integer}
-        StoredAs: {type: string, readOnly: true, enum: [CheckInRule, Api], description: '`CheckInRule`: stored as an Open PMS check-in form rule (`eclipboardsheetdef`).'}
+        StoredAs: {type: string, readOnly: true, enum: [CheckInRule, Api], description: 'Always `Api`: every rule is kept by the API. `CheckInRule` (a rule kept in Open PMS''s check-in rules table) is no longer used.'}
         DateTStamp: {type: string, format: date-time, readOnly: true}
     FormsOnSigned:
       type: [object, 'null']
@@ -632,6 +631,18 @@ components:
         HiddenFromPatients: {type: array, items: {type: integer, format: int64}, description: Form definitions never offered to patients (registration and medical-history forms the patient part replaces).}
         DefaultImageCategory: {type: [integer, 'null'], format: int64, description: The image category for signed PDFs when the form names none.}
         Languages: {type: array, items: {type: string, pattern: '^[a-z]{3}$'}, description: The languages forms are offered in (ISO 639-2).}
+        ImageCategories:
+          type: object
+          description: >-
+            The image categories (definitions) the documents patients bring are filed in, named once here so a renamed
+            category moves nothing. An implementation seeds them on first use from the categories it would have found:
+            one named for insurance, one named for patient information (else a miscellaneous one), and for treatment
+            plans the category marked for them, else one named for them. Null: none named (uploads fall back as
+            `uploadPatientMeImage` says).
+          properties:
+            Insurance: {type: [integer, 'null'], format: int64, description: Insurance cards.}
+            PatientInformation: {type: [integer, 'null'], format: int64, description: Photo IDs and other papers a patient brings.}
+            TreatmentPlan: {type: [integer, 'null'], format: int64, description: Signed treatment plans' PDFs.}
     FormsDueReason:
       type: string
       description: >-
