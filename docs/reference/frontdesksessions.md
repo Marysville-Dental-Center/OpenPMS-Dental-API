@@ -51,6 +51,44 @@ Request body (`application/json`): object
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
 
+### `GET /frontdesk/pins/Me`
+
+**Say whether the signed-in staff member has a shared-device PIN, and when it was set.**
+
+For a staff member's own screen: never the PIN or its hash. The PIN belongs to the person and works on every one of the practice's shared devices.
+
+Operation: `getFrontdeskPinMe` · since 1.0 · permission: any signed-in user
+
+| Response | Meaning |
+|---|---|
+| `200` | The caller's PIN record. (application/json: object) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
+### `POST /frontdesk/pins/Me`
+
+**Set (or replace) the signed-in staff member's own shared-device PIN.**
+
+Each staff member sets their own PIN, with no administrator: the user is the session's (a staff session, 403 `staff_required` otherwise), the kind is always `Staff`. The same rules as `setFrontdeskPin`: 6 to 8 digits, not trivial, different from every other active staff PIN (409 `pin_in_use`), kept only as a slow hash. The PIN belongs to the person and works on every one of the practice's shared devices; setting it ends the person's sessions on whichever shared devices they are signed in on, and is written to the security log. Setting another person's PIN stays `setFrontdeskPin` (`SecurityAdmin`). The body carries the PIN, so it is never stored or returned.
+
+Operation: `setFrontdeskPinMe` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | Set. (application/json: [FrontdeskPin](#frontdeskpin)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `default` | An error. |
+
 ### `POST /frontdesk/pins/{PinNum}/Disable`
 
 **Disable a PIN; the person's device sessions end.**

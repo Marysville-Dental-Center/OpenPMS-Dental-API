@@ -395,6 +395,66 @@ paths:
         "404": {$ref: 'common.yaml#/components/responses/NotFound'}
         "409": {$ref: 'common.yaml#/components/responses/Conflict'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /frontdesk/pins/Me:
+    get:
+      operationId: getFrontdeskPinMe
+      summary: Say whether the signed-in staff member has a shared-device PIN, and when it was set.
+      description: >-
+        For a staff member's own screen: never the PIN or its hash. The PIN belongs to the person and works on every
+        one of the practice's shared devices.
+      tags: [FrontdeskSessions]
+      x-since: "1.0"
+      x-permission: []
+      responses:
+        "200":
+          description: The caller's PIN record.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [HasPin]
+                properties:
+                  HasPin: {type: boolean}
+                  DateTimeSet: {type: [string, 'null'], format: date-time}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    post:
+      operationId: setFrontdeskPinMe
+      summary: Set (or replace) the signed-in staff member's own shared-device PIN.
+      description: >-
+        Each staff member sets their own PIN, with no administrator: the user is the session's (a staff session, 403
+        `staff_required` otherwise), the kind is always `Staff`. The same rules as `setFrontdeskPin`: 6 to 8 digits,
+        not trivial, different from every other active staff PIN (409 `pin_in_use`), kept only as a slow hash. The PIN
+        belongs to the person and works on every one of the practice's shared devices; setting it ends the person's
+        sessions on whichever shared devices they are signed in on, and is written to the security log. Setting
+        another person's PIN stays `setFrontdeskPin` (`SecurityAdmin`). The body carries the PIN, so it is never stored
+        or returned.
+      tags: [FrontdeskSessions]
+      x-since: "1.0"
+      x-permission: []
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [Pin]
+              properties:
+                Pin: {type: string, pattern: '^[0-9]{6,8}$'}
+      responses:
+        "200":
+          description: Set.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FrontdeskPin'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /frontdesk/pins/{PinNum}/Disable:
     parameters:
       - name: PinNum
