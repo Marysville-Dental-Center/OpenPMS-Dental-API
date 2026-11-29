@@ -2,7 +2,7 @@
 
 # AuthClients
 
-The clients registered with the API (workstations, server-side services, integrations, patient-facing applications), identified by their certificates. A practice's workstations may share one certificate and are then one `Workstation` client: the API cannot tell them apart, so the workstation a session names (`SessionName`) is for the log, never identity. A service principal gets only the permissions listed for it. Shared devices are enrolled and revoked through `/frontdesk/devices` and appear here as clients of kind `Device`.
+The clients registered with the API (workstations, server-side services, integrations, patient-facing applications), identified by their certificates. A practice's workstations may share one certificate and are then one `Workstation` client: the API cannot tell them apart, so the workstation a session names (`SessionName`) is for the log, never identity. A service principal gets only the permissions listed for it. Shared devices are enrolled and revoked through `/frontdesk/devices` and appear here as clients of kind `Device`. **No certificate registers itself.** A certificate no client is registered by is refused on every operation (403 `client_unregistered`), even one the practice's own certificate authority issued, so a certificate issued for one purpose can never act as another kind of client. A client is registered only by a Security Admin (`createAuthClient`); a shared device's certificate only by enrolling it with a code staff issued (`enrollFrontdeskDevice`, the one operation an unregistered certificate reaches).
 
 [Reference index](README.md)
 

@@ -53,7 +53,7 @@ Request body (`application/json`): object
 
 **Enroll this device with a one-time code.**
 
-Needs only the device's client certificate (no token). The code is normalized (letters and digits, upper case) and must be 12 characters, unexpired and unused (401 `invalid_enroll_code`). The device is registered as a client of kind `Device` with its certificate's fingerprint, and gets a device token bound to that certificate, returned once. Rate limited per network address (429). Emits `frontdesk.device.enrolled`.
+Needs only the device's client certificate, not registered yet (no token): the one operation a certificate no client is registered by may call. A certificate registered already, as a device or any other client, is refused (409 `already_enrolled`). The code is normalized (letters and digits, upper case) and must be 12 characters, unexpired and unused (401 `invalid_enroll_code`). The device is registered as a client of kind `Device` with its certificate's fingerprint, and gets a device token bound to that certificate, returned once. Rate limited per network address (429). Emits `frontdesk.device.enrolled`.
 
 Operation: `enrollFrontdeskDevice` · since 1.0 · client certificate only, no token
 
@@ -68,6 +68,7 @@ Request body (`application/json`): object
 | `201` | Enrolled. (application/json: [FrontdeskDevice](#frontdeskdevice) and object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `429` | Rate limited. |
 | `default` | An error. |
 

@@ -123,7 +123,9 @@ paths:
       operationId: enrollFrontdeskDevice
       summary: Enroll this device with a one-time code.
       description: >-
-        Needs only the device's client certificate (no token). The code is normalized (letters and digits,
+        Needs only the device's client certificate, not registered yet (no token): the one operation a certificate
+        no client is registered by may call. A certificate registered already, as a device or any other client, is
+        refused (409 `already_enrolled`). The code is normalized (letters and digits,
         upper case) and must be 12 characters, unexpired and unused (401 `invalid_enroll_code`). The device
         is registered as a client of kind `Device` with its certificate's fingerprint, and gets a device
         token bound to that certificate, returned once. Rate limited per network address (429). Emits
@@ -162,6 +164,7 @@ paths:
                       DeviceToken: {type: string, description: 'Opaque; bound to this certificate. Send as `Authorization: Bearer` when no session is open. Shown once.'}
         "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
         "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /frontdesk/devices/Me:
