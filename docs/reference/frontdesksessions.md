@@ -2,7 +2,7 @@
 
 # FrontdeskSessions
 
-Short sessions on a shared device, each with its own idle timeout and ceiling (defaults; see `/frontdesk/settings`):  \| Session \| Opened by \| Idle \| Ceiling \| \|---\|---\|---\|---\| \| Staff \| a staff member's PIN \| 20 min \| 10 h \| \| Patient, self check-in \| `POST /frontdesk/checkins` \| 5 min \| 60 min \| \| Patient, chairside \| staff handing the device over \| 15 min \| 60 min \| \| Employee \| an employee's PIN, for the time clock \| 3 min \| 6 min \|  Keepalives extend only the idle time, never the ceiling. A request marked as a background refresh (`Openpms-Background: true`) is served without counting as activity. A patient session is a patient token for one patient (the patient part, forms, the patient's bookings); a self check-in session has no staff present, which some operations refuse. An employee session reaches only the time clock. Staff PINs and employee PINs are kept by the API (as a slow hash, Argon2id; a PIN an earlier system stored with a fast hash is re-hashed the first time it is used, so nobody has to set a new one), separate from passwords; they are set by an administrator.
+Short sessions on a shared device, each with its own idle timeout and ceiling (defaults; see `/frontdesk/settings`):  \| Session \| Opened by \| Idle \| Ceiling \| \|---\|---\|---\|---\| \| Staff \| a staff member's PIN \| 20 min \| 10 h \| \| Patient, self check-in \| `POST /frontdesk/checkins` \| 5 min \| 60 min \| \| Patient, chairside \| staff handing the device over \| 15 min \| 60 min \| \| Employee \| an employee's PIN, for the time clock (deprecated, not offered) \| 3 min \| 6 min \|  Keepalives extend only the idle time, never the ceiling. A request marked as a background refresh (`Openpms-Background: true`) is served without counting as activity. A patient session is a patient token for one patient (the patient part, forms, the patient's bookings); a self check-in session has no staff present, which some operations refuse. An employee session reaches only the time clock. Staff PINs and employee PINs are kept by the API (as a slow hash, Argon2id; a PIN an earlier system stored with a fast hash is re-hashed the first time it is used, so nobody has to set a new one), separate from passwords; they are set by an administrator.
 
 [Reference index](README.md)
 
@@ -132,6 +132,7 @@ Request body (`application/json`): object
 
 **Open an employee's time-clock session with their PIN.**
 
+**Deprecated; not offered** (2026-11-29): staff clock in and out in the Open PMS client's own time clock, so servers do not implement this operation or list it in their capabilities. It stays in `v1` because `v1` changes only by addition.
 With the device token; the device needs the `TimeClock` role. Only the chosen employee's PIN is compared. Failures count toward the device's lock as for staff PINs (an employee's correct PIN gives back that employee's own run of failures). The session (kind `DeviceEmployee`) reaches only `/frontdesk/timeclock`, ends after 3 minutes idle or 6 minutes in all, and ends after a recorded punch. Not replayed from an `Idempotency-Key`.
 
 Operation: `openFrontdeskEmployeeSession` · since 1.0 · permission: any signed-in user

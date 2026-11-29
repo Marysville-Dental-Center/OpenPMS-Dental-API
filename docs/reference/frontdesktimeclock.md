@@ -2,7 +2,7 @@
 
 # FrontdeskTimeclock
 
-Clocking in and out, lunch and breaks, under the time card rules, written as the Open PMS client writes clock events, so time cards and payroll see them the same way.
+**Deprecated; not offered** (2026-11-29). Clocking in and out, lunch and breaks on a shared device, under the time card rules. Staff clock in and out in the Open PMS client's own time clock instead, so servers do not implement these operations, the employee session that opens them, or the `TimeClock` device role.
 
 [Reference index](README.md)
 
@@ -12,6 +12,7 @@ Clocking in and out, lunch and breaks, under the time card rules, written as the
 
 **List the employees who can use the time clock.**
 
+**Deprecated; not offered** (2026-11-29): staff clock in and out in the Open PMS client's own time clock, so servers do not implement this operation or list it in their capabilities. It stays in `v1` because `v1` changes only by addition.
 With the device token (`TimeClock` role) or a staff token. Visible employees by first and last name, and whether each has a PIN.
 
 Operation: `listFrontdeskTimeclockEmployees` · since 1.0 · permission: any signed-in user
@@ -31,6 +32,7 @@ Operation: `listFrontdeskTimeclockEmployees` · since 1.0 · permission: any sig
 
 **Get an employee's clock status today and the punches allowed now.**
 
+**Deprecated; not offered** (2026-11-29): staff clock in and out in the Open PMS client's own time clock, so servers do not implement this operation or list it in their capabilities. It stays in `v1` because `v1` changes only by addition.
 With an employee session (that employee), or a staff token for the user's own employee (another employee's needs `TimecardsEditAll`). The state follows the client's last clock event (a finished break is skipped): an open break is `OnBreak`, an open work span `Working`, otherwise `Out`. Worked time sums today's work spans (open ones up to now) less breaks.
 
 Operation: `getFrontdeskTimeclockStatus` · since 1.0 · permission: any signed-in user
@@ -50,6 +52,8 @@ Operation: `getFrontdeskTimeclockStatus` · since 1.0 · permission: any signed-
 ### `POST /frontdesk/timeclock/Punch`
 
 **Clock in or out, or start or end a break.**
+
+**Deprecated; not offered** (2026-11-29): staff clock in and out in the Open PMS client's own time clock, so servers do not implement this operation or list it in their capabilities. It stays in `v1` because `v1` changes only by addition.
 
 The punch must be one `allowed` now (409 `punch_not_allowed`; re-read the status). Written as the
 client writes clock events, at the server's time (or the practice's local time when its preference

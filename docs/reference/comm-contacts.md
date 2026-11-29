@@ -467,6 +467,7 @@ Operation: `listCommContactTimeline` · since 1.0 · permission: `CommContacts`
 | `UserNum` | integer (int64), or null | Who did it, for staff actions. |
 | `RelatedResource` | string, or null | What a note is about (its call or text), or the softphone call matched to a phone-system call. |
 | `Notes` | array of [CommNote](#commnote) | Notes attached to this call or text. |
+| `Change` | [CommTimelineChange](#commtimelinechange) or null | For a `Change`, what changed; null for the other kinds. |
 
 ### CommNote
 
@@ -481,6 +482,21 @@ Operation: `listCommContactTimeline` · since 1.0 · permission: `CommContacts`
 | `RevisionCount` | integer | read-only |
 | `DateTimeCreated` | string (date-time) | **required** · read-only |
 | `DateTimeModified` | string (date-time), or null | read-only |
+
+### CommTimelineChange
+
+What a `Change` entry changed, so a client can word it without reading the audit log.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Action` | string | **required** · What was done: `ContactAdded`, `Classified`, `StatusChanged`, `DetailsChanged`, `Assigned`, `FollowUpSet`, `Merged`, `ChartCreated`, `ChartLinked`, `ChartUnlinked`, `ChartMatched`, `GuarantorSet`, `InboxSorted`, `InboxHandled`, `InboxReopened`, `InboxPut`, `CallMoved`, or `Other`. New actions may be added. |
+| `From` | string, or null | The value before, where there is one (a category, a status). |
+| `To` | string, or null | The value after (a category, a status). |
+| `PatNum` | integer (int64), or null | The chart linked |
+| `FollowUpAt` | string (date-time), or null | The follow-up time set (null when cleared). |
+| `AssigneeUserNum` | integer (int64), or null | The user it was assigned to (null when unassigned). |
+| `Reason` | string, or null | Why, where the server records it: a chart match's or unlink's reason, a lost lead's reason. |
+| `Fields` | array of string | The details changed (`DetailsChanged`). |
 
 ### NextLink
 

@@ -180,6 +180,7 @@ Operation: `getCommTextMedia` · since 1.0 · permission: `TextMessageView`
 | `Phone` | string | **required** · The other party's number, E.164 or a short code. |
 | `Body` | string | **required** |
 | `Media` | array of object | Pictures, fetched through `/comm/texts/{TextNum}/media/{MediaIndex}`. |
+| `HasPicture` | boolean | A picture went or came with it, including one sent by staff before the provider lists the text's media. |
 | `Keyword` | one of `Stop`, `Start`, `Help`, `None`, or null | An incoming opt-out keyword. |
 | `State` | [CommTextState](enums.md#commtextstate) | **required** |
 | `ErrorCode` | string, or null | Why it failed: the provider's code (`invalid_destination`, `message_too_long`, `limit_reached`...) or `no_connection`, `no_answer`. |

@@ -109129,6 +109129,12 @@ components:
           description: Minimum date if last login date and time is unknown. Otherwise contians the last date and time this
             user successfully logged in
           readOnly: true
+        DisplayName:
+          type: string
+          description: 'The name the program shows for the user: the linked employee''s first and last name, else the user
+            name. Computed when read; not a column, and not written.'
+          readOnly: true
+          x-computed: true
       x-key: UserNum
       x-excluded-fields:
       - BadgeId

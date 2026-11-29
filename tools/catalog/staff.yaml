@@ -33,6 +33,12 @@ domains:
             schema: {type: integer, format: int64, minimum: 1}
         create_required: [UserName]
         read_only: [DateTFail, FailedAttempts, DateTLastLogin, PasswordIsStrong]
+        computed:
+          DisplayName:
+            type: string
+            description: >-
+              The name the program shows for the user: the linked employee's first and last name, else the user
+              name. Computed when read; not a column, and not written.
         exclude: [MobileWebPin, MobileWebPinFailedAttempts, EClipboardClinicalPin, BadgeId, UserNumCEMT, UserGroupNum]
         permissions:
           read: []

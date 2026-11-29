@@ -462,7 +462,7 @@ tags:
 
     | Patient, chairside | staff handing the device over | 15 min | 60 min |
 
-    | Employee | an employee''s PIN, for the time clock | 3 min | 6 min |
+    | Employee | an employee''s PIN, for the time clock (deprecated, not offered) | 3 min | 6 min |
 
 
     Keepalives extend only the idle time, never the ceiling. A request marked as a background refresh
@@ -487,8 +487,9 @@ tags:
 - name: FrontdeskSchedule
   description: The day's schedule with what each visit still needs, for staff at the front desk or the chair.
 - name: FrontdeskTimeclock
-  description: Clocking in and out, lunch and breaks, under the time card rules, written as the Open PMS client writes clock
-    events, so time cards and payroll see them the same way.
+  description: '**Deprecated; not offered** (2026-11-29). Clocking in and out, lunch and breaks on a shared device, under
+    the time card rules. Staff clock in and out in the Open PMS client''s own time clock instead, so servers do not implement
+    these operations, the employee session that opens them, or the `TimeClock` device role.'
 - name: Comm contacts
   description: 'One contact per phone number (or person): who they are, what they are to the practice (a prospect, a patient,
     a business, spam), who is working on them, when to follow up, and the chart they are linked to.'
@@ -68523,10 +68524,15 @@ paths:
     post:
       operationId: openFrontdeskEmployeeSession
       summary: Open an employee's time-clock session with their PIN.
-      description: With the device token; the device needs the `TimeClock` role. Only the chosen employee's PIN is compared.
-        Failures count toward the device's lock as for staff PINs (an employee's correct PIN gives back that employee's own
-        run of failures). The session (kind `DeviceEmployee`) reaches only `/frontdesk/timeclock`, ends after 3 minutes idle
-        or 6 minutes in all, and ends after a recorded punch. Not replayed from an `Idempotency-Key`.
+      description: '**Deprecated; not offered** (2026-11-29): staff clock in and out in the Open PMS client''s own time clock,
+        so servers do not implement this operation or list it in their capabilities. It stays in `v1` because `v1` changes
+        only by addition.
+
+        With the device token; the device needs the `TimeClock` role. Only the chosen employee''s PIN is compared. Failures
+        count toward the device''s lock as for staff PINs (an employee''s correct PIN gives back that employee''s own run
+        of failures). The session (kind `DeviceEmployee`) reaches only `/frontdesk/timeclock`, ends after 3 minutes idle or
+        6 minutes in all, and ends after a recorded punch. Not replayed from an `Idempotency-Key`.'
+      deprecated: true
       tags:
       - FrontdeskSessions
       x-since: '1.0'
@@ -68875,8 +68881,13 @@ paths:
     get:
       operationId: listFrontdeskTimeclockEmployees
       summary: List the employees who can use the time clock.
-      description: With the device token (`TimeClock` role) or a staff token. Visible employees by first and last name, and
-        whether each has a PIN.
+      description: '**Deprecated; not offered** (2026-11-29): staff clock in and out in the Open PMS client''s own time clock,
+        so servers do not implement this operation or list it in their capabilities. It stays in `v1` because `v1` changes
+        only by addition.
+
+        With the device token (`TimeClock` role) or a staff token. Visible employees by first and last name, and whether each
+        has a PIN.'
+      deprecated: true
       tags:
       - FrontdeskTimeclock
       x-since: '1.0'
@@ -68919,10 +68930,15 @@ paths:
     get:
       operationId: getFrontdeskTimeclockStatus
       summary: Get an employee's clock status today and the punches allowed now.
-      description: 'With an employee session (that employee), or a staff token for the user''s own employee (another employee''s
-        needs `TimecardsEditAll`). The state follows the client''s last clock event (a finished break is skipped): an open
-        break is `OnBreak`, an open work span `Working`, otherwise `Out`. Worked time sums today''s work spans (open ones
-        up to now) less breaks.'
+      description: '**Deprecated; not offered** (2026-11-29): staff clock in and out in the Open PMS client''s own time clock,
+        so servers do not implement this operation or list it in their capabilities. It stays in `v1` because `v1` changes
+        only by addition.
+
+        With an employee session (that employee), or a staff token for the user''s own employee (another employee''s needs
+        `TimecardsEditAll`). The state follows the client''s last clock event (a finished break is skipped): an open break
+        is `OnBreak`, an open work span `Working`, otherwise `Out`. Worked time sums today''s work spans (open ones up to
+        now) less breaks.'
+      deprecated: true
       tags:
       - FrontdeskTimeclock
       x-since: '1.0'
@@ -68954,14 +68970,17 @@ paths:
     post:
       operationId: punchFrontdeskTimeclock
       summary: Clock in or out, or start or end a break.
-      description: "The punch must be one `allowed` now (409 `punch_not_allowed`; re-read the status). Written as the\nclient\
-        \ writes clock events, at the server's time (or the practice's local time when its preference\nsays local time overrides):\n\
-        - `In` opens a work span with the last span's status (home when none); refused before the earliest\n  minimum clock-in\
-        \ time of the time card rules for the employee or for all (422 `too_early`), and\n  when already clocked in or a later\
-        \ clock-out exists.\n- `StartBreak` opens a break span (when the practice allows breaks), the work span staying open;\n\
-        \  `EndBreak` closes it.\n- `OutForLunch` and `OutForHome` close the work span with status lunch or home.\nThe write\
-        \ is guarded so two punches cannot both apply (409 `punch_raced`). The employee's clock\nstatus is updated, the security\
-        \ log records it, and an employee session ends after the punch.\nEmits `frontdesk.timeclock.punched`.\n"
+      description: "**Deprecated; not offered** (2026-11-29): staff clock in and out in the Open PMS client's own time clock,\
+        \ so servers do not implement this operation or list it in their capabilities. It stays in `v1` because `v1` changes\
+        \ only by addition.\n\nThe punch must be one `allowed` now (409 `punch_not_allowed`; re-read the status). Written\
+        \ as the\nclient writes clock events, at the server's time (or the practice's local time when its preference\nsays\
+        \ local time overrides):\n- `In` opens a work span with the last span's status (home when none); refused before the\
+        \ earliest\n  minimum clock-in time of the time card rules for the employee or for all (422 `too_early`), and\n  when\
+        \ already clocked in or a later clock-out exists.\n- `StartBreak` opens a break span (when the practice allows breaks),\
+        \ the work span staying open;\n  `EndBreak` closes it.\n- `OutForLunch` and `OutForHome` close the work span with\
+        \ status lunch or home.\nThe write is guarded so two punches cannot both apply (409 `punch_raced`). The employee's\
+        \ clock\nstatus is updated, the security log records it, and an employee session ends after the punch.\nEmits `frontdesk.timeclock.punched`.\n"
+      deprecated: true
       tags:
       - FrontdeskTimeclock
       x-since: '1.0'
@@ -72053,12 +72072,18 @@ paths:
       summary: Say how current each connection behind communication is.
       description: 'For each source the server reads (the phone system''s call history, live calls, the messaging provider''s
         texts, email, fax, chart matching): when it last read successfully, the last error, whether it is stale (no good read
-        for longer than it should take), and how many records it could not parse (kept for a person to look at). A client
-        shows a banner when a source is stale, because the inbox may then be missing calls or texts.'
+        for longer than it should take), and how many records it could not parse (kept for a person to look at), how many
+        it has stored, and its latest warning with when it was raised. A client shows a banner when a source is stale, because
+        the inbox may then be missing calls or texts. A registered client may read it with its certificate alone, without
+        a signed-in user, for its own health check.'
       tags:
       - Comm setup
       x-since: '1.0'
       x-permission: []
+      security:
+      - clientCertificate: []
+        bearerToken: []
+      - clientCertificate: []
       responses:
         '200':
           description: The state of each source.
@@ -92351,6 +92376,11 @@ components:
         IsOnCallNow:
           type: boolean
           description: The contact is on a call with the practice right now.
+        CallerName:
+          type:
+          - string
+          - 'null'
+          description: The caller ID name of the contact's latest call that had one, for a contact without a name of its own.
     CommItemMode:
       type: string
       enum:
@@ -92556,12 +92586,16 @@ components:
         IsStale:
           type: boolean
           description: The phone system has not been read recently; the list may be incomplete.
+        IsEnabled:
+          type: boolean
+          description: 'The server reads live calls at all. False: they are off, and the list is always empty.'
         DateTimeRead:
           type:
           - string
           - 'null'
           format: date-time
-          description: When the phone system was last read.
+          description: When the phone system was last read; null when it has never been read since the server started (with
+            `IsEnabled`, not yet).
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
     CommLostReason:
@@ -93342,6 +93376,18 @@ components:
         UnparsedRecords:
           type: integer
           description: Records from the source that could not be read.
+        StoredRecords:
+          type:
+          - integer
+          - 'null'
+          description: How many records the source has stored in all (calls, texts); null for a source that stores none of
+            its own.
+        DateTimeLastWarning:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: When `LastWarning` was raised.
     CommText:
       type: object
       required:
@@ -93413,6 +93459,9 @@ components:
                 type:
                 - integer
                 - 'null'
+        HasPicture:
+          type: boolean
+          description: A picture went or came with it, including one sent by staff before the provider lists the text's media.
         Keyword:
           type:
           - string
@@ -93535,6 +93584,57 @@ components:
       - Failed
       - Unknown
       - Received
+    CommTimelineChange:
+      type: object
+      description: What a `Change` entry changed, so a client can word it without reading the audit log.
+      required:
+      - Action
+      properties:
+        Action:
+          type: string
+          description: 'What was done: `ContactAdded`, `Classified`, `StatusChanged`, `DetailsChanged`, `Assigned`, `FollowUpSet`,
+            `Merged`, `ChartCreated`, `ChartLinked`, `ChartUnlinked`, `ChartMatched`, `GuarantorSet`, `InboxSorted`, `InboxHandled`,
+            `InboxReopened`, `InboxPut`, `CallMoved`, or `Other`. New actions may be added.'
+        From:
+          type:
+          - string
+          - 'null'
+          description: The value before, where there is one (a category, a status).
+        To:
+          type:
+          - string
+          - 'null'
+          description: The value after (a category, a status).
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The chart linked
+          created: null
+          matched or unlinked.: null
+        FollowUpAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: The follow-up time set (null when cleared).
+        AssigneeUserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The user it was assigned to (null when unassigned).
+        Reason:
+          type:
+          - string
+          - 'null'
+          description: 'Why, where the server records it: a chart match''s or unlink''s reason, a lost lead''s reason.'
+        Fields:
+          type: array
+          items:
+            type: string
+          description: The details changed (`DetailsChanged`).
     CommTimelineEntry:
       type: object
       required:
@@ -93576,6 +93676,11 @@ components:
           description: Notes attached to this call or text.
           items:
             $ref: '#/components/schemas/CommNote'
+        Change:
+          oneOf:
+          - $ref: '#/components/schemas/CommTimelineChange'
+          - type: 'null'
+          description: For a `Change`, what changed; null for the other kinds.
     CommTimelineKind:
       type: string
       enum:
@@ -152639,6 +152744,12 @@ components:
           description: Minimum date if last login date and time is unknown. Otherwise contians the last date and time this
             user successfully logged in
           readOnly: true
+        DisplayName:
+          type: string
+          description: 'The name the program shows for the user: the linked employee''s first and last name, else the user
+            name. Computed when read; not a column, and not written.'
+          readOnly: true
+          x-computed: true
       x-key: UserNum
       x-excluded-fields:
       - BadgeId
@@ -160602,7 +160713,8 @@ x-events:
   - AppointmentsModule
 - Type: frontdesk.timeclock.punched
   Resource: /frontdesk/timeclock
-  Description: An employee clocked in or out or took a break (also emits clockevent events).
+  Description: 'Deprecated, never emitted: the time clock is not offered (2026-11-29). An employee clocked in or out or took
+    a break.'
   Permission:
   - TimecardsEditAll
 - Type: comm.contact.created

@@ -338,7 +338,8 @@ Request body (`application/json`): [CommPlacedCallUpdate](#commplacedcallupdate)
 |---|---|---|
 | `Items` | array of [CommLiveCall](#commlivecall) | **required** |
 | `IsStale` | boolean | **required** · The phone system has not been read recently; the list may be incomplete. |
-| `DateTimeRead` | string (date-time), or null | When the phone system was last read. |
+| `IsEnabled` | boolean | The server reads live calls at all. False: they are off, and the list is always empty. |
+| `DateTimeRead` | string (date-time), or null | When the phone system was last read; null when it has never been read since the server started (with `IsEnabled`, not yet). |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### CommLiveCall

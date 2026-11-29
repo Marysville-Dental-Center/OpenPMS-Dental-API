@@ -26,7 +26,7 @@ x-tags:
       | Staff | a staff member's PIN | 20 min | 10 h |
       | Patient, self check-in | `POST /frontdesk/checkins` | 5 min | 60 min |
       | Patient, chairside | staff handing the device over | 15 min | 60 min |
-      | Employee | an employee's PIN, for the time clock | 3 min | 6 min |
+      | Employee | an employee's PIN, for the time clock (deprecated, not offered) | 3 min | 6 min |
 
       Keepalives extend only the idle time, never the ceiling. A request marked as a background refresh
       (`Openpms-Background: true`) is served without counting as activity. A patient session is a patient
@@ -43,8 +43,9 @@ x-tags:
     description: The day's schedule with what each visit still needs, for staff at the front desk or the chair.
   - name: FrontdeskTimeclock
     description: >-
-      Clocking in and out, lunch and breaks, under the time card rules, written as the Open PMS client writes
-      clock events, so time cards and payroll see them the same way.
+      **Deprecated; not offered** (2026-11-29). Clocking in and out, lunch and breaks on a shared device, under the
+      time card rules. Staff clock in and out in the Open PMS client's own time clock instead, so servers do not
+      implement these operations, the employee session that opens them, or the `TimeClock` device role.
 x-events:
   - {Type: frontdesk.device.enrolled, Resource: /frontdesk/devices, Description: A shared device was enrolled., Permission: [SecurityAdmin]}
   - {Type: frontdesk.device.revoked, Resource: /frontdesk/devices, Description: A shared device was revoked (by an administrator or for being unused)., Permission: [SecurityAdmin]}
@@ -52,7 +53,7 @@ x-events:
   - {Type: frontdesk.device.unlocked, Resource: /frontdesk/devices, Description: A locked device was unlocked., Permission: [SecurityAdmin]}
   - {Type: frontdesk.checkin.arrived, Resource: /frontdesk/checkins, Description: A patient checked in and was marked arrived (also emits appointment.updated)., Permission: [AppointmentsModule]}
   - {Type: frontdesk.session.handedoff, Resource: /frontdesk/sessions, Description: Staff handed a shared device to a patient., Permission: [AppointmentsModule]}
-  - {Type: frontdesk.timeclock.punched, Resource: /frontdesk/timeclock, Description: An employee clocked in or out or took a break (also emits clockevent events)., Permission: [TimecardsEditAll]}
+  - {Type: frontdesk.timeclock.punched, Resource: /frontdesk/timeclock, Description: 'Deprecated, never emitted: the time clock is not offered (2026-11-29). An employee clocked in or out or took a break.', Permission: [TimecardsEditAll]}
 paths:
   /frontdesk/devices:
     get:
@@ -498,11 +499,14 @@ paths:
       operationId: openFrontdeskEmployeeSession
       summary: Open an employee's time-clock session with their PIN.
       description: >-
+        **Deprecated; not offered** (2026-11-29): staff clock in and out in the Open PMS client's own time clock, so servers do not implement this operation or list it in their capabilities. It stays in `v1` because `v1` changes only by addition.
+
         With the device token; the device needs the `TimeClock` role. Only the chosen employee's PIN is
         compared. Failures count toward the device's lock as for staff PINs (an employee's correct PIN gives
         back that employee's own run of failures). The session (kind `DeviceEmployee`) reaches only
         `/frontdesk/timeclock`, ends after 3 minutes idle or 6 minutes in all, and ends after a recorded
         punch. Not replayed from an `Idempotency-Key`.
+      deprecated: true
       tags: [FrontdeskSessions]
       x-since: "1.0"
       x-permission: []
@@ -736,7 +740,11 @@ paths:
     get:
       operationId: listFrontdeskTimeclockEmployees
       summary: List the employees who can use the time clock.
-      description: With the device token (`TimeClock` role) or a staff token. Visible employees by first and last name, and whether each has a PIN.
+      description: >-
+        **Deprecated; not offered** (2026-11-29): staff clock in and out in the Open PMS client's own time clock, so servers do not implement this operation or list it in their capabilities. It stays in `v1` because `v1` changes only by addition.
+
+        With the device token (`TimeClock` role) or a staff token. Visible employees by first and last name, and whether each has a PIN.
+      deprecated: true
       tags: [FrontdeskTimeclock]
       x-since: "1.0"
       x-permission: []
@@ -768,10 +776,13 @@ paths:
       operationId: getFrontdeskTimeclockStatus
       summary: Get an employee's clock status today and the punches allowed now.
       description: >-
+        **Deprecated; not offered** (2026-11-29): staff clock in and out in the Open PMS client's own time clock, so servers do not implement this operation or list it in their capabilities. It stays in `v1` because `v1` changes only by addition.
+
         With an employee session (that employee), or a staff token for the user's own employee (another
         employee's needs `TimecardsEditAll`). The state follows the client's last clock event (a finished
         break is skipped): an open break is `OnBreak`, an open work span `Working`, otherwise `Out`. Worked
         time sums today's work spans (open ones up to now) less breaks.
+      deprecated: true
       tags: [FrontdeskTimeclock]
       x-since: "1.0"
       x-permission: []
@@ -795,6 +806,8 @@ paths:
       operationId: punchFrontdeskTimeclock
       summary: Clock in or out, or start or end a break.
       description: |
+        **Deprecated; not offered** (2026-11-29): staff clock in and out in the Open PMS client's own time clock, so servers do not implement this operation or list it in their capabilities. It stays in `v1` because `v1` changes only by addition.
+
         The punch must be one `allowed` now (409 `punch_not_allowed`; re-read the status). Written as the
         client writes clock events, at the server's time (or the practice's local time when its preference
         says local time overrides):
@@ -807,6 +820,7 @@ paths:
         The write is guarded so two punches cannot both apply (409 `punch_raced`). The employee's clock
         status is updated, the security log records it, and an employee session ends after the punch.
         Emits `frontdesk.timeclock.punched`.
+      deprecated: true
       tags: [FrontdeskTimeclock]
       x-since: "1.0"
       x-permission: []

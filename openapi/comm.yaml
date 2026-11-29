@@ -2151,11 +2151,16 @@ paths:
         For each source the server reads (the phone system's call history, live calls, the messaging
         provider's texts, email, fax, chart matching): when it last read successfully, the last error, whether
         it is stale (no good read for longer than it should take), and how many records it could not parse
-        (kept for a person to look at). A client shows a banner when a source is stale, because the inbox may
-        then be missing calls or texts.
+        (kept for a person to look at), how many it has stored, and its latest warning with when it was raised. A
+        client shows a banner when a source is stale, because the inbox may then be missing calls or texts. A
+        registered client may read it with its certificate alone, without a signed-in user, for its own health check.
       tags: [Comm setup]
       x-since: "1.0"
       x-permission: []
+      security:
+        - clientCertificate: []
+          bearerToken: []
+        - clientCertificate: []
       responses:
         "200":
           description: The state of each source.
@@ -2401,6 +2406,29 @@ components:
           type: array
           description: Notes attached to this call or text.
           items: {$ref: '#/components/schemas/CommNote'}
+        Change:
+          oneOf:
+            - {$ref: '#/components/schemas/CommTimelineChange'}
+            - {type: 'null'}
+          description: For a `Change`, what changed; null for the other kinds.
+    CommTimelineChange:
+      type: object
+      description: What a `Change` entry changed, so a client can word it without reading the audit log.
+      required: [Action]
+      properties:
+        Action:
+          type: string
+          description: >-
+            What was done: `ContactAdded`, `Classified`, `StatusChanged`, `DetailsChanged`, `Assigned`, `FollowUpSet`,
+            `Merged`, `ChartCreated`, `ChartLinked`, `ChartUnlinked`, `ChartMatched`, `GuarantorSet`, `InboxSorted`,
+            `InboxHandled`, `InboxReopened`, `InboxPut`, `CallMoved`, or `Other`. New actions may be added.
+        From: {type: [string, 'null'], description: 'The value before, where there is one (a category, a status).'}
+        To: {type: [string, 'null'], description: 'The value after (a category, a status).'}
+        PatNum: {type: [integer, 'null'], format: int64, description: The chart linked, created, matched or unlinked.}
+        FollowUpAt: {type: [string, 'null'], format: date-time, description: The follow-up time set (null when cleared).}
+        AssigneeUserNum: {type: [integer, 'null'], format: int64, description: The user it was assigned to (null when unassigned).}
+        Reason: {type: [string, 'null'], description: 'Why, where the server records it: a chart match''s or unlink''s reason, a lost lead''s reason.'}
+        Fields: {type: array, items: {type: string}, description: The details changed (`DetailsChanged`).}
     CommTimelineList:
       type: object
       required: [Items, Next, ServerDateTime]
@@ -2517,7 +2545,8 @@ components:
       properties:
         Items: {type: array, items: {$ref: '#/components/schemas/CommLiveCall'}}
         IsStale: {type: boolean, description: The phone system has not been read recently; the list may be incomplete.}
-        DateTimeRead: {type: [string, 'null'], format: date-time, description: When the phone system was last read.}
+        IsEnabled: {type: boolean, description: 'The server reads live calls at all. False: they are off, and the list is always empty.'}
+        DateTimeRead: {type: [string, 'null'], format: date-time, description: 'When the phone system was last read; null when it has never been read since the server started (with `IsEnabled`, not yet).'}
         ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
     CommVoicemail:
       type: object
@@ -2623,6 +2652,7 @@ components:
               MediaIndex: {type: integer, minimum: 1}
               ContentType: {type: string, examples: [image/jpeg]}
               Bytes: {type: [integer, 'null']}
+        HasPicture: {type: boolean, description: 'A picture went or came with it, including one sent by staff before the provider lists the text''s media.'}
         Keyword: {type: [string, 'null'], enum: [Stop, Start, Help, null], description: An incoming opt-out keyword.}
         State: {$ref: '#/components/schemas/CommTextState'}
         ErrorCode: {type: [string, 'null'], maxLength: 40, description: 'Why it failed: the provider''s code (`invalid_destination`, `message_too_long`, `limit_reached`...) or `no_connection`, `no_answer`.'}
@@ -2878,6 +2908,7 @@ components:
         LatestInbound: {type: [string, 'null'], description: 'The latest call or text from them, for example `/comm/texts/88`.'}
         LatestInboundSummary: {type: [string, 'null'], description: 'For a text, its first words (null to a caller without `TextMessageView`, who learns from `LatestInbound` only that a text came); for a call, its outcome.'}
         IsOnCallNow: {type: boolean, description: The contact is on a call with the practice right now.}
+        CallerName: {type: [string, 'null'], description: 'The caller ID name of the contact''s latest call that had one, for a contact without a name of its own.'}
     CommInboxList:
       type: object
       required: [Items, Next, ServerDateTime]
@@ -2974,3 +3005,5 @@ components:
         ConsecutiveFailures: {type: integer}
         LastWarning: {type: [string, 'null']}
         UnparsedRecords: {type: integer, description: Records from the source that could not be read.}
+        StoredRecords: {type: [integer, 'null'], description: 'How many records the source has stored in all (calls, texts); null for a source that stores none of its own.'}
+        DateTimeLastWarning: {type: [string, 'null'], format: date-time, description: When `LastWarning` was raised.}

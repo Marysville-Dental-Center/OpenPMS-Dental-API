@@ -220,6 +220,9 @@ def table_schemas(cls, t, res, enums, used_enums, warnings):
                 props[name] = dict(props[name], **{"x-write-once": True})
             else:
                 props[name] = dict(props[name], readOnly=True)
+    # computed: fields the server works out when reading (no column), read only, marked `x-computed`.
+    for name, sch in (res.get("computed") or {}).items():
+        props[name] = dict(sch, readOnly=True, **{"x-computed": True})
     key = res.get("key") or next((n for n, s in props.items() if s.get("readOnly") and n.endswith("Num")), None)
     full = {"type": "object", "description": (res.get("description") or t["summary"] or cls).strip(),
             "x-table": t["table"], "properties": props}

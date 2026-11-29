@@ -133,7 +133,7 @@ Operation: `listCommSoftphones` · since 1.0 · permission: `Setup` or `PhoneExt
 
 **Say how current each connection behind communication is.**
 
-For each source the server reads (the phone system's call history, live calls, the messaging provider's texts, email, fax, chart matching): when it last read successfully, the last error, whether it is stale (no good read for longer than it should take), and how many records it could not parse (kept for a person to look at). A client shows a banner when a source is stale, because the inbox may then be missing calls or texts.
+For each source the server reads (the phone system's call history, live calls, the messaging provider's texts, email, fax, chart matching): when it last read successfully, the last error, whether it is stale (no good read for longer than it should take), and how many records it could not parse (kept for a person to look at), how many it has stored, and its latest warning with when it was raised. A client shows a banner when a source is stale, because the inbox may then be missing calls or texts. A registered client may read it with its certificate alone, without a signed-in user, for its own health check.
 
 Operation: `getCommStatus` · since 1.0 · permission: any signed-in user
 

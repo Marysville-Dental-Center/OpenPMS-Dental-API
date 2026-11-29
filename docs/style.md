@@ -79,6 +79,10 @@ product, or says nothing useful, write a better one in the catalog entry's `fiel
 (`{Field: "text"}`); it replaces the generated text. Fields that exist only for one vendor's product go in
 `exclude:`.
 
+A value the server works out when reading, with no column of its own (the name the program shows for a user),
+goes in the entry's `computed:` map (`{Field: schema}`); it is read only and marked `x-computed: true`, and an
+implementation reads it some other way than as a column.
+
 ## Values
 
 - Dates `format: date`; date-times `format: date-time` with the practice's offset (RFC 3339); new records the
