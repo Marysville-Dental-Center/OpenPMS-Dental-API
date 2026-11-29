@@ -33,7 +33,7 @@ Operation: `listAuthClients` · since 1.0 · permission: `SecurityAdmin`
 
 **Register a client by its certificate.**
 
-Registers a workstation, a service, an integration or a patient-facing application. A service or a patient-facing application acts as an Open PMS user (`UserNum`, so the security log names it) and gets only the permissions listed in `Permissions`, never more than that user has. Shared devices are enrolled through `/frontdesk/devices` instead (422 here). Only the certificate's fingerprint is stored, never a key.
+Registers a workstation, a service, an integration or a patient-facing application. A service or a patient-facing application acts as an Open PMS user (`UserNum`, so the security log names it) and gets only the permissions listed in `Permissions`, never more than that user has; while that user is hidden or no longer active, a service's requests are refused (403 `acting_user_unavailable`). Shared devices are enrolled through `/frontdesk/devices` instead (422 here). Only the certificate's fingerprint is stored, never a key.
 
 Operation: `createAuthClient` · since 1.0 · permission: `SecurityAdmin`
 
