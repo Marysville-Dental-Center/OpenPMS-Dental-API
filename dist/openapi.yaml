@@ -65392,8 +65392,10 @@ paths:
         \ book the recall's visit type (a hygiene visit when the recall is), or request a time.\n- `Treatment`, `Benefits`:\
         \ request a time for the patient's unscheduled treatment-planned procedures.\n- `Missed`: rebook a missed or cancelled\
         \ appointment (`AptNum`): book again when it was a hygiene\n  visit, else request.\n- `WaitlistOffer`: book one specific\
-        \ earlier time (`OfferedSlot`), held for no one: first come.\n- `Confirm`: confirm one appointment (`AptNum`); valid\
-        \ until 3 days after it by default.\n\nDefault lifetime `Links.LifetimeDays` (21 days). Emits `scheduling.link.created`.\n"
+        \ earlier time (`OfferedSlot`), held for no one: first come. Booking it\n  moves the patient's later appointment (`AptNum`)\
+        \ up to that time, as the client's ASAP list does, so the\n  patient never holds two; a new appointment is made only\
+        \ when that one is no longer scheduled after it.\n- `Confirm`: confirm one appointment (`AptNum`); valid until 3 days\
+        \ after it by default.\n\nDefault lifetime `Links.LifetimeDays` (21 days). Emits `scheduling.link.created`.\n"
       tags:
       - SchedulingLinks
       x-since: '1.0'
@@ -67425,10 +67427,11 @@ paths:
       operationId: submitPatientMeVisitFeedback
       summary: Rate a completed visit.
       description: Scope `write`. Only for a completed visit of the patient's (404 otherwise). One rating (1 to 5) per visit
-        (`409` `already_rated` for a second); a comment may be added once, with the rating or later. A rating below the practice's
-        threshold (`/patient/settings` `Feedback.PositiveFrom`, 4 by default) with a comment files one task in the settings'
-        task list, under the user the application acts as, so a person can follow up; a high rating files nothing (`IsPositive`,
-        so the application may invite a public review). The comment never reaches a log. Emits `patient.feedback.received`.
+        (`409` `already_rated` for a second); a comment may be added once, with the rating or later. Any rating below the
+        practice's threshold (`/patient/settings` `Feedback.PositiveFrom`, 4 by default), with or without a comment, files
+        one task in the settings' task list, under the user the application acts as, so a person can follow up; a comment
+        added later goes on that task as a note. A high rating files nothing (`IsPositive`, so the application may invite
+        a public review). The comment never reaches a log. Emits `patient.feedback.received`.
       tags:
       - PatientMe
       x-since: '1.0'
@@ -67666,6 +67669,8 @@ paths:
     get:
       operationId: listPatientMeStatements
       summary: List the statements sent to the patient's family.
+      description: 'Only those sent to a patient the token reaches: a guarantor''s token lists the ones sent to them and to
+        the family members they may act for; a dependent''s only their own.'
       tags:
       - PatientMe
       x-since: '1.0'
@@ -67713,9 +67718,10 @@ paths:
     get:
       operationId: getPatientMeStatementFile
       summary: Download a statement's PDF.
-      description: Scope `read`. The statement's archived PDF, streamed by the server from the file store; when the statement
-        has none, one is produced from the ledger for the statement's dates (a printable statement of the latest 200 entries
-        when `StatementNum` is the family's current statement).
+      description: Scope `read`. Only a statement sent to a patient the token reaches (404 otherwise, as for `listPatientMeStatements`).
+        The statement's archived PDF, streamed by the server from the file store; when the statement has none, one is produced
+        from the ledger for the statement's dates (a printable statement of the latest 200 entries when `StatementNum` is
+        the family's current statement).
       tags:
       - PatientMe
       x-since: '1.0'
@@ -74873,8 +74879,9 @@ paths:
         recalls, missed and late-cancelled visits, balances, remaining benefits before they reset, unconfirmed visits, unpaid
         claims, new-patient leads |
 
-        | `MissedCallFollowUp` | Texts a caller back after a missed or unanswered call, when the caller is not already a patient,
-        a business or in conversation with the office |
+        | `MissedCallFollowUp` | Texts a caller back after a call nobody answered (a call answered by anyone, staff or a number
+        it was sent to, is not missed), when the caller is not already a patient, a business or in conversation with the office
+        |
 
         | `PortalInvitation` | Invites patients who registered through a patient-facing application to sign in, once their
         chart is active |
@@ -75089,8 +75096,10 @@ paths:
       summary: Change a job's settings, trigger or start-at time, or pause and resume it.
       description: 'Send only the fields to change. `Enabled: false` pauses the job: no new run starts, and a run in progress
         finishes the item it is on and stops. Resuming does not send what was missed while paused unless `StartAt` is moved
-        back on purpose. `Settings` are replaced as a whole and validated as on create. Changing a job does not change runs
-        already made. Emits `workflow.job.updated`.'
+        back on purpose. `Settings` are replaced as a whole and validated as on create. A job acting as a user (`ActsAsUserNum`)
+        files its tasks under that user, so changing its `Settings` (the task lists, the tasks'' words) needs `SecurityAdmin`
+        as choosing the user does (403 otherwise), unless the same request clears `ActsAsUserNum`. Changing a job does not
+        change runs already made. Emits `workflow.job.updated`.'
       tags:
       - Workflow jobs
       x-since: '1.0'
@@ -75244,7 +75253,10 @@ paths:
 
         Only one run of a job is in progress at a time (the engine holds a lease): `409` `run_in_progress`
 
-        if one is. A paused job is not run (`409` `job_disabled`), nor one whose type waits for the billing
+        if one is. A run whose process stopped is closed as `Failed` (`lease_lost`) once its lease runs out, and raises
+
+        the job''s `JobFailed` alert as any failed run does. A paused job is not run (`409` `job_disabled`), nor one whose
+        type waits for the billing
 
         engine (`409` `job_type_unavailable`).
 
@@ -127428,7 +127440,7 @@ components:
               - integer
               - 'null'
               format: int64
-              description: Where a low rating's comment files its task; null files none.
+              description: Where a low rating files its task; null files none.
             PriorityDefNum:
               type:
               - integer
@@ -143252,7 +143264,8 @@ components:
           - integer
           - 'null'
           format: int64
-          description: For `Missed` and `Confirm`.
+          description: For `Missed` and `Confirm`; for `WaitlistOffer`, the later appointment that moves up (by default the
+            one the patient's waitlist entry flagged).
         AppointmentTypeNum:
           type:
           - integer

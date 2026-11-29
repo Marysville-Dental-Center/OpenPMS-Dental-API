@@ -699,10 +699,10 @@ paths:
       summary: Rate a completed visit.
       description: >-
         Scope `write`. Only for a completed visit of the patient's (404 otherwise). One rating (1 to 5) per visit
-        (`409` `already_rated` for a second); a comment may be added once, with the rating or later. A rating below
-        the practice's threshold (`/patient/settings` `Feedback.PositiveFrom`, 4 by default) with a comment files one
-        task in the settings' task list, under the user the application acts as, so a person can follow up; a high
-        rating files nothing (`IsPositive`, so the application may invite a public review). The comment never reaches
+        (`409` `already_rated` for a second); a comment may be added once, with the rating or later. Any rating below
+        the practice's threshold (`/patient/settings` `Feedback.PositiveFrom`, 4 by default), with or without a
+        comment, files one task in the settings' task list, under the user the application acts as, so a person can
+        follow up; a comment added later goes on that task as a note. A high rating files nothing (`IsPositive`, so the application may invite a public review). The comment never reaches
         a log. Emits `patient.feedback.received`.
       tags: [PatientMe]
       x-since: "1.0"
@@ -860,6 +860,9 @@ paths:
     get:
       operationId: listPatientMeStatements
       summary: List the statements sent to the patient's family.
+      description: >-
+        Only those sent to a patient the token reaches: a guarantor's token lists the ones sent to them and to the
+        family members they may act for; a dependent's only their own.
       tags: [PatientMe]
       x-since: "1.0"
       x-permission: []
@@ -893,7 +896,8 @@ paths:
       operationId: getPatientMeStatementFile
       summary: Download a statement's PDF.
       description: >-
-        Scope `read`. The statement's archived PDF, streamed by the server from the file store; when the
+        Scope `read`. Only a statement sent to a patient the token reaches (404 otherwise, as for
+        `listPatientMeStatements`). The statement's archived PDF, streamed by the server from the file store; when the
         statement has none, one is produced from the ledger for the statement's dates (a printable
         statement of the latest 200 entries when `StatementNum` is the family's current statement).
       tags: [PatientMe]
@@ -1664,7 +1668,7 @@ components:
           description: How visit feedback is handled.
           properties:
             PositiveFrom: {type: integer, minimum: 1, maximum: 5, default: 4, description: A rating at or above this is positive.}
-            TaskListNum: {type: [integer, 'null'], format: int64, description: 'Where a low rating''s comment files its task; null files none.'}
+            TaskListNum: {type: [integer, 'null'], format: int64, description: 'Where a low rating files its task; null files none.'}
             PriorityDefNum: {type: [integer, 'null'], format: int64}
         Registration:
           type: object

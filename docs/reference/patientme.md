@@ -477,7 +477,7 @@ Operation: `getPatientMeVisit` · since 1.0 · permission: any signed-in user ·
 
 **Rate a completed visit.**
 
-Scope `write`. Only for a completed visit of the patient's (404 otherwise). One rating (1 to 5) per visit (`409` `already_rated` for a second); a comment may be added once, with the rating or later. A rating below the practice's threshold (`/patient/settings` `Feedback.PositiveFrom`, 4 by default) with a comment files one task in the settings' task list, under the user the application acts as, so a person can follow up; a high rating files nothing (`IsPositive`, so the application may invite a public review). The comment never reaches a log. Emits `patient.feedback.received`.
+Scope `write`. Only for a completed visit of the patient's (404 otherwise). One rating (1 to 5) per visit (`409` `already_rated` for a second); a comment may be added once, with the rating or later. Any rating below the practice's threshold (`/patient/settings` `Feedback.PositiveFrom`, 4 by default), with or without a comment, files one task in the settings' task list, under the user the application acts as, so a person can follow up; a comment added later goes on that task as a note. A high rating files nothing (`IsPositive`, so the application may invite a public review). The comment never reaches a log. Emits `patient.feedback.received`.
 
 Operation: `submitPatientMeVisitFeedback` · since 1.0 · permission: any signed-in user · patient token: own data and family only
 
@@ -582,6 +582,8 @@ Operation: `listPatientMeLedger` · since 1.0 · permission: any signed-in user 
 
 **List the statements sent to the patient's family.**
 
+Only those sent to a patient the token reaches: a guarantor's token lists the ones sent to them and to the family members they may act for; a dependent's only their own.
+
 Operation: `listPatientMeStatements` · since 1.0 · permission: any signed-in user · patient token: own data and family only
 
 | Parameter | In | Type | Notes |
@@ -601,7 +603,7 @@ Operation: `listPatientMeStatements` · since 1.0 · permission: any signed-in u
 
 **Download a statement's PDF.**
 
-Scope `read`. The statement's archived PDF, streamed by the server from the file store; when the statement has none, one is produced from the ledger for the statement's dates (a printable statement of the latest 200 entries when `StatementNum` is the family's current statement).
+Scope `read`. Only a statement sent to a patient the token reaches (404 otherwise, as for `listPatientMeStatements`). The statement's archived PDF, streamed by the server from the file store; when the statement has none, one is produced from the ledger for the statement's dates (a printable statement of the latest 200 entries when `StatementNum` is the family's current statement).
 
 Operation: `getPatientMeStatementFile` · since 1.0 · permission: any signed-in user · patient token: own data and family only
 

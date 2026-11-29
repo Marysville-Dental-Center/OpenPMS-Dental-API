@@ -24,7 +24,7 @@ and lists only what it can run):
 | `AppointmentReminder` | Reminds patients of upcoming appointments at set times before them (for example 72, 24 and 2 hours), by text or email, with a confirmation link and what the patient still has to do before the visit; files a staff task when a visit is still unconfirmed shortly before it |
 | `RecallReminder` | Reminds patients whose recall is due or overdue and who have nothing scheduled, with a booking link |
 | `FollowUpSequence` | An ordered sequence of steps for one audience (`WorkflowSequenceSettings`): unscheduled treatment, recalls, missed and late-cancelled visits, balances, remaining benefits before they reset, unconfirmed visits, unpaid claims, new-patient leads |
-| `MissedCallFollowUp` | Texts a caller back after a missed or unanswered call, when the caller is not already a patient, a business or in conversation with the office |
+| `MissedCallFollowUp` | Texts a caller back after a call nobody answered (a call answered by anyone, staff or a number it was sent to, is not missed), when the caller is not already a patient, a business or in conversation with the office |
 | `PortalInvitation` | Invites patients who registered through a patient-facing application to sign in, once their chart is active |
 | `CloseBookedRequests` | Closes appointment requests (`scheduling/requests`) and the staff tasks filed for them once the patient is booked |
 | `StaffList` | Files one staff task a day listing what needs doing from a defined list: insurance to verify before visits, procedures not billed, claims not sent, visits with no clinical note, same-day eligibility checks; closes yesterday's |

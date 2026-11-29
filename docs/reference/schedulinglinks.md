@@ -42,7 +42,9 @@ own. Purposes:
 - `Treatment`, `Benefits`: request a time for the patient's unscheduled treatment-planned procedures.
 - `Missed`: rebook a missed or cancelled appointment (`AptNum`): book again when it was a hygiene
   visit, else request.
-- `WaitlistOffer`: book one specific earlier time (`OfferedSlot`), held for no one: first come.
+- `WaitlistOffer`: book one specific earlier time (`OfferedSlot`), held for no one: first come. Booking it
+  moves the patient's later appointment (`AptNum`) up to that time, as the client's ASAP list does, so the
+  patient never holds two; a new appointment is made only when that one is no longer scheduled after it.
 - `Confirm`: confirm one appointment (`AptNum`); valid until 3 days after it by default.
 
 Default lifetime `Links.LifetimeDays` (21 days). Emits `scheduling.link.created`.
@@ -297,7 +299,7 @@ Request body (`application/json`): [SchedulingLinkToken](#schedulinglinktoken)
 | `PatNum` | integer (int64) | **required** |
 | `Purpose` | [SchedulingLinkPurpose](enums.md#schedulinglinkpurpose) | **required** |
 | `RecallNum` | integer (int64), or null | For `Recall`. |
-| `AptNum` | integer (int64), or null | For `Missed` and `Confirm`. |
+| `AptNum` | integer (int64), or null | For `Missed` and `Confirm`; for `WaitlistOffer`, the later appointment that moves up (by default the one the patient's waitlist entry flagged). |
 | `AppointmentTypeNum` | integer (int64), or null | Overrides the visit type the purpose implies. |
 | `OfferedSlot` | [SchedulingSlot](#schedulingslot) or null | For `WaitlistOffer`. |
 | `ExpiresAt` | string (date-time), or null | Defaults from the rule set. |

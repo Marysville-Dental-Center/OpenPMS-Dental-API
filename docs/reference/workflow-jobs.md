@@ -84,7 +84,7 @@ Operation: `getWorkflowJob` · since 1.0 · permission: `WorkflowSetup`
 
 **Change a job's settings, trigger or start-at time, or pause and resume it.**
 
-Send only the fields to change. `Enabled: false` pauses the job: no new run starts, and a run in progress finishes the item it is on and stops. Resuming does not send what was missed while paused unless `StartAt` is moved back on purpose. `Settings` are replaced as a whole and validated as on create. Changing a job does not change runs already made. Emits `workflow.job.updated`.
+Send only the fields to change. `Enabled: false` pauses the job: no new run starts, and a run in progress finishes the item it is on and stops. Resuming does not send what was missed while paused unless `StartAt` is moved back on purpose. `Settings` are replaced as a whole and validated as on create. A job acting as a user (`ActsAsUserNum`) files its tasks under that user, so changing its `Settings` (the task lists, the tasks' words) needs `SecurityAdmin` as choosing the user does (403 otherwise), unless the same request clears `ActsAsUserNum`. Changing a job does not change runs already made. Emits `workflow.job.updated`.
 
 Operation: `updateWorkflowJob` · since 1.0 · permission: `WorkflowSetup`
 
@@ -175,7 +175,8 @@ consent, opt-outs, quiet hours, the global send switch). Answers `202` at once w
 follow it at `Location` or through `workflow.run.started` and `workflow.run.completed`.
 
 Only one run of a job is in progress at a time (the engine holds a lease): `409` `run_in_progress`
-if one is. A paused job is not run (`409` `job_disabled`), nor one whose type waits for the billing
+if one is. A run whose process stopped is closed as `Failed` (`lease_lost`) once its lease runs out, and raises
+the job's `JobFailed` alert as any failed run does. A paused job is not run (`409` `job_disabled`), nor one whose type waits for the billing
 engine (`409` `job_type_unavailable`).
 
 Operation: `runWorkflowJob` · since 1.0 · permission: `WorkflowSetup`

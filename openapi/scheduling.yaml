@@ -1156,7 +1156,9 @@ paths:
         - `Treatment`, `Benefits`: request a time for the patient's unscheduled treatment-planned procedures.
         - `Missed`: rebook a missed or cancelled appointment (`AptNum`): book again when it was a hygiene
           visit, else request.
-        - `WaitlistOffer`: book one specific earlier time (`OfferedSlot`), held for no one: first come.
+        - `WaitlistOffer`: book one specific earlier time (`OfferedSlot`), held for no one: first come. Booking it
+          moves the patient's later appointment (`AptNum`) up to that time, as the client's ASAP list does, so the
+          patient never holds two; a new appointment is made only when that one is no longer scheduled after it.
         - `Confirm`: confirm one appointment (`AptNum`); valid until 3 days after it by default.
 
         Default lifetime `Links.LifetimeDays` (21 days). Emits `scheduling.link.created`.
@@ -1879,7 +1881,7 @@ components:
         PatNum: {type: integer, format: int64}
         Purpose: {$ref: '#/components/schemas/SchedulingLinkPurpose'}
         RecallNum: {type: [integer, 'null'], format: int64, description: For `Recall`.}
-        AptNum: {type: [integer, 'null'], format: int64, description: For `Missed` and `Confirm`.}
+        AptNum: {type: [integer, 'null'], format: int64, description: 'For `Missed` and `Confirm`; for `WaitlistOffer`, the later appointment that moves up (by default the one the patient''s waitlist entry flagged).'}
         AppointmentTypeNum: {type: [integer, 'null'], format: int64, description: Overrides the visit type the purpose implies.}
         OfferedSlot: {oneOf: [{$ref: '#/components/schemas/SchedulingSlot'}, {type: 'null'}], description: For `WaitlistOffer`.}
         ExpiresAt: {type: [string, 'null'], format: date-time, description: Defaults from the rule set.}
