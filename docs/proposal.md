@@ -234,6 +234,7 @@ optionally, a staff task to file (task list, priority).
 | `workflow/runs` | Each run: job, start and end, counts, errors (no patient data in the summary) |
 | `workflow/runs/{id}/items` | One row per patient, appointment or claim: sent, skipped or failed, and **why** (no text consent, opted out, quiet hours, already sent, no address) |
 | `workflow/history?PatNum=` | Everything workflow did for one patient |
+| `workflow/alerts` | Failures that need a person: a job that failed or keeps failing, a payer site an adapter can no longer use, a reply that failed validation. Each stays open until staff acknowledge it or the job succeeds again; `workflow.alert.raised` and `workflow.alert.cleared` events let a client show them at once |
 
 **Control:** `POST workflow/jobs/{id}/Preview` (a dry run listing who would get what, without sending; it
 needs a permission, as it lists patients), `POST workflow/jobs/{id}/Run`, and `Enabled: false` to pause.
@@ -247,7 +248,8 @@ tracking, and **ERA posting** (turning 835s into claim payments, 7.2).
 **Rules the engine keeps:** exactly once per patient, job and step (a deduplication key, so a retry never
 sends twice); one instance runs at a time (a lease); consent, opt-outs and quiet hours fail closed; an
 allowlist of test recipients for non-production setups; events out (`workflow.run.completed`,
-`workflow.item.failed`). Workflow reaches people only through the communication part.
+`workflow.item.failed`); **every failure is visible** in `workflow/alerts`, so staff see it in their own
+client instead of in a server log. Workflow reaches people only through the communication part.
 
 ## 5. Conventions
 

@@ -4,6 +4,7 @@ Accepted decisions about the API, newest first. Proposals are in [proposal.md](p
 
 | Date | Decision |
 |---|---|
+| 2026-11-28 | **Workflow failures are shown to staff in their client:** `workflow/alerts` (open until acknowledged or resolved) and alert events. The clearinghouse's jobs are workflow jobs, so a broken payer adapter appears there too. |
 | 2026-11-28 | **The billing engine, when built, is part of the workflow part**, not a separate part: insurance estimates, the ledger, aging and statements. |
 | 2026-11-28 | **Billing writes, made precise:** the client keeps writes that change the ledger or insurance (completed procedures, claims and claim procedures, payments, pay splits, adjustments). Treatment-planned procedures are not billing writes; the API may create them, priced from the fee schedule, and the client computes their estimates as it does today. No API feature becomes a staff task because of the billing rule. |
 | 2026-11-28 | **Identity and audit** (`auth/`, `audit/`) and **payments** (`payments/`, processor-neutral, card data never reaching the API) become parts of the API. |
