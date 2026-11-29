@@ -47,15 +47,13 @@ above. Where the two differ, the repository's own rule wins.
 - **One authoritative home for each kind of data**, and one writer per table; other systems go through it.
 - **Decisions** are recorded with the date and the owner's words; one that supersedes another updates the
   older document in the same piece of work.
-- **A standing rule the owner gives goes into the repositories** (owner, 2026-11-28: "when you save rules, save it
-  to the repo not just your memory"): into this common section (Architecture `claude-common/`, synced to every
-  CLAUDE.md) when it holds everywhere, else into the repository's own CLAUDE.md; an assistant's memory may point
-  to it but is never the only record.
-- **Spend tokens carefully** (owner, 2026-11-28: "Running a lot of agents esp per file is a waste of tokens. You
-  need to save me tokens"; "I'm not banning subagents, you can still use them. When you do, never do fan out per
-  file. Think about how to efficiently fan out before you do it"). Subagents are fine for work that is large and
-  splits into independent pieces; plan the split first so each agent gets a substantial piece (a repository, a
-  subsystem). Never one agent per file or per finding, and no panels of verifiers repeating the same check.
+- **A standing rule the owner gives goes into the repositories** (owner, 2026-11-28): into this common section
+  (Architecture `claude-common/`, synced to every CLAUDE.md) when it holds everywhere, else into the repository's
+  own CLAUDE.md; an assistant's memory may point to it but is never the only record. CLAUDE.md states rules in
+  its own words with the date; the owner's words go in the repository's decision record, not here.
+- **Spend tokens carefully** (owner, 2026-11-28). Subagents are fine for work that is large and splits into
+  independent pieces; plan the split first so each agent gets a substantial piece (a repository, a subsystem).
+  Never one agent per file or per finding, and no panels of verifiers repeating the same check.
 
 ### Identity and permissions
 - **People sign in to their client, never to the API**, and no staff credential ever reaches the API. A client
@@ -65,7 +63,7 @@ above. Where the two differ, the repository's own rule wins.
   its administrator. The API checks them on every request; a client only hides what a user cannot do.
 
 ### Security
-- **No security by obscurity** (owner, 2026-11-28: "remove security by obscurity"). Security rests only on what
+- **No security by obscurity** (owner, 2026-11-28). Security rests only on what
   still holds when an attacker knows exactly how the system works: authentication, authorization checked on the
   server, encryption and signatures whose keys are kept in the key store, and database permissions. Never on a
   secret algorithm or format, a key, salt or password in the source code, an unkeyed hash presented as tamper
