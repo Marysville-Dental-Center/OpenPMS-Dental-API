@@ -120,6 +120,28 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
+### `POST /auth/clients/Me/Certificates`
+
+**Add the fingerprint of this client's next certificate, presenting its current one.**
+
+A renewal without registering again: over its current, still valid certificate, a client (a shared device among them) names the SHA-256 fingerprint of the certificate it will use next, so that certificate reaches the same client with its permissions, user, enrollment and sessions' bindings unchanged. No token is needed: the certificate is the credential. One next certificate at a time (a second replaces the first, 409 when it is another client's). The first request made with the next certificate makes it the client's certificate and retires the ones before it. A revoked client cannot add one. Recorded in the audit log.
+
+Operation: `addAuthClientMeCertificate` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The client, with its certificates (the next one listed as `Next`). (application/json: [AuthClient](#authclient)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `default` | An error. |
+
 ## Schemas
 
 ### AuthClient

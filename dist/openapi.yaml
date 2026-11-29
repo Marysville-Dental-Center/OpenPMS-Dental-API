@@ -1609,6 +1609,50 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Problem'
+  /auth/clients/Me/Certificates:
+    post:
+      operationId: addAuthClientMeCertificate
+      summary: Add the fingerprint of this client's next certificate, presenting its current one.
+      description: 'A renewal without registering again: over its current, still valid certificate, a client (a shared device
+        among them) names the SHA-256 fingerprint of the certificate it will use next, so that certificate reaches the same
+        client with its permissions, user, enrollment and sessions'' bindings unchanged. No token is needed: the certificate
+        is the credential. One next certificate at a time (a second replaces the first, 409 when it is another client''s).
+        The first request made with the next certificate makes it the client''s certificate and retires the ones before it.
+        A revoked client cannot add one. Recorded in the audit log.'
+      tags:
+      - AuthClients
+      x-since: '1.0'
+      x-permission: []
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Sha256
+              properties:
+                Sha256:
+                  type: string
+                  pattern: ^[0-9a-f]{64}$
+                  description: The next certificate's SHA-256 fingerprint (hex).
+      responses:
+        '200':
+          description: The client, with its certificates (the next one listed as `Next`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthClient'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/Problem'
   /audit/events:
     get:
       operationId: listAuditEvents
@@ -66125,12 +66169,15 @@ paths:
             schema:
               type: object
               required:
-              - PatNum
               - EFormDefNum
               properties:
                 PatNum:
-                  type: integer
+                  type:
+                  - integer
+                  - 'null'
                   format: int64
+                  description: The patient; required from staff. Under a patient token or a patient session on a shared device
+                    it defaults to the session's own patient.
                 EFormDefNum:
                   type: integer
                   format: int64
@@ -82587,6 +82634,12 @@ components:
                 - string
                 - 'null'
                 format: date-time
+              State:
+                type: string
+                enum:
+                - Current
+                - Next
+                description: '`Next`: named by the client for its renewal (`addAuthClientMeCertificate`), not used yet.'
         UserNum:
           type:
           - integer

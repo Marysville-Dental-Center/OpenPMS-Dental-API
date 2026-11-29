@@ -316,9 +316,9 @@ paths:
           application/json:
             schema:
               type: object
-              required: [PatNum, EFormDefNum]
+              required: [EFormDefNum]
               properties:
-                PatNum: {type: integer, format: int64}
+                PatNum: {type: [integer, 'null'], format: int64, description: 'The patient; required from staff. Under a patient token or a patient session on a shared device it defaults to the session''s own patient.'}
                 EFormDefNum: {type: integer, format: int64}
                 Language: {type: string, pattern: '^[a-z]{3}$', default: eng, description: ISO 639-2.}
                 AptNum: {type: [integer, 'null'], format: int64, description: The visit it is filled for.}
