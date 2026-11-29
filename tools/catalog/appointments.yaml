@@ -22,7 +22,11 @@ domains:
           scheduled appointment must not overlap another in the same operatory (409 `slot_taken`) unless the practice
           allows overlapping appointments (preference `ApptsAllowOverlap`, as the program checks). An update changes
           only the fields sent; it cannot set `AptStatus` to `Complete` or `Broken` (use `Complete` and `Break`), and
-          moving to the unscheduled list clears `Op`. `ProcDescript`, `ProcsColored`, `InsPlan1` and `InsPlan2` are
+          moving to the unscheduled list clears `Op`. A completed appointment is changed only with
+          `AppointmentCompleteEdit`, and a new `Confirmed` needs `ApptConfirmStatusEdit` (as in the program). A
+          scheduled appointment may not sit on a blockout whose type blocks scheduling, nor, when its appointment type
+          lists the blockout types it may be booked on, on a blockout of another type (409 `blockout`, whether or not
+          the practice allows overlaps). `ProcDescript`, `ProcsColored`, `InsPlan1` and `InsPlan2` are
           computed from the attached procedures and the patient's plans. Deleting an appointment detaches its
           procedures, deletes its custom fields and records a `Deleted` history row; a completed appointment needs
           `AppointmentCompleteDelete`. Recall dates scheduled (`recalls.DateScheduled`) follow every change.
@@ -76,8 +80,11 @@ domains:
             `appointment.created`.
           update: >-
             Changes only the fields sent. `AptStatus` cannot be set to `Complete` or `Broken` here (use `Complete`
-            and `Break`); setting `UnschedList` clears `Op`. Moving the appointment is checked as on create.
-            Records a `Changed` history row; emits `appointment.updated`.
+            and `Break`); setting `UnschedList` clears `Op`. Moving the appointment, or giving it to another patient,
+            is checked as on create (409 `slot_taken`, `blockout`, `patient_restricted`). A completed appointment
+            also needs `AppointmentCompleteEdit`. A new `Confirmed` also needs `ApptConfirmStatusEdit`, and stamps
+            the arrival, seating or dismissal time the status is tied to, as `Confirm` does. Records a `Changed`
+            history row; emits `appointment.updated`.
           delete: >-
             Deletes the appointment, detaching its procedures (which stay treatment-planned) and deleting its custom
             fields; records a `Deleted` history row. A completed appointment also needs

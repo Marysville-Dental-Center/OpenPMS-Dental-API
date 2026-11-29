@@ -1237,7 +1237,7 @@ Operation: `listTasks` · since 1.0 · permission: any signed-in user
 
 **Create a task.**
 
-Files the task in its list, writes its ancestors and marks it unread for the list's subscribers (and those of every list above it) except the author. A repeating task must have no date and sit in a repeating list (422). Emits `task.created`, which a client uses to refresh and pop up the task.
+Files the task in its list, writes its ancestors and marks it unread for the list's subscribers (and those of every list above it) except the author. A signed-in user files as themselves (`UserNum`, if sent, must be theirs); a service principal names the user it files as. A repeating task must have no date and sit in a repeating list (422). Emits `task.created`, which a client uses to refresh and pop up the task.
 
 Operation: `createTask` · since 1.0 · permission: any signed-in user
 
@@ -1369,7 +1369,7 @@ Operation: `deleteTask` · since 1.0 · permission: `TaskDelete`
 
 **Mark a task done.**
 
-Sets `TaskStatus` Done and `DateTimeFinished`, removes every unread mark, and for a repeating reminder creates the next one. Emits `task.updated` (and `task.created` for the next reminder).
+Sets `TaskStatus` Done and, unless it is set already, `DateTimeFinished`; removes every unread mark, keeps the task as it was in the task history under the caller, and for a repeating reminder creates the next one. Emits `task.updated` (and `task.created` for the next reminder).
 
 Operation: `finishTask` · since 1.0 · permission: any signed-in user
 

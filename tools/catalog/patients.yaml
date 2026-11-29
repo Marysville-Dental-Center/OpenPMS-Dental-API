@@ -21,7 +21,14 @@ domains:
           computed by the ledger, as are `EstBalance` and `HasIns`: they are read-only. Changing `Guarantor` with
           `PUT` moves only this patient; use `Move` and `SetGuarantor` for family changes. Every write is entered in
           the security log. A new patient with the same first name, last name and birth date as an existing one is
-          refused with 409 `duplicate_patient`; search with `Simple` first. Deleting a patient is a soft delete
+          refused with 409 `duplicate_patient`; search with `Simple` first. As in the program, `SSN` is sent only to
+          callers with `PatientSSNView` (others get it masked, all but the last four characters as `x`) and
+          `Birthdate` only to callers with `PatientDOBView` (others get no `Birthdate` field, and may not filter on
+          it); writing either needs the same permission (a masked `SSN` sent back unchanged is ignored), and
+          `HasSuperBilling` needs `PatientBillingEdit`. A client masks both on screen when the practice's
+          `PatientSSNMasked` or `PatientDOBMasked` is on, until the user asks to see them. `Guarantor` and
+          `SuperFamily` must name the head of a family (a patient who is their own guarantor; 422
+          `not_a_guarantor`). Deleting a patient is a soft delete
           (`PatStatus` becomes `Deleted` and the patient their own guarantor), refused with 409 while the patient
           has procedures, appointments, claims, payments or adjustments, or is the guarantor of others.
         ops: [list, get, create, update, delete]
@@ -64,12 +71,13 @@ domains:
         descriptions:
           create: >-
             Creates the patient (and their empty patient note). Without `Guarantor` the patient heads a new family;
-            with one, they join it. `PriProv` and `BillingType` default from the clinic and the practice. A patient
+            with one (a family's head), they join it. `PriProv` and `BillingType` default from the clinic and the practice. A patient
             with the same first name, last name and birth date as an existing one is refused with 409
             `duplicate_patient`. Entered in the security log; emits `patient.created`.
           update: >-
             Changes only the fields sent. Aging, balances and other computed fields cannot be written. Changing
-            `Guarantor` moves only this patient (use `Move` and `SetGuarantor` for family changes); `SuperFamily`
+            `Guarantor` moves only this patient (use `Move` and `SetGuarantor` for family changes), and a head of
+            household whose family has other members cannot change it (409 `guarantor_has_family`); `SuperFamily`
             null takes the family out of its super family. Address, phone and billing changes the practice shares
             across the family (by preference) are copied to the other members. Entered in the security log; emits
             `patient.updated`.

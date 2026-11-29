@@ -6397,8 +6397,10 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: Changes only the fields sent. `AptStatus` cannot be set to `Complete` or `Broken` here (use `Complete`
-        and `Break`); setting `UnschedList` clears `Op`. Moving the appointment is checked as on create. Records a `Changed`
-        history row; emits `appointment.updated`.
+        and `Break`); setting `UnschedList` clears `Op`. Moving the appointment, or giving it to another patient, is checked
+        as on create (409 `slot_taken`, `blockout`, `patient_restricted`). A completed appointment also needs `AppointmentCompleteEdit`.
+        A new `Confirmed` also needs `ApptConfirmStatusEdit`, and stamps the arrival, seating or dismissal time the status
+        is tied to, as `Confirm` does. Records a `Changed` history row; emits `appointment.updated`.
     delete:
       operationId: deleteAppointment
       summary: Delete a appointment.
@@ -41171,9 +41173,9 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: Creates the patient (and their empty patient note). Without `Guarantor` the patient heads a new family;
-        with one, they join it. `PriProv` and `BillingType` default from the clinic and the practice. A patient with the same
-        first name, last name and birth date as an existing one is refused with 409 `duplicate_patient`. Entered in the security
-        log; emits `patient.created`.
+        with one (a family's head), they join it. `PriProv` and `BillingType` default from the clinic and the practice. A
+        patient with the same first name, last name and birth date as an existing one is refused with 409 `duplicate_patient`.
+        Entered in the security log; emits `patient.created`.
   /patients/Merge:
     post:
       operationId: mergePatients
@@ -41410,9 +41412,10 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: Changes only the fields sent. Aging, balances and other computed fields cannot be written. Changing `Guarantor`
-        moves only this patient (use `Move` and `SetGuarantor` for family changes); `SuperFamily` null takes the family out
-        of its super family. Address, phone and billing changes the practice shares across the family (by preference) are
-        copied to the other members. Entered in the security log; emits `patient.updated`.
+        moves only this patient (use `Move` and `SetGuarantor` for family changes), and a head of household whose family has
+        other members cannot change it (409 `guarantor_has_family`); `SuperFamily` null takes the family out of its super
+        family. Address, phone and billing changes the practice shares across the family (by preference) are copied to the
+        other members. Entered in the security log; emits `patient.updated`.
     delete:
       operationId: deletePatient
       summary: Delete a patient.
@@ -60153,8 +60156,9 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: Files the task in its list, writes its ancestors and marks it unread for the list's subscribers (and those
-        of every list above it) except the author. A repeating task must have no date and sit in a repeating list (422). Emits
-        `task.created`, which a client uses to refresh and pop up the task.
+        of every list above it) except the author. A signed-in user files as themselves (`UserNum`, if sent, must be theirs);
+        a service principal names the user it files as. A repeating task must have no date and sit in a repeating list (422).
+        Emits `task.created`, which a client uses to refresh and pop up the task.
   /tasks/Reminders:
     get:
       operationId: listDueTaskReminders
@@ -60339,8 +60343,9 @@ paths:
       - Tasks and Notes
       x-since: '1.0'
       x-permission: []
-      description: Sets `TaskStatus` Done and `DateTimeFinished`, removes every unread mark, and for a repeating reminder
-        creates the next one. Emits `task.updated` (and `task.created` for the next reminder).
+      description: Sets `TaskStatus` Done and, unless it is set already, `DateTimeFinished`; removes every unread mark, keeps
+        the task as it was in the task history under the caller, and for a repeating reminder creates the next one. Emits
+        `task.updated` (and `task.created` for the next reminder).
       parameters:
       - name: TaskNum
         in: path
@@ -66391,10 +66396,14 @@ components:
         have an appointment-scheduling restriction (409 `patient_restricted`), and a scheduled appointment must not overlap
         another in the same operatory (409 `slot_taken`) unless the practice allows overlapping appointments (preference `ApptsAllowOverlap`,
         as the program checks). An update changes only the fields sent; it cannot set `AptStatus` to `Complete` or `Broken`
-        (use `Complete` and `Break`), and moving to the unscheduled list clears `Op`. `ProcDescript`, `ProcsColored`, `InsPlan1`
-        and `InsPlan2` are computed from the attached procedures and the patient's plans. Deleting an appointment detaches
-        its procedures, deletes its custom fields and records a `Deleted` history row; a completed appointment needs `AppointmentCompleteDelete`.
-        Recall dates scheduled (`recalls.DateScheduled`) follow every change.
+        (use `Complete` and `Break`), and moving to the unscheduled list clears `Op`. A completed appointment is changed only
+        with `AppointmentCompleteEdit`, and a new `Confirmed` needs `ApptConfirmStatusEdit` (as in the program). A scheduled
+        appointment may not sit on a blockout whose type blocks scheduling, nor, when its appointment type lists the blockout
+        types it may be booked on, on a blockout of another type (409 `blockout`, whether or not the practice allows overlaps).
+        `ProcDescript`, `ProcsColored`, `InsPlan1` and `InsPlan2` are computed from the attached procedures and the patient's
+        plans. Deleting an appointment detaches its procedures, deletes its custom fields and records a `Deleted` history
+        row; a completed appointment needs `AppointmentCompleteDelete`. Recall dates scheduled (`recalls.DateScheduled`) follow
+        every change.
       x-table: appointment
       properties:
         AptNum:
@@ -91999,9 +92008,15 @@ components:
         `BalTotal`, `InsEst`, `PayPlanDue`) is stored on the guarantor only and is computed by the ledger, as are `EstBalance`
         and `HasIns`: they are read-only. Changing `Guarantor` with `PUT` moves only this patient; use `Move` and `SetGuarantor`
         for family changes. Every write is entered in the security log. A new patient with the same first name, last name
-        and birth date as an existing one is refused with 409 `duplicate_patient`; search with `Simple` first. Deleting a
-        patient is a soft delete (`PatStatus` becomes `Deleted` and the patient their own guarantor), refused with 409 while
-        the patient has procedures, appointments, claims, payments or adjustments, or is the guarantor of others.'
+        and birth date as an existing one is refused with 409 `duplicate_patient`; search with `Simple` first. As in the program,
+        `SSN` is sent only to callers with `PatientSSNView` (others get it masked, all but the last four characters as `x`)
+        and `Birthdate` only to callers with `PatientDOBView` (others get no `Birthdate` field, and may not filter on it);
+        writing either needs the same permission (a masked `SSN` sent back unchanged is ignored), and `HasSuperBilling` needs
+        `PatientBillingEdit`. A client masks both on screen when the practice''s `PatientSSNMasked` or `PatientDOBMasked`
+        is on, until the user asks to see them. `Guarantor` and `SuperFamily` must name the head of a family (a patient who
+        is their own guarantor; 422 `not_a_guarantor`). Deleting a patient is a soft delete (`PatStatus` becomes `Deleted`
+        and the patient their own guarantor), refused with 409 while the patient has procedures, appointments, claims, payments
+        or adjustments, or is the guarantor of others.'
       x-table: patient
       properties:
         PatNum:

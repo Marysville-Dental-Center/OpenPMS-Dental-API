@@ -106,8 +106,13 @@ the permissions it needs, and signs in with its certificate.
 - **IDs** are 64-bit integers, the table's primary key.
 - **Clinics:** where the data has a clinic, records carry `ClinicNum` and lists take a `ClinicNum` filter;
   permissions may be limited to some clinics. A single-location practice simply has one.
-- **Sensitive data** (SSNs, subscriber IDs, birth dates) is returned as stored to callers with the read
-  permission. Credentials (password hashes, keys, stored secrets) are never returned by any endpoint.
+- **Sensitive data** (subscriber IDs) is returned as stored to callers with the read permission. A patient's
+  SSN and birth date follow the program's own permissions: without `PatientSSNView` the SSN comes masked, and
+  without `PatientDOBView` there is no birth date. Credentials (password hashes, salts, keys, stored secrets)
+  are never returned by any endpoint.
+- **Writes are entered under a user.** Where Open PMS records who made a change (a new chart, the security
+  log, appointment and task history), it names the signed-in user. A service principal acting as no user is
+  refused such writes with 403 `user_required`.
 
 ## 4. Reading
 
