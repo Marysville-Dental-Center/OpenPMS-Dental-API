@@ -1453,7 +1453,7 @@ Request body (`application/json`): object
 
 **Sign a saved plan, for the patient or for the practice.**
 
-The server stores the signature the way the client verifies it: scaled to the client's signature box and bound to the plan's contents (note, date, signature texts and each row's description and patient amount), so the client shows it valid only while the plan is unchanged. With `ExpectedPatAmt` the total is checked first (409 `plan_changed`). The practice's signature needs a practice signature box on its treatment plan sheet. Sending no `Strokes` clears that signature. When the practice keeps signed plans as PDFs, one is archived to the patient's documents. Patient-facing acceptance is `patient/me/treatmentplan/Accept`, which uses this.
+The server stores the signature the way the client verifies it: scaled to the client's signature box and bound to the plan's contents (note, date, signature texts and each row's description and patient amount), so the client shows it valid only while the plan is unchanged. With `ExpectedPatAmt` the total is checked first (409 `plan_changed`). The signature is stored only over the plan as it was read: when a signature, a signature text or the note changed meanwhile (another signer at the same time), 409 `signature_changed`, and the plan is read and signed again. The practice's signature needs a practice signature box on its treatment plan sheet. Sending no `Strokes` clears that signature. When the practice keeps signed plans as PDFs, one is archived to the patient's documents. Patient-facing acceptance is `patient/me/treatmentplan/Accept`, which uses this.
 
 Operation: `signTreatPlan` · since 1.0 · permission: `TreatPlanSign`
 

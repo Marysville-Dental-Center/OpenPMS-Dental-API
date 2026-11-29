@@ -1875,7 +1875,7 @@ Operation: `listPatPlans` · since 1.0 · permission: `FamilyModule` or `ClaimVi
 
 **Create a patient coverage.**
 
-Covers a patient under a subscriber's plan, with the patient's `Relationship` to the subscriber. `Ordinal` defaults to the next free position; giving the position of an existing coverage moves that coverage and the ones after it down. Refused with 409 if the patient is already covered through this subscriber. An enrollment verification record is created. `IsPending` marks coverage a patient reported that staff have not yet checked. The insurance estimates of the patient's procedures that are not completed are recomputed by the Open PMS client when it next opens the patient, as for treatment-planned procedures; claims and the ledger do not change.
+Covers a patient under a subscriber's plan, with the patient's `Relationship` to the subscriber. `Ordinal` defaults to the next free position; giving the position of an existing coverage moves that coverage and the ones after it down. Refused with 409 if the patient is already covered through this subscriber. An enrollment verification record is created. The patient's `HasIns` is set and their appointments that are not complete, broken or notes carry the primary and secondary dental plans (`InsPlan1`, `InsPlan2`), as the client does. `IsPending` marks coverage a patient reported that staff have not yet checked. The insurance estimates of the patient's procedures that are not completed are recomputed by the Open PMS client when it next opens the patient, as for treatment-planned procedures; claims and the ledger do not change.
 
 Operation: `createPatPlan` · since 1.0 · permission: `InsPlanAddPat` or `PatPlanCreate`
 

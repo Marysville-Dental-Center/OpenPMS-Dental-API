@@ -456,7 +456,10 @@ paths:
         With the device token. The device must have the `StaffSessions` role. The PIN alone identifies the
         staff member (4 to 8 digits; compared with every active staff PIN in constant time); a PIN whose user
         is hidden counts as wrong. Before the PIN is checked an attempt is reserved against the device's
-        lock and the practice-wide cap, so guesses cannot outrun the lock.
+        lock and the practice-wide cap, so guesses cannot outrun the lock: while as many attempts as the lock
+        allows are counted and not yet decided, another is refused unchecked (423 `locked`), and with the
+        practice's cap reached every device is refused (429 `practice_pin_cap` with `Retry-After`) until its
+        15 minutes lapse. A right PIN gives its reservation back.
 
         - Wrong: 401 `invalid_pin` (the device keeps its token); after the fifth, 423 `locked` with
           `Retry-After`.

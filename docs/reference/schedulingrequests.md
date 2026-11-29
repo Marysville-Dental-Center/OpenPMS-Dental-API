@@ -112,7 +112,7 @@ Request body (`application/json`): [SchedulingRequestUpdate](#schedulingrequestu
 
 **Confirm a request at a time (staff).**
 
-Turns the request's unscheduled appointment into a scheduled one at the given time, keeping its procedures. Staff are not bound by the online rules, only by overlaps (409 `slot_taken`). The request closes as `Booked`, its task is marked done, and `scheduling.request.closed` and `scheduling.booking.created` are emitted.
+Turns the request's unscheduled appointment into a scheduled one at the given time, keeping its procedures. Staff are not bound by the online rules, only by overlaps (409 `slot_taken`). When the appointment left the Unscheduled List meanwhile (staff scheduled or broke it in the client), nothing is changed and the answer is 409 `appointment_changed`. The request closes as `Booked`, its task is marked done, and `scheduling.request.closed` and `scheduling.booking.created` are emitted.
 
 Operation: `bookSchedulingRequest` · since 1.0 · permission: `AppointmentCreate` or `AppointmentEdit`
 

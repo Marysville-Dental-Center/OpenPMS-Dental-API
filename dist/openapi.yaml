@@ -40275,9 +40275,11 @@ paths:
       description: Covers a patient under a subscriber's plan, with the patient's `Relationship` to the subscriber. `Ordinal`
         defaults to the next free position; giving the position of an existing coverage moves that coverage and the ones after
         it down. Refused with 409 if the patient is already covered through this subscriber. An enrollment verification record
-        is created. `IsPending` marks coverage a patient reported that staff have not yet checked. The insurance estimates
-        of the patient's procedures that are not completed are recomputed by the Open PMS client when it next opens the patient,
-        as for treatment-planned procedures; claims and the ledger do not change.
+        is created. The patient's `HasIns` is set and their appointments that are not complete, broken or notes carry the
+        primary and secondary dental plans (`InsPlan1`, `InsPlan2`), as the client does. `IsPending` marks coverage a patient
+        reported that staff have not yet checked. The insurance estimates of the patient's procedures that are not completed
+        are recomputed by the Open PMS client when it next opens the patient, as for treatment-planned procedures; claims
+        and the ledger do not change.
   /patplans/Summary:
     get:
       operationId: getPatientInsuranceSummary
@@ -61060,8 +61062,10 @@ paths:
       description: 'The server stores the signature the way the client verifies it: scaled to the client''s signature box
         and bound to the plan''s contents (note, date, signature texts and each row''s description and patient amount), so
         the client shows it valid only while the plan is unchanged. With `ExpectedPatAmt` the total is checked first (409
-        `plan_changed`). The practice''s signature needs a practice signature box on its treatment plan sheet. Sending no
-        `Strokes` clears that signature. When the practice keeps signed plans as PDFs, one is archived to the patient''s documents.
+        `plan_changed`). The signature is stored only over the plan as it was read: when a signature, a signature text or
+        the note changed meanwhile (another signer at the same time), 409 `signature_changed`, and the plan is read and signed
+        again. The practice''s signature needs a practice signature box on its treatment plan sheet. Sending no `Strokes`
+        clears that signature. When the practice keeps signed plans as PDFs, one is archived to the patient''s documents.
         Patient-facing acceptance is `patient/me/treatmentplan/Accept`, which uses this.'
       parameters:
       - name: TreatPlanNum
@@ -64886,8 +64890,10 @@ paths:
       operationId: bookSchedulingRequest
       summary: Confirm a request at a time (staff).
       description: Turns the request's unscheduled appointment into a scheduled one at the given time, keeping its procedures.
-        Staff are not bound by the online rules, only by overlaps (409 `slot_taken`). The request closes as `Booked`, its
-        task is marked done, and `scheduling.request.closed` and `scheduling.booking.created` are emitted.
+        Staff are not bound by the online rules, only by overlaps (409 `slot_taken`). When the appointment left the Unscheduled
+        List meanwhile (staff scheduled or broke it in the client), nothing is changed and the answer is 409 `appointment_changed`.
+        The request closes as `Booked`, its task is marked done, and `scheduling.request.closed` and `scheduling.booking.created`
+        are emitted.
       tags:
       - SchedulingRequests
       x-since: '1.0'
@@ -68472,11 +68478,13 @@ paths:
       description: "With the device token. The device must have the `StaffSessions` role. The PIN alone identifies the\nstaff\
         \ member (4 to 8 digits; compared with every active staff PIN in constant time); a PIN whose user\nis hidden counts\
         \ as wrong. Before the PIN is checked an attempt is reserved against the device's\nlock and the practice-wide cap,\
-        \ so guesses cannot outrun the lock.\n\n- Wrong: 401 `invalid_pin` (the device keeps its token); after the fifth,\
-        \ 423 `locked` with\n  `Retry-After`.\n- Right: the device's PIN failures are cleared; a session of kind `DeviceStaff`\
-        \ with the staff\n  member's permissions (as `GET /auth/me` shows them), limited to the device's clinic.\n\nThe answer\
-        \ is never replayed from an `Idempotency-Key`, since it carries a token; a retry with the\nsame key opens no second\
-        \ session but answers 409 `session_opened` with the session number.\n"
+        \ so guesses cannot outrun the lock: while as many attempts as the lock\nallows are counted and not yet decided, another\
+        \ is refused unchecked (423 `locked`), and with the\npractice's cap reached every device is refused (429 `practice_pin_cap`\
+        \ with `Retry-After`) until its\n15 minutes lapse. A right PIN gives its reservation back.\n\n- Wrong: 401 `invalid_pin`\
+        \ (the device keeps its token); after the fifth, 423 `locked` with\n  `Retry-After`.\n- Right: the device's PIN failures\
+        \ are cleared; a session of kind `DeviceStaff` with the staff\n  member's permissions (as `GET /auth/me` shows them),\
+        \ limited to the device's clinic.\n\nThe answer is never replayed from an `Idempotency-Key`, since it carries a token;\
+        \ a retry with the\nsame key opens no second session but answers 409 `session_opened` with the session number.\n"
       tags:
       - FrontdeskSessions
       x-since: '1.0'

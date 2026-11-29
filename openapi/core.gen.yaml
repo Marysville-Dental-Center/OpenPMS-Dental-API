@@ -41682,9 +41682,11 @@ paths:
       description: Covers a patient under a subscriber's plan, with the patient's `Relationship` to the subscriber. `Ordinal`
         defaults to the next free position; giving the position of an existing coverage moves that coverage and the ones after
         it down. Refused with 409 if the patient is already covered through this subscriber. An enrollment verification record
-        is created. `IsPending` marks coverage a patient reported that staff have not yet checked. The insurance estimates
-        of the patient's procedures that are not completed are recomputed by the Open PMS client when it next opens the patient,
-        as for treatment-planned procedures; claims and the ledger do not change.
+        is created. The patient's `HasIns` is set and their appointments that are not complete, broken or notes carry the
+        primary and secondary dental plans (`InsPlan1`, `InsPlan2`), as the client does. `IsPending` marks coverage a patient
+        reported that staff have not yet checked. The insurance estimates of the patient's procedures that are not completed
+        are recomputed by the Open PMS client when it next opens the patient, as for treatment-planned procedures; claims
+        and the ledger do not change.
   /patplans/Summary:
     get:
       operationId: getPatientInsuranceSummary
@@ -62338,8 +62340,10 @@ paths:
       description: 'The server stores the signature the way the client verifies it: scaled to the client''s signature box
         and bound to the plan''s contents (note, date, signature texts and each row''s description and patient amount), so
         the client shows it valid only while the plan is unchanged. With `ExpectedPatAmt` the total is checked first (409
-        `plan_changed`). The practice''s signature needs a practice signature box on its treatment plan sheet. Sending no
-        `Strokes` clears that signature. When the practice keeps signed plans as PDFs, one is archived to the patient''s documents.
+        `plan_changed`). The signature is stored only over the plan as it was read: when a signature, a signature text or
+        the note changed meanwhile (another signer at the same time), 409 `signature_changed`, and the plan is read and signed
+        again. The practice''s signature needs a practice signature box on its treatment plan sheet. Sending no `Strokes`
+        clears that signature. When the practice keeps signed plans as PDFs, one is archived to the patient''s documents.
         Patient-facing acceptance is `patient/me/treatmentplan/Accept`, which uses this.'
       parameters:
       - name: TreatPlanNum
