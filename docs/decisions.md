@@ -4,6 +4,7 @@ Accepted decisions about the API, newest first. Proposals are in [proposal.md](p
 
 | Date | Decision |
 |---|---|
+| 2026-11-29 | **The API server has its own access to the practice's file store, with write access.** Clients still write a new document's file themselves (the API holds metadata); the server moves, renames and deletes files together with their records (renames, quarantine release, discard, delete), so a file and its record never disagree. |
 | 2026-11-29 | **New fork-only permission types**, to be added to Open PMS - Dental: `CommContacts` (contacts, notes, the follow-up inbox; replaces the commlog permissions in communication), `CallRecordingListen` (call recordings and voicemail; replaces `ChanSpy`), `WorkflowSetup` (replaces `EServicesSetup`), `AnalyticsDrillDown` (replaces `UserQuery`). |
 | 2026-11-29 | **Online scheduling keeps filing staff tasks** for bookings, cancellations, bookings from links and earlier-time requests, each configurable in the scheduling rules (`StaffTasks`, on by default). |
 | 2026-11-29 | **The API writes coverage (`patplans`) and discount-plan enrollment** (after a signed agreement); neither is a billing write, and estimates refresh when the client next opens the patient. |
