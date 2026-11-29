@@ -1,0 +1,840 @@
+# Identity: sessions, patient-scoped tokens, the caller's identity and permissions, registered clients.
+# See docs/style.md and proposal 6.
+x-tags:
+  - name: Auth
+    description: |
+      Who is calling and what they may do. Every client connects with its certificate (mutual TLS); a person
+      is identified by an **opaque** access token, looked up on every request and **bound to the client
+      certificate** it was issued to (RFC 8705), so a token is refused from any other client and signing out
+      or revoking takes effect at once.
+
+      - **Staff** sign in with their Open PMS user name and password (`POST /auth/sessions`). Directory
+        sign-in is reserved for a later version (`Method: Directory`, see `GET /auth/methods`).
+      - **Patients** never sign in to the API. A trusted patient-facing application authenticates them
+        itself and exchanges its own token for one scoped to one patient and the family members that
+        patient may act for (`POST /auth/token`, OAuth 2.0 token exchange, RFC 8693).
+      - **Shared devices** identify themselves by certificate; their short staff, patient and employee
+        sessions are opened through the front desk part (`/frontdesk/sessions`) and appear here too.
+
+      Permissions are checked on the server on every request, with the Open PMS permission model: a user's
+      groups (their permissions are the union), date limits (the most lenient group wins), the global lock
+      date, and clinic restrictions. `GET /auth/me` returns what the server will enforce, so a client can
+      hide what a user cannot do. Credentials (passwords, PINs, stored hashes) are never returned; a token
+      is returned once, when issued.
+  - name: AuthClients
+    description: >-
+      The clients registered with the API (workstations, server-side services, integrations, patient-facing
+      applications), identified by their certificates. A service principal gets only the permissions
+      listed for it. Shared devices are enrolled and revoked through `/frontdesk/devices` and appear here as
+      clients of kind `Device`.
+x-events:
+  - {Type: auth.session.created, Resource: /auth/sessions, Description: 'A session was opened (staff sign-in, a patient token, a shared-device session).', Permission: [SecurityAdmin]}
+  - {Type: auth.session.revoked, Resource: /auth/sessions, Description: 'A session ended: signed out, revoked, expired by inactivity, or ended because its client was revoked.', Permission: [SecurityAdmin]}
+  - {Type: auth.user.lockedout, Resource: /userods, Description: A user was locked out after repeated failed sign-ins., Permission: [SecurityAdmin]}
+  - {Type: auth.user.unlocked, Resource: /userods, Description: A locked-out user was unlocked by an administrator., Permission: [SecurityAdmin]}
+  - {Type: auth.client.created, Resource: /auth/clients, Description: A client was registered., Permission: [SecurityAdmin]}
+  - {Type: auth.client.updated, Resource: /auth/clients, Description: 'A client''s name, certificates or permissions changed.', Permission: [SecurityAdmin]}
+  - {Type: auth.client.revoked, Resource: /auth/clients, Description: A client was revoked; its sessions ended., Permission: [SecurityAdmin]}
+paths:
+  /auth/methods:
+    get:
+      operationId: listAuthMethods
+      summary: List the sign-in methods this server offers.
+      description: >-
+        Needs only a client certificate. `Password` is always offered. `Directory` (signing in with a
+        directory account linked to the Open PMS user) is reserved: listed with `Enabled: false` until a
+        version of the API specifies it.
+      tags: [Auth]
+      x-since: "1.0"
+      x-permission: []
+      security:
+        - clientCertificate: []
+      responses:
+        "200":
+          description: The methods.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Items, UserNameManualEntry]
+                properties:
+                  Items: {type: array, items: {$ref: '#/components/schemas/AuthMethod'}}
+                  UserNameManualEntry: {type: boolean, description: 'Whether the practice wants user names typed rather than picked from a list (the client''s own preference).'}
+                  PasswordRules: {$ref: '#/components/schemas/AuthPasswordRules'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /auth/sessions:
+    get:
+      operationId: listAuthSessions
+      summary: List sessions (the caller's own; anyone's with SecurityAdmin).
+      description: >-
+        Without `SecurityAdmin` only the caller's own sessions are listed and `UserNum` must be the caller's
+        or absent. A session never shows its tokens.
+      tags: [Auth]
+      x-since: "1.0"
+      x-permission: []
+      parameters:
+        - name: UserNum
+          in: query
+          description: Only this user's sessions (another user's needs SecurityAdmin).
+          schema: {type: integer, format: int64, minimum: 1}
+        - name: Kind
+          in: query
+          schema: {$ref: '#/components/schemas/AuthSessionKind'}
+        - name: ClientNum
+          in: query
+          description: Only sessions on this client.
+          schema: {type: integer, format: int64, minimum: 1}
+        - name: PatNum
+          in: query
+          description: Only patient sessions for this patient (needs SecurityAdmin).
+          schema: {type: integer, format: int64, minimum: 1}
+        - name: State
+          in: query
+          schema: {type: string, enum: [Active, Ended], default: Active}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of sessions.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuthSessionList'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    post:
+      operationId: createAuthSession
+      summary: Sign in (staff) and get an access token bound to this client's certificate.
+      description: |
+        Needs only a client certificate. Checks the user name and password against the Open PMS user, the
+        same way the client does:
+
+        - The answer for an unknown user, a hidden user and a wrong password is the same
+          (401, `invalid_credentials`). A blank password is never accepted.
+        - **Lockout:** 5 failed attempts with less than 5 minutes between the last failure and now lock the
+          user (423, `locked_out`, with `Retry-After`); the window slides from the last failure, attempts
+          while locked are not counted, and an administrator can unlock early
+          (`POST /userods/{UserNum}/Unlock`). The counters are the user's own (`FailedAttempts`,
+          `DateTFail`), so the lockout is shared with the Open PMS client. Times are the database server's.
+        - Rate limited per client certificate and per user name (429).
+        - On success a legacy password hash is upgraded to the current one; `DateTLastLogin` is set; the
+          security log gets a `UserLogOnOff` entry ("has logged on") under the real user; and
+          `auth.session.created` is emitted.
+        - `PasswordChangeRequired` is true when the user must reset their password, or when the practice
+          requires strong passwords and this one is weak; until it is changed
+          (`POST /auth/me/ChangePassword`) every other call is refused with 403 `password_change_required`.
+        - The access token lives 15 minutes and the refresh token 12 hours, or less when the practice's
+          log-off-after-inactivity setting is shorter (the session then ends after that much inactivity).
+        - A client may name the clinic the user works in (`ClinicNum`); it must be one of the user's
+          clinics, and becomes the default clinic for the session's writes.
+
+        The request body carries the password, so it is described here and never stored or returned.
+      tags: [Auth]
+      x-since: "1.0"
+      x-permission: []
+      security:
+        - clientCertificate: []
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [Method, UserName]
+              properties:
+                Method: {type: string, enum: [Password, Directory], default: Password, description: '`Directory` is reserved and refused with 422 `method_not_enabled`.'}
+                UserName: {type: string, maxLength: 255}
+                Password: {type: string, writeOnly: true, maxLength: 1024, description: The user's password. Required for `Password`.}
+                ClinicNum: {type: [integer, 'null'], format: int64, description: The clinic to work in; the user's default clinic when absent.}
+                SessionName: {type: [string, 'null'], maxLength: 100, description: 'A label shown in the session list (for example the workstation''s name).'}
+            example: {Method: Password, UserName: jsmith, Password: '(the password)', ClinicNum: 1, SessionName: Front desk 2}
+      responses:
+        "201":
+          description: Signed in. The tokens are returned once, here.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuthSessionIssued'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        "423": {$ref: 'common.yaml#/components/responses/Locked'}
+        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /auth/sessions/Refresh:
+    post:
+      operationId: refreshAuthSession
+      summary: Exchange a refresh token for new tokens.
+      description: >-
+        Needs the client certificate the session was issued to; from any other it is refused (401). The
+        refresh token is rotated: the answer carries a new one and the old one stops working. Presenting a
+        refresh token that was already used ends the whole session (it was copied). A session that ended by
+        inactivity, sign-out or revocation cannot be refreshed. A user who has been hidden, locked out or
+        whose password was changed elsewhere since sign-in is refused.
+      tags: [Auth]
+      x-since: "1.0"
+      x-permission: []
+      security:
+        - clientCertificate: []
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [RefreshToken]
+              properties:
+                RefreshToken: {type: string, writeOnly: true}
+      responses:
+        "200":
+          description: New tokens.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuthSessionIssued'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /auth/sessions/SignOut:
+    post:
+      operationId: signOutAuthSession
+      summary: Sign out the session of the token in this request.
+      description: >-
+        Ends the session at once: its access and refresh tokens stop working. For a staff session the
+        security log gets a `UserLogOnOff` entry ("has logged off"). Emits `auth.session.revoked`.
+      tags: [Auth]
+      x-since: "1.0"
+      x-permission: []
+      x-no-body: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      responses:
+        "204": {description: Signed out.}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /auth/sessions/RevokeOthers:
+    post:
+      operationId: revokeOtherAuthSessions
+      summary: End every other session of the caller (sign out everywhere else).
+      tags: [Auth]
+      x-since: "1.0"
+      x-permission: []
+      x-no-body: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      responses:
+        "200":
+          description: How many sessions were ended.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Revoked]
+                properties:
+                  Revoked: {type: integer}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /auth/sessions/{SessionNum}:
+    parameters:
+      - name: SessionNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getAuthSession
+      summary: Get one session (the caller's own; anyone's with SecurityAdmin).
+      tags: [Auth]
+      x-since: "1.0"
+      x-permission: []
+      responses:
+        "200":
+          description: The session.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuthSession'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    delete:
+      operationId: revokeAuthSession
+      summary: Revoke a session (one's own; anyone's with SecurityAdmin or CloseOtherSessions).
+      description: >-
+        The session's tokens stop working at once. Revoking a patient session issued by token exchange is
+        how a patient-facing application ends it early. Sessions carry no version, so no `If-Match` is
+        needed. Emits `auth.session.revoked`.
+      tags: [Auth]
+      x-since: "1.0"
+      x-permission: []
+      x-no-if-match: true
+      responses:
+        "204": {description: Revoked.}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /auth/token:
+    post:
+      operationId: exchangeAuthToken
+      summary: Exchange a patient-facing application's token for a token scoped to one patient.
+      description: |
+        OAuth 2.0 token exchange (RFC 8693) for a **trusted patient-facing application**: a registered
+        client of kind `PatientApplication` whose own service token is in the request. The application has
+        already authenticated the patient by its own means and says how (`AuthMethod`, recorded in the
+        audit log). The answer is an opaque access token, bound to the application's certificate, that
+        names one patient and the family members that patient may act for. Every request with it is limited
+        to those patients and to the granted scopes (operations marked `x-patient-scope: true`); it can
+        never reach another patient's data, and it carries no staff permissions.
+
+        **Who a patient may act for** (computed by the server, never taken from the request; `ActFor` can
+        only narrow it):
+        - themselves;
+        - family members under 18 for whom they are the guarantor or a listed guardian
+          (the `guardian` records);
+        - other family members who have named them as their responsible party (a guardian record with the
+          patient's consent, recorded by staff).
+        A minor turns into an adult on their 18th birthday: tokens issued after that no longer include them.
+
+        **Intake tokens:** with `Scopes: [intake]` and no `PatNum`, the token reaches only
+        `/patient/intake` and the booking operations that intake uses, for a person who is not yet a
+        patient.
+
+        Tokens live 15 minutes by default (`ExpiresIn` may ask for 1 to 60) and are not refreshed: the
+        application exchanges again while the patient's own session with it lasts. The token's session can
+        be revoked (`DELETE /auth/sessions/{SessionNum}`). A patient who is archived or deceased
+        (`PatStatus`) cannot be given a token (422 `patient_inactive`). Emits `auth.session.created`.
+      tags: [Auth]
+      x-since: "1.0"
+      x-permission: [PatientPortal]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AuthTokenExchange'}
+            example:
+              GrantType: urn:ietf:params:oauth:grant-type:token-exchange
+              RequestedTokenType: urn:ietf:params:oauth:token-type:access_token
+              PatNum: 10234
+              Scopes: [read, write, book, forms, pay]
+              AuthMethod: Password
+              ExpiresIn: 900
+      responses:
+        "201":
+          description: The patient token, returned once.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuthTokenIssued'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /auth/me:
+    get:
+      operationId: getAuthMe
+      summary: Say who the caller is and what they may do.
+      description: >-
+        The person (a staff user, a patient, or an employee on a shared device), the client and device, the
+        session, and the permissions the server will enforce: each permission with its date limit, the
+        global lock dates, and the clinics the caller may work in. A client uses it to hide what the user
+        cannot do; the server still checks every request. For a patient token, `Patient` lists the patients
+        and scopes the token reaches and `Permissions` is empty.
+      tags: [Auth]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      responses:
+        "200":
+          description: The caller.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuthMe'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /auth/me/Check:
+    get:
+      operationId: checkAuthMePermission
+      summary: Ask whether the caller may do one thing, for a given date and clinic.
+      description: >-
+        Runs the server's own check: the permission (with its key, such as a report or a definition), its
+        date limit against `Date`, the global lock date for the permissions it covers, and the clinic
+        restriction. The answer says why when the caller may not, with the same codes a refused request
+        would carry.
+      tags: [Auth]
+      x-since: "1.0"
+      x-permission: []
+      parameters:
+        - name: PermType
+          in: query
+          required: true
+          description: An `EnumPermType` name.
+          schema: {type: string}
+        - name: Date
+          in: query
+          description: The date of the record the action concerns (for date-limited permissions).
+          schema: {type: string, format: date}
+        - name: FKey
+          in: query
+          description: The permission's key, where it has one (a report, an adjustment type).
+          schema: {type: integer, format: int64, minimum: 0}
+        - {$ref: 'common.yaml#/components/parameters/ClinicNum'}
+      responses:
+        "200":
+          description: The answer.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Allowed]
+                properties:
+                  Allowed: {type: boolean}
+                  Code: {type: [string, 'null'], enum: [not_granted, date_limit, lock_date, clinic_restricted, patient_scope, null], description: Why not.}
+                  DateLimit: {type: [string, 'null'], format: date, description: 'The earliest date the caller may act on (exclusive), when date-limited.'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /auth/me/ChangePassword:
+    post:
+      operationId: changeAuthMePassword
+      summary: Change the signed-in user's own password.
+      description: >-
+        Checks the current password (failures count toward the lockout), applies the practice's password
+        rules (`PasswordRules` in `GET /auth/methods`), stores the new password with the current hash, clears
+        a required reset, and records the change in the security log. Every other session of the user ends.
+        The body carries passwords, so it is described here and never stored or returned.
+      tags: [Auth]
+      x-since: "1.0"
+      x-permission: []
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [CurrentPassword, NewPassword]
+              properties:
+                CurrentPassword: {type: string, writeOnly: true, maxLength: 1024}
+                NewPassword: {type: string, writeOnly: true, minLength: 1, maxLength: 1024}
+      responses:
+        "204": {description: Changed.}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        "423": {$ref: 'common.yaml#/components/responses/Locked'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /auth/clients:
+    get:
+      operationId: listAuthClients
+      summary: List registered clients.
+      tags: [AuthClients]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin]
+      parameters:
+        - name: Kind
+          in: query
+          schema: {$ref: '#/components/schemas/AuthClientKind'}
+        - name: State
+          in: query
+          schema: {type: string, enum: [Active, Revoked]}
+        - {$ref: 'common.yaml#/components/parameters/ClinicNum'}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of clients.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuthClientList'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    post:
+      operationId: createAuthClient
+      summary: Register a client by its certificate.
+      description: >-
+        Registers a workstation, a service, an integration or a patient-facing application. A service or a
+        patient-facing application acts as an Open PMS user (`UserNum`, so the security log names it) and
+        gets only the permissions listed in `Permissions`, never more than that user has. Shared devices are
+        enrolled through `/frontdesk/devices` instead (422 here). Only the certificate's fingerprint is
+        stored, never a key.
+      tags: [AuthClients]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AuthClientCreate'}
+      responses:
+        "201":
+          description: Registered.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuthClient'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /auth/clients/{ClientNum}:
+    parameters:
+      - name: ClientNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getAuthClient
+      summary: Get one registered client.
+      tags: [AuthClients]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin]
+      responses:
+        "200":
+          description: The client.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuthClient'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    put:
+      operationId: updateAuthClient
+      summary: Change a client's name, certificates, user or permissions.
+      description: >-
+        Adding a certificate fingerprint lets a renewed certificate in before the old one expires; removing
+        one ends the sessions issued to it. Narrowing `Permissions` applies to the client's next request.
+      tags: [AuthClients]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AuthClientUpdate'}
+      responses:
+        "200":
+          description: The updated client.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuthClient'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /auth/clients/{ClientNum}/Revoke:
+    parameters:
+      - name: ClientNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    post:
+      operationId: revokeAuthClient
+      summary: Revoke a client; its certificates are refused and its sessions end at once.
+      description: A revoked client stays listed (for the audit log) and cannot be reinstated; register it again instead.
+      tags: [AuthClients]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                Reason: {type: string, maxLength: 255}
+      responses:
+        "200":
+          description: The revoked client.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuthClient'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+components:
+  schemas:
+    AuthMethod:
+      type: object
+      required: [Method, Enabled]
+      properties:
+        Method: {type: string, enum: [Password, Directory]}
+        Enabled: {type: boolean}
+        Description: {type: string}
+    AuthPasswordRules:
+      type: object
+      description: The practice's password rules, from its preferences.
+      properties:
+        MustBeStrong: {type: boolean, description: 'At least 8 characters, with an uppercase letter, a lowercase letter and a digit.'}
+        IncludeSpecial: {type: boolean, description: Also a character that is neither a letter nor a digit.}
+        WeakMustChange: {type: boolean, description: Users with a weak password must change it at their next sign-in.}
+    AuthSessionKind:
+      type: string
+      description: >-
+        `Staff`: a user signed in with `POST /auth/sessions`. `Service`: a registered service principal.
+        `Patient`: a patient token from `POST /auth/token`. `DeviceStaff`, `DevicePatient`, `DeviceEmployee`:
+        short sessions on a shared device (`/frontdesk/sessions`).
+      enum: [Staff, Service, Patient, DeviceStaff, DevicePatient, DeviceEmployee]
+    AuthSession:
+      type: object
+      required: [SessionNum, Kind, ClientNum, DateTimeStart, ExpiresAt, State]
+      properties:
+        SessionNum: {type: integer, format: int64, readOnly: true}
+        Kind: {$ref: '#/components/schemas/AuthSessionKind'}
+        UserNum: {type: [integer, 'null'], format: int64, description: The staff user, for staff and device-staff sessions and for services.}
+        EmployeeNum: {type: [integer, 'null'], format: int64, description: The employee, for time-clock sessions.}
+        PatNum: {type: [integer, 'null'], format: int64, description: The patient, for patient sessions.}
+        ClientNum: {type: integer, format: int64, description: The client the session's tokens are bound to.}
+        DeviceNum: {type: [integer, 'null'], format: int64, description: The shared device, for device sessions.}
+        ClinicNum: {type: [integer, 'null'], format: int64, description: The clinic the session works in.}
+        SessionName: {type: [string, 'null']}
+        DateTimeStart: {type: string, format: date-time}
+        DateTimeLastUsed: {type: [string, 'null'], format: date-time}
+        ExpiresAt: {type: string, format: date-time, description: When the session ends at the latest (the refresh token's expiry).}
+        IdleTimeout: {type: [string, 'null'], format: duration-hms, description: The session ends after this long without a request.}
+        State: {type: string, enum: [Active, Ended]}
+        EndedReason: {type: [string, 'null'], enum: [SignedOut, Revoked, Expired, Idle, RefreshReused, ClientRevoked, PasswordChanged, null]}
+        DateTimeEnd: {type: [string, 'null'], format: date-time}
+        IsCurrent: {type: boolean, readOnly: true, description: Whether it is the session of the token in this request.}
+    AuthSessionIssued:
+      allOf:
+        - {$ref: '#/components/schemas/AuthSession'}
+        - type: object
+          required: [AccessToken, AccessTokenExpiresAt, TokenType]
+          properties:
+            AccessToken: {type: string, description: 'Opaque; send it as `Authorization: Bearer <token>`. Shown once.'}
+            AccessTokenExpiresAt: {type: string, format: date-time}
+            TokenType: {type: string, const: Bearer}
+            RefreshToken: {type: [string, 'null'], description: Opaque; for `POST /auth/sessions/Refresh`. Shown once.}
+            PasswordChangeRequired: {type: boolean, description: The user must change their password before anything else.}
+    AuthSessionList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/AuthSession'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    AuthPatientScope:
+      type: string
+      description: >-
+        What a patient token may do. `read`: the patient part's views. `write`: update their details,
+        preferences, health history and registration, and upload photos and card images. `book`: book,
+        cancel and request appointments and join the waitlist. `forms`: fill and sign forms and accept
+        treatment plans. `pay`: start payments and save payment methods. `intake`: a new-patient or referral
+        intake, without a patient.
+      enum: [read, write, book, forms, pay, intake]
+    AuthTokenExchange:
+      type: object
+      required: [GrantType, Scopes, AuthMethod]
+      properties:
+        GrantType: {type: string, const: 'urn:ietf:params:oauth:grant-type:token-exchange'}
+        RequestedTokenType: {type: string, const: 'urn:ietf:params:oauth:token-type:access_token'}
+        PatNum: {type: [integer, 'null'], format: int64, description: The authenticated patient. Null only for an intake token.}
+        ActFor: {type: [array, 'null'], items: {type: integer, format: int64}, description: Narrow the family members the token reaches; each must be one the patient may act for.}
+        Scopes: {type: array, minItems: 1, uniqueItems: true, items: {$ref: '#/components/schemas/AuthPatientScope'}}
+        AuthMethod:
+          type: string
+          description: How the application authenticated the patient, for the audit log.
+          enum: [Password, EmailCode, TextCode, OneTimeLink, Passkey, StaffAssisted, None]
+        ExpiresIn: {type: integer, minimum: 60, maximum: 3600, default: 900, description: Seconds.}
+        ClinicNum: {type: [integer, 'null'], format: int64, description: The clinic the patient is using (for clinic-specific rules and forms).}
+    AuthTokenIssued:
+      type: object
+      required: [AccessToken, IssuedTokenType, TokenType, ExpiresIn, ExpiresAt, SessionNum, PatNums, Scopes]
+      properties:
+        AccessToken: {type: string, description: Opaque; bound to the application's certificate. Shown once.}
+        IssuedTokenType: {type: string, const: 'urn:ietf:params:oauth:token-type:access_token'}
+        TokenType: {type: string, const: Bearer}
+        ExpiresIn: {type: integer, description: Seconds.}
+        ExpiresAt: {type: string, format: date-time}
+        SessionNum: {type: integer, format: int64, description: To revoke it early.}
+        PatNum: {type: [integer, 'null'], format: int64}
+        PatNums: {type: array, items: {type: integer, format: int64}, description: Every patient the token reaches (the patient first).}
+        Scopes: {type: array, items: {$ref: '#/components/schemas/AuthPatientScope'}}
+    AuthPermission:
+      type: object
+      required: [PermType]
+      properties:
+        PermType: {type: string, description: An `EnumPermType` name.}
+        FKey: {type: integer, format: int64, description: 'The key the grant is limited to (a report, an adjustment type); 0 for all.'}
+        NewerDate: {type: [string, 'null'], format: date, description: The grant covers only records dated after this.}
+        NewerDays: {type: [integer, 'null'], description: The grant covers only records newer than this many days.}
+        DateLimit: {type: [string, 'null'], format: date, description: 'The effective cutoff today, across all the user''s groups (the most lenient wins).'}
+    AuthClient:
+      type: object
+      required: [ClientNum, Name, Kind, Certificates, State]
+      properties:
+        ClientNum: {type: integer, format: int64, readOnly: true}
+        Name: {type: string, maxLength: 100}
+        Kind: {$ref: '#/components/schemas/AuthClientKind'}
+        Certificates:
+          type: array
+          items:
+            type: object
+            required: [Sha256]
+            properties:
+              Sha256: {type: string, pattern: '^[0-9a-f]{64}$', description: The certificate's SHA-256 fingerprint (RFC 8705 `x5t#S256`, hex).}
+              Subject: {type: [string, 'null']}
+              NotAfter: {type: [string, 'null'], format: date-time}
+        UserNum: {type: [integer, 'null'], format: int64, description: The Open PMS user a service or application acts as.}
+        Permissions: {type: array, items: {type: string}, description: 'For a service or application: the `EnumPermType` names it may use (each also held by its user).'}
+        ClinicNums: {type: [array, 'null'], items: {type: integer, format: int64}, description: The clinics it may reach; null for all.}
+        ComputerNum: {type: [integer, 'null'], format: int64, description: The workstation's Open PMS computer record.}
+        DeviceNum: {type: [integer, 'null'], format: int64, readOnly: true, description: For a shared device.}
+        State: {type: string, enum: [Active, Revoked]}
+        DateTimeCreated: {type: string, format: date-time, readOnly: true}
+        DateTimeLastSeen: {type: [string, 'null'], format: date-time, readOnly: true}
+        RevokedReason: {type: [string, 'null'], readOnly: true}
+    AuthClientKind:
+      type: string
+      enum: [Workstation, Service, Integration, PatientApplication, Device]
+    AuthClientCreate:
+      type: object
+      required: [Name, Kind, Certificates]
+      properties:
+        Name: {type: string, minLength: 1, maxLength: 100}
+        Kind: {type: string, enum: [Workstation, Service, Integration, PatientApplication]}
+        Certificates:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [Sha256]
+            properties:
+              Sha256: {type: string, pattern: '^[0-9a-f]{64}$'}
+        UserNum: {type: [integer, 'null'], format: int64}
+        Permissions: {type: array, items: {type: string}}
+        ClinicNums: {type: [array, 'null'], items: {type: integer, format: int64}}
+        ComputerNum: {type: [integer, 'null'], format: int64}
+    AuthClientUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        Name: {type: string, minLength: 1, maxLength: 100}
+        Certificates:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [Sha256]
+            properties:
+              Sha256: {type: string, pattern: '^[0-9a-f]{64}$'}
+        UserNum: {type: [integer, 'null'], format: int64}
+        Permissions: {type: array, items: {type: string}}
+        ClinicNums: {type: [array, 'null'], items: {type: integer, format: int64}}
+        ComputerNum: {type: [integer, 'null'], format: int64}
+    AuthClientList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/AuthClient'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    AuthMe:
+      type: object
+      required: [Kind, Client, Session, Permissions, Clinics]
+      properties:
+        Kind: {$ref: '#/components/schemas/AuthSessionKind'}
+        User:
+          type: [object, 'null']
+          description: The staff user (null for patients and employees without a user).
+          properties:
+            UserNum: {type: integer, format: int64}
+            UserName: {type: string}
+            EmployeeNum: {type: [integer, 'null'], format: int64}
+            ProvNum: {type: [integer, 'null'], format: int64}
+            UserGroupNums: {type: array, items: {type: integer, format: int64}}
+            IsSecurityAdmin: {type: boolean}
+            PasswordChangeRequired: {type: boolean}
+            DateTLastLogin: {type: [string, 'null'], format: date-time}
+        Employee:
+          type: [object, 'null']
+          description: The employee, for a time-clock session or a user linked to an employee.
+          properties:
+            EmployeeNum: {type: integer, format: int64}
+            FName: {type: string}
+            LName: {type: string}
+        Patient:
+          type: [object, 'null']
+          description: For a patient token.
+          properties:
+            PatNum: {type: [integer, 'null'], format: int64}
+            PatNums: {type: array, items: {type: integer, format: int64}}
+            Scopes: {type: array, items: {$ref: '#/components/schemas/AuthPatientScope'}}
+        Client:
+          type: object
+          required: [ClientNum, Name, Kind]
+          properties:
+            ClientNum: {type: integer, format: int64}
+            Name: {type: string}
+            Kind: {$ref: '#/components/schemas/AuthClientKind'}
+            CertificateNotAfter: {type: [string, 'null'], format: date-time, description: When the client's certificate expires; renew before then.}
+        Device:
+          type: [object, 'null']
+          description: The shared device, for a device session.
+          properties:
+            DeviceNum: {type: integer, format: int64}
+            Name: {type: string}
+            ClinicNum: {type: [integer, 'null'], format: int64}
+        Session:
+          type: object
+          required: [SessionNum, ExpiresAt]
+          properties:
+            SessionNum: {type: integer, format: int64}
+            ExpiresAt: {type: string, format: date-time}
+            IdleTimeout: {type: [string, 'null'], format: duration-hms}
+        Permissions: {type: array, items: {$ref: '#/components/schemas/AuthPermission'}}
+        Locks:
+          type: object
+          description: The practice's global lock dates, which limit some permissions for everyone.
+          properties:
+            SecurityLockDate: {type: [string, 'null'], format: date}
+            SecurityLockDays: {type: [integer, 'null']}
+            SecurityLockIncludesAdmin: {type: boolean}
+            AccountingLockDate: {type: [string, 'null'], format: date}
+        Clinics:
+          type: object
+          required: [Enabled, ClinicNums]
+          properties:
+            Enabled: {type: boolean, description: Whether the practice uses clinics.}
+            IsRestricted: {type: boolean, description: Whether the user is limited to some clinics.}
+            ClinicNums: {type: array, items: {type: integer, format: int64}, description: The clinics the caller may work in.}
+            DefaultClinicNum: {type: [integer, 'null'], format: int64}

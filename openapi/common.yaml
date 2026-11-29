@@ -12,8 +12,10 @@ components:
       type: http
       scheme: bearer
       description: >-
-        An opaque access token from `POST /auth/sessions` (staff) or `POST /auth/token` (a token scoped to
-        one patient, for a patient-facing application). The API looks the token up on every request, so
+        An opaque access token: from `POST /auth/sessions` (staff), `POST /auth/token` (a token scoped to one
+        patient, for a patient-facing application), or the front desk part (a shared device's own token, and
+        the short sessions opened on it for a staff member, a patient checking in or an employee at the time
+        clock). The API looks the token up on every request, so
         signing out or revoking takes effect at once. A token is bound to the client certificate it was
         issued to (RFC 8705) and is refused from any other.
 
@@ -103,6 +105,31 @@ components:
         field: {type: string, description: The field's name, as in the request.}
         code: {type: string, description: 'A stable code: `required`, `too_long`, `invalid`, `not_found`, `not_allowed`.'}
         message: {type: string}
+    Signature:
+      type: object
+      description: >-
+        A handwritten signature as pen strokes, in the capturing pad's coordinates (origin top left), as forms,
+        treatment-plan acceptance and every other signature take it. The server scales it into the target box and
+        encodes it for storage; the strokes themselves are not kept.
+      required: [Width, Height, Strokes]
+      properties:
+        Width: {type: number, exclusiveMinimum: 0, description: The pad's width in its own units.}
+        Height: {type: number, exclusiveMinimum: 0, description: The pad's height in its own units.}
+        Strokes:
+          type: array
+          minItems: 1
+          description: Each stroke is the points from pen-down to pen-up; at least 2 points and at most 20,000 in all.
+          items:
+            type: array
+            minItems: 1
+            items: {$ref: '#/components/schemas/SignaturePoint'}
+        DateTimeCaptured: {type: [string, 'null'], format: date-time}
+    SignaturePoint:
+      type: object
+      required: [X, Y]
+      properties:
+        X: {type: number, minimum: 0, maximum: 100000}
+        Y: {type: number, minimum: 0, maximum: 100000}
     ServerDateTime:
       type: string
       format: date-time

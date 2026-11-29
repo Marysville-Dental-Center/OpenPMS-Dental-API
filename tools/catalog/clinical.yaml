@@ -1,0 +1,1060 @@
+# PMS core catalog: procedures, treatment plans and clinical records. See tools/gen_core.py for the keys.
+#
+# Billing rule (docs/decisions.md): a procedure that is or becomes completed (ProcStatus C) changes the ledger,
+# so those writes are billing writes (x-billing-write, with x-billing-write-when saying when). Creating or
+# changing a treatment-planned procedure is not: the API may create them, priced from the fee schedule, and
+# the Open PMS client computes their insurance estimates when it opens them.
+domains:
+  - tag: Procedures
+    description: >-
+      Procedures (planned, completed, existing, referred, conditions), procedure codes and code groups,
+      procedure notes and group notes, treatment plans (active, inactive and saved, with signatures), the tooth
+      chart, perio charting, and the chart's computed views.
+    resources:
+      - path: procedurelogs
+        table: Procedure
+        key: ProcNum
+        noun: Procedure
+        label: procedures
+        label_one: procedure
+        event: procedure
+        ops: [list, get, create, update, delete]
+        filters:
+          - AptNum
+          - PlannedAptNum
+          - ProcStatus
+          - {name: ProcStatuses, description: 'Only procedures in any of these statuses (for example `TP,C`). Deleted procedures (`D`) are left out unless asked for.', style: form, explode: false, schema: {type: array, items: {$ref: '#/components/schemas/ProcStat'}}}
+          - CodeNum
+          - ProvNum
+          - ProcDate
+          - ToothNum
+          - {name: ProcDateFrom, description: 'Only procedures dated on or after this date.', schema: {type: string, format: date}}
+          - {name: ProcDateTo, description: 'Only procedures dated on or before this date.', schema: {type: string, format: date}}
+          - {name: DateTPFrom, description: 'Only procedures planned on or after this date.', schema: {type: string, format: date}}
+          - {name: DateCompleteFrom, description: 'Only procedures set complete on or after this date.', schema: {type: string, format: date}}
+          - {name: DateCompleteTo, description: 'Only procedures set complete on or before this date.', schema: {type: string, format: date}}
+          - {name: Scheduled, description: 'true: only procedures on a scheduled appointment; false: only those on none (unscheduled treatment).', schema: {type: boolean}}
+          - {name: HasNote, description: 'false: only procedures whose current note is blank (completed work missing its note).', schema: {type: boolean}}
+        create_required: [PatNum, ProcStatus]
+        create_request: ProcedureNew
+        read_only: [DateEntryC, DateComplete, IsLocked, StatementNum, RepeatChargeNum, DiscountPlanAmt, TaxAmt]
+        exclude: [OldCode]
+        permissions:
+          read: [ChartModule, TPModule, AccountModule]
+          create: [ChartModule, TreatPlanEdit, ProcComplCreate]
+          update: [ProcEdit, ProcCompleteEdit, ProcCompleteStatusEdit, ProcExistingEdit, TreatPlanEdit]
+          delete: [ProcDelete, ProcCompleteStatusEdit]
+        billing_write:
+          create: when ProcStatus is C (completed)
+          update: when the procedure is completed, or the change completes it or reopens it
+          delete: when the procedure is completed
+        descriptions:
+          list: >-
+            Deleted procedures are left out unless `D` is asked for. Group-note procedures (code `~GRP~`) are
+            included; `GroupNotes` gives them with their members.
+          create: >-
+            `ProcStatus` may be `TP` (planned), `C` (completed), `EC` or `EO` (existing work, by this office or
+            another), `R` (referred out) or `Cn` (a condition). The code is `CodeNum` or `ProcCode`. Tooth, surface
+            and range are validated against the code's treatment area (a tooth for tooth and surface codes, a
+            surface, quadrant, sextant or arch where the area needs one, a range for range codes). Defaults:
+            `ProcFee` from the fee schedule (`fees/Lookup` rules, fees in effect on the procedure date), the
+            provider from the appointment, then the patient's primary provider, then the practice's;
+            `ClinicNum` the patient's; `DateTP` today; the diagnostic codes from the code. For a planned procedure
+            this is not a billing write: it is attached to the patient's active treatment plan, and its insurance
+            estimate is computed by the client when it next opens the patient. A completed procedure needs
+            `ProcComplCreate` within its date limit, gets the code's completion note, and creates its discount
+            and tax adjustments; it is a billing write. `Note` becomes the first procedure note.
+          update: >-
+            Only the fields sent change. Moving a planned procedure to an appointment (`AptNum`,
+            `PlannedAptNum`) or back is not a billing write. A completed procedure keeps its code, tooth, surface
+            and discount, needs `ProcCompleteEdit` within its date limit, and changing it is a billing write;
+            existing work needs `ProcExistingEdit`. To complete a procedure use `Complete`; setting `ProcStatus`
+            to `C` here does the same. Reopening a completed procedure removes its adjustments. Linked payment
+            splits and payment plan charges follow the procedure's provider and date, and the appointment's
+            procedure description is rebuilt.
+          delete: >-
+            Planned procedures (and conditions) need `ProcDelete`; completed procedures need
+            `ProcCompleteStatusEdit` and are a billing write. Refused with 409 when the procedure is on a claim
+            (other than a pre-authorization), has insurance or patient payments, adjustments, a prescription, a
+            referral or a payment plan attached, is the last procedure of a pre-authorization or an appointment
+            that requires one, or is linked to an ortho case. The row is kept with status `D`; its estimates are
+            removed.
+        actions:
+          - name: Complete
+            scope: item
+            method: POST
+            operationId: completeProcedure
+            summary: Set a procedure complete.
+            description: >-
+              Sets `ProcStatus` to `C` with the date (today unless given) and provider, adds the code's completion
+              note, turns the insurance estimates into amounts to bill, creates the discount-plan, discount and
+              sales-tax adjustments, moves a prepayment made on the planned procedure onto it, updates payment
+              plan credits, and brings the patient's recalls up to date. Usually done for a whole appointment by
+              `appointments/{AptNum}/Complete`.
+            permission: [ProcComplCreate]
+            billing_write: true
+            event: procedure.completed
+            event_description: A procedure was set complete.
+            request:
+              type: object
+              properties:
+                ProcDate: {type: string, format: date, description: 'The day the work was done; today if left out.'}
+                ProvNum: {type: integer, format: int64}
+                Note: {type: string, description: 'Added to the completion note.'}
+            response: self
+          - name: Amounts
+            scope: collection
+            method: GET
+            operationId: getProcedureAmounts
+            summary: Get procedures with their fee, insurance and patient portion.
+            description: >-
+              For a patient's procedures (a treatment plan, an appointment's procedures, or a chosen set): the fee
+              times units, discounts (including the discount plan's), the insurance estimate still pending, the
+              insurance paid, write-offs (the actual amount on received claims, otherwise the estimate's override
+              or estimate), and the patient portion: fee less insurance, write-off and discount, not below zero.
+              The estimates are those stored on the claim procedures, as last computed by the client (which
+              recomputes them when it opens the patient). Ordered by treatment plan priority, then procedure.
+              This is what a patient-facing application shows as the plan with estimates and the visit summary.
+            permission: [TPModule, ChartModule, AccountModule]
+            query:
+              - {name: PatNum, required: true, description: 'The patient.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: ProcNums, description: 'Only these procedures.', style: form, explode: false, schema: {type: array, items: {type: integer, format: int64}}}
+              - {name: AptNum, description: 'Only the procedures of this appointment.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: TreatPlanNum, description: 'Only the procedures attached to this active or inactive plan.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: ProcStatuses, description: 'Only these statuses; `TP` if nothing else selects the procedures.', style: form, explode: false, schema: {type: array, items: {$ref: '#/components/schemas/ProcStat'}}}
+            response: ProcedureAmounts
+          - name: GroupNotes
+            scope: collection
+            method: GET
+            operationId: listProcedureGroupNotes
+            summary: List a patient's group notes with the procedures they cover.
+            permission: [ChartModule]
+            query:
+              - {name: PatNum, required: true, description: 'The patient.', schema: {type: integer, format: int64, minimum: 1}}
+            response: ProcedureGroupNoteList
+          - name: GroupNote
+            scope: collection
+            method: POST
+            operationId: createProcedureGroupNote
+            summary: Write one note for several procedures.
+            description: >-
+              Creates a group-note procedure (code `~GRP~`, existing-current status) dated the latest member's
+              date, linked to the procedures given, with the note as its first procedure note, signed by the caller
+              when `IsSigned`. Members must belong to the patient and be ones a group note may cover.
+            permission: [ProcedureNoteFull, ProcedureNoteUser]
+            event: procedure.created
+            event_description: A procedure was created (including group notes).
+            request: ProcedureGroupNoteNew
+            response: ProcedureGroupNote
+          - name: GroupNote
+            scope: item
+            method: POST
+            operationId: updateProcedureGroupNote
+            summary: Change a group note's text, members or signature.
+            description: >-
+              Adds a new note row (notes are never overwritten; the previous text stays in the history).
+              `AppendNote` keeps the current text and adds to it. Editing a note another user signed needs
+              `GroupNoteEditSigned`; a text change clears a second signature. Only `~GRP~` procedures.
+            permission: [ProcedureNoteFull, ProcedureNoteUser, GroupNoteEditSigned]
+            request:
+              type: object
+              properties:
+                Note: {type: string}
+                AppendNote: {type: boolean, default: false}
+                IsSigned: {type: boolean, description: 'true: sign as the caller; false: clear the signature.'}
+                ProcNums:
+                  type: array
+                  items: {type: integer, format: int64}
+                  description: The new set of member procedures.
+                ProvNum: {type: integer, format: int64}
+            response: ProcedureGroupNote
+          - name: InsuranceHistory
+            scope: collection
+            method: GET
+            operationId: getProcedureInsuranceHistory
+            summary: Get the dates of the last frequency-limited services for a coverage.
+            description: >-
+              For each insurance-history category (bitewings, panoramic or full series, exams, prophylaxis, each
+              perio quadrant, perio maintenance, debridement): the date of the latest such procedure, done here or
+              recorded as history, that counts for the subscriber's plan. Used to tell a payer, or to check
+              frequency limits, before treatment.
+            permission: [ChartModule, TPModule, ClaimView]
+            query:
+              - {name: PatNum, required: true, description: 'The patient.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: InsSubNum, required: true, description: 'The subscriber (coverage) whose plan counts.', schema: {type: integer, format: int64, minimum: 1}}
+            response: ProcedureInsuranceHistory
+          - name: InsuranceHistory
+            scope: collection
+            method: POST
+            operationId: createProcedureInsuranceHistory
+            summary: Record a service done elsewhere, for frequency limits.
+            description: >-
+              Records that a frequency-limited service in a category was done on a date (at another office, or
+              before the practice's records): an existing-other procedure with the category's first code and a
+              history row for the coverage, so estimates honour the limit. It posts nothing to the ledger and is
+              not a billing write.
+            permission: [ProcExistingEdit, InsPlanEdit]
+            event: procedure.created
+            event_description: A procedure was created (including group notes).
+            request:
+              type: object
+              required: [PatNum, InsSubNum, Category, ProcDate]
+              properties:
+                PatNum: {type: integer, format: int64}
+                InsSubNum: {type: integer, format: int64}
+                Category: {$ref: '#/components/schemas/ProcedureInsHistCategory'}
+                ProcDate: {type: string, format: date}
+            response: self
+          - name: NotBilled
+            scope: collection
+            method: GET
+            operationId: listProceduresNotBilled
+            summary: List completed procedures not yet billed to insurance.
+            description: >-
+              Completed procedures in the date range whose estimates are still unbilled for a coverage that should
+              be billed, grouped by patient and date: the work list for making claims.
+            permission: [ClaimView, AccountModule]
+            query:
+              - {name: DateFrom, required: true, description: 'First procedure date.', schema: {type: string, format: date}}
+              - {name: DateTo, description: 'Last procedure date; today if left out.', schema: {type: string, format: date}}
+              - ClinicNum
+              - {name: ProvNum, description: 'Only this provider''s procedures.', schema: {type: integer, format: int64, minimum: 1}}
+            response: ProcedureNotBilled
+        schemas:
+          ProcedureNew:
+            description: A new procedure; the code may be given as `CodeNum` or `ProcCode`.
+            allOf:
+              - {$ref: '#/components/schemas/ProcedureCreate'}
+              - type: object
+                properties:
+                  ProcCode: {type: string, description: 'The procedure code as text, instead of `CodeNum`.'}
+                  Note: {type: string, description: 'The first procedure note.'}
+                anyOf:
+                  - required: [CodeNum]
+                  - required: [ProcCode]
+          ProcedureAmounts:
+            type: object
+            required: [PatNum, Items, Totals]
+            properties:
+              PatNum: {type: integer, format: int64}
+              Items:
+                type: array
+                items: {$ref: '#/components/schemas/ProcedureAmountsItem'}
+              Totals: {$ref: '#/components/schemas/ProcedureAmountsTotals'}
+          ProcedureAmountsTotals:
+            type: object
+            required: [Fee, Discount, InsEst, InsPaid, WriteOff, PatPortion]
+            properties:
+              Fee: {type: number, x-money: true}
+              Discount: {type: number, x-money: true}
+              InsEst: {type: number, x-money: true}
+              InsPaid: {type: number, x-money: true}
+              WriteOff: {type: number, x-money: true}
+              PatPortion: {type: number, x-money: true}
+          ProcedureAmountsItem:
+            type: object
+            required: [ProcNum, ProcStatus, CodeNum, ProcCode, Descript, Fee, Discount, InsEst, InsPaid, WriteOff, PatPortion]
+            properties:
+              ProcNum: {type: integer, format: int64}
+              ProcStatus: {$ref: '#/components/schemas/ProcStat'}
+              CodeNum: {type: integer, format: int64}
+              ProcCode: {type: string}
+              Descript: {type: string}
+              AbbrDesc: {type: string}
+              LaymanTerm: {type: [string, "null"], description: 'The code''s plain-language description, when it has one.'}
+              ToothNum: {type: [string, "null"]}
+              Surf: {type: [string, "null"]}
+              ToothRange: {type: [string, "null"]}
+              Priority: {type: [integer, "null"], format: int64, description: 'The treatment plan priority definition.'}
+              ProcDate: {type: [string, "null"], format: date}
+              DateTP: {type: [string, "null"], format: date}
+              AptNum: {type: [integer, "null"], format: int64}
+              ProvNum: {type: [integer, "null"], format: int64}
+              ClinicNum: {type: [integer, "null"], format: int64}
+              Fee: {type: number, x-money: true, description: 'The fee times the procedure''s units.'}
+              Discount: {type: number, x-money: true, description: 'The procedure''s discount plus its discount-plan amount.'}
+              InsEst: {type: number, x-money: true, description: 'Insurance estimated and not yet paid.'}
+              InsPaid: {type: number, x-money: true}
+              WriteOff: {type: number, x-money: true}
+              PatPortion: {type: number, x-money: true}
+          ProcedureGroupNoteNew:
+            type: object
+            required: [PatNum, Note, ProcNums]
+            properties:
+              PatNum: {type: integer, format: int64}
+              Note: {type: string}
+              ProcNums:
+                type: array
+                minItems: 1
+                items: {type: integer, format: int64}
+              ProvNum: {type: integer, format: int64, description: 'The patient''s primary provider if left out.'}
+              IsSigned: {type: boolean, default: false}
+          ProcedureGroupNote:
+            type: object
+            required: [ProcNum, PatNum, ProcNums, Note, IsSigned]
+            properties:
+              ProcNum: {type: integer, format: int64, description: 'The group-note procedure.'}
+              PatNum: {type: integer, format: int64}
+              ProvNum: {type: [integer, "null"], format: int64}
+              ProcDate: {type: [string, "null"], format: date}
+              ProcNums:
+                type: array
+                items: {type: integer, format: int64}
+              Note: {type: string}
+              IsSigned: {type: boolean}
+              UserNum: {type: [integer, "null"], format: int64, description: 'Who wrote the current note.'}
+              EntryDateTime: {type: [string, "null"], format: date-time}
+          ProcedureGroupNoteList:
+            type: object
+            required: [Items]
+            properties:
+              Items:
+                type: array
+                items: {$ref: '#/components/schemas/ProcedureGroupNote'}
+          ProcedureInsHistCategory:
+            type: string
+            description: An insurance-history category; each is a practice setting naming its procedure codes.
+            enum: [InsHistBWCodes, InsHistPanoCodes, InsHistExamCodes, InsHistProphyCodes, InsHistPerioURCodes, InsHistPerioULCodes, InsHistPerioLRCodes, InsHistPerioLLCodes, InsHistPerioMaintCodes, InsHistDebridementCodes]
+          ProcedureInsuranceHistory:
+            type: object
+            required: [PatNum, InsSubNum, Items]
+            properties:
+              PatNum: {type: integer, format: int64}
+              InsSubNum: {type: integer, format: int64}
+              Items:
+                type: array
+                items:
+                  type: object
+                  required: [Category, HasCodes]
+                  properties:
+                    Category: {$ref: '#/components/schemas/ProcedureInsHistCategory'}
+                    HasCodes: {type: boolean, description: 'False when the practice has not set codes for the category.'}
+                    ProcDate: {type: [string, "null"], format: date, description: 'The latest date; null when there is no history.'}
+                    ProcNum: {type: [integer, "null"], format: int64}
+          ProcedureNotBilled:
+            type: object
+            required: [Items]
+            properties:
+              Items:
+                type: array
+                items:
+                  type: object
+                  required: [PatNum, ProcDate, ProcNums, Fee]
+                  properties:
+                    PatNum: {type: integer, format: int64}
+                    ProcDate: {type: string, format: date}
+                    ClinicNum: {type: [integer, "null"], format: int64}
+                    ProcNums:
+                      type: array
+                      items: {type: integer, format: int64}
+                    Fee: {type: number, x-money: true}
+
+      - path: procedurecodes
+        table: ProcedureCode
+        key: CodeNum
+        noun: ProcedureCode
+        label: procedure codes
+        label_one: procedure code
+        event: procedurecode
+        ops: [list, get, create, update]
+        filters: [ProcCode, ProcCat, TreatArea, IsHygiene, IsRadiology, PaintType]
+        create_required: [ProcCode, Descript, AbbrDesc, ProcCat]
+        permissions: {read: [], create: [ProcCodeEdit, Setup], update: [ProcCodeEdit, Setup]}
+        descriptions:
+          list: The practice's code list (codes are never deleted); `DateTStamp` gives the codes changed since a time.
+          create: >-
+            `ProcCode` must be unique. `ProcTime` is a pattern of `X` (provider time) and `/` (assistant time) in
+            the practice's time increments. `PaintText` needs `PaintType` `Text`; `AreaAlsoToothRange` a quadrant
+            or arch treatment area; `SubstOnlyIf` a `SubstitutionCode`. `DiagnosticCodes` holds up to four
+            ICD-10 codes, comma-separated. Fees are set in `fees`.
+          update: Changes apply to future procedures; existing procedures keep what they were charted with.
+
+      - path: procnotes
+        table: ProcNote
+        key: ProcNoteNum
+        noun: ProcNote
+        label: procedure notes
+        label_one: procedure note
+        event: procnote
+        ops: [list, get, create]
+        filters:
+          - ProcNum
+          - UserNum
+          - {name: CurrentOnly, description: 'true: only the newest note of each procedure.', schema: {type: boolean, default: false}}
+          - {name: DateFrom, description: 'Only notes written on or after this date.', schema: {type: string, format: date}}
+        create_required: [PatNum, ProcNum, Note]
+        create_request: ProcNoteNew
+        read_only: [UserNum, EntryDateTime, Signature, SigIsTopaz, UserNum2, Signature2, SigIsTopaz2]
+        permissions: {read: [ChartModule], create: [ProcedureNoteFull, ProcedureNoteUser, ProcCompleteNote]}
+        descriptions:
+          list: Newest first. A procedure's note is its newest row; older rows are its history and are never changed.
+          create: >-
+            Adds a note row that becomes the procedure's note, written by the caller. With `IsSigned` the server
+            signs it for the caller, bound to the note's text and author, so the client shows the signature valid
+            only while the note is unchanged. `AppendNote` keeps the current text and adds to it. Notes on
+            completed procedures need `ProcCompleteNote`; editing another user's note needs `ProcedureNoteFull`.
+        schemas:
+          ProcNoteNew:
+            allOf:
+              - {$ref: '#/components/schemas/ProcNoteCreate'}
+              - type: object
+                properties:
+                  IsSigned: {type: boolean, default: false, description: 'Sign the note as the caller.'}
+                  AppendNote: {type: boolean, default: false, description: 'Keep the current note and add this text after it.'}
+
+      - path: codegroups
+        table: CodeGroup
+        key: CodeGroupNum
+        noun: CodeGroup
+        label: procedure code groups
+        label_one: procedure code group
+        event: codegroup
+        ops: [list, get, create, update, delete]
+        filters: [IsHidden, ShowInAgeLimit, ShowInFrequency, ShowInOther, ShowInHistory]
+        create_required: [GroupName]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          create: >-
+            Groups of codes (ranges such as `D0100-D0999`) that frequency and age limitations and insurance
+            history count by. A hidden group shows nowhere; `HistProcCode` is required with `ShowInHistory` and
+            must be in the group; only one group may split perio into four quadrants.
+          delete: Refused with 409 while a benefit uses the group.
+
+      - path: treatplans
+        table: TreatPlan
+        key: TreatPlanNum
+        noun: TreatPlan
+        label: treatment plans
+        label_one: treatment plan
+        event: treatplan
+        ops: [list, get, create, update, delete]
+        filters:
+          - TPStatus
+          - TPType
+          - {name: SecDateTEdit, description: 'Only plans changed at or after this time.', schema: {type: string, format: date-time}}
+          - {name: SignedFrom, description: 'Only plans signed on or after this time.', schema: {type: string, format: date-time}}
+        create_required: [PatNum]
+        read_only: [TPStatus, Signature, SigIsTopaz, SignaturePractice, DateTSigned, DateTPracticeSigned, MobileAppDeviceNum]
+        permissions: {read: [TPModule], create: [TreatPlanEdit], update: [TreatPlanEdit], delete: [TreatPlanEdit]}
+        descriptions:
+          list: >-
+            A patient has one active plan (its planned procedures, through `treatplanattaches`), any number of
+            inactive ones, and saved plans: frozen copies (`proctps`) that can be signed.
+          create: >-
+            Creates an inactive plan for grouping alternative treatment. `Note` defaults to the practice's
+            treatment plan note and `TPType` to discount when the patient has a discount plan, insurance otherwise.
+          update: >-
+            `DateTP` changes only on saved plans. A signed saved plan's contents cannot change; changing what the
+            signature covers (the note, the date, the signature texts) clears the signature.
+          delete: Deleting a saved plan deletes its rows; an active plan's procedures stay.
+        actions:
+          - name: Save
+            scope: item
+            method: POST
+            operationId: saveTreatPlan
+            summary: Save a frozen copy of an active or inactive plan.
+            description: >-
+              Creates a saved plan with one row per procedure (all of the plan's, or those in `ProcNums`) in
+              priority order, copying the code, tooth, description and the amounts as currently estimated (fee,
+              allowed fee, primary and secondary insurance, discount, tax, patient portion). If
+              `ExpectedPatAmt` is given and the total patient portion differs, nothing is saved (409
+              `plan_changed`), so a patient never signs amounts other than those shown.
+            permission: [TreatPlanEdit]
+            event: treatplan.created
+            event_description: A treatment plan was created (including saved copies).
+            request:
+              type: object
+              properties:
+                Heading: {type: string, description: 'The source plan''s heading if left out.'}
+                UserNumPresenter: {type: [integer, "null"], format: int64}
+                ProcNums:
+                  type: array
+                  items: {type: integer, format: int64}
+                  description: Only these procedures of the plan.
+                ExpectedPatAmt: {type: number, x-money: true, description: 'The patient portion the caller showed, to be checked.'}
+                DocNum: {type: [integer, "null"], format: int64, description: 'An archived copy already stored as a document.'}
+            response: self
+            response_description: The new saved plan.
+          - name: Sign
+            scope: item
+            method: POST
+            operationId: signTreatPlan
+            summary: Sign a saved plan, for the patient or for the practice.
+            description: >-
+              The server stores the signature the way the client verifies it: scaled to the client's signature box
+              and bound to the plan's contents (note, date, signature texts and each row's description and patient
+              amount), so the client shows it valid only while the plan is unchanged. With `ExpectedPatAmt` the
+              total is checked first (409 `plan_changed`). The practice's signature needs a practice signature box
+              on its treatment plan sheet. Sending no `Strokes` clears that signature. When the practice keeps
+              signed plans as PDFs, one is archived to the patient's documents. Patient-facing acceptance is
+              `patient/me/treatmentplan/Accept`, which uses this.
+            permission: [TreatPlanSign]
+            event: treatplan.signed
+            event_description: A saved treatment plan was signed or its signature cleared.
+            request: TreatPlanSignature
+            response: self
+        schemas:
+          TreatPlanSignature:
+            type: object
+            required: [Signer]
+            properties:
+              Signer: {type: string, enum: [Patient, Practice], description: 'Whose signature box.'}
+              Strokes:
+                type: array
+                description: The pen strokes, each a list of points in the box given; none clears the signature.
+                items:
+                  type: array
+                  items:
+                    type: array
+                    minItems: 2
+                    maxItems: 2
+                    items: {type: number}
+              BoxWidth: {type: number, exclusiveMinimum: 0, description: 'Width of the box the strokes were drawn in.'}
+              BoxHeight: {type: number, exclusiveMinimum: 0}
+              SignatureText: {type: string, description: 'The signer''s typed name.'}
+              ResponsParty: {type: [integer, "null"], format: int64, description: 'Who signed when not the patient (a guarantor for a minor).'}
+              ExpectedPatAmt: {type: number, x-money: true}
+
+      - path: proctps
+        table: ProcTP
+        key: ProcTPNum
+        noun: ProcTP
+        label: saved treatment plan rows
+        label_one: saved treatment plan row
+        event: proctp
+        ops: [list, get, create, update, delete]
+        filters: [TreatPlanNum, ProcNumOrig]
+        create_required: [TreatPlanNum, PatNum]
+        read_only: [TreatPlanNum, PatNum, ProcNumOrig]
+        permissions: {read: [TPModule], create: [TreatPlanEdit], update: [TreatPlanEdit, ProcTPEditFee], delete: [TreatPlanEdit]}
+        descriptions:
+          list: A saved plan's rows in `ItemOrder`. They are text and amounts copied when the plan was saved, not links.
+          create: Adds a row to a saved plan that is not signed; `treatplans/{TreatPlanNum}/Save` makes them all at once.
+          update: Only while the plan is not signed. Changing amounts needs `ProcTPEditFee`.
+          delete: Only while the plan is not signed.
+
+      - path: treatplanattaches
+        table: TreatPlanAttach
+        key: TreatPlanAttachNum
+        noun: TreatPlanAttach
+        plural: TreatPlanAttaches
+        label: treatment plan procedures
+        label_one: treatment plan procedure
+        event: treatplanattach
+        ops: [list, get, create, update, delete]
+        filters: [TreatPlanNum, ProcNum]
+        create_required: [TreatPlanNum, ProcNum]
+        read_only: [TreatPlanNum, ProcNum]
+        permissions: {read: [TPModule], create: [TreatPlanEdit], update: [TreatPlanEdit], delete: [TreatPlanEdit]}
+        descriptions:
+          create: >-
+            Puts a planned procedure on an active or inactive plan, with its priority (a treatment-priority
+            definition). A procedure on only inactive plans becomes inactive-planned (`TPi`).
+          update: Changes the priority only.
+
+      - path: toothinitials
+        table: ToothInitial
+        key: ToothInitialNum
+        noun: ToothInitial
+        label: tooth chart marks
+        label_one: tooth chart mark
+        event: toothinitial
+        ops: [list, get, create, update, delete]
+        filters: [ToothNum, InitialType]
+        create_required: [PatNum, ToothNum, InitialType]
+        permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+        descriptions:
+          list: >-
+            Missing, hidden and primary teeth, movements (shift, rotate, tip) and drawings. With the patient's
+            procedures by tooth this is the tooth chart; a completed extraction marks the tooth missing.
+          create: >-
+            `ToothNum` is one tooth (1 to 32, or A to T). Setting a type already set for the tooth replaces it.
+            Movements need `Movement` (millimetres or degrees).
+        actions:
+          - name: ClearMovements
+            scope: collection
+            method: POST
+            operationId: clearToothMovements
+            summary: Remove the movement marks from some or all teeth.
+            permission: [ChartModule]
+            event: toothinitial.deleted
+            event_description: A tooth chart mark was removed.
+            request:
+              type: object
+              required: [PatNum]
+              properties:
+                PatNum: {type: integer, format: int64}
+                ToothNums:
+                  type: array
+                  items: {type: string}
+                ClearAll: {type: boolean, default: false}
+              anyOf:
+                - required: [ToothNums]
+                - required: [ClearAll]
+            response: none
+
+      - path: perioexams
+        table: PerioExam
+        key: PerioExamNum
+        noun: PerioExam
+        label: perio exams
+        label_one: perio exam
+        event: perioexam
+        ops: [list, get, create, update, delete]
+        filters:
+          - ProvNum
+          - {name: ExamDateFrom, description: 'Only exams on or after this date.', schema: {type: string, format: date}}
+        create_required: [PatNum]
+        read_only: [DateTMeasureEdit]
+        permissions: {read: [ChartModule], create: [PerioEdit], update: [PerioEdit], delete: [PerioEdit]}
+        descriptions:
+          create: >-
+            `ExamDate` defaults to today and `ProvNum` to the patient's primary provider. Skipped teeth are copied
+            from the patient's last exam, or on a first exam taken from the missing teeth when the practice skips
+            them.
+          delete: Deletes the exam's measurements too.
+        actions:
+          - name: Copy
+            scope: item
+            method: POST
+            operationId: copyPerioExam
+            summary: Start a new exam from this one's measurements.
+            description: A new exam today (or on the date given) with every measurement of this exam copied, to be updated where it changed.
+            permission: [PerioEdit, PerioEditCopy]
+            event: perioexam.created
+            event_description: A perio exam was created (including copies).
+            request:
+              type: object
+              properties:
+                ExamDate: {type: string, format: date}
+                ProvNum: {type: integer, format: int64}
+            response: self
+            response_description: The new exam.
+
+      - path: periomeasures
+        table: PerioMeasure
+        key: PerioMeasureNum
+        noun: PerioMeasure
+        label: perio measurements
+        label_one: perio measurement
+        event: periomeasure
+        ops: [list, get, create, update, delete]
+        filters: [PerioExamNum, SequenceType, IntTooth]
+        create_required: [PerioExamNum, SequenceType, IntTooth]
+        read_only: [PerioExamNum, SequenceType, IntTooth]
+        permissions: {read: [ChartModule], create: [PerioEdit], update: [PerioEdit], delete: [PerioEdit]}
+        descriptions:
+          list: One row per exam, tooth (1 to 32) and kind of measurement; attachment levels are computed, never stored.
+          create: >-
+            At most one row per exam, tooth and kind. Mobility and skipped teeth use `ToothValue`; the others use
+            the six site values (`null` for not measured): probing depths, gingival margins (negative values for
+            hyperplasia), mucogingival junctions (facial only on upper teeth), furcations, and bleeding,
+            suppuration, plaque and calculus as flags.
+
+      # ------------------------------------------------------------------ chart views
+      - path: chartmodules
+        composite: true
+        key: PatNum
+        noun: ChartModule
+        permissions: {read: [ChartModule]}
+        actions:
+          - name: ProgNotes
+            scope: item
+            method: GET
+            operationId: getChartProgressNotes
+            summary: Get the progress notes, a page at a time.
+            description: >-
+              The chart's progress notes: procedures with their current notes, and the patient's appointments,
+              communication log entries, tasks, emails, lab cases, prescriptions, sheets and forms, in date order
+              with group notes placed after the procedures they cover. Deleted procedures appear only in
+              `Audit` mode (which also returns every version of each note).
+            permission: [ChartModule]
+            query:
+              - {name: Types, description: 'Only these kinds of entries.', style: form, explode: false, schema: {type: array, items: {$ref: '#/components/schemas/ChartModuleProgNoteType'}}}
+              - {name: DateFrom, schema: {type: string, format: date}, description: 'Only entries on or after this date.'}
+              - {name: DateTo, schema: {type: string, format: date}, description: 'Only entries on or before this date.'}
+              - {name: Audit, schema: {type: boolean, default: false}, description: 'Include deleted procedures and every note version.'}
+              - {name: Offset, description: 'Number of entries to skip.', schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: 'Maximum number of entries to return.', schema: {type: integer, minimum: 1, maximum: 1000, default: 100}}
+            response: ChartModuleProgNotes
+          - name: PatientInfo
+            scope: item
+            method: GET
+            operationId: getChartPatientInfo
+            summary: Get the chart's patient information panel.
+            description: >-
+              Label and value pairs as the chart shows them: age, billing type, referral, first visit, providers,
+              insurance, premedication, problems, urgent medical note, medical summary, service notes, medications,
+              allergies and appointment restrictions.
+            permission: [ChartModule]
+            response: ChartModulePatientInfo
+          - name: PlannedAppts
+            scope: item
+            method: GET
+            operationId: getChartPlannedAppts
+            summary: Get the patient's planned appointments.
+            description: Planned appointments in order, with their procedures, length, note and whether each is scheduled yet.
+            permission: [ChartModule]
+            response: ChartModulePlannedAppts
+          - name: HealthHistory
+            scope: item
+            method: GET
+            operationId: getChartHealthHistory
+            summary: Get the patient's allergies, problems and medications together.
+            description: >-
+              The health history as one read: allergies with their definitions, problems with theirs, current
+              (and with `IncludeInactive`, past) medications with their names, the premedication flag and the
+              medical notes, and when it was last reviewed. Changes are made through `allergies`, `diseases` and
+              `medicationpats`; the patient module's `patient/me/healthhistory` is the patient-facing composite.
+            permission: [ChartModule, MedicalInfoViewed]
+            query:
+              - {name: IncludeInactive, schema: {type: boolean, default: false}, description: 'Include inactive allergies, resolved problems and stopped medications.'}
+            response: ChartModuleHealthHistory
+        schemas:
+          ChartModuleProgNoteType:
+            type: string
+            enum: [Procedure, Appointment, Commlog, Task, Email, LabCase, Rx, Sheet, EForm]
+          ChartModuleProgNote:
+            type: object
+            required: [ObjectType, PrimaryKey, DateTime]
+            properties:
+              ObjectType: {$ref: '#/components/schemas/ChartModuleProgNoteType'}
+              PrimaryKey: {type: integer, format: int64, description: 'The key in the entry''s own resource.'}
+              DateTime: {type: string, format: date-time}
+              ToothNum: {type: [string, "null"]}
+              Surf: {type: [string, "null"]}
+              Dx: {type: [string, "null"]}
+              ProcCode: {type: [string, "null"]}
+              Description: {type: string}
+              Note: {type: [string, "null"]}
+              ProcStatus: {type: [string, "null"], description: 'For procedures, the status.'}
+              ProvNum: {type: [integer, "null"], format: int64}
+              ClinicNum: {type: [integer, "null"], format: int64}
+              Amount: {type: [number, "null"], x-money: true}
+              UserNum: {type: [integer, "null"], format: int64}
+              IsSigned: {type: boolean}
+              Length: {type: [string, "null"], format: duration-hms}
+          ChartModuleProgNotes:
+            type: object
+            required: [Items, Next, ServerDateTime]
+            properties:
+              Items:
+                type: array
+                items: {$ref: '#/components/schemas/ChartModuleProgNote'}
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+          ChartModulePatientInfo:
+            type: object
+            required: [Items]
+            properties:
+              Items:
+                type: array
+                items:
+                  type: object
+                  required: [Field, Content]
+                  properties:
+                    Field: {type: string}
+                    Content: {type: string}
+          ChartModulePlannedAppts:
+            type: object
+            required: [Items]
+            properties:
+              Items:
+                type: array
+                items:
+                  type: object
+                  required: [AptNum, ItemOrder]
+                  properties:
+                    AptNum: {type: integer, format: int64}
+                    ItemOrder: {type: integer}
+                    ProvNum: {type: [integer, "null"], format: int64}
+                    Minutes: {type: integer}
+                    ProcDescript: {type: string}
+                    Note: {type: string}
+                    ScheduledAptNum: {type: [integer, "null"], format: int64, description: 'The appointment scheduled from it, if any.'}
+                    DateSched: {type: [string, "null"], format: date-time}
+                    AptStatus: {type: [string, "null"]}
+          ChartModuleHealthHistory:
+            type: object
+            required: [PatNum, Allergies, Problems, Medications]
+            properties:
+              PatNum: {type: integer, format: int64}
+              Allergies:
+                type: array
+                items:
+                  type: object
+                  required: [Allergy, AllergyDef]
+                  properties:
+                    Allergy: {$ref: '#/components/schemas/Allergy'}
+                    AllergyDef: {$ref: '#/components/schemas/AllergyDef'}
+              Problems:
+                type: array
+                items:
+                  type: object
+                  required: [Disease, DiseaseDef]
+                  properties:
+                    Disease: {$ref: '#/components/schemas/Disease'}
+                    DiseaseDef: {$ref: '#/components/schemas/DiseaseDef'}
+              Medications:
+                type: array
+                items:
+                  type: object
+                  required: [MedicationPat]
+                  properties:
+                    MedicationPat: {$ref: '#/components/schemas/MedicationPat'}
+                    Medication: {oneOf: [{$ref: '#/components/schemas/Medication'}, {type: "null"}], description: 'Null for a medication entered as free text.'}
+              Premed: {type: boolean}
+              MedUrgNote: {type: string}
+              Medical: {type: string, description: 'The medical summary note.'}
+              LastReviewed: {type: [string, "null"], format: date-time, description: 'When the health history was last reviewed or updated.'}
+
+  - tag: Clinical
+    description: >-
+      Allergies, problems and medications with their definitions, prescriptions and pharmacies, vital signs, and
+      lab cases with their laboratories and turnaround times.
+    resources:
+      - path: allergies
+        table: Allergy
+        key: AllergyNum
+        noun: Allergy
+        plural: Allergies
+        label: allergies
+        label_one: allergy
+        event: allergy
+        ops: [list, get, create, update, delete]
+        filters: [AllergyDefNum, StatusIsActive]
+        create_required: [PatNum, AllergyDefNum]
+        read_only: [PatNum, AllergyDefNum]
+        permissions: {read: [ChartModule, FamilyModule], create: [PatAllergyListEdit], update: [PatAllergyListEdit], delete: [PatAllergyListEdit]}
+        descriptions:
+          create: '`StatusIsActive` defaults to true. To record "no known allergies" use the practice''s definition for it.'
+          update: Mark an allergy no longer active (`StatusIsActive` false) rather than deleting it, so the history stays.
+
+      - path: allergydefs
+        table: AllergyDef
+        key: AllergyDefNum
+        noun: AllergyDef
+        label: allergy definitions
+        label_one: allergy definition
+        event: allergydef
+        ops: [list, get, create, update, delete]
+        filters: [Description, IsHidden, MedicationNum]
+        create_required: [Description]
+        permissions: {read: [], create: [AllergyDefEdit], update: [AllergyDefEdit], delete: [AllergyDefEdit]}
+        descriptions:
+          delete: Refused with 409 while a patient's allergy or a prescription alert uses it; hide it instead. Merging stays in the client.
+
+      - path: diseases
+        table: Disease
+        key: DiseaseNum
+        noun: Disease
+        label: problems
+        label_one: problem
+        event: disease
+        ops: [list, get, create, update, delete]
+        filters: [DiseaseDefNum, ProbStatus]
+        create_required: [PatNum, DiseaseDefNum]
+        read_only: [PatNum, DiseaseDefNum]
+        permissions: {read: [ChartModule, FamilyModule], create: [PatProblemListEdit], update: [PatProblemListEdit], delete: [PatProblemListEdit]}
+        descriptions:
+          create: '`ProbStatus` defaults to active; `DateStart` and `DateStop` are optional (`null`).'
+          update: >-
+            Mark a problem resolved or inactive (with `DateStop`) rather than deleting it. Refused with 409 if its
+            new dates no longer cover a vital-sign record linked to it as a pregnancy.
+          delete: Refused with 409 while a vital-sign record links it.
+
+      - path: diseasedefs
+        table: DiseaseDef
+        key: DiseaseDefNum
+        noun: DiseaseDef
+        label: problem definitions
+        label_one: problem definition
+        event: diseasedef
+        ops: [list, get, create, update, delete]
+        filters: [DiseaseName, IsHidden, SnomedCode, Icd10Code]
+        create_required: [DiseaseName]
+        read_only: [ItemOrder]
+        permissions: {read: [], create: [ProblemDefEdit], update: [ProblemDefEdit], delete: [ProblemDefEdit]}
+        descriptions:
+          create: '`DiseaseName` must be unique (409 otherwise). `ItemOrder` is assigned at the end of the list.'
+          delete: Refused with 409 while patients, education resources, family history or practice settings use it; hide it instead.
+
+      - path: medications
+        table: Medication
+        key: MedicationNum
+        noun: Medication
+        label: medications
+        label_one: medication
+        event: medication
+        ops: [list, get, create, update, delete]
+        filters: [MedName, GenericNum, RxCui, IsHidden]
+        create_required: [MedName]
+        permissions: {read: [], create: [MedicationDefEdit], update: [MedicationDefEdit], delete: [MedicationDefEdit]}
+        descriptions:
+          create: >-
+            A brand names its generic (`GenericNum`); a medication given without one is its own generic. Notes
+            belong on the generic.
+          delete: >-
+            Refused with 409 while it is a generic with brands, or a patient's medication, an allergy definition,
+            an education resource, a prescription alert or a practice setting refers to it; hide it instead.
+
+      - path: medicationpats
+        table: MedicationPat
+        key: MedicationPatNum
+        noun: MedicationPat
+        label: patient medications
+        label_one: patient medication
+        event: medicationpat
+        ops: [list, get, create, update, delete]
+        filters:
+          - MedicationNum
+          - ProvNum
+          - RxCui
+          - {name: IncludeDiscontinued, description: 'Include medications whose stop date has passed (left out by default).', schema: {type: boolean, default: false}}
+        create_required: [PatNum]
+        read_only: [PatNum, ErxGuid]
+        permissions: {read: [ChartModule, FamilyModule], create: [PatMedicationListEdit], update: [PatMedicationListEdit], delete: [PatMedicationListEdit]}
+        descriptions:
+          create: >-
+            Either `MedicationNum` (a medication in the list) or `MedDescript` (free text, as a patient reports
+            it). A medication is current while `DateStop` is empty or not past.
+          update: Stop a medication by setting `DateStop` (yesterday for "no longer taking"); clear it to resume.
+
+      - path: rxpats
+        table: RxPat
+        key: RxNum
+        noun: RxPat
+        label: prescriptions
+        label_one: prescription
+        event: rxpat
+        ops: [list, get, create, update, delete]
+        filters:
+          - ProvNum
+          - PharmacyNum
+          - SendStatus
+          - ProcNum
+          - IsControlled
+          - RxType
+          - {name: RxDateFrom, description: 'Only prescriptions written on or after this date.', schema: {type: string, format: date}}
+          - {name: RxDateTo, description: 'Only prescriptions written on or before this date.', schema: {type: string, format: date}}
+        create_required: [PatNum, ProvNum, Drug]
+        create_request: RxPatNew
+        read_only: [ErxGuid, IsErxOld, ErxPharmacyInfo, UserNum]
+        permissions: {read: [ChartModule], create: [RxCreate], update: [RxEdit], delete: [RxEdit]}
+        descriptions:
+          create: >-
+            `RxDefNum` fills the drug, directions, quantity, refills, controlled flag and patient instructions
+            from a prescription template; values given override it. `ClinicNum` defaults to the patient's. A
+            matching entry is added to the patient's medications. Electronic prescribing stays with its own
+            integration.
+          delete: A procedure that requires the prescription keeps it from being deleted with the procedure.
+        schemas:
+          RxPatNew:
+            allOf:
+              - {$ref: '#/components/schemas/RxPatCreate'}
+              - type: object
+                properties:
+                  RxDefNum: {type: [integer, "null"], format: int64, description: 'A prescription template to start from.'}
+
+      - path: pharmacies
+        table: Pharmacy
+        key: PharmacyNum
+        noun: Pharmacy
+        plural: Pharmacies
+        label: pharmacies
+        label_one: pharmacy
+        event: pharmacy
+        ops: [list, get, create, update, delete]
+        filters:
+          - StoreName
+          - {name: Phone, description: 'Only pharmacies with this phone or fax number (digits compared, formatting ignored).', schema: {type: string}}
+        create_required: [StoreName]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          delete: Prescriptions that named the pharmacy keep its number; the pharmacy is then shown as unknown.
+
+      - path: vitalsigns
+        table: Vitalsign
+        key: VitalsignNum
+        noun: Vitalsign
+        label: vital signs
+        label_one: vital sign record
+        event: vitalsign
+        ops: [list, get, create, update, delete]
+        filters:
+          - {name: DateTakenFrom, description: 'Only records taken on or after this date.', schema: {type: string, format: date}}
+          - {name: DateTakenTo, description: 'Only records taken on or before this date.', schema: {type: string, format: date}}
+        create_required: [PatNum]
+        read_only: [PatNum, BMIPercentile]
+        permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+        descriptions:
+          create: Height in inches, weight in pounds, blood pressure in mmHg, pulse in beats a minute; `DateTaken` defaults to today.
+
+      - path: labcases
+        table: LabCase
+        key: LabCaseNum
+        noun: LabCase
+        label: lab cases
+        label_one: lab case
+        event: labcase
+        ops: [list, get, create, update, delete]
+        filters:
+          - LaboratoryNum
+          - AptNum
+          - PlannedAptNum
+          - ProvNum
+          - {name: DueFrom, description: 'Only cases due on or after this time.', schema: {type: string, format: date-time}}
+          - {name: DueTo, description: 'Only cases due on or before this time.', schema: {type: string, format: date-time}}
+          - {name: Open, description: 'true: only cases not yet checked in; false: only finished ones.', schema: {type: boolean}}
+        create_required: [PatNum, LaboratoryNum, ProvNum]
+        read_only: [PatNum, DateTimeCreated]
+        permissions: {read: [AppointmentsModule, ChartModule], create: [AppointmentsModule, ChartModule], update: [AppointmentsModule, ChartModule], delete: [AppointmentsModule, ChartModule]}
+        descriptions:
+          create: >-
+            `AptNum` must be a scheduled appointment of the patient and `PlannedAptNum` a planned one. The dates
+            record when it was sent, received and checked. `LabFee` is for information; nothing posts.
+          delete: Refused with 409 while a lab slip refers to the case.
+
+      - path: laboratories
+        table: Laboratory
+        key: LaboratoryNum
+        noun: Laboratory
+        plural: Laboratories
+        label: laboratories
+        label_one: laboratory
+        event: laboratory
+        ops: [list, get, create, update, delete]
+        filters: [IsHidden]
+        create_required: [Description]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          create: '`Slip` names the lab slip sheet definition (`null` for the built-in one).'
+          delete: Refused with 409 while any lab case uses it; hide it instead.
+
+      - path: labturnarounds
+        table: LabTurnaround
+        key: LabTurnaroundNum
+        noun: LabTurnaround
+        label: lab turnaround times
+        label_one: lab turnaround time
+        event: labturnaround
+        ops: [list, get, create, update, delete]
+        filters: [LaboratoryNum]
+        create_required: [LaboratoryNum, Description, DaysActual]
+        read_only: [LaboratoryNum]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        actions:
+          - name: DueDate
+            scope: item
+            method: GET
+            operationId: getLabTurnaroundDueDate
+            summary: Work out when a case sent on a day will be due back.
+            description: Counts `DaysActual` business days from the day sent, skipping weekends and the practice's holidays; due at the end of the day.
+            permission: []
+            query:
+              - {name: DateSent, description: 'The day the case is sent; today if left out.', schema: {type: string, format: date}}
+            response:
+              type: object
+              required: [DateTimeDue]
+              properties:
+                DateTimeDue: {type: string, format: date-time}

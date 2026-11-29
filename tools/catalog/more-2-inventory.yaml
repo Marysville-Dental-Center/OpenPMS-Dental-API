@@ -1,0 +1,456 @@
+# PMS core catalog, second half of the remaining tables: supplies and inventory tracking, and the equipment
+# maintenance board. See docs/style.md and tools/gen_core.py.
+domains:
+  - tag: Inventory
+    description: >-
+      Supplies, suppliers and supply orders, and the optional inventory tracking: every change of stock is a
+      ledger row (opening, receipt, use, restore, count adjustment, adjustment, dispensing), stock per lot for
+      supplies tracked by lot, stock counts, the default materials of procedure codes, and the completed
+      procedures whose materials are still to be confirmed. A supply's and a lot's quantity on hand are always
+      the sum of their ledger rows, so they are read-only here and change only through the actions below.
+    resources:
+      - path: suppliers
+        table: Supplier
+        key: SupplierNum
+        noun: Supplier
+        label: suppliers
+        label_one: supplier
+        event: supplier
+        description: A company the practice buys supplies from. The sign-in kept for the supplier's website is never returned.
+        ops: [list, get, create, update, delete]
+        exclude: [UserName]
+        create_required: [Name]
+        field_descriptions:
+          CustomerId: The practice's customer number with the supplier.
+          Website: The supplier's website address.
+        permissions: {read: [], create: [SupplierEdit], update: [SupplierEdit], delete: [SupplierEdit]}
+        descriptions:
+          delete: Refused with 409 while a supply or an order refers to it.
+
+      - path: supplies
+        table: Supply
+        key: SupplyNum
+        noun: Supply
+        plural: Supplies
+        label: supplies
+        label_one: supply
+        event: supply
+        description: >-
+          A dental or office supply item, from one supplier, in a category (a definition), with its catalog
+          number, price, bar code, the stock level an order fills up to (`LevelDesired`) and, with inventory
+          tracking on, the quantity on hand.
+        ops: [list, get, create, update, delete]
+        filters:
+          - SupplierNum
+          - Category
+          - IsHidden
+          - BarCodeOrID
+          - {name: Search, description: 'Only supplies whose description or catalog number contains this text.', schema: {type: string, maxLength: 255}}
+        create_required: [SupplierNum, Descript, Category]
+        read_only: [LevelOnHand]
+        field_descriptions:
+          LevelOnHand: The quantity on hand, the sum of the supply's ledger rows; change it through `Adjust`, receipts, uses and counts.
+          OrderQty: The quantity to order on the next order, set by the client's ordering list.
+        permissions: {read: [], create: [SupplyPurchases], update: [SupplyPurchases], delete: [SupplyPurchases]}
+        descriptions:
+          delete: >-
+            Refused with 409 while the supply is on an order or, with inventory tracking on, has stock history
+            (receipts, uses, counts, dispensing); hide it instead.
+        actions:
+          - name: Adjust
+            operationId: adjustSupplyStock
+            summary: Adjust a supply's stock by hand.
+            description: >-
+              Adds an adjustment ledger row of `Quantity` (signed) for the supply, or for one lot of it, with the
+              reason, and updates the quantity on hand. Refused with 409 while inventory tracking is off, and with
+              422 when a supply tracked by lot is adjusted without `SupplyLotNum`. Emits `supply.updated` and
+              `supplyledger.created`.
+            permission: [InventoryAdjust]
+            event: supplyledger.created
+            event_description: A stock movement was recorded for a supply.
+            request:
+              type: object
+              required: [Quantity, Reason]
+              properties:
+                SupplyLotNum: {type: [integer, 'null'], format: int64, minimum: 1, description: The lot, for a supply tracked by lot.}
+                Quantity: {type: number, description: The change in stock; negative removes stock. Not zero.}
+                Reason: {type: string, minLength: 1, maxLength: 255}
+            response: self
+          - name: Receive
+            scope: collection
+            operationId: receiveSupplies
+            summary: Receive supplies from orders.
+            description: >-
+              Records the quantities received for supply order items, each with its lot number and expiry date
+              for a supply tracked by lot: adds receipt ledger rows, creates or updates lots, and sets the order
+              items' `DateReceived` once fully received. Refused with 409 while inventory tracking is off.
+            permission: [SupplyPurchases]
+            request:
+              type: object
+              required: [Lines]
+              properties:
+                Lines:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [SupplyOrderItemNum, Quantity]
+                    properties:
+                      SupplyOrderItemNum: {type: integer, format: int64, minimum: 1}
+                      Quantity: {type: number, exclusiveMinimum: 0}
+                      LotNumber: {type: string, maxLength: 255}
+                      DateExpiry: {type: [string, 'null'], format: date}
+            response: {$ref: '#/components/schemas/SupplyLedgerList'}
+
+      - path: supplysettings
+        table: SupplySetting
+        key: SupplySettingNum
+        noun: SupplySetting
+        label: supply tracking settings
+        label_one: supply tracking settings
+        event: supplysetting
+        description: >-
+          The inventory tracking settings of one supply: the reorder level that raises a low-stock alert (null:
+          no alert), whether it is tracked by lot, and whether it is an implant (whose lot must be recorded when
+          used). A supply without a row has the defaults.
+        ops: [list, get, create, update, delete]
+        filters: [SupplyNum, IsLotTracked, IsImplant]
+        create_required: [SupplyNum]
+        read_only: [SupplyNum]
+        permissions: {read: [], create: [SupplyPurchases], update: [SupplyPurchases], delete: [SupplyPurchases]}
+        descriptions:
+          create: At most one per supply (409).
+
+      - path: supplyledgers
+        table: SupplyLedger
+        key: SupplyLedgerNum
+        noun: SupplyLedger
+        label: stock movements
+        label_one: stock movement
+        event: supplyledger
+        description: >-
+          One movement of stock of one supply (and lot): a signed quantity, its type, the user and time, and the
+          procedure, order item, count line or dispensing it belongs to. Rows are never edited or deleted; they
+          are added by `Adjust`, `Receive`, confirming or restoring materials, posting counts and dispensing.
+        ops: [list, get]
+        filters:
+          - SupplyNum
+          - SupplyLotNum
+          - LedgerType
+          - ProcNum
+          - SupplyOrderItemNum
+          - SupplyCountLineNum
+          - {name: DateFrom, description: 'Only movements on or after this date.', schema: {type: string, format: date}}
+          - {name: DateTo, description: 'Only movements on or before this date.', schema: {type: string, format: date}}
+        permissions: {read: [SupplyPurchases, InventoryAdjust]}
+
+      - path: supplylots
+        table: SupplyLot
+        key: SupplyLotNum
+        noun: SupplyLot
+        label: supply lots
+        label_one: supply lot
+        event: supplylot
+        description: >-
+          One lot of a supply tracked by lot: lot number, expiry date and quantity on hand (the sum of the lot's
+          ledger rows). Created when a lot is received or counted.
+        ops: [list, get, update]
+        filters:
+          - SupplyNum
+          - SupplyOrderItemNum
+          - {name: InStock, description: 'true: only lots with stock on hand.', schema: {type: boolean}}
+          - {name: ExpiresBefore, description: 'Only lots that expire on or before this date (with InStock, the expiry alert list).', schema: {type: string, format: date}}
+        read_only: [SupplyNum, QtyOnHand, SupplyOrderItemNum, DateTimeEntry]
+        permissions: {read: [SupplyPurchases, InventoryAdjust], update: [InventoryAdjust]}
+        descriptions:
+          update: Corrects the lot number or the expiry date; the quantity changes only through stock movements.
+
+      - path: supplycounts
+        table: SupplyCount
+        key: SupplyCountNum
+        noun: SupplyCount
+        label: stock counts
+        label_one: stock count
+        event: supplycount
+        description: >-
+          One stock count. At most one count is open or posting at a time; its lines are saved as they are
+          counted, so nothing is lost when a window closes. Posting adjusts stock to the counted quantities.
+        ops: [list, get, create]
+        filters: [CountStatus, UserNum]
+        read_only: [CountStatus, UserNum, DateTimeEntry, UserNumClosed, DateTimeClosed]
+        permissions: {read: [InventoryAdjust], create: [InventoryAdjust]}
+        descriptions:
+          create: Opens a count, or returns 409 with the open one's number when a count is already open or posting.
+        actions:
+          - name: Post
+            operationId: postSupplyCount
+            summary: Post a stock count.
+            description: >-
+              Sets each counted supply's (and lot's) stock to the counted quantity with count-adjustment ledger
+              rows, records the posted quantities on the lines and closes the count as Posted. Refused with 409
+              unless the count is open. Emits `supplycount.updated` and `supplyledger.created`.
+            permission: [InventoryAdjust]
+            request:
+              type: object
+              properties:
+                Reason: {type: string, maxLength: 255}
+            response: self
+          - name: Discard
+            operationId: discardSupplyCount
+            summary: Discard a stock count without posting it.
+            description: Closes an open count as Discarded; stock does not change. Refused with 409 unless it is open.
+            permission: [InventoryAdjust]
+            request:
+              type: object
+              required: [Reason]
+              properties:
+                Reason: {type: string, minLength: 1, maxLength: 255}
+            response: self
+
+      - path: supplycountlines
+        table: SupplyCountLine
+        key: SupplyCountLineNum
+        noun: SupplyCountLine
+        label: stock count lines
+        label_one: stock count line
+        event: supplycountline
+        description: >-
+          One counted line of a stock count: a supply and lot, the quantity the program had when it was counted
+          and the counted quantity. A supply and lot counted again replaces its line.
+        ops: [list, get, create, update, delete]
+        filters: [SupplyCountNum, SupplyNum, SupplyLotNum]
+        create_required: [SupplyCountNum, SupplyNum, QtyCounted]
+        read_only: [SupplyCountNum, QtyProgram, QtyPosted, UserNum, DateTimeEntry]
+        permissions: {read: [InventoryAdjust], create: [InventoryAdjust], update: [InventoryAdjust], delete: [InventoryAdjust]}
+        descriptions:
+          create: The count must be open (409). Sets `QtyProgram` to the current stock; a line for the same supply and lot is replaced.
+
+      - path: supplyneededs
+        table: SupplyNeeded
+        key: SupplyNeededNum
+        noun: SupplyNeeded
+        label: needed supplies
+        label_one: needed supply
+        event: supplyneeded
+        description: A supply someone typed in as needed, in free text, for whoever places orders.
+        ops: [list, get, create, update, delete]
+        create_required: [Description]
+        permissions: {read: [], create: [], update: [], delete: []}
+
+      - path: supplyorders
+        table: SupplyOrder
+        key: SupplyOrderNum
+        noun: SupplyOrder
+        label: supply orders
+        label_one: supply order
+        event: supplyorder
+        description: One order to one supplier, with its items in `supplyorderitems`. `AmountTotal` is the sum of the items.
+        ops: [list, get, create, update, delete]
+        filters:
+          - SupplierNum
+          - {name: Received, description: 'true: only orders received; false: only orders not yet received.', schema: {type: boolean}}
+        create_required: [SupplierNum]
+        read_only: [SupplierNum, AmountTotal]
+        permissions: {read: [SupplyPurchases], create: [SupplyPurchases], update: [SupplyPurchases], delete: [SupplyPurchases]}
+        descriptions:
+          delete: Deletes the order with its items.
+
+      - path: supplyorderitems
+        table: SupplyOrderItem
+        key: SupplyOrderItemNum
+        noun: SupplyOrderItem
+        label: supply order items
+        label_one: supply order item
+        event: supplyorderitem
+        description: One supply on one order, with the quantity and price. Changing items updates the order's total.
+        ops: [list, get, create, update, delete]
+        filters: [SupplyOrderNum, SupplyNum]
+        create_required: [SupplyOrderNum, SupplyNum, Qty]
+        read_only: [SupplyOrderNum, SupplyNum]
+        permissions: {read: [SupplyPurchases], create: [SupplyPurchases], update: [SupplyPurchases], delete: [SupplyPurchases]}
+        descriptions:
+          update: '`DateReceived` is set by `POST /supplies/Receive`; setting it here only records the date.'
+
+      - path: supplyproccodes
+        table: SupplyProcCode
+        key: SupplyProcCodeNum
+        noun: SupplyProcCode
+        label: procedure code materials
+        label_one: procedure code material
+        event: supplyproccode
+        description: >-
+          A default material of a procedure code: the supply and the quantity a procedure with the code usually
+          uses, offered when such a procedure is completed.
+        ops: [list, get, create, update, delete]
+        filters: [CodeNum, SupplyNum]
+        create_required: [CodeNum, SupplyNum, Quantity]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+      - path: supplyprocpendings
+        table: SupplyProcPending
+        key: SupplyProcPendingNum
+        noun: SupplyProcPending
+        label: procedures awaiting materials
+        label_one: procedure awaiting materials
+        event: supplyprocpending
+        description: >-
+          A procedure completed while inventory tracking was on, whose code has default materials not yet
+          confirmed. Completing a procedure never deducts stock by itself; confirming its materials does.
+        ops: [list, get]
+        filters: [ProcNum, UserNum]
+        permissions: {read: [InventoryAdjust, ChartModule]}
+        actions:
+          - name: Confirm
+            scope: collection
+            operationId: confirmSupplyMaterials
+            summary: Confirm the materials used for completed procedures.
+            description: >-
+              Deducts the listed materials with use ledger rows (by lot first-in first-out where a lot is not
+              given), and removes the procedures from the awaiting list. An implant tracked by lot needs its lot,
+              or a reason (422 otherwise). Lines may be empty to confirm that nothing was used. Emits
+              `supplyledger.created` and `supplyprocpending.deleted`.
+            permission: [InventoryAdjust, ChartModule]
+            request:
+              type: object
+              required: [ProcNums, Lines]
+              properties:
+                ProcNums: {type: array, minItems: 1, maxItems: 100, items: {type: integer, format: int64, minimum: 1}}
+                Lines:
+                  type: array
+                  maxItems: 1000
+                  items:
+                    type: object
+                    required: [ProcNum, SupplyNum, Quantity]
+                    properties:
+                      ProcNum: {type: integer, format: int64, minimum: 1}
+                      SupplyNum: {type: integer, format: int64, minimum: 1}
+                      SupplyLotNum: {type: [integer, 'null'], format: int64, minimum: 1}
+                      Quantity: {type: number, exclusiveMinimum: 0}
+                ReasonImplantWithoutLot: {type: string, maxLength: 255}
+            response: {$ref: '#/components/schemas/SupplyLedgerList'}
+
+  - tag: Equipment Maintenance
+    description: >-
+      The maintenance board: every piece of equipment, room, system or compliance routine the practice maintains
+      on a schedule, each with a checklist and result fields, and the history of each time it was done.
+      Completions are never deleted; their note, ticks and results can be corrected.
+    resources:
+      - path: maintitems
+        table: MaintItem
+        key: MaintItemNum
+        noun: MaintItem
+        label: maintenance items
+        label_one: maintenance item
+        event: maintitem
+        description: >-
+          One maintenance item and its schedule (a fixed interval, chosen weekdays or once), the days of notice
+          before it is due, and who it is assigned to (a user or a user group). Optionally linked to a piece of
+          equipment. Retired items are hidden.
+        ops: [list, get, create, update, delete]
+        filters: [IsHidden, EquipmentNum, UserNumAssigned, UserGroupNumAssigned]
+        create_required: [ItemName, ScheduleType]
+        read_only: [SecUserNumEntry, SecDateTEntry, SecDateTEdit]
+        permissions: {read: [], create: [MaintenanceSetup], update: [MaintenanceSetup], delete: [MaintenanceSetup]}
+        descriptions:
+          delete: Deletes an item with no recorded completion, with its steps and fields; refused with 409 otherwise (hide it instead).
+
+      - path: maintsteps
+        table: MaintStep
+        key: MaintStepNum
+        noun: MaintStep
+        label: maintenance checklist steps
+        label_one: maintenance checklist step
+        event: maintstep
+        description: One step of a maintenance item's checklist, in `ItemOrder`. Recorded completions keep their own copy of the text.
+        ops: [list, get, create, update, delete]
+        filters: [MaintItemNum]
+        create_required: [MaintItemNum, Description]
+        read_only: [MaintItemNum]
+        permissions: {read: [], create: [MaintenanceSetup], update: [MaintenanceSetup], delete: [MaintenanceSetup]}
+
+      - path: maintfields
+        table: MaintField
+        key: MaintFieldNum
+        noun: MaintField
+        label: maintenance result fields
+        label_one: maintenance result field
+        event: maintfield
+        description: >-
+          One result field of a maintenance item, filled in at each completion: pass or fail, a number with a
+          unit and optional limits, text, a date or an attachment.
+        ops: [list, get, create, update, delete]
+        filters: [MaintItemNum]
+        create_required: [MaintItemNum, FieldName, FieldType]
+        read_only: [MaintItemNum]
+        permissions: {read: [], create: [MaintenanceSetup], update: [MaintenanceSetup], delete: [MaintenanceSetup]}
+
+      - path: maintrecords
+        table: MaintRecord
+        key: MaintRecordNum
+        noun: MaintRecord
+        label: maintenance completions
+        label_one: maintenance completion
+        event: maintrecord
+        description: >-
+          One completion of a maintenance item: who recorded it, when, the due date it closes, a note, and its
+          checklist ticks and results (`maintrecordvalues`). `IsFlagged` is set when a result is out of its
+          limits or failed. Never deleted.
+        ops: [list, get, create]
+        filters:
+          - MaintItemNum
+          - UserNum
+          - IsFlagged
+          - {name: DateFrom, description: 'Only completions done on or after this date.', schema: {type: string, format: date}}
+          - {name: DateTo, description: 'Only completions done on or before this date.', schema: {type: string, format: date}}
+        create_request: MaintRecordCreateRequest
+        read_only: [UserNum, IsFlagged, SecDateTEntry, UserNumCorrected, DateTCorrected]
+        permissions: {read: [], create: [MaintenanceRecord]}
+        descriptions:
+          create: >-
+            Records a completion by the caller with its values, one per checklist step and result field of the
+            item; a required field must have a value (422). Sets `IsFlagged` from the values. Emits
+            `maintrecord.created`.
+        schemas:
+          MaintRecordCreateRequest:
+            allOf:
+              - {$ref: '#/components/schemas/MaintRecordCreate'}
+              - type: object
+                required: [MaintItemNum, DateDone, Values]
+                properties:
+                  Values:
+                    type: array
+                    maxItems: 200
+                    items: {$ref: '#/components/schemas/MaintRecordValueCreate'}
+        actions:
+          - name: Correct
+            operationId: correctMaintRecord
+            summary: Correct a recorded maintenance completion.
+            description: >-
+              Replaces the note and the values of a completion and records who corrected it and when. The user who
+              recorded it may correct it; others need `MaintenanceSetup` (403). Emits `maintrecord.updated`.
+            permission: [MaintenanceRecord, MaintenanceSetup]
+            request:
+              type: object
+              required: [Note, Values]
+              properties:
+                Note: {type: string}
+                Values:
+                  type: array
+                  maxItems: 200
+                  items: {$ref: '#/components/schemas/MaintRecordValueCreate'}
+            response: self
+
+      - path: maintrecordvalues
+        table: MaintRecordValue
+        key: MaintRecordValueNum
+        noun: MaintRecordValue
+        label: maintenance completion values
+        label_one: maintenance completion value
+        event: maintrecordvalue
+        description: >-
+          One line of a recorded completion: a checklist step (ticked or not) or a result field's value, with
+          copies of the label and unit taken when it was recorded. Written with the completion.
+        ops: [list, get]
+        filters: [MaintRecordNum, MaintStepNum, MaintFieldNum, IsFlagged]
+        permissions: {read: []}

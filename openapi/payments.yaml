@@ -1,0 +1,1003 @@
+# Payments: card and bank payments through a processor, waiting to be posted to the ledger; refunds; saved
+# methods; recurring charges. See docs/style.md and proposal 4.6.
+x-tags:
+  - name: Payments
+    description: |
+      Processor-neutral payments. **Card and bank details never reach the API:** a processor's hosted
+      fields or hosted page (or a card terminal) collect them, and the API receives only the processor's
+      token and reference. Which processor sits behind this part, and its account and credentials, belong
+      to the implementation and the practice; the processor is reached from the practice's server, with the
+      practice's own account, and the part is off until the practice turns it on. The API is never on the
+      internet, so it never waits for a processor to call it: it asks the processor for results.
+
+      The flow: a client starts an **intent** (who pays, how much, for what), shows the processor's hosted
+      fields or page with what the intent returns, and confirms the intent with the processor's token; the
+      API charges and records a **transaction** (approved, declined or failed). An approved transaction
+      **waits to be posted** to the ledger (`/payments/topost`) as a payment with its splits. In the
+      reference implementation the Open PMS client posts it (with the processor's reference) and marks it
+      posted, because ledger writes stay in the client; once the API's billing engine exists (in workflow),
+      `POST /payments/transactions/{TransactionNum}/Post` posts it. Writes that change the ledger are marked
+      `x-billing-write: true`.
+  - name: PaymentsMethods
+    description: Saved payment methods, as processor tokens, kept only with the patient's consent.
+  - name: PaymentsSchedules
+    description: Recurring charges for payment plans and discount (membership) plans, with their next dates and outcomes.
+x-events:
+  - {Type: payments.intent.created, Resource: /payments/intents, Description: A payment was started., Permission: [AccountModule]}
+  - {Type: payments.transaction.approved, Resource: /payments/transactions, Description: A charge was approved and waits to be posted., Permission: [AccountModule]}
+  - {Type: payments.transaction.declined, Resource: /payments/transactions, Description: A charge was declined., Permission: [AccountModule]}
+  - {Type: payments.transaction.failed, Resource: /payments/transactions, Description: A charge failed (the processor could not be reached or answered with an error)., Permission: [AccountModule]}
+  - {Type: payments.transaction.refunded, Resource: /payments/transactions, Description: A transaction was refunded in full or in part., Permission: [AccountModule]}
+  - {Type: payments.transaction.voided, Resource: /payments/transactions, Description: A transaction was voided before settlement., Permission: [AccountModule]}
+  - {Type: payments.transaction.posted, Resource: /payments/transactions, Description: A transaction was posted to the ledger., Permission: [AccountModule]}
+  - {Type: payments.method.created, Resource: /payments/methods, Description: A payment method was saved., Permission: [AccountModule]}
+  - {Type: payments.method.deleted, Resource: /payments/methods, Description: A saved payment method was removed., Permission: [AccountModule]}
+  - {Type: payments.schedule.charged, Resource: /payments/schedules, Description: A recurring charge ran (approved or declined)., Permission: [AccountModule]}
+  - {Type: payments.schedule.updated, Resource: /payments/schedules, Description: A recurring charge was created or changed., Permission: [AccountModule]}
+paths:
+  /payments/processors:
+    get:
+      operationId: listPaymentsProcessors
+      summary: List the payment processors configured, without credentials.
+      description: >-
+        Each processor's name, whether it is enabled, what it supports (cards, bank accounts, hosted fields,
+        a hosted page, terminals, saved methods, refunds, recurring charges), and the public settings a
+        client needs to load its hosted fields (never a secret). Patient tokens see only enabled processors
+        for online payment.
+      tags: [Payments]
+      x-since: "1.0"
+      x-permission: [AccountModule]
+      x-patient-scope: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/ClinicNum'}
+      responses:
+        "200":
+          description: The processors.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Items]
+                properties:
+                  Items: {type: array, items: {$ref: '#/components/schemas/PaymentsProcessor'}}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /payments/terminals:
+    get:
+      operationId: listPaymentsTerminals
+      summary: List card terminals at the practice.
+      tags: [Payments]
+      x-since: "1.0"
+      x-permission: [CreditCardTerminal]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/ClinicNum'}
+      responses:
+        "200":
+          description: The terminals.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Items]
+                properties:
+                  Items:
+                    type: array
+                    items:
+                      type: object
+                      required: [TerminalNum, Name, ProcessorNum, Status]
+                      properties:
+                        TerminalNum: {type: integer, format: int64}
+                        Name: {type: string}
+                        ProcessorNum: {type: integer, format: int64}
+                        ClinicNum: {type: [integer, 'null'], format: int64}
+                        Status: {type: string, enum: [Online, Offline, Busy]}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /payments/intents:
+    get:
+      operationId: listPaymentsIntents
+      summary: List payment intents.
+      tags: [Payments]
+      x-since: "1.0"
+      x-permission: [AccountModule]
+      x-patient-scope: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/PatNum'}
+        - name: State
+          in: query
+          schema: {$ref: '#/components/schemas/PaymentsIntentState'}
+        - {$ref: 'common.yaml#/components/parameters/ClinicNum'}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of intents.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PaymentsIntentList'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    post:
+      operationId: createPaymentsIntent
+      summary: Start a payment for a patient or family.
+      description: |
+        What it pays (`Purpose`): the family balance, a statement, a payment plan's due amount, a discount
+        plan's fee, a deposit for a visit, or another amount. The amount must be positive and, for a patient
+        token, at most the balance owed plus any allowed prepayment (422 `amount_not_allowed`). The answer
+        carries what the client needs for the chosen `Channel`:
+        - `HostedFields`: the processor's session values for its embedded fields;
+        - `HostedPage`: a URL of the processor's page, and where it returns;
+        - `Terminal`: the intent is sent to a card terminal (`TerminalNum`) and the answer says when the
+          terminal is waiting for the card;
+        - `SavedMethod`: no customer step; confirm at once with `PaymentMethodNum`.
+        Intents expire after 30 minutes unconfirmed. Emits `payments.intent.created`.
+      tags: [Payments]
+      x-since: "1.0"
+      x-permission: [PaymentCreate]
+      x-patient-scope: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PaymentsIntentCreate'}
+            example: {PatNum: 10234, Amount: 125.00, Purpose: Balance, Channel: HostedFields, SaveMethod: false}
+      responses:
+        "201":
+          description: Started.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PaymentsIntent'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /payments/intents/{IntentNum}:
+    parameters:
+      - {$ref: '#/components/parameters/PaymentsIntentNum'}
+    get:
+      operationId: getPaymentsIntent
+      summary: Get a payment intent and its outcome.
+      description: For a hosted page or a terminal, the server asks the processor for the outcome when the intent is still waiting.
+      tags: [Payments]
+      x-since: "1.0"
+      x-permission: [AccountModule]
+      x-patient-scope: true
+      responses:
+        "200":
+          description: The intent.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PaymentsIntent'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /payments/intents/{IntentNum}/Confirm:
+    parameters:
+      - {$ref: '#/components/parameters/PaymentsIntentNum'}
+    post:
+      operationId: confirmPaymentsIntent
+      summary: Charge an intent with the processor's token (or a saved method).
+      description: >-
+        Charges the amount with the processor and records the transaction: `Approved` (waits in
+        `/payments/topost`), `Declined` (the processor's reason code and a plain message, never card data) or
+        `Failed`. With `SaveMethod` and the patient's consent, the processor token is kept as a payment method.
+        A retry with the same `Idempotency-Key` never charges twice; an intent is charged at most once (409
+        `already_confirmed`). Emits `payments.transaction.approved`, `.declined` or `.failed`.
+      tags: [Payments]
+      x-since: "1.0"
+      x-permission: [PaymentCreate]
+      x-patient-scope: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ProcessorToken: {type: [string, 'null'], writeOnly: true, maxLength: 2048, description: 'The single-use token the processor''s hosted fields returned (never card data).'}
+                PaymentMethodNum: {type: [integer, 'null'], format: int64, description: For a saved method.}
+                SaveMethod: {type: boolean, default: false}
+                ConsentText: {type: [string, 'null'], maxLength: 2000, description: The consent wording the patient agreed to, when saving.}
+      responses:
+        "200":
+          description: The transaction.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PaymentsTransaction'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /payments/intents/{IntentNum}/Cancel:
+    parameters:
+      - {$ref: '#/components/parameters/PaymentsIntentNum'}
+    post:
+      operationId: cancelPaymentsIntent
+      summary: Cancel an unconfirmed intent (and the terminal's prompt).
+      tags: [Payments]
+      x-since: "1.0"
+      x-permission: [PaymentCreate]
+      x-patient-scope: true
+      x-no-body: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      responses:
+        "200":
+          description: Cancelled.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PaymentsIntent'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /payments/transactions:
+    get:
+      operationId: listPaymentsTransactions
+      summary: List payment transactions (charges and refunds).
+      tags: [Payments]
+      x-since: "1.0"
+      x-permission: [AccountModule]
+      x-patient-scope: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/PatNum'}
+        - name: State
+          in: query
+          schema: {$ref: '#/components/schemas/PaymentsTransactionState'}
+        - name: IsPosted
+          in: query
+          schema: {type: boolean}
+        - name: From
+          in: query
+          schema: {type: string, format: date-time}
+        - name: To
+          in: query
+          schema: {type: string, format: date-time}
+        - {$ref: 'common.yaml#/components/parameters/ClinicNum'}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of transactions.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PaymentsTransactionList'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /payments/topost:
+    get:
+      operationId: listPaymentsToPost
+      summary: List approved transactions not yet in the ledger, for the client to post.
+      description: >-
+        Approved charges and refunds that have no ledger payment yet, oldest first, each with how it should be
+        split (by default: the family's oldest charges first, by provider, as the client's automatic split
+        does; for a payment plan, its plan; for a statement, the statement's charges). The client posts each
+        as a payment with its splits, carrying the processor's reference, and calls `MarkPosted`. An
+        approved transaction left unposted for more than a day raises a workflow alert.
+      tags: [Payments]
+      x-since: "1.0"
+      x-permission: [PaymentCreate]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/ClinicNum'}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of transactions to post.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PaymentsTransactionList'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /payments/transactions/{TransactionNum}:
+    parameters:
+      - {$ref: '#/components/parameters/PaymentsTransactionNum'}
+    get:
+      operationId: getPaymentsTransaction
+      summary: Get one transaction.
+      tags: [Payments]
+      x-since: "1.0"
+      x-permission: [AccountModule]
+      x-patient-scope: true
+      responses:
+        "200":
+          description: The transaction.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PaymentsTransaction'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /payments/transactions/{TransactionNum}/MarkPosted:
+    parameters:
+      - {$ref: '#/components/parameters/PaymentsTransactionNum'}
+    post:
+      operationId: markPaymentsTransactionPosted
+      summary: Record that the client posted a transaction to the ledger.
+      description: >-
+        The client gives the ledger payment it created (`PayNum`); the server checks that it belongs to the
+        same family, carries the processor's reference and has the same amount (422 `posting_mismatch`), and
+        the transaction leaves `/payments/topost`. This only links the records; the ledger write was the
+        client's. Emits `payments.transaction.posted`.
+      tags: [Payments]
+      x-since: "1.0"
+      x-permission: [PaymentCreate]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [PayNum]
+              properties:
+                PayNum: {type: integer, format: int64}
+      responses:
+        "200":
+          description: Marked posted.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PaymentsTransaction'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /payments/transactions/{TransactionNum}/Post:
+    parameters:
+      - {$ref: '#/components/parameters/PaymentsTransactionNum'}
+    post:
+      operationId: postPaymentsTransaction
+      summary: Post a transaction to the ledger (billing engine).
+      description: >-
+        Creates the ledger payment and its splits (a negative payment for a refund) with the processor's
+        reference, split as `/payments/topost` proposes unless `Splits` is given, under the same rules as the
+        client (lock dates, the payment type for the processor, provider and clinic of each split). Available
+        once the API's billing engine exists; until then 501-like 422 `billing_engine_unavailable`, and the
+        client posts instead. Emits `payments.transaction.posted`.
+      tags: [Payments]
+      x-since: "1.0"
+      x-permission: [PaymentCreate]
+      x-billing-write: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                PayType: {type: [integer, 'null'], format: int64, description: The payment type definition; the processor's default when null.}
+                Splits: {type: array, items: {$ref: '#/components/schemas/PaymentsSplit'}}
+                Note: {type: [string, 'null'], maxLength: 4000}
+      responses:
+        "200":
+          description: Posted.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PaymentsTransaction'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /payments/transactions/{TransactionNum}/Refund:
+    parameters:
+      - {$ref: '#/components/parameters/PaymentsTransactionNum'}
+    post:
+      operationId: refundPaymentsTransaction
+      summary: Refund a transaction in full or in part.
+      description: >-
+        Refunds through the processor up to what remains unrefunded (422 `amount_exceeds_remaining`). The
+        refund is its own transaction, linked to the original; once approved it waits in `/payments/topost`
+        to be posted as a negative payment. Emits `payments.transaction.refunded`.
+      tags: [Payments]
+      x-since: "1.0"
+      x-permission: [PaymentEdit]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [Reason]
+              properties:
+                Amount: {type: [number, 'null'], x-money: true, exclusiveMinimum: 0, description: Null for the whole remaining amount.}
+                Reason: {type: string, minLength: 1, maxLength: 255}
+      responses:
+        "200":
+          description: The refund transaction.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PaymentsTransaction'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /payments/transactions/{TransactionNum}/Void:
+    parameters:
+      - {$ref: '#/components/parameters/PaymentsTransactionNum'}
+    post:
+      operationId: voidPaymentsTransaction
+      summary: Void an approved transaction before it settles.
+      description: >-
+        Only while the processor still allows it (422 `not_voidable`: refund instead) and before it is
+        posted (a posted transaction is refunded). Emits `payments.transaction.voided`.
+      tags: [Payments]
+      x-since: "1.0"
+      x-permission: [PaymentEdit]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [Reason]
+              properties:
+                Reason: {type: string, minLength: 1, maxLength: 255}
+      responses:
+        "200":
+          description: Voided.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PaymentsTransaction'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /payments/transactions/{TransactionNum}/receipt:
+    parameters:
+      - {$ref: '#/components/parameters/PaymentsTransactionNum'}
+    get:
+      operationId: getPaymentsTransactionReceipt
+      summary: Get a receipt for a transaction (PDF).
+      description: The practice's name, the amount, the date, the card brand and last four digits or bank account type, the processor's reference and the outcome.
+      tags: [Payments]
+      x-since: "1.0"
+      x-permission: [AccountModule]
+      x-patient-scope: true
+      responses:
+        "200":
+          description: The receipt.
+          content:
+            application/pdf:
+              schema: {type: string, contentMediaType: application/pdf}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /payments/methods:
+    get:
+      operationId: listPaymentsMethods
+      summary: List a patient's saved payment methods.
+      tags: [PaymentsMethods]
+      x-since: "1.0"
+      x-permission: [AccountModule]
+      x-patient-scope: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/PatNum'}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of methods (never their tokens).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Items, Next, ServerDateTime]
+                properties:
+                  Items: {type: array, items: {$ref: '#/components/schemas/PaymentsMethod'}}
+                  Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+                  ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    post:
+      operationId: createPaymentsMethod
+      summary: Save a payment method from a processor token, with the patient's consent.
+      description: >-
+        The processor turns the single-use token into a reusable one, which the API keeps (it is never
+        returned). The method is recorded as a credit card record of the patient (brand, last four digits,
+        expiry, the processor) so the client lists it; the consent text and time are kept. Emits
+        `payments.method.created`.
+      tags: [PaymentsMethods]
+      x-since: "1.0"
+      x-permission: [CreditCardEdit]
+      x-patient-scope: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [PatNum, ProcessorNum, ProcessorToken, ConsentText]
+              properties:
+                PatNum: {type: integer, format: int64}
+                ProcessorNum: {type: integer, format: int64}
+                ProcessorToken: {type: string, writeOnly: true, maxLength: 2048}
+                ConsentText: {type: string, minLength: 1, maxLength: 2000}
+                IsDefault: {type: boolean, default: false}
+      responses:
+        "201":
+          description: Saved.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PaymentsMethod'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /payments/methods/{PaymentMethodNum}:
+    parameters:
+      - name: PaymentMethodNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getPaymentsMethod
+      summary: Get one saved payment method.
+      tags: [PaymentsMethods]
+      x-since: "1.0"
+      x-permission: [AccountModule]
+      x-patient-scope: true
+      responses:
+        "200":
+          description: The method.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PaymentsMethod'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    put:
+      operationId: updatePaymentsMethod
+      summary: Make a saved method the default, or change its label.
+      tags: [PaymentsMethods]
+      x-since: "1.0"
+      x-permission: [CreditCardEdit]
+      x-patient-scope: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                IsDefault: {type: boolean}
+                Label: {type: [string, 'null'], maxLength: 50}
+      responses:
+        "200":
+          description: The updated method.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PaymentsMethod'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    delete:
+      operationId: deletePaymentsMethod
+      summary: Remove a saved method (the patient withdraws consent).
+      description: The processor's token is deleted with the processor and the credit card record removed. A recurring charge using it is paused (422 if `Force` is not set and one exists). Emits `payments.method.deleted`.
+      tags: [PaymentsMethods]
+      x-since: "1.0"
+      x-permission: [CreditCardEdit]
+      x-patient-scope: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+        - name: Force
+          in: query
+          schema: {type: boolean, default: false}
+      responses:
+        "204": {description: Removed.}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /payments/schedules:
+    get:
+      operationId: listPaymentsSchedules
+      summary: List recurring charges.
+      tags: [PaymentsSchedules]
+      x-since: "1.0"
+      x-permission: [AccountModule]
+      x-patient-scope: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/PatNum'}
+        - name: State
+          in: query
+          schema: {type: string, enum: [Active, Paused, Ended]}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of schedules.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Items, Next, ServerDateTime]
+                properties:
+                  Items: {type: array, items: {$ref: '#/components/schemas/PaymentsSchedule'}}
+                  Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+                  ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    post:
+      operationId: createPaymentsSchedule
+      summary: Set up a recurring charge on a saved method.
+      description: >-
+        For a payment plan (its charges as they fall due), a discount plan's fee (yearly or in parts), or a
+        fixed amount on a cadence. Each run charges the method and records a transaction that waits to be
+        posted like any other; a decline is retried per `RetryDays` and then the schedule pauses and a task is
+        filed for staff to contact the patient, because a person must. Emits `payments.schedule.updated`.
+      tags: [PaymentsSchedules]
+      x-since: "1.0"
+      x-permission: [RepeatChargeCreate, PayPlanEdit]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PaymentsScheduleCreate'}
+      responses:
+        "201":
+          description: Created.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PaymentsSchedule'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /payments/schedules/{ScheduleNum}:
+    parameters:
+      - {$ref: '#/components/parameters/PaymentsScheduleNum'}
+    get:
+      operationId: getPaymentsSchedule
+      summary: Get one recurring charge with its next date and recent outcomes.
+      tags: [PaymentsSchedules]
+      x-since: "1.0"
+      x-permission: [AccountModule]
+      x-patient-scope: true
+      responses:
+        "200":
+          description: The schedule.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PaymentsSchedule'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    put:
+      operationId: updatePaymentsSchedule
+      summary: Change, pause or resume a recurring charge.
+      tags: [PaymentsSchedules]
+      x-since: "1.0"
+      x-permission: [RepeatChargeUpdate, PayPlanEdit]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PaymentsScheduleUpdate'}
+      responses:
+        "200":
+          description: The updated schedule.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PaymentsSchedule'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    delete:
+      operationId: deletePaymentsSchedule
+      summary: End a recurring charge (its history is kept).
+      tags: [PaymentsSchedules]
+      x-since: "1.0"
+      x-permission: [RepeatChargeDelete, PayPlanEdit]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      responses:
+        "204": {description: Ended.}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+components:
+  parameters:
+    PaymentsIntentNum:
+      name: IntentNum
+      in: path
+      required: true
+      schema: {type: integer, format: int64, minimum: 1}
+    PaymentsTransactionNum:
+      name: TransactionNum
+      in: path
+      required: true
+      schema: {type: integer, format: int64, minimum: 1}
+    PaymentsScheduleNum:
+      name: ScheduleNum
+      in: path
+      required: true
+      schema: {type: integer, format: int64, minimum: 1}
+  schemas:
+    PaymentsProcessor:
+      type: object
+      required: [ProcessorNum, Name, Enabled, Supports]
+      properties:
+        ProcessorNum: {type: integer, format: int64}
+        Name: {type: string, description: The name the practice gave it.}
+        Enabled: {type: boolean}
+        ClinicNums: {type: [array, 'null'], items: {type: integer, format: int64}}
+        Supports:
+          type: array
+          items: {type: string, enum: [Card, BankAccount, HostedFields, HostedPage, Terminal, SavedMethods, Refunds, Voids, Recurring]}
+        PublicConfig: {type: object, additionalProperties: {type: string}, description: Public values the processor's hosted fields need (never a secret).}
+        DefaultPayType: {type: [integer, 'null'], format: int64, description: The payment type definition used when posting.}
+    PaymentsPurpose:
+      type: string
+      enum: [Balance, Statement, PayPlan, DiscountPlan, Deposit, Other]
+    PaymentsIntentState:
+      type: string
+      enum: [Created, WaitingForCustomer, Confirmed, Cancelled, Expired]
+    PaymentsIntentCreate:
+      type: object
+      required: [PatNum, Amount, Purpose, Channel]
+      properties:
+        PatNum: {type: integer, format: int64, description: The patient paying; the payment applies to their family unless the purpose says otherwise.}
+        Amount: {type: number, x-money: true, exclusiveMinimum: 0}
+        Purpose: {$ref: '#/components/schemas/PaymentsPurpose'}
+        StatementNum: {type: [integer, 'null'], format: int64}
+        PayPlanNum: {type: [integer, 'null'], format: int64}
+        DiscountPlanNum: {type: [integer, 'null'], format: int64}
+        AptNum: {type: [integer, 'null'], format: int64, description: For a deposit.}
+        Channel: {type: string, enum: [HostedFields, HostedPage, Terminal, SavedMethod]}
+        ProcessorNum: {type: [integer, 'null'], format: int64, description: The practice's default processor when null.}
+        TerminalNum: {type: [integer, 'null'], format: int64}
+        PaymentMethodNum: {type: [integer, 'null'], format: int64}
+        SaveMethod: {type: boolean, default: false}
+        ReturnUrl: {type: [string, 'null'], format: uri, description: For a hosted page, where the processor sends the customer back.}
+        ClinicNum: {type: [integer, 'null'], format: int64}
+        Note: {type: [string, 'null'], maxLength: 255}
+    PaymentsIntent:
+      type: object
+      required: [IntentNum, PatNum, Amount, Purpose, Channel, State, DateTimeCreated, ExpiresAt]
+      properties:
+        IntentNum: {type: integer, format: int64, readOnly: true}
+        PatNum: {type: integer, format: int64}
+        Guarantor: {type: integer, format: int64}
+        Amount: {type: number, x-money: true}
+        Purpose: {$ref: '#/components/schemas/PaymentsPurpose'}
+        StatementNum: {type: [integer, 'null'], format: int64}
+        PayPlanNum: {type: [integer, 'null'], format: int64}
+        DiscountPlanNum: {type: [integer, 'null'], format: int64}
+        AptNum: {type: [integer, 'null'], format: int64}
+        Channel: {type: string, enum: [HostedFields, HostedPage, Terminal, SavedMethod]}
+        ProcessorNum: {type: integer, format: int64}
+        TerminalNum: {type: [integer, 'null'], format: int64}
+        State: {$ref: '#/components/schemas/PaymentsIntentState'}
+        Client:
+          type: [object, 'null']
+          description: What the client needs to show the processor's step.
+          properties:
+            SessionValues: {type: object, additionalProperties: {type: string}, description: For hosted fields (public, single-use values).}
+            HostedPageUrl: {type: [string, 'null'], format: uri}
+        TransactionNum: {type: [integer, 'null'], format: int64, description: Once confirmed.}
+        ClinicNum: {type: [integer, 'null'], format: int64}
+        UserNum: {type: [integer, 'null'], format: int64, description: The staff member who started it; null for a patient.}
+        DateTimeCreated: {type: string, format: date-time}
+        ExpiresAt: {type: string, format: date-time}
+    PaymentsIntentList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/PaymentsIntent'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    PaymentsTransactionState:
+      type: string
+      enum: [Approved, Declined, Failed, Voided, Refunded, PartiallyRefunded]
+    PaymentsSplit:
+      type: object
+      required: [PatNum, ProvNum, Amount]
+      properties:
+        PatNum: {type: integer, format: int64}
+        ProvNum: {type: integer, format: int64}
+        ClinicNum: {type: [integer, 'null'], format: int64}
+        ProcNum: {type: [integer, 'null'], format: int64}
+        AdjNum: {type: [integer, 'null'], format: int64}
+        PayPlanNum: {type: [integer, 'null'], format: int64}
+        Amount: {type: number, x-money: true}
+    PaymentsTransaction:
+      type: object
+      required: [TransactionNum, Kind, PatNum, Amount, State, ProcessorNum, DateTime]
+      properties:
+        TransactionNum: {type: integer, format: int64, readOnly: true}
+        Kind: {type: string, enum: [Charge, Refund]}
+        IntentNum: {type: [integer, 'null'], format: int64}
+        ScheduleNum: {type: [integer, 'null'], format: int64}
+        OriginalTransactionNum: {type: [integer, 'null'], format: int64, description: For a refund.}
+        PatNum: {type: integer, format: int64}
+        Guarantor: {type: integer, format: int64}
+        Amount: {type: number, x-money: true, description: Positive for a charge, negative for a refund.}
+        AmountRefunded: {type: number, x-money: true}
+        State: {$ref: '#/components/schemas/PaymentsTransactionState'}
+        ProcessorNum: {type: integer, format: int64}
+        ProcessorReference: {type: string, description: The processor's transaction ID, for posting and reconciliation.}
+        AuthCode: {type: [string, 'null']}
+        DeclineCode: {type: [string, 'null'], description: The processor's reason code.}
+        DeclineMessage: {type: [string, 'null'], description: A plain message for the customer.}
+        Method:
+          type: object
+          description: How it was paid, as the processor reports it (never card or account numbers).
+          properties:
+            Kind: {type: string, enum: [Card, BankAccount]}
+            Brand: {type: [string, 'null']}
+            Last4: {type: [string, 'null'], pattern: '^[0-9]{4}$'}
+            ExpMonth: {type: [integer, 'null'], minimum: 1, maximum: 12}
+            ExpYear: {type: [integer, 'null']}
+            Entry: {type: [string, 'null'], enum: [Online, Terminal, Saved, null]}
+        PaymentMethodNum: {type: [integer, 'null'], format: int64}
+        ProposedSplits: {type: array, items: {$ref: '#/components/schemas/PaymentsSplit'}, description: How posting should split it.}
+        IsPosted: {type: boolean}
+        PayNum: {type: [integer, 'null'], format: int64, description: The ledger payment, once posted.}
+        DateTimePosted: {type: [string, 'null'], format: date-time}
+        ClinicNum: {type: [integer, 'null'], format: int64}
+        UserNum: {type: [integer, 'null'], format: int64}
+        DateTime: {type: string, format: date-time}
+        Reason: {type: [string, 'null'], description: For a refund or void.}
+    PaymentsTransactionList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/PaymentsTransaction'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    PaymentsMethod:
+      type: object
+      required: [PaymentMethodNum, PatNum, ProcessorNum, Kind, DateTimeConsented]
+      properties:
+        PaymentMethodNum: {type: integer, format: int64, readOnly: true}
+        PatNum: {type: integer, format: int64}
+        CreditCardNum: {type: [integer, 'null'], format: int64, description: The patient's credit card record the client lists.}
+        ProcessorNum: {type: integer, format: int64}
+        Kind: {type: string, enum: [Card, BankAccount]}
+        Brand: {type: [string, 'null']}
+        Last4: {type: [string, 'null'], pattern: '^[0-9]{4}$'}
+        ExpMonth: {type: [integer, 'null'], minimum: 1, maximum: 12}
+        ExpYear: {type: [integer, 'null']}
+        Label: {type: [string, 'null']}
+        IsDefault: {type: boolean}
+        ConsentText: {type: string}
+        DateTimeConsented: {type: string, format: date-time}
+        UsedBySchedules: {type: array, items: {type: integer, format: int64}}
+    PaymentsScheduleCreate:
+      type: object
+      required: [PatNum, PaymentMethodNum, Kind]
+      properties:
+        PatNum: {type: integer, format: int64}
+        PaymentMethodNum: {type: integer, format: int64}
+        Kind: {type: string, enum: [PayPlan, DiscountPlan, Fixed]}
+        PayPlanNum: {type: [integer, 'null'], format: int64}
+        DiscountPlanNum: {type: [integer, 'null'], format: int64}
+        Amount: {type: [number, 'null'], x-money: true, description: For `Fixed` (and a discount plan paid in parts).}
+        Cadence: {type: [string, 'null'], enum: [Monthly, Quarterly, HalfYearly, Yearly, null], description: For `Fixed` and discount plans; a payment plan follows its charges.}
+        DayOfMonth: {type: [integer, 'null'], minimum: 1, maximum: 28}
+        StartDate: {type: string, format: date}
+        EndDate: {type: [string, 'null'], format: date}
+        RetryDays: {type: array, items: {type: integer, minimum: 1, maximum: 30}, default: [3, 7], description: Days after a decline to try again.}
+        ClinicNum: {type: [integer, 'null'], format: int64}
+    PaymentsScheduleUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        PaymentMethodNum: {type: integer, format: int64}
+        Amount: {type: [number, 'null'], x-money: true}
+        Cadence: {type: [string, 'null'], enum: [Monthly, Quarterly, HalfYearly, Yearly, null]}
+        DayOfMonth: {type: [integer, 'null'], minimum: 1, maximum: 28}
+        EndDate: {type: [string, 'null'], format: date}
+        RetryDays: {type: array, items: {type: integer, minimum: 1, maximum: 30}}
+        State: {type: string, enum: [Active, Paused]}
+    PaymentsSchedule:
+      allOf:
+        - {$ref: '#/components/schemas/PaymentsScheduleCreate'}
+        - type: object
+          required: [ScheduleNum, State]
+          properties:
+            ScheduleNum: {type: integer, format: int64, readOnly: true}
+            State: {type: string, enum: [Active, Paused, Ended]}
+            NextDate: {type: [string, 'null'], format: date}
+            NextAmount: {type: [number, 'null'], x-money: true}
+            PausedReason: {type: [string, 'null'], enum: [Declined, MethodRemoved, Staff, null]}
+            Recent:
+              type: array
+              description: The latest runs, newest first.
+              items:
+                type: object
+                required: [Date, Outcome]
+                properties:
+                  Date: {type: string, format: date}
+                  Outcome: {type: string, enum: [Approved, Declined, Failed, Skipped]}
+                  TransactionNum: {type: [integer, 'null'], format: int64}
+                  Amount: {type: [number, 'null'], x-money: true}

@@ -1,0 +1,413 @@
+# Audit: who viewed or changed which record, when, from which client. Read-only. See docs/style.md and proposal 6.3.
+x-tags:
+  - name: Audit
+    description: |
+      Every write and every read of patient data through the API is recorded as an audit event, with the
+      person, the client, the device, the session and the request ID; writes also go to the Open PMS
+      security log under the real user. This part reads both: the API's own events and the security log
+      (which also holds what the Open PMS client and other programs recorded), so a patient's request for
+      the history of their record can be answered from one place.
+
+      **Read-only.** Nothing is ever changed or deleted through the API. Each audit event is chained to the
+      one before it by a hash, and security log rows keep their own hash, so tampering can be detected
+      (`GET /audit/events/Verify`). Reading the audit trail is itself audited.
+x-events:
+  - {Type: audit.export.completed, Resource: /audit/exports, Description: An audit export finished and its file can be fetched., Permission: [AuditTrail]}
+  - {Type: audit.export.failed, Resource: /audit/exports, Description: An audit export failed., Permission: [AuditTrail]}
+  - {Type: audit.chain.broken, Resource: /audit/events, Description: A verification found an audit event or security log row whose hash does not match. A workflow alert is raised as well., Permission: [AuditTrail, SecurityAdmin]}
+paths:
+  /audit/events:
+    get:
+      operationId: listAuditEvents
+      summary: List audit events, filtered by patient, person, client, resource and date.
+      description: |
+        Newest first. `Source` chooses the API's own events, the Open PMS security log, or both (the
+        default), merged by time. Filtering by `PatNum` includes patients merged into that patient.
+
+        Each event names what was touched (resource, key, the patients concerned), never the data itself:
+        a change lists the names of the fields that changed, not their values. Audit events of reads of
+        lists name every patient the list returned.
+
+        Appointment history alone (the events of one appointment) also needs only
+        `ViewAppointmentAuditTrail` when filtered by `Resource=/appointments` and `Key`.
+      tags: [Audit]
+      x-since: "1.0"
+      x-permission: [AuditTrail, ViewAppointmentAuditTrail]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/PatNum'}
+        - name: UserNum
+          in: query
+          description: Only events by this staff user.
+          schema: {type: integer, format: int64, minimum: 1}
+        - name: ClientNum
+          in: query
+          description: Only events from this client.
+          schema: {type: integer, format: int64, minimum: 1}
+        - name: DeviceNum
+          in: query
+          description: Only events from this shared device.
+          schema: {type: integer, format: int64, minimum: 1}
+        - name: SessionNum
+          in: query
+          schema: {type: integer, format: int64, minimum: 1}
+        - name: Resource
+          in: query
+          description: 'Only events on this resource family, as a path prefix (`/appointments`, `/patient/me`, `/comm/calls`).'
+          schema: {type: string, maxLength: 200}
+        - name: Key
+          in: query
+          description: Only events on this record (with `Resource`).
+          schema: {type: integer, format: int64, minimum: 1}
+        - name: Action
+          in: query
+          style: form
+          explode: false
+          schema: {type: array, items: {$ref: '#/components/schemas/AuditAction'}}
+        - name: Outcome
+          in: query
+          schema: {type: string, enum: [Allowed, Denied, Failed]}
+        - name: PermType
+          in: query
+          description: Only events checked against this permission (an `EnumPermType` name).
+          schema: {type: string}
+        - name: Actor
+          in: query
+          description: Only events by this kind of caller.
+          schema: {type: string, enum: [Staff, Service, Patient, DeviceStaff, DevicePatient, DeviceEmployee, Client]}
+        - name: Source
+          in: query
+          schema: {type: string, enum: [Api, SecurityLog, All], default: All}
+        - name: LogSource
+          in: query
+          description: 'Only security log rows from this source (the Open PMS `LogSources` name, such as `API`, `PatientPortal`, `WebSched`).'
+          schema: {type: string}
+        - name: RequestId
+          in: query
+          schema: {type: string, maxLength: 64}
+        - {$ref: 'common.yaml#/components/parameters/ClinicNum'}
+        - name: From
+          in: query
+          description: Only events at or after this time.
+          schema: {type: string, format: date-time}
+        - name: To
+          in: query
+          description: Only events before this time.
+          schema: {type: string, format: date-time}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of events.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuditEventList'}
+              example:
+                Items:
+                  - AuditEventNum: 99812
+                    Source: Api
+                    DateTime: '2026-03-10T16:04:05Z'
+                    Action: View
+                    Outcome: Allowed
+                    Method: GET
+                    Path: /patients/{PatNum}
+                    Resource: /patients
+                    Key: 10234
+                    PatNums: [10234]
+                    Actor: Staff
+                    UserNum: 7
+                    UserName: jsmith
+                    ClientNum: 3
+                    ClientName: Front desk 2
+                    RequestId: 01HRZ8Y2Q4M6
+                    PermType: FamilyModule
+                Next: null
+                ServerDateTime: '2026-03-10T16:05:00Z'
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /audit/events/Verify:
+    get:
+      operationId: verifyAuditEvents
+      summary: Verify the hashes of the audit events and security log rows in a range.
+      description: >-
+        Recomputes each API audit event's chained hash and each security log row's own hash in the range,
+        and reports the rows that do not match or have no hash. A mismatch also emits `audit.chain.broken`.
+        The range is limited to 31 days per call.
+      tags: [Audit]
+      x-since: "1.0"
+      x-permission: [AuditTrail]
+      parameters:
+        - name: From
+          in: query
+          required: true
+          schema: {type: string, format: date-time}
+        - name: To
+          in: query
+          required: true
+          schema: {type: string, format: date-time}
+        - name: Source
+          in: query
+          schema: {type: string, enum: [Api, SecurityLog, All], default: All}
+      responses:
+        "200":
+          description: The result.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuditVerification'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /audit/events/{AuditEventNum}:
+    parameters:
+      - name: AuditEventNum
+        in: path
+        required: true
+        description: The API audit event's number. Security log rows are read with `Source=SecurityLog` and their own number.
+        schema: {type: integer, format: int64, minimum: 1}
+      - name: Source
+        in: query
+        schema: {type: string, enum: [Api, SecurityLog], default: Api}
+    get:
+      operationId: getAuditEvent
+      summary: Get one audit event or security log row.
+      tags: [Audit]
+      x-since: "1.0"
+      x-permission: [AuditTrail]
+      responses:
+        "200":
+          description: The event.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuditEvent'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /audit/exports:
+    get:
+      operationId: listAuditExports
+      summary: List audit exports.
+      tags: [Audit]
+      x-since: "1.0"
+      x-permission: [AuditTrail]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/PatNum'}
+        - name: State
+          in: query
+          schema: {type: string, enum: [Queued, Running, Completed, Failed]}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of exports.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuditExportList'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    post:
+      operationId: createAuditExport
+      summary: Export the access history of a patient's record, for the patient's request.
+      description: |
+        Builds, in the background, the history of who viewed or changed the patient's record in a date
+        range, from the API's audit events and the security log together: when, who (the staff member's
+        name, or the patient themself, or a named program), from which client or device, what was viewed or
+        changed (the kind of record and the field names, never other patients' data or field values).
+
+        `Format: Pdf` is a readable report for the patient; `Csv` and `Json` are for the practice's own
+        records. The export itself is recorded as an audit event (`Action: Export`) with its reason. When it
+        is done, `audit.export.completed` is emitted and the file can be fetched; files are kept 30 days.
+      tags: [Audit]
+      x-since: "1.0"
+      x-permission: [AuditTrail]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AuditExportCreate'}
+      responses:
+        "202":
+          description: Queued.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuditExport'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /audit/exports/{AuditExportNum}:
+    parameters:
+      - name: AuditExportNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getAuditExport
+      summary: Get an audit export's state.
+      tags: [Audit]
+      x-since: "1.0"
+      x-permission: [AuditTrail]
+      responses:
+        "200":
+          description: The export.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuditExport'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /audit/exports/{AuditExportNum}/file:
+    parameters:
+      - name: AuditExportNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getAuditExportFile
+      summary: Download a completed audit export.
+      description: Streams the file in the export's format. Each download is audited.
+      tags: [Audit]
+      x-since: "1.0"
+      x-permission: [AuditTrail]
+      responses:
+        "200":
+          description: The file.
+          content:
+            application/pdf:
+              schema: {type: string, contentMediaType: application/pdf}
+            text/csv:
+              schema: {type: string}
+            application/json:
+              schema: {$ref: '#/components/schemas/AuditEventList'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+components:
+  schemas:
+    AuditAction:
+      type: string
+      description: >-
+        What the caller did. `View`: read a record or a list. `Create`, `Update`, `Delete`: changed a
+        record. `Action`: an action sub-path (`Confirm`, `Sign`, `Book`). `Download`: fetched a file or
+        document. `Export`: an audit export or an analytics drill-down. `SignIn`, `SignInFailed`,
+        `SignOut`: sessions. `Denied` is not an action: refused calls carry their action with `Outcome:
+        Denied`.
+      enum: [View, Create, Update, Delete, Action, Download, Export, SignIn, SignInFailed, SignOut]
+    AuditEvent:
+      type: object
+      required: [AuditEventNum, Source, DateTime, Action, Outcome]
+      properties:
+        AuditEventNum: {type: integer, format: int64, readOnly: true, description: 'The event''s number; for a security log row, its `SecurityLogNum`.'}
+        Source: {type: string, enum: [Api, SecurityLog]}
+        DateTime: {type: string, format: date-time, description: When it happened (UTC for API events; the practice's offset for security log rows).}
+        Action: {$ref: '#/components/schemas/AuditAction'}
+        Outcome: {type: string, enum: [Allowed, Denied, Failed], description: '`Denied`: refused by a permission or scope check; `Failed`: refused for another reason after the check.'}
+        Method: {type: [string, 'null'], enum: [GET, POST, PUT, DELETE, null]}
+        Path: {type: [string, 'null'], description: 'The operation''s path template, for example `/patients/{PatNum}`.'}
+        OperationId: {type: [string, 'null']}
+        Resource: {type: [string, 'null'], description: 'The resource family, for example `/patients`.'}
+        Key: {type: [integer, 'null'], format: int64, description: The record's key.}
+        PatNums: {type: array, items: {type: integer, format: int64}, description: Every patient whose data was viewed or changed.}
+        Fields: {type: array, items: {type: string}, description: For an update, the names of the fields that changed (never their values).}
+        Actor: {type: [string, 'null'], enum: [Staff, Service, Patient, DeviceStaff, DevicePatient, DeviceEmployee, Client, null]}
+        UserNum: {type: [integer, 'null'], format: int64}
+        UserName: {type: [string, 'null']}
+        PatientActor: {type: [integer, 'null'], format: int64, description: For a patient token, the patient who acted (who may differ from the patient whose record it was).}
+        EmployeeNum: {type: [integer, 'null'], format: int64}
+        ClientNum: {type: [integer, 'null'], format: int64}
+        ClientName: {type: [string, 'null']}
+        DeviceNum: {type: [integer, 'null'], format: int64}
+        SessionNum: {type: [integer, 'null'], format: int64}
+        RequestId: {type: [string, 'null'], description: The request's ID (the `instance` of any error it returned).}
+        RemoteAddress: {type: [string, 'null'], description: The client's network address.}
+        PermType: {type: [string, 'null'], description: The permission checked (an `EnumPermType` name).}
+        Reason: {type: [string, 'null'], description: 'Why it was refused (`not_granted`, `date_limit`, `patient_scope`...), or the reason given for an export.'}
+        ClinicNum: {type: [integer, 'null'], format: int64}
+        SecurityLogNum: {type: [integer, 'null'], format: int64, description: For an API write, the security log row it also wrote.}
+        SecurityLog:
+          type: [object, 'null']
+          description: For a security log row, its own fields.
+          properties:
+            PermType: {type: string}
+            LogText: {type: string}
+            CompName: {type: string, description: The computer it came from.}
+            FKey: {type: [integer, 'null'], format: int64}
+            LogSource: {type: string, description: 'The Open PMS `LogSources` name (`None`, `API`, `PatientPortal`, `WebSched`...).'}
+            DateTPrevious: {type: [string, 'null'], format: date-time, description: The record's previous change time.}
+        HashValid: {type: [boolean, 'null'], description: Whether the row's hash matches (null when it has none).}
+    AuditEventList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/AuditEvent'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    AuditVerification:
+      type: object
+      required: [From, To, Checked, Valid, Problems]
+      properties:
+        From: {type: string, format: date-time}
+        To: {type: string, format: date-time}
+        Checked: {type: integer, description: How many rows were checked.}
+        Valid: {type: boolean}
+        Problems:
+          type: array
+          items:
+            type: object
+            required: [Source, AuditEventNum, Problem]
+            properties:
+              Source: {type: string, enum: [Api, SecurityLog]}
+              AuditEventNum: {type: integer, format: int64}
+              Problem: {type: string, enum: [HashMismatch, HashMissing, ChainBroken]}
+    AuditExportCreate:
+      type: object
+      required: [PatNum, From, To, Format, Reason]
+      properties:
+        PatNum: {type: integer, format: int64}
+        From: {type: string, format: date}
+        To: {type: string, format: date}
+        Format: {type: string, enum: [Pdf, Csv, Json]}
+        IncludeViews: {type: boolean, default: true, description: Include reads as well as changes.}
+        Reason: {type: string, minLength: 1, maxLength: 255, description: 'Why the export is made, for example "patient request of 2026-03-02".'}
+    AuditExport:
+      type: object
+      required: [AuditExportNum, PatNum, From, To, Format, State, UserNum, DateTimeCreated]
+      properties:
+        AuditExportNum: {type: integer, format: int64, readOnly: true}
+        PatNum: {type: integer, format: int64}
+        From: {type: string, format: date}
+        To: {type: string, format: date}
+        Format: {type: string, enum: [Pdf, Csv, Json]}
+        IncludeViews: {type: boolean}
+        Reason: {type: string}
+        State: {type: string, enum: [Queued, Running, Completed, Failed]}
+        EventCount: {type: [integer, 'null']}
+        Error: {type: [string, 'null']}
+        UserNum: {type: integer, format: int64, description: Who asked for it.}
+        DateTimeCreated: {type: string, format: date-time}
+        DateTimeCompleted: {type: [string, 'null'], format: date-time}
+        ExpiresAt: {type: [string, 'null'], format: date-time, description: When the file is removed.}
+    AuditExportList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/AuditExport'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}

@@ -1,0 +1,406 @@
+# PMS core catalog, second half of the remaining tables: health record items (EHR), medical lab results
+# received by HL7, and the clinical code systems. See docs/style.md and tools/gen_core.py.
+domains:
+  - tag: Health Records
+    description: >-
+      The electronic health record items the client keeps when EHR features are on: lab and radiology orders,
+      lab panels and results, interventions (such as tobacco cessation counselling), vaccines given or refused,
+      clinical reminder rules, and the object identifiers the practice uses in exchanged documents. Problems,
+      medications, allergies and vital signs are in the Clinical tag.
+    resources:
+      - path: medicalorders
+        table: MedicalOrder
+        key: MedicalOrderNum
+        noun: MedicalOrder
+        label: lab and radiology orders
+        label_one: lab or radiology order
+        event: medicalorder
+        description: >-
+          A lab or radiology order for a patient by a provider. Medication orders are medication records
+          (`medicationpats`), not orders. Lab panels can be attached to a lab order.
+        ops: [list, get, create, update, delete]
+        filters:
+          - MedOrderType
+          - ProvNum
+          - IsDiscontinued
+          - {name: DateFrom, description: 'Only orders on or after this date.', schema: {type: string, format: date}}
+          - {name: DateTo, description: 'Only orders on or before this date.', schema: {type: string, format: date}}
+        create_required: [PatNum, MedOrderType, ProvNum]
+        read_only: [PatNum]
+        permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+
+      - path: labpanels
+        table: LabPanel
+        key: LabPanelNum
+        noun: LabPanel
+        label: lab panels
+        label_one: lab panel
+        event: labpanel
+        description: >-
+          One panel of medical lab results (not a dental lab case), as received in an HL7 result message or
+          entered by hand, with its specimen and the lab's name and address. Its results are `labresults`.
+        ops: [list, get, create, update, delete]
+        filters: [MedicalOrderNum]
+        create_required: [PatNum, ServiceName]
+        read_only: [PatNum]
+        field_descriptions:
+          RawMessage: The HL7 message the panel came in, when it was imported.
+          ServiceId: The code of the panel's test (usually a LOINC code).
+        permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+
+      - path: labresults
+        table: LabResult
+        key: LabResultNum
+        noun: LabResult
+        label: lab results
+        label_one: lab result
+        event: labresult
+        description: One observation of a lab panel, with its value, units, reference range and abnormal flag.
+        ops: [list, get, create, update, delete]
+        filters: [LabPanelNum, TestID, AbnormalFlag]
+        create_required: [LabPanelNum, TestName]
+        read_only: [LabPanelNum]
+        field_descriptions:
+          TestID: The test's code (usually a LOINC code).
+        permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+
+      - path: interventions
+        table: Intervention
+        key: InterventionNum
+        noun: Intervention
+        label: interventions
+        label_one: intervention
+        event: intervention
+        description: >-
+          An intervention ordered or performed for a patient, such as tobacco cessation or weight counselling,
+          coded in a code system (`CodeValue`, `CodeSystem`) and grouped by purpose (`CodeSet`), or declined.
+        ops: [list, get, create, update, delete]
+        filters:
+          - CodeSet
+          - ProvNum
+          - CodeValue
+          - {name: DateFrom, description: 'Only interventions entered on or after this date.', schema: {type: string, format: date}}
+          - {name: DateTo, description: 'Only interventions entered on or before this date.', schema: {type: string, format: date}}
+        create_required: [PatNum, CodeValue, CodeSystem]
+        read_only: [PatNum]
+        permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+
+      - path: vaccinedefs
+        table: VaccineDef
+        key: VaccineDefNum
+        noun: VaccineDef
+        label: vaccine definitions
+        label_one: vaccine definition
+        event: vaccinedef
+        description: A vaccine the practice gives, with its CVX code and manufacturer. Should not change once a patient's vaccine refers to it.
+        ops: [list, get, create, update, delete]
+        filters: [CVXCode, DrugManufacturerNum]
+        create_required: [CVXCode, VaccineName]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          delete: Refused with 409 while a patient's vaccine refers to it.
+
+      - path: vaccinepats
+        table: VaccinePat
+        key: VaccinePatNum
+        noun: VaccinePat
+        label: patient vaccines
+        label_one: patient vaccine
+        event: vaccinepat
+        description: >-
+          A vaccine given to a patient (amount, lot, route, site, the ordering and administering providers), or
+          recorded as not given or refused (`CompletionStatus`, `RefusalReason`).
+        ops: [list, get, create, update, delete]
+        filters:
+          - VaccineDefNum
+          - CompletionStatus
+          - {name: DateFrom, description: 'Only vaccines given on or after this date.', schema: {type: string, format: date}}
+          - {name: DateTo, description: 'Only vaccines given on or before this date.', schema: {type: string, format: date}}
+        create_required: [PatNum, VaccineDefNum, DateTimeStart]
+        read_only: [PatNum, UserNum]
+        permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+        descriptions:
+          delete: Deletes the vaccine with its observations.
+
+      - path: vaccineobses
+        table: VaccineObs
+        key: VaccineObsNum
+        noun: VaccineObs
+        plural: VaccineObses
+        label: vaccine observations
+        label_one: vaccine observation
+        event: vaccineobs
+        description: >-
+          An observation reported with a patient's vaccine (for example the funding eligibility or a vaccine
+          information statement given), coded as for immunization reporting. Observations of one group share
+          `VaccineObsNumGroup`.
+        ops: [list, get, create, update, delete]
+        filters: [VaccinePatNum]
+        create_required: [VaccinePatNum, IdentifyingCode, ValType]
+        read_only: [VaccinePatNum]
+        permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+
+      - path: reminderrules
+        table: ReminderRule
+        key: ReminderRuleNum
+        noun: ReminderRule
+        label: clinical reminder rules
+        label_one: clinical reminder rule
+        event: reminderrule
+        description: >-
+          A clinical decision support reminder: when a patient matches the criterion (a problem, medication,
+          allergy, age, gender, lab result and so on, with `CriterionFK` or `CriterionValue`), the client shows
+          `Message`.
+        ops: [list, get, create, update, delete]
+        filters: [ReminderCriterion]
+        create_required: [ReminderCriterion, Message]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        actions:
+          - name: ForPatient
+            scope: collection
+            method: GET
+            operationId: listReminderRulesForPatient
+            summary: List the reminders that apply to a patient.
+            description: The reminder rules whose criterion the patient matches today, as the client shows them in the chart.
+            permission: [ChartModule]
+            query:
+              - {name: PatNum, required: true, description: The patient., schema: {type: integer, format: int64, minimum: 1}}
+            response: list
+
+      - path: oidinternals
+        table: OIDInternal
+        key: OIDInternalNum
+        noun: OIDInternal
+        label: object identifiers
+        label_one: object identifier
+        event: oidinternal
+        description: >-
+          The object identifier (OID) root the practice uses for one kind of record (patients, providers,
+          procedures and so on) in documents it exchanges, such as continuity of care documents. There is one
+          row per kind; the set is fixed, so rows are only read and updated.
+        ops: [list, get, update]
+        filters: [IDType]
+        read_only: [IDType]
+        permissions: {read: [], update: [Setup]}
+        descriptions:
+          update: '`IDRoot` must be a valid OID (422 otherwise).'
+
+  - tag: Medical Labs
+    description: >-
+      Medical lab orders and results received from a lab's HL7 interface (structured for reading rather than
+      for HL7): the order with its observations, specimens and the facilities that performed the tests.
+      Results arrive through the HL7 interface; the client attaches unmatched results to a patient and views
+      their history.
+    resources:
+      - path: medlabs
+        table: MedLab
+        key: MedLabNum
+        noun: MedLab
+        label: medical lab orders
+        label_one: medical lab order
+        event: medlab
+        description: >-
+          One medical lab order with its status, as reported by the lab: the patient (0 until matched), the
+          ordering provider, the specimen, the test ordered and the dates collected, entered and reported. Its
+          results are `medlabresults`; `FileName` is the result report in the practice's file store.
+        ops: [list, get]
+        filters:
+          - ProvNum
+          - SpecimenID
+          - ResultStatus
+          - {name: Unmatched, description: 'true: only orders not yet attached to a patient.', schema: {type: boolean}}
+          - {name: DateReportedFrom, description: 'Only orders reported on or after this date.', schema: {type: string, format: date}}
+          - {name: DateReportedTo, description: 'Only orders reported on or before this date.', schema: {type: string, format: date}}
+        field_descriptions:
+          SendingApp: The application that sent the results, as named in the HL7 message.
+          SendingFacility: The lab facility that sent the results, as named in the HL7 message.
+          PatNum: The patient (PID.2, the practice's patient ID sent with the order); null until the results are matched to a patient.
+          PatIDLab: The patient ID the lab assigned (PID.3).
+          PatIDAlt: An alternate patient ID (PID.4).
+          PatAge: The patient's age when the specimen was collected (PID.7), as years/months/days (`YYY/MM/DD`).
+          PatAccountNum: The practice's account number with the lab (PID.18.1).
+          PatFasting: Whether the patient was fasting (PID.18.7); Unknown when not reported.
+          SpecimenID: The practice's accession or specimen ID, sent on the specimen container (ORC.2 and OBR.2).
+          SpecimenIDFiller: The lab's own accession or specimen ID (ORC.3 and OBR.3), which a lab may reuse yearly.
+          ObsTestDescript: The name of the test ordered (OBR.4.2), the name to show.
+          ObsTestLoinc: The LOINC code of the test ordered (OBR.4.4).
+          ObsTestLoincText: The LOINC description of the test ordered (OBR.4.5), kept for reporting.
+          DateTimeCollected: When the specimen was collected (OBR.7); null if not reported.
+          TotalVolume: The collection volume (OBR.9), as reported, with its units.
+          ClinicalInfo: Relevant clinical information sent with the order (OBR.13).
+          DateTimeEntered: When the lab received the specimen (OBR.14).
+          OrderingProvNPI: The ordering provider's national provider ID (ORC.12 and OBR.16).
+          OrderingProvLocalID: The ordering provider's ID with the lab (ORC.12 and OBR.16).
+          OrderingProvLName: The ordering provider's last name (ORC.12.2 and OBR.16.2).
+          OrderingProvFName: The ordering provider's first initial (ORC.12.3 and OBR.16.3).
+          SpecimenIDAlt: An alternate accession or specimen ID, such as a control number (OBR.18).
+          DateTimeReported: When the lab released the results (OBR.22).
+          ResultStatus: The order's result status (OBR.25), such as final, preliminary, corrected or cancelled.
+          FileName: The archived HL7 message the order came in, in the practice's file store; several orders can share one file.
+          OriginalPIDSegment: The patient segment of the HL7 message, kept to match the patient later.
+        permissions: {read: [ChartModule]}
+        actions:
+          - name: Patient
+            operationId: moveMedLabsToPatient
+            summary: Attach a lab order and its related orders to a patient.
+            description: >-
+              Sets the patient of this order and of every other order with the same specimen, moves the result
+              documents extracted from the messages to that patient's folder, and emits `medlab.updated` for each. Used for results that did not
+              match a patient, or matched the wrong one. Entered in the security log.
+            permission: [ChartModule, SheetEdit]
+            request:
+              type: object
+              required: [PatNum]
+              properties:
+                PatNum: {type: integer, format: int64, minimum: 1}
+            response: list
+
+      - path: medlabresults
+        table: MedLabResult
+        key: MedLabResultNum
+        noun: MedLabResult
+        label: medical lab results
+        label_one: medical lab result
+        event: medlabresult
+        description: One observation of a medical lab order, with its value, units, reference range, abnormal flag and status; `DocNum` is an attached result document, if any.
+        ops: [list, get]
+        filters: [MedLabNum, ObsID, AbnormalFlag, ResultStatus, DocNum]
+        field_descriptions:
+          ObsText: The name of the observation (OBX.3.2), the name to show.
+          ObsLoinc: The LOINC code of the observation (OBX.3.4).
+          ObsLoincText: The LOINC description of the observation (OBX.3.5), kept for reporting.
+          ObsValue: The value (OBX.5.1); may be empty for coded or preliminary results, or when a long value comes as a note. `TNP` means the test was not performed.
+          ObsUnits: The units of the value (OBX.6.1).
+          ReferenceRange: The reference range (OBX.7), when there is one.
+          AbnormalFlag: The abnormal flag (OBX.8); none means normal.
+          FacilityID: The ID of the lab facility that performed the test (OBX.15); the facility itself is in `medlabfacattaches`.
+          DocNum: A result document (a PDF embedded in the message) saved as a patient document; null for none.
+        permissions: {read: [ChartModule]}
+        actions:
+          - name: History
+            method: GET
+            operationId: getMedLabResultHistory
+            summary: Get the earlier values of a lab result.
+            description: The same observation from the patient's earlier and later reports of the same specimen, newest first.
+            permission: [ChartModule]
+            response: list
+
+      - path: medlabspecimens
+        table: MedLabSpecimen
+        key: MedLabSpecimenNum
+        noun: MedLabSpecimen
+        label: medical lab specimens
+        label_one: medical lab specimen
+        event: medlabspecimen
+        description: A specimen of a medical lab order, with its description and when it was collected.
+        ops: [list, get]
+        filters: [MedLabNum, SpecimenID]
+        permissions: {read: [ChartModule]}
+
+      - path: medlabfacilities
+        table: MedLabFacility
+        key: MedLabFacilityNum
+        noun: MedLabFacility
+        plural: MedLabFacilities
+        label: medical lab facilities
+        label_one: medical lab facility
+        event: medlabfacility
+        description: A lab facility that performed tests, with its address, phone and director, as reported in the results.
+        ops: [list, get]
+        filters: [FacilityName]
+        permissions: {read: [ChartModule]}
+
+      - path: medlabfacattaches
+        table: MedLabFacAttach
+        key: MedLabFacAttachNum
+        noun: MedLabFacAttach
+        plural: MedLabFacAttaches
+        label: medical lab facility links
+        label_one: medical lab facility link
+        event: medlabfacattach
+        description: Links a facility to the lab order (`MedLabNum`) or the single result (`MedLabResultNum`) it performed; exactly one of the two is set.
+        ops: [list, get]
+        filters: [MedLabNum, MedLabResultNum, MedLabFacilityNum]
+        permissions: {read: [ChartModule]}
+
+  - tag: Clinical Code Systems
+    description: >-
+      Standard code systems the client imports for clinical records and EHR features: LOINC (lab tests and
+      observations), SNOMED CT (findings and problems), RxNorm (medications), UCUM (units of measure) and the
+      Source of Payment Typology. They are imported from the code systems' published files, so they are read
+      here; only UCUM's in-use flag is edited.
+    resources:
+      - path: loincs
+        table: Loinc
+        key: LoincNum
+        noun: Loinc
+        label: LOINC codes
+        label_one: LOINC code
+        event: loinc
+        description: One LOINC code for a lab test, panel or observation, with its names, class and units.
+        ops: [list, get]
+        filters:
+          - LoincCode
+          - ClassType
+          - {name: Search, description: 'Only codes whose code or names contain this text.', schema: {type: string, minLength: 2, maxLength: 255}}
+        field_descriptions:
+          ExternalCopyrightNotice: A copyright notice that applies to the code, from the code system's file.
+        permissions: {read: []}
+
+      - path: snomeds
+        table: Snomed
+        key: SnomedNum
+        noun: Snomed
+        label: SNOMED CT concepts
+        label_one: SNOMED CT concept
+        event: snomed
+        description: One SNOMED CT concept (code and fully specified name). Concepts in use are copied into the practice's problem definitions.
+        ops: [list, get]
+        filters:
+          - SnomedCode
+          - {name: Search, description: 'Only concepts whose code or description contains this text.', schema: {type: string, minLength: 2, maxLength: 255}}
+        permissions: {read: []}
+
+      - path: rxnorms
+        table: RxNorm
+        key: RxNormNum
+        noun: RxNorm
+        label: RxNorm concepts
+        label_one: RxNorm concept
+        event: rxnorm
+        description: One RxNorm medication concept (`RxCui` and description).
+        ops: [list, get]
+        filters:
+          - RxCui
+          - {name: Search, description: 'Only concepts whose code or description contains this text.', schema: {type: string, minLength: 2, maxLength: 255}}
+        field_descriptions:
+          MmslCode: A second code for the medication from another drug vocabulary, when the import file has one; empty otherwise.
+        permissions: {read: []}
+
+      - path: ucums
+        table: Ucum
+        key: UcumNum
+        noun: Ucum
+        label: UCUM units
+        label_one: UCUM unit
+        event: ucum
+        description: One unit of measure in UCUM notation (for example `g/L`), and whether the practice uses it (`IsInUse`, which puts it in the client's short lists).
+        ops: [list, get, update]
+        filters:
+          - UcumCode
+          - IsInUse
+          - {name: Search, description: 'Only units whose code or description contains this text.', schema: {type: string, minLength: 1, maxLength: 255}}
+        read_only: [UcumCode, Description]
+        permissions: {read: [], update: [Setup]}
+
+      - path: sops
+        table: Sop
+        key: SopNum
+        noun: Sop
+        label: source of payment codes
+        label_one: source of payment code
+        event: sop
+        description: One code of the Source of Payment Typology (for example Medicaid or self-pay); patients' payor types refer to it by `SopCode`.
+        ops: [list, get]
+        filters: [SopCode]
+        permissions: {read: []}

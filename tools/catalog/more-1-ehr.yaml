@@ -1,0 +1,439 @@
+# PMS core catalog, more tables (part 1): the EHR features (patient records, lab orders and results, measures,
+# clinical decision support, health information exchange) and the code systems they use.
+# See docs/style.md and tools/gen_core.py for the keys.
+domains:
+  - tag: EHR Records
+    description: >-
+      A patient's EHR records beyond the medical history: amendments to the record, appointment observations,
+      care plans, encounters, family health history, items not performed and why, the events counted for the
+      quality measures, and summaries of care received. Available when EHR is turned on.
+    resources:
+      - path: ehramendments
+        table: EhrAmendment
+        label: record amendments
+        label_one: record amendment
+        description: >-
+          A request to amend a patient's record (from the patient, a provider or another party), whether the
+          office accepted or denied it, when, and what was appended. A scanned request is a document in the
+          file store (`FileName`).
+        ops: [list, get, create, update, delete]
+        create_required: [PatNum, Source, Description]
+        exclude: [RawBase64]
+        permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+
+      - path: ehraptobses
+        table: EhrAptObs
+        noun: EhrAptObs
+        plural: EhrAptObses
+        label: appointment observations
+        label_one: appointment observation
+        event: ehraptobs
+        description: One observation recorded at an appointment (a reason for visit, a symptom, a value) for public health surveillance messages.
+        ops: [list, get, create, update, delete]
+        filters: [AptNum]
+        create_required: [AptNum, IdentifyingCode, ValType]
+        permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+
+      - path: ehrcareplans
+        table: EhrCarePlan
+        label: care plans
+        label_one: care plan
+        description: A goal or instruction for a patient (`SnomedEducation`, a SNOMED CT code, with free-text instructions) planned on a date.
+        ops: [list, get, create, update, delete]
+        create_required: [PatNum, DatePlanned]
+        permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+
+      - path: encounters
+        table: Encounter
+        label: encounters
+        label_one: encounter
+        description: >-
+          A visit with a provider, coded (`CodeValue` in `CodeSystem`) for the quality measures. Not billable;
+          billing is through procedures.
+        ops: [list, get, create, update, delete]
+        filters:
+          - ProvNum
+          - name: DateStart
+            description: Only encounters on or after this date.
+            schema: {type: string, format: date}
+          - name: DateEnd
+            description: Only encounters on or before this date.
+            schema: {type: string, format: date}
+        create_required: [PatNum, ProvNum, CodeValue, CodeSystem, DateEncounter]
+        permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+
+      - path: familyhealths
+        table: FamilyHealth
+        label: family health history
+        label_one: family health history entry
+        description: A problem (`DiseaseDefNum`) of a relative of the patient, by relationship and an optional name; the relative is usually not a patient.
+        ops: [list, get, create, update, delete]
+        create_required: [PatNum, Relationship, DiseaseDefNum]
+        permissions: {read: [ChartModule], create: [PatFamilyHealthEdit], update: [PatFamilyHealthEdit], delete: [PatFamilyHealthEdit]}
+
+      - path: ehrnotperformeds
+        table: EhrNotPerformed
+        label: items not performed
+        label_one: item not performed
+        description: >-
+          Something not done for a patient (a screening, a vaccine, a measurement; `CodeValue` in `CodeSystem`),
+          with the coded reason and a note, for the quality measures.
+        ops: [list, get, create, update, delete]
+        filters: [ProvNum, CodeValue]
+        create_required: [PatNum, ProvNum, CodeValue, CodeSystem, DateEntry]
+        permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+
+      - path: ehrmeasureevents
+        table: EhrMeasureEvent
+        label: measure events
+        label_one: measure event
+        description: >-
+          An event counted by the quality measures (a summary of care given, education provided, tobacco use
+          assessed, a reconciliation done), with its codes and the record it is about (`FKey`).
+        ops: [list, get, create, update, delete]
+        filters:
+          - EventType
+          - FKey
+          - name: DateStart
+            description: Only events on or after this date.
+            schema: {type: string, format: date}
+          - name: DateEnd
+            description: Only events on or before this date.
+            schema: {type: string, format: date}
+        create_required: [PatNum, EventType, DateTEvent]
+        permissions: {read: [ChartModule], create: [], update: [EhrMeasureEventEdit], delete: [EhrMeasureEventEdit]}
+        descriptions:
+          create: Recorded as the client does the counted thing; any signed-in user may.
+
+      - path: ehrsummaryccds
+        table: EhrSummaryCcd
+        label: received summaries of care
+        label_one: received summary of care
+        description: >-
+          A summary of care (a CCD or CCR document, `ContentSummary`) received for a patient, usually by email
+          (`EmailAttachNum`). Summaries the office sends are kept only as email attachments.
+        ops: [list, get, create, delete]
+        filters: [EmailAttachNum]
+        create_required: [PatNum, DateSummary, ContentSummary]
+        permissions: {read: [ChartModule], create: [ChartModule], delete: [ChartModule]}
+
+  - tag: EHR Labs
+    description: >-
+      Lab orders and their results in the shape of the HL7 lab results interface: the order, its clinical
+      information, notes, specimens with their conditions and reject reasons, results, the people results are
+      copied to, and the images attached. Results usually arrive as HL7 messages and are filed by the program.
+    resources:
+      - path: ehrlabs
+        table: EhrLab
+        label: lab orders
+        label_one: lab order
+        description: >-
+          One lab order for a patient with its placer and filler order numbers, the ordering provider, the
+          service ordered (`Usi*`), the observation and result times, the result status and the parent order of
+          a reflex test. Times are stored as HL7 timestamps (text).
+        ops: [list, get, create, update, delete]
+        filters: [ResultStatus]
+        create_required: [PatNum]
+        permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+        descriptions:
+          delete: Deletes the order and everything attached to it (clinical information, notes, specimens, results, copies, images).
+
+      - path: ehrlabclinicalinfos
+        table: EhrLabClinicalInfo
+        label: lab order clinical information
+        label_one: lab order clinical information item
+        description: Clinical information sent with a lab order (a coded item with its text), as in OBR-13.
+        ops: [list, get, create, update, delete]
+        filters: [EhrLabNum]
+        create_required: [EhrLabNum]
+        permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+
+      - path: ehrlabimages
+        table: EhrLabImage
+        label: lab images
+        label_one: lab image
+        description: An image (`DocNum`) attached to a lab order. A row with `DocNum` -1 marks an order waiting for images.
+        ops: [list, get, create, delete]
+        filters: [EhrLabNum, DocNum]
+        create_required: [EhrLabNum, DocNum]
+        permissions: {read: [ChartModule], create: [ChartModule], delete: [ChartModule]}
+
+      - path: ehrlabnotes
+        table: EhrLabNote
+        label: lab notes
+        label_one: lab note
+        description: A note on a lab order or on one of its results (`EhrLabResultNum`; 0 for the order).
+        ops: [list, get, create, update, delete]
+        filters: [EhrLabNum, EhrLabResultNum]
+        create_required: [EhrLabNum, Comments]
+        permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+
+      - path: ehrlabresults
+        table: EhrLabResult
+        label: lab results
+        label_one: lab result
+        description: >-
+          One result of a lab order (an OBX segment): what was observed, the value (coded, numeric or text, by
+          `ValueType`), units, reference range, abnormal flags, status, and the performing lab.
+        ops: [list, get, create, update, delete]
+        filters: [EhrLabNum]
+        create_required: [EhrLabNum]
+        exclude: [referenceRange]
+        permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+
+      - path: ehrlabresultscopytos
+        table: EhrLabResultsCopyTo
+        label: lab result copy recipients
+        label_one: lab result copy recipient
+        description: A person a lab order's results are also sent to.
+        ops: [list, get, create, update, delete]
+        filters: [EhrLabNum]
+        create_required: [EhrLabNum]
+        permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+
+      - path: ehrlabspecimens
+        table: EhrLabSpecimen
+        label: lab specimens
+        label_one: lab specimen
+        description: A specimen of a lab order, with its type and collection times.
+        ops: [list, get, create, update, delete]
+        filters: [EhrLabNum]
+        create_required: [EhrLabNum]
+        permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+        descriptions:
+          delete: Deletes the specimen with its conditions and reject reasons.
+
+      - path: ehrlabspecimenconditions
+        table: EhrLabSpecimenCondition
+        label: lab specimen conditions
+        label_one: lab specimen condition
+        description: A coded condition of a lab specimen (SPM-24).
+        ops: [list, get, create, update, delete]
+        filters: [EhrLabSpecimenNum]
+        create_required: [EhrLabSpecimenNum]
+        permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+
+      - path: ehrlabspecimenrejectreasons
+        table: EhrLabSpecimenRejectReason
+        label: lab specimen reject reasons
+        label_one: lab specimen reject reason
+        description: A coded reason a lab rejected a specimen (SPM-21).
+        ops: [list, get, create, update, delete]
+        filters: [EhrLabSpecimenNum]
+        create_required: [EhrLabSpecimenNum]
+        permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+
+  - tag: EHR Setup
+    description: >-
+      How the EHR features are set up: the providers who report quality measures, the measure thresholds,
+      clinical decision support rules and who may see and edit them, education resources, vaccine
+      manufacturers and units, and the automatic export of summaries of care for a health information exchange.
+    resources:
+      - path: ehrprovkeys
+        table: EhrProvKey
+        label: EHR reporting providers
+        label_one: EHR reporting provider
+        description: >-
+          A provider who reports EHR quality measures for a year, by name, with the full-time equivalent and
+          notes. A provider reports EHR when a row with their name exists; no key is checked, and the key text
+          of earlier versions is not part of the API.
+        ops: [list, get, create, update, delete]
+        filters: [LName, FName, YearValue]
+        create_required: [LName, FName, YearValue]
+        exclude: [ProvKey]
+        field_descriptions:
+          PatNum: Not used; 0.
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+      - path: ehrmeasures
+        table: EhrMeasure
+        label: EHR measures
+        label_one: EHR measure
+        description: >-
+          One quality measure with the numerator and denominator thresholds the office checks against. The set of
+          measures is fixed by the program. The measures' results are computed by the client's EHR reports.
+        ops: [list, get, update]
+        filters: [MeasureType]
+        read_only: [MeasureType]
+        permissions: {read: [], update: [Setup]}
+
+      - path: cdspermissions
+        table: CDSPermission
+        label: decision support permissions
+        label_one: decision support permission set
+        description: >-
+          One user's clinical decision support permissions: whether they may set up rules, see the
+          interventions and the reference links, edit bibliographies, and which kinds of rule (problem,
+          medication, allergy, demographic, lab, vital sign) are shown to them. One row per user.
+        ops: [list, get, create, update]
+        filters: [UserNum]
+        create_required: [UserNum]
+        permissions: {read: [], create: [SecurityAdmin], update: [SecurityAdmin]}
+
+      - path: ehrtriggers
+        table: EhrTrigger
+        label: decision support rules
+        label_one: decision support rule
+        description: >-
+          A clinical decision support rule: the problems, medications, allergies, vaccines, lab results, vital
+          signs and demographics that trigger it (lists of codes or record numbers), how many of them must match
+          (`Cardinality`), and the instructions and bibliography shown when it does. The client checks the rules
+          as records change. Changing rules also needs the user's `SetupCDS` decision support permission.
+        ops: [list, get, create, update, delete]
+        create_required: [Description, Cardinality]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+      - path: eduresources
+        table: EduResource
+        label: education resources
+        label_one: education resource
+        description: >-
+          A link to patient education shown when a patient has a problem (`DiseaseDefNum`), takes a medication
+          (`MedicationNum`), has a lab result in a range (`LabResultID`, `LabResultCompare`) or a smoking status.
+          Exactly one of these is set.
+        ops: [list, get, create, update, delete]
+        filters: [DiseaseDefNum, MedicationNum]
+        create_required: [ResourceUrl]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+      - path: drugmanufacturers
+        table: DrugManufacturer
+        label: vaccine manufacturers
+        label_one: vaccine manufacturer
+        description: A vaccine manufacturer with its MVX code, offered when a vaccine is recorded.
+        ops: [list, get, create, update, delete]
+        create_required: [ManufacturerName, ManufacturerCode]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          delete: Refused with 409 while a vaccine definition uses it.
+
+      - path: drugunits
+        table: DrugUnit
+        label: drug units
+        label_one: drug unit
+        description: A unit of measure (a UCUM identifier and its text) for vaccine amounts.
+        ops: [list, get, create, update, delete]
+        create_required: [UnitIdentifier]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          delete: Refused with 409 while a vaccine record uses it.
+
+      - path: hieclinics
+        table: HieClinic
+        label: health information exchange settings
+        label_one: health information exchange setting
+        description: >-
+          For one clinic, whether summaries of care are exported automatically for a health information
+          exchange, for patients of which carriers (`SupportedCarrierFlags`), into which folder, and in what
+          window of the day. Patients waiting to be exported are queued by the program.
+        ops: [list, get, create, update, delete]
+        filters: [IsEnabled]
+        create_required: [PathExportCCD]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+  - tag: EHR Code Systems
+    description: >-
+      Code systems imported into the program for the EHR features and coding: CPT, HCPCS, ICD-9-CM, ICD-10-CM,
+      CVX vaccine codes, CDC race and ethnicity codes, the measures' value-set codes, and which version of each
+      system is imported. The office imports its own licensed copies; through the API they are read only.
+    resources:
+      - path: codesystems
+        table: CodeSystem
+        label: code systems
+        label_one: code system
+        description: One code system, with the version imported (`VersionCur`), the version available, and its HL7 identifier (OID).
+        ops: [list, get]
+        filters: [CodeSystemName]
+        permissions: {read: []}
+
+      - path: cpts
+        table: Cpt
+        label: CPT codes
+        label_one: CPT code
+        description: A CPT procedure code with its description and the versions it is in. The office imports CPT from its own licensed copy.
+        ops: [list, get]
+        filters:
+          - CptCode
+          - name: Search
+            description: Only codes whose code or description contains this text.
+            schema: {type: string, minLength: 1, maxLength: 255}
+        permissions: {read: []}
+
+      - path: hcpcses
+        table: Hcpcs
+        noun: Hcpcs
+        plural: Hcpcses
+        label: HCPCS codes
+        label_one: HCPCS code
+        event: hcpcs
+        description: A HCPCS procedure code with its short description.
+        ops: [list, get]
+        filters:
+          - HcpcsCode
+          - name: Search
+            description: Only codes whose code or description contains this text.
+            schema: {type: string, minLength: 1, maxLength: 255}
+        permissions: {read: []}
+
+      - path: icd9s
+        table: ICD9
+        noun: ICD9
+        label: ICD-9-CM codes
+        label_one: ICD-9-CM code
+        event: icd9
+        description: An ICD-9-CM diagnosis code with its description.
+        ops: [list, get]
+        filters:
+          - ICD9Code
+          - name: Search
+            description: Only codes whose code or description contains this text.
+            schema: {type: string, minLength: 1, maxLength: 255}
+        permissions: {read: []}
+
+      - path: icd10s
+        table: Icd10
+        noun: Icd10
+        label: ICD-10-CM codes
+        label_one: ICD-10-CM code
+        event: icd10
+        description: An ICD-10-CM diagnosis code with its description; `IsCode` is 0 for a heading that is not a billable code.
+        ops: [list, get]
+        filters:
+          - Icd10Code
+          - name: Search
+            description: Only codes whose code or description contains this text.
+            schema: {type: string, minLength: 1, maxLength: 255}
+        permissions: {read: []}
+
+      - path: cvxs
+        table: Cvx
+        label: CVX vaccine codes
+        label_one: CVX vaccine code
+        description: A CVX code for a vaccine administered, with its description and whether it is active.
+        ops: [list, get]
+        filters:
+          - CvxCode
+          - name: Search
+            description: Only codes whose code or description contains this text.
+            schema: {type: string, minLength: 1, maxLength: 255}
+        permissions: {read: []}
+
+      - path: cdcrecs
+        table: Cdcrec
+        label: race and ethnicity codes
+        label_one: race and ethnicity code
+        description: A CDC race and ethnicity code with its place in the code hierarchy (`HeirarchicalCode`) and description.
+        ops: [list, get]
+        filters: [CdcrecCode]
+        permissions: {read: []}
+
+      - path: ehrcodes
+        table: EhrCode
+        label: value-set codes
+        label_one: value-set code
+        description: >-
+          A code in one of the quality measures' value sets: the value set (name and OID), its category, the code
+          and its system, and the measures that use it. Imported by the office from its own value-set download.
+        ops: [list, get]
+        filters: [ValueSetOID, CodeValue, CodeSystem, QDMCategory]
+        permissions: {read: []}

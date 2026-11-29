@@ -1,0 +1,108 @@
+# PMS core catalog, more tables (part 1): the client's email: addresses, messages, attachments, templates and
+# autographs. See docs/style.md and tools/gen_core.py for the keys.
+domains:
+  - tag: Email
+    description: >-
+      The client's email: the practice's sending and receiving addresses (without their credentials), every
+      email sent, received or saved as a draft, with its attachments, and the templates and autographs used to
+      write them. The client sends and downloads email itself through the practice's mail server; email sent by
+      the API's workflows is `comm/emails`.
+    resources:
+      - path: emailaddresses
+        table: EmailAddress
+        noun: EmailAddress
+        plural: EmailAddresses
+        label: email addresses
+        label_one: email address
+        event: emailaddress
+        description: >-
+          One of the practice's email addresses with its outgoing and incoming server settings, for the practice,
+          a clinic (clinics refer to it) or one user (`UserNum`), and whether its inbox is downloaded. The
+          password and any sign-in tokens are kept by the client and the server and are never returned or
+          written through the API.
+        ops: [list, get, create, update, delete]
+        filters: [UserNum, SenderAddress, DownloadInbox]
+        create_required: [EmailUsername, SMTPserver]
+        exclude: [EmailPassword, AccessToken, RefreshToken, QueryString, AuthenticationType]
+        field_descriptions:
+          SMTPserver: The outgoing mail server's host name.
+          Pop3ServerIncoming: The incoming mail server's host name.
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          create: A user may add their own address (`UserNum` set to their own user) without `Setup`.
+          delete: Refused with 409 while a clinic or the practice's default uses it.
+
+      - path: emailmessages
+        table: EmailMessage
+        label: email messages
+        label_one: email message
+        description: >-
+          One email sent, received or being written (`SentOrReceived`), with its addresses, subject, body (plain
+          or HTML, `HtmlType`), the patient it is filed under, and the appointment it is about. Received email
+          keeps its raw message (`RawEmailIn`). `HideIn` hides a message from some lists.
+        ops: [list, get, create, update, delete]
+        filters:
+          - SentOrReceived
+          - RecipientAddress
+          - FromAddress
+          - AptNum
+          - UserNum
+          - MsgType
+          - name: DateStart
+            description: Only messages on or after this date (by `MsgDateTime`).
+            schema: {type: string, format: date}
+          - name: DateEnd
+            description: Only messages on or before this date.
+            schema: {type: string, format: date}
+          - name: Search
+            description: Only messages whose subject, body or addresses contain this text.
+            schema: {type: string, minLength: 2, maxLength: 255}
+        create_required: [SentOrReceived]
+        read_only: [SecDateTEntry, SecDateTEdit, RawEmailIn]
+        exclude: [ProvNumWebMail]
+        field_descriptions:
+          AptNum: The appointment the email is about (`AptNum`), for example a reminder or confirmation; 0 for none.
+          FailReason: Why the message could not be sent; empty when it was sent.
+        permissions: {read: [EmailSend, ChartModule], create: [EmailSend], update: [EmailSend], delete: [EmailSend]}
+        descriptions:
+          create: >-
+            Records an email: a draft, one the client sent, or one it downloaded. Recording does not send it; the
+            client sends through the address's mail server, or a workflow uses `comm/emails`. Emits
+            `emailmessage.created`.
+          delete: Deletes the message and its attachment records; the attached files stay in the file store.
+
+      - path: emailattaches
+        table: EmailAttach
+        noun: EmailAttach
+        plural: EmailAttaches
+        label: email attachments
+        label_one: email attachment
+        event: emailattach
+        description: >-
+          One file attached to an email message or an email template: its name in the practice's file store
+          (`ActualFileName`) and the name shown (`DisplayedFileName`).
+        ops: [list, get, create, delete]
+        filters: [EmailMessageNum, EmailTemplateNum]
+        create_required: [ActualFileName, DisplayedFileName]
+        permissions: {read: [EmailSend, ChartModule], create: [EmailSend], delete: [EmailSend]}
+        descriptions:
+          create: Exactly one of `EmailMessageNum` and `EmailTemplateNum` is set (422 otherwise).
+
+      - path: emailautographs
+        table: EmailAutograph
+        label: email autographs
+        label_one: email autograph
+        description: A signature block that can be put at the end of an outgoing email, offered for the address it names (`EmailAddress`).
+        ops: [list, get, create, update, delete]
+        filters: [EmailAddress]
+        create_required: [Description, AutographText]
+        permissions: {read: [], create: [EmailSend], update: [EmailSend], delete: [EmailSend]}
+
+      - path: emailtemplates
+        table: EmailTemplate
+        label: email templates
+        label_one: email template
+        description: A saved email (subject and body, plain or HTML) that a new email can start from. Its attachments are `emailattaches`.
+        ops: [list, get, create, update, delete]
+        create_required: [Description]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}

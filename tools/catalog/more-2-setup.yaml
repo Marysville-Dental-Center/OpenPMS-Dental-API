@@ -1,0 +1,465 @@
+# PMS core catalog, second half of the remaining tables: program links, the staff messaging buttons,
+# letters and translations, practice lists, and task history. See docs/style.md and tools/gen_core.py.
+domains:
+  - tag: Program Links
+    description: >-
+      Links from the client to other programs (imaging programs and other bridges, built in or added by the
+      practice), their settings, the toolbar buttons that launch them, and providers' electronic prescribing
+      enrollment. A link does nothing until the practice enables it. Settings that hold credentials are never
+      returned or written through the API.
+    resources:
+      - path: programs
+        table: Program
+        key: ProgramNum
+        noun: Program
+        label: program links
+        label_one: program link
+        event: program
+        description: >-
+          One link to another program: built in (`ProgName` names the bridge; it cannot change) or added by the
+          practice, with whether it is enabled, the program's path and command line, a note, an optional plugin
+          and button picture, and, for links the practice adds, a file to write before launching.
+        ops: [list, get, create, update, delete]
+        filters: [ProgName, Enabled]
+        exclude: [IsDisabledByHq, CustErr]
+        create_required: [ProgDesc]
+        read_only: [ProgName]
+        field_descriptions:
+          ProgName: The built-in bridge this row is (a fixed name); empty for a link the practice added.
+          ButtonImage: The toolbar button's picture, a base64-encoded 22 by 22 image; empty for none.
+          PluginDllName: For a plugin, the file name of its library in the program folder.
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          create: Adds a link of the practice's own; built-in links already exist and are enabled with an update.
+          delete: Deletes a link the practice added, with its toolbar buttons; built-in links are disabled instead (409).
+
+      - path: programproperties
+        table: ProgramProperty
+        key: ProgramPropertyNum
+        noun: ProgramProperty
+        plural: ProgramProperties
+        label: program link settings
+        label_one: program link setting
+        event: programproperty
+        description: >-
+          One setting of a program link (`PropertyDesc`, fixed by the bridge), practice-wide, for one clinic, or a
+          workstation's override of the program's path (`ComputerName`). Properties marked `IsMasked` hold
+          credentials: their `PropertyValue` is always returned as null and cannot be written through the API.
+        ops: [list, get, update]
+        filters: [ProgramNum, PropertyDesc, ComputerName]
+        read_only: [ProgramNum, PropertyDesc, IsMasked, IsHighSecurity]
+        field_descriptions:
+          PropertyValue: The setting's value; null for a masked (credential) property, which the API never returns.
+        permissions: {read: [Setup], update: [Setup]}
+        descriptions:
+          update: >-
+            A property marked `IsHighSecurity` also needs `ManageHighSecurityProgProperties`; a masked property
+            cannot be written (403). Entered in the security log; emits `programproperty.updated`.
+
+      - path: toolbutitems
+        table: ToolButItem
+        key: ToolButItemNum
+        noun: ToolButItem
+        label: program link buttons
+        label_one: program link button
+        event: toolbutitem
+        description: A button that launches a program link from one of the client's toolbars (`ToolBar`), with its text.
+        ops: [list, get, create, update, delete]
+        filters: [ProgramNum, ToolBar]
+        create_required: [ProgramNum, ToolBar, ButtonText]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+      - path: providererxs
+        table: ProviderErx
+        key: ProviderErxNum
+        noun: ProviderErx
+        label: electronic prescribing enrollments
+        label_one: electronic prescribing enrollment
+        event: providererx
+        description: >-
+          Whether the provider with a national provider ID may prescribe electronically through the practice's
+          electronic prescribing integration, with identity proofing and controlled-substance status.
+        ops: [list, get, update]
+        filters: [NationalProviderID, IsEnabled, ErxType]
+        exclude: [PatNum, IsSentToHq, RegistrationKeyNum, UserId, AccountId]
+        read_only: [NationalProviderID, ErxType]
+        field_descriptions:
+          IsEnabled: Whether the provider with this national provider ID may prescribe electronically; pending statuses count as disabled.
+          IsIdentifyProofed: Whether the provider has completed identity proofing for electronic prescribing.
+          IsEpcs: Whether the provider has completed enrollment for electronic prescribing of controlled substances.
+          ErxType: Which electronic prescribing integration the enrollment is for.
+        permissions: {read: [Setup], update: [Setup]}
+
+  - tag: Staff Messaging
+    description: >-
+      The messaging lights: buttons on the client's main window that staff use to call each other (a user, an
+      extra element such as a room, and a short message, with a sound), and the messages sent with them.
+      A message lights the buttons on the other workstations until someone acknowledges it.
+    resources:
+      - path: sigelementdefs
+        table: SigElementDef
+        key: SigElementDefNum
+        noun: SigElementDef
+        label: messaging elements
+        label_one: messaging element
+        event: sigelementdef
+        description: >-
+          One item a message can be made of: a user, an extra (such as a room) or a short message
+          (`SigElementType`), with its light row, colour and sound.
+        ops: [list, get, create, update, delete]
+        filters: [SigElementType]
+        create_required: [SigElementType, SigText]
+        field_descriptions:
+          Sound: The sound played when the element is sent, a base64-encoded WAV file; empty for none.
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+      - path: sigbutdefs
+        table: SigButDef
+        key: SigButDefNum
+        noun: SigButDef
+        label: messaging buttons
+        label_one: messaging button
+        event: sigbutdef
+        description: >-
+          One button of the messaging lights, in `ButtonIndex` order, that sends a set message made of up to
+          three elements. With `ComputerName`, the button is only for that workstation.
+        ops: [list, get, create, update, delete]
+        filters: [ComputerName]
+        create_required: [ButtonText, ButtonIndex]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+      - path: sigmessages
+        table: SigMessage
+        key: SigMessageNum
+        noun: SigMessage
+        label: messaging light messages
+        label_one: messaging light message
+        event: sigmessage
+        description: >-
+          One message sent with the messaging lights: the button and elements, who it is from and to, when it
+          was sent and when it was acknowledged. Unacknowledged messages keep their buttons lit.
+        ops: [list, get, create]
+        filters:
+          - ButtonIndex
+          - {name: Acknowledged, description: 'false: only messages not yet acknowledged (the buttons that are lit).', schema: {type: boolean}}
+          - {name: SentSince, description: 'Only messages sent at or after this time.', schema: {type: string, format: date-time}}
+        read_only: [MessageDateTime, AckDateTime]
+        permissions: {read: [], create: []}
+        descriptions:
+          create: The server sets `MessageDateTime`; emits `sigmessage.created`, on which workstations light the button and play its sound.
+        actions:
+          - name: Ack
+            operationId: ackSigMessage
+            summary: Acknowledge a message.
+            description: Sets `AckDateTime` to now, which turns its light off; emits `sigmessage.updated`.
+            permission: []
+            response: self
+          - name: AckButton
+            scope: collection
+            operationId: ackSigMessageButton
+            summary: Acknowledge every message of one button.
+            description: Acknowledges every message of the button sent up to `DateTime`, as clicking a lit button does; emits `sigmessage.updated` for each.
+            permission: []
+            request:
+              type: object
+              required: [ButtonIndex, DateTime]
+              properties:
+                ButtonIndex: {type: integer, format: int32, minimum: 0}
+                DateTime: {type: string, format: date-time}
+            response: list
+
+  - tag: Letters and Translations
+    description: >-
+      Simple letter templates and letter merge templates (with the fields each merge writes to its data file),
+      the translations of the client's own text into another language, and the practice's translations of
+      text shown to patients.
+    resources:
+      - path: letters
+        table: Letter
+        key: LetterNum
+        noun: Letter
+        label: letter templates
+        label_one: letter template
+        event: letter
+        description: A simple letter template with its body text, used to write letters to patients.
+        ops: [list, get, create, update, delete]
+        create_required: [Description]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+      - path: lettermerges
+        table: LetterMerge
+        key: LetterMergeNum
+        noun: LetterMerge
+        label: letter merge templates
+        label_one: letter merge template
+        event: lettermerge
+        description: >-
+          A letter merge: the word processor template and the data file it merges from, in a category (a
+          definition), and the image category the merged letter is saved to. Its fields are `lettermergefields`.
+        ops: [list, get, create, update, delete]
+        filters: [Category]
+        create_required: [Description, TemplateName, DataFileName, Category]
+        field_descriptions:
+          TemplateName: The file name of the word processor template, in the letter merge folder.
+          ImageFolder: The image category (a definition) the merged letter is saved to as a patient document; null for none.
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+      - path: lettermergefields
+        table: LetterMergeField
+        key: FieldNum
+        noun: LetterMergeField
+        label: letter merge fields
+        label_one: letter merge field
+        event: lettermergefield
+        description: One field a letter merge writes to its data file.
+        ops: [list, get, create, delete]
+        filters: [LetterMergeNum, FieldName]
+        create_required: [LetterMergeNum, FieldName]
+        permissions: {read: [], create: [Setup], delete: [Setup]}
+
+      - path: languages
+        table: Language
+        key: LanguageNum
+        noun: Language
+        label: translatable phrases
+        label_one: translatable phrase
+        event: language
+        description: >-
+          One phrase of the client's own text that can be translated, by the part of the program it is in
+          (`ClassType`) and its English text. The client adds phrases as it first shows them.
+        ops: [list, get, create]
+        filters: [ClassType, IsObsolete]
+        exclude: [EnglishComments]
+        create_required: [ClassType, English]
+        permissions: {read: [], create: []}
+        descriptions:
+          create: Returns the existing phrase with 409 when the same class and English text are already there.
+
+      - path: languageforeigns
+        table: LanguageForeign
+        key: LanguageForeignNum
+        noun: LanguageForeign
+        label: translations
+        label_one: translation
+        event: languageforeign
+        description: The translation of one phrase of the client's text into one culture (for example `es-MX`), with a translator's comment.
+        ops: [list, get, create, update, delete]
+        filters: [Culture, ClassType]
+        create_required: [ClassType, English, Culture, Translation]
+        read_only: [ClassType, English, Culture]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+      - path: languagepats
+        table: LanguagePat
+        key: LanguagePatNum
+        noun: LanguagePat
+        label: patient text translations
+        label_one: patient text translation
+        event: languagepat
+        description: >-
+          The practice's translation, into a patient's preferred language, of a text shown or sent to patients:
+          a message template preference (`PrefName`) or an eForm field (`EFormFieldDefNum`).
+        ops: [list, get, create, update, delete]
+        filters: [PrefName, Language, EFormFieldDefNum]
+        field_descriptions:
+          Language: The language, as a three-letter ISO 639-2 code or the practice's own name for a language.
+        create_required: [Language, Translation]
+        permissions: {read: [], create: [Setup, EFormEdit], update: [Setup, EFormEdit], delete: [Setup, EFormEdit]}
+        descriptions:
+          create: Set exactly one of `PrefName` and `EFormFieldDefNum`; one translation per text and language (409).
+
+  - tag: Practice Lists
+    description: >-
+      Smaller practice lists and links: state abbreviations, required fields and their conditions, printer
+      choices per workstation, users' last appointment views, which clinics pharmacies, providers and referral
+      sources belong to, providers' supplemental IDs for payers, and procedure-code overrides per insurance plan.
+    resources:
+      - path: stateabbrs
+        table: StateAbbr
+        key: StateAbbrNum
+        noun: StateAbbr
+        label: state abbreviations
+        label_one: state abbreviation
+        event: stateabbr
+        description: >-
+          A state or province and its abbreviation, offered when entering addresses, with the length of its
+          Medicaid ID. Patients' records copy the abbreviation, so the list can change freely.
+        ops: [list, get, create, update, delete]
+        create_required: [Description, Abbr]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+      - path: requiredfields
+        table: RequiredField
+        key: RequiredFieldNum
+        noun: RequiredField
+        label: required fields
+        label_one: required field
+        event: requiredfield
+        description: >-
+          A field that must be filled in on a patient, insurance or claim payment window (`FieldType`,
+          `FieldName`), always or when its conditions (`requiredfieldconditions`) hold. The API checks the same
+          rules on writes to those records.
+        ops: [list, get, create, delete]
+        filters: [FieldType, FieldName]
+        create_required: [FieldType, FieldName]
+        permissions: {read: [], create: [RequiredFields], delete: [RequiredFields]}
+        descriptions:
+          delete: Deletes the requirement with its conditions.
+
+      - path: requiredfieldconditions
+        table: RequiredFieldCondition
+        key: RequiredFieldConditionNum
+        noun: RequiredFieldCondition
+        label: required field conditions
+        label_one: required field condition
+        event: requiredfieldcondition
+        description: >-
+          One condition of a required field (another field's value compared with an operator), joined to the
+          field's other conditions with `ConditionRelationship`. The field is required when its conditions hold.
+        ops: [list, get, create, update, delete]
+        filters: [RequiredFieldNum, ConditionType]
+        create_required: [RequiredFieldNum, ConditionType, Operator]
+        read_only: [RequiredFieldNum]
+        permissions: {read: [], create: [RequiredFields], update: [RequiredFields], delete: [RequiredFields]}
+
+      - path: printers
+        table: Printer
+        key: PrinterNum
+        noun: Printer
+        label: printer choices
+        label_one: printer choice
+        event: printer
+        description: >-
+          The printer one workstation uses for one print situation (statements, claims, labels and so on),
+          whether to ask first, and whether it prints to a file of a given type instead.
+        ops: [list, get, create, update, delete]
+        filters: [ComputerNum]
+        create_required: [ComputerNum]
+        read_only: [ComputerNum]
+        permissions: {read: [], create: [PrinterSetup], update: [PrinterSetup], delete: [PrinterSetup]}
+        descriptions:
+          create: One per workstation and print situation (409).
+
+      - path: userodapptviews
+        table: UserodApptView
+        key: UserodApptViewNum
+        noun: UserodApptView
+        label: users' last appointment views
+        label_one: user's last appointment view
+        event: userodapptview
+        description: The appointment view a user last used, per clinic, so the Appointments module opens with it.
+        ops: [list, get, create, update, delete]
+        filters: [UserNum, ApptViewNum]
+        create_required: [UserNum, ApptViewNum]
+        read_only: [UserNum]
+        permissions: {read: [], create: [], update: [], delete: []}
+        descriptions:
+          create: A user may set only their own (403 otherwise, unless they have `SecurityAdmin`); one per user and clinic (409).
+
+      - path: pharmclinics
+        table: PharmClinic
+        key: PharmClinicNum
+        noun: PharmClinic
+        label: pharmacy clinics
+        label_one: pharmacy clinic
+        event: pharmclinic
+        description: Links a pharmacy to a clinic, so the clinic's prescriptions offer it.
+        ops: [list, get, create, delete]
+        filters: [PharmacyNum]
+        create_required: [PharmacyNum, ClinicNum]
+        permissions: {read: [], create: [Setup], delete: [Setup]}
+
+      - path: providercliniclinks
+        table: ProviderClinicLink
+        key: ProviderClinicLinkNum
+        noun: ProviderClinicLink
+        label: provider clinic links
+        label_one: provider clinic link
+        event: providercliniclink
+        description: >-
+          Limits a provider to the clinics linked here; a provider with no links works in every clinic. Not the
+          per-clinic provider overrides (`providerclinics`).
+        ops: [list, get, create, delete]
+        filters: [ProvNum]
+        create_required: [ProvNum, ClinicNum]
+        permissions: {read: [], create: [ProviderEdit], delete: [ProviderEdit]}
+
+      - path: referralcliniclinks
+        table: ReferralClinicLink
+        key: ReferralClinicLinkNum
+        noun: ReferralClinicLink
+        label: referral clinic links
+        label_one: referral clinic link
+        event: referralcliniclink
+        description: Limits a referral source to the clinics linked here; one with no links is offered in every clinic.
+        ops: [list, get, create, delete]
+        filters: [ReferralNum]
+        create_required: [ReferralNum, ClinicNum]
+        permissions: {read: [], create: [ReferralEdit], delete: [ReferralEdit]}
+
+      - path: provideridents
+        table: ProviderIdent
+        key: ProviderIdentNum
+        noun: ProviderIdent
+        label: provider supplemental IDs
+        label_one: provider supplemental ID
+        event: providerident
+        description: >-
+          A supplemental ID number a payer requires for a provider (`SuppIDType`), for claims to the payer with
+          `PayorID`; printed or sent on those claims.
+        ops: [list, get, create, update, delete]
+        filters: [ProvNum, PayorID, SuppIDType]
+        create_required: [ProvNum, SuppIDType, IDNumber]
+        permissions: {read: [], create: [ProviderEdit], update: [ProviderEdit], delete: [ProviderEdit]}
+
+      - path: insplanpreferences
+        table: InsPlanPreference
+        key: InsPlanPrefNum
+        noun: InsPlanPreference
+        label: insurance plan overrides
+        label_one: insurance plan override
+        event: insplanpreference
+        description: >-
+          An override of a setting for one insurance plan, for one item (`FKeyType`, `FKey`): today, whether
+          procedures with a given procedure code are billed to that plan.
+        ops: [list, get, create, update, delete]
+        filters: [PlanNum, FKeyType, FKey]
+        create_required: [PlanNum, FKeyType, FKey, ValueString]
+        read_only: [PlanNum, FKeyType, FKey]
+        field_descriptions:
+          ValueString: The override's value; for a no-bill-insurance override, `1` (do not bill) or `0`.
+        permissions: {read: [], create: [ProcCodeEdit, InsPlanEdit], update: [ProcCodeEdit, InsPlanEdit], delete: [ProcCodeEdit, InsPlanEdit]}
+
+  - tag: Task History
+    description: Attachments to tasks and the saved copies of a task before each edit.
+    resources:
+      - path: taskattachments
+        table: TaskAttachment
+        key: TaskAttachmentNum
+        noun: TaskAttachment
+        label: task attachments
+        label_one: task attachment
+        event: taskattachment
+        description: An attachment to a task, either a patient document (`DocNum`) or a piece of text, with a description.
+        ops: [list, get, create, update, delete]
+        filters: [TaskNum, DocNum]
+        create_required: [TaskNum, Description]
+        read_only: [TaskNum]
+        permissions: {read: [], create: [TaskEdit], update: [TaskEdit], delete: [TaskEdit]}
+
+      - path: taskhists
+        table: TaskHist
+        key: TaskHistNum
+        noun: TaskHist
+        label: task history
+        label_one: task history entry
+        event: taskhist
+        description: >-
+          A copy of a task as it was before one edit, with who made the edit (`UserNumHist`) and when, and
+          whether only its notes changed. Written whenever a task changes.
+        ops: [list, get]
+        filters: [TaskNum, UserNumHist, IsNoteChange]
+        exclude: [TriagePosition]
+        field_descriptions:
+          Category: Copied from the task's category.
+        permissions: {read: []}

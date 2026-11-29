@@ -1,0 +1,28 @@
+# Spectral rules for dist/openapi.yaml (run by .github/workflows/spec.yml). The house rules that Spectral
+# cannot express are in tools/check.py.
+extends: ["spectral:oas"]
+rules:
+  operation-operationId: error
+  operation-operationId-unique: error
+  operation-summary: error
+  operation-tags: error
+  operation-tag-defined: error
+  path-params: error
+  no-$ref-siblings: off            # OpenAPI 3.1 allows siblings of $ref
+  oas3-unused-component: warn
+  info-contact: off
+  openpms-x-since:
+    description: Every operation says which API version added it.
+    given: "$.paths[*][get,put,post,delete,patch]"
+    severity: error
+    then: {field: x-since, function: truthy}
+  openpms-x-permission:
+    description: Every operation names the permissions the server checks.
+    given: "$.paths[*][get,put,post,delete,patch]"
+    severity: error
+    then: {field: x-permission, function: defined}
+  openpms-default-response:
+    description: Every operation has a default (problem) response.
+    given: "$.paths[*][get,put,post,delete,patch].responses"
+    severity: error
+    then: {field: default, function: truthy}

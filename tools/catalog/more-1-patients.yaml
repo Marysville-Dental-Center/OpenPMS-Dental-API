@@ -1,0 +1,50 @@
+# PMS core catalog, more tables (part 1): patient records outside the main patient tables.
+# See docs/style.md and tools/gen_core.py for the keys.
+domains:
+  - tag: Patient Extras
+    description: >-
+      Smaller patient records: a physical address kept for sales tax, the earlier versions of commlog entries, and the old questionnaire records.
+    resources:
+      - path: addresses
+        table: Address
+        noun: Address
+        plural: Addresses
+        label: tax addresses
+        label_one: tax address
+        event: address
+        description: >-
+          The physical address of a patient (`PatNumTaxPhysical`) where it differs from the mailing address on the
+          patient, used to work out sales tax. At most one per patient.
+        ops: [list, get, create, update, delete]
+        filters: [PatNumTaxPhysical]
+        create_required: [PatNumTaxPhysical, Address1, City, State, Zip]
+        field_descriptions:
+          PatNumTaxPhysical: The patient (`PatNum`) whose physical address this is.
+        permissions: {read: [FamilyModule], create: [PatientEdit], update: [PatientEdit], delete: [PatientEdit]}
+        descriptions:
+          create: Refused with 409 if the patient already has one.
+
+      - path: commloghists
+        table: CommlogHist
+        label: commlog entry versions
+        label_one: commlog entry version
+        description: >-
+          An earlier version of a commlog entry, saved by the API each time the entry is changed, so its history
+          can be shown. Read only.
+        ops: [list, get]
+        filters: [CommlogNum, HistSource]
+        exclude: [CustomerNumberRaw, SigIsTopaz]
+        permissions: {read: [FamilyModule, ChartModule, AccountModule, AppointmentsModule]}
+
+      - path: formpats
+        table: FormPat
+        label: questionnaires
+        label_one: questionnaire
+        description: >-
+          A questionnaire a patient filled out with the program's old questionnaire feature, dated; its answers
+          are question records. New forms are sheets and eForms; these remain viewable and can be deleted.
+        ops: [list, get, create, delete]
+        create_required: [PatNum, FormDateTime]
+        permissions: {read: [ChartModule], create: [ChartModule], delete: [ChartModule]}
+        descriptions:
+          delete: Deletes the questionnaire and its answers.

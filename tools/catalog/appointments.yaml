@@ -1,0 +1,422 @@
+# PMS core catalog: appointments. See docs/style.md and tools/gen_core.py for the keys.
+# Online booking (open slots, booking rules, requests, the waitlist) is the scheduling module's, not this file's.
+domains:
+  - tag: Appointments
+    description: >-
+      Appointments and their life cycle: scheduled, unscheduled (on the unscheduled list), planned, ASAP,
+      broken, completed and patient notes; confirmation, arrival, seating and dismissal; appointment types,
+      custom appointment fields, the history kept of every change, and the record of ASAP outreach. Every write
+      to an appointment adds a `histappointments` row under the caller's user and emits an `appointment.*`
+      event, which replaces the workstation refresh signal. Open times and online booking are in the scheduling
+      module (`/scheduling/...`).
+    resources:
+      - path: appointments
+        table: Appointment
+        label: appointments
+        label_one: appointment
+        description: >-
+          One appointment. `Pattern` is the length in 5-minute steps (`X` provider time, `/` assistant time), so
+          the length in minutes is five times its length. On create, `Confirmed` defaults to the practice's first
+          confirmation status, `ProvNum` to the patient's primary provider and `ClinicNum` to the operatory's
+          clinic; the patient must not have an appointment-scheduling restriction (409 `patient_restricted`), and a
+          scheduled appointment must not overlap another in the same operatory (409 `slot_taken`). An update changes
+          only the fields sent; it cannot set `AptStatus` to `Complete` or `Broken` (use `Complete` and `Break`), and
+          moving to the unscheduled list clears `Op`. `ProcDescript`, `ProcsColored`, `InsPlan1` and `InsPlan2` are
+          computed from the attached procedures and the patient's plans. Deleting an appointment detaches its
+          procedures, deletes its custom fields and records a `Deleted` history row; a completed appointment needs
+          `AppointmentCompleteDelete`. Recall dates scheduled (`recalls.DateScheduled`) follow every change.
+        ops: [list, get, create, update, delete]
+        filters:
+          - AptStatus
+          - Op
+          - ProvNum
+          - ProvHyg
+          - AppointmentTypeNum
+          - Confirmed
+          - Priority
+          - IsHygiene
+          - IsNewPatient
+          - NextAptNum
+          - SecUserNumEntry
+          - name: AptStatuses
+            description: Only appointments with one of these statuses.
+            schema: {type: array, items: {$ref: '#/components/schemas/ApptStatus'}}
+          - name: DateStart
+            description: Only appointments on or after this date (by `AptDateTime`).
+            schema: {type: string, format: date}
+          - name: DateEnd
+            description: Only appointments on or before this date (by `AptDateTime`).
+            schema: {type: string, format: date}
+          - name: Ops
+            description: Only appointments in one of these operatories.
+            schema: {type: array, items: {type: integer, format: int64, minimum: 1}}
+          - name: PatNums
+            description: Only appointments of these patients (at most 1000).
+            schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
+          - name: SecDateTEntryFrom
+            description: Only appointments created at or after this time.
+            schema: {type: string, format: date-time}
+          - name: NoteContains
+            description: Only appointments whose note contains this text (case ignored).
+            schema: {type: string, minLength: 3, maxLength: 255}
+        create_required: [PatNum, AptStatus]
+        read_only: [ProcDescript, ProcsColored, InsPlan1, InsPlan2, ItemOrderPlanned]
+        permissions:
+          read: [AppointmentsModule]
+          create: [AppointmentCreate]
+          update: [AppointmentEdit]
+          delete: [AppointmentDelete]
+        descriptions:
+          create: >-
+            Creates the appointment. A scheduled one needs `AptDateTime` and `Op`, must not overlap another in the
+            operatory (409 `slot_taken`), and the patient must not be restricted from scheduling (409
+            `patient_restricted`). With `AppointmentTypeNum`, the type's procedures are added as treatment-planned
+            and its pattern and color are used unless sent. Records a `Created` history row; emits
+            `appointment.created`.
+          update: >-
+            Changes only the fields sent. `AptStatus` cannot be set to `Complete` or `Broken` here (use `Complete`
+            and `Break`); setting `UnschedList` clears `Op`. Moving the appointment is checked as on create.
+            Records a `Changed` history row; emits `appointment.updated`.
+          delete: >-
+            Deletes the appointment, detaching its procedures (which stay treatment-planned) and deleting its custom
+            fields; records a `Deleted` history row. A completed appointment also needs
+            `AppointmentCompleteDelete`. Emits `appointment.deleted`.
+        actions:
+          - name: ASAP
+            scope: collection
+            method: GET
+            operationId: listAsapAppointments
+            summary: List the ASAP list, the appointments patients want moved earlier.
+            description: >-
+              Scheduled and unscheduled appointments with `Priority` ASAP, soonest first, for filling openings.
+              Recalls marked ASAP are listed by `recalls` with `Priority=ASAP`.
+            permission: [AppointmentsModule]
+            query:
+              - ProvNum
+              - name: ClinicNum
+                description: Only appointments of this clinic (0 for none).
+                schema: {type: integer, format: int64, minimum: 0}
+              - name: DateStart
+                description: Only appointments on or after this date.
+                schema: {type: string, format: date}
+              - name: DateEnd
+                description: Only appointments on or before this date.
+                schema: {type: string, format: date}
+              - name: AptStatuses
+                description: Only these statuses (default Scheduled and UnschedList).
+                schema: {type: array, items: {$ref: '#/components/schemas/ApptStatus'}}
+            response: list
+            response_description: The ASAP list.
+          - name: Planned
+            scope: collection
+            operationId: createPlannedAppointment
+            summary: Create a planned appointment from treatment-planned procedures or an appointment type.
+            description: >-
+              A planned appointment records the next visit the patient needs, before it is scheduled. Send
+              `ProcNums` (treatment-planned procedures of the patient, which are attached), or an
+              `AppointmentTypeNum` (whose procedures are added as treatment-planned procedures, priced from the fee
+              schedule), or both. `Pattern` defaults to the procedures' times. The plan's order among the patient's
+              planned appointments (`ItemOrderPlanned`) is set to last. Emits `appointment.created`.
+            permission: [AppointmentCreate]
+            request:
+              type: object
+              required: [PatNum]
+              properties:
+                PatNum: {type: integer, format: int64, minimum: 1}
+                ProcNums:
+                  type: array
+                  description: Treatment-planned procedures to attach.
+                  items: {type: integer, format: int64, minimum: 1}
+                AppointmentTypeNum: {type: [integer, 'null'], format: int64, minimum: 1}
+                Pattern: {type: string, pattern: '^[X/]+$', maxLength: 255}
+                ProvNum: {type: [integer, 'null'], format: int64}
+                ProvHyg: {type: [integer, 'null'], format: int64}
+                ClinicNum: {type: [integer, 'null'], format: int64}
+                IsHygiene: {type: boolean}
+                Priority: {$ref: '#/components/schemas/ApptPriority'}
+                Note: {type: string}
+            response: self
+            response_description: The planned appointment.
+          - name: SchedulePlanned
+            scope: item
+            operationId: schedulePlannedAppointment
+            summary: Schedule a planned appointment at a time and operatory.
+            description: >-
+              Copies the planned appointment into a new scheduled one (its `NextAptNum` pointing at the planned
+              one), with the same procedures, custom fields and lab cases; the planned appointment stays as the
+              record of the plan. Refused with 409 `slot_taken` if the time overlaps another appointment in the
+              operatory, and `patient_restricted` if the patient may not be scheduled. Emits `appointment.created`.
+            permission: [AppointmentCreate]
+            request:
+              type: object
+              required: [AptDateTime, Op]
+              properties:
+                AptDateTime: {type: string, format: date-time}
+                Op: {type: integer, format: int64, minimum: 1}
+                ProvNum: {type: [integer, 'null'], format: int64, description: 'Defaults to the planned appointment''s provider.'}
+                ProvHyg: {type: [integer, 'null'], format: int64}
+                Confirmed: {type: [integer, 'null'], format: int64, description: A confirmation status (definition in ApptConfirmed).}
+                Note: {type: string, description: Replaces the note copied from the planned appointment.}
+            response: self
+            response_description: The new scheduled appointment.
+          - name: Move
+            scope: item
+            operationId: moveAppointment
+            summary: Move an appointment to another time, operatory or provider.
+            description: >-
+              Checks the operatory is free (409 `slot_taken`), the patient's restrictions and the provider's term
+              date; with `KeepUnscheduled` false (the default) an unscheduled or broken appointment becomes
+              scheduled. The attached procedures' provider and date follow the appointment. Records a `Changed`
+              history row and emits `appointment.updated`.
+            permission: [AppointmentMove]
+            request:
+              type: object
+              required: [AptDateTime, Op]
+              properties:
+                AptDateTime: {type: string, format: date-time}
+                Op: {type: integer, format: int64, minimum: 1}
+                ProvNum: {type: [integer, 'null'], format: int64}
+                ProvHyg: {type: [integer, 'null'], format: int64}
+                AllowOverlap: {type: boolean, default: false, description: Book over another appointment in the operatory.}
+            response: self
+          - name: Break
+            scope: item
+            operationId: breakAppointment
+            summary: Break a scheduled appointment, as missed or cancelled.
+            description: >-
+              Sets the appointment `Broken`, or sends it to the unscheduled list when `SendToUnscheduledList` is
+              true, and records a `Missed` or `Cancelled` history row. When the practice charts broken appointments
+              (by preference), a broken-appointment procedure is completed and an adjustment may be posted; that part
+              changes the ledger, so the reference implementation leaves the whole action to the Open PMS client
+              until the billing engine exists. A commlog is added when the practice's preference asks for it.
+              Emits `appointment.updated`. Only scheduled appointments can be broken (422 `not_scheduled`).
+            billing_write: when the practice charts a broken-appointment procedure or adjustment
+            permission: [AppointmentEdit]
+            request:
+              type: object
+              required: [SendToUnscheduledList]
+              properties:
+                SendToUnscheduledList: {type: boolean, description: Also take it off the schedule and put it on the unscheduled list.}
+                BreakType:
+                  type: [string, 'null']
+                  enum: [Missed, Cancelled, null]
+                  description: Missed (no-show) or cancelled; decides the history action and the procedure charted.
+                Note: {type: string, description: Appended to the appointment's note.}
+            response: self
+          - name: Unschedule
+            scope: item
+            operationId: unscheduleAppointment
+            summary: Take an appointment off the schedule and put it on the unscheduled list.
+            description: >-
+              Sets `AptStatus` to `UnschedList` and clears `Op`, without breaking it. `UnschedStatus` may be set
+              at the same time. Emits `appointment.updated`.
+            permission: [AppointmentMove]
+            request:
+              type: object
+              properties:
+                UnschedStatus: {type: [integer, 'null'], format: int64, description: A reason (definition in RecallUnschedStatus).}
+            response: self
+          - name: Complete
+            scope: item
+            operationId: completeAppointment
+            summary: Set an appointment complete, with its procedures.
+            description: >-
+              Sets the appointment and its attached procedures complete, stamps the patient's plans in `InsPlan1`
+              and `InsPlan2`, updates recalls, and creates insurance estimates. It changes the ledger and insurance,
+              so the reference implementation leaves it to the Open PMS client until the billing engine exists.
+            billing_write: true
+            permission: [AppointmentEdit, ProcComplCreate]
+            request:
+              type: object
+              properties:
+                DateTimeDismissed: {type: [string, 'null'], format: date-time, description: When the patient left; defaults to now when unset.}
+            response: self
+          - name: Note
+            scope: item
+            operationId: appendAppointmentNote
+            summary: Add text to the end of an appointment's note.
+            description: The text is appended after a line break; use `PUT` to replace the note.
+            permission: [AppointmentEdit]
+            request:
+              type: object
+              required: [Note]
+              properties:
+                Note: {type: string, minLength: 1, maxLength: 4000}
+            response: self
+          - name: Confirm
+            scope: item
+            operationId: confirmAppointment
+            summary: Set an appointment's confirmation status.
+            description: >-
+              `Confirmed` is a definition in the `ApptConfirmed` category. Statuses the practice has tied to arrival,
+              seating or dismissal (by preference) also stamp `DateTimeArrived`, `DateTimeSeated` or
+              `DateTimeDismissed`. Emits `appointment.updated`.
+            permission: [ApptConfirmStatusEdit, AppointmentEdit]
+            request:
+              type: object
+              required: [Confirmed]
+              properties:
+                Confirmed: {type: integer, format: int64, minimum: 1, description: The confirmation status (definition in ApptConfirmed).}
+            response: self
+          - name: Arrive
+            scope: item
+            operationId: arriveAppointment
+            summary: Mark the patient arrived for today's appointment.
+            description: >-
+              Stamps `DateTimeArrived` (now, unless already set or `DateTime` is sent) and sets `Confirmed` to the
+              practice's arrived status (preference) unless the current status is one the practice excludes from
+              check-in. Only for a scheduled or ASAP appointment today (422 `not_today`). Self check-in with its
+              identity checks is the front desk module's (`/frontdesk/checkins`), which calls this.
+            permission: [AppointmentEdit, ApptConfirmStatusEdit]
+            request:
+              type: object
+              properties:
+                DateTime: {type: [string, 'null'], format: date-time}
+            response: self
+          - name: Seat
+            scope: item
+            operationId: seatAppointment
+            summary: Mark the patient seated in the chair.
+            description: Stamps `DateTimeSeated` and sets the practice's seated status, if it has one.
+            permission: [AppointmentEdit, ApptConfirmStatusEdit]
+            request:
+              type: object
+              properties:
+                DateTime: {type: [string, 'null'], format: date-time}
+            response: self
+          - name: Dismiss
+            scope: item
+            operationId: dismissAppointment
+            summary: Mark the patient dismissed from the chair.
+            description: Stamps `DateTimeDismissed` and sets the practice's dismissed status, if it has one.
+            permission: [AppointmentEdit, ApptConfirmStatusEdit]
+            request:
+              type: object
+              properties:
+                DateTime: {type: [string, 'null'], format: date-time}
+            response: self
+
+      - path: appointmenttypes
+        table: AppointmentType
+        label: appointment types
+        label_one: appointment type
+        description: >-
+          A kind of visit, with its color, default time pattern and procedures (`CodeStr`, and the codes it requires
+          in `CodeStrRequired`). Booking an appointment of a type adds its procedures as treatment-planned. A type in
+          use cannot be deleted (409); hide it instead. Changing the color can recolor future appointments of the
+          type.
+        ops: [list, get, create, update, delete]
+        filters: [IsHidden, AppointmentTypeName]
+        create_required: [AppointmentTypeName]
+        permissions:
+          read: []
+          create: [AppointmentTypeEdit]
+          update: [AppointmentTypeEdit]
+          delete: [AppointmentTypeEdit]
+
+      - path: apptfields
+        table: ApptField
+        label: appointment field values
+        label_one: appointment field value
+        description: >-
+          The value of one custom appointment field on one appointment. `FieldName` names an `apptfielddefs`
+          entry; for a picklist field the value must be one of its items. An appointment has at most one value per
+          field.
+        ops: [list, get, create, update, delete]
+        filters: [AptNum, FieldName]
+        create_required: [AptNum, FieldName, FieldValue]
+        permissions:
+          read: [AppointmentsModule]
+          create: [AppointmentEdit]
+          update: [AppointmentEdit]
+          delete: [AppointmentEdit]
+
+      - path: apptfielddefs
+        table: ApptFieldDef
+        label: appointment field definitions
+        label_one: appointment field definition
+        description: >-
+          A custom appointment field the practice has defined. Names are unique; renaming renames it on every
+          appointment's value. A field in use cannot be deleted (409).
+        ops: [list, get, create, update, delete]
+        create_required: [FieldName]
+        permissions:
+          read: []
+          create: [Setup]
+          update: [Setup]
+          delete: [Setup]
+
+      - path: histappointments
+        table: HistAppointment
+        label: appointment history
+        label_one: appointment history entry
+        noun: HistAppointment
+        description: >-
+          A copy of an appointment as it was after a change: created, changed, missed, cancelled or deleted, with
+          the user who made the change (`HistUserNum`), when (`HistDateTStamp`) and through what (`ApptSource`). The
+          API writes one for every appointment write; they cannot be written or deleted through the API.
+        ops: [list, get]
+        filters:
+          - AptNum
+          - HistApptAction
+          - AptStatus
+          - HistUserNum
+          - ApptSource
+          - name: AptNums
+            description: Only history of these appointments (at most 1000).
+            schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
+          - name: DateStart
+            description: Only entries made on or after this date.
+            schema: {type: string, format: date}
+          - name: DateEnd
+            description: Only entries made on or before this date.
+            schema: {type: string, format: date}
+        permissions:
+          read: [ViewAppointmentAuditTrail, AppointmentsModule]
+
+      - path: asapcomms
+        table: AsapComm
+        label: ASAP outreach records
+        label_one: ASAP outreach record
+        noun: AsapComm
+        description: >-
+          One offer of an opening to a patient on the ASAP list: which appointment or recall it is for (`FKey`,
+          `FKeyType`), the opening (`ScheduleNum`, `DateTimeOrig`), when it expires, the text and email sent, and
+          how the patient answered. Creating one schedules the offer; the message itself is sent by the
+          communication part, after the patient's consent and opt-outs are checked, and the send times and
+          statuses are filled in as it goes. A record can be updated with the patient's answer or a note.
+        ops: [list, get, create, update]
+        filters:
+          - FKey
+          - FKeyType
+          - ScheduleNum
+          - ResponseStatus
+          - name: DateStart
+            description: Only records entered on or after this date.
+            schema: {type: string, format: date}
+          - name: DateEnd
+            description: Only records entered on or before this date.
+            schema: {type: string, format: date}
+        create_required: [FKey, FKeyType, PatNum, DateTimeOrig, DateTimeExpire]
+        read_only: [DateTimeSmsSent, DateTimeEmailSent, SmsSendStatus, EmailSendStatus, EmailMessageNum, UserNum]
+        exclude: [ShortGUID, GuidMessageToMobile]
+        permissions:
+          read: [AppointmentsModule]
+          create: [AppointmentEdit]
+          update: [AppointmentEdit]
+
+      - path: appointmentrules
+        table: AppointmentRule
+        label: appointment rules
+        label_one: appointment rule
+        description: >-
+          A rule that blocks double booking: while it is enabled, a patient cannot have two appointments at the same
+          time if either has a procedure in the code range `CodeStart` to `CodeEnd` (409 `double_booking`).
+        ops: [list, get, create, update, delete]
+        filters: [IsEnabled]
+        create_required: [RuleDesc, CodeStart, CodeEnd]
+        permissions:
+          read: []
+          create: [Setup]
+          update: [Setup]
+          delete: [Setup]

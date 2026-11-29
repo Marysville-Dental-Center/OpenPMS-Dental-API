@@ -1,0 +1,396 @@
+# PMS core catalog: users, security, employees and time cards. See docs/style.md and tools/gen_core.py for the keys.
+# Signing in, passwords and PINs are the identity part's (auth/); clocking in and out is the front desk module's
+# (frontdesk/timeclock). This file reads and corrects what they record.
+domains:
+  - tag: Staff and Security
+    description: >-
+      Users and the user groups that carry their permissions, the clinics a user may use, per-user settings, the
+      security log, employees, and time cards: clock events, adjustments, pay periods and the rules that
+      compute overtime. Passwords, PIN hashes and badge numbers are never returned. Sign-in is `POST
+      /auth/sessions`, and `GET /auth/me` gives the caller's own permissions; employees punch in and out through
+      the front desk module.
+    resources:
+      - path: userods
+        table: Userod
+        label: users
+        label_one: user
+        noun: Userod
+        description: >-
+          A person (or program) who signs in. A user may be linked to an employee (for time cards), a provider and
+          a default clinic, and has an inbox task list. The user's groups, and so permissions, are
+          `usergroupattaches`. A new user has no password until one is set through the identity part; passwords,
+          PIN hashes and the badge number are never part of a user. `FailedAttempts` and `DateTFail` record sign-in
+          failures and lockout, and are cleared by `Unlock`. Users are hidden rather than deleted. Every change is
+          entered in the security log.
+        ops: [list, get, create, update]
+        filters:
+          - UserName
+          - IsHidden
+          - EmployeeNum
+          - ProvNum
+          - name: UserGroupNum
+            description: Only users in this group.
+            schema: {type: integer, format: int64, minimum: 1}
+        create_required: [UserName]
+        read_only: [DateTFail, FailedAttempts, DateTLastLogin, PasswordIsStrong]
+        exclude: [MobileWebPin, MobileWebPinFailedAttempts, EClipboardClinicalPin, BadgeId, UserNumCEMT, UserGroupNum]
+        permissions:
+          read: []
+          create: [SecurityAdmin, AddNewUser]
+          update: [SecurityAdmin]
+        actions:
+          - name: Unlock
+            scope: item
+            operationId: unlockUserod
+            summary: Clear a user's failed sign-in attempts and lockout.
+            permission: [SecurityAdmin]
+            request:
+              type: object
+              description: No fields; send an empty object.
+              properties: {}
+            response: self
+          - name: SetBadgeId
+            scope: item
+            operationId: setUserodBadgeId
+            summary: Set or clear the number of the user's badge.
+            description: >-
+              The badge number lets the user identify themselves with a badge where the practice allows it. It is
+              written only; it is never returned. Must be unique among users (409).
+            permission: [BadgeIdEdit]
+            request:
+              type: object
+              required: [BadgeId]
+              properties:
+                BadgeId: {type: [string, 'null'], maxLength: 255, description: The badge number; null clears it.}
+            response: self
+
+      - path: usergroups
+        table: UserGroup
+        label: user groups
+        label_one: user group
+        description: >-
+          A group of users with a set of permissions (`grouppermissions`). A group with users, or one the practice
+          uses as a default, cannot be deleted (409); deleting a group deletes its permissions.
+        ops: [list, get, create, update, delete]
+        create_required: [Description]
+        exclude: [UserGroupNumCEMT]
+        permissions:
+          read: []
+          create: [SecurityAdmin]
+          update: [SecurityAdmin]
+          delete: [SecurityAdmin]
+
+      - path: usergroupattaches
+        table: UserGroupAttach
+        label: user group memberships
+        label_one: user group membership
+        description: >-
+          Puts a user in a group; a user's permissions are those of all their groups. The last membership granting
+          `SecurityAdmin` to a visible user cannot be removed (409 `last_admin`).
+        ops: [list, get, create, delete]
+        filters: [UserNum, UserGroupNum]
+        create_required: [UserNum, UserGroupNum]
+        permissions:
+          read: []
+          create: [SecurityAdmin]
+          delete: [SecurityAdmin]
+
+      - path: grouppermissions
+        table: GroupPermission
+        label: group permissions
+        label_one: group permission
+        description: >-
+          A permission a user group has (`PermType`), limited to items newer than `NewerDate` or `NewerDays` where
+          the permission allows it, and to one item (`FKey`) for permissions that take one. The server enforces these
+          on every request. A group's `SecurityAdmin` cannot be removed if no visible user would keep it (409
+          `last_admin`).
+        ops: [list, get, create, update, delete]
+        filters:
+          - UserGroupNum
+          - PermType
+          - FKey
+          - name: UserGroupNums
+            description: Only permissions of these groups.
+            schema: {type: array, items: {type: integer, format: int64, minimum: 1}}
+        create_required: [UserGroupNum, PermType]
+        permissions:
+          read: [SecurityAdmin]
+          create: [SecurityAdmin]
+          update: [SecurityAdmin]
+          delete: [SecurityAdmin]
+
+      - path: userclinics
+        table: UserClinic
+        label: user clinics
+        label_one: user clinic
+        description: >-
+          A clinic a user may use. A user whose `ClinicIsRestricted` is set sees and changes only the records of
+          their clinics; the server enforces it.
+        ops: [list, get, create, delete]
+        filters: [UserNum]
+        create_required: [UserNum, ClinicNum]
+        permissions:
+          read: []
+          create: [SecurityAdmin]
+          delete: [SecurityAdmin]
+
+      - path: userodprefs
+        table: UserOdPref
+        label: user settings
+        label_one: user setting
+        noun: UserOdPref
+        description: >-
+          A setting kept for one user (`FkeyType` says which: the last clinic used, a definition's display, a grid
+          layout and so on). A user reads and writes their own; another user's settings need `SecurityAdmin`.
+        ops: [list, get, create, update, delete]
+        filters: [UserNum, FkeyType, Fkey]
+        create_required: [UserNum, FkeyType]
+        permissions:
+          read: []
+          create: []
+          update: []
+          delete: []
+
+      - path: securitylogs
+        table: SecurityLog
+        label: security log entries
+        label_one: security log entry
+        description: >-
+          One entry of the practice's security log: who (`UserNum`) did what (`PermType`, `LogText`) to which
+          record (`PatNum`, `FKey`), when and from which workstation. The API writes entries itself, under the real
+          user, for the writes that need them; they cannot be written, changed or deleted through the API. The
+          API's own request audit is in `audit/events`.
+        ops: [list, get]
+        filters:
+          - PermType
+          - UserNum
+          - FKey
+          - LogSource
+          - CompName
+          - name: PermTypes
+            description: Only entries of these permissions.
+            schema: {type: array, items: {$ref: '#/components/schemas/EnumPermType'}}
+          - name: DateStart
+            description: Only entries on or after this date.
+            schema: {type: string, format: date}
+          - name: DateEnd
+            description: Only entries on or before this date.
+            schema: {type: string, format: date}
+        exclude: [DefNum, DefNumError]
+        permissions:
+          read: [AuditTrail]
+
+      - path: employees
+        table: Employee
+        label: employees
+        label_one: employee
+        description: >-
+          A person who works at the practice and keeps a time card. `ClockStatus` shows where they stand (working,
+          on break, out) and is kept by the time clock, so it is read-only. An employee with clock events, time
+          adjustments or a user cannot be deleted (409); hide them instead.
+        ops: [list, get, create, update, delete]
+        filters: [IsHidden, ReportsTo, IsFurloughed, IsWorkingHome, Title]
+        create_required: [FName, LName]
+        read_only: [ClockStatus]
+        permissions:
+          read: []
+          create: [Setup]
+          update: [Setup]
+          delete: [Setup]
+
+      - path: clockevents
+        table: ClockEvent
+        label: clock events
+        label_one: clock event
+        description: >-
+          One span on an employee's time card: clocked in to clocked out, or out on break to back. Punches are made
+          through the front desk module (`frontdesk/timeclock`), which applies the time card rules; this resource
+          reads time cards and lets a manager correct them. `TimeEntered1` and `TimeEntered2` are when the punches
+          were really made and cannot change; `TimeDisplayed1` and `TimeDisplayed2` are the times used, and are
+          what a correction changes. A span still open has no `TimeDisplayed2`. The `...Auto` columns are computed by
+          `Calculate`; the matching overrides are entered by hand. A user may read the clock events of the employee
+          linked to them without `TimecardsEditAll`. Corrections are entered in the security log.
+        ops: [list, get, create, update, delete]
+        filters:
+          - EmployeeNum
+          - ClockStatus
+          - name: EmployeeNums
+            description: Only these employees' clock events.
+            schema: {type: array, items: {type: integer, format: int64, minimum: 1}}
+          - name: DateStart
+            description: Only spans starting on or after this date (by `TimeDisplayed1`).
+            schema: {type: string, format: date}
+          - name: DateEnd
+            description: Only spans starting on or before this date (by `TimeDisplayed1`).
+            schema: {type: string, format: date}
+          - name: IsOpen
+            description: Only spans not yet closed (true) or closed (false).
+            schema: {type: boolean}
+        create_required: [EmployeeNum, TimeDisplayed1, ClockStatus]
+        read_only: [TimeEntered2, OTimeAuto, AdjustAuto, Rate2Auto, Rate3Auto]
+        permissions:
+          read: [TimecardsEditAll]
+          create: [TimecardsEditAll]
+          update: [TimecardsEditAll]
+          delete: [TimecardDeleteEntry]
+        descriptions:
+          create: >-
+            Adds a span by hand, for a missed punch. `TimeEntered1` is set to now. Entered in the security log.
+          update: >-
+            Corrects the times used (`TimeDisplayed1`, `TimeDisplayed2`), the status, the note or the manual
+            overrides. A span must not overlap another of the employee's (409). Entered in the security log.
+        actions:
+          - name: Timecard
+            scope: collection
+            method: GET
+            operationId: getClockEventTimecard
+            summary: Get an employee's time card for a period, with daily and period totals.
+            description: >-
+              The employee's clock events and time adjustments in the period (a pay period, by default the current
+              one), with each day's worked, break, overtime and rate 2 and rate 3 hours, and the totals. The same
+              numbers the client prints.
+            permission: [TimecardsEditAll]
+            query:
+              - name: EmployeeNum
+                description: The employee.
+                schema: {type: integer, format: int64, minimum: 1}
+              - name: PayPeriodNum
+                description: The pay period; or send DateStart and DateEnd.
+                schema: {type: integer, format: int64, minimum: 1}
+              - name: DateStart
+                description: The first date.
+                schema: {type: string, format: date}
+              - name: DateEnd
+                description: The last date.
+                schema: {type: string, format: date}
+            response: ClockEventTimecard
+            response_description: The time card.
+          - name: Calculate
+            scope: collection
+            operationId: calculateClockEventOvertime
+            summary: Compute overtime and rate 2 and rate 3 hours under the time card rules.
+            description: >-
+              Applies `timecardrules` to the employees' clock events in the period: daily overtime and rate 2 and
+              rate 3 hours go into the clock events' `...Auto` columns, weekly overtime into automatic
+              `timeadjusts` (replacing earlier automatic ones). With `ClearManual`, manual overrides are cleared
+              first. Entered in the security log; emits `clockevent.updated` and `timeadjust.*` events.
+            permission: [TimecardsEditAll]
+            request:
+              type: object
+              required: [DateStart, DateEnd]
+              properties:
+                DateStart: {type: string, format: date}
+                DateEnd: {type: string, format: date}
+                EmployeeNums:
+                  type: array
+                  description: Only these employees; all when left out.
+                  items: {type: integer, format: int64, minimum: 1}
+                ClearManual: {type: boolean, default: false}
+            response: ClockEventTimecardList
+            response_description: The recalculated time cards.
+        schemas:
+          ClockEventTimecard:
+            type: object
+            x-table: clockevent
+            description: An employee's time card for a period.
+            required: [EmployeeNum, DateStart, DateEnd, ClockEvents, TimeAdjusts, Days, Totals]
+            properties:
+              EmployeeNum: {type: integer, format: int64}
+              DateStart: {type: string, format: date}
+              DateEnd: {type: string, format: date}
+              ClockEvents:
+                type: array
+                items: {$ref: '#/components/schemas/ClockEvent'}
+              TimeAdjusts:
+                type: array
+                items: {$ref: '#/components/schemas/TimeAdjust'}
+              Days:
+                type: array
+                items: {$ref: '#/components/schemas/ClockEventTimecardTotals'}
+              Totals: {$ref: '#/components/schemas/ClockEventTimecardTotals'}
+          ClockEventTimecardTotals:
+            type: object
+            x-table: clockevent
+            description: Hours for one day of a time card, or for the whole period (then `Date` is null).
+            required: [Date, Worked, Breaks, Regular, Overtime, Rate2, Rate3, Pto]
+            properties:
+              Date: {type: [string, 'null'], format: date}
+              Worked: {type: string, format: duration-hms, description: Time clocked in, breaks taken out.}
+              Breaks: {type: string, format: duration-hms}
+              Regular: {type: string, format: duration-hms}
+              Overtime: {type: string, format: duration-hms}
+              Rate2: {type: string, format: duration-hms}
+              Rate3: {type: string, format: duration-hms}
+              Pto: {type: string, format: duration-hms, description: Paid time off from time adjustments.}
+          ClockEventTimecardList:
+            type: object
+            required: [Items, Next, ServerDateTime]
+            properties:
+              Items:
+                type: array
+                items: {$ref: '#/components/schemas/ClockEventTimecard'}
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+
+      - path: timeadjusts
+        table: TimeAdjust
+        label: time card adjustments
+        label_one: time card adjustment
+        description: >-
+          An adjustment on an employee's time card: regular or overtime hours added or taken away, paid time off
+          (`PtoDefNum`, `PtoHours`) or unpaid protected leave. Automatic ones (`IsAuto`) are made by
+          `clockevents/Calculate` and replaced each time it runs. Protected leave needs
+          `ProtectedLeaveAdjustmentEdit`.
+        ops: [list, get, create, update, delete]
+        filters:
+          - EmployeeNum
+          - IsAuto
+          - PtoDefNum
+          - name: DateStart
+            description: Only adjustments on or after this date (by `TimeEntry`).
+            schema: {type: string, format: date}
+          - name: DateEnd
+            description: Only adjustments on or before this date.
+            schema: {type: string, format: date}
+        create_required: [EmployeeNum, TimeEntry]
+        read_only: [IsAuto, SecuUserNumEntry]
+        permissions:
+          read: [TimecardsEditAll]
+          create: [TimeAdjustEdit, TimecardsEditAll]
+          update: [TimeAdjustEdit, TimecardsEditAll]
+          delete: [TimeAdjustEdit, TimecardDeleteEntry]
+
+      - path: payperiods
+        table: PayPeriod
+        label: pay periods
+        label_one: pay period
+        description: >-
+          A pay period, used to group time cards. Clock events are not linked to a period; they fall in it by
+          date. Periods must not overlap (409).
+        ops: [list, get, create, update, delete]
+        filters:
+          - name: Date
+            description: Only the period containing this date.
+            schema: {type: string, format: date}
+        create_required: [DateStart, DateStop]
+        permissions:
+          read: []
+          create: [Setup]
+          update: [Setup]
+          delete: [Setup]
+
+      - path: timecardrules
+        table: TimeCardRule
+        label: time card rules
+        label_one: time card rule
+        description: >-
+          A rule for computing time cards, for one employee or (with no `EmployeeNum`) everyone: hours a day after
+          which time is overtime, times of day before or after which time is paid at rate 2, weekend rate 3, the
+          earliest clock-in time (`MinClockInTime`, enforced by the time clock), and overtime exemption.
+        ops: [list, get, create, update, delete]
+        filters: [EmployeeNum]
+        permissions:
+          read: []
+          create: [Setup]
+          update: [Setup]
+          delete: [Setup]

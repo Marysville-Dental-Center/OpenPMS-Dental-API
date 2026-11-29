@@ -1,0 +1,793 @@
+# PMS core catalog: insurance. See tools/gen_core.py for the keys and docs/style.md for the rules.
+#
+# Billing rule (docs/decisions.md): writes that change claims or insurance amounts (claims, claim procedures,
+# claim payments) are marked x-billing-write. In the reference implementation they stay with the Open PMS
+# client until the API's billing engine exists; they are specified here all the same.
+domains:
+  - tag: Insurance
+    description: >-
+      Carriers, insurance plans and subscribers, the patients each plan covers, benefits and coverage
+      categories, insurance verification, claims and their procedures, insurance payments, claim tracking,
+      electronic transaction records, discount plans and procedure-code substitutions.
+    resources:
+      # ------------------------------------------------------------------ plans and coverage
+      - path: carriers
+        table: Carrier
+        key: CarrierNum
+        noun: Carrier
+        label: insurance carriers
+        label_one: insurance carrier
+        event: carrier
+        ops: [list, get, create, update, delete]
+        filters:
+          - CarrierName
+          - ElectID
+          - IsHidden
+          - {name: Phone, description: 'Only carriers with this phone number (digits compared, formatting ignored).', schema: {type: string}}
+          - {name: SecDateTEdit, description: 'Only carriers changed at or after this time.', schema: {type: string, format: date-time}}
+        create_required: [CarrierName]
+        permissions: {read: [FamilyModule, ClaimView], create: [CarrierCreate], update: [CarrierEdit], delete: [CarrierEdit]}
+        descriptions:
+          list: >-
+            Carriers in name order. `CarrierName` matches the start of the name, case-insensitively, so a client
+            can offer the existing carriers while staff type, instead of creating a duplicate.
+          create: >-
+            `State` is validated as a two-letter code (or a province where the practice uses them) and `Zip` as a
+            postal code; the phone number is stored in the practice's format. An insurance plan must name a
+            carrier, so a new payer is created here first.
+          update: >-
+            Renaming a carrier renames it on every plan that uses it, and needs `InsPlanChangeCarrierName` as well
+            as `CarrierEdit`.
+          delete: Refused with 409 (`in_use`) while any insurance plan uses the carrier; hide it instead (`IsHidden`).
+
+      - path: insplans
+        table: InsPlan
+        key: PlanNum
+        noun: InsPlan
+        label: insurance plans
+        label_one: insurance plan
+        event: insplan
+        ops: [list, get, create, update, delete]
+        filters:
+          - CarrierNum
+          - EmployerNum
+          - GroupNum
+          - PlanType
+          - IsHidden
+          - FeeSched
+          - {name: SecDateTEdit, description: 'Only plans changed at or after this time.', schema: {type: string, format: date-time}}
+        create_required: [CarrierNum]
+        permissions: {read: [FamilyModule, ClaimView, TPModule], create: [InsPlanCreate], update: [InsPlanEdit], delete: [InsPlanEdit]}
+        descriptions:
+          create: >-
+            A plan is shared by everyone the employer or group covers; a subscriber joins it through an
+            `inssubs` record. Fields left out take the practice's defaults (claim form, coordination-of-benefits
+            rule, whether claims show the usual fee). `PlanType` is `""` (category percentage), `p` (PPO), `f`
+            (flat copay) or `c` (capitation). `AllowedFeeSched` must be an out-of-network fee schedule and
+            `BillingType` a billing-type definition; ortho auto-claim fields are refused unless ortho is turned on
+            and `OrthoType` is `InitialPlusPeriodic`. An insurance-benefit verification record is created for the
+            plan.
+          update: >-
+            Changes apply to every subscriber of the plan. The insurance estimates of procedures that are not yet
+            completed are recomputed by the Open PMS client the next time it opens them; nothing posted to the
+            ledger changes.
+          delete: Refused with 409 (`in_use`) while a subscriber, claim or payment plan refers to the plan.
+
+      - path: inssubs
+        table: InsSub
+        key: InsSubNum
+        noun: InsSub
+        label: insurance subscribers
+        label_one: insurance subscriber
+        event: inssub
+        ops: [list, get, create, update, delete]
+        filters:
+          - PlanNum
+          - Subscriber
+          - SubscriberID
+          - {name: SecDateTEdit, description: 'Only subscribers changed at or after this time.', schema: {type: string, format: date-time}}
+        create_required: [PlanNum, Subscriber, SubscriberID]
+        read_only: [PlanNum]
+        permissions: {read: [FamilyModule, ClaimView], create: [InsPlanCreateSub], update: [InsPlanEditSub], delete: [InsPlanEditSub]}
+        descriptions:
+          list: >-
+            `Subscriber` is the subscriber's `PatNum`. `SubscriberID` matches exactly, so a registration can find
+            whether a card is already on file before adding it again.
+          create: >-
+            Records that a person (`Subscriber`, a `PatNum`) holds a plan with this member ID. It gives nobody
+            coverage until a `patplans` record attaches a patient. `ReleaseInfo` defaults to true and `AssignBen`
+            to the practice's setting.
+          update: >-
+            `PlanNum` cannot change here (move the subscriber with a new record instead). Changing `Subscriber`
+            needs `InsPlanChangeSubsc` and is refused with 409 once claims, payment plans or transaction records
+            refer to the subscriber. The `InsSubNum` stays the same, so family members' coverage keeps pointing at it.
+          delete: Refused with 409 (`in_use`) while any patient is covered through it or any claim refers to it.
+
+      - path: patplans
+        table: PatPlan
+        key: PatPlanNum
+        noun: PatPlan
+        label: patient coverages
+        label_one: patient coverage
+        event: patplan
+        ops: [list, get, create, update, delete]
+        filters: [InsSubNum, Ordinal, IsPending]
+        create_required: [PatNum, InsSubNum]
+        permissions: {read: [FamilyModule, ClaimView, TPModule], create: [InsPlanAddPat, PatPlanCreate], update: [InsPlanEdit], delete: [InsPlanDropPat]}
+        descriptions:
+          list: A patient's coverage in order (`Ordinal` 1 is primary). Without coverage a patient is self-pay.
+          create: >-
+            Covers a patient under a subscriber's plan, with the patient's `Relationship` to the subscriber.
+            `Ordinal` defaults to the next free position; giving the position of an existing coverage moves that
+            coverage and the ones after it down. Refused with 409 if the patient is already covered through this
+            subscriber. An enrollment verification record is created. `IsPending` marks coverage a patient
+            reported that staff have not yet checked. The insurance estimates of the patient's procedures that
+            are not completed are recomputed by the Open PMS client when it next opens the patient, as for
+            treatment-planned procedures; claims and the ledger do not change.
+          update: >-
+            `PatNum` cannot change: drop the coverage and add it again. Changing `Ordinal` reorders the patient's
+            other coverage the same way creating does.
+          delete: >-
+            Drops the coverage ("drop" in the client). The plan and the subscriber are kept, and claims already
+            made are not affected; the dropped coverage's estimates on procedures that are not completed are
+            removed when the client next recomputes them.
+        actions:
+          - name: Summary
+            scope: collection
+            method: GET
+            operationId: getPatientInsuranceSummary
+            summary: Summarize a patient's coverage, with benefits used and remaining.
+            description: >-
+              For each of the patient's coverages in order: the coverage, subscriber, plan and carrier, the
+              subscriber's name, whether it is pending or terminated, and for the current benefit year (calendar or
+              the plan's renewal month) the individual annual maximum and deductible, the insurance paid on
+              received claims and recorded adjustments, and what remains. A patient-facing application shows this
+              as the coverage card; staff see it on the family screen.
+            permission: [FamilyModule, TPModule, ClaimView]
+            query:
+              - {name: PatNum, required: true, description: 'The patient.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: AsOf, description: 'The day whose benefit year is reported; today if left out.', schema: {type: string, format: date}}
+            response: PatPlanSummary
+        schemas:
+          PatPlanSummary:
+            type: object
+            required: [PatNum, Items]
+            properties:
+              PatNum: {type: integer, format: int64}
+              Items:
+                type: array
+                items: {$ref: '#/components/schemas/PatPlanSummaryItem'}
+          PatPlanSummaryItem:
+            type: object
+            required: [PatPlan, InsSub, InsPlan, Carrier, IsTerminated]
+            properties:
+              PatPlan: {$ref: '#/components/schemas/PatPlan'}
+              InsSub: {$ref: '#/components/schemas/InsSub'}
+              InsPlan: {$ref: '#/components/schemas/InsPlan'}
+              Carrier: {$ref: '#/components/schemas/Carrier'}
+              SubscriberName: {type: string, description: 'The subscriber''s name as the practice shows it.'}
+              IsTerminated: {type: boolean, description: 'The subscriber''s term date has passed.'}
+              BenefitYearStart: {type: string, format: date}
+              BenefitYearEnd: {type: string, format: date}
+              AnnualMax: {type: [number, "null"], x-money: true, description: 'The individual annual maximum; null when the plan has none.'}
+              InsUsed: {type: number, x-money: true, description: 'Paid on received claims and recorded adjustments this benefit year.'}
+              PendingInsEst: {type: number, x-money: true, description: 'Estimated on claims sent and not yet received.'}
+              Remaining: {type: [number, "null"], x-money: true, description: 'The annual maximum less what was used, not below zero; null without a maximum.'}
+              Deductible: {type: [number, "null"], x-money: true, description: 'The individual deductible for general services.'}
+              DeductibleMet: {type: number, x-money: true}
+
+      - path: benefits
+        table: Benefit
+        key: BenefitNum
+        noun: Benefit
+        label: benefits
+        label_one: benefit
+        event: benefit
+        ops: [list, get, create, update, delete]
+        filters:
+          - PlanNum
+          - PatPlanNum
+          - CovCatNum
+          - CodeNum
+          - CodeGroupNum
+          - BenefitType
+          - {name: SecDateTEdit, description: 'Only benefits changed at or after this time.', schema: {type: string, format: date-time}}
+        create_required: [BenefitType, CoverageLevel]
+        read_only: [PlanNum, PatPlanNum]
+        permissions: {read: [FamilyModule, TPModule, ClaimView], create: [InsPlanEdit], update: [InsPlanEdit], delete: [InsPlanEdit]}
+        descriptions:
+          list: Give `PlanNum` for a plan's benefits or `PatPlanNum` for the overrides that apply to one patient's coverage.
+          create: >-
+            Exactly one of `PlanNum` (the plan's benefit) and `PatPlanNum` (an override for one patient) is
+            required. The rules follow the benefit's type: `Percent` (0 to 100) only for co-insurance,
+            `MonetaryAmt` only for deductibles, copayments and limitations, `CodeNum` only when no coverage
+            category is given, a waiting period counted in months or years, an age limit with a positive
+            `Quantity`, `TreatArea` only for frequency limitations and `ToothRange` only for age limits and
+            exclusions. `TimePeriod` defaults to the plan's benefit year. A field the benefit does not use is
+            `null`.
+          update: The owner (`PlanNum` or `PatPlanNum`) cannot change.
+
+      - path: covcats
+        table: CovCat
+        key: CovCatNum
+        noun: CovCat
+        label: coverage categories
+        label_one: coverage category
+        event: covcat
+        ops: [list, get, create, update]
+        filters: [IsHidden, EbenefitCat]
+        create_required: [Description]
+        permissions: {read: [], create: [Setup], update: [Setup]}
+        descriptions:
+          list: The practice-wide coverage categories in `CovOrder`; benefits are set per category.
+          create: >-
+            `CovOrder` is assigned (the next position). Each electronic-benefit category (`EbenefitCat`) should be
+            mapped to one coverage category, so imported benefits land in the right place.
+          update: >-
+            Applies to every benefit that uses the category. Categories are hidden (`IsHidden`), never deleted,
+            because benefits refer to them.
+
+      - path: covspans
+        table: CovSpan
+        key: CovSpanNum
+        noun: CovSpan
+        label: coverage spans
+        label_one: coverage span
+        event: covspan
+        ops: [list, get, create, update, delete]
+        filters: [CovCatNum]
+        create_required: [CovCatNum, FromCode, ToCode]
+        read_only: [CovCatNum]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          create: >-
+            A range of procedure codes, `FromCode` to `ToCode` inclusive in code order, that belongs to a coverage
+            category. `FromCode` must not sort after `ToCode`; the codes need not exist.
+
+      # ------------------------------------------------------------------ verification
+      - path: insverifies
+        table: InsVerify
+        key: InsVerifyNum
+        noun: InsVerify
+        plural: InsVerifies
+        label: insurance verifications
+        label_one: insurance verification
+        event: insverify
+        ops: [list, get, update]
+        filters:
+          - VerifyType
+          - FKey
+          - UserNum
+          - DefNum
+          - {name: SecDateTEdit, description: 'Only verifications changed at or after this time.', schema: {type: string, format: date-time}}
+          - {name: VerifiedBefore, description: 'Only verifications last verified before this date (or never).', schema: {type: string, format: date}}
+        read_only: [VerifyType, FKey]
+        permissions: {read: [InsuranceVerification, InsPlanVerifyList], update: [InsuranceVerification]}
+        descriptions:
+          list: >-
+            One record per coverage (`VerifyType` `PatientEnrollment`, `FKey` a `PatPlanNum`) and per plan
+            (`InsuranceBenefit`, `FKey` a `PlanNum`). They are created with the coverage and the plan, never
+            directly. `FKey` needs `VerifyType`.
+          update: >-
+            Assigns the verification (`UserNum`), sets its status (`DefNum`, an insurance-verification status
+            definition) or its note. To record that it was verified use `Verify`. Every change is also kept in
+            `insverifyhists`.
+        actions:
+          - name: Verify
+            scope: item
+            method: POST
+            summary: Record that the coverage or the plan's benefits were verified.
+            description: >-
+              Sets `DateLastVerified` (today unless given), the status and note, and clears the assignment; a
+              history row is written to `insverifyhists`. Used by staff after a call or a check on the payer's site, and by
+              the workflow job that checks insurance before appointments when an eligibility reply settles it.
+            permission: [InsuranceVerification]
+            event: insverify.verified
+            event_description: A coverage or a plan's benefits were verified.
+            request:
+              type: object
+              properties:
+                DateLastVerified: {type: string, format: date, description: 'The day it was verified; today if left out.'}
+                DefNum: {type: [integer, "null"], format: int64, description: 'The status (an insurance-verification status definition).'}
+                Note: {type: string, description: 'What was found; replaces the note.'}
+            response: self
+          - name: Worklist
+            scope: collection
+            method: GET
+            operationId: listInsVerifyWorklist
+            summary: List the verifications due for upcoming appointments.
+            description: >-
+              The verification list: for each scheduled appointment in the window, the patient's coverage and
+              plan whose last verification is older than the practice's limits (days since the benefits were
+              verified, days since the enrollment was verified) or that were never verified, with the appointment
+              and the carrier. Sorted by appointment time.
+            permission: [InsuranceVerification, InsPlanVerifyList]
+            query:
+              - {name: DateFrom, description: 'First appointment day; today if left out.', schema: {type: string, format: date}}
+              - {name: DateTo, description: 'Last appointment day; the practice''s look-ahead if left out.', schema: {type: string, format: date}}
+              - ClinicNum
+              - {name: UserNum, description: 'Only verifications assigned to this user (0 for unassigned).', schema: {type: integer, format: int64, minimum: 0}}
+              - VerifyType
+              - DefNum
+            response: InsVerifyWorklist
+        schemas:
+          InsVerifyWorklist:
+            type: object
+            required: [Items, ServerDateTime]
+            properties:
+              Items:
+                type: array
+                items: {$ref: '#/components/schemas/InsVerifyWorklistItem'}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+          InsVerifyWorklistItem:
+            type: object
+            description: A verification that is due, with the appointment that makes it due.
+            required: [InsVerify, PatNum, AptNum, AptDateTime]
+            properties:
+              InsVerify: {$ref: '#/components/schemas/InsVerify'}
+              PatNum: {type: integer, format: int64}
+              AptNum: {type: integer, format: int64}
+              AptDateTime: {type: string, format: date-time}
+              ClinicNum: {type: [integer, "null"], format: int64}
+              PatPlanNum: {type: [integer, "null"], format: int64}
+              InsSubNum: {type: [integer, "null"], format: int64}
+              PlanNum: {type: integer, format: int64}
+              CarrierNum: {type: integer, format: int64}
+              CarrierName: {type: string}
+
+      - path: insverifyhists
+        table: InsVerifyHist
+        key: InsVerifyHistNum
+        noun: InsVerifyHist
+        label: insurance verification history
+        label_one: insurance verification history row
+        event: insverifyhist
+        ops: [list, get]
+        filters:
+          - InsVerifyNum
+          - VerifyType
+          - FKey
+          - VerifyUserNum
+          - {name: DateFrom, description: 'Only rows verified on or after this date.', schema: {type: string, format: date}}
+          - {name: DateTo, description: 'Only rows verified on or before this date.', schema: {type: string, format: date}}
+        permissions: {read: [InsuranceVerification, InsPlanVerifyList]}
+        descriptions:
+          list: Every change to a verification, newest first. Written by the server; never created or changed directly.
+
+      # ------------------------------------------------------------------ claims
+      - path: claims
+        table: Claim
+        key: ClaimNum
+        noun: Claim
+        label: claims
+        label_one: claim
+        event: claim
+        ops: [list, get, create, update, delete]
+        filters:
+          - ClaimStatus
+          - {name: ClaimStatuses, description: 'Only claims in any of these statuses (for example `U,W` for claims not yet sent).', style: form, explode: false, schema: {type: array, items: {type: string, enum: [U, H, W, S, R, I]}}}
+          - ClaimType
+          - PlanNum
+          - PlanNum2
+          - InsSubNum
+          - ProvTreat
+          - ClaimIdentifier
+          - CustomTracking
+          - {name: SecDateTEdit, description: 'Only claims changed at or after this time.', schema: {type: string, format: date-time}}
+          - {name: DateServiceFrom, description: 'Only claims with a service date on or after this date.', schema: {type: string, format: date}}
+          - {name: DateServiceTo, description: 'Only claims with a service date on or before this date.', schema: {type: string, format: date}}
+          - {name: DateSentBefore, description: 'Only claims sent before this date (outstanding-claim follow-up).', schema: {type: string, format: date}}
+          - {name: Outstanding, description: 'true: only claims sent and not yet received (status Sent or Waiting), the follow-up list.', schema: {type: boolean}}
+        create_required: [PatNum, ClaimType]
+        create_request: ClaimWithProcs
+        read_only: [ClaimFee, InsPayEst, InsPayAmt, DedApplied, WriteOff, ClaimIdentifier, OrigRefNum, CorrectionType]
+        exclude: [AttachedImages, AttachedModels]
+        permissions: {read: [ClaimView], create: [ClaimEdit], update: [ClaimEdit, ClaimSentEdit], delete: [ClaimDelete]}
+        billing_write: [create, update, delete]
+        descriptions:
+          list: >-
+            Claims, pre-authorizations and other claim types. `Outstanding=true` with `DateSentBefore` gives the
+            follow-up list of claims sent and not paid.
+          create: >-
+            Makes a claim for the procedures in `ProcNums`, which must be the patient's, completed (or treatment
+            planned, for a pre-authorization) and not already on a claim of this type for this coverage. `P` and
+            `S` use the patient's primary and secondary coverage; `PreAuth` and `Other` need `InsSubNum` and
+            `PatRelat`; capitation claims are not made here. The claim's procedures (`claimprocs`) are created
+            from the estimates, and the claim's fee, estimate, deductible and write-off totals are computed. The
+            service date defaults to the earliest procedure's, the claim form and providers to the plan's and the
+            procedures'. Status starts as Waiting to send (`W`), or Unsent (`U`) when the practice holds new
+            claims.
+          update: >-
+            Totals are computed from the claim's procedures and cannot be set. Changing a claim that was sent needs
+            `ClaimSentEdit` within its date limit. `ClaimStatus` may be set to `U`, `H`, `W`, `S` or `R`; setting
+            `R` (received) is what a finished insurance payment needs. A received claim's procedures are left as
+            they are.
+          delete: >-
+            Refused with 409 while insurance payments or a check are attached or the claim is received. Its
+            procedures go back to estimates, and electronic transaction records that referred to it are detached.
+        actions:
+          - name: Split
+            scope: item
+            method: POST
+            operationId: splitClaim
+            summary: Move some of a claim's procedures to a new claim.
+            description: >-
+              The listed procedures leave this claim for a new claim of the same type, coverage and dates; both
+              claims' totals are recomputed. Refused with 409 if a listed procedure is not on the claim, has a
+              payment attached, or would leave the claim empty.
+            permission: [ClaimEdit]
+            billing_write: true
+            event: claim.split
+            event_description: Procedures were moved from a claim to a new claim.
+            request:
+              type: object
+              required: [ProcNums]
+              properties:
+                ProcNums:
+                  type: array
+                  minItems: 1
+                  items: {type: integer, format: int64}
+                  description: The procedures to move.
+            response: ClaimSplitResult
+          - name: Sent
+            scope: item
+            method: POST
+            operationId: markClaimSent
+            summary: Mark a claim sent and log the transaction.
+            description: >-
+              For claims sent outside the clearinghouse (printed and mailed, or through a payer's own site): sets
+              the status to Sent with `DateSent` (and `DateSentOrig` the first time) and records an electronic
+              transaction row of the matching kind, as the client does when it prints or sends a claim. Claims
+              sent through `clearinghouse/batches` are marked by that part.
+            permission: [ClaimSend]
+            billing_write: true
+            event: claim.sent
+            event_description: A claim was marked sent.
+            request:
+              type: object
+              required: [DateSent]
+              properties:
+                DateSent: {type: string, format: date}
+                DateSentOrig: {type: [string, "null"], format: date, description: 'The first date sent; `DateSent` if left out. Ignored when the claim was sent before.'}
+                Channel: {type: string, enum: [Printed, Mailed, Faxed, PayerSite, Other], description: 'How the claim went out; recorded on the transaction row.'}
+            response: self
+        schemas:
+          ClaimWithProcs:
+            description: A new claim and the procedures it bills.
+            allOf:
+              - {$ref: '#/components/schemas/ClaimCreate'}
+              - type: object
+                required: [ProcNums]
+                properties:
+                  ProcNums:
+                    type: array
+                    minItems: 1
+                    items: {type: integer, format: int64}
+                    description: The procedures to bill.
+          ClaimSplitResult:
+            type: object
+            required: [Claim, NewClaim]
+            properties:
+              Claim: {$ref: '#/components/schemas/Claim'}
+              NewClaim: {$ref: '#/components/schemas/Claim'}
+
+      - path: claimprocs
+        table: ClaimProc
+        key: ClaimProcNum
+        noun: ClaimProc
+        label: claim procedures and insurance estimates
+        label_one: claim procedure
+        event: claimproc
+        ops: [list, get, update, delete]
+        filters:
+          - ProcNum
+          - ClaimNum
+          - ClaimPaymentNum
+          - PlanNum
+          - InsSubNum
+          - Status
+          - PayPlanNum
+          - {name: SecDateTEdit, description: 'Only rows changed at or after this time.', schema: {type: string, format: date-time}}
+          - {name: ProcDateFrom, description: 'Only rows whose procedure date is on or after this date.', schema: {type: string, format: date}}
+          - {name: ProcDateTo, description: 'Only rows whose procedure date is on or before this date.', schema: {type: string, format: date}}
+        read_only: [ProcNum, ClaimNum, PatNum, PlanNum, InsSubNum, IsTransfer, DateEntry]
+        permissions: {read: [ClaimView, AccountModule, TPModule], update: [ClaimEdit, ClaimProcReceivedEdit, InsPayEdit], delete: [InsWriteOffEdit]}
+        billing_write: [update, delete]
+        descriptions:
+          list: >-
+            One row per procedure and coverage: an estimate (`Estimate`, `CapEstimate`), a procedure on a claim
+            (`NotReceived`, `Received`, `Preauth`, `CapClaim`), a supplemental payment (`Supplemental`), a total
+            adjustment of benefits used (`Adjustment`) or insurance history (`InsHist`). Treatment plans read the
+            estimate rows; the account reads the received ones.
+          update: >-
+            Recomputed the way the client does it. What may change depends on the row's and the claim's status:
+            `InsPayAmt` is locked once a check is attached; a received row needs `ClaimProcReceivedEdit`; write-offs
+            need `InsWriteOffEdit` within its date limit. `Status` may be set to `NotReceived`, `Received`,
+            `Preauth`, `Supplemental` or `Estimate`; marking a row received stamps when. Setting `ClaimPaymentNum`
+            attaches this row and the claim's other received rows to that insurance payment (0 detaches them).
+            Adjustments, transfers and capitation rows are refused (adjustments change through `InsAdjust`). The
+            claim's totals are recomputed.
+          delete: >-
+            Refused with 409 if the row is attached to an insurance payment, has supplemental payments, is the
+            last procedure on its claim, or is an estimate the client manages.
+        actions:
+          - name: InsAdjust
+            scope: collection
+            method: POST
+            operationId: adjustInsuranceBenefits
+            summary: Set the benefits and deductible a coverage has used outside the practice's claims.
+            description: >-
+              Takes totals for the benefit year, not changes: the server subtracts what the practice's own claims
+              already used and creates, changes or removes the coverage's adjustment row so the total matches. Used
+              when a patient brings benefits used elsewhere this year. Family and lifetime maximums are not told
+              apart.
+            permission: [InsPlanEdit]
+            billing_write: true
+            request:
+              type: object
+              required: [PatPlanNum]
+              properties:
+                PatPlanNum: {type: integer, format: int64}
+                InsUsed: {type: number, x-money: true, minimum: 0, description: 'Benefits used this benefit year, in total.'}
+                DeductibleUsed: {type: number, x-money: true, minimum: 0, description: 'Deductible met this benefit year, in total.'}
+                Date: {type: string, format: date, description: 'A day in the benefit year; today if left out.'}
+            response: {$ref: '#/components/schemas/ClaimProcList'}
+            response_description: The coverage's adjustment rows after the change (empty when none is needed).
+          - name: Supplemental
+            scope: item
+            method: POST
+            operationId: createSupplementalClaimProc
+            summary: Record a supplemental insurance payment on a claim procedure.
+            description: >-
+              For money the payer sends after the claim was received: a new `Supplemental` row on the same
+              procedure and claim, received now, with the amount given. Attach it to an insurance payment
+              afterwards like any received row.
+            permission: [InsPayCreate]
+            billing_write: true
+            event: claimproc.created
+            event_description: A claim procedure row was created by an action (supplemental payments).
+            request:
+              type: object
+              properties:
+                InsPayAmt: {type: number, x-money: true, description: 'The amount paid; 0 if left out.'}
+                WriteOff: {type: number, x-money: true}
+                Remarks: {type: string}
+            response: self
+            response_description: The new supplemental row.
+          - name: PendingSupplemental
+            scope: item
+            method: POST
+            operationId: setPendingSupplementalClaimProc
+            summary: Record that a payer over- or underpaid a procedure, pending the correction.
+            description: >-
+              On a received row: creates a pending supplemental row (not received) carrying the expected
+              correction: a negative estimate for an overpayment, positive for an underpayment. On a pending
+              supplemental row: changes the amount, or with `ToSupplemental` turns it into a received
+              supplemental payment when the money arrives or is refunded.
+            permission: [InsPayCreate, InsPayEdit]
+            billing_write: true
+            request:
+              type: object
+              properties:
+                InsOverpay: {type: number, x-money: true, minimum: 0, description: 'How much the payer overpaid.'}
+                InsUnderpay: {type: number, x-money: true, minimum: 0, description: 'How much the payer underpaid.'}
+                ToSupplemental: {type: boolean, default: false, description: 'Turn the pending row into a received supplemental payment.'}
+              oneOf:
+                - required: [InsOverpay]
+                - required: [InsUnderpay]
+                - required: [ToSupplemental]
+            response: self
+            response_description: The pending (or now received) supplemental row.
+
+      - path: claimpayments
+        table: ClaimPayment
+        key: ClaimPaymentNum
+        noun: ClaimPayment
+        label: insurance payments
+        label_one: insurance payment
+        event: claimpayment
+        ops: [list, get, create, update, delete]
+        filters:
+          - DepositNum
+          - PayType
+          - PayGroup
+          - CheckNum
+          - IsPartial
+          - {name: SecDateTEdit, description: 'Only payments changed at or after this time.', schema: {type: string, format: date-time}}
+          - {name: CheckDateFrom, description: 'Only payments dated on or after this date.', schema: {type: string, format: date}}
+          - {name: CheckDateTo, description: 'Only payments dated on or before this date.', schema: {type: string, format: date}}
+        create_required: [CheckAmt]
+        read_only: [DepositNum, IsPartial]
+        permissions: {read: [ClaimView, AccountModule], create: [InsPayCreate], update: [InsPayEdit], delete: [InsPayEdit]}
+        billing_write: [create, update, delete]
+        descriptions:
+          create: >-
+            Records an insurance check or electronic payment with nothing attached yet (`IsPartial` true), as the
+            batch-payment window does; attach received claim procedures by setting their `ClaimPaymentNum`. To pay
+            claims in one step use `Batch`. `ClinicNum` defaults to headquarters, `PayType` and `PayGroup` to the
+            first definitions of their kinds.
+          update: >-
+            `CheckDate` and `ClinicNum` cannot change once claims are attached. A `CheckAmt` that no longer equals
+            the attached amounts makes the payment partial.
+          delete: Refused with 409 while an EOB is attached or the payment is on a deposit; its claim procedures are detached first.
+        actions:
+          - name: Batch
+            scope: collection
+            method: POST
+            operationId: createClaimPaymentBatch
+            summary: Pay one or more received claims with one insurance payment.
+            description: >-
+              Before calling, the claims' procedures carry their final `InsPayAmt` and are marked received, and the
+              claims are received (`R`). Every received, unattached procedure of the listed claims is attached; the
+              payment is partial when `CheckAmt` differs from their total. When the practice makes deposits
+              automatically, one is created. Refused with 409 when a claim has nothing received to attach.
+            permission: [InsPayCreate]
+            billing_write: true
+            request:
+              type: object
+              required: [ClaimNums, CheckAmt]
+              properties:
+                ClaimNums:
+                  type: array
+                  minItems: 1
+                  items: {type: integer, format: int64}
+                CheckAmt: {type: number, x-money: true}
+                CheckDate: {type: string, format: date, description: 'Today if left out.'}
+                CheckNum: {type: string}
+                BankBranch: {type: string}
+                Note: {type: string}
+                CarrierName: {type: string, description: 'The first claim''s carrier if left out.'}
+                DateIssued: {type: [string, "null"], format: date}
+                ClinicNum: {type: [integer, "null"], format: int64, description: 'The first claim''s clinic if left out.'}
+                PayType: {type: integer, format: int64, description: 'An insurance payment type definition.'}
+                PayGroup: {type: integer, format: int64, description: 'An insurance payment group definition.'}
+            response: self
+
+      - path: claimtrackings
+        table: ClaimTracking
+        key: ClaimTrackingNum
+        noun: ClaimTracking
+        label: claim tracking entries
+        label_one: claim tracking entry
+        event: claimtracking
+        ops: [list, get, create, update, delete]
+        filters:
+          - ClaimNum
+          - TrackingType
+          - UserNum
+          - TrackingDefNum
+          - {name: DateFrom, description: 'Only entries made on or after this date.', schema: {type: string, format: date}}
+        create_required: [ClaimNum]
+        read_only: [ClaimNum, DateTimeEntry]
+        permissions: {read: [ClaimView], create: [UpdateCustomTracking], update: [UpdateCustomTracking], delete: [UpdateCustomTracking]}
+        descriptions:
+          create: >-
+            A follow-up note or status on a claim (a call to the payer, a reply, an error). `TrackingDefNum` is a
+            claim custom-tracking status definition; it is required when the practice does not allow "none".
+            `TrackingErrorDefNum` names an error definition. The claim's `CustomTracking` is set to the newest
+            status. Written by staff and by the workflow job that follows claims up.
+          update: Changes the note or the status, or assigns the entry to a user (`UserNum`); the entry's time is renewed.
+
+      - path: claimforms
+        table: ClaimForm
+        key: ClaimFormNum
+        noun: ClaimForm
+        label: claim forms
+        label_one: claim form
+        event: claimform
+        ops: [list, get]
+        filters: [IsHidden]
+        permissions: {read: []}
+        descriptions:
+          list: The claim form layouts a plan can name; layouts themselves are set up in the client.
+
+      - path: etranss
+        table: Etrans
+        key: EtransNum
+        noun: Etrans
+        plural: Etrans
+        label: electronic transaction records
+        label_one: electronic transaction record
+        event: etrans
+        ops: [list, get]
+        filters:
+          - ClaimNum
+          - CarrierNum
+          - Etype
+          - BatchNumber
+          - ClearingHouseNum
+          - AckEtransNum
+          - {name: DateFrom, description: 'Only transactions on or after this day.', schema: {type: string, format: date}}
+          - {name: DateTo, description: 'Only transactions on or before this day.', schema: {type: string, format: date}}
+        permissions: {read: [ClaimView]}
+        descriptions:
+          list: >-
+            The log of every claim, eligibility, status and remittance transaction, and of claims printed or sent
+            outside the clearinghouse. Read-only here: rows are written by the clearinghouse part, by `Sent` and
+            by the client. The raw text is in `etransmessagetexts`.
+
+      - path: etransmessagetexts
+        table: EtransMessageText
+        key: EtransMessageTextNum
+        noun: EtransMessageText
+        label: transaction texts
+        label_one: transaction text
+        event: etransmessagetext
+        ops: [get]
+        permissions: {read: [ClaimView]}
+        descriptions:
+          get: The raw text of a transaction (usually X12), as `MessageText`. Several transaction records can share one text.
+
+      - path: eobattaches
+        table: EobAttach
+        key: EobAttachNum
+        noun: EobAttach
+        plural: EobAttaches
+        label: EOB attachments
+        label_one: EOB attachment
+        event: eobattach
+        ops: [list, get, create, delete]
+        filters: [ClaimPaymentNum, ClaimNumPreAuth]
+        exclude: [RawBase64]
+        create_required: [ClaimPaymentNum]
+        read_only: [FileName]
+        permissions: {read: [ClaimView], create: [InsPayEdit], delete: [InsPayEdit]}
+        descriptions:
+          create: >-
+            Metadata only, like `documents`: the API assigns the file name in the file store's EOB folder and
+            returns it; the client writes the scanned explanation of benefits there. `ClaimNumPreAuth` attaches it
+            to a pre-authorization instead of a payment.
+          delete: Removes the record; the client removes the file.
+
+      # ------------------------------------------------------------------ discount plans, substitutions
+      - path: discountplans
+        table: DiscountPlan
+        key: DiscountPlanNum
+        noun: DiscountPlan
+        label: discount plans
+        label_one: discount plan
+        event: discountplan
+        ops: [list, get, create, update]
+        filters: [IsHidden, FeeSchedNum]
+        create_required: [Description, FeeSchedNum, DefNum]
+        permissions: {read: [], create: [DiscountPlanAdd], update: [DiscountPlanEdit]}
+        descriptions:
+          create: >-
+            A membership or discount plan: its fee schedule, the adjustment type its discounts post as (`DefNum`,
+            an adjustment type for discount plans), an annual maximum and frequency limits (`null` for none).
+          update: Plans are hidden (`IsHidden`) rather than deleted; merging plans stays in the client.
+
+      - path: discountplansubs
+        table: DiscountPlanSub
+        key: DiscountSubNum
+        noun: DiscountPlanSub
+        label: discount plan subscriptions
+        label_one: discount plan subscription
+        event: discountplansub
+        ops: [list, get, create, update, delete]
+        filters: [DiscountPlanNum]
+        create_required: [DiscountPlanNum, PatNum]
+        read_only: [PatNum]
+        permissions: {read: [FamilyModule, TPModule], create: [DiscountPlanAddDrop], update: [DiscountPlanAddDrop], delete: [DiscountPlanAddDrop]}
+        descriptions:
+          create: >-
+            A patient has at most one discount plan, and not together with insurance. `DateEffective` `null` means
+            from the start of the current year, `DateTerm` `null` means no end.
+
+      - path: substitutionlinks
+        table: SubstitutionLink
+        key: SubstitutionLinkNum
+        noun: SubstitutionLink
+        label: procedure substitutions
+        label_one: procedure substitution
+        event: substitutionlink
+        ops: [list, get, create, update, delete]
+        filters: [PlanNum, CodeNum]
+        create_required: [PlanNum, CodeNum, SubstitutionCode, SubstOnlyIf]
+        read_only: [PlanNum, CodeNum]
+        permissions: {read: [FamilyModule, TPModule], create: [InsPlanEdit], update: [InsPlanEdit], delete: [InsPlanEdit]}
+        descriptions:
+          create: >-
+            For this plan, estimate the procedure (`CodeNum`) as if it were `SubstitutionCode` (a procedure code,
+            case-sensitive) when `SubstOnlyIf` holds (always, molars, second molars, posterior teeth, or never to
+            turn off the code's own substitution).

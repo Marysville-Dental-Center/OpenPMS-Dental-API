@@ -1,0 +1,296 @@
+# PMS core catalog, more tables (part 1): alerts, automation and auto codes, and the client's other setup lists.
+# See docs/style.md and tools/gen_core.py for the keys. Tables left out on purpose are in _excluded-1.yaml.
+domains:
+  - tag: Alerts
+    description: >-
+      The alerts staff see in the client's main window (an unsigned note, a failed backup, supplies running low,
+      a patient-entered form to import), who subscribes to which kinds of alert, and who has read them.
+      Workflow failures raised by the API itself are `workflow/alerts`; these are the client's own.
+    resources:
+      - path: alertcategories
+        table: AlertCategory
+        noun: AlertCategory
+        plural: AlertCategories
+        label: alert categories
+        label_one: alert category
+        event: alertcategory
+        description: >-
+          A named group of alert types that users subscribe to as one. The built-in categories
+          (`IsHQCategory`) come with the program and cannot be changed or deleted (409); the practice copies one
+          to make its own.
+        ops: [list, get, create, update, delete]
+        create_required: [Description]
+        read_only: [IsHQCategory]
+        field_descriptions:
+          InternalName: The built-in category's internal name, kept on a copy so new alert types of that kind are added to it.
+          IsHQCategory: True for a built-in category that ships with the program; it cannot be changed or deleted.
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+      - path: alertcategorylinks
+        table: AlertCategoryLink
+        label: alert category links
+        label_one: alert category link
+        event: alertcategorylink
+        description: One alert type that belongs to an alert category. A category's types are changed by adding and deleting links.
+        ops: [list, get, create, delete]
+        filters: [AlertCategoryNum, AlertType]
+        create_required: [AlertCategoryNum, AlertType]
+        permissions: {read: [], create: [Setup], delete: [Setup]}
+
+      - path: alertitems
+        table: AlertItem
+        label: alerts
+        label_one: alert
+        event: alertitem
+        description: >-
+          One alert shown in the client's main window, for one clinic (`ClinicNum` 0: every clinic) or one user
+          (`UserNum`), with what the user can do with it (`Actions`) and the window it opens (`FormToOpen`,
+          `FKey`). The same alert is not raised twice: creating one that matches an open alert of the same type,
+          clinic, user and `FKey` returns 409.
+        ops: [list, get, create, update, delete]
+        filters:
+          - Type
+          - UserNum
+          - FKey
+          - name: Types
+            description: Only alerts of these types.
+            schema: {type: array, items: {$ref: '#/components/schemas/AlertType'}}
+          - name: ForUserNum
+            description: >-
+              Only the alerts this user is subscribed to (by type or category, for the user's clinics) and that
+              are addressed to everyone or to this user.
+            schema: {type: integer, format: int64, minimum: 1}
+        create_required: [Type, Description]
+        read_only: [SecDateTEntry]
+        permissions: {read: [], create: [], update: [], delete: []}
+        descriptions:
+          create: >-
+            Raises an alert. Any signed-in user may, as the client does when it notices something staff must see.
+            Emits `alertitem.created`, on which clients show it to subscribed users.
+          delete: Dismisses the alert for everyone, with its read marks. Emits `alertitem.deleted`.
+
+      - path: alertreads
+        table: AlertRead
+        label: alert read marks
+        label_one: alert read mark
+        event: alertread
+        description: That one user has read one alert. An alert stays unread for a user until a mark exists.
+        ops: [list, get, create, delete]
+        filters: [AlertItemNum, UserNum]
+        create_required: [AlertItemNum, UserNum]
+        permissions: {read: [], create: [], delete: []}
+        descriptions:
+          create: Marks the alert read for the user. A caller marks alerts only for itself unless it has `SecurityAdmin`.
+
+      - path: alertsubs
+        table: AlertSub
+        label: alert subscriptions
+        label_one: alert subscription
+        event: alertsub
+        description: >-
+          A user's subscription to an alert category, for one clinic (`ClinicNum` 0: the practice-wide alerts).
+          A user sees no alerts without one. `Type` is kept for older rows; new subscriptions use
+          `AlertCategoryNum`.
+        ops: [list, get, create, update, delete]
+        filters: [UserNum, AlertCategoryNum]
+        create_required: [UserNum, AlertCategoryNum]
+        permissions: {read: [], create: [SecurityAdmin], update: [SecurityAdmin], delete: [SecurityAdmin]}
+
+  - tag: Automation
+    description: >-
+      Automations (a trigger such as completing a procedure or checking a patient in, with conditions, causes
+      an action such as a popup, a commlog or a sheet to fill) and auto codes (one button that picks the right
+      procedure code from the surfaces and the tooth).
+    resources:
+      - path: automations
+        table: Automation
+        label: automations
+        label_one: automation
+        description: >-
+          A trigger (`Autotrigger`) and the action it causes (`AutoAction`): show a message, make a commlog,
+          print or fill a sheet, change an appointment's status or type, or change the patient's status.
+          `ProcCodes` lists the procedure codes that trigger it, for procedure triggers. All of an automation's
+          conditions must hold. The client runs automations; the API stores them.
+        ops: [list, get, create, update, delete]
+        filters: [Autotrigger, AutoAction]
+        create_required: [Description, Autotrigger, AutoAction]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          delete: Deletes the automation and its conditions.
+
+      - path: automationconditions
+        table: AutomationCondition
+        label: automation conditions
+        label_one: automation condition
+        description: One condition of an automation, comparing a patient or appointment field with a value. Conditions are ANDed.
+        ops: [list, get, create, update, delete]
+        filters: [AutomationNum]
+        create_required: [AutomationNum, CompareField, Comparison]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+      - path: autocodes
+        table: AutoCode
+        label: auto codes
+        label_one: auto code
+        description: >-
+          A button-sized group of procedure codes ("Composite", "Crown") from which the right code is picked by
+          the number of surfaces, anterior or posterior, primary or permanent tooth and the other conditions of
+          its items. `LessIntrusive` lets the client change a procedure's code without asking. Hidden auto codes
+          are not offered.
+        ops: [list, get, create, update, delete]
+        filters: [IsHidden]
+        create_required: [Description]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          delete: Deletes the auto code with its items and their conditions. Refused with 409 while a procedure button uses it.
+
+      - path: autocodeitems
+        table: AutoCodeItem
+        label: auto code items
+        label_one: auto code item
+        description: One procedure code of an auto code, chosen when all of its conditions hold.
+        ops: [list, get, create, update, delete]
+        filters: [AutoCodeNum, CodeNum]
+        create_required: [AutoCodeNum, CodeNum]
+        exclude: [OldCode]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          delete: Deletes the item and its conditions.
+
+      - path: autocodeconds
+        table: AutoCodeCond
+        label: auto code conditions
+        label_one: auto code condition
+        description: One condition of an auto code item (a number of surfaces, anterior or posterior, primary or permanent, and the like).
+        ops: [list, get, create, update, delete]
+        filters: [AutoCodeItemNum]
+        create_required: [AutoCodeItemNum, Cond]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+  - tag: Setup Lists
+    description: >-
+      Smaller lists the client is set up with: chart views, the reports shown in the reports menu, the shared
+      spelling dictionary, where patient and appointment fields are hidden, counties, the office's address book
+      of businesses, the rules for importing forms, and the client's dashboard layouts.
+    resources:
+      - path: chartviews
+        table: ChartView
+        label: chart views
+        label_one: chart view
+        description: >-
+          A saved view of the chart module's procedure list: which procedure statuses and other items show,
+          which dates, whether notes show, and whether only the selected teeth show. The client shows the views
+          in `ItemOrder`.
+        ops: [list, get, create, update, delete]
+        create_required: [Description]
+        exclude: [OrionStatusFlags]
+        permissions: {read: [], create: [ChartViewsEdit], update: [ChartViewsEdit], delete: [ChartViewsEdit]}
+        descriptions:
+          update: Changing `ItemOrder` reorders the views. Changes are entered in the security log.
+
+      - path: displayreports
+        table: DisplayReport
+        label: report menu entries
+        label_one: report menu entry
+        description: >-
+          One of the program's standard reports as the reports menu shows it: its category, order, display name,
+          and whether it is hidden or also on the submenu. The set of reports is fixed by the program
+          (`InternalName`); only how they are shown changes.
+        ops: [list, get, update]
+        filters: [Category, IsHidden, InternalName]
+        read_only: [InternalName]
+        permissions: {read: [], update: [Setup]}
+
+      - path: dictcustoms
+        table: DictCustom
+        label: custom dictionary words
+        label_one: custom dictionary word
+        description: A word added to the office's shared spelling dictionary, so the spelling check accepts it everywhere.
+        ops: [list, get, create, update, delete]
+        filters: [WordText]
+        create_required: [WordText]
+        permissions: {read: [], create: [], update: [Setup], delete: [Setup]}
+        descriptions:
+          create: Adds a word, as any user does from the spelling check. A word already in the dictionary returns 409.
+
+      - path: fielddeflinks
+        table: FieldDefLink
+        label: field hiding rules
+        label_one: field hiding rule
+        description: >-
+          A place (`FieldLocation`) where one patient field or appointment field definition (`FieldDefNum`, of
+          `FieldDefType`) is hidden, while it still shows elsewhere.
+        ops: [list, get, create, delete]
+        filters: [FieldDefNum, FieldDefType, FieldLocation]
+        create_required: [FieldDefNum, FieldDefType, FieldLocation]
+        permissions: {read: [], create: [Setup], delete: [Setup]}
+
+      - path: counties
+        table: County
+        noun: County
+        plural: Counties
+        label: counties
+        label_one: county
+        event: county
+        description: A county a patient can live in, for public health reporting. Patients store the county's name.
+        ops: [list, get, create, update, delete]
+        create_required: [CountyName]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          delete: Refused with 409 while a patient or screening group uses the county.
+
+      - path: contacts
+        table: Contact
+        label: business contacts
+        label_one: business contact
+        description: >-
+          The office's address book of businesses and people it deals with (labs, pharmacies, specialists,
+          suppliers), grouped by `Category`, a definition in ContactCategories. Not patients and not referral
+          sources.
+        ops: [list, get, create, update, delete]
+        filters: [Category, LName]
+        create_required: [Category, LName]
+        permissions: {read: [], create: [], update: [], delete: []}
+
+      - path: eformimportrules
+        table: EFormImportRule
+        label: form import rules
+        label_one: form import rule
+        description: >-
+          How one field (`FieldName`; empty: every field) is imported from a filled form into the patient's
+          record in one situation (`Situation`, such as a new patient, or a changed or an empty value): import
+          it, review it, or ignore it. A rule for a field wins over the rule for every field.
+        ops: [list, get, create, update, delete]
+        filters: [FieldName, Situation]
+        create_required: [Situation, Action]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          create: Refused with 422 when the action is not allowed for that field or situation.
+
+      - path: dashboardlayouts
+        table: DashboardLayout
+        label: dashboard layouts
+        label_one: dashboard layout
+        description: >-
+          One tab of the client's dashboard: its grid size, its order and the dashboard it belongs to
+          (`DashboardGroupName`), for one user or user group. The cells on it are `dashboardcells`. The API's own
+          measures and dashboards are in the analytics part.
+        ops: [list, get, create, update, delete]
+        filters: [UserNum, UserGroupNum, DashboardGroupName]
+        create_required: [DashboardTabName, DashboardGroupName]
+        permissions: {read: [DashboardWidget], create: [DashboardWidget], update: [DashboardWidget], delete: [DashboardWidget]}
+        descriptions:
+          delete: Deletes the tab and its cells.
+
+      - path: dashboardcells
+        table: DashboardCell
+        label: dashboard cells
+        label_one: dashboard cell
+        description: >-
+          One chart or grid on a dashboard tab, at a row and column, with its settings and how often it
+          refreshes. `LastQueryTime` and `LastQueryData` keep the last result so the tab opens quickly.
+        ops: [list, get, create, update, delete]
+        filters: [DashboardLayoutNum, CellType]
+        create_required: [DashboardLayoutNum, CellType]
+        read_only: [LastQueryTime, LastQueryData]
+        permissions: {read: [DashboardWidget], create: [DashboardWidget], update: [DashboardWidget], delete: [DashboardWidget]}

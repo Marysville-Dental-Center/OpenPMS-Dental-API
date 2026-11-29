@@ -1,0 +1,132 @@
+# PMS core catalog, second half of the remaining tables: the practice's wiki. See docs/style.md and
+# tools/gen_core.py.
+domains:
+  - tag: Wiki
+    description: >-
+      The practice's internal wiki: pages in the client's wiki markup, each saved as a new version with the
+      earlier versions kept in history, drafts, locked pages, and wiki lists (small tables the practice keeps
+      in the wiki) with their column settings and saved versions. Wiki pages are practice documentation, not
+      patient records.
+    resources:
+      - path: wikipages
+        table: WikiPage
+        key: WikiPageNum
+        noun: WikiPage
+        label: wiki pages
+        label_one: wiki page
+        event: wikipage
+        description: >-
+          The current version of one wiki page, by its unique title, or a draft of it (`IsDraft`). Saving a page
+          keeps the version it replaces in `wikipagehists`. A locked page (`IsLocked`) can only be changed by
+          users with `WikiAdmin`. `PageContentPlainText` is the content without markup, for searching.
+        ops: [list, get, create, update, delete]
+        filters:
+          - PageTitle
+          - IsDraft
+          - IsDeleted
+          - IsLocked
+          - {name: Search, description: 'Only pages whose title or keywords, or (with SearchContent) content, contain this text.', schema: {type: string, minLength: 1, maxLength: 255}}
+          - {name: SearchContent, description: 'With Search, also search the content.', schema: {type: boolean, default: false}}
+          - {name: LinksTo, description: 'Only pages that link to the page with this title (incoming links).', schema: {type: string, maxLength: 255}}
+        create_required: [PageTitle, PageContent]
+        read_only: [UserNum, DateTimeSaved, IsDeleted, PageContentPlainText]
+        permissions: {read: [], create: [], update: [], delete: []}
+        descriptions:
+          create: >-
+            Saves a page under `PageTitle` (letters, digits, spaces and the allowed punctuation; 422 otherwise).
+            With `IsDraft` false and a page of that title already there, the current version moves to the
+            history and this becomes the current version (the same `WikiPageNum`); a deleted page of that title
+            comes back. With `IsDraft` true it adds a draft of the page. Saving a locked page needs `WikiAdmin`
+            (403). Emits `wikipage.created` or `wikipage.updated`.
+          update: >-
+            Changes a draft (409 for a published version: save a new version with `POST /wikipages` instead).
+            Setting `IsLocked` needs `WikiAdmin`.
+          delete: >-
+            A draft is deleted. A published page is archived: its last version and a deletion entry go to the
+            history and the page is marked deleted. Deleting a locked page needs `WikiAdmin`.
+        actions:
+          - name: Rename
+            operationId: renameWikiPage
+            summary: Rename a wiki page.
+            description: >-
+              Saves the page under a new title that no other page has (409), keeping its history, and updates the
+              links to it in other pages. Locked pages need `WikiAdmin`.
+            permission: []
+            request:
+              type: object
+              required: [PageTitle]
+              properties:
+                PageTitle: {type: string, minLength: 1, maxLength: 255}
+            response: self
+
+      - path: wikipagehists
+        table: WikiPageHist
+        key: WikiPageNum
+        noun: WikiPageHist
+        label: wiki page history
+        label_one: wiki page version
+        event: wikipagehist
+        description: >-
+          One earlier version of a wiki page, by title, with who saved it and when; an entry with `IsDeleted`
+          records that the page was deleted. Its key `WikiPageNum` numbers history rows; it is not the page's
+          number in `wikipages`. Written when a page is saved or deleted.
+        ops: [list, get]
+        filters:
+          - PageTitle
+          - IsDeleted
+          - UserNum
+        permissions: {read: []}
+        descriptions:
+          list: Versions newest first. `PageContent` is left out of the list (null); get a version for its content.
+        actions:
+          - name: Restore
+            operationId: restoreWikiPageHist
+            summary: Restore an earlier version of a wiki page.
+            description: >-
+              Saves this version's content as the page's current version (the current one moving to the history),
+              which also brings back a deleted page. Locked pages need `WikiAdmin`. Emits `wikipage.updated`.
+            permission: []
+            response: {$ref: '#/components/schemas/WikiPage'}
+
+      - path: wikilistheaderwidths
+        table: WikiListHeaderWidth
+        key: WikiListHeaderWidthNum
+        noun: WikiListHeaderWidth
+        label: wiki list columns
+        label_one: wiki list column
+        event: wikilistheaderwidth
+        description: >-
+          One column of a wiki list (`ListName`, `ColName`): its width, whether it is hidden, and the choices it
+          offers (`PickList`, one per line). The lists' rows are kept in a table per list and are not served by
+          this resource.
+        ops: [list, get, update]
+        filters: [ListName]
+        read_only: [ListName, ColName]
+        permissions: {read: [], update: [WikiListSetup]}
+
+      - path: wikilisthists
+        table: WikiListHist
+        key: WikiListHistNum
+        noun: WikiListHist
+        label: wiki list history
+        label_one: wiki list version
+        event: wikilisthist
+        description: >-
+          A saved version of a whole wiki list (its columns and rows as text), with who saved it and when. A
+          version is saved whenever the list changes.
+        ops: [list, get]
+        filters: [ListName, UserNum]
+        permissions: {read: []}
+        descriptions:
+          list: Versions newest first. `ListHeaders` and `ListContent` are left out of the list (null); get a version for them.
+        actions:
+          - name: Revert
+            operationId: revertWikiListHist
+            summary: Revert a wiki list to a saved version.
+            description: >-
+              Saves the list's current state as a new version, then replaces the list's columns and rows with
+              this version's. Needs `WikiListSetup`. Emits `wikilisthist.created`.
+            permission: [WikiListSetup]
+            event: wikilisthist.created
+            event_description: A version of a wiki list was saved.
+            response: self

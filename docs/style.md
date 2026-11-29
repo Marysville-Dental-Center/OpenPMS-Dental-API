@@ -59,14 +59,25 @@ serves the same list.
   `tags`.
 - `x-since: "1.0"` (the API version that added it).
 - `x-permission`: the Open PMS permission(s) the server checks, as a list of `EnumPermType` names (any one
-  suffices), or `[]` when any signed-in user may call it. Patient tokens are described with
-  `x-patient-scope: true` (the token's patient and family only).
+  suffices), or `[]` when any signed-in user may call it. An operation for patient tokens is marked
+  `x-patient-scope: true`: with `x-permission: []` it is for patient tokens only, and reaches only the
+  token's patient and the family members they may act for.
+- `x-billing-write: true` on a write that changes the ledger or insurance (proposal section 8), and
+  `x-billing-write-when` with the condition when only some calls are (for example "when the broken
+  appointment is charged").
 - Responses: the success response, then `$ref`s to the shared error responses that apply, and always a
   `default` that refers to `common.yaml#/components/responses/Problem`.
 - Writes: `POST` creates return `201` with the object and a `Location` header; `PUT` updates send only the
   fields to change and require `If-Match`; `DELETE` requires `If-Match` and returns `204`. Every `POST`
   accepts `Idempotency-Key`.
 - Single-object responses carry `ETag`. Lists return the envelope `{ "Items": [...], "Next": ..., "ServerDateTime": ... }`.
+
+## Field descriptions in the core catalog
+
+Core field descriptions come from the Open PMS table classes' comments. Where a comment names a vendor or
+product, or says nothing useful, write a better one in the catalog entry's `field_descriptions:` map
+(`{Field: "text"}`); it replaces the generated text. Fields that exist only for one vendor's product go in
+`exclude:`.
 
 ## Values
 

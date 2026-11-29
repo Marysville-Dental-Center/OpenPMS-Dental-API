@@ -1,0 +1,232 @@
+# PMS core catalog, second half of the remaining tables: orthodontics (ortho cases and their links, the ortho
+# chart, ortho hardware). See docs/style.md and tools/gen_core.py.
+domains:
+  - tag: Orthodontics
+    description: >-
+      Orthodontic treatment: ortho cases (the fee, the insurance and patient portions, banding and debond dates)
+      with their procedures, production schedule and payment plans; the ortho chart, a grid of dated rows whose
+      columns are display fields grouped in tabs; and the brackets, wires and elastics charted on teeth, picked
+      from the practice's hardware list or added as a prescription of several at once. A procedure linked to an
+      active ortho case takes its fee and insurance estimate from the case, so writes to cases and their links
+      change insurance estimates and are billing writes.
+    resources:
+      - path: orthocases
+        table: OrthoCase
+        key: OrthoCaseNum
+        noun: OrthoCase
+        label: ortho cases
+        label_one: ortho case
+        event: orthocase
+        description: >-
+          One orthodontic case of a patient: the total fee split into the primary and secondary insurance portions
+          and the patient portion, the banding date, the expected and actual debond dates, and whether the
+          patient transferred in. A patient has at most one active case: activating one deactivates the others.
+        ops: [list, get, create, update, delete]
+        filters: [ProvNum, IsActive, IsTransfer, OrthoType]
+        create_required: [PatNum, ProvNum, Fee, BandingDate]
+        read_only: [PatNum, SecDateTEntry, SecUserNumEntry, SecDateTEdit]
+        field_descriptions:
+          OrthoType: The ortho case type, a definition number; null when none.
+        permissions: {read: [AccountModule, ChartModule], create: [AccountModule], update: [AccountModule], delete: [AccountModule]}
+        billing_write: [create, update, delete]
+        descriptions:
+          create: >-
+            Creates the case and its production schedule (`orthoschedules`, linked through `orthoplanlinks`).
+            Link the banding procedure with `orthoproclinks`. A new active case deactivates the patient's other
+            cases. Recomputes the estimates of the linked procedures, so it changes insurance.
+          update: >-
+            Changing the fee portions or dates recomputes the estimates of the linked procedures that are not
+            complete. Setting `IsActive` false closes the case. Entered in the security log.
+          delete: Deletes the case with its production schedule and its links to procedures and payment plans; the procedures and plans themselves stay.
+
+      - path: orthoproclinks
+        table: OrthoProcLink
+        key: OrthoProcLinkNum
+        noun: OrthoProcLink
+        label: ortho case procedures
+        label_one: ortho case procedure
+        event: orthoproclink
+        description: >-
+          A procedure attached to an ortho case, as its banding, a visit or the debond (`ProcLinkType`). The
+          procedure's fee and insurance estimate then come from the case.
+        ops: [list, get, create, delete]
+        filters: [OrthoCaseNum, ProcNum, ProcLinkType]
+        create_required: [OrthoCaseNum, ProcNum, ProcLinkType]
+        read_only: [SecDateTEntry, SecUserNumEntry]
+        permissions: {read: [AccountModule, ChartModule], create: [AccountModule], delete: [AccountModule]}
+        billing_write: [create, delete]
+        descriptions:
+          create: >-
+            The procedure must be the case's patient's and not already linked to a case (409). Sets the
+            procedure's fee and estimate from the case and its schedule.
+          delete: Detaches the procedure; its fee and estimate are computed again the ordinary way.
+
+      - path: orthoschedules
+        table: OrthoSchedule
+        key: OrthoScheduleNum
+        noun: OrthoSchedule
+        label: ortho production schedules
+        label_one: ortho production schedule
+        event: orthoschedule
+        description: >-
+          How an ortho case's fee is spread: the amounts for banding, each visit and the debond, with optional
+          overrides of the banding and debond dates. Linked to its case through `orthoplanlinks` (`LinkType`
+          OrthoSchedule). Created with the case.
+        ops: [list, get, update]
+        filters: [IsActive]
+        read_only: [SecDateTEdit]
+        permissions: {read: [AccountModule, ChartModule], update: [AccountModule]}
+        billing_write: [update]
+        descriptions:
+          update: Recomputes the fees and estimates of the case's linked procedures that are not complete.
+
+      - path: orthoplanlinks
+        table: OrthoPlanLink
+        key: OrthoPlanLinkNum
+        noun: OrthoPlanLink
+        label: ortho case plan links
+        label_one: ortho case plan link
+        event: orthoplanlink
+        description: >-
+          Attaches a payment plan (a patient or insurance plan) or the production schedule to an ortho case
+          (`LinkType` and `FKey`).
+        ops: [list, get, create, update, delete]
+        filters: [OrthoCaseNum, LinkType, FKey, IsActive]
+        create_required: [OrthoCaseNum, LinkType, FKey]
+        read_only: [OrthoCaseNum, LinkType, FKey, SecDateTEntry, SecUserNumEntry]
+        permissions: {read: [AccountModule], create: [PayPlanEdit], update: [PayPlanEdit], delete: [PayPlanEdit]}
+        billing_write: [create, update, delete]
+        descriptions:
+          create: A case has at most one active link of each type (409). Linking a payment plan changes what it charges for, as `payplanlinks` does.
+
+      - path: orthocharts
+        table: OrthoChart
+        key: OrthoChartNum
+        noun: OrthoChart
+        label: ortho chart cells
+        label_one: ortho chart cell
+        event: orthochart
+        description: >-
+          One cell of a patient's ortho chart: the value (`FieldValue`) of one column (`FieldName`, an ortho
+          chart display field) in one row (`OrthoChartRowNum`). An empty cell usually has no row.
+        ops: [list, get, create, update, delete]
+        filters:
+          - OrthoChartRowNum
+          - FieldName
+          - {name: DateFrom, description: 'Only cells whose DateService is on or after this date.', schema: {type: string, format: date}}
+          - {name: DateTo, description: 'Only cells whose DateService is on or before this date.', schema: {type: string, format: date}}
+        create_required: [PatNum, OrthoChartRowNum, FieldName]
+        read_only: [PatNum, OrthoChartRowNum, FieldName]
+        permissions: {read: [ChartModule], create: [OrthoChartEditFull, OrthoChartEditUser], update: [OrthoChartEditFull, OrthoChartEditUser], delete: [OrthoChartEditFull, OrthoChartEditUser]}
+        descriptions:
+          update: >-
+            `OrthoChartEditUser` allows only the cells of rows the user entered; `OrthoChartEditFull` allows any.
+            Entered in the security log.
+
+      - path: orthochartrows
+        table: OrthoChartRow
+        key: OrthoChartRowNum
+        noun: OrthoChartRow
+        label: ortho chart rows
+        label_one: ortho chart row
+        event: orthochartrow
+        description: >-
+          One dated row of a patient's ortho chart, with its provider and an optional signature over the row's
+          cells.
+        ops: [list, get, create, update, delete]
+        filters:
+          - ProvNum
+          - {name: DateFrom, description: 'Only rows on or after this date.', schema: {type: string, format: date-time}}
+          - {name: DateTo, description: 'Only rows on or before this date.', schema: {type: string, format: date-time}}
+        create_required: [PatNum, DateTimeService]
+        read_only: [PatNum, UserNum]
+        field_descriptions:
+          Signature: The signature over the row's cells as the client stores it (a signature-pad or drawn signature encoded with the row's text); empty when unsigned.
+        permissions: {read: [ChartModule], create: [OrthoChartEditFull, OrthoChartEditUser], update: [OrthoChartEditFull, OrthoChartEditUser], delete: [OrthoChartEditFull]}
+        descriptions:
+          delete: Deletes the row with its cells.
+
+      - path: orthocharttabs
+        table: OrthoChartTab
+        key: OrthoChartTabNum
+        noun: OrthoChartTab
+        label: ortho chart tabs
+        label_one: ortho chart tab
+        event: orthocharttab
+        description: A tab of the ortho chart; its columns are the display fields linked to it in `orthocharttablinks`.
+        ops: [list, get, create, update, delete]
+        filters: [IsHidden]
+        create_required: [TabName]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+      - path: orthocharttablinks
+        table: OrthoChartTabLink
+        key: OrthoChartTabLinkNum
+        noun: OrthoChartTabLink
+        label: ortho chart tab columns
+        label_one: ortho chart tab column
+        event: orthocharttablink
+        description: >-
+          Puts one ortho chart display field in one tab, in `ItemOrder`, with an optional column width for that
+          tab. A field can be in several tabs.
+        ops: [list, get, create, update, delete]
+        filters: [OrthoChartTabNum, DisplayFieldNum]
+        create_required: [OrthoChartTabNum, DisplayFieldNum]
+        field_descriptions:
+          ColumnWidthOverride: The column's width in this tab, in pixels at 100% scale; 0 uses the display field's width.
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+      - path: orthohardwares
+        table: OrthoHardware
+        key: OrthoHardwareNum
+        noun: OrthoHardware
+        label: ortho hardware
+        label_one: ortho hardware item
+        event: orthohardware
+        description: >-
+          One bracket, wire or elastic charted for a patient on an exam date, on a tooth or a range of teeth, of
+          a kind from `orthohardwarespecs`. Hidden rather than deleted once removed from the mouth.
+        ops: [list, get, create, update, delete]
+        filters:
+          - OrthoHardwareType
+          - OrthoHardwareSpecNum
+          - IsHidden
+          - {name: DateFrom, description: 'Only hardware charted on or after this exam date.', schema: {type: string, format: date}}
+          - {name: DateTo, description: 'Only hardware charted on or before this exam date.', schema: {type: string, format: date}}
+        create_required: [PatNum, DateExam, OrthoHardwareType, OrthoHardwareSpecNum, ToothRange]
+        read_only: [PatNum]
+        permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+        descriptions:
+          create: '`ToothRange` is a tooth for a bracket, two teeth joined by a dash for a wire or an elastic.'
+
+      - path: orthohardwarespecs
+        table: OrthoHardwareSpec
+        key: OrthoHardwareSpecNum
+        noun: OrthoHardwareSpec
+        label: ortho hardware kinds
+        label_one: ortho hardware kind
+        event: orthohardwarespec
+        description: >-
+          The practice's list of bracket, wire and elastic kinds, each with a description and the colour it is
+          drawn in. Charted hardware refers to it, so a change shows in past charts too.
+        ops: [list, get, create, update, delete]
+        filters: [OrthoHardwareType, IsHidden]
+        create_required: [OrthoHardwareType, Description]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          delete: Refused with 409 while charted hardware or a prescription uses it; hide it instead.
+
+      - path: orthorxs
+        table: OrthoRx
+        key: OrthoRxNum
+        noun: OrthoRx
+        label: ortho hardware prescriptions
+        label_one: ortho hardware prescription
+        event: orthorx
+        description: >-
+          A named set of hardware of one kind over a range of teeth (for example upper brackets 4 to 13), for
+          charting many at once. Changing it changes no patient's chart.
+        ops: [list, get, create, update, delete]
+        filters: [OrthoHardwareSpecNum]
+        create_required: [OrthoHardwareSpecNum, Description, ToothRange]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}

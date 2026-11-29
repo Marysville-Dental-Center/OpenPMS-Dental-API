@@ -2,7 +2,18 @@
 
 The public specification of an HTTP API for Open PMS - Dental (`../OpenPMS-Dental`), licensed GPL v3.
 The design is `docs/proposal.md`, accepted on 2026-11-28; `docs/decisions.md` records every decision and wins
-where the two differ. The OpenAPI 3.1 files go in `openapi/`, one per part, spec-first.
+where the two differ. The OpenAPI 3.1 files are in `openapi/`, one per part, spec-first; **read `docs/style.md`
+before editing any of them.** PMS core (`openapi/core.gen.yaml`) is generated from `tools/catalog/` and the
+Open PMS - Dental table classes: change the catalog and regenerate, never the generated file.
+
+## Before every commit
+
+```sh
+python3 tools/gen_core.py && python3 tools/bundle.py && python3 tools/check.py   # zero errors
+python3 tools/coverage.py --markdown docs/coverage.md && python3 tools/gen_docs.py
+```
+Commit the regenerated `openapi/core.gen.yaml`, `dist/openapi.yaml`, `docs/coverage.md` and `docs/reference/`
+with the change; CI fails on stale generated files. Within `v1`, changes are additive only.
 
 ## Hard rules
 

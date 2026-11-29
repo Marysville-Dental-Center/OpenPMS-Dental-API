@@ -1,0 +1,385 @@
+# PMS core catalog, more tables (part 1): claim details, insurance setup and insurance records.
+# See docs/style.md and tools/gen_core.py for the keys. Claim-side tables are billing writes (docs/decisions.md).
+domains:
+  - tag: Claim Details
+    description: >-
+      Parts of a claim kept in their own tables: attached images, condition and value codes for institutional
+      claims, the original estimates, and the remittances (835s) with the claims they pay. Writes to a claim's
+      parts are billing writes: the Open PMS client makes them until the API's billing engine exists.
+    resources:
+      - path: claimattaches
+        table: ClaimAttach
+        noun: ClaimAttach
+        plural: ClaimAttaches
+        label: claim attachments
+        label_one: claim attachment
+        event: claimattach
+        description: >-
+          One image file attached to a claim: its name in the practice's file store (`ActualFileName`) and the
+          name shown (`DisplayedFileName`). Attachments sent electronically go through
+          `clearinghouse/attachments`, which gives the ID put in the claim.
+        ops: [list, get, create, delete]
+        filters: [ClaimNum]
+        create_required: [ClaimNum, ActualFileName]
+        field_descriptions:
+          ImageReferenceId: The image's ID at the clearinghouse once sent electronically, used to remove it there; 0 if never sent.
+        permissions: {read: [ClaimView], create: [ClaimEdit], delete: [ClaimEdit]}
+        billing_write: [create, delete]
+
+      - path: claimcondcodelogs
+        table: ClaimCondCodeLog
+        label: claim condition codes
+        label_one: claim condition code set
+        description: The condition codes (up to eleven, `Code0` to `Code10`) of one institutional claim. At most one per claim.
+        ops: [list, get, create, update]
+        filters: [ClaimNum]
+        create_required: [ClaimNum]
+        permissions: {read: [ClaimView], create: [ClaimEdit], update: [ClaimEdit]}
+        billing_write: [create, update]
+
+      - path: claimvalcodelogs
+        table: ClaimValCodeLog
+        label: claim value codes
+        label_one: claim value code
+        description: One value code with its amount on an institutional claim (up to twelve per claim, in `Ordinal` order).
+        ops: [list, get, create, update, delete]
+        filters: [ClaimNum]
+        create_required: [ClaimNum, ValCode]
+        permissions: {read: [ClaimView], create: [ClaimEdit], update: [ClaimEdit], delete: [ClaimEdit]}
+        billing_write: [create, update, delete]
+
+      - path: claimsnapshots
+        table: ClaimSnapshot
+        label: claim snapshots
+        label_one: claim snapshot
+        description: >-
+          The fee, write-off and expected insurance payment of a claim procedure as they were when the snapshot
+          was taken (`SnapshotTrigger`: when the claim was created, at a set time, or when it was received), for
+          reports that compare estimates with what was paid. Made by the program; read only.
+        ops: [list, get]
+        filters:
+          - ClaimProcNum
+          - ProcNum
+          - SnapshotTrigger
+          - name: ClaimProcNums
+            description: Only snapshots of these claim procedures (at most 1000).
+            schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
+        permissions: {read: [ClaimView]}
+
+      - path: etrans835s
+        table: Etrans835
+        label: remittance summaries
+        label_one: remittance summary
+        description: >-
+          The summary of one received remittance (an 835, `EtransNum`): the payer, the trace number, the amount
+          paid, the payment method, and how far it has been processed (`Status`, `AutoProcessed`,
+          `IsApproved`). The raw 835 is the transaction's message text.
+        ops: [list, get, update]
+        filters:
+          - EtransNum
+          - Status
+          - AutoProcessed
+          - IsApproved
+          - name: EtransNums
+            description: Only the summaries of these transactions (at most 1000).
+            schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
+        read_only: [EtransNum, PayerName, TransRefNum, InsPaid, ControlId, PaymentMethodCode, PatientName]
+        permissions: {read: [ClaimView], update: [InsPayCreate]}
+        billing_write: [update]
+        descriptions:
+          update: >-
+            Changes how far the remittance has been processed (status, approval). Posting its payments is done
+            on the claims and claim procedures, by the Open PMS client.
+
+      - path: etrans835attaches
+        table: Etrans835Attach
+        noun: Etrans835Attach
+        plural: Etrans835Attaches
+        label: remittance claim matches
+        label_one: remittance claim match
+        event: etrans835attach
+        description: >-
+          Which claim in the practice (`ClaimNum`) one claim of a remittance (`EtransNum`, the claim's position
+          `ClpSegmentIndex`) pays. Made when the remittance is matched to claims, automatically or by staff.
+        ops: [list, get, create, delete]
+        filters:
+          - EtransNum
+          - ClaimNum
+          - name: ClaimNums
+            description: Only matches to these claims (at most 1000).
+            schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
+        create_required: [EtransNum, ClaimNum, ClpSegmentIndex]
+        read_only: [DateTimeEntry]
+        field_descriptions:
+          ClaimNum: The practice's claim this remittance claim pays; 0 when it matches none.
+        permissions: {read: [ClaimView], create: [InsPayCreate], delete: [InsPayCreate]}
+        billing_write: [create, delete]
+
+  - tag: Insurance Setup
+    description: >-
+      How the practice is set up for insurance: claim form layouts, clearinghouse connections, payer IDs,
+      filing codes, the rules for estimating out-of-network fees, and fee schedule groups and notes.
+    resources:
+      - path: claimformitems
+        table: ClaimFormItem
+        label: claim form fields
+        label_one: claim form field
+        description: >-
+          One field printed on a claim form (`ClaimFormNum`): which value (`FieldName`), its format, and where it
+          goes on the page; or a background image (`ImageFileName`).
+        ops: [list, get, create, update, delete]
+        filters: [ClaimFormNum]
+        create_required: [ClaimFormNum]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+      - path: clearinghouses
+        table: Clearinghouse
+        label: clearinghouses
+        label_one: clearinghouse
+        description: >-
+          A connection the client sends electronic claims and eligibility requests through: the claim format,
+          the export and report folders, the X12 envelope identifiers (ISA and GS fields), the payer IDs it
+          handles, and whether it downloads remittances and sends attachments. A practice-wide row may be
+          overridden per clinic by a row with the same `HqClearinghouseNum` and a `ClinicNum`. Sign-in names and
+          passwords stay with the client and the implementation and are never returned.
+        ops: [list, get, create, update, delete]
+        filters: [HqClearinghouseNum, Eformat]
+        create_required: [Description, Eformat]
+        read_only: [HqClearinghouseNum]
+        exclude: [LoginID, CommBridge, ClientProgram, EnableXConnect, ModemPort]
+        field_descriptions:
+          ISA08: Receiver ID, also used in GS03, as the clearinghouse gives it.
+          SenderTelephone: 'Sender''s phone in the 1000A PER segment, 10 digits or blank (blank: the practice''s phone, when `SenderTIN` is blank). A clinic row may override it.'
+          ISA02: Authorization information (ISA02). Almost always blank; a few payers require it.
+          ISA04: Security information (ISA04). Almost always blank; a few payers require it.
+          ISA16: X12 component element separator, as a two-digit hexadecimal ASCII code; blank means 3A (':'). A few payers require another.
+          SeparatorData: X12 data element separator, as a two-digit hexadecimal ASCII code; blank means 2A ('*'). A few payers require another.
+          SeparatorSegment: X12 segment terminator, as a two-digit hexadecimal ASCII code; blank means 7E ('~'). A few payers require another.
+          ClinicNum: The clinic this row overrides the practice-wide row for; 0 on the practice-wide row.
+          IsAttachmentSendAllowed: Whether claim attachments are sent electronically through this clearinghouse.
+          HqClearinghouseNum: The practice-wide row this row belongs to; equal to `ClearinghouseNum` on the practice-wide row itself.
+          LocationID: An identifier the clearinghouse gave the practice, if it uses one.
+          Payors: The payer IDs sent through this clearinghouse, separated by commas.
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          update: >-
+            On a practice-wide row, changes apply to the clinic rows' fields that are not overridden. `LastBatchNumber`
+            is advanced by the client as it sends batches.
+          delete: Deleting a practice-wide row deletes its clinic rows. Refused with 409 while a carrier or the practice's default uses it.
+
+      - path: canadiannetworks
+        table: CanadianNetwork
+        label: Canadian claim networks
+        label_one: Canadian claim network
+        description: >-
+          A network Canadian carriers are reached through, with its transaction prefix. The list comes with the
+          program and is read only.
+        ops: [list, get]
+        permissions: {read: []}
+
+      - path: electids
+        table: ElectID
+        label: payer IDs
+        label_one: payer ID
+        description: >-
+          A payer's electronic ID (`PayorID`) with the payer's name, whether it is Medicaid, the provider IDs it
+          requires and notes, offered when a carrier's electronic ID is entered.
+        ops: [list, get, create, update, delete]
+        filters: [PayorID, CarrierName, IsMedicaid]
+        create_required: [PayorID, CarrierName]
+        exclude: [CommBridge, Attributes]
+        field_descriptions:
+          ProviderTypes: The supplemental provider ID types this payer requires, as integers separated by commas; used only to warn when one is missing.
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+      - path: insfilingcodes
+        table: InsFilingCode
+        label: insurance filing codes
+        label_one: insurance filing code
+        description: >-
+          A kind of insurance for electronic claims (commercial, Medicaid, workers' compensation), with the
+          code sent (`EclaimCode`). Plans and claims refer to it. `GroupType` groups it for reports (a
+          definition); `ExcludeOtherCoverageOnPriClaims` leaves other coverage off primary claims.
+        ops: [list, get, create, update, delete]
+        filters: [EclaimCode]
+        create_required: [Descript]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          delete: Refused with 409 while a plan or claim uses it. Its subtypes are deleted with it.
+
+      - path: insfilingcodesubtypes
+        table: InsFilingCodeSubtype
+        label: insurance filing code subtypes
+        label_one: insurance filing code subtype
+        description: A subtype of an insurance filing code.
+        ops: [list, get, create, update, delete]
+        filters: [InsFilingCodeNum]
+        create_required: [InsFilingCodeNum, Descript]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+      - path: insbluebookrules
+        table: InsBlueBookRule
+        label: out-of-network estimate rules
+        label_one: out-of-network estimate rule
+        description: >-
+          One rule, in priority order (`ItemOrder`), for estimating what an out-of-network plan allows for a
+          procedure from what payers paid before: by plan, group, carrier or carrier and group, limited to
+          recent payments (`LimitType`, `LimitValue`), or the allowed fee schedule. The first rule that gives an
+          estimate is used.
+        ops: [list, get, create, update, delete]
+        create_required: [ItemOrder, RuleType]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+      - path: feeschedgroups
+        table: FeeSchedGroup
+        label: fee schedule groups
+        label_one: fee schedule group
+        description: >-
+          A group of clinics (`ClinicNums`, separated by commas) that share one fee schedule's clinic fees, so a
+          fee changed for one clinic of the group changes for all.
+        ops: [list, get, create, update, delete]
+        filters: [FeeSchedNum]
+        create_required: [Description, FeeSchedNum, ClinicNums]
+        field_descriptions:
+          ClinicNums: The `ClinicNum`s in the group, separated by commas. A clinic is in at most one group per fee schedule.
+        permissions: {read: [], create: [FeeSchedEdit], update: [FeeSchedEdit], delete: [FeeSchedEdit]}
+        descriptions:
+          create: The group's clinics get the fees of the first clinic in the list. Refused with 409 if a clinic is already in a group for the fee schedule.
+          update: Clinics added get the group's fees; clinics removed keep theirs.
+
+      - path: feeschednotes
+        table: FeeSchedNote
+        label: fee schedule notes
+        label_one: fee schedule note
+        description: A note on a fee schedule, for every clinic or only some (`ClinicNums`, separated by commas; left empty for all).
+        ops: [list, get, create, update, delete]
+        filters: [FeeSchedNum]
+        create_required: [FeeSchedNum, Note]
+        read_only: [SecUserNumEntry]
+        permissions: {read: [], create: [FeeSchedEdit], update: [FeeSchedEdit], delete: [FeeSchedEdit]}
+
+  - tag: Insurance Records
+    description: >-
+      What the program records about insurance as it works: past payments used for out-of-network estimates,
+      the changes those estimates made, the change logs of plans and patients' coverage, and insurance a
+      patient entered on a form, waiting for staff to review it.
+    resources:
+      - path: insbluebooks
+        table: InsBlueBook
+        label: out-of-network payment history
+        label_one: out-of-network payment record
+        description: >-
+          What a plan paid (and the allowed amount, if overridden) for one procedure on a received claim to an
+          out-of-network plan, used to estimate what the plan, group or carrier will allow next time. Kept by
+          the program as claims are received; read only.
+        ops: [list, get]
+        filters: [CarrierNum, PlanNum, ProcCodeNum, ClaimNum, GroupNum]
+        field_descriptions:
+          DateTStamp: When the row was last changed, set by the database.
+        permissions: {read: [ClaimView]}
+
+      - path: insbluebooklogs
+        table: InsBlueBookLog
+        label: out-of-network estimate changes
+        label_one: out-of-network estimate change
+        description: A change the out-of-network estimate rules made to a claim procedure's allowed fee, with why. Read only.
+        ops: [list, get]
+        filters: [ClaimProcNum]
+        permissions: {read: [ClaimView]}
+
+      - path: inseditlogs
+        table: InsEditLog
+        label: insurance plan change log
+        label_one: insurance plan change
+        description: >-
+          One change to a plan, its carrier, benefits or employer (`LogType`, the changed row `FKey`, its plan
+          `ParentKey`): the field, the old and new value, who and when. Written by the API as those records
+          change; read only.
+        ops: [list, get]
+        filters: [LogType, FKey, ParentKey, UserNum]
+        field_descriptions:
+          OldValueBig: The old value when it is longer than 255 characters; empty otherwise.
+          NewValueBig: The new value when it is longer than 255 characters; empty otherwise.
+        permissions: {read: [FamilyModule, ClaimView]}
+
+      - path: inseditpatlogs
+        table: InsEditPatLog
+        label: patient coverage change log
+        label_one: patient coverage change
+        description: >-
+          One change to a patient's coverage or its estimates (`LogType`, the changed row `FKey`, the patient's
+          coverage `ParentKey`): the field, the old and new value, who and when. Read only.
+        ops: [list, get]
+        filters: [LogType, FKey, ParentKey, UserNum]
+        field_descriptions:
+          OldValueBig: The old value when it is longer than 255 characters; empty otherwise.
+          NewValueBig: The new value when it is longer than 255 characters; empty otherwise.
+        permissions: {read: [FamilyModule, ClaimView]}
+
+      - path: inspendings
+        table: InsPending
+        label: pending insurance
+        label_one: pending insurance entry
+        description: >-
+          Insurance a patient entered on a form (carrier, phone, group name and number, employer, subscriber
+          and member ID, and the order), held until staff review it and turn it into a plan, subscriber and
+          coverage with `Convert`. The client shows it on the family module next to real coverage.
+        ops: [list, get, create, update, delete]
+        filters: [PatNumSubscriber]
+        create_required: [PatNum]
+        permissions: {read: [FamilyModule], create: [], update: [InsPlanEdit], delete: [InsPlanEdit]}
+        descriptions:
+          create: >-
+            Any signed-in user may, as importing a form does. An entry the same as one the patient already has
+            returns 409.
+        actions:
+          - name: Convert
+            summary: Turn pending insurance into a plan, a subscriber and the patient's coverage.
+            description: >-
+              Uses the carrier and plan given, or creates them (a `CarrierNum` of 0 creates a carrier from the
+              entry's name and phone; a `PlanNum` of 0 creates a plan with its group, employer and default
+              benefits), reuses the subscriber's subscription to the plan or creates one with the entry's member
+              ID, and covers the patient at `Ordinal`, moving other coverage down. Entries of family members for
+              the same insurance (`AlsoInsPendingNums`) are covered on the same subscription. The entries are then
+              deleted. Needs `PatPlanCreate`, plus `CarrierCreate` to create a carrier, `InsPlanCreate` to create a
+              plan, or `InsPlanEdit` to use an existing one. 409 if the entry was already converted; 422 if the
+              entry is not usable (no carrier name for a new carrier, no member ID). Emits `inspending.deleted`
+              and the created and updated events of the records it makes.
+            permission: [PatPlanCreate]
+            request:
+              type: object
+              required: [CarrierNum, PlanNum]
+              properties:
+                CarrierNum: {type: integer, format: int64, minimum: 0, description: 'The carrier to use; 0 creates one.'}
+                PlanNum: {type: integer, format: int64, minimum: 0, description: 'The plan to use; 0 creates one.'}
+                Ordinal: {type: integer, minimum: 1, maximum: 255, description: 'Where the coverage goes in the patient''s order; default the next free position.'}
+                AlsoInsPendingNums:
+                  type: array
+                  description: Entries of family members for the same insurance, covered on the same subscription.
+                  items: {type: integer, format: int64, minimum: 1}
+                  maxItems: 50
+            response: InsPendingConvertResult
+        schemas:
+          InsPendingConvertResult:
+            type: object
+            description: What converting pending insurance made.
+            required: [CarrierNum, PlanNum, InsSubNum, PatPlanNums]
+            properties:
+              CarrierNum: {type: integer, format: int64}
+              PlanNum: {type: integer, format: int64}
+              InsSubNum: {type: integer, format: int64}
+              IsCarrierCreated: {type: boolean}
+              IsPlanCreated: {type: boolean}
+              IsInsSubCreated: {type: boolean}
+              PatPlanNums:
+                type: array
+                description: The coverage records made, one per patient.
+                items: {type: integer, format: int64}
+              PatNumsChanged:
+                type: array
+                description: The patients whose coverage changed.
+                items: {type: integer, format: int64}
+              Notes:
+                type: array
+                description: What was done, as the client lists it to staff.
+                items: {type: string}

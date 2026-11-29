@@ -1,0 +1,2164 @@
+# Clearinghouse: claims, eligibility, claim status, remittance and attachments, speaking X12 at the boundary.
+# See docs/style.md, proposal 4.3 and 7. The Open PMS client sends every claim as an 837 and reads every reply
+# as raw X12, as it does with any clearinghouse; how an implementation reaches each payer (a payer network, a
+# payer's own site, fax, mail) is its own business and is not part of this specification. JSON carries only
+# metadata. Credentials for payers and networks stay with the implementation, never in a request or response.
+x-tags:
+  - name: Clearinghouse batches
+    description: >-
+      837 claim batches for every payer, answered at once with a 999 (or a TA1), and routed claim by claim to
+      the best channel each payer offers.
+  - name: Clearinghouse reports
+    description: >-
+      Replies waiting for the client to pick up (999, 277CA, 277, 835, and 271s that came late), each fetched as
+      raw X12 and then acknowledged.
+  - name: Clearinghouse inquiries
+    description: Eligibility and benefits (270 to 271) and claim status (276 to 277), at once or, for a slow payer, later.
+  - name: Clearinghouse attachments
+    description: Images and a narrative for a claim, with the attachment ID that goes in the 837's PWK segment.
+  - name: Clearinghouse deliveries
+    description: >-
+      How each claim went to its payer: electronically, by fax or by mail, part by part; and what must be printed
+      and mailed.
+  - name: Clearinghouse payers
+    description: The payers the implementation can reach, by which channels and for which transactions.
+  - name: Clearinghouse evidence
+    description: >-
+      Every transaction with its raw payloads and any other evidence of what the payer returned, kept as patient
+      data; and requests from the implementation for a person to act on a payer's site.
+x-events:
+  - {Type: clearinghouse.batch.accepted, Resource: /clearinghouse/batches, Description: An 837 batch was accepted (999 `A`) and its claims are being delivered., Permission: [ClaimSend]}
+  - {Type: clearinghouse.batch.rejected, Resource: /clearinghouse/batches, Description: An 837 batch was rejected (999 `R` or TA1)., Permission: [ClaimSend]}
+  - {Type: clearinghouse.report.available, Resource: /clearinghouse/reports, Description: 'A reply is ready to pick up: an acknowledgement, a claim status, a remittance, or the 271 or 277 of an inquiry answered later.', Permission: [ClaimSend, ClaimView]}
+  - {Type: clearinghouse.report.acknowledged, Resource: /clearinghouse/reports, Description: A client acknowledged a report after importing it., Permission: [ClaimSend, ClaimView]}
+  - {Type: clearinghouse.inquiry.completed, Resource: /clearinghouse/eligibility, Description: 'An eligibility or claim-status inquiry that was answered with `202` is now complete (or failed).', Permission: [InsuranceVerification, ClaimView]}
+  - {Type: clearinghouse.attachment.updated, Resource: /clearinghouse/attachments, Description: 'An attachment changed: an image was added or removed, it was submitted, or the payer accepted or refused it.', Permission: [ClaimSend]}
+  - {Type: clearinghouse.delivery.updated, Resource: /clearinghouse/deliveries, Description: 'A part of a claim''s delivery changed state (sent, confirmed, waiting to be mailed, mailed).', Permission: [ClaimSend]}
+  - {Type: clearinghouse.delivery.failed, Resource: /clearinghouse/deliveries, Description: A claim could not be delivered on any channel the payer offers; a workflow alert is raised too., Permission: [ClaimSend]}
+  - {Type: clearinghouse.mailing.created, Resource: /clearinghouse/mailings, Description: Something must be printed and mailed., Permission: [ClaimSend]}
+  - {Type: clearinghouse.mailing.updated, Resource: /clearinghouse/mailings, Description: 'A mailing was printed, mailed or cancelled.', Permission: [ClaimSend]}
+  - {Type: clearinghouse.payer.updated, Resource: /clearinghouse/payers, Description: 'A payer''s channels, settings or state changed (for example, a channel went down or came back).', Permission: [ClaimView]}
+  - {Type: clearinghouse.reply.held, Resource: /clearinghouse/transactions, Description: 'A reply the implementation built (271, 277 or 835) failed validation and was held back; a workflow alert is raised too.', Permission: [ClaimSend]}
+  - {Type: clearinghouse.intervention.requested, Resource: /clearinghouse/interventions, Description: 'A payer''s site needs a person (a one-time code, a terms page, a changed sign-in).', Permission: [ClaimSend]}
+  - {Type: clearinghouse.intervention.updated, Resource: /clearinghouse/interventions, Description: An intervention was answered, dismissed or expired., Permission: [ClaimSend]}
+paths:
+  # ------------------------------------------------------------------ batches
+  /clearinghouse/batches:
+    get:
+      operationId: listClearinghouseBatches
+      summary: List 837 batches received, newest first.
+      tags: [Clearinghouse batches]
+      x-since: "1.0"
+      x-permission: [ClaimSend, ClaimView]
+      parameters:
+        - name: GroupControlNumber
+          in: query
+          description: The batch's GS06, as the client numbered it.
+          schema: {type: string, maxLength: 9}
+        - name: ClaimIdentifier
+          in: query
+          description: Only batches containing this claim (its CLM01).
+          schema: {type: string, maxLength: 20}
+        - name: AckCode
+          in: query
+          schema: {$ref: '#/components/schemas/ClearinghouseAckCode'}
+        - name: State
+          in: query
+          schema: {$ref: '#/components/schemas/ClearinghouseBatchState'}
+        - name: From
+          in: query
+          schema: {type: string, format: date-time}
+        - name: To
+          in: query
+          schema: {type: string, format: date-time}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of batches.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseBatchList'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    post:
+      operationId: submitClearinghouseBatch
+      summary: Submit an X12 837 claim batch, for any payer, and get its acknowledgement at once.
+      description: |
+        The body is one interchange (ISA to IEA) holding one functional group of 837 claims in 5010 (dental
+        `005010X224A2`, professional `005010X222A1` or institutional `005010X223A2`), for **every** payer,
+        whether or not the payer takes electronic claims.
+
+        The answer is the acknowledgement, at once:
+
+        - a **999** when the interchange envelope is valid. `AK1-02` echoes the group's `GS06`, and `AK9-01` is
+          `A` (accepted) or `R` (rejected) for the **whole** batch, never `P`: if any claim fails the
+          implementation's checks, the batch is rejected and the 999 says which (`IK3`/`IK4`, with text), so the
+          client corrects and resends it;
+        - a **TA1** (`TA104` `R`) when the envelope itself cannot be read (`ISA13` echoed in `TA101`).
+
+        With `Accept: application/edi-x12` (the default) the body is that acknowledgement; with
+        `Accept: application/json` it is the batch's metadata, whose `AckReportNum` fetches the same
+        acknowledgement. The acknowledgement is also kept in `reports`, already marked acknowledged, so a client
+        that read it here does not import it twice, and a client whose connection dropped can still fetch it.
+
+        After an accepted batch the implementation delivers each claim on the best channel its payer offers,
+        electronic, then fax, then mail (`deliveries`, `mailings`), with attachments a channel cannot carry well
+        sent another way (radiographs are never faxed). Later replies (277CA, 277, 835) arrive in `reports` and
+        echo each claim's `CLM01`. The client keeps writing its own record of the sent claims; nothing here
+        changes a claim.
+
+        A body that is not X12 (it does not start with a 106-character `ISA` segment) is `400`.
+        `Idempotency-Key` is recommended: a retried submission replays the first acknowledgement instead of
+        sending the claims twice; a second batch with the same `ISA13` and `GS06` within 14 days is answered
+        with the first batch's acknowledgement (`Idempotent-Replayed: true`). Emits
+        `clearinghouse.batch.accepted` or `clearinghouse.batch.rejected`.
+      tags: [Clearinghouse batches]
+      x-since: "1.0"
+      x-permission: [ClaimSend]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/edi-x12:
+            schema: {$ref: '#/components/schemas/ClearinghouseX12'}
+            examples:
+              batch:
+                summary: The start of a dental 837 batch (abridged).
+                value: "ISA*00*          *00*          *ZZ*SENDER         *ZZ*RECEIVER       *261128*0900*^*00501*000000123*0*P*:~GS*HC*SENDER*RECEIVER*20261128*0900*123*X*005010X224A2~ST*837*0001*005010X224A2~..."
+      responses:
+        "201":
+          description: Received; the body is the 999 (or TA1), or the batch's metadata.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+            Idempotent-Replayed: {$ref: 'common.yaml#/components/headers/IdempotentReplayed'}
+          content:
+            application/edi-x12:
+              schema: {$ref: '#/components/schemas/ClearinghouseX12'}
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseBatch'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/batches/Validate:
+    post:
+      operationId: validateClearinghouseBatch
+      summary: Check an 837 batch without sending it.
+      description: >-
+        Runs every check a submission runs (X12 syntax, the implementation guide, and what each claim's payer
+        requires, such as attachments for certain procedures) and answers with the 999 that a submission would
+        get, plus the findings as JSON. Nothing is sent and no batch is recorded. Lets the client warn before a
+        claim leaves.
+      tags: [Clearinghouse batches]
+      x-since: "1.0"
+      x-permission: [ClaimSend]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/edi-x12:
+            schema: {$ref: '#/components/schemas/ClearinghouseX12'}
+      responses:
+        "200":
+          description: The findings; the 999 is in `Acknowledgement`.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseBatchValidation'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/batches/{BatchNum}:
+    parameters:
+      - name: BatchNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getClearinghouseBatch
+      summary: Get one batch, with its claims and where each went.
+      tags: [Clearinghouse batches]
+      x-since: "1.0"
+      x-permission: [ClaimSend, ClaimView]
+      responses:
+        "200":
+          description: The batch.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseBatch'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/batches/{BatchNum}/x12:
+    parameters:
+      - name: BatchNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getClearinghouseBatchX12
+      summary: Fetch the 837 exactly as it was received.
+      tags: [Clearinghouse batches]
+      x-since: "1.0"
+      x-permission: [ClaimSend, ClaimView]
+      responses:
+        "200":
+          description: The raw 837.
+          content:
+            application/edi-x12:
+              schema: {$ref: '#/components/schemas/ClearinghouseX12'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  # ------------------------------------------------------------------ reports
+  /clearinghouse/reports:
+    get:
+      operationId: listClearinghouseReports
+      summary: List replies waiting to be picked up, oldest first.
+      description: |
+        Without `State`, lists the reports not yet acknowledged. The client fetches each one's X12, imports it
+        as it imports any clearinghouse's report, and then acknowledges it; an unacknowledged report stays in
+        the list, so nothing is lost if the client stops halfway. `clearinghouse.report.available` announces new
+        ones, so a client need not poll.
+
+        What a report holds, and what the client matches on:
+
+        | Type | Matches by |
+        |---|---|
+        | `Ack999` (or `Ack997`) | `AK1-02` = the batch's `GS06` |
+        | `TA1` | `TA101` = the batch's `ISA13` |
+        | `ClaimAck277CA`, `ClaimStatus277` | `TRN02` in loop 2200D = the claim's `CLM01`; with the service dates (`DTP`) and `STC04` = the claim's total charge |
+        | `Remittance835` | `CLP01` = `CLM01`; service lines echo the 837's `REF*6R` line identifiers |
+        | `Eligibility271` | the inquiry it answers (`InquiryNum`) |
+
+        Each report is one interchange with one functional group. Unsolicited 277s (status changes the
+        implementation learned of on its own) appear here like any other, so the client needs no 276 sender to
+        follow its claims.
+      tags: [Clearinghouse reports]
+      x-since: "1.0"
+      x-permission: [ClaimSend, ClaimView]
+      parameters:
+        - name: State
+          in: query
+          schema: {$ref: '#/components/schemas/ClearinghouseReportState'}
+        - name: Type
+          in: query
+          schema: {$ref: '#/components/schemas/ClearinghouseReportType'}
+        - name: BatchNum
+          in: query
+          schema: {type: integer, format: int64, minimum: 1}
+        - name: ClaimIdentifier
+          in: query
+          schema: {type: string, maxLength: 20}
+        - name: PayerNum
+          in: query
+          schema: {type: integer, format: int64, minimum: 1}
+        - name: From
+          in: query
+          description: Only reports available at or after this time.
+          schema: {type: string, format: date-time}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of reports.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseReportList'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/reports/{ReportNum}:
+    parameters:
+      - name: ReportNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getClearinghouseReport
+      summary: Get a report's metadata.
+      tags: [Clearinghouse reports]
+      x-since: "1.0"
+      x-permission: [ClaimSend, ClaimView]
+      responses:
+        "200":
+          description: The report.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseReport'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/reports/{ReportNum}/x12:
+    parameters:
+      - name: ReportNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getClearinghouseReportX12
+      summary: Fetch a report as raw X12.
+      description: >-
+        Fetching does not acknowledge it. Every reply an implementation built itself (rather than forwarded) has
+        passed validation (X12 syntax and the implementation guide; for an 835, that it balances) before it was
+        listed.
+      tags: [Clearinghouse reports]
+      x-since: "1.0"
+      x-permission: [ClaimSend, ClaimView]
+      responses:
+        "200":
+          description: The report.
+          content:
+            application/edi-x12:
+              schema: {$ref: '#/components/schemas/ClearinghouseX12'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/reports/{ReportNum}/Acknowledge:
+    parameters:
+      - name: ReportNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    post:
+      operationId: acknowledgeClearinghouseReport
+      summary: Acknowledge a report once it has been imported.
+      description: >-
+        Marks the report picked up, so it leaves the waiting list. The client may say which of its own records
+        holds it (`EtransNum`). Acknowledging again is harmless and returns the report as it is. Emits
+        `clearinghouse.report.acknowledged`.
+      tags: [Clearinghouse reports]
+      x-since: "1.0"
+      x-permission: [ClaimSend]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                EtransNum: {type: [integer, 'null'], format: int64, description: 'The client''s `etrans` record of the imported report.'}
+      responses:
+        "200":
+          description: The acknowledged report.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseReport'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  # ------------------------------------------------------------------ inquiries
+  /clearinghouse/eligibility:
+    get:
+      operationId: listClearinghouseEligibility
+      summary: List eligibility inquiries, newest first.
+      tags: [Clearinghouse inquiries]
+      x-since: "1.0"
+      x-permission: [InsuranceVerification, InsPlanEdit]
+      parameters:
+        - name: State
+          in: query
+          schema: {$ref: '#/components/schemas/ClearinghouseInquiryState'}
+        - name: PayerNum
+          in: query
+          schema: {type: integer, format: int64, minimum: 1}
+        - {$ref: 'common.yaml#/components/parameters/PatNum'}
+        - name: From
+          in: query
+          schema: {type: string, format: date-time}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of inquiries.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseInquiryList'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    post:
+      operationId: requestClearinghouseEligibility
+      summary: Send a 270 eligibility and benefits inquiry and get the 271.
+      description: |
+        The body is one 270, in 4010 (`004010X092A1`) or 5010 (`005010X279A1`); the 271 is answered in the same
+        version. The implementation reaches the payer however the payer allows and, where it builds the 271
+        itself, validates it before answering.
+
+        - **`200`** with the 271 when the payer answers within the wait (by default 30 seconds; `Prefer:
+          wait=<seconds>` changes it, up to 120). A payer's refusal (subscriber not found, invalid ID, payer
+          unavailable) is a valid 271 with `AAA` segments, not an HTTP error. A 270 that cannot be read is
+          answered with a 999 (or TA1) and status `200`, so the client shows the error as it does today.
+        - **`202`** with `Location` (the inquiry) when the payer is slow or `Prefer: respond-async` was sent. The
+          271 is then fetched from the inquiry's `x12` once `clearinghouse.inquiry.completed` (or
+          `clearinghouse.report.available`) arrives, and is also listed in `reports` as `Eligibility271`.
+
+        The response carries the inquiry's number in `Openpms-Inquiry` in both cases. A readable summary of the
+        benefits (HTML or PDF), where the payer returned one, is at the inquiry's `summary`. Every inquiry is
+        kept as a transaction with its payloads. The client's batch insurance verification uses the same
+        operation.
+      tags: [Clearinghouse inquiries]
+      x-since: "1.0"
+      x-permission: [InsuranceVerification, InsPlanEdit]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+        - {$ref: '#/components/parameters/ClearinghousePrefer'}
+      requestBody:
+        required: true
+        content:
+          application/edi-x12:
+            schema: {$ref: '#/components/schemas/ClearinghouseX12'}
+      responses:
+        "200":
+          description: The 271 (or a 999 or TA1 if the 270 could not be read).
+          headers:
+            Openpms-Inquiry: {$ref: '#/components/headers/ClearinghouseInquiryHeader'}
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+          content:
+            application/edi-x12:
+              schema: {$ref: '#/components/schemas/ClearinghouseX12'}
+        "202":
+          description: Accepted; fetch the 271 from the inquiry when it is ready.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+            Openpms-Inquiry: {$ref: '#/components/headers/ClearinghouseInquiryHeader'}
+            Retry-After: {$ref: 'common.yaml#/components/headers/RetryAfter'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseInquiry'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/eligibility/{InquiryNum}:
+    parameters:
+      - name: InquiryNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getClearinghouseEligibility
+      summary: Get an eligibility inquiry's state.
+      tags: [Clearinghouse inquiries]
+      x-since: "1.0"
+      x-permission: [InsuranceVerification, InsPlanEdit]
+      responses:
+        "200":
+          description: The inquiry.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseInquiry'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/eligibility/{InquiryNum}/x12:
+    parameters:
+      - name: InquiryNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getClearinghouseEligibilityX12
+      summary: Fetch an inquiry's 271, or hear that it is not ready yet.
+      description: >-
+        `200` with the 271 once the inquiry is complete; `202` with `Retry-After` while it is pending. An
+        inquiry that failed (the payer could not be reached in time) is answered with a 271 whose `AAA`
+        segment says so, so the client always gets X12. `?Request=true` returns the 270 as sent.
+      tags: [Clearinghouse inquiries]
+      x-since: "1.0"
+      x-permission: [InsuranceVerification, InsPlanEdit]
+      parameters:
+        - name: Request
+          in: query
+          schema: {type: boolean, default: false}
+      responses:
+        "200":
+          description: The 271 (or the 270 with `Request=true`).
+          content:
+            application/edi-x12:
+              schema: {$ref: '#/components/schemas/ClearinghouseX12'}
+        "202":
+          description: Still pending.
+          headers:
+            Retry-After: {$ref: 'common.yaml#/components/headers/RetryAfter'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseInquiry'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/eligibility/{InquiryNum}/summary:
+    parameters:
+      - name: InquiryNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getClearinghouseEligibilitySummary
+      summary: Fetch the payer's readable benefits summary for an inquiry, where it gave one.
+      description: >-
+        An HTML or PDF page as the payer presented the benefits, kept as evidence and for printing. `404` when
+        the payer gave none.
+      tags: [Clearinghouse inquiries]
+      x-since: "1.0"
+      x-permission: [InsuranceVerification, InsPlanEdit]
+      responses:
+        "200":
+          description: The summary.
+          content:
+            text/html:
+              schema: {type: string}
+            application/pdf:
+              schema: {type: string, contentMediaType: application/pdf}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/claimstatus:
+    get:
+      operationId: listClearinghouseClaimStatus
+      summary: List claim-status inquiries, newest first.
+      tags: [Clearinghouse inquiries]
+      x-since: "1.0"
+      x-permission: [ClaimView, ClaimSend]
+      parameters:
+        - name: State
+          in: query
+          schema: {$ref: '#/components/schemas/ClearinghouseInquiryState'}
+        - name: ClaimIdentifier
+          in: query
+          schema: {type: string, maxLength: 20}
+        - name: PayerNum
+          in: query
+          schema: {type: integer, format: int64, minimum: 1}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of inquiries.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseInquiryList'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    post:
+      operationId: requestClearinghouseClaimStatus
+      summary: Send a 276 claim-status request and get the 277.
+      description: >-
+        The body is one 276 in 5010 (`005010X212`). Answered like eligibility: `200` with the 277 when the payer
+        answers within the wait, or `202` with `Location` for a slow payer, the 277 then also listed in
+        `reports`. The 277 echoes each claim's `CLM01` in `TRN02`. A client need not send 276s at all: the
+        implementation may follow sent claims on its own (a `ClaimStatusTracking` workflow job) and post status
+        changes as unsolicited 277s in `reports`.
+      tags: [Clearinghouse inquiries]
+      x-since: "1.0"
+      x-permission: [ClaimView, ClaimSend]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+        - {$ref: '#/components/parameters/ClearinghousePrefer'}
+      requestBody:
+        required: true
+        content:
+          application/edi-x12:
+            schema: {$ref: '#/components/schemas/ClearinghouseX12'}
+      responses:
+        "200":
+          description: The 277 (or a 999 or TA1 if the 276 could not be read).
+          headers:
+            Openpms-Inquiry: {$ref: '#/components/headers/ClearinghouseInquiryHeader'}
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+          content:
+            application/edi-x12:
+              schema: {$ref: '#/components/schemas/ClearinghouseX12'}
+        "202":
+          description: Accepted; fetch the 277 from the inquiry when it is ready.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+            Openpms-Inquiry: {$ref: '#/components/headers/ClearinghouseInquiryHeader'}
+            Retry-After: {$ref: 'common.yaml#/components/headers/RetryAfter'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseInquiry'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/claimstatus/{InquiryNum}:
+    parameters:
+      - name: InquiryNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getClearinghouseClaimStatus
+      summary: Get a claim-status inquiry's state.
+      tags: [Clearinghouse inquiries]
+      x-since: "1.0"
+      x-permission: [ClaimView, ClaimSend]
+      responses:
+        "200":
+          description: The inquiry.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseInquiry'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/claimstatus/{InquiryNum}/x12:
+    parameters:
+      - name: InquiryNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getClearinghouseClaimStatusX12
+      summary: Fetch a claim-status inquiry's 277, or hear that it is not ready yet.
+      tags: [Clearinghouse inquiries]
+      x-since: "1.0"
+      x-permission: [ClaimView, ClaimSend]
+      parameters:
+        - name: Request
+          in: query
+          description: Return the 276 as sent instead.
+          schema: {type: boolean, default: false}
+      responses:
+        "200":
+          description: The 277 (or the 276 with `Request=true`).
+          content:
+            application/edi-x12:
+              schema: {$ref: '#/components/schemas/ClearinghouseX12'}
+        "202":
+          description: Still pending.
+          headers:
+            Retry-After: {$ref: 'common.yaml#/components/headers/RetryAfter'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseInquiry'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  # ------------------------------------------------------------------ attachments
+  /clearinghouse/attachments:
+    get:
+      operationId: listClearinghouseAttachments
+      summary: List claim attachments.
+      tags: [Clearinghouse attachments]
+      x-since: "1.0"
+      x-permission: [ClaimSend, ClaimView]
+      parameters:
+        - name: ClaimNum
+          in: query
+          schema: {type: integer, format: int64, minimum: 1}
+        - name: ClaimIdentifier
+          in: query
+          schema: {type: string, maxLength: 20}
+        - {$ref: 'common.yaml#/components/parameters/PatNum'}
+        - name: State
+          in: query
+          schema: {$ref: '#/components/schemas/ClearinghouseAttachmentState'}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of attachments.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseAttachmentList'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    post:
+      operationId: createClearinghouseAttachment
+      summary: Open an attachment for a claim and get its attachment ID.
+      description: |
+        Opens an attachment for one claim, identified as the 837 will identify it (`ClaimIdentifier` = `CLM01`,
+        the payer, the patient and subscriber, the date of service). The answer carries `AttachmentId`: the
+        client writes it in the claim's `PWK06` (with `PWK02` `EL`, or `BM` for parts it mails itself), and the
+        implementation joins the attachment to the claim when the batch arrives. Add images, set the narrative,
+        then `Submit`.
+
+        `Limits` give the payer's limits (how many files, total size, file types), so the client can check
+        before uploading. A claim has one open attachment at a time (`409`).
+      tags: [Clearinghouse attachments]
+      x-since: "1.0"
+      x-permission: [ClaimSend]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClearinghouseAttachmentCreate'}
+      responses:
+        "201":
+          description: Opened.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseAttachment'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/attachments/{AttachmentNum}:
+    parameters:
+      - name: AttachmentNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getClearinghouseAttachment
+      summary: Get one attachment, with its images and state.
+      tags: [Clearinghouse attachments]
+      x-since: "1.0"
+      x-permission: [ClaimSend, ClaimView]
+      responses:
+        "200":
+          description: The attachment.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseAttachment'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    put:
+      operationId: updateClearinghouseAttachment
+      summary: Set or change an open attachment's narrative.
+      description: The narrative is at most 2000 characters. A submitted attachment cannot change (`409`).
+      tags: [Clearinghouse attachments]
+      x-since: "1.0"
+      x-permission: [ClaimSend]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [Narrative]
+              properties:
+                Narrative: {type: [string, 'null'], maxLength: 2000}
+      responses:
+        "200":
+          description: The updated attachment.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseAttachment'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    delete:
+      operationId: deleteClearinghouseAttachment
+      summary: Discard an attachment that has not been submitted.
+      tags: [Clearinghouse attachments]
+      x-since: "1.0"
+      x-permission: [ClaimSend]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      responses:
+        "204": {description: Discarded.}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/attachments/{AttachmentNum}/images:
+    parameters:
+      - name: AttachmentNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    post:
+      operationId: addClearinghouseAttachmentImage
+      summary: Add an image or document to an open attachment.
+      description: >-
+        `multipart/form-data` with an `Image` JSON part (its report type, date, orientation for radiographs,
+        and the chart document it came from) and a `File` part (JPEG, PNG, GIF, TIFF or PDF; DICOM is refused).
+        Checked against the payer's limits (`422` `attachment_limit`). Emits `clearinghouse.attachment.updated`.
+      tags: [Clearinghouse attachments]
+      x-since: "1.0"
+      x-permission: [ClaimSend]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [Image, File]
+              properties:
+                Image: {$ref: '#/components/schemas/ClearinghouseAttachmentImageCreate'}
+                File: {type: string, contentMediaType: application/octet-stream}
+            encoding:
+              Image: {contentType: application/json}
+              File: {contentType: 'image/jpeg, image/png, image/gif, image/tiff, application/pdf'}
+      responses:
+        "201":
+          description: Added.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseAttachmentImage'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/attachments/{AttachmentNum}/images/{ImageNum}:
+    parameters:
+      - name: AttachmentNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+      - name: ImageNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getClearinghouseAttachmentImage
+      summary: Fetch an attachment image's file.
+      tags: [Clearinghouse attachments]
+      x-since: "1.0"
+      x-permission: [ClaimSend, ClaimView]
+      responses:
+        "200":
+          description: The file, with its stored media type.
+          content:
+            application/octet-stream:
+              schema: {type: string, contentMediaType: application/octet-stream}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    delete:
+      operationId: deleteClearinghouseAttachmentImage
+      summary: Remove an image from an open attachment.
+      tags: [Clearinghouse attachments]
+      x-since: "1.0"
+      x-permission: [ClaimSend]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      responses:
+        "204": {description: Removed.}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/attachments/{AttachmentNum}/Submit:
+    parameters:
+      - name: AttachmentNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    post:
+      operationId: submitClearinghouseAttachment
+      summary: Close an attachment so it goes with its claim.
+      description: >-
+        Freezes the attachment. It goes to the payer with the claim (or, if the claim was already sent, on its
+        own, referring to the claim), each part on a channel that can carry it: an image a fax would ruin, such
+        as a radiograph, goes by mail when the claim goes by fax. An attachment with no image and no narrative
+        is refused (`422`). Emits `clearinghouse.attachment.updated`.
+      tags: [Clearinghouse attachments]
+      x-since: "1.0"
+      x-permission: [ClaimSend]
+      x-no-body: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      responses:
+        "200":
+          description: The submitted attachment.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseAttachment'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  # ------------------------------------------------------------------ deliveries and mailings
+  /clearinghouse/deliveries:
+    get:
+      operationId: listClearinghouseDeliveries
+      summary: List claim deliveries, newest first.
+      tags: [Clearinghouse deliveries]
+      x-since: "1.0"
+      x-permission: [ClaimSend, ClaimView]
+      parameters:
+        - name: ClaimIdentifier
+          in: query
+          schema: {type: string, maxLength: 20}
+        - name: ClaimNum
+          in: query
+          schema: {type: integer, format: int64, minimum: 1}
+        - name: BatchNum
+          in: query
+          schema: {type: integer, format: int64, minimum: 1}
+        - name: PayerNum
+          in: query
+          schema: {type: integer, format: int64, minimum: 1}
+        - name: Channel
+          in: query
+          schema: {$ref: '#/components/schemas/ClearinghouseChannel'}
+        - name: State
+          in: query
+          schema: {$ref: '#/components/schemas/ClearinghouseDeliveryState'}
+        - {$ref: 'common.yaml#/components/parameters/DateTStamp'}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of deliveries.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseDeliveryList'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/deliveries/{DeliveryNum}:
+    parameters:
+      - name: DeliveryNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getClearinghouseDelivery
+      summary: Get how one claim was delivered, part by part.
+      description: >-
+        One delivery per claim in a batch. Each part says what it carried (the claim, the narrative, which
+        images), on which channel, its state, and its proof: the payer's confirmation number for electronic,
+        the fax's confirmation (`comm/faxes`), or the mailing.
+      tags: [Clearinghouse deliveries]
+      x-since: "1.0"
+      x-permission: [ClaimSend, ClaimView]
+      responses:
+        "200":
+          description: The delivery.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseDelivery'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/deliveries/{DeliveryNum}/Retry:
+    parameters:
+      - name: DeliveryNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    post:
+      operationId: retryClearinghouseDelivery
+      summary: Retry a failed delivery, optionally on another channel.
+      description: >-
+        Sends the failed parts again, on the same channel or on `Channel` (for example by mail after a fax
+        number stopped answering). A channel the payer does not offer is `422`; a delivery with no failed part
+        is `409`. Emits `clearinghouse.delivery.updated`.
+      tags: [Clearinghouse deliveries]
+      x-since: "1.0"
+      x-permission: [ClaimSend]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                Channel: {$ref: '#/components/schemas/ClearinghouseChannel'}
+      responses:
+        "200":
+          description: The delivery, with the parts queued again.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseDelivery'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/mailings:
+    get:
+      operationId: listClearinghouseMailings
+      summary: List what must be printed and mailed, oldest first.
+      description: >-
+        Without `State`, lists mailings waiting to be printed or mailed. Each holds a print-ready packet: the
+        claim form, the attachments that could not go another way, and a mailing label with the payer's claims
+        address.
+      tags: [Clearinghouse deliveries]
+      x-since: "1.0"
+      x-permission: [ClaimSend]
+      parameters:
+        - name: State
+          in: query
+          schema: {$ref: '#/components/schemas/ClearinghouseMailingState'}
+        - name: PayerNum
+          in: query
+          schema: {type: integer, format: int64, minimum: 1}
+        - {$ref: 'common.yaml#/components/parameters/ClinicNum'}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of mailings.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseMailingList'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/mailings/Print:
+    get:
+      operationId: printClearinghouseMailings
+      summary: Fetch one PDF of several mailings, ready to print.
+      description: >-
+        The packets of the given mailings (by default every one waiting), one after another, each starting on a
+        new sheet, with labels on label pages when `Labels: Sheet`. Fetching does not mark them printed.
+      tags: [Clearinghouse deliveries]
+      x-since: "1.0"
+      x-permission: [ClaimSend]
+      parameters:
+        - name: MailingNums
+          in: query
+          style: form
+          explode: false
+          schema: {type: array, items: {type: integer, format: int64}}
+        - name: Labels
+          in: query
+          description: '`Packet`: each label printed with its packet; `Sheet`: all labels together at the end; `None`.'
+          schema: {type: string, enum: [Packet, Sheet, None], default: Packet}
+      responses:
+        "200":
+          description: The PDF.
+          content:
+            application/pdf:
+              schema: {type: string, contentMediaType: application/pdf}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/mailings/{MailingNum}:
+    parameters:
+      - name: MailingNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getClearinghouseMailing
+      summary: Get one mailing.
+      tags: [Clearinghouse deliveries]
+      x-since: "1.0"
+      x-permission: [ClaimSend]
+      responses:
+        "200":
+          description: The mailing.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseMailing'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/mailings/{MailingNum}/document:
+    parameters:
+      - name: MailingNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getClearinghouseMailingDocument
+      summary: Fetch a mailing's print-ready packet, or only its label.
+      tags: [Clearinghouse deliveries]
+      x-since: "1.0"
+      x-permission: [ClaimSend]
+      parameters:
+        - name: Part
+          in: query
+          schema: {type: string, enum: [Packet, ClaimForm, Attachments, Label], default: Packet}
+      responses:
+        "200":
+          description: The PDF.
+          content:
+            application/pdf:
+              schema: {type: string, contentMediaType: application/pdf}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/mailings/{MailingNum}/MarkPrinted:
+    parameters:
+      - name: MailingNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    post:
+      operationId: markClearinghouseMailingPrinted
+      summary: Record that a mailing was printed.
+      description: Emits `clearinghouse.mailing.updated`.
+      tags: [Clearinghouse deliveries]
+      x-since: "1.0"
+      x-permission: [ClaimSend]
+      x-no-body: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      responses:
+        "200":
+          description: The mailing.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseMailing'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/mailings/{MailingNum}/MarkMailed:
+    parameters:
+      - name: MailingNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    post:
+      operationId: markClearinghouseMailingMailed
+      summary: Record that a mailing went in the mail.
+      description: >-
+        Completes the mail part of its delivery. The client records the claim as printed in its own history, as
+        it does for any paper claim. A cancelled mailing cannot be marked mailed (`409`). Emits
+        `clearinghouse.mailing.updated` and `clearinghouse.delivery.updated`.
+      tags: [Clearinghouse deliveries]
+      x-since: "1.0"
+      x-permission: [ClaimSend]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                DateMailed: {type: string, format: date, description: Defaults to today.}
+                TrackingNumber: {type: [string, 'null'], maxLength: 100}
+      responses:
+        "200":
+          description: The mailing.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseMailing'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/mailings/{MailingNum}/Cancel:
+    parameters:
+      - name: MailingNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    post:
+      operationId: cancelClearinghouseMailing
+      summary: Cancel a mailing that will not be sent (the claim was resent another way or withdrawn).
+      description: The mail part of its delivery becomes `Cancelled`. A mailed one cannot be cancelled (`409`).
+      tags: [Clearinghouse deliveries]
+      x-since: "1.0"
+      x-permission: [ClaimSend]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                Reason: {type: string, maxLength: 255}
+      responses:
+        "200":
+          description: The mailing.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseMailing'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  # ------------------------------------------------------------------ payers
+  /clearinghouse/payers:
+    get:
+      operationId: listClearinghousePayers
+      summary: List the payers the implementation can reach, and how.
+      tags: [Clearinghouse payers]
+      x-since: "1.0"
+      x-permission: [ClaimSend, ClaimView, InsuranceVerification]
+      parameters:
+        - name: Q
+          in: query
+          description: Part of a name.
+          schema: {type: string, maxLength: 100}
+        - name: PayerId
+          in: query
+          description: The payer ID claims use (the carrier's electronic ID).
+          schema: {type: string, maxLength: 20}
+        - name: CarrierNum
+          in: query
+          schema: {type: integer, format: int64, minimum: 1}
+        - name: Channel
+          in: query
+          description: Only payers that offer this channel.
+          schema: {$ref: '#/components/schemas/ClearinghouseChannel'}
+        - name: Transaction
+          in: query
+          description: Only payers that support this transaction on some channel.
+          schema: {$ref: '#/components/schemas/ClearinghouseTransactionKind'}
+        - {$ref: 'common.yaml#/components/parameters/DateTStamp'}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of payers.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghousePayerList'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    post:
+      operationId: createClearinghousePayer
+      summary: Add a payer the practice reaches by fax or mail.
+      description: >-
+        For a payer the implementation does not know (one with no electronic channel), give its payer ID or
+        carriers, its claims fax number and its claims mailing address, so its claims can still be routed.
+        Emits `clearinghouse.payer.updated`.
+      tags: [Clearinghouse payers]
+      x-since: "1.0"
+      x-permission: [CarrierEdit]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClearinghousePayerCreate'}
+      responses:
+        "201":
+          description: Added.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghousePayer'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/payers/{PayerNum}:
+    parameters:
+      - name: PayerNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getClearinghousePayer
+      summary: Get one payer, with its channels, what each supports, and their state.
+      tags: [Clearinghouse payers]
+      x-since: "1.0"
+      x-permission: [ClaimSend, ClaimView, InsuranceVerification]
+      responses:
+        "200":
+          description: The payer.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghousePayer'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    put:
+      operationId: updateClearinghousePayer
+      summary: Change the practice's settings for a payer (fax number, mailing address, channel order, carriers).
+      description: >-
+        The channels the implementation offers, and their state, are its own; the practice sets the fax number
+        and mailing address it uses for the payer, the order it prefers among the offered channels, whether
+        radiographs may be faxed (never by default), and which carriers the payer serves. Emits
+        `clearinghouse.payer.updated`.
+      tags: [Clearinghouse payers]
+      x-since: "1.0"
+      x-permission: [CarrierEdit]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClearinghousePayerUpdate'}
+      responses:
+        "200":
+          description: The updated payer.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghousePayer'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/payers/{PayerNum}/AttachmentRequirements:
+    parameters:
+      - name: PayerNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getClearinghousePayerAttachmentRequirements
+      summary: Say which attachments a payer requires for given procedures.
+      description: >-
+        For each procedure code, the report types the payer requires or recommends (radiographs, perio
+        charting, a narrative), where the implementation knows them, so the client can prompt before sending.
+      tags: [Clearinghouse payers, Clearinghouse attachments]
+      x-since: "1.0"
+      x-permission: [ClaimSend, ClaimView]
+      parameters:
+        - name: ProcCodes
+          in: query
+          required: true
+          style: form
+          explode: false
+          schema: {type: array, items: {type: string}, examples: [[D2740, D4341]]}
+      responses:
+        "200":
+          description: The requirements.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Items]
+                properties:
+                  Items:
+                    type: array
+                    items:
+                      type: object
+                      required: [ProcCode, Required]
+                      properties:
+                        ProcCode: {type: string}
+                        Required:
+                          type: array
+                          items: {$ref: '#/components/schemas/ClearinghouseReportTypeCode'}
+                        Recommended:
+                          type: array
+                          items: {$ref: '#/components/schemas/ClearinghouseReportTypeCode'}
+                        Note: {type: [string, 'null']}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  # ------------------------------------------------------------------ evidence
+  /clearinghouse/transactions:
+    get:
+      operationId: listClearinghouseTransactions
+      summary: List transactions with payers, newest first.
+      description: >-
+        Every exchange the implementation had for the practice: what the client sent, what went to the payer
+        and how, what came back, the replies built from it and whether they passed validation. Kept as patient
+        data, never deleted through the API.
+      tags: [Clearinghouse evidence]
+      x-since: "1.0"
+      x-permission: [ClaimView]
+      parameters:
+        - name: Kind
+          in: query
+          schema: {$ref: '#/components/schemas/ClearinghouseTransactionKind'}
+        - name: PayerNum
+          in: query
+          schema: {type: integer, format: int64, minimum: 1}
+        - name: ClaimIdentifier
+          in: query
+          schema: {type: string, maxLength: 20}
+        - {$ref: 'common.yaml#/components/parameters/PatNum'}
+        - name: Validation
+          in: query
+          description: Only transactions whose built reply passed or failed validation.
+          schema: {type: string, enum: [Passed, Failed]}
+        - name: From
+          in: query
+          schema: {type: string, format: date-time}
+        - name: To
+          in: query
+          schema: {type: string, format: date-time}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of transactions.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseTransactionList'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/transactions/{TransactionNum}:
+    parameters:
+      - name: TransactionNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getClearinghouseTransaction
+      summary: Get one transaction, with its payloads and validation result.
+      tags: [Clearinghouse evidence]
+      x-since: "1.0"
+      x-permission: [ClaimView]
+      responses:
+        "200":
+          description: The transaction.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseTransaction'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/transactions/{TransactionNum}/payloads/{PayloadIndex}:
+    parameters:
+      - name: TransactionNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+      - name: PayloadIndex
+        in: path
+        required: true
+        description: The payload's position in the transaction's `Payloads`, from 1.
+        schema: {type: integer, minimum: 1}
+    get:
+      operationId: getClearinghouseTransactionPayload
+      summary: Fetch one payload of a transaction (raw X12, a payer's reply, a page image, a PDF).
+      description: Streamed with its stored media type. Each fetch is recorded in the audit log.
+      tags: [Clearinghouse evidence]
+      x-since: "1.0"
+      x-permission: [ClaimView]
+      responses:
+        "200":
+          description: The payload.
+          content:
+            application/octet-stream:
+              schema: {type: string, contentMediaType: application/octet-stream}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/interventions:
+    get:
+      operationId: listClearinghouseInterventions
+      summary: List requests for a person to act on a payer's site, open ones first.
+      description: |
+        An implementation that reaches a payer through the payer's own site sometimes needs a person: a
+        one-time sign-in code, a terms page to accept, a security question, a sign-in that stopped working.
+        Each such need is an intervention; the work that depends on it waits (its run items are `Deferred`
+        with reason `NeedsPerson`) and a `NeedsPerson` workflow alert is raised, so staff see it in their
+        client. Answering it lets the work continue; one that is not answered before `DateTimeExpires`
+        expires, and the work fails over to the next channel or is retried later.
+      tags: [Clearinghouse evidence]
+      x-since: "1.0"
+      x-permission: [ClaimSend]
+      parameters:
+        - name: State
+          in: query
+          schema: {$ref: '#/components/schemas/ClearinghouseInterventionState'}
+        - name: PayerNum
+          in: query
+          schema: {type: integer, format: int64, minimum: 1}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of interventions.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseInterventionList'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/interventions/{InterventionNum}:
+    parameters:
+      - name: InterventionNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getClearinghouseIntervention
+      summary: Get one intervention.
+      tags: [Clearinghouse evidence]
+      x-since: "1.0"
+      x-permission: [ClaimSend]
+      responses:
+        "200":
+          description: The intervention.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseIntervention'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /clearinghouse/interventions/{InterventionNum}/Respond:
+    parameters:
+      - name: InterventionNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    post:
+      operationId: respondClearinghouseIntervention
+      summary: Answer an intervention (enter the one-time code, confirm, or say it was done on the site).
+      description: >-
+        `Response` is what the site asked for, such as a one-time code; it is passed to the waiting adapter once
+        and never stored or returned. `Done: true` says a person completed the step on the site themselves. An
+        answered or expired intervention is `409`. Emits `clearinghouse.intervention.updated`; the related alert
+        resolves when the work continues.
+      tags: [Clearinghouse evidence]
+      x-since: "1.0"
+      x-permission: [ClaimSend]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                Response: {type: string, maxLength: 100, writeOnly: true, description: 'The answer the site asked for. Never stored.'}
+                Done: {type: boolean, description: A person completed the step themselves.}
+                Dismiss: {type: boolean, description: 'Give up on this one; the work fails over or is retried later.'}
+      responses:
+        "200":
+          description: The intervention.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClearinghouseIntervention'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+components:
+  parameters:
+    ClearinghousePrefer:
+      name: Prefer
+      in: header
+      description: >-
+        RFC 7240. `respond-async` asks for `202` at once; `wait=<seconds>` (at most 120) sets how long to wait
+        for the payer before answering `202`.
+      schema: {type: string, examples: ['wait=10', respond-async]}
+  headers:
+    ClearinghouseInquiryHeader:
+      description: The inquiry's number (`InquiryNum`), to fetch it again later.
+      schema: {type: integer, format: int64}
+  schemas:
+    ClearinghouseX12:
+      type: string
+      contentMediaType: application/edi-x12
+      description: One X12 interchange (ISA to IEA), as text.
+    ClearinghouseAckCode:
+      type: string
+      description: '`Accepted` (999 `AK9` `A`, or `E` accepted with errors), `Rejected` (`R`, or a TA1 rejection).'
+      enum: [Accepted, Rejected]
+    ClearinghouseChannel:
+      type: string
+      description: How a payer is reached. `Electronic` covers any electronic means the implementation uses.
+      enum: [Electronic, Fax, Mail]
+    ClearinghouseTransactionKind:
+      type: string
+      enum: [Claims837, Eligibility270, ClaimStatus276, Remittance835, Attachments, UnsolicitedStatus277]
+    ClearinghouseValidation:
+      type: object
+      description: >-
+        The result of checking a reply the implementation built before releasing it: X12 syntax and the
+        implementation guide, the identifiers the client matches on (`CLM01`, `GS06`), and for an 835 that it
+        balances (each claim's charge, payment and adjustments agree with its service lines, and the claims and
+        provider adjustments add up to the payment total in `BPR02`).
+      required: [Result]
+      properties:
+        Result: {type: string, enum: [Passed, Failed, NotApplicable]}
+        Balanced: {type: [boolean, 'null'], description: For an 835.}
+        Errors:
+          type: array
+          items:
+            type: object
+            required: [Code, Message]
+            properties:
+              Code: {type: string, examples: [unbalanced_claim]}
+              Message: {type: string, description: Without patient data.}
+              Segment: {type: [string, 'null'], description: 'Where, for example `CLP` in loop 2100 of transaction 0001.'}
+        DateTimeValidated: {type: string, format: date-time}
+    # ---------------------------------------------------------------- batches
+    ClearinghouseBatchState:
+      type: string
+      description: '`Rejected`: not delivered at all. `Delivering`: claims on their way. `Delivered`: every part of every claim sent. `PartlyFailed`: some delivery failed.'
+      enum: [Rejected, Delivering, Delivered, PartlyFailed]
+    ClearinghouseBatch:
+      type: object
+      required: [BatchNum, InterchangeControlNumber, GroupControlNumber, ImplementationGuide, AckCode, State, DateTimeReceived, Claims]
+      properties:
+        BatchNum: {type: integer, format: int64}
+        InterchangeControlNumber: {type: string, description: '`ISA13`.', examples: ['000000123']}
+        GroupControlNumber: {type: string, description: '`GS06`, the client''s batch number, echoed in the 999''s `AK1-02`.', examples: ['123']}
+        ImplementationGuide: {type: string, examples: [005010X224A2]}
+        AckCode: {$ref: '#/components/schemas/ClearinghouseAckCode'}
+        AckReportNum: {type: integer, format: int64, description: The 999 or TA1 in `reports`.}
+        State: {$ref: '#/components/schemas/ClearinghouseBatchState'}
+        Claims:
+          type: array
+          items:
+            type: object
+            required: [ClaimIdentifier]
+            properties:
+              ClaimIdentifier: {type: string, maxLength: 20, description: '`CLM01`.'}
+              ClaimNum: {type: [integer, 'null'], format: int64, description: The claim it was matched to in the practice's records.}
+              PatNum: {type: [integer, 'null'], format: int64}
+              PayerId: {type: string, description: The payer ID in loop 2010BB.}
+              PayerNum: {type: [integer, 'null'], format: int64}
+              ClaimFee: {type: number, x-money: true}
+              AttachmentId: {type: [string, 'null'], description: '`PWK06`, if any.'}
+              DeliveryNum: {type: [integer, 'null'], format: int64}
+              Accepted: {type: boolean}
+        SubmittedByUserNum: {type: [integer, 'null'], format: int64}
+        DateTimeReceived: {type: string, format: date-time}
+        TransactionNum: {type: integer, format: int64, description: The evidence kept for it.}
+    ClearinghouseBatchList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/ClearinghouseBatch'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    ClearinghouseBatchValidation:
+      type: object
+      required: [AckCode, Acknowledgement, Findings]
+      properties:
+        AckCode: {$ref: '#/components/schemas/ClearinghouseAckCode'}
+        Acknowledgement: {type: string, description: The 999 a submission would get, as X12 text.}
+        Findings:
+          type: array
+          items:
+            type: object
+            required: [Severity, Code, Message]
+            properties:
+              ClaimIdentifier: {type: [string, 'null']}
+              Severity: {type: string, enum: [Error, Warning]}
+              Code: {type: string, examples: [attachment_required]}
+              Message: {type: string}
+              Segment: {type: [string, 'null']}
+    # ---------------------------------------------------------------- reports
+    ClearinghouseReportType:
+      type: string
+      enum: [Ack999, Ack997, TA1, ClaimAck277CA, ClaimStatus277, Remittance835, Eligibility271, TextReport]
+    ClearinghouseReportState:
+      type: string
+      enum: [Waiting, Acknowledged]
+    ClearinghouseReport:
+      type: object
+      required: [ReportNum, Type, State, DateTimeAvailable, Bytes]
+      properties:
+        ReportNum: {type: integer, format: int64}
+        Type: {$ref: '#/components/schemas/ClearinghouseReportType'}
+        State: {$ref: '#/components/schemas/ClearinghouseReportState'}
+        IsSolicited: {type: boolean, description: False for a status change the implementation reported on its own.}
+        IsBuilt: {type: boolean, description: True when the implementation built the X12 from what the payer gave it, rather than forwarding the payer's own.}
+        ImplementationGuide: {type: [string, 'null'], examples: [005010X221A1]}
+        BatchNum: {type: [integer, 'null'], format: int64}
+        InquiryNum: {type: [integer, 'null'], format: int64}
+        PayerNum: {type: [integer, 'null'], format: int64}
+        ClaimIdentifiers:
+          type: array
+          description: The `CLM01`s it reports on.
+          items: {type: string}
+        PaymentAmount: {type: [number, 'null'], x-money: true, description: 'For an 835, `BPR02`.'}
+        TraceNumber: {type: [string, 'null'], description: 'For an 835, `TRN02` (the check or transfer number).'}
+        Bytes: {type: integer}
+        Validation:
+          oneOf:
+            - {$ref: '#/components/schemas/ClearinghouseValidation'}
+            - {type: 'null'}
+        TransactionNum: {type: [integer, 'null'], format: int64}
+        DateTimeAvailable: {type: string, format: date-time}
+        DateTimeAcknowledged: {type: [string, 'null'], format: date-time}
+        AcknowledgedByUserNum: {type: [integer, 'null'], format: int64}
+        EtransNum: {type: [integer, 'null'], format: int64}
+    ClearinghouseReportList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/ClearinghouseReport'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    # ---------------------------------------------------------------- inquiries
+    ClearinghouseInquiryState:
+      type: string
+      enum: [Pending, Completed, Failed]
+    ClearinghouseInquiry:
+      type: object
+      required: [InquiryNum, Kind, State, DateTimeRequested]
+      properties:
+        InquiryNum: {type: integer, format: int64}
+        Kind: {type: string, enum: [Eligibility, ClaimStatus]}
+        State: {$ref: '#/components/schemas/ClearinghouseInquiryState'}
+        Version: {type: string, description: 'The request''s implementation guide, for example `004010X092A1` or `005010X279A1`.'}
+        PayerNum: {type: [integer, 'null'], format: int64}
+        PayerId: {type: [string, 'null']}
+        PatNum: {type: [integer, 'null'], format: int64, description: The patient it was matched to.}
+        ClaimIdentifiers: {type: array, items: {type: string}}
+        ReportNum: {type: [integer, 'null'], format: int64, description: The reply in `reports`, once complete.}
+        HasSummary: {type: boolean, description: A readable benefits summary is available.}
+        FailReason: {type: [string, 'null'], description: '`payer_unreachable`, `timed_out`, `needs_person`...'}
+        RequestedByUserNum: {type: [integer, 'null'], format: int64}
+        DateTimeRequested: {type: string, format: date-time}
+        DateTimeCompleted: {type: [string, 'null'], format: date-time}
+        TransactionNum: {type: [integer, 'null'], format: int64}
+    ClearinghouseInquiryList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/ClearinghouseInquiry'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    # ---------------------------------------------------------------- attachments
+    ClearinghouseReportTypeCode:
+      type: string
+      description: >-
+        The X12 attachment report type (`PWK01`): `B4` referral form, `DA` dental models, `DG` diagnostic
+        report, `EB` explanation of benefits, `OZ` other, `P6` periodontal charts, `RB` radiographs, `RR`
+        radiology reports, `XP` photographs, `03` narrative.
+      enum: [B4, DA, DG, EB, OZ, P6, RB, RR, XP, '03']
+    ClearinghouseAttachmentState:
+      type: string
+      description: '`Open` (being assembled), `Submitted`, `Delivered` (sent with or for its claim), `Refused` (the payer refused it).'
+      enum: [Open, Submitted, Delivered, Refused]
+    ClearinghouseAttachment:
+      type: object
+      required: [AttachmentNum, AttachmentId, ClaimIdentifier, State, Images]
+      properties:
+        AttachmentNum: {type: integer, format: int64}
+        AttachmentId: {type: string, maxLength: 80, description: 'Goes in the claim''s `PWK06`.', examples: [ATT000123]}
+        ClaimIdentifier: {type: string, maxLength: 20}
+        ClaimNum: {type: [integer, 'null'], format: int64}
+        PatNum: {type: [integer, 'null'], format: int64}
+        PayerNum: {type: [integer, 'null'], format: int64}
+        PayerId: {type: string}
+        DateService: {type: string, format: date}
+        Narrative: {type: [string, 'null'], maxLength: 2000}
+        State: {$ref: '#/components/schemas/ClearinghouseAttachmentState'}
+        RefusedReason: {type: [string, 'null']}
+        Images:
+          type: array
+          items: {$ref: '#/components/schemas/ClearinghouseAttachmentImage'}
+        Limits: {$ref: '#/components/schemas/ClearinghouseAttachmentLimits'}
+        DateTimeCreated: {type: string, format: date-time}
+        DateTimeSubmitted: {type: [string, 'null'], format: date-time}
+    ClearinghouseAttachmentCreate:
+      type: object
+      required: [ClaimIdentifier, PayerId, DateService]
+      properties:
+        ClaimIdentifier: {type: string, maxLength: 20, description: 'The claim''s `CLM01`.'}
+        ClaimNum: {type: [integer, 'null'], format: int64}
+        PatNum: {type: [integer, 'null'], format: int64}
+        PayerId: {type: string, maxLength: 20}
+        DateService: {type: string, format: date}
+        PatientFName: {type: string, maxLength: 100}
+        PatientLName: {type: string, maxLength: 100}
+        PatientBirthdate: {type: [string, 'null'], format: date}
+        SubscriberId: {type: string, maxLength: 80}
+        SubscriberFName: {type: string, maxLength: 100}
+        SubscriberLName: {type: string, maxLength: 100}
+        BillingProvNum: {type: [integer, 'null'], format: int64}
+        TreatingProvNum: {type: [integer, 'null'], format: int64}
+        Narrative: {type: [string, 'null'], maxLength: 2000}
+    ClearinghouseAttachmentImage:
+      type: object
+      required: [ImageNum, ReportTypeCode, FileName, ContentType, Bytes]
+      properties:
+        ImageNum: {type: integer, format: int64}
+        ReportTypeCode: {$ref: '#/components/schemas/ClearinghouseReportTypeCode'}
+        FileName: {type: string}
+        ContentType: {type: string}
+        Bytes: {type: integer}
+        DateImage: {type: [string, 'null'], format: date}
+        Orientation: {type: [string, 'null'], enum: [Left, Right, null], description: For radiographs.}
+        DocNum: {type: [integer, 'null'], format: int64, description: The chart document it came from.}
+        Channel:
+          description: How it went, once delivered (a radiograph of a faxed claim goes by mail).
+          oneOf:
+            - {$ref: '#/components/schemas/ClearinghouseChannel'}
+            - {type: 'null'}
+    ClearinghouseAttachmentImageCreate:
+      type: object
+      required: [ReportTypeCode]
+      properties:
+        ReportTypeCode: {$ref: '#/components/schemas/ClearinghouseReportTypeCode'}
+        DateImage: {type: [string, 'null'], format: date}
+        Orientation: {type: [string, 'null'], enum: [Left, Right, null]}
+        DocNum: {type: [integer, 'null'], format: int64}
+        FileName: {type: string, maxLength: 255}
+    ClearinghouseAttachmentLimits:
+      type: object
+      description: A payer's limits on attachments, where known.
+      properties:
+        MaxFiles: {type: [integer, 'null']}
+        MaxTotalBytes: {type: [integer, 'null'], format: int64}
+        MaxFileBytes: {type: [integer, 'null'], format: int64}
+        ContentTypes: {type: array, items: {type: string}, examples: [[application/pdf, image/jpeg, image/gif, image/tiff]]}
+        Supported: {type: boolean, description: False when the payer takes no attachments on any electronic channel; they then go by fax or mail.}
+    ClearinghouseAttachmentList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/ClearinghouseAttachment'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    # ---------------------------------------------------------------- deliveries
+    ClearinghouseDeliveryState:
+      type: string
+      description: >-
+        `Pending` (queued), `Sent` (handed to the channel), `Confirmed` (the payer or the receiving fax machine
+        confirmed it), `AwaitingMail` (printed or waiting to be printed and mailed), `Mailed`, `Failed`,
+        `Cancelled`.
+      enum: [Pending, Sent, Confirmed, AwaitingMail, Mailed, Failed, Cancelled]
+    ClearinghouseDeliveryPart:
+      type: object
+      required: [PartNum, Channel, Contents, State]
+      properties:
+        PartNum: {type: integer}
+        Channel: {$ref: '#/components/schemas/ClearinghouseChannel'}
+        Contents:
+          type: array
+          description: What this part carried.
+          items: {type: string, enum: [Claim, Narrative, Images]}
+        ImageNums:
+          type: array
+          description: The attachment images in this part.
+          items: {type: integer, format: int64}
+        State: {$ref: '#/components/schemas/ClearinghouseDeliveryState'}
+        WhyThisChannel: {type: [string, 'null'], description: 'For example "payer takes no electronic attachments" or "radiographs are not faxed".'}
+        ConfirmationNumber: {type: [string, 'null'], description: The payer's reference for an electronic part.}
+        FaxNum: {type: [integer, 'null'], format: int64, description: 'The fax in `comm/faxes`.'}
+        MailingNum: {type: [integer, 'null'], format: int64}
+        Attempts: {type: integer}
+        FailReason: {type: [string, 'null']}
+        TransactionNum: {type: [integer, 'null'], format: int64}
+        DateTimeSent: {type: [string, 'null'], format: date-time}
+        DateTimeConfirmed: {type: [string, 'null'], format: date-time}
+    ClearinghouseDelivery:
+      type: object
+      required: [DeliveryNum, BatchNum, ClaimIdentifier, State, Parts]
+      properties:
+        DeliveryNum: {type: integer, format: int64}
+        BatchNum: {type: integer, format: int64}
+        ClaimIdentifier: {type: string, maxLength: 20}
+        ClaimNum: {type: [integer, 'null'], format: int64}
+        PatNum: {type: [integer, 'null'], format: int64}
+        PayerNum: {type: [integer, 'null'], format: int64}
+        AttachmentNum: {type: [integer, 'null'], format: int64}
+        State: {$ref: '#/components/schemas/ClearinghouseDeliveryState'}
+        IsMixed: {type: boolean, description: Its parts went by more than one channel.}
+        Parts:
+          type: array
+          items: {$ref: '#/components/schemas/ClearinghouseDeliveryPart'}
+        DateTimeCreated: {type: string, format: date-time}
+        DateTStamp: {type: string, format: date-time}
+    ClearinghouseDeliveryList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/ClearinghouseDelivery'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    ClearinghouseMailingState:
+      type: string
+      enum: [Waiting, Printed, Mailed, Cancelled]
+    ClearinghouseMailing:
+      type: object
+      required: [MailingNum, DeliveryNum, State, Address, Contents]
+      properties:
+        MailingNum: {type: integer, format: int64}
+        DeliveryNum: {type: integer, format: int64}
+        ClaimIdentifier: {type: string}
+        ClaimNum: {type: [integer, 'null'], format: int64}
+        PatNum: {type: [integer, 'null'], format: int64}
+        PayerNum: {type: [integer, 'null'], format: int64}
+        ClinicNum: {type: [integer, 'null'], format: int64}
+        Address: {$ref: '#/components/schemas/ClearinghouseAddress'}
+        Contents:
+          type: array
+          description: 'What the packet holds: the claim form, attachment images, a cover letter referring to the claim already sent another way.'
+          items: {type: string, enum: [ClaimForm, Images, Narrative, CoverLetter, Label]}
+        ClaimFormName: {type: [string, 'null'], description: 'The claim form layout used, for example `ADA 2024`.'}
+        Pages: {type: integer}
+        State: {$ref: '#/components/schemas/ClearinghouseMailingState'}
+        TrackingNumber: {type: [string, 'null']}
+        DateMailed: {type: [string, 'null'], format: date}
+        PrintedByUserNum: {type: [integer, 'null'], format: int64}
+        MailedByUserNum: {type: [integer, 'null'], format: int64}
+        CancelReason: {type: [string, 'null']}
+        DateTimeCreated: {type: string, format: date-time}
+    ClearinghouseMailingList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/ClearinghouseMailing'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    # ---------------------------------------------------------------- payers
+    ClearinghouseAddress:
+      type: object
+      required: [Name, Address, City, State, Zip]
+      properties:
+        Name: {type: string, maxLength: 100, examples: [Sample Dental Plan Claims]}
+        Attention: {type: [string, 'null'], maxLength: 100}
+        Address: {type: string, maxLength: 100, examples: [PO Box 0000]}
+        Address2: {type: [string, 'null'], maxLength: 100}
+        City: {type: string, maxLength: 100, examples: [Springfield]}
+        State: {type: string, maxLength: 2}
+        Zip: {type: string, maxLength: 10}
+    ClearinghousePayerChannel:
+      type: object
+      required: [Channel, Transactions, State]
+      properties:
+        Channel: {$ref: '#/components/schemas/ClearinghouseChannel'}
+        Transactions:
+          type: array
+          description: What this channel can do for this payer.
+          items: {$ref: '#/components/schemas/ClearinghouseTransactionKind'}
+        State: {type: string, enum: [Ok, Degraded, Down, NeedsPerson, Disabled], description: '`NeedsPerson`: waiting on an intervention.'}
+        StateDetail: {type: [string, 'null']}
+        AttachmentLimits: {$ref: '#/components/schemas/ClearinghouseAttachmentLimits'}
+        FaxNumber: {type: [string, 'null'], description: For `Fax`, E.164.}
+        Address:
+          description: For `Mail`.
+          oneOf:
+            - {$ref: '#/components/schemas/ClearinghouseAddress'}
+            - {type: 'null'}
+        TypicalReplyTime: {type: [string, 'null'], format: duration-hms, description: 'How long inquiries usually take, so a client knows when to expect `202`.'}
+        RequestsPerHour: {type: [integer, 'null'], description: The pace the implementation keeps with this payer.}
+    ClearinghousePayer:
+      type: object
+      required: [PayerNum, Name, PayerIds, Channels]
+      properties:
+        PayerNum: {type: integer, format: int64}
+        Name: {type: string, maxLength: 100}
+        PayerIds:
+          type: array
+          description: The payer IDs claims use for it (carriers' electronic IDs).
+          items: {type: string}
+          examples: [['00000']]
+        CarrierNums:
+          type: array
+          description: The practice's carriers it serves.
+          items: {type: integer, format: int64}
+        Channels:
+          type: array
+          description: In the order the implementation tries them for claims.
+          items: {$ref: '#/components/schemas/ClearinghousePayerChannel'}
+        ChannelOrder:
+          type: array
+          description: The practice's preferred order among the offered channels; default electronic, fax, mail.
+          items: {$ref: '#/components/schemas/ClearinghouseChannel'}
+        FaxRadiographs: {type: boolean, default: false, description: Whether radiographs may go by fax to this payer.}
+        Notes: {type: [string, 'null'], maxLength: 1000}
+        IsPracticeAdded: {type: boolean, description: Added by the practice (fax or mail only).}
+        DateTStamp: {type: string, format: date-time}
+    ClearinghousePayerCreate:
+      type: object
+      required: [Name]
+      properties:
+        Name: {type: string, maxLength: 100}
+        PayerIds: {type: array, items: {type: string}}
+        CarrierNums: {type: array, items: {type: integer, format: int64}}
+        FaxNumber: {type: [string, 'null']}
+        Address:
+          oneOf:
+            - {$ref: '#/components/schemas/ClearinghouseAddress'}
+            - {type: 'null'}
+        Notes: {type: [string, 'null'], maxLength: 1000}
+    ClearinghousePayerUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        PayerIds: {type: array, items: {type: string}, description: For a payer the practice added.}
+        CarrierNums: {type: array, items: {type: integer, format: int64}}
+        FaxNumber: {type: [string, 'null']}
+        Address:
+          oneOf:
+            - {$ref: '#/components/schemas/ClearinghouseAddress'}
+            - {type: 'null'}
+        ChannelOrder: {type: array, items: {$ref: '#/components/schemas/ClearinghouseChannel'}}
+        FaxRadiographs: {type: boolean}
+        Notes: {type: [string, 'null'], maxLength: 1000}
+    ClearinghousePayerList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/ClearinghousePayer'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    # ---------------------------------------------------------------- evidence
+    ClearinghousePayload:
+      type: object
+      required: [PayloadIndex, Role, ContentType, Bytes]
+      properties:
+        PayloadIndex: {type: integer, minimum: 1}
+        Role:
+          type: string
+          description: >-
+            `ClientRequest` (what the client sent), `PayerRequest` (what went to the payer), `PayerResponse` (what
+            the payer returned, as it came), `BuiltReply` (the X12 the implementation built), `PageCapture` (an
+            image or saved copy of a page the payer showed), `Document` (a file the payer provided, such as a
+            payment voucher or a benefits summary).
+          enum: [ClientRequest, PayerRequest, PayerResponse, BuiltReply, PageCapture, Document]
+        ContentType: {type: string, examples: [application/edi-x12]}
+        Bytes: {type: integer}
+        Sha256: {type: string, description: Hex digest, so the evidence can be shown unaltered.}
+        DateTimeCaptured: {type: string, format: date-time}
+    ClearinghouseTransaction:
+      type: object
+      required: [TransactionNum, Kind, Channel, DateTimeStart, Payloads]
+      properties:
+        TransactionNum: {type: integer, format: int64}
+        Kind: {$ref: '#/components/schemas/ClearinghouseTransactionKind'}
+        Channel: {$ref: '#/components/schemas/ClearinghouseChannel'}
+        PayerNum: {type: [integer, 'null'], format: int64}
+        PatNums: {type: array, items: {type: integer, format: int64}}
+        ClaimIdentifiers: {type: array, items: {type: string}}
+        BatchNum: {type: [integer, 'null'], format: int64}
+        InquiryNum: {type: [integer, 'null'], format: int64}
+        DeliveryNum: {type: [integer, 'null'], format: int64}
+        ReportNums: {type: array, items: {type: integer, format: int64}}
+        Outcome: {type: string, enum: [Succeeded, Failed, Held, Pending]}
+        FailReason: {type: [string, 'null']}
+        Validation:
+          oneOf:
+            - {$ref: '#/components/schemas/ClearinghouseValidation'}
+            - {type: 'null'}
+        RunItemNum: {type: [integer, 'null'], format: int64, description: The workflow item that did it.}
+        UserNum: {type: [integer, 'null'], format: int64}
+        Payloads: {type: array, items: {$ref: '#/components/schemas/ClearinghousePayload'}}
+        DateTimeStart: {type: string, format: date-time}
+        DateTimeEnd: {type: [string, 'null'], format: date-time}
+    ClearinghouseTransactionList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/ClearinghouseTransaction'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    ClearinghouseInterventionState:
+      type: string
+      enum: [Open, Answered, Done, Dismissed, Expired]
+    ClearinghouseIntervention:
+      type: object
+      required: [InterventionNum, Kind, State, Prompt, DateTimeRaised]
+      properties:
+        InterventionNum: {type: integer, format: int64}
+        Kind: {type: string, enum: [OneTimeCode, AcceptTerms, SecurityQuestion, SignInFailed, PageChanged, Other]}
+        State: {$ref: '#/components/schemas/ClearinghouseInterventionState'}
+        PayerNum: {type: [integer, 'null'], format: int64}
+        Prompt: {type: string, description: 'What the person should do, without patient data, for example "Enter the code sent to the practice''s registered phone".'}
+        ExpectsResponse: {type: boolean, description: True when `Respond` needs a `Response` (such as a code).}
+        AlertNum: {type: [integer, 'null'], format: int64}
+        WaitingItems: {type: integer, description: How many pieces of work wait on it.}
+        DateTimeRaised: {type: string, format: date-time}
+        DateTimeExpires: {type: [string, 'null'], format: date-time}
+        AnsweredByUserNum: {type: [integer, 'null'], format: int64}
+        DateTimeAnswered: {type: [string, 'null'], format: date-time}
+    ClearinghouseInterventionList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/ClearinghouseIntervention'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}

@@ -1,0 +1,239 @@
+# OpenPMS API guide
+
+How to use the OpenPMS API: connecting, the conventions every endpoint follows, keeping data in sync,
+writing safely, errors, events, and the patterns for each kind of client. Every operation and schema is in
+the [reference](reference/README.md); the design and its reasons are in [proposal.md](proposal.md) and
+[decisions.md](decisions.md).
+
+## 1. What it is
+
+One HTTP API in front of an Open PMS - Dental practice's database, for every program the practice runs: the
+Open PMS client, a patient-facing application, shared devices in the office, imaging programs and other
+integrations. It has these parts:
+
+| Part | Paths | Serves |
+|---|---|---|
+| PMS core | `/patients`, `/appointments`, `/claims`, ... | The practice management data, in Open Dental's shape |
+| Scheduling | `/scheduling/...` | Booking rules, open times, bookings, requests, the waitlist |
+| Forms | `/forms/...` | Which forms are due, filling and signing them |
+| Patient | `/patient/...` | A patient's own self-service, and intake of new patients and referrals |
+| Front desk | `/frontdesk/...` | Shared devices, check-in, the time clock |
+| Communication | `/comm/...` | Calls, voicemail, texts, email, fax, contacts, the follow-up inbox |
+| Clearinghouse | `/clearinghouse/...` | Eligibility, claims, claim status, remittance, attachments, paper and fax claims |
+| Workflow | `/workflow/...` | Reminders, follow-ups and other scheduled work; alerts when something fails |
+| Identity and audit | `/auth/...`, `/audit/...` | Sign-in, tokens, permissions; who viewed or changed what |
+| Payments | `/payments/...` | Processor-neutral payments with hosted card fields |
+| Analytics | `/analytics/...` | Business metrics as defined measures |
+| System | `/health`, `/capabilities`, `/events`, `/subscriptions` | What the server implements, and change events |
+
+An implementation may implement only some parts; `GET /capabilities` says which (section 8).
+
+**Local to the practice.** The API runs on the practice's own server, on its own network. It is never on the
+internet and depends on no vendor's servers. A patient-facing website that is on the internet reaches it as
+one more internal client, over the practice network.
+
+## 2. Connecting
+
+Every request needs two things:
+
+1. **A client certificate (mutual TLS).** Each workstation, server-side program, shared device and
+   integration has its own certificate from the practice's certificate authority; it says which client is
+   calling. Keep its private key in hardware where the platform offers it (a TPM-backed key on Windows and
+   Linux, the platform keystore on mobile devices).
+2. **A bearer token** for the person (or the program) acting, except on `GET /health`.
+
+Base URL: `https://<server>/api/v1`.
+
+### Staff
+
+```http
+POST /api/v1/auth/sessions
+Content-Type: application/json
+
+{"UserName": "amy", "Password": "..."}
+```
+
+The answer carries an opaque access token, its expiry and a refresh token. Send the access token as
+`Authorization: Bearer <token>`. Tokens are bound to the client certificate they were issued to (RFC 8705):
+the same token from another machine is refused. The server looks every token up on every request, so
+signing out (`POST /auth/sessions/SignOut`) or revoking a session (`DELETE /auth/sessions/{SessionNum}`) takes
+effect at once. Refresh with `POST /auth/sessions/Refresh` before the access token expires.
+`GET /auth/me` returns who you are and **the permissions the server will enforce**, so a client can hide what
+a user cannot do; the server still checks every request.
+
+### A patient-facing application
+
+The application authenticates its patients itself (for example by an emailed sign-in link), then exchanges
+its own service token for a token scoped to that patient (`POST /auth/token`, OAuth 2.0 token exchange,
+RFC 8693). A patient token reaches only `/patient/...` and the data of that patient and the family members
+they may act for; it can never reach another patient.
+
+### A shared device in the office
+
+The device enrolls once with a one-time code and gets its own certificate identity. On it, short sessions
+open for a staff member (a PIN), a patient checking in (verified against today's appointments) or an employee
+at the time clock, each with its own idle timeout and lockout (`/frontdesk/sessions`).
+
+### A program acting on its own
+
+An integration (an imaging program importing images, a scheduled export) gets a service principal with only
+the permissions it needs, and signs in with its certificate.
+
+## 3. Conventions
+
+- **Field names** are PascalCase. In PMS core they are the database column names (`PatNum`, `AptDateTime`),
+  so the schema's documentation explains every field; the reference shows each field's meaning.
+- **Real JSON types:** numbers, `true`/`false`, and `null` for "no value". The database's sentinels (a
+  `0001-01-01` date, a `0` foreign key) become `null`, and `null` is stored back as the sentinel.
+- **Enums** are strings with the member's name (`"Scheduled"`); the reference lists the values of each
+  ([enumerations](reference/enums.md)). A flags enum is an array of names.
+- **Dates and times:** the database keeps the practice's wall clock. The API always adds the zone: practice
+  times as RFC 3339 with the practice's offset (`2026-03-10T09:00:00-07:00`), dates as `2026-03-10`, and the
+  API's own records (calls, texts, runs, audit) in UTC (`Z`). `GET /capabilities` names the practice's time
+  zone. Send times with an offset; the server converts.
+- **Money** is a JSON number in the currency's major unit with at most two decimals. Do not add money in
+  binary floating point; use a decimal type.
+- **IDs** are 64-bit integers, the table's primary key.
+- **Clinics:** where the data has a clinic, records carry `ClinicNum` and lists take a `ClinicNum` filter;
+  permissions may be limited to some clinics. A single-location practice simply has one.
+- **Sensitive data** (SSNs, subscriber IDs, birth dates) is returned as stored to callers with the read
+  permission. Credentials (password hashes, keys, stored secrets) are never returned by any endpoint.
+
+## 4. Reading
+
+Lists return an envelope:
+
+```json
+{"Items": [ ... ], "Next": "/api/v1/appointments?Offset=100&Limit=100&...", "ServerDateTime": "2026-03-10T16:02:11Z"}
+```
+
+- Page with `Offset` and `Limit` (default 100, at most 1000), or simply follow `Next` until it is `null`.
+- **Keeping a copy in sync:** read once, keep `ServerDateTime`, then ask for
+  `?DateTStamp=<that ServerDateTime>` to get only what changed since, on every resource whose table has a
+  change stamp. Deletions arrive as events (section 7), not by polling.
+- Single objects carry an `ETag`. Keep it: you need it to change the object.
+- Composite views (a patient's account, a chart's progress notes, a day's front-desk schedule) are their
+  own `GET` endpoints, so a screen needs one call, not twenty.
+
+## 5. Writing
+
+- `POST` creates and returns `201` with the object, its `ETag` and a `Location`.
+- `PUT` changes **only the fields you send** and returns the object with its new `ETag`.
+- `DELETE` returns `204`, where the schema allows deletion at all.
+- **Concurrency:** `PUT` and `DELETE` need `If-Match: <ETag>`. If someone changed the object since you read
+  it, you get `412 Precondition Failed`: re-read, re-apply, retry. Nothing is ever silently overwritten.
+- **Retries:** send `Idempotency-Key: <unique value>` on every `POST`. A retry with the same key and the same
+  request gets the first response again (`Idempotent-Replayed: true`); the same key with a different request
+  is refused with `422`. Keys are kept 24 hours.
+- **Actions** are sub-paths: `POST /appointments/{AptNum}/Confirm`. A `GET` sub-path is a computed view
+  (`GET /scheduling/slots`).
+- Writes run the same business rules the Open PMS client applies (its security log under the real user, the
+  histories it keeps, the signals that tell other workstations to refresh).
+
+### Billing writes
+
+Writes that change the ledger or insurance (completed procedures, claims and claim procedures, payments, pay
+splits, adjustments) are marked **billing write** in the reference. They need the estimate and ledger logic
+the Open PMS client has. An implementation that has no billing engine yet leaves them to the client and says
+so in `GET /capabilities`; treatment-planned procedures are not billing writes and are always available.
+
+## 6. Errors
+
+Errors are `application/problem+json` (RFC 9457):
+
+```json
+{"type": "https://openpms.example/problems/slot-taken", "title": "That time was just taken",
+ "status": 409, "code": "slot_taken", "detail": "Choose another time.", "instance": "req-7f3a9c"}
+```
+
+Branch on `code`, never on the text. Validation errors list each field in `errors`. Text never contains
+patient data.
+
+| Status | Meaning | What to do |
+|---|---|---|
+| 400 | Invalid request; see `errors` | Fix the request |
+| 401 | No valid certificate or token | Sign in again |
+| 403 | Not permitted (permission, date limit, clinic, or outside a patient token's scope) | Don't retry |
+| 404 | Not found, or not visible to you | |
+| 409 | Conflicts with the current state | Re-read; offer another choice |
+| 412 | Changed since you read it | Re-read and retry |
+| 422 | Not allowed in this state, or an idempotency key reused | Don't retry unchanged |
+| 423 | Account or device locked | Wait `Retry-After` |
+| 429 | Rate limited | Wait `Retry-After` |
+| 503 | A dependency is down | Retry after `Retry-After` |
+
+## 7. Events
+
+`GET /events` is a Server-Sent Events stream of changes you are permitted to see: a phone ringing, an
+appointment confirmed, a workflow alert raised. An event says **what** changed (type, path, key, patient),
+never the record itself; fetch it with your own permissions.
+
+```text
+id: 81234
+event: appointment.updated
+data: {"EventNum":81234,"Type":"appointment.updated","Resource":"/appointments/4417","Key":4417,"PatNum":912,"ServerDateTime":"2026-03-10T16:05:00Z"}
+```
+
+- Reconnect with `Last-Event-ID` to receive what you missed; events are kept 7 days. After a longer gap the
+  stream starts with `event: reset`: re-read what you show.
+- Filter with `?Types=appointment.*,comm.call.*`.
+- Every type is listed in the [events reference](reference/events.md) and at `GET /events/types`.
+
+**Webhooks** are for integrations that cannot hold a stream open: `POST /subscriptions` with an endpoint on
+the practice network. Deliveries are signed (`Openpms-Signature: t=<time>,v1=<HMAC-SHA256>`), at least once
+(deduplicate on `EventNum`) and retried for 3 days; a subscription that keeps failing raises a workflow alert.
+
+## 8. Capabilities and versions
+
+`GET /capabilities` returns the implementation, the specification version it implements, the practice's time
+zone, its limits, and **every part and resource it implements**, each with the version that added it. Check
+it before relying on a feature. The Open PMS client uses it to decide, area by area, whether to call the API
+or, while it moves onto the API, the database.
+
+The version is in the path (`/api/v1`). Within `v1` changes are additive only: new resources, new optional
+fields, new enum values (so treat unknown enum values gracefully). Each operation in the reference shows the
+version that added it.
+
+## 9. Patterns by client
+
+**The Open PMS client.** Signs in staff with `/auth/sessions`, reads `/capabilities` at start, and for each
+area the server lists, sends that area's business methods to the API instead of the database. It holds the
+event stream open to refresh screens and show alerts (`/workflow/alerts`), and its softphone posts each call
+to `/comm/calls`.
+
+**A patient-facing application.** Exchanges its token per patient (`/auth/token`), shows `/patient/me` and
+its checklist, books through `/scheduling/slots` and `/scheduling/bookings`, fills forms through `/forms`, and
+creates new patients and referrals through `/patient/intake`. It never needs a patient's number in a URL: the
+token decides whose data.
+
+**A shared device.** Enrolls once (`/frontdesk/devices`), opens short sessions (`/frontdesk/sessions`), checks
+patients in (`/frontdesk/checkins`), shows the day (`/frontdesk/schedule`), and runs the time clock
+(`/frontdesk/timeclock`).
+
+**An imaging program.** Reads the patient it is capturing for, writes the image file to the practice's file
+store, and records it with `POST /documents/Import`, which checks the patient match and quarantines anything
+doubtful instead of filing it under the wrong patient (staff release or discard a quarantined import at
+`/documentimports`). A program creating a new document asks `POST /documents/Allocate` for its folder and
+file name first. The API holds the documents' metadata; the files stay in the file store, which clients
+read and write directly.
+
+**A CRM.** Builds on `/comm`: contacts and their timelines, notes, the follow-up inbox, sending texts and email,
+and the call log; it matches numbers to patients through the API.
+
+**Claims.** The Open PMS client sends every claim to `/clearinghouse/batches` as X12 837, picks up replies from
+`/clearinghouse/reports`, asks eligibility through `/clearinghouse/eligibility`, and prints what must be
+mailed from `/clearinghouse/mailings`. How the implementation reaches each payer is its own business.
+
+## 10. Implementing the specification
+
+The specification is published so anyone can implement it for Open PMS - Dental. An implementation:
+
+- runs on the practice's own network and depends on no outside service to work;
+- implements the parts it chooses and lists them truthfully in `/capabilities`;
+- authenticates every client by certificate and every person by an opaque, certificate-bound token, and
+  checks permissions on the server for every request;
+- applies the same business rules as the Open PMS client for every write it accepts;
+- follows the conventions above, so every client works with every implementation.
+
+The files are in `openapi/`; `dist/openapi.yaml` is the single bundled file for code generators. How they are
+written: [style.md](style.md).

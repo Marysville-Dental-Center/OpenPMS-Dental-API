@@ -1,0 +1,546 @@
+# PMS core catalog: the schedule, its resources and recall. See docs/style.md and tools/gen_core.py for the keys.
+# Open times for booking are computed by the scheduling module (/scheduling/slots), from these resources.
+domains:
+  - tag: Schedule
+    description: >-
+      The practice's schedule and what it is made of: provider and employee hours, blockouts, practice notes and
+      holidays (all `schedules`, linked to operatories through `scheduleops`); operatories, providers, clinics and
+      appointment views; and recall, the record of when each patient is due back. Writes emit `schedule.*`,
+      `operatory.*`, `provider.*` and the other events of each resource, which replace the workstation refresh
+      signals.
+    resources:
+      - path: schedules
+        table: Schedule
+        label: schedule blocks
+        label_one: schedule block
+        description: >-
+          One block of time on one date. `SchedType` says what it is: a provider's hours (`ProvNum`), an
+          employee's hours (`EmployeeNum`), a blockout (`BlockoutType`, a definition in BlockoutTypes), or a
+          practice note or holiday (`Status` Holiday). A block is linked to the operatories it covers through
+          `scheduleops`; `Blocks` returns blocks with their operatories, and `Blockout` and `SetOperatories` write
+          both at once. `StopTime` must be after `StartTime`; a blockout must not overlap another blockout in the
+          same operatory unless its type allows it (409 `blockout_overlap`). Writing provider, employee and practice
+          blocks needs `Schedules`; writing blockouts needs `Blockouts` (or `BlockoutAdd` and `BlockoutDelete`).
+        ops: [list, get, create, update, delete]
+        filters:
+          - SchedType
+          - ProvNum
+          - EmployeeNum
+          - BlockoutType
+          - Status
+          - name: DateStart
+            description: Only blocks on or after this date.
+            schema: {type: string, format: date}
+          - name: DateEnd
+            description: Only blocks on or before this date.
+            schema: {type: string, format: date}
+          - name: OperatoryNum
+            description: Only blocks linked to this operatory.
+            schema: {type: integer, format: int64, minimum: 1}
+          - name: ProvNums
+            description: Only blocks of these providers.
+            schema: {type: array, items: {type: integer, format: int64, minimum: 1}}
+          - name: EmployeeNums
+            description: Only blocks of these employees.
+            schema: {type: array, items: {type: integer, format: int64, minimum: 1}}
+        create_required: [SchedDate, StartTime, StopTime, SchedType]
+        permissions:
+          read: [AppointmentsModule, Schedules]
+          create: [Schedules, Blockouts, BlockoutAdd]
+          update: [Schedules, Blockouts]
+          delete: [Schedules, Blockouts, BlockoutDelete]
+        actions:
+          - name: Blocks
+            scope: collection
+            method: GET
+            operationId: listScheduleBlocks
+            summary: List schedule blocks for a date range, each with its operatories.
+            description: >-
+              What the appointment book draws for the dates: provider and employee hours, blockouts, practice notes
+              and holidays, each with the operatories it is linked to. At most 62 days per request.
+            permission: [AppointmentsModule, Schedules]
+            query:
+              - name: DateStart
+                description: The first date.
+                schema: {type: string, format: date}
+              - name: DateEnd
+                description: The last date (inclusive).
+                schema: {type: string, format: date}
+              - SchedType
+              - name: ClinicNum
+                description: Only blocks of this clinic's operatories, and practice-wide notes (0 for headquarters).
+                schema: {type: integer, format: int64, minimum: 0}
+              - name: OperatoryNums
+                description: Only blocks linked to these operatories, and blocks linked to none.
+                schema: {type: array, items: {type: integer, format: int64, minimum: 1}}
+            response: ScheduleBlockList
+            response_description: The blocks, by date and start time.
+          - name: Blockout
+            scope: collection
+            operationId: createBlockout
+            summary: Create a blockout in one or more operatories.
+            description: >-
+              Creates the schedule block (`SchedType` Blockout) and its operatory links together. Refused with 409
+              `blockout_overlap` if it overlaps another blockout in one of the operatories, unless the type allows
+              overlap. Emits `schedule.created`.
+            permission: [Blockouts, BlockoutAdd]
+            request:
+              type: object
+              required: [SchedDate, StartTime, StopTime, BlockoutType, OperatoryNums]
+              properties:
+                SchedDate: {type: string, format: date}
+                StartTime: {type: string, format: duration-hms, pattern: '^\d{1,2}:\d{2}:\d{2}$'}
+                StopTime: {type: string, format: duration-hms, pattern: '^\d{1,2}:\d{2}:\d{2}$'}
+                BlockoutType: {type: integer, format: int64, minimum: 1, description: A definition in BlockoutTypes.}
+                OperatoryNums:
+                  type: array
+                  minItems: 1
+                  items: {type: integer, format: int64, minimum: 1}
+                Note: {type: string}
+                ClinicNum: {type: [integer, 'null'], format: int64}
+            response: ScheduleBlock
+            response_description: The new blockout.
+          - name: SetOperatories
+            scope: item
+            operationId: setScheduleOperatories
+            summary: Replace the operatories a schedule block is linked to.
+            description: >-
+              The block's `scheduleops` rows are replaced by one per operatory sent; an empty list leaves the block
+              linked to none (for a provider block, it then applies to the provider in any operatory). Blockouts are
+              checked for overlap as on create. Emits `schedule.updated`.
+            permission: [Schedules, Blockouts]
+            request:
+              type: object
+              required: [OperatoryNums]
+              properties:
+                OperatoryNums:
+                  type: array
+                  items: {type: integer, format: int64, minimum: 1}
+            response: ScheduleBlock
+          - name: ClearBlockouts
+            scope: collection
+            operationId: clearBlockouts
+            summary: Delete the blockouts in a date range, in some operatories or a clinic.
+            description: Deletes each matching blockout and its operatory links, and enters them in the security log.
+            permission: [Blockouts, BlockoutDelete]
+            request:
+              type: object
+              required: [DateStart, DateEnd]
+              properties:
+                DateStart: {type: string, format: date}
+                DateEnd: {type: string, format: date}
+                OperatoryNums:
+                  type: array
+                  description: Only in these operatories; all when left out.
+                  items: {type: integer, format: int64, minimum: 1}
+                ClinicNum: {type: [integer, 'null'], format: int64, description: Only in this clinic's operatories.}
+                BlockoutTypes:
+                  type: array
+                  description: Only blockouts of these types.
+                  items: {type: integer, format: int64, minimum: 1}
+            response: ScheduleChangeCount
+            response_description: How many blocks were deleted.
+          - name: Copy
+            scope: collection
+            operationId: copySchedules
+            summary: Copy a day or week of schedule blocks to later dates, repeated if asked.
+            description: >-
+              Copies the blocks of `DateStart` to `DateEnd` (a day or a week) to the period starting `DateTo`, and
+              again for each of the next `Repeat - 1` periods. With `ReplaceExisting`, the target dates' blocks of
+              the same kinds and people are deleted first. Emits `schedule.created` for each block.
+            permission: [Schedules]
+            request:
+              type: object
+              required: [DateStart, DateEnd, DateTo]
+              properties:
+                DateStart: {type: string, format: date}
+                DateEnd: {type: string, format: date}
+                DateTo: {type: string, format: date}
+                Repeat: {type: integer, minimum: 1, maximum: 52, default: 1}
+                ProvNums: {type: array, description: Only these providers' blocks., items: {type: integer, format: int64}}
+                EmployeeNums: {type: array, description: Only these employees' blocks., items: {type: integer, format: int64}}
+                IncludeProviders: {type: boolean, default: true}
+                IncludeEmployees: {type: boolean, default: true}
+                IncludePractice: {type: boolean, default: true, description: Practice notes and holidays.}
+                IncludeBlockouts: {type: boolean, default: false}
+                ClinicNum: {type: [integer, 'null'], format: int64}
+                ReplaceExisting: {type: boolean, default: false}
+                SkipWeekends: {type: boolean, default: false}
+            response: ScheduleChangeCount
+            response_description: How many blocks were created.
+          - name: Clear
+            scope: collection
+            operationId: clearSchedules
+            summary: Delete the provider, employee and practice blocks in a date range.
+            permission: [Schedules]
+            request:
+              type: object
+              required: [DateStart, DateEnd]
+              properties:
+                DateStart: {type: string, format: date}
+                DateEnd: {type: string, format: date}
+                ProvNums: {type: array, items: {type: integer, format: int64}}
+                EmployeeNums: {type: array, items: {type: integer, format: int64}}
+                IncludePractice: {type: boolean, default: false}
+                ClinicNum: {type: [integer, 'null'], format: int64}
+            response: ScheduleChangeCount
+            response_description: How many blocks were deleted.
+        schemas:
+          ScheduleBlock:
+            x-table: schedule
+            description: A schedule block with the operatories it is linked to.
+            allOf:
+              - {$ref: '#/components/schemas/Schedule'}
+              - type: object
+                required: [OperatoryNums]
+                properties:
+                  OperatoryNums:
+                    type: array
+                    description: The operatories the block is linked to (its `scheduleops`); empty for none.
+                    items: {type: integer, format: int64}
+          ScheduleBlockList:
+            type: object
+            required: [Items, Next, ServerDateTime]
+            properties:
+              Items:
+                type: array
+                items: {$ref: '#/components/schemas/ScheduleBlock'}
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+          ScheduleChangeCount:
+            type: object
+            x-table: schedule
+            description: The result of a bulk schedule change.
+            required: [Count]
+            properties:
+              Count: {type: integer, minimum: 0, description: How many blocks were created or deleted.}
+
+      - path: scheduleops
+        table: ScheduleOp
+        label: schedule block operatories
+        label_one: schedule block operatory
+        description: >-
+          Links one schedule block to one operatory. Usually written with the block (`schedules/Blockout`,
+          `SetOperatories`); a block with no links applies to no particular operatory.
+        ops: [list, get, create, delete]
+        filters:
+          - ScheduleNum
+          - OperatoryNum
+          - name: ScheduleNums
+            description: Only links of these blocks (at most 1000).
+            schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
+        create_required: [ScheduleNum, OperatoryNum]
+        permissions:
+          read: [AppointmentsModule, Schedules]
+          create: [Schedules, Blockouts]
+          delete: [Schedules, Blockouts]
+
+      - path: operatories
+        table: Operatory
+        label: operatories
+        label_one: operatory
+        description: >-
+          A chair or room: a column in the appointment book, in `ItemOrder`. An operatory is hidden rather than
+          deleted. `IsWebSched` marks the operatories online booking may use (the scheduling module reads it).
+        ops: [list, get, create, update]
+        filters: [IsHidden, IsHygiene, IsWebSched, ProvDentist, ProvHygienist, OperatoryType]
+        create_required: [OpName]
+        exclude: [IsNewPatAppt]
+        permissions:
+          read: []
+          create: [Setup]
+          update: [Setup]
+
+      - path: providers
+        table: Provider
+        label: providers
+        label_one: provider
+        description: >-
+          A dentist, hygienist or other provider, or a non-person billing entity (`IsNotPerson`). A provider is
+          hidden rather than deleted; `DateTerm` stops new appointments after it. Licence and DEA numbers per clinic
+          are in `providerclinics`. `SSN` holds the SSN or tax ID (`UsingTIN`) as stored.
+        ops: [list, get, create, update]
+        filters: [IsHidden, IsNotPerson, ProvStatus, Specialty, IsHiddenReport, IsInstructor, SchoolClassNum, Abbr,
+                  NationalProvID]
+        create_required: [Abbr]
+        read_only: [ProvStatus]
+        exclude: [GlidewellAcctNum, EcwID, BlueCrossID, StateLicense, DEANum, StateRxID, StateWhereLicensed]
+        permissions:
+          read: []
+          create: [ProviderAdd]
+          update: [ProviderEdit]
+        actions:
+          - name: Merge
+            scope: collection
+            operationId: mergeProviders
+            summary: Merge one provider into another.
+            description: >-
+              Moves every reference to `ProvNumFrom` (patients, appointments, schedules, procedures, claims,
+              payments, adjustments and the rest) to `ProvNumInto`, then hides `ProvNumFrom` and marks it deleted.
+              It cannot be undone. Because it changes ledger and insurance rows, the reference implementation leaves
+              it to the Open PMS client until the billing engine exists.
+            billing_write: true
+            permission: [ProviderMerge]
+            request:
+              type: object
+              required: [ProvNumFrom, ProvNumInto]
+              properties:
+                ProvNumFrom: {type: integer, format: int64, minimum: 1}
+                ProvNumInto: {type: integer, format: int64, minimum: 1}
+            response: self
+            response_description: The provider who kept the references.
+
+      - path: providerclinics
+        table: ProviderClinic
+        label: provider clinic details
+        label_one: provider clinic details
+        noun: ProviderClinic
+        description: >-
+          A provider's numbers at one clinic: DEA number, state licence and where it was issued, state prescriber
+          ID. `ClinicNum` 0 holds the provider's defaults.
+        ops: [list, get, create, update, delete]
+        filters: [ProvNum]
+        create_required: [ProvNum]
+        exclude: [CareCreditMerchantId]
+        permissions:
+          read: []
+          create: [ProviderEdit]
+          update: [ProviderEdit]
+          delete: [ProviderEdit]
+
+      - path: recalls
+        table: Recall
+        label: recalls
+        label_one: recall
+        description: >-
+          When a patient is due back for one recall type (cleaning, perio maintenance...); a patient has at most
+          one recall per type. The API keeps `DatePrevious`, `DateDueCalc` and `DateScheduled` in step with
+          completed and scheduled procedures (as `Synch` does), so they are read-only; `DateDue` is normally the
+          calculated date but may be changed. A recall is disabled with `IsDisabled`, or until a date or a family
+          balance (`DisableUntilDate`, `DisableUntilBalance`). Changes are entered in the security log.
+        ops: [list, get, create, update, delete]
+        filters:
+          - RecallTypeNum
+          - RecallStatus
+          - IsDisabled
+          - Priority
+          - name: DateDueStart
+            description: Only recalls due on or after this date.
+            schema: {type: string, format: date}
+          - name: DateDueEnd
+            description: Only recalls due on or before this date.
+            schema: {type: string, format: date}
+          - name: IsScheduled
+            description: Only recalls that have (true) or do not have (false) a scheduled appointment.
+            schema: {type: boolean}
+          - name: PatNums
+            description: Only recalls of these patients (at most 1000).
+            schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
+        create_required: [PatNum, RecallTypeNum]
+        read_only: [DateDueCalc, DatePrevious, DateScheduled]
+        permissions:
+          read: [AppointmentsModule, FamilyModule]
+          create: [RecallEdit]
+          update: [RecallEdit]
+          delete: [RecallEdit]
+        actions:
+          - name: List
+            scope: collection
+            method: GET
+            operationId: listRecallList
+            summary: Get the recall list, the patients due or overdue to be contacted.
+            description: >-
+              The recall list as staff work it: active patients whose enabled, unscheduled recalls fall due in the
+              date range (by default the practice's days-past and days-future preferences), with what is needed to
+              contact them and how often they have been reminded. Recall types appended to other appointments are
+              left out. Sorted by due date.
+            permission: [AppointmentsModule]
+            query:
+              - name: DateStart
+                description: The first due date.
+                schema: {type: string, format: date}
+              - name: DateEnd
+                description: The last due date.
+                schema: {type: string, format: date}
+              - name: ProvNum
+                description: Only patients with this primary or secondary provider.
+                schema: {type: integer, format: int64, minimum: 1}
+              - name: ClinicNum
+                description: Only patients of this clinic (0 for none).
+                schema: {type: integer, format: int64, minimum: 0}
+              - name: SiteNum
+                description: Only patients of this site.
+                schema: {type: integer, format: int64, minimum: 1}
+              - name: RecallTypeNums
+                description: Only these recall types (default the types the practice shows in the list).
+                schema: {type: array, items: {type: integer, format: int64, minimum: 1}}
+              - name: IncludeReminded
+                description: Also list recalls whose patient was reminded recently.
+                schema: {type: boolean, default: false}
+              - name: IncludeScheduled
+                description: Also list recalls that already have an appointment.
+                schema: {type: boolean, default: false}
+              - name: GroupByFamily
+                description: One row per family, on the guarantor.
+                schema: {type: boolean, default: false}
+            response: RecallListRowList
+            response_description: The recall list.
+          - name: Status
+            scope: item
+            operationId: setRecallStatus
+            summary: Set a recall's status, and log the contact.
+            description: >-
+              Sets `RecallStatus` (a definition in RecallUnschedStatus, or null) and, when `CommlogMode` is sent,
+              adds a recall commlog for the patient with `CommlogNote`. Emits `recall.updated`, and
+              `commlog.created` for the commlog.
+            permission: [RecallEdit]
+            request:
+              type: object
+              properties:
+                RecallStatus: {type: [integer, 'null'], format: int64}
+                CommlogMode: {$ref: '#/components/schemas/CommItemMode'}
+                CommlogNote: {type: string}
+            response: self
+          - name: SwitchType
+            scope: item
+            operationId: switchRecallType
+            summary: Switch a recall between the practice's prophy and perio recall types.
+            description: >-
+              Changes the recall to `RecallTypeNum`, or, when it is left out, to the other of the practice's prophy
+              and perio types (preferences). The interval becomes the new type's default and the due date is
+              recalculated. Refused with 409 if the patient already has a recall of the new type. Entered in the
+              security log.
+            permission: [RecallEdit]
+            request:
+              type: object
+              properties:
+                RecallTypeNum: {type: [integer, 'null'], format: int64}
+            response: self
+          - name: Synch
+            scope: collection
+            operationId: synchRecalls
+            summary: Recalculate a patient's recalls from their procedures.
+            description: >-
+              Adds the recalls the patient's completed procedures call for, and recalculates `DatePrevious`,
+              `DateDueCalc`, `DateDue` (unless changed by hand) and `DateScheduled`. The API does this itself after
+              every procedure and appointment write; a client calls it only after changes it made elsewhere.
+              Emits `recall.created` and `recall.updated` as needed.
+            permission: [RecallEdit, AppointmentsModule]
+            request:
+              type: object
+              required: [PatNum]
+              properties:
+                PatNum: {type: integer, format: int64, minimum: 1}
+            response: list
+            response_description: The patient's recalls.
+        schemas:
+          RecallListRow:
+            type: object
+            x-table: recall
+            description: A row of the recall list.
+            required: [RecallNum, PatNum, RecallTypeNum, DateDue]
+            properties:
+              RecallNum: {type: integer, format: int64}
+              PatNum: {type: integer, format: int64}
+              Guarantor: {type: integer, format: int64}
+              LName: {type: string}
+              FName: {type: string}
+              Preferred: {type: string}
+              Birthdate: {type: [string, 'null'], format: date}
+              RecallTypeNum: {type: integer, format: int64}
+              DateDue: {type: [string, 'null'], format: date}
+              DatePrevious: {type: [string, 'null'], format: date}
+              RecallStatus: {type: [integer, 'null'], format: int64}
+              Note: {type: string}
+              Priority: {$ref: '#/components/schemas/RecallPriority'}
+              NumReminders: {type: integer, minimum: 0, description: How many reminders were sent for this recall.}
+              DateLastReminder: {type: [string, 'null'], format: date}
+              HmPhone: {type: string}
+              WkPhone: {type: string}
+              WirelessPhone: {type: string}
+              Email: {type: string}
+              PreferRecallMethod: {$ref: '#/components/schemas/ContactMethod'}
+              TxtMsgOk: {$ref: '#/components/schemas/YN'}
+              ClinicNum: {type: [integer, 'null'], format: int64}
+              DateScheduled: {type: [string, 'null'], format: date}
+          RecallListRowList:
+            type: object
+            required: [Items, Next, ServerDateTime]
+            properties:
+              Items:
+                type: array
+                items: {$ref: '#/components/schemas/RecallListRow'}
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+
+      - path: recalltypes
+        table: RecallType
+        label: recall types
+        label_one: recall type
+        description: >-
+          A kind of recall, with its default interval, time pattern and procedures. The procedures that start a
+          recall of the type are its `recalltriggers`; `AppendToSpecial` adds its procedures to another type's
+          appointment.
+        ops: [list, get, create, update]
+        create_required: [Description]
+        permissions:
+          read: []
+          create: [Setup]
+          update: [Setup]
+
+      - path: recalltriggers
+        table: RecallTrigger
+        label: recall triggers
+        label_one: recall trigger
+        description: A procedure code whose completion starts or resets a recall of the type.
+        ops: [list, get, create, delete]
+        filters: [RecallTypeNum, CodeNum]
+        create_required: [RecallTypeNum, CodeNum]
+        permissions:
+          read: []
+          create: [Setup]
+          delete: [Setup]
+
+      - path: clinics
+        table: Clinic
+        label: clinics
+        label_one: clinic
+        description: >-
+          A location of the practice. A single-location practice has none, and its records carry no `ClinicNum`.
+          Users may be limited to some clinics (`userclinics`). A clinic used by patients, operatories or users
+          cannot be deleted (409); hide it instead.
+        ops: [list, get, create, update, delete]
+        filters: [IsHidden, Region, Abbr]
+        create_required: [Description, Abbr]
+        exclude: [MedLabAccountNum, IsConfirmDefault, IsNewPatApptExcluded, SmsContractDate, SmsMonthlyLimit]
+        permissions:
+          read: []
+          create: [ClinicEdit]
+          update: [ClinicEdit]
+          delete: [ClinicEdit]
+
+      - path: apptviews
+        table: ApptView
+        label: appointment views
+        label_one: appointment view
+        description: >-
+          A saved view of the appointment book: which operatories and providers it shows (its `apptviewitems`),
+          rows per time increment, and how appointments are labeled. `ClinicNum` limits it to one clinic.
+        ops: [list, get, create, update, delete]
+        create_required: [Description]
+        permissions:
+          read: []
+          create: [Setup]
+          update: [Setup]
+          delete: [Setup]
+
+      - path: apptviewitems
+        table: ApptViewItem
+        label: appointment view items
+        label_one: appointment view item
+        description: >-
+          One item of an appointment view: an operatory or provider it shows, or a field drawn on its appointments.
+        ops: [list]
+        filters: [ApptViewNum, OpNum, ProvNum]
+        permissions:
+          read: []

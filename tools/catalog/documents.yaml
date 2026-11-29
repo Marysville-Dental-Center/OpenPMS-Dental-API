@@ -1,0 +1,569 @@
+# PMS core catalog: documents, mounts, sheets and the raw eForm tables. See tools/gen_core.py for the keys.
+#
+# Documents are metadata only (docs/decisions.md). The files stay in the practice's file store (the A-to-Z
+# folder), which clients read and write directly: no file content passes through the API. The API assigns each
+# new file its folder and name, records the document once the file is there, checks the patient match for
+# files that imaging programs bring in, and moves files within the store when a record's name or patient
+# changes (rename, quarantine release, delete), so the record and the file always change together.
+#
+# The eForm tables are served here as data. Which forms are due, filling and signing them, and the archived PDF
+# belong to the forms part (forms/...).
+domains:
+  - tag: Documents and Sheets
+    description: >-
+      Patient documents and images (records of files kept in the practice's file store), imports from imaging
+      programs with their patient checks, mounts, sheets and sheet layouts, and the eForm tables as data.
+    resources:
+      - path: documents
+        table: Document
+        key: DocNum
+        noun: Document
+        label: documents
+        label_one: document
+        event: document
+        ops: [list, get, create, update, delete]
+        filters:
+          - DocCategory
+          - ImgType
+          - MountItemNum
+          - ProvNum
+          - ExternalGUID
+          - FileName
+          - {name: FileNamePrefix, description: 'Only documents whose file name starts with this text.', schema: {type: string}}
+          - {name: Extensions, description: 'Only files with these extensions (for example `jpg,png`).', style: form, explode: false, schema: {type: array, items: {type: string}}}
+          - {name: DateCreatedFrom, description: 'Only documents created on or after this time.', schema: {type: string, format: date-time}}
+          - {name: DateCreatedTo, description: 'Only documents created on or before this time.', schema: {type: string, format: date-time}}
+          - {name: HasFile, description: 'false: only records with no file (notes kept in the imaging tree).', schema: {type: boolean}}
+        create_required: [PatNum, DocCategory, FileName]
+        create_request: DocumentRecord
+        exclude: [RawBase64, Thumbnail, ExternalSource]
+        read_only: [UserNum, ChartLetterStatus, IsCropOld]
+        permissions: {read: [ImagingModule], create: [ImageCreate], update: [ImageEdit], delete: [ImageDelete]}
+        descriptions:
+          list: >-
+            Newest first (`DateCreated`, then `DocNum`). `PatNum` with `DocCategory` and `Limit=1` gives a patient's
+            latest document of a kind (the latest photo, the latest health history); without `PatNum` it lists
+            across patients, for example which patients have a document in a category since a date.
+          create: >-
+            Records a file already written to the store. The usual sequence is `Allocate` (the API gives the
+            folder and file name), write the file there (to a temporary name, then renamed into place), then this
+            call with the allocated `FileName`. The server checks that the name was allocated for this patient
+            and not used by another record (409 `name_taken`), that the file is in the patient's folder (409
+            `file_missing`) and, with `Sha256`, that its content matches (422 `hash_mismatch`). `DocCategory` must
+            be an image-category definition. A signature (`Signature`) needs `ImageSignatureCreate`. Files from
+            imaging programs go through `Import` instead, which adds the patient check.
+          update: >-
+            Changes the description, category, type, date, teeth, provider, note, display settings or signature.
+            `FileName` cannot change here (use `Rename`). Changing a signed document needs `SignedImageEdit` as
+            well, and changing its note or file clears the signature's validity.
+          delete: >-
+            Removes the record and the file and its thumbnail from the store. Refused with 409 while a sheet shows
+            the document or a statement or treatment plan refers to it. A signed document also needs
+            `SignedImageEdit`.
+        actions:
+          - name: Allocate
+            scope: collection
+            method: POST
+            operationId: allocateDocument
+            summary: Get the folder and file name for a new document.
+            description: >-
+              Gives the patient an image folder if they have none (as the client does: the letters of the last and
+              first name and the patient number, under the folder of its first letter) and returns a file name
+              unique in the folder and never used by a record: the label, the time and a random part, with the
+              extension. Nothing is recorded until `POST /documents`; an unused name is simply not used. Paths are
+              relative to the file store's root (`Store`).
+            permission: [ImageCreate]
+            request:
+              type: object
+              required: [PatNum, Extension]
+              properties:
+                PatNum: {type: integer, format: int64}
+                Extension: {type: string, pattern: '^\.[A-Za-z0-9]{1,10}$', description: 'The file''s extension, for example `.jpg` or `.pdf`.'}
+                Label: {type: string, maxLength: 40, description: 'A word for the start of the name, such as `Photo` or `HealthHistory`; letters and digits only are kept.'}
+                DateCreated: {type: string, format: date-time, description: 'The time in the name; now if left out.'}
+            response: DocumentAllocation
+          - name: Store
+            scope: collection
+            method: GET
+            operationId: getDocumentStore
+            summary: Describe the practice's file store.
+            description: >-
+              Where clients find the store's root (the practice's image folder setting, as each kind of client
+              reaches it) and how paths are written in it. When the practice keeps images inside the database
+              instead of a folder, `Kind` says so and documents cannot be created through the API.
+            permission: [ImagingModule]
+            response: DocumentStore
+          - name: Location
+            scope: item
+            method: GET
+            operationId: getDocumentLocation
+            summary: Get where a document's file is, and whether it is there.
+            permission: [ImagingModule]
+            query:
+              - {name: Hash, description: 'true: also compute the file''s SHA-256.', schema: {type: boolean, default: false}}
+            response: DocumentLocation
+          - name: Rename
+            scope: item
+            method: POST
+            operationId: renameDocument
+            summary: Give a document's file a new name.
+            description: >-
+              For a file whose label no longer fits (an image re-classified after its teeth were tagged): the
+              server renames the file in the patient's folder and the record together, keeping the extension, and
+              removes the stale thumbnail. Refused with 409 if the new name is taken. The `DocNum` stays.
+            permission: [ImageEdit]
+            request:
+              type: object
+              required: [Label]
+              properties:
+                Label: {type: string, maxLength: 160, description: 'The new name without its extension; letters, digits, `-` and `_` are kept.'}
+            response: self
+          - name: Import
+            scope: collection
+            method: POST
+            operationId: importDocument
+            summary: Bring in a file from an imaging program, after checking the patient.
+            description: |
+              For programs that bring captures from imaging devices into patients' charts. The importer says which
+              patient it believes the file belongs to (`PatNum`) and what the device recorded about the patient
+              (`Identity`); the server decides. **A file is never attached to the wrong patient: on any doubt it
+              is quarantined.** The checks, in order:
+
+              1. `ExternalGUID` (one per capture) is the importer's idempotency key. If a document already has it
+                 for this patient, the answer is `AlreadyImported` with that document; if it belongs to another
+                 patient, the import is quarantined (`guid_on_other_patient`).
+              2. The patient exists and is not deleted; a patient merged into another is not followed
+                 (`patient_merged`): the importer must fix its own link.
+              3. The identity matches the chart: last name and first name compared without case, accents, spaces
+                 and punctuation (a preferred name in parentheses ignored; a chart with no first name matched on
+                 the last name; names the device shortened compared on the shortened length), and the birth date
+                 equal, or unknown on both sides. Every field that differs is a reason (`last_name`,
+                 `first_name`, `birthdate`); reasons name fields, never values.
+              4. Where the importer knows that more than one of its own patient records claims this chart, it says
+                 so (`ClaimantCount`), and the import is quarantined (`ambiguous_link`).
+
+              Accepted: the answer carries the folder and file name, as `Allocate` does; the importer writes the
+              file there and calls `documentimports/{ImportNum}/Complete`. Quarantined: the answer carries a path
+              in the store's quarantine folder, outside every patient's folder; the importer writes the file
+              there, and a workflow alert asks staff to decide (`documentimports/{ImportNum}/Release` or
+              `Discard`). An accepted import that is not completed within 24 hours expires.
+            permission: [ImageCreate]
+            event: documentimport.created
+            event_description: An imaging program started an import (accepted or quarantined).
+            request: DocumentImportRequest
+            response: DocumentImport
+        schemas:
+          DocumentRecord:
+            description: A new document record for a file already in the store.
+            allOf:
+              - {$ref: '#/components/schemas/DocumentCreate'}
+              - type: object
+                properties:
+                  Sha256: {type: string, pattern: '^[0-9a-f]{64}$', description: 'The file''s SHA-256, checked when given.'}
+          DocumentAllocation:
+            type: object
+            required: [PatNum, Folder, FileName, Path]
+            properties:
+              PatNum: {type: integer, format: int64}
+              Folder: {type: string, description: 'The patient''s folder, relative to the store root, with `/` separators (for example `S/SampleJane1001`).'}
+              FileName: {type: string}
+              Path: {type: string, description: 'Folder and file name together.'}
+          DocumentStore:
+            type: object
+            required: [Kind]
+            properties:
+              Kind: {type: string, enum: [Folder, Database, Other], description: 'How the practice keeps images.'}
+              Roots:
+                type: array
+                description: The store's root as clients reach it, in the practice's order of preference.
+                items: {type: string}
+              QuarantineFolder: {type: string, description: 'Where quarantined imports wait, relative to the root.'}
+          DocumentLocation:
+            type: object
+            required: [DocNum, Path, Exists]
+            properties:
+              DocNum: {type: integer, format: int64}
+              Path: {type: string, description: 'Relative to the store root.'}
+              Exists: {type: boolean}
+              Size: {type: [integer, "null"], format: int64}
+              Sha256: {type: [string, "null"]}
+          DocumentImportIdentity:
+            type: object
+            description: What the imaging program recorded about the patient.
+            required: [LName]
+            properties:
+              LName: {type: string}
+              FName: {type: string}
+              Birthdate: {type: [string, "null"], format: date}
+              ExternalPatientId: {type: string, description: 'The program''s own patient identifier, kept on the import for staff.'}
+          DocumentImportRequest:
+            type: object
+            required: [PatNum, Identity, ExternalGUID, Extension, DocCategory]
+            properties:
+              PatNum: {type: integer, format: int64, description: 'The chart the importer believes the file belongs to.'}
+              Identity: {$ref: '#/components/schemas/DocumentImportIdentity'}
+              ClaimantCount: {type: integer, minimum: 0, description: 'How many of the importer''s own patient records point at this chart, when it knows.'}
+              ExternalGUID: {type: string, maxLength: 255, description: 'The capture''s identity in the importing program, unique per capture (for example `image:4711`).'}
+              ExternalSource: {type: string, description: 'Which kind of program imported it.'}
+              Extension: {type: string, pattern: '^\.[A-Za-z0-9]{1,10}$'}
+              Label: {type: string, maxLength: 160, description: 'The start of the file name (for example the image type and teeth).'}
+              DocCategory: {type: integer, format: int64, description: 'An image-category definition.'}
+              ImgType: {$ref: '#/components/schemas/ImageType'}
+              Description: {type: string, maxLength: 255}
+              DateCreated: {type: string, format: date-time, description: 'When the image was taken.'}
+              ToothNumbers: {type: string, description: 'Comma-separated teeth in universal numbering.'}
+              ProvNum: {type: [integer, "null"], format: int64}
+              Note: {type: string}
+              Sha256: {type: string, pattern: '^[0-9a-f]{64}$', description: 'The content''s SHA-256, checked on completion.'}
+          DocumentImport:
+            type: object
+            required: [ImportNum, Status, PatNum, ExternalGUID, DateTimeCreated]
+            properties:
+              ImportNum: {type: integer, format: int64}
+              Status: {type: string, enum: [Accepted, AlreadyImported, Quarantined, Completed, Released, Discarded, Expired]}
+              PatNum: {type: integer, format: int64, description: 'The chart the importer named.'}
+              Reasons:
+                type: array
+                description: Why it was quarantined.
+                items: {type: string, enum: [guid_on_other_patient, patient_not_found, patient_deleted, patient_merged, last_name, first_name, birthdate, ambiguous_link, file_missing, hash_mismatch]}
+              ExternalGUID: {type: string}
+              ExternalSource: {type: string}
+              ExternalPatientId: {type: string}
+              Allocation: {oneOf: [{$ref: '#/components/schemas/DocumentAllocation'}, {type: "null"}], description: 'Where to write the file, when accepted.'}
+              QuarantinePath: {type: [string, "null"], description: 'Where to write the file, when quarantined.'}
+              DocNum: {type: [integer, "null"], format: int64, description: 'The document, once recorded (or the existing one).'}
+              DateTimeCreated: {type: string, format: date-time}
+              DateTimeResolved: {type: [string, "null"], format: date-time}
+              ResolvedByUserNum: {type: [integer, "null"], format: int64}
+              Request: {$ref: '#/components/schemas/DocumentImportRequest'}
+          DocumentImportList:
+            type: object
+            required: [Items, Next, ServerDateTime]
+            properties:
+              Items:
+                type: array
+                items: {$ref: '#/components/schemas/DocumentImport'}
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+
+      - path: documentimports
+        composite: true
+        key: ImportNum
+        noun: DocumentImport
+        permissions: {read: [ImagingModule]}
+        actions:
+          - name: ""
+            scope: collection
+            method: GET
+            operationId: listDocumentImports
+            summary: List imports from imaging programs, quarantined ones first.
+            description: The API's own record of every import, kept with its reasons; staff work the quarantined ones.
+            permission: [ImagingModule]
+            query:
+              - {name: Status, description: 'Only imports in this state.', schema: {type: string, enum: [Accepted, AlreadyImported, Quarantined, Completed, Released, Discarded, Expired]}}
+              - PatNum
+              - {name: ExternalSource, description: 'Only imports from this kind of program.', schema: {type: string}}
+              - {name: DateFrom, description: 'Only imports started on or after this time.', schema: {type: string, format: date-time}}
+              - {name: Offset, description: 'Number of items to skip.', schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: 'Maximum number of items to return.', schema: {type: integer, minimum: 1, maximum: 1000, default: 100}}
+            response: DocumentImportList
+          - name: ""
+            scope: item
+            method: GET
+            operationId: getDocumentImport
+            summary: Get one import.
+            permission: [ImagingModule]
+            response: DocumentImport
+          - name: Complete
+            scope: item
+            method: POST
+            operationId: completeDocumentImport
+            summary: Record an accepted import once its file is written.
+            description: >-
+              Checks the file at the allocated path (and its SHA-256 when the request gave one) and records the
+              document with the import's details. If the file is missing or differs the import stays accepted and
+              the call is refused (409 `file_missing`, 422 `hash_mismatch`).
+            permission: [ImageCreate]
+            event: documentimport.completed
+            event_description: An import was recorded as a document.
+            response: DocumentImport
+          - name: Release
+            scope: item
+            method: POST
+            operationId: releaseDocumentImport
+            summary: Attach a quarantined import to the patient a person confirmed.
+            description: >-
+              Staff decide which patient the file belongs to (the one named, or another). The server moves the file
+              from quarantine into that patient's folder under a new name, records the document, and clears the
+              workflow alert. The decision is logged with the user.
+            permission: [ImageCreate]
+            event: documentimport.released
+            event_description: A quarantined import was attached to a patient by staff.
+            request:
+              type: object
+              required: [PatNum]
+              properties:
+                PatNum: {type: integer, format: int64, description: 'The patient the file belongs to.'}
+                DocCategory: {type: integer, format: int64}
+                Note: {type: string, description: 'Why, for the log.'}
+            response: DocumentImport
+          - name: Discard
+            scope: item
+            method: POST
+            operationId: discardDocumentImport
+            summary: Discard a quarantined import.
+            description: Removes the quarantined file and closes the import and its alert; the decision is logged.
+            permission: [ImageDelete]
+            event: documentimport.discarded
+            event_description: A quarantined import was discarded by staff.
+            request:
+              type: object
+              properties:
+                Note: {type: string, description: 'Why, for the log.'}
+            response: DocumentImport
+
+      - path: mounts
+        table: Mount
+        key: MountNum
+        noun: Mount
+        label: mounts
+        label_one: mount
+        event: mount
+        ops: [list, get, create, update, delete]
+        filters: [DocCategory, ProvNum]
+        create_required: [PatNum, DocCategory]
+        permissions: {read: [ImagingModule], create: [ImageCreate], update: [ImageEdit], delete: [ImageDelete]}
+        descriptions:
+          list: A mount arranges a series of images (a full-mouth series, bitewings) in one layout; its positions are `mountitems`.
+          delete: Removes the mount and its positions; the documents in it stay, without the mount.
+        actions:
+          - name: FromDef
+            scope: collection
+            method: POST
+            operationId: createMountFromDef
+            summary: Create a patient's mount from a mount layout.
+            description: Copies the layout's size and colours and creates one position per layout position, ready for images.
+            permission: [ImageCreate]
+            event: mount.created
+            event_description: A mount was created.
+            request:
+              type: object
+              required: [PatNum, MountDefNum]
+              properties:
+                PatNum: {type: integer, format: int64}
+                MountDefNum: {type: integer, format: int64}
+                DocCategory: {type: integer, format: int64, description: 'The layout''s default category if left out.'}
+                DateCreated: {type: string, format: date-time}
+            response: self
+
+      - path: mountitems
+        table: MountItem
+        key: MountItemNum
+        noun: MountItem
+        label: mount positions
+        label_one: mount position
+        event: mountitem
+        ops: [list, get, create, update, delete]
+        filters: [MountNum]
+        create_required: [MountNum]
+        read_only: [MountNum]
+        permissions: {read: [ImagingModule], create: [ImageEdit], update: [ImageEdit], delete: [ImageEdit]}
+        descriptions:
+          list: A mount's positions in `ItemOrder`; the document in a position has that `MountItemNum`.
+          delete: Refused with 409 while a document is in the position.
+
+      - path: mountdefs
+        table: MountDef
+        key: MountDefNum
+        noun: MountDef
+        label: mount layouts
+        label_one: mount layout
+        event: mountdef
+        ops: [list, get]
+        permissions: {read: [ImagingModule]}
+        descriptions:
+          list: The practice's mount layouts, in order; they are set up in the client.
+
+      # ------------------------------------------------------------------ sheets
+      - path: sheets
+        table: Sheet
+        key: SheetNum
+        noun: Sheet
+        label: sheets
+        label_one: sheet
+        event: sheet
+        ops: [list, get, create, update, delete]
+        filters:
+          - SheetType
+          - SheetDefNum
+          - DocNum
+          - IsWebForm
+          - IsDeleted
+          - ShowInTerminal
+          - {name: DateFrom, description: 'Only sheets dated on or after this time.', schema: {type: string, format: date-time}}
+          - {name: DateTo, description: 'Only sheets dated on or before this time.', schema: {type: string, format: date-time}}
+        create_required: [SheetType]
+        permissions: {read: [FamilyModule, ChartModule], create: [SheetEdit], update: [SheetEdit], delete: [SheetDelete]}
+        descriptions:
+          list: Deleted sheets are left out unless `IsDeleted=true`. A sheet's fields are in `sheetfields`.
+          create: >-
+            Records a sheet as given (an import, or a sheet the caller laid out); to make one from a sheet
+            definition, filled from the patient's records, use `FromDef`.
+          update: Changes the sheet's own fields. Sheets the practice treats as locked by date need `SheetEdit` within its limit.
+          delete: >-
+            Marks the sheet deleted (`IsDeleted`) and takes it off the shared device's queue; the row is kept.
+        actions:
+          - name: FromDef
+            scope: collection
+            method: POST
+            operationId: createSheetFromDef
+            summary: Create a patient's sheet from a sheet definition, filled from their records.
+            description: >-
+              Lays out the definition's fields (in the patient's language when the definition has a translation),
+              fills the output fields from the patient's records as the client does, and saves the sheet with its
+              fields. Consent forms, letters, patient forms, medical histories and exam sheets can be made this way;
+              sheets that need a context the client supplies (statements, claims, prescriptions) are made in the
+              client.
+            permission: [SheetEdit]
+            event: sheet.created
+            event_description: A sheet was created.
+            request:
+              type: object
+              required: [SheetDefNum, PatNum]
+              properties:
+                SheetDefNum: {type: integer, format: int64}
+                PatNum: {type: integer, format: int64}
+                InternalNote: {type: string}
+                ShowInTerminal: {type: boolean, default: false, description: 'Queue it for the patient on a shared device.'}
+                ClinicNum: {type: [integer, "null"], format: int64}
+            response: SheetWithFields
+        schemas:
+          SheetWithFields:
+            type: object
+            required: [Sheet, Fields]
+            properties:
+              Sheet: {$ref: '#/components/schemas/Sheet'}
+              Fields:
+                type: array
+                items: {$ref: '#/components/schemas/SheetField'}
+
+      - path: sheetfields
+        table: SheetField
+        key: SheetFieldNum
+        noun: SheetField
+        label: sheet fields
+        label_one: sheet field
+        event: sheetfield
+        ops: [list, get, create, update, delete]
+        filters: [SheetNum, FieldType, FieldName, ReportableName, SheetFieldDefNum]
+        create_required: [SheetNum, FieldType]
+        read_only: [SheetNum, FieldType]
+        permissions: {read: [FamilyModule, ChartModule], create: [SheetEdit], update: [SheetEdit], delete: [SheetEdit]}
+        descriptions:
+          update: >-
+            Input fields, check boxes and output text take a new `FieldValue`. A signature box's value is
+            bound to the other fields' values, so changing a field invalidates signatures already made; signing
+            is the forms part's job.
+
+      - path: sheetdefs
+        table: SheetDef
+        key: SheetDefNum
+        noun: SheetDef
+        label: sheet definitions
+        label_one: sheet definition
+        event: sheetdef
+        ops: [list, get, create, update, delete]
+        filters: [SheetType, HasMobileLayout]
+        create_required: [Description, SheetType]
+        read_only: [DateTCreated, RevID]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          update: '`RevID` goes up on every change, so sheets made from an older revision can be told apart.'
+          delete: >-
+            Refused with 409 while a referral, laboratory, clinic, automation, shared-device setting or practice
+            default uses it.
+
+      - path: sheetfielddefs
+        table: SheetFieldDef
+        key: SheetFieldDefNum
+        noun: SheetFieldDef
+        label: sheet field definitions
+        label_one: sheet field definition
+        event: sheetfielddef
+        ops: [list, get, create, update, delete]
+        filters: [SheetDefNum, FieldType, Language]
+        create_required: [SheetDefNum, FieldType]
+        read_only: [SheetDefNum]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          list: A definition's fields; `Language` gives one translation's fields.
+
+      # ------------------------------------------------------------------ eForms, as data
+      - path: eforms
+        table: EForm
+        key: EFormNum
+        noun: EForm
+        label: eForms
+        label_one: eForm
+        event: eform
+        ops: [list, get, create, update, delete]
+        filters:
+          - FormType
+          - Status
+          - EFormDefNum
+          - {name: DateShownFrom, description: 'Only forms shown on or after this time.', schema: {type: string, format: date-time}}
+          - {name: DateShownTo, description: 'Only forms shown on or before this time.', schema: {type: string, format: date-time}}
+        create_required: [PatNum, FormType]
+        permissions: {read: [FamilyModule, ChartModule], create: [EFormEdit], update: [EFormEdit], delete: [EFormDelete]}
+        descriptions:
+          list: >-
+            Filled and saved eForms as stored. Which forms are due, filling them, signing and the archived PDF are
+            the forms part (`forms/...`); these resources are the data under it.
+          create: Records a form as given, with its fields created through `eformfields`; the forms part creates and fills forms from their definitions.
+          delete: Deletes the form and its fields; logged under `EFormDelete`.
+
+      - path: eformfields
+        table: EFormField
+        key: EFormFieldNum
+        noun: EFormField
+        label: eForm fields
+        label_one: eForm field
+        event: eformfield
+        ops: [list, get, create, update, delete]
+        filters: [EFormNum, FieldType, DbLink, ReportableName]
+        create_required: [EFormNum, FieldType]
+        read_only: [EFormNum]
+        permissions: {read: [FamilyModule, ChartModule], create: [EFormEdit], update: [EFormEdit], delete: [EFormEdit]}
+        descriptions:
+          list: A form's fields in `ItemOrder`, with the values entered (`ValueString`).
+          update: A signature's value is bound to the form's other values; changing them invalidates it.
+
+      - path: eformdefs
+        table: EFormDef
+        key: EFormDefNum
+        noun: EFormDef
+        label: eForm definitions
+        label_one: eForm definition
+        event: eformdef
+        ops: [list, get, create, update, delete]
+        filters: [FormType, IsInternalHidden]
+        create_required: [FormType, Description]
+        read_only: [DateTCreated, RevID]
+        permissions: {read: [], create: [EFormEdit, Setup], update: [EFormEdit, Setup], delete: [EFormDelete, Setup]}
+        descriptions:
+          delete: Forms already filled from the definition keep their own copy of its layout.
+
+      - path: eformfielddefs
+        table: EFormFieldDef
+        key: EFormFieldDefNum
+        noun: EFormFieldDef
+        label: eForm field definitions
+        label_one: eForm field definition
+        event: eformfielddef
+        ops: [list, get, create, update, delete]
+        filters: [EFormDefNum, FieldType, DbLink]
+        create_required: [EFormDefNum, FieldType]
+        read_only: [EFormDefNum]
+        permissions: {read: [], create: [EFormEdit, Setup], update: [EFormEdit, Setup], delete: [EFormEdit, Setup]}
+        descriptions:
+          delete: Also deletes the field's translations.

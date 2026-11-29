@@ -4,6 +4,7 @@ Accepted decisions about the API, newest first. Proposals are in [proposal.md](p
 
 | Date | Decision |
 |---|---|
+| 2026-11-28 | **Version 1.0, first complete draft:** every part written, PMS core generated from the Open PMS - Dental table classes, every one of the 459 tables either served or left out with a reason (`docs/coverage.md`). Documents and sheets share one tag; analytics drill-down uses `UserQuery`; workflow setup uses `EServicesSetup`; contacts, notes and the inbox use the commlog permissions; call recordings use `ChanSpy`, until the owner decides otherwise. |
 | 2026-11-28 | **Local to the practice; everything local.** The API runs on the practice's own server and network, is never hosted or on the internet, and depends on no vendor's servers (no license checks, telemetry or calls home). Outside connections are only those the practice chooses, made from inside with its own accounts, each off until turned on. |
 | 2026-11-28 | **The first version of the specification covers everything at once:** every part, and the whole PMS core catalog (Open Dental's published resources, about 110). |
 | 2026-11-28 | **Access tokens are opaque**, looked up by the API on every request, bound to the client certificate (RFC 8705); revocation is immediate. |

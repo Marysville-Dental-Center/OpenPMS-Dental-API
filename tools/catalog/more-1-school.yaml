@@ -1,0 +1,90 @@
+# PMS core catalog, more tables (part 1): dental school evaluations and grading scales.
+# See docs/style.md and tools/gen_core.py for the keys.
+domains:
+  - tag: Dental School Evaluations
+    description: >-
+      For dental schools: evaluation forms set up per course, the evaluations instructors fill in for
+      students, and the grading scales they use. An evaluation is a copy of its form, so changing or deleting
+      a form never changes a student's record.
+    resources:
+      - path: evaluationdefs
+        table: EvaluationDef
+        label: evaluation forms
+        label_one: evaluation form
+        description: An evaluation form for a course, with its title and grading scale; its rows are `evaluationcriteriondefs`.
+        ops: [list, get, create, update, delete]
+        filters: [SchoolCourseNum]
+        create_required: [EvalTitle, SchoolCourseNum, GradingScaleNum]
+        exclude: [SchoolCourseDefNum]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          delete: Deletes the form and its rows; evaluations already copied from it are kept.
+
+      - path: evaluationcriteriondefs
+        table: EvaluationCriterionDef
+        label: evaluation form rows
+        label_one: evaluation form row
+        description: One row of an evaluation form, a graded item or a category heading (`IsCategoryName`), with its grading scale and the most points possible.
+        ops: [list, get, create, update, delete]
+        filters: [EvaluationDefNum]
+        create_required: [EvaluationDefNum, CriterionDescript]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+      - path: evaluations
+        table: Evaluation
+        label: evaluations
+        label_one: evaluation
+        description: >-
+          One evaluation of a student (`StudentNum`, a provider) by an instructor (`InstructNum`) for a course,
+          copied from a form, with the overall grade (as shown and as a number), an override and notes.
+        ops: [list, get, create, update, delete]
+        filters:
+          - StudentNum
+          - InstructNum
+          - SchoolCourseNum
+          - name: DateStart
+            description: Only evaluations on or after this date.
+            schema: {type: string, format: date}
+          - name: DateEnd
+            description: Only evaluations on or before this date.
+            schema: {type: string, format: date}
+        create_required: [StudentNum, InstructNum, SchoolCourseNum, EvalTitle, DateEval, GradingScaleNum]
+        exclude: [GradeOverride]
+        permissions: {read: [AdminDentalEvaluations], create: [AdminDentalEvaluations], update: [AdminDentalEvaluations], delete: [AdminDentalEvaluations]}
+        descriptions:
+          create: >-
+            Its rows are then created as `evaluationcriterions`, copied from the form's rows by the caller. An
+            instructor may only evaluate as themselves unless they also have `AdminDentalInstructors`.
+          delete: Deletes the evaluation and its rows.
+
+      - path: evaluationcriterions
+        table: EvaluationCriterion
+        label: evaluation rows
+        label_one: evaluation row
+        description: One graded row of a student's evaluation, with the grade (as shown and as a number), the points possible and notes.
+        ops: [list, get, create, update, delete]
+        filters: [EvaluationNum]
+        create_required: [EvaluationNum, CriterionDescript]
+        permissions: {read: [AdminDentalEvaluations], create: [AdminDentalEvaluations], update: [AdminDentalEvaluations], delete: [AdminDentalEvaluations]}
+
+      - path: gradingscales
+        table: GradingScale
+        label: grading scales
+        label_one: grading scale
+        description: A grading scale (`ScaleType`), which is a percentage, points, or a pick list of grades (its `gradingscaleitems`).
+        ops: [list, get, create, update, delete]
+        create_required: [Description, ScaleType]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          create: A description already used returns 409.
+          delete: Refused with 409 while an evaluation or form uses the scale. Deletes its grades.
+
+      - path: gradingscaleitems
+        table: GradingScaleItem
+        label: grading scale grades
+        label_one: grading scale grade
+        description: One grade of a pick-list grading scale, as shown (`GradeShowing`) and as a number, copied into evaluations when used.
+        ops: [list, get, create, update, delete]
+        filters: [GradingScaleNum]
+        create_required: [GradingScaleNum, GradeShowing, GradeNumber]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}

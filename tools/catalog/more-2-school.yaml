@@ -1,0 +1,80 @@
+# PMS core catalog, second half of the remaining tables: the dental school features the client keeps
+# (classes, courses, requirements and completed requirements). The newer course scheduling, enrollment and
+# approval tables are excluded (_excluded-2.yaml). See docs/style.md and tools/gen_core.py.
+domains:
+  - tag: Dental School
+    description: >-
+      For a dental or hygiene school: classes of students (students are providers with a `SchoolClassNum`),
+      courses, the requirements a student must complete in a course, and the requirements completed, each
+      attached to an appointment and signed by an instructor (an instructor is a provider too).
+    resources:
+      - path: schoolclasses
+        table: SchoolClass
+        key: SchoolClassNum
+        noun: SchoolClass
+        plural: SchoolClasses
+        label: school classes
+        label_one: school class
+        event: schoolclass
+        description: A class of students by graduation year, for example "Dental 2027" or "Hygiene 2026".
+        ops: [list, get, create, update, delete]
+        create_required: [GradYear, Descript]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          delete: Refused with 409 while a student (provider) or a requirement refers to the class.
+
+      - path: schoolcourses
+        table: SchoolCourse
+        key: SchoolCourseNum
+        noun: SchoolCourse
+        label: school courses
+        label_one: school course
+        event: schoolcourse
+        description: A course, for example "OP 732 Operative Dentistry Clinic II", with its dates, class and grading scale.
+        ops: [list, get, create, update, delete]
+        filters: [SchoolClassNum]
+        create_required: [CourseID, Descript]
+        field_descriptions:
+          DateStart: The first day of the course.
+          DateEnd: The last day of the course.
+          SchoolClassNum: The class that takes the course; null for older courses.
+          GradingScaleNum: The grading scale the course's evaluations use.
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          delete: Refused with 409 while a requirement or a completed requirement refers to the course.
+
+      - path: reqneededs
+        table: ReqNeeded
+        key: ReqNeededNum
+        noun: ReqNeeded
+        label: course requirements
+        label_one: course requirement
+        event: reqneeded
+        description: A requirement students of a class must complete in a course, for example "Class II amalgam".
+        ops: [list, get, create, update, delete]
+        filters: [SchoolCourseNum, SchoolClassNum]
+        exclude: [SchoolCourseDefNum]
+        create_required: [Descript, SchoolCourseNum, SchoolClassNum]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          delete: Refused with 409 while a completed requirement refers to it.
+
+      - path: reqstudents
+        table: ReqStudent
+        key: ReqStudentNum
+        noun: ReqStudent
+        label: completed requirements
+        label_one: completed requirement
+        event: reqstudent
+        description: >-
+          One requirement completed (or in progress) by a student (`ProvNum`) on a patient, attached to an
+          appointment, and signed off by an instructor (`InstructorNum`, `DateCompleted`). A requirement may be
+          completed several times.
+        ops: [list, get, create, update, delete]
+        filters: [ReqNeededNum, SchoolCourseNum, ProvNum, AptNum, InstructorNum]
+        create_required: [ReqNeededNum, ProvNum]
+        field_descriptions:
+          ProcNum: The procedure that satisfied the requirement, if recorded.
+        permissions: {read: [], create: [AppointmentEdit], update: [AppointmentEdit, AdminDentalInstructors], delete: [AppointmentEdit]}
+        descriptions:
+          update: Setting `InstructorNum` and `DateCompleted` (the sign-off) needs `AdminDentalInstructors`.

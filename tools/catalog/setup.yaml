@@ -1,0 +1,193 @@
+# PMS core catalog: practice setup. See docs/style.md and tools/gen_core.py for the keys.
+# Fee schedules and fees are in the insurance and ledger catalog.
+domains:
+  - tag: Setup
+    description: >-
+      How the practice is set up: definitions (the practice's lists of statuses, types and categories),
+      preferences, per-clinic and per-workstation settings, workstations, sites, ZIP codes, definition links and
+      the columns shown in the client's grids. Workstations used to load these whole and reload them on a
+      refresh signal; with the API they read them once and follow the `definition.*`, `preference.*` and other
+      events, or read changes with `DateTStamp` where the table has one.
+    resources:
+      - path: definitions
+        table: Def
+        label: definitions
+        label_one: definition
+        noun: Definition
+        event: definition
+        description: >-
+          One entry of one of the practice's lists (`Category`): appointment confirmation statuses, billing types,
+          commlog types, blockout types, image categories, task priorities, provider specialties and the others.
+          Other records refer to a definition by `DefNum`. What `ItemValue` and `ItemColor` hold depends on the
+          category. Definitions are hidden rather than deleted; only a few categories allow deleting an unused
+          one (409 otherwise). Changes are entered in the security log.
+        ops: [list, get, create, update, delete]
+        filters:
+          - Category
+          - IsHidden
+          - ItemName
+          - name: Categories
+            description: Only definitions in these categories.
+            schema: {type: array, items: {$ref: '#/components/schemas/DefCat'}}
+        create_required: [Category, ItemName]
+        permissions:
+          read: []
+          create: [DefEdit]
+          update: [DefEdit]
+          delete: [DefEdit]
+
+      - path: preferences
+        table: Pref
+        label: preferences
+        label_one: preference
+        noun: Preference
+        event: preference
+        description: >-
+          One practice-wide setting, a name (`PrefName`) and a stored value (`ValueString`, whose format depends on
+          the preference). Read them by name. Preferences that hold credentials (passwords, keys, tokens, account
+          secrets) are never returned or written through the API. Writing a security preference also needs
+          `SecurityAdmin`. A preference cannot be created or deleted through the API; the set is fixed by the
+          database version. `PrefNum` is only a row number.
+        ops: [list, get, update]
+        filters:
+          - PrefName
+          - name: PrefNames
+            description: Only these preferences (at most 200).
+            schema: {type: array, items: {type: string}, maxItems: 200}
+        read_only: [PrefName, Comments]
+        permissions:
+          read: []
+          update: [Setup]
+        descriptions:
+          update: >-
+            Sets `ValueString`, validated for the preference's type. A security preference also needs
+            `SecurityAdmin`; a credential preference cannot be written (403). Entered in the security log; emits
+            `preference.updated`, on which clients reread it.
+
+      - path: clinicprefs
+        table: ClinicPref
+        label: clinic preferences
+        label_one: clinic preference
+        description: >-
+          A preference's value for one clinic, overriding the practice-wide value for that clinic. A clinic without
+          a row uses the practice-wide preference. Credentials are never stored or returned here.
+        ops: [list, get, create, update, delete]
+        filters: [PrefName]
+        create_required: [ClinicNum, PrefName, ValueString]
+        permissions:
+          read: []
+          create: [Setup]
+          update: [Setup]
+          delete: [Setup]
+
+      - path: computers
+        table: Computer
+        label: workstations
+        label_one: workstation
+        description: >-
+          A workstation that has run the Open PMS client, with the time it last reported in (`LastHeartBeat`).
+          Old workstations can be deleted.
+        ops: [list, get, delete]
+        filters: [CompName]
+        read_only: [CompName, LastHeartBeat]
+        permissions:
+          read: []
+          delete: [Setup]
+        actions:
+          - name: Heartbeat
+            scope: collection
+            operationId: recordComputerHeartbeat
+            summary: Record that a workstation is running.
+            description: >-
+              Adds the workstation if it is new and sets its `LastHeartBeat` to now. The Open PMS client calls it
+              at start and every few minutes; with `Stopping`, it clears the heartbeat as the client closes.
+            permission: []
+            request:
+              type: object
+              required: [CompName]
+              properties:
+                CompName: {type: string, minLength: 1, maxLength: 255}
+                Stopping: {type: boolean, default: false}
+            response: self
+
+      - path: computerprefs
+        table: ComputerPref
+        label: workstation settings
+        label_one: workstation settings
+        noun: ComputerPref
+        description: >-
+          Settings for one workstation (`ComputerName`): tooth chart graphics, scanning, the task list's position,
+          zoom, the last clinic and appointment view used, the patient search mode. Any signed-in user may change
+          their own workstation's settings.
+        ops: [list, get, create, update]
+        filters: [ComputerName]
+        create_required: [ComputerName]
+        exclude: [SensorType, SensorBinned, SensorPort, SensorExposure, PreferredPixelFormatNum, GraphicsDoubleBuffering,
+                  RecentApptView, HelpButtonXAdjustment]
+        permissions:
+          read: []
+          create: []
+          update: []
+
+      - path: sites
+        table: Site
+        label: sites
+        label_one: site
+        description: >-
+          A place patients are seen or belong to outside the office (a school or care home, for public health and
+          mobile dentistry), with its default provider and place of service. Patients refer to it by `SiteNum`.
+        ops: [list, get, create, update, delete]
+        create_required: [Description]
+        permissions:
+          read: []
+          create: [Setup]
+          update: [Setup]
+          delete: [Setup]
+
+      - path: zipcodes
+        table: ZipCode
+        label: ZIP codes
+        label_one: ZIP code
+        noun: ZipCode
+        description: >-
+          A ZIP or postal code with its city and state, offered when entering an address (`IsFrequent` ones first).
+          Codes are copied into addresses, never linked.
+        ops: [list, get, create, update, delete]
+        filters: [ZipCodeDigits, IsFrequent]
+        create_required: [ZipCodeDigits, City, State]
+        permissions:
+          read: []
+          create: [Setup]
+          update: [Setup]
+          delete: [Setup]
+
+      - path: deflinks
+        table: DefLink
+        label: definition links
+        label_one: definition link
+        description: >-
+          Links a definition to another record, by `LinkType`: for example the appointment types and operatories
+          online booking offers for a booking definition, or a clinic's specialties.
+        ops: [list, get, create, delete]
+        filters: [DefNum, FKey, LinkType]
+        create_required: [DefNum, FKey, LinkType]
+        permissions:
+          read: []
+          create: [Setup]
+          delete: [Setup]
+
+      - path: displayfields
+        table: DisplayField
+        label: display fields
+        label_one: display field
+        description: >-
+          A column or field the practice chose to show in one of the client's grids and lists (`Category`), in
+          `ItemOrder`, with an optional label and width. A category with no rows shows its default columns.
+        ops: [list, get, create, update, delete]
+        filters: [Category, ChartViewNum]
+        create_required: [InternalName, Category]
+        permissions:
+          read: []
+          create: [Setup]
+          update: [Setup]
+          delete: [Setup]

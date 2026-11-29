@@ -1,0 +1,418 @@
+# PMS core catalog, second half of the remaining tables: chart setup, chart records, mount slot guides,
+# public health screening and patient details. See docs/style.md and tools/gen_core.py.
+domains:
+  - tag: Chart Setup
+    description: >-
+      How the Chart module is set up: procedure buttons (each charting one or more codes or auto codes) and
+      the quick buttons, providers' default notes and times per code, the colours that mark procedure codes on
+      appointments, prescription templates with their alerts, and the medical history questions.
+    resources:
+      - path: procbuttons
+        table: ProcButton
+        key: ProcButtonNum
+        noun: ProcButton
+        label: procedure buttons
+        label_one: procedure button
+        event: procbutton
+        description: >-
+          A button in the Chart module, in a category (a definition), that charts the procedure codes and auto
+          codes listed in its items. With `IsMultiVisit`, the procedures it charts are grouped as one
+          multiple-visit procedure.
+        ops: [list, get, create, update, delete]
+        filters: [Category]
+        create_required: [Description, Category]
+        field_descriptions:
+          ButtonImage: The button's picture, a base64-encoded image; empty for none.
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          delete: Deletes the button with its items.
+
+      - path: procbuttonitems
+        table: ProcButtonItem
+        key: ProcButtonItemNum
+        noun: ProcButtonItem
+        label: procedure button items
+        label_one: procedure button item
+        event: procbuttonitem
+        description: One procedure code (`CodeNum`) or auto code (`AutoCodeNum`) a procedure button charts, in `ItemOrder`; exactly one of the two is set.
+        ops: [list, get, create, update, delete]
+        filters: [ProcButtonNum, CodeNum, AutoCodeNum]
+        create_required: [ProcButtonNum]
+        exclude: [OldCode]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+      - path: procbuttonquicks
+        table: ProcButtonQuick
+        key: ProcButtonQuickNum
+        noun: ProcButtonQuick
+        label: quick procedure buttons
+        label_one: quick procedure button
+        event: procbuttonquick
+        description: >-
+          A quick button in the Chart module that charts one code (`CodeValue`) on the selected tooth with the
+          given surfaces, or a label (`IsLabel`) between buttons; laid out by row (`YPos`) and `ItemOrder`.
+        ops: [list, get, create, update, delete]
+        create_required: [Description]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+      - path: proccodenotes
+        table: ProcCodeNote
+        key: ProcCodeNoteNum
+        noun: ProcCodeNote
+        label: provider procedure notes
+        label_one: provider procedure note
+        event: proccodenote
+        description: >-
+          One provider's default note and time pattern for one procedure code, for treatment-planned or completed
+          procedures (`ProcStatus`), overriding the code's own defaults.
+        ops: [list, get, create, update, delete]
+        filters: [CodeNum, ProvNum, ProcStatus]
+        create_required: [CodeNum, ProvNum]
+        field_descriptions:
+          ProcTime: The time pattern in 5-minute increments, `X` for provider time and `/` for assistant time.
+        permissions: {read: [], create: [ProcCodeEdit], update: [ProcCodeEdit], delete: [ProcCodeEdit]}
+
+      - path: procapptcolors
+        table: ProcApptColor
+        key: ProcApptColorNum
+        noun: ProcApptColor
+        label: procedure code colours
+        label_one: procedure code colour
+        event: procapptcolor
+        description: >-
+          A text colour for procedure codes in a range (`CodeRange`, for example `D1000-D1999`) on appointments,
+          optionally with the date the procedure was last done (`ShowPreviousDate`).
+        ops: [list, get, create, update, delete]
+        create_required: [CodeRange]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+      - path: rxdefs
+        table: RxDef
+        key: RxDefNum
+        noun: RxDef
+        label: prescription templates
+        label_one: prescription template
+        event: rxdef
+        description: >-
+          A prescription template: drug, directions, quantity, refills, notes and the RxNorm code. Prescriptions
+          copy it, so it can be changed or deleted freely.
+        ops: [list, get, create, update, delete]
+        filters: [IsControlled, RxCui]
+        create_required: [Drug]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          delete: Deletes the template with its alerts.
+        actions:
+          - name: Merge
+            scope: collection
+            operationId: mergeRxDefs
+            summary: Merge two prescription templates.
+            description: Moves the alerts of `RxDefNumFrom` to `RxDefNumInto` and deletes `RxDefNumFrom`. Entered in the security log.
+            permission: [RxMerge]
+            request:
+              type: object
+              required: [RxDefNumFrom, RxDefNumInto]
+              properties:
+                RxDefNumFrom: {type: integer, format: int64, minimum: 1}
+                RxDefNumInto: {type: integer, format: int64, minimum: 1}
+            response: self
+
+      - path: rxalerts
+        table: RxAlert
+        key: RxAlertNum
+        noun: RxAlert
+        label: prescription alerts
+        label_one: prescription alert
+        event: rxalert
+        description: >-
+          An alert shown when a prescription template is used for a patient who has a problem
+          (`DiseaseDefNum`), an allergy (`AllergyDefNum`) or a medication (`MedicationNum`); exactly one of the
+          three is set.
+        ops: [list, get, create, update, delete]
+        filters: [RxDefNum, DiseaseDefNum, AllergyDefNum, MedicationNum]
+        create_required: [RxDefNum]
+        field_descriptions:
+          DiseaseDefNum: A problem; the alert shows when the patient has it (a drug-problem interaction). Null unless this is a problem alert.
+          AllergyDefNum: An allergy; the alert shows when the patient has it (a drug-allergy interaction). Null unless this is an allergy alert.
+          MedicationNum: A medication; the alert shows when the patient takes it (a drug-drug interaction). Null unless this is a medication alert.
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+      - path: questiondefs
+        table: QuestionDef
+        key: QuestionDefNum
+        noun: QuestionDef
+        label: questionnaire questions
+        label_one: questionnaire question
+        event: questiondef
+        description: >-
+          One question of the practice's medical history questionnaire, in `ItemOrder`. Patients' answers copy
+          the question's text, so it can be changed or deleted freely.
+        ops: [list, get, create, update, delete]
+        create_required: [Description, QuestType]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+  - tag: Chart Records
+    description: >-
+      Patient records kept with the chart: links between a group note and its procedures, procedures spread
+      over several visits, the order of a patient's planned appointments, questionnaire answers and the products
+      of a lab case.
+    resources:
+      - path: procgroupitems
+        table: ProcGroupItem
+        key: ProcGroupItemNum
+        noun: ProcGroupItem
+        label: group note procedures
+        label_one: group note procedure
+        event: procgroupitem
+        description: >-
+          Links a group note (`GroupNum`, itself a procedure of the group note code) to one procedure it
+          documents. A group note covers procedures of one date, provider and clinic.
+        ops: [list, get, create, delete]
+        filters: [GroupNum, ProcNum]
+        create_required: [GroupNum, ProcNum]
+        permissions: {read: [ChartModule], create: [ProcEdit], delete: [ProcEdit, GroupNoteEditSigned]}
+        descriptions:
+          delete: Removing a procedure from a signed group note needs `GroupNoteEditSigned`.
+
+      - path: procmultivisits
+        table: ProcMultiVisit
+        key: ProcMultiVisitNum
+        noun: ProcMultiVisit
+        label: multiple-visit procedure links
+        label_one: multiple-visit procedure link
+        event: procmultivisit
+        description: >-
+          One procedure of a group done over several visits (for example a crown prep and seat). Procedures with
+          the same `GroupProcMultiVisitNum` form a group; the group is "in process" (`IsInProcess`) while some of
+          its procedures are complete and others are not.
+        ops: [list, get, delete]
+        filters: [GroupProcMultiVisitNum, ProcNum, IsInProcess]
+        read_only: [GroupProcMultiVisitNum, ProcNum, PatNum, ProcStatus, IsInProcess, SecDateTEntry, SecDateTEdit]
+        permissions: {read: [ChartModule], delete: [ProcEdit]}
+        descriptions:
+          delete: Takes the procedure out of its group and updates the group's in-process state.
+        actions:
+          - name: Group
+            scope: collection
+            operationId: groupProcMultiVisits
+            summary: Group procedures as one multiple-visit procedure.
+            description: >-
+              Puts the patient's listed procedures (at least two, none already in a group, 409 otherwise) in a new
+              group and sets each one's in-process state. Emits `procmultivisit.created` for each.
+            permission: [ProcEdit]
+            request:
+              type: object
+              required: [ProcNums]
+              properties:
+                ProcNums: {type: array, minItems: 2, maxItems: 50, items: {type: integer, format: int64, minimum: 1}}
+            response: list
+
+      - path: plannedappts
+        table: PlannedAppt
+        key: PlannedApptNum
+        noun: PlannedAppt
+        label: planned appointment links
+        label_one: planned appointment link
+        event: plannedappt
+        description: >-
+          Links one planned appointment (`AptNum`, an appointment with status Planned) to its patient, in the
+          order the patient's planned appointments are to be scheduled (`ItemOrder`). Created and deleted with the
+          planned appointment.
+        ops: [list, get, update]
+        filters: [AptNum]
+        read_only: [PatNum, AptNum]
+        permissions: {read: [ChartModule, AppointmentsModule], update: [AppointmentEdit]}
+        descriptions:
+          update: Changes `ItemOrder`, which the client renumbers so a patient's planned appointments stay in sequence.
+
+      - path: questions
+        table: Question
+        key: QuestionNum
+        noun: Question
+        label: questionnaire answers
+        label_one: questionnaire answer
+        event: question
+        description: >-
+          One answered question of a patient's medical history questionnaire, with a copy of the question's text.
+          A patient who never filled in the questionnaire has none.
+        ops: [list, get, create, update]
+        filters: [FormPatNum]
+        create_required: [PatNum, Description]
+        read_only: [PatNum]
+        permissions: {read: [ChartModule, FamilyModule], create: [PatientEdit], update: [PatientEdit]}
+
+      - path: labcaseproducts
+        table: LabCaseProduct
+        key: LabCaseProductNum
+        noun: LabCaseProduct
+        label: lab case products
+        label_one: lab case product
+        event: labcaseproduct
+        description: One product of a lab case (for example a crown or a night guard) with its material, shade, teeth and notes.
+        ops: [list, get, create, update, delete]
+        filters: [LabCaseNum]
+        exclude: [GlidewellProduct]
+        create_required: [LabCaseNum, PatNum]
+        read_only: [LabCaseNum, PatNum]
+        permissions: {read: [AppointmentsModule, ChartModule], create: [AppointmentsModule, ChartModule], update: [AppointmentsModule, ChartModule], delete: [AppointmentsModule, ChartModule]}
+
+  - tag: Mount Layouts
+    description: >-
+      The slots of the practice's mount layouts and the photo guides that tell whoever captures images what to
+      shoot in each slot (the view, whether it is a mirror shot, intraoral or extraoral), and the copies of
+      those guides on patients' mounts.
+    resources:
+      - path: mountitemdefs
+        table: MountItemDef
+        key: MountItemDefNum
+        noun: MountItemDef
+        label: mount layout slots
+        label_one: mount layout slot
+        event: mountitemdef
+        description: 'One slot of a mount layout (`mountdefs`): position, size, order, rotation on capture, teeth and the text shown.'
+        ops: [list, get, create, update, delete]
+        filters: [MountDefNum]
+        create_required: [MountDefNum, Width, Height]
+        read_only: [MountDefNum]
+        permissions: {read: [ImagingModule], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          delete: Deletes the slot with its guide; patients' mounts made from the layout keep their own slots.
+
+      - path: mountitemdefguides
+        table: MountItemDefGuide
+        key: MountItemDefGuideNum
+        noun: MountItemDefGuide
+        label: mount layout slot guides
+        label_one: mount layout slot guide
+        event: mountitemdefguide
+        description: >-
+          The photo guide of one slot of a mount layout: what to shoot, whether it is a mirror shot and whether it
+          is intraoral or extraoral. At most one per slot; copied to each new mount made from the layout.
+        ops: [list, get, create, update, delete]
+        filters: [MountItemDefNum, SlotKind]
+        create_required: [MountItemDefNum, GuideLabel]
+        read_only: [MountItemDefNum]
+        permissions: {read: [ImagingModule], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          create: At most one guide per slot (409).
+
+      - path: mountitemguides
+        table: MountItemGuide
+        key: MountItemGuideNum
+        noun: MountItemGuide
+        label: mount slot guides
+        label_one: mount slot guide
+        event: mountitemguide
+        description: The photo guide of one slot of a patient's mount, copied from the layout's guide when the mount was made.
+        ops: [list, get]
+        filters: [MountItemNum, SlotKind]
+        permissions: {read: [ImagingModule]}
+
+  - tag: Public Health
+    description: >-
+      Public health screening, as done at schools and community events: a screening group (a date, place and
+      provider), the patients expected at it, and one screening record per person screened, in a form that
+      follows the Basic Screening Survey.
+    resources:
+      - path: screengroups
+        table: ScreenGroup
+        key: ScreenGroupNum
+        noun: ScreenGroup
+        label: screening groups
+        label_one: screening group
+        event: screengroup
+        description: One screening session (a date, the provider, the place of service, county and school), and the exam sheet used.
+        ops: [list, get, create, update, delete]
+        filters:
+          - ProvNum
+          - {name: DateFrom, description: 'Only groups screened on or after this date.', schema: {type: string, format: date}}
+          - {name: DateTo, description: 'Only groups screened on or before this date.', schema: {type: string, format: date}}
+        create_required: [SGDate]
+        permissions: {read: [], create: [], update: [], delete: []}
+        descriptions:
+          delete: Deletes the group with its screenings and their exam sheets.
+
+      - path: screenpats
+        table: ScreenPat
+        key: ScreenPatNum
+        noun: ScreenPat
+        label: screening patients
+        label_one: screening patient
+        event: screenpat
+        description: >-
+          A patient expected at a screening group, entered before the screening, with the permission given
+          (`PatScreenPerm`) and the exam sheet filled for them.
+        ops: [list, get, create, update, delete]
+        filters: [ScreenGroupNum]
+        create_required: [PatNum, ScreenGroupNum]
+        read_only: [PatNum, ScreenGroupNum]
+        permissions: {read: [], create: [PatientEdit], update: [PatientEdit], delete: [PatientEdit]}
+
+      - path: screens
+        table: Screen
+        key: ScreenNum
+        noun: Screen
+        label: screenings
+        label_one: screening
+        event: screen
+        description: >-
+          One person's screening in a group: age, gender, race, grade and the findings (caries, sealants needed,
+          early childhood caries and the others), urgency and comments. Linked to a patient through
+          `ScreenPatNum` when the person was entered as one.
+        ops: [list, get, create, update, delete]
+        filters: [ScreenGroupNum, ScreenPatNum, Urgency]
+        create_required: [ScreenGroupNum]
+        read_only: [ScreenGroupNum]
+        permissions: {read: [], create: [], update: [], delete: []}
+
+  - tag: Patient Details
+    description: >-
+      Patient records not shown in the Family module's main panels: payor types over time, links between
+      merged or cloned patients, and the reactivation list's contact state.
+    resources:
+      - path: payortypes
+        table: PayorType
+        key: PayorTypeNum
+        noun: PayorType
+        label: payor types
+        label_one: payor type
+        event: payortype
+        description: >-
+          The patient's source of payment from `DateStart` until the next payor type's start, as a Source of
+          Payment Typology code (`sops`).
+        ops: [list, get, create, update, delete]
+        filters: [SopCode]
+        create_required: [PatNum, DateStart, SopCode]
+        read_only: [PatNum]
+        permissions: {read: [FamilyModule], create: [PatientEdit], update: [PatientEdit], delete: [PatientEdit]}
+
+      - path: patientlinks
+        table: PatientLink
+        key: PatientLinkNum
+        noun: PatientLink
+        label: patient links
+        label_one: patient link
+        event: patientlink
+        description: >-
+          Records that one patient (`PatNumFrom`) was merged into or cloned as another (`PatNumTo`), with when.
+          Written by patient merges and clones.
+        ops: [list, get]
+        filters: [PatNumFrom, PatNumTo, LinkType]
+        permissions: {read: [FamilyModule]}
+
+      - path: reactivations
+        table: Reactivation
+        key: ReactivationNum
+        noun: Reactivation
+        label: reactivation records
+        label_one: reactivation record
+        event: reactivation
+        description: >-
+          A patient's state on the reactivation list (patients with past completed work who have not been back):
+          the contact status (a definition), a note and whether not to contact them. Contact attempts are the
+          commlogs of the reactivation commlog type.
+        ops: [list, get, create, update, delete]
+        filters: [ReactivationStatus, DoNotContact]
+        create_required: [PatNum]
+        read_only: [PatNum]
+        permissions: {read: [], create: [], update: [], delete: []}

@@ -1,0 +1,494 @@
+# PMS core catalog: patients and families. See docs/style.md and tools/gen_core.py for the keys.
+domains:
+  - tag: Patients
+    description: >-
+      Patients and their families: demographics, the head of household (guarantor) and super families, notes,
+      custom patient fields, races and ethnicities, scheduling restrictions, guardians and other relationships,
+      employers, and the extra details kept for electronic health records. A family is every patient who shares
+      a guarantor.
+    resources:
+      - path: patients
+        table: Patient
+        label: patients
+        label_one: patient
+        description: >-
+          One patient, including prospective, inactive, archived and deceased ones. A patient whose `PatStatus` is
+          `Deleted` is hidden from lists unless `PatStatus=Deleted` is asked for, and cannot be changed. The family is
+          every patient with the same `Guarantor`; a new patient sent without `Guarantor` becomes their own guarantor
+          (a family of one), and one sent with a `Guarantor` joins that family. `PriProv` defaults to the clinic's,
+          then the practice's default provider, and `BillingType` to the practice's default billing type. The family's
+          aging (`Bal_0_30` to `BalOver90`, `BalTotal`, `InsEst`, `PayPlanDue`) is stored on the guarantor only and is
+          computed by the ledger, as are `EstBalance` and `HasIns`: they are read-only. Changing `Guarantor` with
+          `PUT` moves only this patient; use `Move` and `SetGuarantor` for family changes. Every write is entered in
+          the security log. A new patient with the same first name, last name and birth date as an existing one is
+          refused with 409 `duplicate_patient`; search with `Simple` first. Deleting a patient is a soft delete
+          (`PatStatus` becomes `Deleted` and the patient their own guarantor), refused with 409 while the patient
+          has procedures, appointments, claims, payments or adjustments, or is the guarantor of others.
+        ops: [list, get, create, update, delete]
+        filters:
+          - LName
+          - FName
+          - PatStatus
+          - Gender
+          - Birthdate
+          - Guarantor
+          - SuperFamily
+          - PriProv
+          - SecProv
+          - BillingType
+          - EmployerNum
+          - SiteNum
+          - ChartNumber
+          - Email
+          - TxtMsgOk
+          - name: Phone
+            description: >-
+              Only patients with this phone number in `HmPhone`, `WkPhone` or `WirelessPhone`. Punctuation is ignored
+              and the last 10 digits are compared.
+            schema: {type: string, maxLength: 30}
+          - name: PatNums
+            description: Only these patients (at most 1000).
+            schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
+          - name: SecDateEntryFrom
+            description: Only patients entered on or after this date.
+            schema: {type: string, format: date}
+        create_required: [LName, FName]
+        read_only: [EstBalance, Bal_0_30, Bal_31_60, Bal_61_90, BalOver90, BalTotal, InsEst, PayPlanDue, HasIns,
+                    ImageFolder, SmokingSnoMed]
+        exclude: [TrophyFolder, PatNumCloneFrom, DiscountPlanNum, EmploymentNote]
+        permissions:
+          read: [FamilyModule, AppointmentsModule, ChartModule, AccountModule, TPModule]
+          create: [PatientCreate]
+          update: [PatientEdit]
+          delete: [PatientEdit]
+        descriptions:
+          create: >-
+            Creates the patient (and their empty patient note). Without `Guarantor` the patient heads a new family;
+            with one, they join it. `PriProv` and `BillingType` default from the clinic and the practice. A patient
+            with the same first name, last name and birth date as an existing one is refused with 409
+            `duplicate_patient`. Entered in the security log; emits `patient.created`.
+          update: >-
+            Changes only the fields sent. Aging, balances and other computed fields cannot be written. Changing
+            `Guarantor` moves only this patient (use `Move` and `SetGuarantor` for family changes); `SuperFamily`
+            null takes the family out of its super family. Address, phone and billing changes the practice shares
+            across the family (by preference) are copied to the other members. Entered in the security log; emits
+            `patient.updated`.
+          delete: >-
+            A soft delete: `PatStatus` becomes `Deleted` and the patient their own guarantor; the record is kept.
+            Refused with 409 while the patient has procedures, appointments, claims, payments or adjustments, or
+            heads a family with other members.
+        actions:
+          - name: Simple
+            scope: collection
+            method: GET
+            operationId: searchPatientsSimple
+            summary: Search patients quickly by name, phone, birth date or chart number, for a patient picker.
+            description: >-
+              The patient select window's search, as short rows. Names match from the start of the name and ignore
+              case; `Phone` matches any of the three phone numbers on its digits. Deleted patients are never returned;
+              inactive, archived and non-patients only when asked. Results are ordered by last name, first name.
+            query:
+              - name: LName
+                description: Last name, or its beginning.
+                schema: {type: string, maxLength: 100}
+              - name: FName
+                description: First or preferred name, or its beginning.
+                schema: {type: string, maxLength: 100}
+              - name: Phone
+                description: Any phone number of the patient (digits are compared, punctuation ignored).
+                schema: {type: string, maxLength: 30}
+              - name: Birthdate
+                description: Exact birth date.
+                schema: {type: string, format: date}
+              - name: ChartNumber
+                description: Exact chart number.
+                schema: {type: string, maxLength: 100}
+              - name: Email
+                description: Exact email address.
+                schema: {type: string, maxLength: 100}
+              - name: SubscriberID
+                description: An insurance subscriber ID of a plan the patient is on.
+                schema: {type: string, maxLength: 255}
+              - name: ClinicNum
+                description: Only patients of this clinic (0 for none).
+                schema: {type: integer, format: int64, minimum: 0}
+              - name: IncludeInactive
+                description: Also return inactive patients and non-patients.
+                schema: {type: boolean, default: false}
+              - name: IncludeArchived
+                description: Also return archived and deceased patients.
+                schema: {type: boolean, default: false}
+              - name: GuarantorsOnly
+                description: Return only heads of household.
+                schema: {type: boolean, default: false}
+              - name: Limit
+                description: Maximum number of rows.
+                schema: {type: integer, minimum: 1, maximum: 100, default: 30}
+            response: PatientSimpleList
+            response_description: The matching patients, best match first.
+          - name: Family
+            scope: item
+            method: GET
+            operationId: getPatientFamily
+            summary: Get the patient's family and super family.
+            description: >-
+              Every member of the patient's family, guarantor first and then by age, and the guarantors of the super
+              family if the family belongs to one. The family's aging is on the guarantor's row.
+            response: PatientFamily
+            response_description: The family.
+          - name: SetGuarantor
+            scope: item
+            operationId: setPatientGuarantor
+            summary: Make this patient the head of household of their family.
+            description: >-
+              Every member of the family gets this patient as `Guarantor`; the family financial note and the family's
+              aging move to the new guarantor. Emits `patient.updated` for each member.
+            request:
+              type: object
+              description: No fields; send an empty object.
+              properties: {}
+            response: PatientFamily
+            response_description: The family after the change.
+          - name: Move
+            scope: item
+            operationId: movePatient
+            summary: Move the patient to another family, or into a family of their own.
+            description: >-
+              With `Guarantor`, the patient joins that patient's family; without it (null), the patient becomes their
+              own guarantor. A guarantor whose family has other members cannot be moved until another member is made
+              guarantor (409 `guarantor_has_family`). Insurance and the ledger stay with the patient.
+            request:
+              type: object
+              required: [Guarantor]
+              properties:
+                Guarantor:
+                  type: [integer, 'null']
+                  format: int64
+                  description: The guarantor of the family to join, or null for a new family of one.
+            response: self
+          - name: Merge
+            scope: collection
+            operationId: mergePatients
+            summary: Merge one patient's chart into another's.
+            description: >-
+              Moves every record of `PatNumFrom` (appointments, procedures, ledger, insurance, documents, notes,
+              recalls, tasks, communication) to `PatNumInto`, then marks `PatNumFrom` archived with no family. The two
+              patients must differ, and neither may be deleted. It cannot be undone; it is entered in the security log
+              for both patients and emits `patient.updated` for both. Because it moves ledger and insurance rows, the
+              reference implementation leaves it to the Open PMS client until the billing engine exists.
+            billing_write: true
+            permission: [PatientMerge]
+            request:
+              type: object
+              required: [PatNumFrom, PatNumInto]
+              properties:
+                PatNumFrom: {type: integer, format: int64, minimum: 1, description: The patient whose records move; archived afterwards.}
+                PatNumInto: {type: integer, format: int64, minimum: 1, description: The patient who keeps the records.}
+                PatFieldsKeep:
+                  type: string
+                  enum: [Into, From]
+                  default: Into
+                  description: >-
+                    Which value to keep when both patients have a value for the same custom patient field.
+            response: self
+            response_description: The patient who kept the records.
+        schemas:
+          PatientSimple:
+            type: object
+            x-table: patient
+            description: A patient as a picker shows them, from the patient table.
+            required: [PatNum, LName, FName, PatStatus, Guarantor]
+            properties:
+              PatNum: {type: integer, format: int64}
+              LName: {type: string}
+              FName: {type: string}
+              MiddleI: {type: string}
+              Preferred: {type: string}
+              PatStatus: {$ref: '#/components/schemas/PatientStatus'}
+              Birthdate: {type: [string, 'null'], format: date}
+              Gender: {$ref: '#/components/schemas/PatientGender'}
+              Guarantor: {type: integer, format: int64}
+              HmPhone: {type: string}
+              WkPhone: {type: string}
+              WirelessPhone: {type: string}
+              Email: {type: string}
+              Address: {type: string}
+              City: {type: string}
+              State: {type: string}
+              Zip: {type: string}
+              ChartNumber: {type: string}
+              PriProv: {type: [integer, 'null'], format: int64}
+              ClinicNum: {type: [integer, 'null'], format: int64}
+              TxtMsgOk: {$ref: '#/components/schemas/YN'}
+          PatientSimpleList:
+            type: object
+            required: [Items, Next, ServerDateTime]
+            properties:
+              Items:
+                type: array
+                items: {$ref: '#/components/schemas/PatientSimple'}
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+          PatientFamily:
+            type: object
+            x-table: patient
+            description: A family (every patient sharing a guarantor), and its super family.
+            required: [Guarantor, Members]
+            properties:
+              Guarantor: {type: integer, format: int64, description: The head of household.}
+              SuperFamily: {type: [integer, 'null'], format: int64, description: 'The super family head, or null.'}
+              Members:
+                type: array
+                description: The family's members, guarantor first.
+                items: {$ref: '#/components/schemas/Patient'}
+              SuperFamilyGuarantors:
+                type: array
+                description: The guarantors of every family in the super family, when there is one.
+                items: {$ref: '#/components/schemas/PatientSimple'}
+
+      - path: patientnotes
+        table: PatientNote
+        label: patient notes
+        label_one: patient note
+        description: >-
+          The longer notes kept for each patient (medical summary, service notes, treatment notes, emergency contact),
+          one per patient, keyed by `PatNum`. It exists for every patient: reading a patient without one returns empty
+          notes, and an update creates it. The family financial note is shared by the family and stored with the
+          guarantor; change it with `FamilyFinancial`. Each field sent replaces the stored text.
+        ops: [list, get, update]
+        read_only: [UserNumOrthoLocked]
+        exclude: [ApptPhone, Consent]
+        permissions:
+          read: [FamilyModule, ChartModule, AppointmentsModule, AccountModule]
+          update: [PatientEdit]
+        actions:
+          - name: FamilyFinancial
+            scope: item
+            operationId: setPatientNoteFamilyFinancial
+            summary: Replace the family's financial note.
+            description: The note is stored on the guarantor's patient note, whichever family member is named.
+            permission: [PatientEdit]
+            request:
+              type: object
+              required: [FamFinancial]
+              properties:
+                FamFinancial: {type: string, description: 'The note''s new text; empty clears it.'}
+            response: self
+
+      - path: patfields
+        table: PatField
+        label: patient field values
+        label_one: patient field value
+        description: >-
+          The value of one custom patient field for one patient. `FieldName` names a `patfielddefs` entry; the value
+          is validated against the definition's type (a picklist item, a date as `yyyy-MM-dd`, `1` for a ticked
+          checkbox, an amount). A patient has at most one value per field: creating a second is 409.
+        ops: [list, get, create, update, delete]
+        filters: [FieldName]
+        create_required: [PatNum, FieldName, FieldValue]
+        permissions:
+          read: [FamilyModule, AppointmentsModule, ChartModule]
+          create: [PatientFieldEdit]
+          update: [PatientFieldEdit]
+          delete: [PatientFieldEdit]
+
+      - path: patfielddefs
+        table: PatFieldDef
+        label: patient field definitions
+        label_one: patient field definition
+        description: >-
+          A custom patient field the practice has defined. `FieldName` is unique. A picklist's items are in
+          `patfieldpickitems`; the `PickList` column is no longer used. Renaming a field renames it on every
+          patient's value. A definition in use cannot be deleted (409); hide it instead.
+        ops: [list, get, create, update, delete]
+        filters: [FieldType, IsHidden]
+        create_required: [FieldName, FieldType]
+        exclude: [PickList]
+        permissions:
+          read: []
+          create: [Setup]
+          update: [Setup]
+          delete: [Setup]
+
+      - path: patfieldpickitems
+        table: PatFieldPickItem
+        label: patient field picklist items
+        label_one: patient field picklist item
+        description: One choice of a picklist patient field. An item in use is hidden rather than deleted.
+        ops: [list, get, create, update, delete]
+        filters: [PatFieldDefNum, IsHidden]
+        create_required: [PatFieldDefNum, Name]
+        permissions:
+          read: []
+          create: [Setup]
+          update: [Setup]
+          delete: [Setup]
+
+      - path: patientraces
+        table: PatientRace
+        label: patient races and ethnicities
+        label_one: patient race or ethnicity
+        description: >-
+          One race or ethnicity of a patient, as a CDC race and ethnicity code (`CdcrecCode`). A patient may have
+          several. The old `Race` column is kept for reading only.
+        ops: [list, get, create, delete]
+        create_required: [PatNum, CdcrecCode]
+        read_only: [Race]
+        permissions:
+          read: [FamilyModule]
+          create: [PatientEdit]
+          delete: [PatientEdit]
+
+      - path: patrestrictions
+        table: PatRestriction
+        label: patient restrictions
+        label_one: patient restriction
+        description: >-
+          A restriction on a patient. `ApptSchedule` blocks new appointments for the patient until it is removed;
+          appointment writes check it (409 `patient_restricted`). A patient has at most one of each type.
+        ops: [list, get, create, delete]
+        filters: [PatRestrictType]
+        create_required: [PatNum, PatRestrictType]
+        permissions:
+          read: [FamilyModule, AppointmentsModule]
+          create: [PatientApptRestrict]
+          delete: [PatientApptRestrict]
+
+      - path: guardians
+        table: Guardian
+        label: patient relationships
+        label_one: patient relationship
+        description: >-
+          A relationship between two patients (mother, spouse, caregiver...), usually in the same family. With
+          `IsGuardian`, `PatNumGuardian` may act for `PatNumChild`, which a patient-facing application uses to decide
+          whose data a signed-in patient may see. The two patients cannot be changed; delete and create instead.
+        ops: [list, get, create, update, delete]
+        filters: [PatNumChild, PatNumGuardian, IsGuardian]
+        create_required: [PatNumChild, PatNumGuardian, Relationship]
+        permissions:
+          read: [FamilyModule]
+          create: [PatientEdit]
+          update: [PatientEdit]
+          delete: [PatientEdit]
+
+      - path: employers
+        table: Employer
+        label: employers
+        label_one: employer
+        description: >-
+          An employer, linked from patients and insurance plans. Names are unique, ignoring case. An employer in use
+          by a patient or a plan cannot be deleted (409).
+        ops: [list, get, create, update, delete]
+        filters:
+          - name: EmpName
+            description: Only employers whose name starts with this text (case ignored).
+            schema: {type: string, maxLength: 255}
+        create_required: [EmpName]
+        permissions:
+          read: []
+          create: [EmployerCreate]
+          update: [EmployerCreate, InsPlanEdit]
+          delete: [EmployerCreate]
+
+      - path: ehrpatients
+        table: EhrPatient
+        label: EHR patient details
+        label_one: EHR patient details
+        noun: EhrPatient
+        description: >-
+          Extra details kept for electronic health records and public-health reporting (mother's maiden name,
+          vaccination sharing, sexual orientation and gender identity, discharge date), one per patient, keyed by
+          `PatNum`. Reading a patient without a row returns empty details; an update creates it.
+        ops: [list, get, update]
+        permissions:
+          read: [FamilyModule, ChartModule]
+          update: [PatientEdit]
+
+      - path: familymodules
+        composite: true
+        noun: FamilyModule
+        key: PatNum
+        label: family module views
+        label_one: family module view
+        description: >-
+          What the family screen shows for a patient, read in one request: the family, notes, insurance coverage,
+          recalls, custom fields, referrals, relationships and restrictions. Each part is changed through its own
+          resource.
+        permissions:
+          read: [FamilyModule]
+        actions:
+          - name: ""
+            scope: item
+            method: GET
+            operationId: getFamilyModule
+            summary: Get everything the family screen shows for a patient.
+            description: >-
+              The patient's family (guarantor first) and super family, the patient's note, each member's insurance
+              coverage, the patient's recalls, custom field values, referrals, relationships and restrictions.
+              Reading it is entered in the security log as a view of the family module.
+            permission: [FamilyModule]
+            response: FamilyModule
+            response_description: The family screen's data.
+          - name: Insurance
+            scope: item
+            method: GET
+            operationId: getFamilyModuleInsurance
+            summary: Get the patient's insurance coverage, as the family screen shows it.
+            description: >-
+              One row per plan the patient is on, in ordinal order: the patient plan, the subscription and its
+              subscriber, the plan, its carrier and employer. Each part is changed through its own resource
+              (`patplans`, `inssubs`, `insplans`, `carriers`); remaining benefits are in `patplans/Summary`.
+            permission: [FamilyModule, AppointmentsModule, ChartModule, AccountModule, TPModule]
+            response: FamilyModuleInsurance
+            response_description: The patient's coverage.
+        schemas:
+          FamilyModule:
+            type: object
+            x-table: patient
+            description: What the family screen shows for one patient.
+            required: [PatNum, Family, PatientNote, Insurance, Recalls, PatFields, RefAttaches, Guardians, PatRestrictions]
+            properties:
+              PatNum: {type: integer, format: int64}
+              Family: {$ref: '#/components/schemas/PatientFamily'}
+              PatientNote: {$ref: '#/components/schemas/PatientNote'}
+              Insurance:
+                type: array
+                description: Each family member's coverage.
+                items: {$ref: '#/components/schemas/FamilyModuleInsurance'}
+              Recalls:
+                type: array
+                items: {$ref: '#/components/schemas/Recall'}
+              PatFields:
+                type: array
+                items: {$ref: '#/components/schemas/PatField'}
+              RefAttaches:
+                type: array
+                items: {$ref: '#/components/schemas/RefAttach'}
+              Guardians:
+                type: array
+                items: {$ref: '#/components/schemas/Guardian'}
+              PatRestrictions:
+                type: array
+                items: {$ref: '#/components/schemas/PatRestriction'}
+          FamilyModuleInsurance:
+            type: object
+            x-table: patplan
+            description: One patient's insurance coverage, in ordinal order.
+            required: [PatNum, Items]
+            properties:
+              PatNum: {type: integer, format: int64}
+              Items:
+                type: array
+                items:
+                  type: object
+                  required: [PatPlan, InsSub, InsPlan, Carrier]
+                  properties:
+                    PatPlan: {$ref: '#/components/schemas/PatPlan'}
+                    InsSub: {$ref: '#/components/schemas/InsSub'}
+                    Subscriber: {$ref: '#/components/schemas/PatientSimple'}
+                    InsPlan: {$ref: '#/components/schemas/InsPlan'}
+                    Carrier: {$ref: '#/components/schemas/Carrier'}
+                    Employer:
+                      oneOf:
+                        - {$ref: '#/components/schemas/Employer'}
+                        - {type: 'null'}

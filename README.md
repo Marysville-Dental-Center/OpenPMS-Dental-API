@@ -1,11 +1,13 @@
 # OpenPMS-Dental-API
 
-The specification of an HTTP API for [Open PMS - Dental](https://github.com/Marysville-Dental-Center/OpenPMS-Dental):
-one API in front of the practice management database for the Open PMS client and every other program that
-needs the practice's data, published so anyone can implement it.
+The specification of the **OpenPMS API**: one HTTP API in front of an
+[Open PMS - Dental](https://github.com/Marysville-Dental-Center/OpenPMS-Dental) practice's database, for the
+Open PMS client and every other program that needs the practice's data: patient-facing applications, shared
+devices in the office, imaging programs, a CRM, a clearinghouse and other integrations. It is published so
+anyone can implement it, and so the open-source Open PMS client can rely on it.
 
-Status: the design, [docs/proposal.md](docs/proposal.md), was accepted on 2026-11-28; decisions are in
-[docs/decisions.md](docs/decisions.md). The OpenAPI 3.1 files come next, in `openapi/`.
+This repository holds the **specification only**: OpenAPI 3.1 files, the tools that build and check them,
+and their documentation. Implementations live elsewhere.
 
 ## Local to the practice
 
@@ -17,4 +19,96 @@ not itself need an outside party keeps working. The only outside connections are
 chooses, made from inside on its behalf with its own accounts (a payer, a phone or texting provider), and
 each is off until the practice turns it on.
 
-Licensed under the GNU GPL v3 ([LICENSE](LICENSE)).
+## Status
+
+**Version 1.0, first complete draft** (2026-11-28). The design was accepted on 2026-11-28
+([proposal](docs/proposal.md), [decisions](docs/decisions.md)); the files validate as OpenAPI 3.1.
+
+| | |
+|---|---|
+| Paths / operations | 1,037 / 1,919 |
+| Schemas | 1,993 |
+| Event types | 950 |
+| Open PMS - Dental tables | all 459 decided: 342 served by PMS core, 117 left out with a reason ([coverage](docs/coverage.md)) |
+
+## What it covers
+
+| Part | Paths | Operations | Serves |
+|---|---:|---:|---|
+| PMS core | 793 | 1,599 | The practice management data in Open Dental's shape: patients and families, appointments and schedules, insurance and claims, the ledger, procedures and treatment plans, clinical records, documents and sheets, tasks and notes, users and security, setup, EHR, and the rest of the program's tables |
+| Scheduling | 30 | 41 | Booking rules as data, open times, bookings, requests staff confirm, the waitlist, one-time booking links |
+| Forms | 9 | 16 | Which forms and consents are due, filling and signing them, archived signed PDFs |
+| Patient | 27 | 33 | A patient's own self-service (under a patient token), and intake of new patients and referrals |
+| Front desk | 22 | 25 | Shared devices and their short sessions, check-in, the day's schedule, the time clock |
+| Communication | 46 | 60 | Contacts and prospects, notes, the follow-up inbox, calls, recordings and voicemail, texts, email, fax, opt-outs, softphone settings |
+| Clearinghouse | 39 | 48 | Claims and replies as X12, eligibility, claim status, attachments, routing electronic → fax → mail, payers, evidence |
+| Workflow | 19 | 27 | Reminders, recalls, follow-ups and other scheduled work, configured from the client; runs with reasons; alerts staff see |
+| Identity and audit | 19 | 24 | Certificate-bound sessions and tokens, permissions, who viewed or changed what |
+| Payments | 18 | 25 | Processor-neutral payments: hosted card fields, tokens only |
+| Analytics | 9 | 12 | Business metrics as defined measures, with groupings and filters, never SQL |
+| System | 6 | 9 | Health, capabilities, the event stream, webhooks |
+
+61 operations are **billing writes** (they change the ledger or insurance); see the proposal, section 8.
+
+## The design in brief
+
+- **Shape-compatible with Open Dental's published API:** its resource names, its field names (the database
+  columns), its verbs and paging; but real JSON types and `null`, times with the practice's offset,
+  structured errors, `ETag`/`If-Match`, idempotency keys and per-user identity.
+- **One authoritative service per kind of data**; over time the Open PMS client moves onto it, area by area,
+  through a new API mode, and stops writing the database itself.
+- **Security:** every client has a certificate (mutual TLS); people get opaque, certificate-bound tokens;
+  permissions are checked on the server for every request, with Open PMS's own permission model; every
+  write and every read of patient data is audited. Credentials are never returned.
+- **No arbitrary SQL**, anywhere.
+- **Events:** a Server-Sent Events stream and signed webhooks.
+- **Partial implementations are fine:** `GET /capabilities` says which parts and resources a server has.
+
+## Read it
+
+| Document | For |
+|---|---|
+| [Guide](docs/guide.md) | Using the API: connecting, conventions, syncing, writing safely, errors, events, patterns by client |
+| [Reference](docs/reference/README.md) | Every operation, parameter, schema, enum and event, generated from the specification |
+| [Proposal](docs/proposal.md) | The design and why |
+| [Decisions](docs/decisions.md) | Every decision, dated (it wins where it and the proposal differ) |
+| [Coverage](docs/coverage.md) | Which Open PMS - Dental tables the API serves, and why the rest are left out |
+| [Style](docs/style.md) | How the specification files are written |
+
+**For code generators:** [`dist/openapi.yaml`](dist/openapi.yaml) is the whole specification in one file.
+
+## Repository layout
+
+| Path | What |
+|---|---|
+| `openapi/openapi.yaml` | The root: info, servers, security, the order of the parts |
+| `openapi/common.yaml` | Shared components: errors, paging, `If-Match`, `Idempotency-Key`, signatures, security schemes |
+| `openapi/<part>.yaml` | One file per part, written by hand |
+| `openapi/core.gen.yaml` | PMS core, **generated** from `tools/catalog/` and the Open PMS - Dental table classes |
+| `tools/catalog/` | The PMS core catalog: each resource's table, operations, filters, actions and permissions; `_excluded-*.yaml` lists the tables left out and why |
+| `tools/` | `gen_core.py`, `bundle.py`, `check.py`, `coverage.py`, `gen_docs.py` |
+| `dist/openapi.yaml` | The bundle (generated) |
+| `docs/reference/` | The reference (generated) |
+
+## Working on it
+
+The core is generated from the Open PMS - Dental source, cloned next to this repository
+(`../OpenPMS-Dental`, or `--opms <path>`). Python 3 with PyYAML:
+
+```sh
+python3 tools/gen_core.py                         # PMS core from the catalog and the table classes
+python3 tools/bundle.py                           # dist/openapi.yaml
+python3 tools/check.py                            # the house rules (docs/style.md)
+python3 tools/coverage.py --markdown docs/coverage.md
+python3 tools/gen_docs.py                         # docs/reference/
+```
+
+Every push runs the same in GitHub Actions, plus OpenAPI 3.1 validation, Spectral, and a breaking-change
+check against `main` (`.github/workflows/spec.yml`). Within `v1`, changes are additive only.
+
+Examples use synthetic data only, and the specification names no practice, vendor or payer: it is written
+for any practice.
+
+## License
+
+GNU General Public License v3.0 ([LICENSE](LICENSE)).

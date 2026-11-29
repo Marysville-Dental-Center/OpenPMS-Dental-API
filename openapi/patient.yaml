@@ -1,0 +1,1717 @@
+# Patient: a patient's own self-service views and actions under a patient token, and intake of new
+# patients and referrals. See docs/style.md and proposal 4.4.
+x-tags:
+  - name: PatientMe
+    description: |
+      A patient's own details, family, preferences, checklist, registration, health history, treatment
+      plan, visits, account and images. **The token decides whose data, never the request:** these
+      operations accept only patient tokens (from `POST /auth/token`) and patient sessions on a shared
+      device (`/frontdesk/checkins`), and reach only the token's patient and the family members it may act
+      for. Where an operation takes `PatNum`, it chooses among those (the token's patient by default);
+      anything else is 403. Each operation names the token scope it needs (`read`, `write`, `forms`).
+
+      What a patient may change directly: address, phones, preferred name, language, contact preferences,
+      the emergency contact, and a raised premedication flag. Their legal name, birth date and gender on an
+      active chart, and their email, change only through a request that staff (or a confirmation) settle;
+      insurance is always entered as pending, for staff to verify. On a prospective chart (a new patient not
+      yet activated) the patient may complete every detail.
+
+      A self check-in session on a shared device (no staff present) may not upload photo-ID or insurance
+      card images, read any image back, or sign for a minor (403).
+
+      Writes are limited per patient (20 in 15 minutes per kind of write; 429 with `Retry-After`).
+  - name: PatientIntake
+    description: |
+      People who are not patients yet. A **new patient without an account** gives their details and books a
+      time (or asks for one): the API creates a **prospective chart** and the booking or request, and files
+      one task for staff to verify and activate the chart, because a person must. A **referral from another
+      office** creates a prospective chart, records the referring provider (reusing a matching referral
+      source) and the "referred from" link, and files a task for staff to contact the patient. Intake
+      **never touches an existing chart**: possible matches are named in the task for staff to merge.
+
+      Intake operations need an intake token (`POST /auth/token` with `Scopes: [intake]`).
+x-events:
+  - {Type: patient.me.updated, Resource: /patient/me, Description: A patient changed their own details or preferences (also emits patient.updated)., Permission: [FamilyModule]}
+  - {Type: patient.registration.submitted, Resource: /patient/me/registration, Description: A patient submitted their registration details., Permission: [FamilyModule]}
+  - {Type: patient.insurance.submitted, Resource: /patient/me/insurance, Description: A patient entered insurance; it waits as pending for staff to verify., Permission: [FamilyModule]}
+  - {Type: patient.healthhistory.updated, Resource: /patient/me/healthhistory, Description: A patient updated their health history., Permission: [ChartModule, MedicalInfoViewed]}
+  - {Type: patient.treatmentplan.accepted, Resource: /patient/me/treatmentplan, Description: A patient accepted and signed a treatment plan., Permission: [TPModule]}
+  - {Type: patient.image.uploaded, Resource: /patient/me/images, Description: A patient uploaded a photo or a card image., Permission: [ImagingModule]}
+  - {Type: patient.feedback.received, Resource: /patient/me/visits, Description: A patient rated a visit., Permission: [FamilyModule]}
+  - {Type: patient.intake.created, Resource: /patient/intake, Description: 'A new patient or a referral came in; a prospective chart was created.', Permission: [FamilyModule]}
+paths:
+  /patient/me:
+    get:
+      operationId: getPatientMe
+      summary: Get the patient's own details.
+      description: Scope `read`. Sensitive fields are not returned to a patient token except their own birth date; the SSN is never returned.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: '#/components/parameters/PatientMePatNum'}
+      responses:
+        "200":
+          description: The patient.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PatientMe'}
+              example:
+                PatNum: 10234
+                FName: Alex
+                LName: Rivera
+                Preferred: Al
+                Birthdate: '1988-04-02'
+                IsMinor: false
+                IsProspective: false
+                Email: alex.rivera@example.com
+                WirelessPhone: (555) 010-0142
+                Address: 12 Example St
+                City: Springfield
+                State: OR
+                Zip: '97477'
+                Language: eng
+                PreferContactMethod: TextMessage
+                TxtMsgOk: Yes
+                ICEName: Sam Rivera
+                ICEPhone: (555) 010-0143
+                PendingEmailChange: null
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    put:
+      operationId: updatePatientMe
+      summary: Change the patient's own contact details.
+      description: >-
+        Scope `write`. Address, phones (stored formatted, 10 digits), preferred name and the emergency
+        contact. On a prospective chart, also the legal name, middle initial, birth date, gender and
+        marital status; on an active chart those go through `IdentityChange`. Email goes through
+        `ChangeEmail`. Writes the security log under the patient-facing application's user with the
+        patient named, and emits `patient.me.updated`.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: '#/components/parameters/PatientMePatNum'}
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PatientMeUpdate'}
+      responses:
+        "200":
+          description: The updated patient.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PatientMe'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/ChangeEmail:
+    post:
+      operationId: changePatientMeEmail
+      summary: Change the patient's email, after the application has confirmed it.
+      description: |
+        Scope `write`. The patient-facing application confirms the change with the patient first (a link to
+        the current address, or to the new one when there is none) and then calls this with how it was
+        confirmed. The address must not be on another active or prospective chart (409 `email_in_use`).
+        With `Stage: Requested` nothing changes yet: the request is recorded (`PendingEmailChange`), so the
+        application can show it and withdraw it with `Stage: Cancelled`; `Stage: Confirmed` applies it.
+        The application should then end the patient's other sessions it holds.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [Stage]
+              properties:
+                Stage: {type: string, enum: [Requested, Confirmed, Cancelled]}
+                Email: {type: [string, 'null'], format: email, maxLength: 100}
+                ConfirmedBy: {type: [string, 'null'], enum: [CurrentAddress, NewAddress, null], description: With `Confirmed`.}
+      responses:
+        "200":
+          description: The patient, with the change applied or pending.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PatientMe'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/IdentityChange:
+    post:
+      operationId: requestPatientMeIdentityChange
+      summary: Ask staff to change the legal name, birth date or gender on an active chart.
+      description: >-
+        Scope `write`. Nothing on the chart changes; a task lists the current and requested values for staff
+        to check against an ID, because a person must. At least one field (400). The SSN is never taken here.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: '#/components/parameters/PatientMePatNum'}
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                FName: {type: string, maxLength: 100}
+                LName: {type: string, maxLength: 100}
+                MiddleI: {type: string, maxLength: 100}
+                Birthdate: {type: string, format: date}
+                Gender: {$ref: '#/components/schemas/PatientMeGender'}
+                Note: {type: string, maxLength: 500}
+      responses:
+        "201":
+          description: Filed.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [TaskNum]
+                properties:
+                  TaskNum: {type: integer, format: int64}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/family:
+    get:
+      operationId: listPatientMeFamily
+      summary: List the family members the patient may act for.
+      description: >-
+        Scope `read`. The token's patient first, then each member the token reaches, with why (a minor they
+        are guarantor or guardian of, or a member who named them responsible) and the minor's age.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      responses:
+        "200":
+          description: The members.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Items]
+                properties:
+                  Items: {type: array, items: {$ref: '#/components/schemas/PatientMeFamilyMember'}}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/preferences:
+    get:
+      operationId: getPatientMePreferences
+      summary: Get the patient's contact preferences.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: '#/components/parameters/PatientMePatNum'}
+      responses:
+        "200":
+          description: The preferences.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PatientMePreferences'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    put:
+      operationId: updatePatientMePreferences
+      summary: Change the patient's contact preferences.
+      description: >-
+        Scope `write`. Writes the chart's contact method, confirmation and recall methods, text consent and
+        language. Turning text consent off here also adds the number to the communication part's opt-out
+        list; turning it on removes a STOP only when the patient says so (`ResumeTexts`).
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: '#/components/parameters/PatientMePatNum'}
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/PatientMePreferences'}
+                - type: object
+                  minProperties: 1
+                  properties:
+                    ResumeTexts: {type: boolean, description: The patient asks to receive texts again after a STOP.}
+      responses:
+        "200":
+          description: The updated preferences.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PatientMePreferences'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/checklist:
+    get:
+      operationId: getPatientMeChecklist
+      summary: Get what is outstanding before a visit.
+      description: |
+        Scope `read`. Each item is computed now and is `null` when it could not be worked out (never a
+        confident "done"):
+        - **Details**: needed when the address, city, state, ZIP, cell phone, emergency contact or birth
+          date is missing, or the coverage question (insurance, discount plan or self-pay) is unanswered.
+        - **Photo**: no headshot on file.
+        - **Insurance**: a pending plan staff have not verified, or a plan without a card image.
+        - **HealthHistory**: `Never`, `Stale` (older than 365 days) or `Current`.
+        - **Forms**: how many are due (from `/forms/due`), 0 when a guardian must sign and none is present
+          (`GuardianNeeded`).
+        - **TreatmentPlan**: whether a plan awaits the patient's signature.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: '#/components/parameters/PatientMePatNum'}
+        - name: AptNum
+          in: query
+          description: The visit to prepare for (appointment rules for forms).
+          schema: {type: integer, format: int64, minimum: 1}
+      responses:
+        "200":
+          description: The checklist.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PatientMeChecklist'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/registration:
+    get:
+      operationId: getPatientMeRegistration
+      summary: Get the registration form, prefilled from the chart.
+      description: >-
+        Scope `read`. Everything the registration asks, prefilled, with which fields the patient may change
+        (`Editable`), the current coverage answer, and the payer names for a type-ahead. Never the SSN.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: '#/components/parameters/PatientMePatNum'}
+      responses:
+        "200":
+          description: The registration.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PatientMeRegistration'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    post:
+      operationId: submitPatientMeRegistration
+      summary: Submit registration details and coverage, with pending insurance for staff review.
+      description: |
+        Scope `write`. Validates (address and city required; state 2 letters; ZIP 5 or 9 digits; phones
+        10 digits; emergency name and phone required; on a prospective chart also the names, a birth date
+        from 1900 to today and gender; the SSN 9 digits, prospective charts only).
+
+        - **Prospective chart:** every identity and contact field is written.
+        - **Active chart:** only the fields a patient may change directly; differing legal name, birth date
+          or gender become an identity-change task ("not applied"); an email is set only when the chart has
+          none and the address is on no other chart, else it is passed to staff in the task.
+        - **Coverage:** `Insurance` writes a **pending** plan (`IsPending`, marked unverified): the payer
+          matched by exact name among visible carriers, else the practice's placeholder carrier (a carrier
+          is never created from free text); the subscriber is the patient, a family member matched by name
+          and birth date, or a new non-patient family member. One pending plan at a time (409
+          `insurance_pending`). `DiscountPlan` records the wish to join a discount plan (and makes its
+          agreement form due); `SelfPay` records that answer.
+        - A task is filed for staff only where a person must act: activating a completed prospective chart,
+          verifying a pending plan (with the steps), an identity change, an email to check.
+
+        Emits `patient.registration.submitted` (and `patient.insurance.submitted` with insurance).
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: '#/components/parameters/PatientMePatNum'}
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PatientMeRegistrationSubmit'}
+      responses:
+        "201":
+          description: Submitted.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PatientMeRegistrationResult'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/insurance:
+    get:
+      operationId: listPatientMeInsurance
+      summary: List the patient's insurance plans and benefits summary.
+      description: Scope `read`. Each plan's payer, subscriber, order, whether it is pending verification, and this year's maximum and what remains, where known.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: '#/components/parameters/PatientMePatNum'}
+      responses:
+        "200":
+          description: The plans.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Items]
+                properties:
+                  Items: {type: array, items: {$ref: '#/components/schemas/PatientMeInsurancePlan'}}
+                  Verification: {type: [string, 'null'], enum: [Verified, Pending, NotVerified, None, null], description: The state of the latest insurance verification.}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    post:
+      operationId: submitPatientMeInsurance
+      summary: Enter new or changed insurance, as pending for staff to verify.
+      description: >-
+        Scope `write`. Multipart: the details and, optionally, card images (stored first; a rejected image
+        stops the submission before anything is written). Writes the pending plan as registration does and
+        a task with the verification steps. One pending plan at a time (409 `insurance_pending`). Emits
+        `patient.insurance.submitted`.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: '#/components/parameters/PatientMePatNum'}
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [Insurance]
+              properties:
+                Insurance: {$ref: '#/components/schemas/PatientMeInsuranceInput'}
+                CardFront: {type: string, contentMediaType: application/octet-stream}
+                CardBack: {type: string, contentMediaType: application/octet-stream}
+            encoding:
+              Insurance: {contentType: application/json}
+      responses:
+        "201":
+          description: Submitted.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PatientMeInsurancePlan'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/healthhistory:
+    get:
+      operationId: getPatientMeHealthHistory
+      summary: Get the health history composite (allergies, conditions, medications, answers).
+      description: >-
+        Scope `read`. The chart's current allergies, conditions (medical and dental) and medications, the
+        premedication flag, the questionnaire answers last given, and when it was last updated. A client must
+        start the patient's form from `Current`, since an update is a reconciliation. Failing to read any part
+        is an error, never an empty history.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: '#/components/parameters/PatientMePatNum'}
+        - name: Language
+          in: query
+          schema: {type: string, pattern: '^[a-z]{3}$', default: eng}
+      responses:
+        "200":
+          description: The health history.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PatientMeHealthHistory'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    put:
+      operationId: updatePatientMeHealthHistory
+      summary: Update the health history (a reconciliation of the whole list).
+      description: |
+        Scope `write`. Allergies, medications and medical conditions must each be answered: a list, or its
+        "none" flag (400 `incomplete`). The chart is reconciled to the answers:
+        - an allergy, condition or medication sent is made active (added from the catalog when new);
+        - one not sent is retired (allergy inactive, condition resolved with today's stop date, medication
+          stopped), **except** a row a clinician annotated, which is kept and listed in the medical note as
+          "not re-affirmed by the patient" for staff to review;
+        - "no conditions" clears only the medical list, never dental conditions or habits;
+        - flags that are coded conditions (pregnancy with due date, anticoagulants, bisphosphonates, birth
+          control, dental anxiety with its level, sensitivity with its triggers) and tobacco use are
+          written with their standard codes; the premedication flag can only be raised;
+        - the patient's medical note block is replaced with the new answers, and a PDF of the history is
+          archived in the practice's medical-history document category (that document's date is the
+          "last updated" date the checklist uses).
+        At most 50 medications of 255 characters; any text at most 4,000 characters. Emits
+        `patient.healthhistory.updated`.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: '#/components/parameters/PatientMePatNum'}
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PatientMeHealthHistoryUpdate'}
+      responses:
+        "200":
+          description: The updated health history.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PatientMeHealthHistory'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/healthhistory/catalog:
+    get:
+      operationId: getPatientMeHealthHistoryCatalog
+      summary: Get the choices the health history offers, in a language.
+      description: Scope `read`. Allergies, conditions, dental conditions, habits, sensitivity triggers and the answer scales, each with a stable English key and a translated label.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - name: Language
+          in: query
+          schema: {type: string, pattern: '^[a-z]{3}$', default: eng}
+      responses:
+        "200":
+          description: The catalog.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PatientMeHealthCatalog'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/treatmentplan:
+    get:
+      operationId: getPatientMeTreatmentPlan
+      summary: Get the treatment plan with estimates and what needs consent.
+      description: >-
+        Scope `read`. The patient's treatment-planned procedures (without procedures a booking added for its
+        own visit or cancellation fees), each with its fee (times units), insurance estimate, write-off,
+        discount and patient portion as the client computed them (portion = fee minus insurance, write-off
+        and discount, never below 0), the totals, whether insurance is verified, the practice's estimate
+        disclaimer, and the consents the procedures require. `Revision` changes whenever any amount does.
+        A minor's plan without staff present is refused (403 `guardian_required`).
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: '#/components/parameters/PatientMePatNum'}
+      responses:
+        "200":
+          description: The plan.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PatientMeTreatmentPlan'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/treatmentplan/Accept:
+    post:
+      operationId: acceptPatientMeTreatmentPlan
+      summary: Accept and sign the treatment plan (all or chosen procedures).
+      description: |
+        Scope `forms`. Checks that every procedure is still treatment-planned for the patient and that the
+        patient portion the patient saw (`ExpectedPatPortion`) is within 0.005 of the current one, else 409
+        `plan_changed` (the client shows the plan again). A minor needs a guardian signing, as for forms
+        (`SignerRelationship`; the guarantor becomes the responsible party).
+
+        In one transaction it saves a treatment plan the way the client does: a saved plan dated today, with
+        the active plan's heading, the disclaimer as its note, the responsible party, the presenting staff
+        member when a staff member opened the session, the discount-plan type when the patient has one, and
+        a snapshot of each procedure with its amounts; the signature (pen strokes, scaled to the client's
+        treatment-plan signature box) and the signer's name are stored as Open PMS stores treatment-plan
+        signatures, bound to the plan's text and amounts. A one-page PDF is archived in the
+        treatment-plan image category. Emits `patient.treatmentplan.accepted`; the answer lists the consents
+        now due for the accepted procedures.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: '#/components/parameters/PatientMePatNum'}
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PatientMeTreatmentPlanAccept'}
+      responses:
+        "201":
+          description: Accepted and signed.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PatientMeTreatmentPlanAccepted'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/visits:
+    get:
+      operationId: listPatientMeVisits
+      summary: List the patient's visits (upcoming, requested and past).
+      description: >-
+        Scope `read`. Upcoming scheduled appointments, open requests and completed visits, for the patient and
+        optionally the family members the token reaches; broken appointments are left out. Upcoming visits
+        carry what the booking rules allow (as `/scheduling/bookings`).
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: '#/components/parameters/PatientMePatNum'}
+        - name: IncludeFamily
+          in: query
+          schema: {type: boolean, default: false}
+        - name: When
+          in: query
+          schema: {type: string, enum: [Upcoming, Requested, Past, All], default: All}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of visits.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Items, Next, ServerDateTime]
+                properties:
+                  Items: {type: array, items: {$ref: '#/components/schemas/PatientMeVisit'}}
+                  MaxFutureAppointments: {type: [integer, 'null']}
+                  Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+                  ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/visits/{AptNum}:
+    parameters:
+      - {$ref: '#/components/parameters/PatientMeAptNum'}
+    get:
+      operationId: getPatientMeVisit
+      summary: Get one visit's summary.
+      description: Scope `read`. When and with whom, the procedures done or planned for it (names, teeth, fees and estimates), and the insurance verification state for an upcoming visit.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      responses:
+        "200":
+          description: The visit.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PatientMeVisit'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/visits/{AptNum}/Feedback:
+    parameters:
+      - {$ref: '#/components/parameters/PatientMeAptNum'}
+    post:
+      operationId: submitPatientMeVisitFeedback
+      summary: Rate a completed visit.
+      description: >-
+        Scope `write`. One rating (1 to 5) per visit; a comment may be added once. A rating below the
+        practice's threshold with a comment files one task so a person can follow up; a high rating files
+        nothing. Emits `patient.feedback.received`.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [Rating]
+              properties:
+                Rating: {type: integer, minimum: 1, maximum: 5}
+                Comment: {type: [string, 'null'], maxLength: 5000}
+      responses:
+        "201":
+          description: Recorded.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [AptNum, Rating, IsPositive]
+                properties:
+                  AptNum: {type: integer, format: int64}
+                  Rating: {type: integer}
+                  IsPositive: {type: boolean, description: At or above the practice's threshold (so the application may invite a public review).}
+                  TaskNum: {type: [integer, 'null'], format: int64}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/recalls:
+    get:
+      operationId: listPatientMeRecalls
+      summary: List the patient's recalls (cleanings and checkups due).
+      description: Scope `read`. Active recalls with their due date, whether one is scheduled, and the visit type a booking would use.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: '#/components/parameters/PatientMePatNum'}
+      responses:
+        "200":
+          description: The recalls.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Items]
+                properties:
+                  Items: {type: array, items: {$ref: '#/components/schemas/PatientMeRecall'}}
+                  LastHygieneDate: {type: [string, 'null'], format: date}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/toothchart:
+    get:
+      operationId: getPatientMeToothChart
+      summary: Get a simple tooth chart for the patient.
+      description: Scope `read`. Per tooth, one state from the chart's tooth initials and procedures, for display.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: '#/components/parameters/PatientMePatNum'}
+      responses:
+        "200":
+          description: The chart.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Teeth]
+                properties:
+                  Teeth:
+                    type: array
+                    items:
+                      type: object
+                      required: [ToothNum, State]
+                      properties:
+                        ToothNum: {type: string}
+                        State: {type: string, enum: [Healthy, WorkOnFile, Planned, Watch, Missing, Primary]}
+                        Procedures: {type: array, items: {type: string}, description: Plain names of work done or planned on it.}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/account:
+    get:
+      operationId: getPatientMeAccount
+      summary: Get the balance (the patient's and the family's).
+      description: >-
+        Scope `read`. As the client's account module computes it: what the patient owes now (estimated
+        balance less pending insurance estimates and write-offs, never below 0), the family's total and its
+        aging, pending insurance, payment plan due, and the last payment. Read-only; payments are made
+        through `/payments`.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: '#/components/parameters/PatientMePatNum'}
+      responses:
+        "200":
+          description: The account.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PatientMeAccount'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/account/ledger:
+    get:
+      operationId: listPatientMeLedger
+      summary: List the patient's ledger entries, newest first.
+      description: Scope `read`. Completed procedures (fee times units), payments, adjustments, insurance payments and write-offs, with a running balance.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: '#/components/parameters/PatientMePatNum'}
+        - name: From
+          in: query
+          schema: {type: string, format: date}
+        - name: To
+          in: query
+          schema: {type: string, format: date}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of entries.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Items, Next, ServerDateTime]
+                properties:
+                  Items: {type: array, items: {$ref: '#/components/schemas/PatientMeLedgerEntry'}}
+                  Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+                  ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/account/statements:
+    get:
+      operationId: listPatientMeStatements
+      summary: List the statements sent to the patient's family.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: '#/components/parameters/PatientMePatNum'}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of statements.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Items, Next, ServerDateTime]
+                properties:
+                  Items: {type: array, items: {$ref: '#/components/schemas/PatientMeStatement'}}
+                  Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+                  ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/account/statements/{StatementNum}/file:
+    parameters:
+      - name: StatementNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getPatientMeStatementFile
+      summary: Download a statement's PDF.
+      description: >-
+        Scope `read`. The statement's archived PDF, streamed by the server from the file store; when the
+        statement has none, one is produced from the ledger for the statement's dates (a printable
+        statement of the latest 200 entries when `StatementNum` is the family's current statement).
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      responses:
+        "200":
+          description: The PDF.
+          content:
+            application/pdf:
+              schema: {type: string, contentMediaType: application/pdf}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/images:
+    get:
+      operationId: listPatientMeImages
+      summary: List the patient's photo and card images (metadata).
+      description: Scope `read`. The newest image of each kind, from the patient's documents. Refused for a self check-in session (403).
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: '#/components/parameters/PatientMePatNum'}
+        - name: Kind
+          in: query
+          schema: {$ref: '#/components/schemas/PatientMeImageKind'}
+      responses:
+        "200":
+          description: The images.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Items]
+                properties:
+                  Items: {type: array, items: {$ref: '#/components/schemas/PatientMeImage'}}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    post:
+      operationId: uploadPatientMeImage
+      summary: Upload a headshot, a photo ID or an insurance card image.
+      description: |
+        Scope `write`. Patients cannot reach the practice's file store, so the server stores the file:
+        - accepts JPEG, PNG, WebP or a PDF (its first page), at most 8 MB, 10,000 pixels a side;
+        - applies the photo's orientation, scales the long edge to 1,600 pixels and saves it as JPEG
+          (quality 85), never overwriting a file;
+        - names it by kind and time in the patient's folder of the file store (setting the chart's image
+          folder when it has none) and records a document in the kind's image category (headshot: the
+          patient-picture category; photo ID; insurance card).
+        A self check-in session may upload only a headshot (403 for the others). The upload queue is
+        limited: when full, 503 with `Retry-After`. The file store being unreachable is 503
+        `storage_unavailable`. Emits `patient.image.uploaded` and `document.created`.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: '#/components/parameters/PatientMePatNum'}
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [Kind, File]
+              properties:
+                Kind: {$ref: '#/components/schemas/PatientMeImageKind'}
+                File: {type: string, contentMediaType: application/octet-stream}
+      responses:
+        "201":
+          description: Stored.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PatientMeImage'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/images/{DocNum}/file:
+    parameters:
+      - name: DocNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getPatientMeImageFile
+      summary: Download one of the patient's images.
+      description: >-
+        Scope `read`. Streamed by the server, with `Cache-Control: private, no-store`. 404 means none on file;
+        a file store that cannot be read is 503 (not 404, so a client does not ask for the image again).
+        Refused for a self check-in session (403). Audited.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      responses:
+        "200":
+          description: The image.
+          content:
+            image/jpeg:
+              schema: {type: string, contentMediaType: image/jpeg}
+            image/png:
+              schema: {type: string, contentMediaType: image/png}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/intake/newpatients:
+    post:
+      operationId: createPatientMeIntakeNewPatient
+      summary: Take in a new patient without an account (a prospective chart and a booking or request).
+      description: |
+        Scope `intake`. In order:
+        1. **Existing patient?** An active chart with the same email gets nothing new: the answer is
+           `Outcome: ExistingPatient` with no chart, and the application tells the person to sign in (it may
+           send them a message through the communication part). Prospective charts with the same email are
+           named as possible duplicates.
+        2. **Prospective chart:** a new chart with patient status Prospective, the person as their own
+           guarantor, the practice's default provider and billing type, the details given (unknown gender
+           unless given), text consent as given.
+        3. **Booking or request:** with `Booking`, as `POST /scheduling/bookings` under the new-patient
+           rules (new patient visit, the new-patient confirmation status); a time that is no longer open
+           returns `Outcome: CreatedNotBooked` with the chart kept, so the person can pick again. With
+           `Request`, as `POST /scheduling/requests`.
+        4. **Coverage:** insurance details are written as a pending plan (as registration does); a discount
+           plan or self-pay answer is recorded.
+        5. **One task** for staff to verify and activate the chart (high priority), with the booking, the
+           coverage, the possible duplicates, and the insurance checks to make before the visit.
+        Rate limited per caller (429). Emits `patient.intake.created`.
+      tags: [PatientIntake]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PatientMeIntakeNewPatient'}
+            example:
+              Person: {FName: Jordan, LName: Example, Birthdate: '1990-07-15', Email: jordan@example.com, WirelessPhone: '5550100155', Language: eng}
+              HeardFrom: Friend
+              Coverage: Insurance
+              Insurance: {CarrierName: Example Dental Plan, SubscriberID: XZ1234567, GroupNum: '1001', Relationship: Self}
+              Booking: {AppointmentTypeNum: 12, DateTimeStart: '2026-03-12T08:00:00-07:00', OperatoryNum: 2, ProvNum: 1}
+      responses:
+        "201":
+          description: Taken in (see `Outcome`).
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PatientMeIntake'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/intake/referrals:
+    post:
+      operationId: createPatientMeIntakeReferral
+      summary: Take in a referral from another office.
+      description: |
+        Scope `intake`. Validates the form (names, the patient's birth date and phone, the referring
+        provider's office, kind and phone, a reason, the urgency, the patient's consent; phones 10 digits;
+        a national provider ID 10 digits). Then:
+        1. **Repeat check:** `FormRef` (a reference the application derives from the submitted form) makes
+           a resend return the first answer and write nothing.
+        2. **Daily cap:** at most the practice's limit of referral intakes a day (429 `daily_cap`).
+        3. **Prospective chart:** always a new chart (text consent unknown; the email left off when another
+           chart has it). Patients with the same name and birth date are named in the task, never changed.
+        4. **Referral source:** a matching referral (by provider ID and name, else phone and name) is
+           reused; otherwise one is created as the client would (name, title, office, phone, email,
+           provider ID, specialty, a note with the kind and fax), and other workstations are signalled.
+        5. **Referred from:** a "referred from" link on the chart, dated today, with the urgency and reason.
+        6. **Task** for staff to contact the patient (high priority when urgent), because a person must.
+        Emits `patient.intake.created`.
+      tags: [PatientIntake]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PatientMeIntakeReferral'}
+      responses:
+        "201":
+          description: Taken in.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PatientMeIntake'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/intake/{IntakeNum}:
+    parameters:
+      - {$ref: '#/components/parameters/PatientIntakeNum'}
+    get:
+      operationId: getPatientIntake
+      summary: Get an intake's result (for a confirmation page).
+      description: Scope `intake`, by the same application that created it, for 7 days or until the day after the booked visit, whichever is later. First name, the booked time and whether the notice policy applies; nothing else about the chart.
+      tags: [PatientIntake]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      responses:
+        "200":
+          description: The intake.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PatientMeIntake'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/intake/{IntakeNum}/images:
+    parameters:
+      - {$ref: '#/components/parameters/PatientIntakeNum'}
+    post:
+      operationId: uploadPatientIntakeImage
+      summary: Add an insurance card or photo to a new patient's prospective chart.
+      description: Scope `intake`, within the intake result's lifetime. Stored as `POST /patient/me/images` does, on the intake's own chart only.
+      tags: [PatientIntake]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [Kind, File]
+              properties:
+                Kind: {$ref: '#/components/schemas/PatientMeImageKind'}
+                File: {type: string, contentMediaType: application/octet-stream}
+      responses:
+        "201":
+          description: Stored.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PatientMeImage'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+components:
+  parameters:
+    PatientMePatNum:
+      name: PatNum
+      in: query
+      description: The family member to act for; the token's patient when absent. Must be one the token reaches (403 otherwise).
+      schema: {type: integer, format: int64, minimum: 1}
+    PatientMeAptNum:
+      name: AptNum
+      in: path
+      required: true
+      schema: {type: integer, format: int64, minimum: 1}
+    PatientIntakeNum:
+      name: IntakeNum
+      in: path
+      required: true
+      schema: {type: integer, format: int64, minimum: 1}
+  schemas:
+    PatientMeGender:
+      type: string
+      enum: [Male, Female, Unknown, Other]
+    PatientMeContactMethod:
+      type: string
+      description: The Open PMS contact method names.
+      enum: [None, DoNotCall, HmPhone, WkPhone, WirelessPh, Email, SeeNotes, Mail, TextMessage]
+    PatientMe:
+      type: object
+      required: [PatNum, FName, LName, IsMinor, IsProspective]
+      properties:
+        PatNum: {type: integer, format: int64}
+        FName: {type: string}
+        LName: {type: string}
+        MiddleI: {type: string}
+        Preferred: {type: string}
+        Birthdate: {type: [string, 'null'], format: date}
+        Gender: {$ref: '#/components/schemas/PatientMeGender'}
+        Position: {type: string, enum: [Single, Married, Child, Widowed, Divorced], description: Marital status.}
+        IsMinor: {type: boolean}
+        IsProspective: {type: boolean, description: A new patient not yet activated by staff.}
+        Email: {type: string}
+        WirelessPhone: {type: string}
+        HmPhone: {type: string}
+        WkPhone: {type: string}
+        Address: {type: string}
+        Address2: {type: string}
+        City: {type: string}
+        State: {type: string}
+        Zip: {type: string}
+        Language: {type: string, description: ISO 639-2.}
+        PreferContactMethod: {$ref: '#/components/schemas/PatientMeContactMethod'}
+        TxtMsgOk: {type: string, enum: [Unknown, Yes, No]}
+        ICEName: {type: string, description: Emergency contact.}
+        ICEPhone: {type: string}
+        Guarantor: {type: integer, format: int64}
+        PriProvName: {type: [string, 'null']}
+        ClinicNum: {type: [integer, 'null'], format: int64}
+        HeadshotDocNum: {type: [integer, 'null'], format: int64}
+        PendingEmailChange: {type: [string, 'null'], description: A requested email not yet confirmed.}
+    PatientMeUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        Preferred: {type: string, maxLength: 100}
+        WirelessPhone: {type: string, maxLength: 30}
+        HmPhone: {type: string, maxLength: 30}
+        WkPhone: {type: string, maxLength: 30}
+        Address: {type: string, maxLength: 100}
+        Address2: {type: string, maxLength: 100}
+        City: {type: string, maxLength: 100}
+        State: {type: string, maxLength: 100}
+        Zip: {type: string, maxLength: 100}
+        ICEName: {type: string, maxLength: 255}
+        ICEPhone: {type: string, maxLength: 30}
+        FName: {type: string, maxLength: 100, description: Prospective charts only.}
+        LName: {type: string, maxLength: 100, description: Prospective charts only.}
+        MiddleI: {type: string, maxLength: 100, description: Prospective charts only.}
+        Birthdate: {type: string, format: date, description: Prospective charts only.}
+        Gender: {$ref: '#/components/schemas/PatientMeGender'}
+        Position: {type: string, enum: [Single, Married, Child, Widowed, Divorced]}
+    PatientMeFamilyMember:
+      type: object
+      required: [PatNum, FName, Relationship]
+      properties:
+        PatNum: {type: integer, format: int64}
+        FName: {type: string}
+        Preferred: {type: string}
+        Age: {type: [integer, 'null']}
+        IsMinor: {type: boolean}
+        Relationship: {type: string, enum: [Self, MinorAsGuarantor, MinorAsGuardian, ResponsibleParty]}
+    PatientMePreferences:
+      type: object
+      properties:
+        PreferContactMethod: {$ref: '#/components/schemas/PatientMeContactMethod'}
+        PreferConfirmMethod: {$ref: '#/components/schemas/PatientMeContactMethod'}
+        PreferRecallMethod: {$ref: '#/components/schemas/PatientMeContactMethod'}
+        TxtMsgOk: {type: string, enum: [Unknown, Yes, No]}
+        Language: {type: string, pattern: '^[a-z]{3}$'}
+        Preferred: {type: string, maxLength: 100}
+        TextsStopped: {type: boolean, readOnly: true, description: The number replied STOP; texts are not sent until it resumes.}
+    PatientMeChecklist:
+      type: object
+      required: [PatNum]
+      properties:
+        PatNum: {type: integer, format: int64}
+        Details:
+          type: [object, 'null']
+          properties:
+            Needed: {type: boolean}
+            Missing: {type: array, items: {type: string}, description: Field names, and `Coverage` when unanswered.}
+        Photo: {type: [boolean, 'null'], description: True when a headshot is needed.}
+        Insurance: {type: [string, 'null'], enum: [Ok, Pending, CardNeeded, None, null]}
+        HealthHistory: {type: [string, 'null'], enum: [Current, Stale, Never, null]}
+        HealthHistoryUpdated: {type: [string, 'null'], format: date}
+        Forms: {type: [integer, 'null'], description: How many forms are due.}
+        GuardianNeeded: {type: boolean}
+        TreatmentPlan: {type: [string, 'null'], enum: [None, Unsigned, Signed, null]}
+    PatientMeRegistration:
+      type: object
+      required: [PatNum, IsProspective, Fields, Editable, Coverage]
+      properties:
+        PatNum: {type: integer, format: int64}
+        IsProspective: {type: boolean}
+        Fields: {$ref: '#/components/schemas/PatientMeRegistrationFields'}
+        Editable: {type: array, items: {type: string}, description: The field names the patient may change.}
+        EmailEditable: {type: boolean}
+        Coverage:
+          type: object
+          properties:
+            Answer: {type: [string, 'null'], enum: [Insurance, DiscountPlan, SelfPay, null]}
+            CarrierName: {type: [string, 'null']}
+            InsurancePending: {type: boolean}
+            DiscountPlanMember: {type: boolean}
+            DiscountPlanRequested: {type: boolean}
+        CarrierNames: {type: array, items: {type: string}, description: Visible payer names, for a type-ahead.}
+    PatientMeRegistrationFields:
+      type: object
+      properties:
+        FName: {type: string, maxLength: 100}
+        LName: {type: string, maxLength: 100}
+        MiddleI: {type: string, maxLength: 10}
+        Preferred: {type: string, maxLength: 100}
+        Birthdate: {type: [string, 'null'], format: date}
+        Gender: {$ref: '#/components/schemas/PatientMeGender'}
+        Position: {type: string, enum: [Single, Married, Child, Widowed, Divorced]}
+        Language: {type: string, maxLength: 50}
+        Email: {type: string, maxLength: 100}
+        WirelessPhone: {type: string, maxLength: 30}
+        HmPhone: {type: string, maxLength: 30}
+        WkPhone: {type: string, maxLength: 30}
+        Address: {type: string, maxLength: 100}
+        Address2: {type: string, maxLength: 100}
+        City: {type: string, maxLength: 100}
+        State: {type: string, maxLength: 100}
+        Zip: {type: string, maxLength: 100}
+        PreferContactMethod: {$ref: '#/components/schemas/PatientMeContactMethod'}
+        TxtMsgOk: {type: string, enum: [Unknown, Yes, No]}
+        ICEName: {type: string, maxLength: 255}
+        ICEPhone: {type: string, maxLength: 30}
+    PatientMeInsuranceInput:
+      type: object
+      required: [CarrierName, SubscriberID, Relationship]
+      properties:
+        CarrierName: {type: string, maxLength: 255}
+        SubscriberID: {type: string, maxLength: 255}
+        GroupNum: {type: [string, 'null'], maxLength: 25}
+        Relationship: {type: string, enum: [Self, Spouse, Child, Other], description: The patient's relationship to the subscriber.}
+        SubscriberName: {type: [string, 'null'], maxLength: 200, description: When not the patient.}
+        SubscriberBirthdate: {type: [string, 'null'], format: date}
+        Note: {type: [string, 'null'], maxLength: 500}
+    PatientMeRegistrationSubmit:
+      allOf:
+        - {$ref: '#/components/schemas/PatientMeRegistrationFields'}
+        - type: object
+          properties:
+            SSN: {type: [string, 'null'], pattern: '^[0-9]{9}$', writeOnly: true, description: Prospective charts only.}
+            HeardFrom: {type: [string, 'null'], maxLength: 100}
+            Coverage: {type: [string, 'null'], enum: [Insurance, DiscountPlan, SelfPay, null], description: Null keeps the answer on file.}
+            Insurance: {oneOf: [{$ref: '#/components/schemas/PatientMeInsuranceInput'}, {type: 'null'}]}
+    PatientMeRegistrationResult:
+      type: object
+      required: [PatNum, Saved]
+      properties:
+        PatNum: {type: integer, format: int64}
+        Saved: {type: boolean}
+        IdentityChangeRequested: {type: boolean}
+        EmailNeedsReview: {type: boolean}
+        InsurancePending: {type: boolean}
+        PatPlanNum: {type: [integer, 'null'], format: int64}
+        TaskNums: {type: array, items: {type: integer, format: int64}}
+    PatientMeInsurancePlan:
+      type: object
+      required: [PatPlanNum, Ordinal, IsPending]
+      properties:
+        PatPlanNum: {type: integer, format: int64}
+        Ordinal: {type: integer}
+        CarrierName: {type: string}
+        GroupNum: {type: [string, 'null']}
+        SubscriberName: {type: [string, 'null']}
+        Relationship: {type: string}
+        IsPending: {type: boolean, description: Entered by the patient and not yet verified by staff.}
+        AnnualMax: {type: [number, 'null'], x-money: true}
+        AnnualRemaining: {type: [number, 'null'], x-money: true}
+        CardDocNums: {type: array, items: {type: integer, format: int64}}
+    PatientMeHealthItem:
+      type: object
+      required: [Key, Label]
+      properties:
+        Key: {type: string, description: The catalog key (stable, English), or the chart's own name for an item outside the catalog.}
+        Label: {type: string}
+        IsActive: {type: boolean}
+        StaffNote: {type: [string, 'null'], description: A clinician's annotation; such rows are never retired by the patient.}
+    PatientMeHealthAnswers:
+      type: object
+      description: The questionnaire answers kept in the medical note (and on the archived PDF).
+      properties:
+        AllergyNotes: {type: [string, 'null'], maxLength: 4000}
+        ConditionNotes: {type: [string, 'null'], maxLength: 4000}
+        BloodThinners: {type: [boolean, 'null']}
+        Bisphosphonates: {type: [boolean, 'null']}
+        BirthControl: {type: [boolean, 'null']}
+        Pregnant: {type: [boolean, 'null']}
+        DueDate: {type: [string, 'null'], format: date}
+        Nursing: {type: [boolean, 'null']}
+        Premed: {type: [boolean, 'null'], description: Can only be raised by the patient.}
+        Tobacco: {type: [string, 'null'], enum: [Never, Former, Current, null]}
+        Alcohol: {type: [string, 'null'], enum: [None, Occasional, Daily, null]}
+        Anxiety: {type: [string, 'null'], enum: [Relaxed, Uneasy, Tense, Anxious, VeryAnxious, null]}
+        Sensitivity: {type: array, items: {type: string}, description: Catalog keys of sensitivity triggers.}
+        Habits: {type: array, items: {type: string}, description: 'Catalog keys (`Bruxism`, `MouthBreathing`, `Snoring`...).'}
+        Physician: {type: [object, 'null'], properties: {Name: {type: string}, Phone: {type: string}, Address: {type: string}, LastExam: {type: [string, 'null'], format: date}}}
+        Hospitalized: {type: [object, 'null'], properties: {When: {type: [string, 'null'], format: date}, Why: {type: string, maxLength: 4000}}}
+        PreviousDentist: {type: [object, 'null'], properties: {Name: {type: string}, Phone: {type: string}, LastCleaning: {type: [string, 'null'], format: date}, LastXrays: {type: [string, 'null'], format: date}}}
+        DentalConcerns: {type: [string, 'null'], maxLength: 4000}
+        Other: {type: object, additionalProperties: {type: string, maxLength: 4000}, description: 'Further answers by stable key (smile goals, home care, bad experiences), as the practice''s questionnaire asks.'}
+    PatientMeHealthHistory:
+      type: object
+      required: [PatNum, Current, IsInitial]
+      properties:
+        PatNum: {type: integer, format: int64}
+        Language: {type: string}
+        IsInitial: {type: boolean, description: Never answered before.}
+        LastUpdated: {type: [string, 'null'], format: date-time}
+        DocNum: {type: [integer, 'null'], format: int64, description: The latest archived PDF.}
+        Current:
+          type: object
+          properties:
+            Allergies: {type: array, items: {$ref: '#/components/schemas/PatientMeHealthItem'}}
+            Conditions: {type: array, items: {$ref: '#/components/schemas/PatientMeHealthItem'}}
+            DentalConditions: {type: array, items: {$ref: '#/components/schemas/PatientMeHealthItem'}}
+            Medications: {type: array, items: {$ref: '#/components/schemas/PatientMeHealthItem'}}
+            Answers: {$ref: '#/components/schemas/PatientMeHealthAnswers'}
+    PatientMeHealthHistoryUpdate:
+      type: object
+      required: [Allergies, Medications, Conditions]
+      properties:
+        Allergies: {type: array, items: {type: string, maxLength: 255}, description: Catalog keys or names.}
+        NoAllergies: {type: boolean}
+        Medications: {type: array, maxItems: 50, items: {type: string, maxLength: 255}}
+        NoMedications: {type: boolean}
+        Conditions: {type: array, items: {type: string, maxLength: 255}}
+        NoConditions: {type: boolean}
+        DentalConditions: {type: array, items: {type: string, maxLength: 255}}
+        Answers: {$ref: '#/components/schemas/PatientMeHealthAnswers'}
+        Language: {type: string, pattern: '^[a-z]{3}$'}
+    PatientMeHealthCatalog:
+      type: object
+      required: [Language]
+      properties:
+        Language: {type: string}
+        Allergies: {type: array, items: {$ref: '#/components/schemas/PatientMeChoice'}}
+        Conditions: {type: array, items: {$ref: '#/components/schemas/PatientMeChoice'}}
+        DentalConditions: {type: array, items: {$ref: '#/components/schemas/PatientMeChoice'}}
+        Habits: {type: array, items: {$ref: '#/components/schemas/PatientMeChoice'}}
+        SensitivityTriggers: {type: array, items: {$ref: '#/components/schemas/PatientMeChoice'}}
+        Tobacco: {type: array, items: {$ref: '#/components/schemas/PatientMeChoice'}}
+        Alcohol: {type: array, items: {$ref: '#/components/schemas/PatientMeChoice'}}
+        Anxiety: {type: array, items: {$ref: '#/components/schemas/PatientMeChoice'}}
+    PatientMeChoice:
+      type: object
+      required: [Key, Label]
+      properties:
+        Key: {type: string}
+        Label: {type: string}
+    PatientMePlanItem:
+      type: object
+      required: [ProcNum, ProcCode, Descript, Fee, PatPortion]
+      properties:
+        ProcNum: {type: integer, format: int64}
+        ProcCode: {type: string}
+        Descript: {type: string}
+        ToothNum: {type: [string, 'null']}
+        Surf: {type: [string, 'null']}
+        DateTP: {type: [string, 'null'], format: date}
+        Priority: {type: [string, 'null']}
+        Fee: {type: number, x-money: true, description: The fee times units.}
+        InsEst: {type: number, x-money: true}
+        WriteOff: {type: number, x-money: true}
+        Discount: {type: number, x-money: true, description: Including a discount plan's amount.}
+        PatPortion: {type: number, x-money: true}
+        AptNum: {type: [integer, 'null'], format: int64, description: The appointment it is scheduled on.}
+    PatientMeTreatmentPlan:
+      type: object
+      required: [PatNum, Items, Totals, Revision]
+      properties:
+        PatNum: {type: integer, format: int64}
+        Heading: {type: [string, 'null']}
+        Items: {type: array, items: {$ref: '#/components/schemas/PatientMePlanItem'}}
+        Totals: {$ref: '#/components/schemas/PatientMePlanTotals'}
+        Insurance:
+          type: object
+          properties:
+            HasInsurance: {type: boolean}
+            IsVerified: {type: boolean, description: Has plans and none is pending.}
+        Disclaimer: {type: [string, 'null'], description: The practice's treatment-plan note.}
+        ConsentsRequired: {type: array, items: {$ref: '#/components/schemas/PatientMeConsentRequired'}}
+        Revision: {type: string, description: Changes whenever an amount or a procedure changes.}
+        LastSigned: {type: [string, 'null'], format: date-time}
+    PatientMePlanTotals:
+      type: object
+      required: [Fee, InsEst, PatPortion]
+      properties:
+        Fee: {type: number, x-money: true}
+        InsEst: {type: number, x-money: true}
+        InsPaid: {type: number, x-money: true}
+        Discount: {type: number, x-money: true}
+        PatPortion: {type: number, x-money: true}
+    PatientMeConsentRequired:
+      type: object
+      required: [Description, ProcNums]
+      properties:
+        EFormDefNum: {type: [integer, 'null'], format: int64, description: Null when the practice has no such form yet.}
+        Description: {type: string}
+        ProcNums: {type: array, items: {type: integer, format: int64}}
+        Teeth: {type: array, items: {type: string}}
+    PatientMeTreatmentPlanAccept:
+      type: object
+      required: [ProcNums, SignerName, Signature]
+      properties:
+        ProcNums: {type: array, minItems: 1, uniqueItems: true, items: {type: integer, format: int64}}
+        SignerName: {type: string, minLength: 2, maxLength: 120}
+        SignerRelationship: {type: [string, 'null'], maxLength: 60, description: Required for a minor.}
+        Signature: {$ref: 'common.yaml#/components/schemas/Signature'}
+        ExpectedPatPortion: {type: [number, 'null'], x-money: true, description: The patient portion shown, to detect a changed plan.}
+        Revision: {type: [string, 'null'], description: The plan's `Revision` as shown.}
+    PatientMeTreatmentPlanAccepted:
+      type: object
+      required: [TreatPlanNum, DateTSigned, Items, Totals]
+      properties:
+        TreatPlanNum: {type: integer, format: int64}
+        DateTSigned: {type: string, format: date-time}
+        DocNum: {type: [integer, 'null'], format: int64}
+        Items: {type: array, items: {$ref: '#/components/schemas/PatientMePlanItem'}}
+        Totals: {$ref: '#/components/schemas/PatientMePlanTotals'}
+        ConsentsRequired: {type: array, items: {$ref: '#/components/schemas/PatientMeConsentRequired'}}
+    PatientMeVisit:
+      type: object
+      required: [AptNum, PatNum, DateTimeStart, Kind]
+      properties:
+        AptNum: {type: integer, format: int64}
+        PatNum: {type: integer, format: int64}
+        FName: {type: string}
+        Kind: {type: string, enum: [Upcoming, Requested, Past]}
+        DateTimeStart: {type: [string, 'null'], format: date-time, description: Null for a request.}
+        Minutes: {type: integer}
+        VisitLabel: {type: [string, 'null']}
+        ProviderName: {type: [string, 'null']}
+        ConfirmedName: {type: [string, 'null']}
+        RequestNum: {type: [integer, 'null'], format: int64}
+        DateTimeBooked: {type: [string, 'null'], format: date-time}
+        CancelDeadline: {type: [string, 'null'], format: date-time}
+        CancelWouldBeLate: {type: boolean}
+        MayCancel: {type: boolean}
+        MayMove: {type: boolean}
+        MayConfirm: {type: boolean}
+        ChangeRequested: {type: boolean}
+        Procedures:
+          type: array
+          items:
+            type: object
+            properties:
+              ProcCode: {type: string}
+              Descript: {type: string}
+              ToothNum: {type: [string, 'null']}
+              Fee: {type: number, x-money: true}
+              InsEst: {type: [number, 'null'], x-money: true}
+              PatPortion: {type: [number, 'null'], x-money: true}
+        InsuranceVerification: {type: [string, 'null'], enum: [Verified, Pending, NotVerified, None, null]}
+        FeedbackGiven: {type: boolean}
+    PatientMeRecall:
+      type: object
+      required: [RecallNum, Description]
+      properties:
+        RecallNum: {type: integer, format: int64}
+        Description: {type: string}
+        DateDue: {type: [string, 'null'], format: date}
+        DateScheduled: {type: [string, 'null'], format: date}
+        IsOverdue: {type: boolean}
+        AppointmentTypeNum: {type: [integer, 'null'], format: int64, description: The visit type a booking for it uses.}
+    PatientMeAccount:
+      type: object
+      required: [PatNum, PatientDue, FamilyBalance]
+      properties:
+        PatNum: {type: integer, format: int64}
+        PatientDue: {type: number, x-money: true}
+        FamilyBalance: {type: number, x-money: true}
+        InsurancePending: {type: number, x-money: true}
+        Aging:
+          type: object
+          properties:
+            Bal_0_30: {type: number, x-money: true}
+            Bal_31_60: {type: number, x-money: true}
+            Bal_61_90: {type: number, x-money: true}
+            BalOver90: {type: number, x-money: true}
+        PayPlanDue: {type: [number, 'null'], x-money: true}
+        LastPayment:
+          type: [object, 'null']
+          properties:
+            Date: {type: string, format: date}
+            Amount: {type: number, x-money: true}
+        MayPayOnline: {type: boolean, description: Whether the payments part is enabled for patients.}
+    PatientMeLedgerEntry:
+      type: object
+      required: [Date, Kind, Description, Amount]
+      properties:
+        Date: {type: string, format: date}
+        Kind: {type: string, enum: [Procedure, Payment, Adjustment, InsurancePayment, WriteOff, PayPlanCharge]}
+        Description: {type: string}
+        PatNum: {type: integer, format: int64}
+        Amount: {type: number, x-money: true, description: Positive for a charge, negative for a credit.}
+        Balance: {type: [number, 'null'], x-money: true, description: Running balance after the entry.}
+        Key: {type: integer, format: int64, description: The record's key (ProcNum, PayNum...).}
+    PatientMeStatement:
+      type: object
+      required: [StatementNum, DateSent]
+      properties:
+        StatementNum: {type: integer, format: int64}
+        DateSent: {type: string, format: date}
+        DateRangeFrom: {type: [string, 'null'], format: date}
+        DateRangeTo: {type: [string, 'null'], format: date}
+        BalTotal: {type: [number, 'null'], x-money: true}
+        HasFile: {type: boolean}
+    PatientMeImageKind:
+      type: string
+      enum: [Headshot, PhotoId, InsuranceCardFront, InsuranceCardBack]
+    PatientMeImage:
+      type: object
+      required: [DocNum, Kind, DateCreated]
+      properties:
+        DocNum: {type: integer, format: int64}
+        Kind: {$ref: '#/components/schemas/PatientMeImageKind'}
+        DateCreated: {type: string, format: date-time}
+        Bytes: {type: [integer, 'null']}
+    PatientMeIntakePerson:
+      type: object
+      required: [FName, LName, Birthdate]
+      properties:
+        FName: {type: string, minLength: 1, maxLength: 100}
+        LName: {type: string, minLength: 1, maxLength: 100}
+        MiddleI: {type: [string, 'null'], maxLength: 10}
+        Preferred: {type: [string, 'null'], maxLength: 100}
+        Birthdate: {type: string, format: date}
+        Gender: {$ref: '#/components/schemas/PatientMeGender'}
+        Email: {type: [string, 'null'], format: email, maxLength: 100}
+        WirelessPhone: {type: [string, 'null'], pattern: '^1?[0-9]{10}$'}
+        Address: {type: [string, 'null'], maxLength: 100}
+        Address2: {type: [string, 'null'], maxLength: 100}
+        City: {type: [string, 'null'], maxLength: 100}
+        State: {type: [string, 'null'], maxLength: 100}
+        Zip: {type: [string, 'null'], maxLength: 100}
+        Language: {type: [string, 'null'], maxLength: 50}
+        TxtMsgOk: {type: string, enum: [Unknown, Yes, No], default: Unknown}
+    PatientMeIntakeNewPatient:
+      type: object
+      required: [Person, Coverage]
+      properties:
+        Person: {$ref: '#/components/schemas/PatientMeIntakePerson'}
+        HeardFrom: {type: [string, 'null'], maxLength: 100}
+        Coverage: {type: string, enum: [Insurance, DiscountPlan, SelfPay]}
+        Insurance: {oneOf: [{$ref: '#/components/schemas/PatientMeInsuranceInput'}, {type: 'null'}]}
+        Booking:
+          type: [object, 'null']
+          required: [AppointmentTypeNum, DateTimeStart, OperatoryNum]
+          properties:
+            AppointmentTypeNum: {type: integer, format: int64}
+            DateTimeStart: {type: string, format: date-time}
+            OperatoryNum: {type: integer, format: int64}
+            ProvNum: {type: [integer, 'null'], format: int64}
+            Note: {type: [string, 'null'], maxLength: 500}
+        Request:
+          type: [object, 'null']
+          properties:
+            Reason: {type: string, maxLength: 100}
+            PreferredTimes: {type: array, maxItems: 10, items: {type: string, format: date-time}}
+            Note: {type: [string, 'null'], maxLength: 500}
+    PatientMeIntakeReferral:
+      type: object
+      required: [FormRef, ReferringProvider, Patient, Referral]
+      properties:
+        FormRef: {type: string, minLength: 8, maxLength: 64, description: 'A stable reference for this submission; a resend with the same one returns the first answer.'}
+        ReferringProvider:
+          type: object
+          required: [FName, LName, Office, Kind, Telephone]
+          properties:
+            FName: {type: string, maxLength: 100}
+            LName: {type: string, maxLength: 100}
+            Title: {type: [string, 'null'], maxLength: 50}
+            Office: {type: string, maxLength: 255}
+            Kind: {type: string, enum: [General, Specialist, Medical, Other]}
+            Specialty: {type: [string, 'null'], enum: [Endodontics, Periodontics, OralSurgery, Pediatric, Orthodontics, Prosthodontics, Other, null], description: Required for a specialist.}
+            Telephone: {type: string, pattern: '^1?[0-9]{10}$'}
+            Fax: {type: [string, 'null'], pattern: '^1?[0-9]{10}$'}
+            Email: {type: [string, 'null'], format: email}
+            NationalProvID: {type: [string, 'null'], pattern: '^[0-9]{10}$'}
+        Patient:
+          type: object
+          required: [FName, LName, Birthdate, Phone]
+          properties:
+            FName: {type: string, maxLength: 100}
+            LName: {type: string, maxLength: 100}
+            Birthdate: {type: string, format: date}
+            Phone: {type: string, pattern: '^1?[0-9]{10}$'}
+            Email: {type: [string, 'null'], format: email}
+            Guardian: {type: [string, 'null'], maxLength: 100}
+            Language: {type: [string, 'null'], maxLength: 50}
+        Referral:
+          type: object
+          required: [Reason, Urgency, PatientConsent]
+          properties:
+            Reason: {type: string, maxLength: 300}
+            Urgency: {type: string, enum: [Routine, Soon, Urgent]}
+            Teeth: {type: [string, 'null'], maxLength: 100}
+            Notes: {type: [string, 'null'], maxLength: 600}
+            Insurance: {type: [string, 'null'], maxLength: 200}
+            PatientConsent: {type: boolean, const: true, description: The patient agreed to be contacted.}
+    PatientMeIntake:
+      type: object
+      required: [IntakeNum, Kind, Outcome]
+      properties:
+        IntakeNum: {type: integer, format: int64, readOnly: true}
+        Kind: {type: string, enum: [NewPatient, Referral]}
+        Outcome: {type: string, enum: [Created, CreatedNotBooked, ExistingPatient, Repeat]}
+        PatNum: {type: [integer, 'null'], format: int64, description: The prospective chart.}
+        FirstName: {type: [string, 'null']}
+        AptNum: {type: [integer, 'null'], format: int64}
+        DateTimeStart: {type: [string, 'null'], format: date-time}
+        NoticeApplies: {type: [boolean, 'null']}
+        RequestNum: {type: [integer, 'null'], format: int64}
+        ReferralNum: {type: [integer, 'null'], format: int64}
+        ReferralAdded: {type: [boolean, 'null']}
+        RefAttachNum: {type: [integer, 'null'], format: int64}
+        TaskNum: {type: [integer, 'null'], format: int64}
+        PossibleDuplicates: {type: integer, description: How many existing charts may be the same person (named in the task, not here).}
+        BookingError: {type: [string, 'null'], description: 'Why the booking failed (`slot_taken`...), with `CreatedNotBooked`.'}
+        ExpiresAt: {type: string, format: date-time, description: Until when this result can be read and images added.}

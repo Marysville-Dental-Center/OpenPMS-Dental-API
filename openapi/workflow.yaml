@@ -1,0 +1,1553 @@
+# Workflow: work the API does on its own, on a schedule or when something happens. See docs/style.md and
+# proposal 4.8. Workflow reaches people only through the communication part, and the clearinghouse's jobs are
+# workflow jobs. The billing engine (ERA posting, claim automation, estimates, aging, statements) belongs here
+# when it is built; its job types are listed now and marked as waiting for it.
+x-tags:
+  - name: Workflow job types
+    description: >-
+      What the implementation can run. Each job type publishes a JSON Schema for its settings, so a client can
+      draw a setup screen for a job type it has never seen.
+  - name: Workflow jobs
+    description: >-
+      Configured jobs: a job type, a trigger (a schedule in practice time, or events), settings, a start-at
+      time, and controls to preview, run now and pause.
+  - name: Workflow templates
+    description: Message text per job, step, channel and language, with the variables it may use, and a preview.
+  - name: Workflow sending
+    description: >-
+      The practice-wide controls on outgoing messages: quiet hours, the global send switch, and the test
+      allowlist for non-production setups.
+  - name: Workflow runs
+    description: What each run did, and why, item by item; and everything workflow did for one patient.
+  - name: Workflow alerts
+    description: >-
+      Failures that need a person, shown to staff in their own client and open until acknowledged or resolved.
+x-events:
+  - {Type: workflow.job.created, Resource: /workflow/jobs, Description: A job was configured., Permission: [EServicesSetup]}
+  - {Type: workflow.job.updated, Resource: /workflow/jobs, Description: 'A job''s settings, trigger or state changed (including pausing and resuming).', Permission: [EServicesSetup]}
+  - {Type: workflow.job.deleted, Resource: /workflow/jobs, Description: A job was deleted; its runs are kept., Permission: [EServicesSetup]}
+  - {Type: workflow.template.created, Resource: /workflow/templates, Description: A template was added., Permission: [EServicesSetup]}
+  - {Type: workflow.template.updated, Resource: /workflow/templates, Description: A template's text changed., Permission: [EServicesSetup]}
+  - {Type: workflow.template.deleted, Resource: /workflow/templates, Description: A template was deleted., Permission: [EServicesSetup]}
+  - {Type: workflow.calendar.updated, Resource: /workflow/calendar, Description: Quiet hours changed., Permission: []}
+  - {Type: workflow.sending.updated, Resource: /workflow/sending, Description: 'The global send switch, or the test allowlist, changed.', Permission: []}
+  - {Type: workflow.run.started, Resource: /workflow/runs, Description: A run began., Permission: [EServicesSetup]}
+  - {Type: workflow.run.completed, Resource: /workflow/runs, Description: 'A run finished (succeeded, partly succeeded, failed or was cancelled); its counts are in the run.', Permission: [EServicesSetup]}
+  - {Type: workflow.item.failed, Resource: /workflow/runs, Description: 'One item of a run failed (a message the provider refused, a claim that could not be sent). The event names the run item and its patient.', Permission: [EServicesSetup]}
+  - {Type: workflow.alert.raised, Resource: /workflow/alerts, Description: 'An alert was raised, or an open one happened again.', Permission: []}
+  - {Type: workflow.alert.acknowledged, Resource: /workflow/alerts, Description: A person acknowledged an alert., Permission: []}
+  - {Type: workflow.alert.cleared, Resource: /workflow/alerts, Description: 'An alert was resolved: its job succeeded again, or the condition went away.', Permission: []}
+paths:
+  /workflow/jobtypes:
+    get:
+      operationId: listWorkflowJobTypes
+      summary: List the job types this implementation can run.
+      description: |
+        Each job type has a stable `JobType` name, a description, the triggers it supports, the templates and
+        variables it uses, and a JSON Schema (2020-12) for its settings. A client draws the setup screen from
+        the schema, so it can configure job types it does not know in advance.
+
+        Job types the specification expects an implementation to offer (an implementation may offer more,
+        and lists only what it can run):
+
+        | JobType | What it does |
+        |---|---|
+        | `AppointmentReminder` | Reminds patients of upcoming appointments at set times before them (for example 72, 24 and 2 hours), by text or email, with a confirmation link and what the patient still has to do before the visit; files a staff task when a visit is still unconfirmed shortly before it |
+        | `RecallReminder` | Reminds patients whose recall is due or overdue and who have nothing scheduled, with a booking link |
+        | `FollowUpSequence` | An ordered sequence of steps for one audience (`WorkflowSequenceSettings`): unscheduled treatment, recalls, missed and late-cancelled visits, balances, remaining benefits before they reset, unconfirmed visits, unpaid claims, new-patient leads |
+        | `MissedCallFollowUp` | Texts a caller back after a missed or unanswered call, when the caller is not already a patient, a business or in conversation with the office |
+        | `PortalInvitation` | Invites patients who registered through a patient-facing application to sign in, once their chart is active |
+        | `CloseBookedRequests` | Closes appointment requests (`scheduling/requests`) and the staff tasks filed for them once the patient is booked |
+        | `StaffList` | Files one staff task a day listing what needs doing from a defined list: insurance to verify before visits, procedures not billed, claims not sent, visits with no clinical note, same-day eligibility checks; closes yesterday's |
+        | `ProcedureReminder` | Files a timed staff reminder around a procedure (for example, equipment care after a given procedure ends), moved if the appointment moves |
+        | `MetricsDigest` | Emails a periodic summary of analytics metrics (counts only, no patient data) to a practice address |
+        | `InsuranceCheck` | Checks eligibility and benefits before appointments (a 270 through the clearinghouse) and records the result for staff |
+        | `ClaimStatusTracking` | Asks for the status of sent claims (276s), and files a task for staff when a claim is denied, pended or overdue |
+        | `ClearinghouseDelivery` | Sends claims and attachments to payers on the channel each payer offers (electronic, fax, mail) |
+        | `ClearinghouseCollection` | Collects replies from payers (acknowledgements, status, remittance) into `clearinghouse/reports` |
+        | `EraPosting` | Turns 835 remittance into claim payments through PMS core, matching claims by `CLP01` and service lines by their line identifiers; while it is enabled, the client's own automatic ERA posting must be off for that clearinghouse so nothing is posted twice. **Waits for the billing engine** |
+        | `ClaimCreation` | Creates claims for completed procedures. **Waits for the billing engine** |
+        | `ClaimSubmission` | Marks created claims sent and submits them as 837 batches. **Waits for the billing engine** |
+        | `Statements` | Produces billing statements on a cycle. **Waits for the billing engine** |
+        | `Aging` | Recomputes account aging. **Waits for the billing engine** |
+
+        A job type with `Availability: WaitingForBillingEngine` is listed so clients can show it, but a job of
+        that type cannot be enabled until the implementation has the billing engine.
+      tags: [Workflow job types]
+      x-since: "1.0"
+      x-permission: [EServicesSetup]
+      parameters:
+        - name: Category
+          in: query
+          description: Only job types in this category.
+          schema: {$ref: '#/components/schemas/WorkflowJobCategory'}
+        - name: Availability
+          in: query
+          description: Only job types with this availability.
+          schema: {$ref: '#/components/schemas/WorkflowJobTypeAvailability'}
+      responses:
+        "200":
+          description: The job types.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowJobTypeList'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/jobs:
+    get:
+      operationId: listWorkflowJobs
+      summary: List configured jobs.
+      tags: [Workflow jobs]
+      x-since: "1.0"
+      x-permission: [EServicesSetup]
+      parameters:
+        - name: JobType
+          in: query
+          description: Only jobs of this type.
+          schema: {type: string}
+        - name: Enabled
+          in: query
+          description: Only enabled (`true`) or paused (`false`) jobs.
+          schema: {type: boolean}
+        - name: State
+          in: query
+          schema: {$ref: '#/components/schemas/WorkflowJobState'}
+        - {$ref: 'common.yaml#/components/parameters/ClinicNum'}
+        - {$ref: 'common.yaml#/components/parameters/DateTStamp'}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of jobs.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowJobList'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    post:
+      operationId: createWorkflowJob
+      summary: Configure a new job.
+      description: |
+        `Settings` are validated against the job type's settings schema; a mismatch is `400` with a field error
+        per problem (`Settings.Steps[1].TemplateNum`). The trigger must be one the job type supports.
+
+        `StartAt` (default: now) is the moment the job starts to act: a job never acts on events, appointments
+        or claims dated before it, so turning a job on never sends a backlog. A job whose type is
+        `WaitingForBillingEngine` may be saved, but only with `Enabled: false` (otherwise `409`
+        `job_type_unavailable`). Emits `workflow.job.created`.
+      tags: [Workflow jobs]
+      x-since: "1.0"
+      x-permission: [EServicesSetup]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkflowJobCreate'}
+      responses:
+        "201":
+          description: Created.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowJob'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/jobs/{JobNum}:
+    parameters:
+      - name: JobNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getWorkflowJob
+      summary: Get one job, with its state and its last and next runs.
+      tags: [Workflow jobs]
+      x-since: "1.0"
+      x-permission: [EServicesSetup]
+      responses:
+        "200":
+          description: The job.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowJob'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    put:
+      operationId: updateWorkflowJob
+      summary: Change a job's settings, trigger or start-at time, or pause and resume it.
+      description: >-
+        Send only the fields to change. `Enabled: false` pauses the job: no new run starts, and a run in
+        progress finishes the item it is on and stops. Resuming does not send what was missed while paused
+        unless `StartAt` is moved back on purpose. `Settings` are replaced as a whole and validated as on
+        create. Changing a job does not change runs already made. Emits `workflow.job.updated`.
+      tags: [Workflow jobs]
+      x-since: "1.0"
+      x-permission: [EServicesSetup]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkflowJobUpdate'}
+      responses:
+        "200":
+          description: The updated job.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowJob'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    delete:
+      operationId: deleteWorkflowJob
+      summary: Delete a job.
+      description: >-
+        A job with a run in progress cannot be deleted (`409` `run_in_progress`); pause it first. Its runs,
+        run items and templates' history are kept, so what it did stays visible in `workflow/history`.
+        Templates that belong only to this job are deleted with it. Emits `workflow.job.deleted`.
+      tags: [Workflow jobs]
+      x-since: "1.0"
+      x-permission: [EServicesSetup]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      responses:
+        "204": {description: Deleted.}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/jobs/{JobNum}/Preview:
+    parameters:
+      - name: JobNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    post:
+      operationId: previewWorkflowJob
+      summary: Dry-run a job and list who would get what, without sending or changing anything.
+      description: |
+        Evaluates the job as a run would at `AsOf` (default: now), with the same eligibility, consent,
+        opt-out, quiet-hour and deduplication rules, and returns one row per item: what would be sent or done,
+        to whom, through which channel and with which template, or why it would be skipped. Nothing is sent,
+        no task is filed, and no deduplication key is used up.
+
+        `Settings` in the body previews unsaved settings (the setup screen's "preview before saving"); they
+        are validated against the job type's schema. `IncludeText: true` renders each message's text.
+
+        The preview lists patients, so it needs `EServicesSetup`, and every patient in it is recorded in the
+        audit log as viewed.
+      tags: [Workflow jobs]
+      x-since: "1.0"
+      x-permission: [EServicesSetup]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkflowPreviewRequest'}
+      responses:
+        "200":
+          description: What a run would do.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowPreview'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/jobs/{JobNum}/Run:
+    parameters:
+      - name: JobNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    post:
+      operationId: runWorkflowJob
+      summary: Start a run of a job now.
+      description: |
+        Starts a run outside the job's schedule, under the same rules as a scheduled run (deduplication,
+        consent, opt-outs, quiet hours, the global send switch). Answers `202` at once with the queued run;
+        follow it at `Location` or through `workflow.run.started` and `workflow.run.completed`.
+
+        Only one run of a job is in progress at a time (the engine holds a lease): `409` `run_in_progress`
+        if one is. A paused job is not run (`409` `job_disabled`), nor one whose type waits for the billing
+        engine (`409` `job_type_unavailable`).
+      tags: [Workflow jobs]
+      x-since: "1.0"
+      x-permission: [EServicesSetup]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                Note: {type: string, maxLength: 255, description: 'Why the run was started, shown with the run.'}
+      responses:
+        "202":
+          description: The run is queued.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowRun'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/templates:
+    get:
+      operationId: listWorkflowTemplates
+      summary: List message templates.
+      description: >-
+        Templates belong to a job and step, or are shared (`JobNum: null`), such as the email templates staff
+        pick from when sending a one-off email through `comm/emails`.
+      tags: [Workflow templates]
+      x-since: "1.0"
+      x-permission: [EServicesSetup, EmailSend, TextMessageSend]
+      parameters:
+        - name: JobNum
+          in: query
+          description: Only this job's templates. `0` lists the shared templates.
+          schema: {type: integer, format: int64, minimum: 0}
+        - name: Channel
+          in: query
+          schema: {$ref: '#/components/schemas/WorkflowChannel'}
+        - name: Language
+          in: query
+          description: Only templates in this language (BCP 47, such as `en` or `es`).
+          schema: {type: string}
+        - {$ref: 'common.yaml#/components/parameters/DateTStamp'}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of templates.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowTemplateList'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    post:
+      operationId: createWorkflowTemplate
+      summary: Add a message template.
+      description: >-
+        The text may use only the variables listed for its job type and step (`{PatientFirstName}`,
+        `{AppointmentDateTime}`...); an unknown variable is `400` with code `unknown_variable`. There is at
+        most one template per job, step, channel and language (`409`). A text template whose rendered length
+        would always exceed the provider's limit is refused. Emits `workflow.template.created`.
+      tags: [Workflow templates]
+      x-since: "1.0"
+      x-permission: [EServicesSetup]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkflowTemplateCreate'}
+      responses:
+        "201":
+          description: Created.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowTemplate'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/templates/{TemplateNum}:
+    parameters:
+      - name: TemplateNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getWorkflowTemplate
+      summary: Get one template, with the variables it may use.
+      tags: [Workflow templates]
+      x-since: "1.0"
+      x-permission: [EServicesSetup, EmailSend, TextMessageSend]
+      responses:
+        "200":
+          description: The template.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowTemplate'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    put:
+      operationId: updateWorkflowTemplate
+      summary: Change a template's text, subject or name.
+      description: >-
+        Validated as on create. Messages already sent keep the text they were sent with. Emits
+        `workflow.template.updated`.
+      tags: [Workflow templates]
+      x-since: "1.0"
+      x-permission: [EServicesSetup]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkflowTemplateUpdate'}
+      responses:
+        "200":
+          description: The updated template.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowTemplate'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    delete:
+      operationId: deleteWorkflowTemplate
+      summary: Delete a template.
+      description: >-
+        Refused (`409` `template_in_use`) while an enabled job's step needs it and no other template in that
+        channel would take its place. Emits `workflow.template.deleted`.
+      tags: [Workflow templates]
+      x-since: "1.0"
+      x-permission: [EServicesSetup]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      responses:
+        "204": {description: Deleted.}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/templates/{TemplateNum}/Preview:
+    parameters:
+      - name: TemplateNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    post:
+      operationId: previewWorkflowTemplate
+      summary: Render a template for a sample patient, without sending it.
+      description: >-
+        Renders the stored template, or the unsaved `Subject` and `Body` in the request, with the variables of
+        the given patient (and appointment, recall or claim where the step uses one). Without a `PatNum` the
+        server uses built-in sample values. For texts the answer gives the length and the number of message
+        segments. Variables that have no value for this patient are listed, so staff see what a patient with
+        missing details would receive.
+      tags: [Workflow templates]
+      x-since: "1.0"
+      x-permission: [EServicesSetup, EmailSend, TextMessageSend]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkflowTemplatePreviewRequest'}
+      responses:
+        "200":
+          description: The rendered message.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowTemplatePreview'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/calendar:
+    get:
+      operationId: getWorkflowCalendar
+      summary: Get the quiet hours for sending.
+      description: >-
+        Quiet hours are when workflow sends nothing on the channels they cover; an item due inside them waits
+        for the end of the quiet period (outcome `Deferred`, reason `QuietHours`) or is skipped if it would be
+        too late by then. Closed dates come from `scheduling/rules` and office hours from the schedule, not
+        from here. Each clinic may have its own; without `ClinicNum` the practice-wide calendar is returned.
+      tags: [Workflow sending]
+      x-since: "1.0"
+      x-permission: []
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/ClinicNum'}
+      responses:
+        "200":
+          description: The calendar.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowCalendar'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    put:
+      operationId: updateWorkflowCalendar
+      summary: Change the quiet hours.
+      description: >-
+        Replaces the given fields of the calendar (of `ClinicNum`, or the practice-wide one). Sending a
+        clinic's calendar for the first time creates it; `UsePracticeCalendar: true` removes the clinic's own.
+        Emits `workflow.calendar.updated`.
+      tags: [Workflow sending]
+      x-since: "1.0"
+      x-permission: [EServicesSetup]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/ClinicNum'}
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkflowCalendarUpdate'}
+      responses:
+        "200":
+          description: The updated calendar.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowCalendar'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/sending:
+    get:
+      operationId: getWorkflowSending
+      summary: Get the global send switch and the test allowlist.
+      description: >-
+        Any signed-in client may read it, so it can show that outgoing messages are stopped.
+      tags: [Workflow sending]
+      x-since: "1.0"
+      x-permission: []
+      responses:
+        "200":
+          description: The sending state.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowSending'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    put:
+      operationId: updateWorkflowSending
+      summary: Stop or resume every outgoing message at once, or change the test allowlist.
+      description: |
+        `Enabled: false` is the global send switch: from that moment no workflow message (text, email, fax,
+        call) leaves, whatever the job; items due meanwhile are recorded as skipped with reason
+        `SendingDisabled`, and are not sent later when sending resumes. Messages staff send by hand through
+        `comm` are stopped too unless `StopsManualMessages` is `false`.
+
+        `Mode: TestOnly` (for non-production setups) sends only to the addresses and numbers in
+        `TestRecipients`; every other item is skipped with reason `NotOnTestAllowlist`.
+
+        Emits `workflow.sending.updated`; turning sending off also raises a `SendingStopped` alert, cleared
+        when it is turned back on.
+      tags: [Workflow sending]
+      x-since: "1.0"
+      x-permission: [EServicesSetup]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkflowSendingUpdate'}
+      responses:
+        "200":
+          description: The updated sending state.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowSending'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/runs:
+    get:
+      operationId: listWorkflowRuns
+      summary: List runs, newest first.
+      description: A run's summary holds counts and errors, never patient data.
+      tags: [Workflow runs]
+      x-since: "1.0"
+      x-permission: [EServicesSetup]
+      parameters:
+        - name: JobNum
+          in: query
+          schema: {type: integer, format: int64, minimum: 1}
+        - name: JobType
+          in: query
+          schema: {type: string}
+        - name: State
+          in: query
+          schema: {$ref: '#/components/schemas/WorkflowRunState'}
+        - name: From
+          in: query
+          description: Only runs started at or after this time.
+          schema: {type: string, format: date-time}
+        - name: To
+          in: query
+          description: Only runs started before this time.
+          schema: {type: string, format: date-time}
+        - {$ref: 'common.yaml#/components/parameters/ClinicNum'}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of runs.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowRunList'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/runs/{RunNum}:
+    parameters:
+      - name: RunNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getWorkflowRun
+      summary: Get one run, with its counts and errors.
+      tags: [Workflow runs]
+      x-since: "1.0"
+      x-permission: [EServicesSetup]
+      responses:
+        "200":
+          description: The run.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowRun'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/runs/{RunNum}/Cancel:
+    parameters:
+      - name: RunNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    post:
+      operationId: cancelWorkflowRun
+      summary: Stop a run in progress.
+      description: >-
+        The run finishes the item it is on and stops; the rest are not attempted and appear in the next run
+        if still due. A run that has already ended is `409`. Emits `workflow.run.completed` with state
+        `Cancelled`.
+      tags: [Workflow runs]
+      x-since: "1.0"
+      x-permission: [EServicesSetup]
+      x-no-body: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      responses:
+        "200":
+          description: The run, now cancelling or cancelled.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowRun'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/runs/{RunNum}/items:
+    parameters:
+      - name: RunNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: listWorkflowRunItems
+      summary: List what a run did, one row per patient, appointment or claim, with the reason.
+      description: >-
+        Each row says what happened (sent, done, skipped, deferred, failed) and why. Rows name patients, so
+        every patient listed is recorded in the audit log as viewed.
+      tags: [Workflow runs]
+      x-since: "1.0"
+      x-permission: [EServicesSetup]
+      parameters:
+        - name: Outcome
+          in: query
+          schema: {$ref: '#/components/schemas/WorkflowItemOutcome'}
+        - name: Reason
+          in: query
+          schema: {$ref: '#/components/schemas/WorkflowItemReason'}
+        - name: Step
+          in: query
+          description: Only items of this step of a sequence.
+          schema: {type: string}
+        - {$ref: 'common.yaml#/components/parameters/PatNum'}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of run items.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowRunItemList'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/history:
+    get:
+      operationId: listWorkflowHistory
+      summary: List everything workflow did for one patient, newest first.
+      description: >-
+        Every run item for the patient, across all jobs and runs, including sequences still in progress (the
+        next step and when it is due), so staff can answer "why did (or didn't) this patient get a reminder?".
+        `PatNum` is required.
+      tags: [Workflow runs]
+      x-since: "1.0"
+      x-permission: [EServicesSetup, FamilyModule]
+      parameters:
+        - name: PatNum
+          in: query
+          required: true
+          schema: {type: integer, format: int64, minimum: 1}
+        - name: JobNum
+          in: query
+          schema: {type: integer, format: int64, minimum: 1}
+        - name: Outcome
+          in: query
+          schema: {$ref: '#/components/schemas/WorkflowItemOutcome'}
+        - name: From
+          in: query
+          schema: {type: string, format: date-time}
+        - name: To
+          in: query
+          schema: {type: string, format: date-time}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of the patient's run items.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowRunItemList'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/alerts:
+    get:
+      operationId: listWorkflowAlerts
+      summary: List alerts, open ones first.
+      description: >-
+        Failures that need a person: a job that failed or keeps failing, an outside party an adapter can no
+        longer use (a payer site that changed, a sign-in that needs a person), a reply that failed validation,
+        a provider that is down, a webhook subscription that stopped receiving. Alert text never contains
+        patient data; the related resource is linked instead. Any signed-in user may read them, so every
+        client can show them.
+      tags: [Workflow alerts]
+      x-since: "1.0"
+      x-permission: []
+      parameters:
+        - name: State
+          in: query
+          description: Only alerts in this state. Without it, open and acknowledged alerts are listed.
+          schema: {$ref: '#/components/schemas/WorkflowAlertState'}
+        - name: Kind
+          in: query
+          schema: {$ref: '#/components/schemas/WorkflowAlertKind'}
+        - name: Severity
+          in: query
+          schema: {$ref: '#/components/schemas/WorkflowAlertSeverity'}
+        - name: JobNum
+          in: query
+          schema: {type: integer, format: int64, minimum: 1}
+        - {$ref: 'common.yaml#/components/parameters/ClinicNum'}
+        - {$ref: 'common.yaml#/components/parameters/DateTStamp'}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of alerts.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowAlertList'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/alerts/{AlertNum}:
+    parameters:
+      - name: AlertNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getWorkflowAlert
+      summary: Get one alert.
+      tags: [Workflow alerts]
+      x-since: "1.0"
+      x-permission: []
+      responses:
+        "200":
+          description: The alert.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowAlert'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/alerts/{AlertNum}/Acknowledge:
+    parameters:
+      - name: AlertNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    post:
+      operationId: acknowledgeWorkflowAlert
+      summary: Acknowledge an alert, with an optional note.
+      description: >-
+        Records who acknowledged it and when. An acknowledged alert stops being shown as new but stays listed
+        until it is resolved; if the failure happens again after acknowledgement, it is raised again
+        (`workflow.alert.raised`). Acknowledging a resolved alert is `409`. Emits
+        `workflow.alert.acknowledged`.
+      tags: [Workflow alerts]
+      x-since: "1.0"
+      x-permission: []
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                Note: {type: string, maxLength: 1000, description: 'What was done about it. Must not contain patient data.'}
+      responses:
+        "200":
+          description: The acknowledged alert.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowAlert'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/alerts/{AlertNum}/Resolve:
+    parameters:
+      - name: AlertNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    post:
+      operationId: resolveWorkflowAlert
+      summary: Close an alert by hand, when the condition is known to be fixed.
+      description: >-
+        Most alerts resolve on their own (the job succeeds again, the provider answers). This closes one that
+        will not, for example after an adapter was replaced. If the failure recurs, a new alert is raised.
+        Emits `workflow.alert.cleared`.
+      tags: [Workflow alerts]
+      x-since: "1.0"
+      x-permission: [EServicesSetup]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                Note: {type: string, maxLength: 1000, description: 'What fixed it. Must not contain patient data.'}
+      responses:
+        "200":
+          description: The resolved alert.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowAlert'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+components:
+  schemas:
+    WorkflowJobCategory:
+      type: string
+      description: What area a job type works in.
+      enum: [Messaging, Scheduling, Insurance, Claims, Billing]
+    WorkflowJobTypeAvailability:
+      type: string
+      description: >-
+        `Available`: jobs of this type can run. `WaitingForBillingEngine`: the job type writes the ledger or
+        insurance and waits for the API's billing engine; until then the Open PMS client does this work.
+        `Unconfigured`: it needs an outside connection the practice has not turned on (a messaging provider, a
+        clearinghouse channel).
+      enum: [Available, WaitingForBillingEngine, Unconfigured]
+    WorkflowChannel:
+      type: string
+      description: How a step reaches a person. `Task` files a staff task instead of sending anything.
+      enum: [Text, Email, Fax, Voice, Task]
+    WorkflowTriggerKind:
+      type: string
+      description: '`Schedule`: on the job''s schedule. `Event`: when one of `EventTypes` happens. `Manual`: only through `Run`.'
+      enum: [Schedule, Event, Manual]
+    WorkflowDayOfWeek:
+      type: string
+      enum: [Sunday, Monday, Tuesday, Wednesday, Thursday, Friday, Saturday]
+    WorkflowVariable:
+      type: object
+      required: [Name, Description]
+      properties:
+        Name: {type: string, description: 'As written in a template, without braces, for example `PatientFirstName`.', examples: [AppointmentDateTime]}
+        Description: {type: string}
+        Example: {type: string, description: 'A sample value, for example `Tuesday, March 10 at 9:00 AM`.'}
+        Channels:
+          type: array
+          description: The channels it may be used in; all when absent.
+          items: {$ref: '#/components/schemas/WorkflowChannel'}
+    WorkflowJobType:
+      type: object
+      required: [JobType, Title, Description, Category, Availability, Triggers, SettingsSchema]
+      properties:
+        JobType: {type: string, description: 'The stable name, for example `AppointmentReminder`.', examples: [AppointmentReminder]}
+        Title: {type: string, description: A display name.}
+        Description: {type: string}
+        Category: {$ref: '#/components/schemas/WorkflowJobCategory'}
+        Availability: {$ref: '#/components/schemas/WorkflowJobTypeAvailability'}
+        BillingWrite:
+          type: boolean
+          description: True when the job writes the ledger or insurance (claims, claim payments, statements).
+        Triggers:
+          type: array
+          description: The trigger kinds a job of this type may use.
+          items: {$ref: '#/components/schemas/WorkflowTriggerKind'}
+        EventTypes:
+          type: array
+          description: The event types (`appointment.created`, `comm.call.missed`...) an `Event` trigger may name.
+          items: {type: string}
+        Channels:
+          type: array
+          description: The channels its steps may use.
+          items: {$ref: '#/components/schemas/WorkflowChannel'}
+        Steps:
+          type: array
+          description: >-
+            The fixed steps of this job type, each of which has its own templates (for example `Reminder` and
+            `Confirmation`). Empty for a sequence, whose steps are in its settings.
+          items:
+            type: object
+            required: [Step, Title]
+            properties:
+              Step: {type: string}
+              Title: {type: string}
+        Variables:
+          type: array
+          description: The variables its templates may use.
+          items: {$ref: '#/components/schemas/WorkflowVariable'}
+        SettingsSchema:
+          type: object
+          description: >-
+            A JSON Schema (2020-12) for the job's `Settings`, with `title` and `description` on each property
+            for the setup screen. Sequences use `WorkflowSequenceStep` for their steps.
+          additionalProperties: true
+        DefaultSettings:
+          type: object
+          description: Settings a new job of this type starts with.
+          additionalProperties: true
+        AllowsMultiple: {type: boolean, description: Whether more than one job of this type may be configured.}
+    WorkflowJobTypeList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/WorkflowJobType'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    WorkflowSchedule:
+      type: object
+      description: >-
+        When a scheduled job runs, in practice time. `Interval`: every `Every`, between `WindowStart` and
+        `WindowEnd` on `DaysOfWeek`. `Daily`: at each of `Times`. `Weekly`: at `Times` on `DaysOfWeek`.
+        `Monthly`: at `Times` on `DaysOfMonth`. Closed dates (`scheduling/rules`) are skipped when `SkipClosedDates` is true.
+      required: [Kind]
+      properties:
+        Kind: {type: string, enum: [Interval, Daily, Weekly, Monthly]}
+        Every: {type: [string, 'null'], format: duration-hms, description: 'For `Interval`, for example `00:15:00`.', examples: ['00:15:00']}
+        Times:
+          type: array
+          description: Times of day, `HH:MM`, practice time.
+          items: {type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'}
+          examples: [['09:00', '17:30']]
+        DaysOfWeek:
+          type: array
+          items: {$ref: '#/components/schemas/WorkflowDayOfWeek'}
+        DaysOfMonth:
+          type: array
+          items: {type: integer, minimum: 1, maximum: 31}
+        WindowStart: {type: [string, 'null'], pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: For `Interval`, the first time of day it runs.}
+        WindowEnd: {type: [string, 'null'], pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: For `Interval`, the last time of day it runs.}
+        SkipClosedDates: {type: boolean, default: false}
+    WorkflowTrigger:
+      type: object
+      required: [Kind]
+      properties:
+        Kind: {$ref: '#/components/schemas/WorkflowTriggerKind'}
+        Schedule:
+          description: For `Schedule`.
+          oneOf:
+            - {$ref: '#/components/schemas/WorkflowSchedule'}
+            - {type: 'null'}
+        EventTypes:
+          type: array
+          description: For `Event`, the event types that start the job for the record they name.
+          items: {type: string}
+          examples: [[appointment.created, appointment.updated]]
+    WorkflowSequenceStep:
+      type: object
+      description: >-
+        One step of a follow-up sequence (in a `FollowUpSequence` job's settings). Steps run in order; each
+        waits `Delay` after the previous step (after the starting point for the first), and the sequence stops
+        for a patient as soon as one of its `StopWhen` conditions is met.
+      required: [Step, Delay, Channel]
+      properties:
+        Step: {type: string, maxLength: 40, description: 'A key, unique in the sequence, that templates and run items refer to.', examples: [second-text]}
+        Delay: {type: string, format: duration-hms, description: 'How long after the previous step, for example `72:00:00`.', examples: ['72:00:00']}
+        Channel: {$ref: '#/components/schemas/WorkflowChannel'}
+        Fallback:
+          description: The channel to use when the patient cannot be reached on `Channel` (no consent, no address).
+          oneOf:
+            - {$ref: '#/components/schemas/WorkflowChannel'}
+            - {type: 'null'}
+        TemplateNum: {type: [integer, 'null'], format: int64, description: 'The template; null uses the step''s template in the patient''s language.'}
+        RequiresMessages: {type: boolean, default: false, description: 'For a task step: file it only after the message steps before it were sent, unless the patient cannot be reached at all.'}
+        Task:
+          description: A staff task to file at this step, in addition to or instead of a message.
+          oneOf:
+            - {$ref: '#/components/schemas/WorkflowTaskSpec'}
+            - {type: 'null'}
+        OnlyDuringOfficeHours: {type: boolean, default: false, description: Send only while the office is open (from the schedule).}
+    WorkflowTaskSpec:
+      type: object
+      description: A staff task a step files, in the PMS task lists (`tasks`).
+      required: [TaskListNum]
+      properties:
+        TaskListNum: {type: integer, format: int64}
+        PriorityDefNum: {type: [integer, 'null'], format: int64, description: The task priority definition; null uses the default.}
+        Descript: {type: string, maxLength: 4000, description: 'The task text; may use the job''s variables.'}
+        DueAfter: {type: [string, 'null'], format: duration-hms, description: When the task is due, after it is filed.}
+        ClosesWhenResolved: {type: boolean, default: true, description: 'Mark the task done on its own when the sequence''s stop condition is met (booked, paid, confirmed).'}
+    WorkflowSequenceSettings:
+      type: object
+      description: >-
+        The settings of a `FollowUpSequence` job (its job type's settings schema refers to this shape). The
+        audience decides who enters the sequence and what stops it; the steps decide what happens.
+      required: [Audience, Steps]
+      properties:
+        Audience:
+          type: string
+          description: >-
+            Who enters: `UnscheduledTreatment` (treatment planned, nothing booked), `Recall` (due, not booked),
+            `MissedAppointment`, `LateCancellation`, `Balance` (an overdue balance after insurance), `RemainingBenefits`
+            (planned treatment and benefits that reset at the plan year's end), `UnconfirmedAppointment`,
+            `UnpaidClaim` (staff tasks only), `NewPatientLead` (a `comm` prospect).
+          enum: [UnscheduledTreatment, Recall, MissedAppointment, LateCancellation, Balance, RemainingBenefits, UnconfirmedAppointment, UnpaidClaim, NewPatientLead]
+        Steps:
+          type: array
+          minItems: 1
+          items: {$ref: '#/components/schemas/WorkflowSequenceStep'}
+        StartFrom:
+          type: string
+          description: 'What the first step''s delay counts from: when the record became eligible, or its own date (the treatment-planned date, the due date, the missed visit).'
+          enum: [Eligible, RecordDate]
+        StopWhen:
+          type: array
+          description: Any of these ends the sequence for a patient and closes its tasks.
+          items: {type: string, enum: [Booked, Rebooked, Paid, Confirmed, Replied, Converted, NoLongerEligible]}
+        MinimumGap: {type: [string, 'null'], format: duration-hms, description: 'At least this long between any two follow-up messages to the same patient, across sequences.', examples: ['168:00:00']}
+        RestartAfter: {type: [string, 'null'], format: duration-hms, description: 'Start over this long after the last step''s task was done, if the patient is still eligible.'}
+        MaxPerRun: {type: [integer, 'null'], minimum: 1, description: At most this many patients messaged per run.}
+        LookBack: {type: [string, 'null'], format: duration-hms, description: 'Only records from this far back (for example, missed visits of the last 14 days).'}
+        MinimumAmount: {type: [number, 'null'], x-money: true, description: For balances and remaining benefits.}
+        Hours:
+          type: object
+          description: The hours of the day (practice time) the sequence may act; outside them items wait.
+          properties:
+            Start: {type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'}
+            End: {type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'}
+        OpenDaysOnly: {type: boolean, default: true, description: Act only on days the office is open.}
+    WorkflowJobState:
+      type: string
+      description: '`Idle`: waiting for its trigger. `Running`: a run is in progress. `Failing`: its last run failed and an alert is open. `Paused`: `Enabled` is false.'
+      enum: [Idle, Running, Failing, Paused]
+    WorkflowJob:
+      type: object
+      required: [JobNum, JobType, Name, Enabled, Trigger, Settings, StartAt, State]
+      properties:
+        JobNum: {type: integer, format: int64, readOnly: true}
+        JobType: {type: string, examples: [AppointmentReminder]}
+        Name: {type: string, maxLength: 100, examples: [Reminders two days before]}
+        Description: {type: string, maxLength: 1000}
+        ClinicNum: {type: [integer, 'null'], format: int64, description: 'The clinic it works for; null for the whole practice.'}
+        Enabled: {type: boolean, description: False pauses the job.}
+        Trigger: {$ref: '#/components/schemas/WorkflowTrigger'}
+        Settings:
+          type: object
+          description: The job's settings, valid against its job type's `SettingsSchema`.
+          additionalProperties: true
+          examples: [{DaysBefore: 2, Channels: [Text, Email], AskToConfirm: true}]
+        StartAt: {type: string, format: date-time, description: 'The job never acts on anything dated before this moment (UTC).'}
+        State: {allOf: [{$ref: '#/components/schemas/WorkflowJobState'}], readOnly: true}
+        LastRunNum: {type: [integer, 'null'], format: int64, readOnly: true}
+        LastRunAt: {type: [string, 'null'], format: date-time, readOnly: true}
+        LastRunState:
+          readOnly: true
+          oneOf:
+            - {$ref: '#/components/schemas/WorkflowRunState'}
+            - {type: 'null'}
+        NextRunAt: {type: [string, 'null'], format: date-time, readOnly: true, description: When the schedule will next start it; null for an event or manual trigger, or a paused job.}
+        Availability: {allOf: [{$ref: '#/components/schemas/WorkflowJobTypeAvailability'}], readOnly: true}
+        DateTimeCreated: {type: string, format: date-time, readOnly: true}
+        DateTimeModified: {type: string, format: date-time, readOnly: true}
+        ModifiedByUserNum: {type: [integer, 'null'], format: int64, readOnly: true, description: The user who last changed it.}
+    WorkflowJobCreate:
+      type: object
+      required: [JobType, Name, Trigger]
+      properties:
+        JobType: {type: string}
+        Name: {type: string, maxLength: 100}
+        Description: {type: string, maxLength: 1000}
+        ClinicNum: {type: [integer, 'null'], format: int64}
+        Enabled: {type: boolean, default: false, description: New jobs are paused unless this is true.}
+        Trigger: {$ref: '#/components/schemas/WorkflowTrigger'}
+        Settings: {type: object, additionalProperties: true, description: 'Defaults to the job type''s `DefaultSettings`.'}
+        StartAt: {type: string, format: date-time, description: Defaults to now.}
+    WorkflowJobUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        Name: {type: string, maxLength: 100}
+        Description: {type: string, maxLength: 1000}
+        ClinicNum: {type: [integer, 'null'], format: int64}
+        Enabled: {type: boolean}
+        Trigger: {$ref: '#/components/schemas/WorkflowTrigger'}
+        Settings: {type: object, additionalProperties: true}
+        StartAt: {type: string, format: date-time}
+    WorkflowJobList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/WorkflowJob'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    WorkflowPreviewRequest:
+      type: object
+      properties:
+        AsOf: {type: string, format: date-time, description: 'Evaluate as if the run started at this time; default now.'}
+        Settings: {type: object, additionalProperties: true, description: Unsaved settings to preview instead of the job's own.}
+        IncludeText: {type: boolean, default: false, description: Render each message's text.}
+    WorkflowPreview:
+      type: object
+      required: [JobNum, AsOf, Counts, Items, Next]
+      properties:
+        JobNum: {type: integer, format: int64}
+        AsOf: {type: string, format: date-time}
+        Counts: {$ref: '#/components/schemas/WorkflowRunCounts'}
+        Items:
+          type: array
+          items: {$ref: '#/components/schemas/WorkflowPreviewItem'}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+    WorkflowPreviewItem:
+      type: object
+      required: [Outcome]
+      properties:
+        PatNum: {type: [integer, 'null'], format: int64}
+        PatientName: {type: [string, 'null'], description: The patient's name as staff see it.}
+        Resource: {type: [string, 'null'], description: 'What the item is about, for example `/appointments/123`.'}
+        Step: {type: [string, 'null']}
+        Channel:
+          oneOf:
+            - {$ref: '#/components/schemas/WorkflowChannel'}
+            - {type: 'null'}
+        Recipient: {type: [string, 'null'], description: The number or address it would go to.}
+        TemplateNum: {type: [integer, 'null'], format: int64}
+        Outcome: {type: string, enum: [WouldSend, WouldDo, WouldSkip, WouldDefer], description: '`WouldDo` is a non-message action (a task filed, a request closed, a claim sent).'}
+        Reason:
+          oneOf:
+            - {$ref: '#/components/schemas/WorkflowItemReason'}
+            - {type: 'null'}
+        ScheduledFor: {type: [string, 'null'], format: date-time, description: 'When it would go, for a deferred item.'}
+        Subject: {type: [string, 'null']}
+        Text: {type: [string, 'null'], description: The rendered message (with `IncludeText`).}
+    WorkflowTemplate:
+      type: object
+      required: [TemplateNum, Channel, Language, Body]
+      properties:
+        TemplateNum: {type: integer, format: int64, readOnly: true}
+        JobNum: {type: [integer, 'null'], format: int64, description: 'The job it belongs to; null for a shared template.'}
+        Step: {type: [string, 'null'], maxLength: 40, description: 'The job type''s step or the sequence step it is for; null for a shared template.'}
+        Name: {type: string, maxLength: 100, description: 'A display name, for picking a shared template.', examples: [Post-op instructions]}
+        Channel: {$ref: '#/components/schemas/WorkflowChannel'}
+        Language: {type: string, description: 'BCP 47 language tag.', default: en, examples: [es]}
+        Subject: {type: [string, 'null'], maxLength: 255, description: For email.}
+        Body: {type: string, description: 'The text, with variables in braces.', examples: ['Hi {PatientFirstName}, this is a reminder of your visit on {AppointmentDateTime}. Reply C to confirm.']}
+        BodyHtml: {type: [string, 'null'], description: For email, an HTML body; plain `Body` is sent alongside it.}
+        Variables:
+          type: array
+          readOnly: true
+          description: The variables this template may use.
+          items: {$ref: '#/components/schemas/WorkflowVariable'}
+        DateTimeModified: {type: string, format: date-time, readOnly: true}
+        ModifiedByUserNum: {type: [integer, 'null'], format: int64, readOnly: true}
+    WorkflowTemplateCreate:
+      type: object
+      required: [Channel, Body]
+      properties:
+        JobNum: {type: [integer, 'null'], format: int64}
+        Step: {type: [string, 'null'], maxLength: 40}
+        Name: {type: string, maxLength: 100}
+        Channel: {$ref: '#/components/schemas/WorkflowChannel'}
+        Language: {type: string, default: en}
+        Subject: {type: [string, 'null'], maxLength: 255}
+        Body: {type: string}
+        BodyHtml: {type: [string, 'null']}
+    WorkflowTemplateUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        Name: {type: string, maxLength: 100}
+        Language: {type: string}
+        Subject: {type: [string, 'null'], maxLength: 255}
+        Body: {type: string}
+        BodyHtml: {type: [string, 'null']}
+    WorkflowTemplateList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/WorkflowTemplate'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    WorkflowTemplatePreviewRequest:
+      type: object
+      properties:
+        PatNum: {type: [integer, 'null'], format: int64, description: 'The sample patient; null uses built-in sample values.'}
+        AptNum: {type: [integer, 'null'], format: int64}
+        RecallNum: {type: [integer, 'null'], format: int64}
+        ClaimNum: {type: [integer, 'null'], format: int64}
+        Subject: {type: [string, 'null'], description: Unsaved subject to render instead of the stored one.}
+        Body: {type: [string, 'null'], description: Unsaved text to render instead of the stored one.}
+        BodyHtml: {type: [string, 'null']}
+    WorkflowTemplatePreview:
+      type: object
+      required: [Body]
+      properties:
+        Subject: {type: [string, 'null']}
+        Body: {type: string}
+        BodyHtml: {type: [string, 'null']}
+        Length: {type: integer, description: Characters in the rendered text.}
+        Segments: {type: [integer, 'null'], description: 'For texts, how many message segments it takes.'}
+        MissingVariables:
+          type: array
+          description: Variables that had no value for this patient and rendered empty.
+          items: {type: string}
+        UnknownVariables:
+          type: array
+          description: Names in braces that are not variables of this template.
+          items: {type: string}
+    WorkflowQuietHours:
+      type: object
+      description: 'A quiet period on a day of the week, `HH:MM` practice time. `End` before `Start` runs past midnight.'
+      required: [DayOfWeek, Start, End]
+      properties:
+        DayOfWeek: {$ref: '#/components/schemas/WorkflowDayOfWeek'}
+        Start: {type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', examples: ['20:00']}
+        End: {type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', examples: ['08:00']}
+    WorkflowCalendar:
+      type: object
+      required: [QuietHours, Channels, TimeZone]
+      properties:
+        ClinicNum: {type: [integer, 'null'], format: int64, description: 'The clinic; null for the practice-wide calendar.'}
+        UsePracticeCalendar: {type: boolean, readOnly: true, description: True when the clinic has no calendar of its own.}
+        TimeZone: {type: string, readOnly: true, description: 'The practice''s IANA time zone; quiet hours are in it.'}
+        QuietHours:
+          type: array
+          items: {$ref: '#/components/schemas/WorkflowQuietHours'}
+        Channels:
+          type: array
+          description: The channels quiet hours apply to (usually texts and calls).
+          items: {$ref: '#/components/schemas/WorkflowChannel'}
+        QuietDates:
+          type: array
+          description: Extra whole days when nothing is sent (beyond the closed dates in `scheduling/rules`).
+          items: {type: string, format: date}
+        DateTimeModified: {type: string, format: date-time, readOnly: true}
+    WorkflowCalendarUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        UsePracticeCalendar: {type: boolean, description: True removes the clinic's own calendar.}
+        QuietHours:
+          type: array
+          items: {$ref: '#/components/schemas/WorkflowQuietHours'}
+        Channels:
+          type: array
+          items: {$ref: '#/components/schemas/WorkflowChannel'}
+        QuietDates:
+          type: array
+          items: {type: string, format: date}
+    WorkflowSending:
+      type: object
+      required: [Enabled, Mode, StopsManualMessages]
+      properties:
+        Enabled: {type: boolean, description: 'The global send switch: false stops every outgoing message.'}
+        Mode: {type: string, enum: [Live, TestOnly], description: '`TestOnly` sends only to `TestRecipients`.'}
+        StopsManualMessages: {type: boolean, description: Whether the switch also stops messages staff send by hand.}
+        TestRecipients:
+          type: array
+          description: Phone numbers (E.164) and email addresses that may receive messages in `TestOnly` mode.
+          items: {type: string}
+          examples: [['+15555550142', 'test@example.com']]
+        Reason: {type: [string, 'null'], maxLength: 255, description: Why sending was last stopped or resumed.}
+        DateTimeChanged: {type: [string, 'null'], format: date-time, readOnly: true}
+        ChangedByUserNum: {type: [integer, 'null'], format: int64, readOnly: true}
+    WorkflowSendingUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        Enabled: {type: boolean}
+        Mode: {type: string, enum: [Live, TestOnly]}
+        StopsManualMessages: {type: boolean}
+        TestRecipients: {type: array, items: {type: string}}
+        Reason: {type: [string, 'null'], maxLength: 255}
+    WorkflowRunState:
+      type: string
+      enum: [Queued, Running, Succeeded, PartlySucceeded, Failed, Cancelled]
+    WorkflowRunCounts:
+      type: object
+      description: How many items ended each way.
+      properties:
+        Considered: {type: integer}
+        Sent: {type: integer}
+        Done: {type: integer}
+        Skipped: {type: integer}
+        Deferred: {type: integer}
+        Failed: {type: integer}
+    WorkflowRunError:
+      type: object
+      description: A failure of the run as a whole (not of one item). Never contains patient data.
+      required: [Code, Message]
+      properties:
+        Code: {type: string, description: 'A stable code, for example `provider_unavailable`, `lease_lost`, `settings_invalid`.'}
+        Message: {type: string}
+        DateTimeOccurred: {type: string, format: date-time}
+    WorkflowRun:
+      type: object
+      required: [RunNum, JobNum, JobType, State, Trigger, Counts]
+      properties:
+        RunNum: {type: integer, format: int64}
+        JobNum: {type: integer, format: int64}
+        JobType: {type: string}
+        ClinicNum: {type: [integer, 'null'], format: int64}
+        State: {$ref: '#/components/schemas/WorkflowRunState'}
+        Trigger: {type: string, enum: [Schedule, Event, Manual, Retry], description: What started it.}
+        TriggerEventNum: {type: [integer, 'null'], format: int64, description: The event that started it, for an `Event` trigger.}
+        StartedByUserNum: {type: [integer, 'null'], format: int64, description: Who started it, for a manual run.}
+        Note: {type: [string, 'null']}
+        DateTimeQueued: {type: string, format: date-time}
+        DateTimeStart: {type: [string, 'null'], format: date-time}
+        DateTimeEnd: {type: [string, 'null'], format: date-time}
+        Counts: {$ref: '#/components/schemas/WorkflowRunCounts'}
+        Errors:
+          type: array
+          items: {$ref: '#/components/schemas/WorkflowRunError'}
+        AlertNum: {type: [integer, 'null'], format: int64, description: The alert raised by this run, if any.}
+    WorkflowRunList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/WorkflowRun'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    WorkflowItemOutcome:
+      type: string
+      description: >-
+        `Sent`: a message left. `Done`: a non-message action was taken (a task filed, a request closed, a 270
+        sent, a report collected). `Skipped`: deliberately not acted on (see `Reason`). `Deferred`: waiting
+        (quiet hours, a later step, a slow payer); it appears again when it is done. `Failed`: tried and
+        failed. `Pending`: a sequence step scheduled for later.
+      enum: [Sent, Done, Skipped, Deferred, Failed, Pending]
+    WorkflowItemReason:
+      type: string
+      description: |
+        Why an item ended as it did. Skips: `NoTextConsent` (the patient has not agreed to texts), `NoEmailConsent`,
+        `OptedOut` (STOP or unsubscribe on that number or address), `QuietHours`, `AlreadySent` (the
+        deduplication key was used), `NoAddress` (no usable phone number or email), `InvalidAddress`,
+        `NotEligible` (the patient, appointment or claim no longer meets the job's conditions),
+        `AppointmentChanged` (moved, broken or confirmed since), `Booked`, `Replied`, `Paid` (a sequence's stop
+        condition), `PatientInactive`, `Deceased`, `SendingDisabled` (the global switch), `NotOnTestAllowlist`,
+        `ClosedDate`, `TooLate` (past its useful time), `LimitReached` (the job's per-patient or per-run limit),
+        `ChannelUnavailable`, `DoNotContact` (the chart's contact preference says not to), `MessagedRecently`
+        (inside the minimum gap between messages), `InConversation` (already texting with the office),
+        `AlreadyKnown` (a caller who is a patient, a business or already booked), `NotTextable` (a toll-free or
+        landline number), `BookedOnline` (booked so recently that the reminder would repeat the booking
+        confirmation), `CheckUnavailable` (consent, opt-outs or history could not be read: fail closed). Failures: `ProviderRejected`, `ProviderUnavailable`, `TemplateMissing`,
+        `RenderFailed`, `PayerUnreachable`, `NeedsPerson` (an outside site needs a person to act, such as a
+        sign-in step), `ValidationFailed`, `InternalError`. `None` for an item that went as planned.
+      enum: [None, NoTextConsent, NoEmailConsent, OptedOut, QuietHours, AlreadySent, NoAddress, InvalidAddress,
+             NotEligible, AppointmentChanged, Booked, Replied, Paid, PatientInactive, Deceased, SendingDisabled,
+             NotOnTestAllowlist, ClosedDate, TooLate, LimitReached, ChannelUnavailable, DoNotContact, MessagedRecently,
+             InConversation, AlreadyKnown, NotTextable, BookedOnline, CheckUnavailable, ProviderRejected,
+             ProviderUnavailable, TemplateMissing, RenderFailed, PayerUnreachable, NeedsPerson, ValidationFailed,
+             InternalError]
+    WorkflowRunItem:
+      type: object
+      required: [RunItemNum, RunNum, JobNum, Outcome, Reason, DateTimeOccurred]
+      properties:
+        RunItemNum: {type: integer, format: int64}
+        RunNum: {type: integer, format: int64}
+        JobNum: {type: integer, format: int64}
+        JobType: {type: string}
+        JobName: {type: string}
+        PatNum: {type: [integer, 'null'], format: int64}
+        AptNum: {type: [integer, 'null'], format: int64}
+        RecallNum: {type: [integer, 'null'], format: int64}
+        ClaimNum: {type: [integer, 'null'], format: int64}
+        Resource: {type: [string, 'null'], description: 'The record the item is about, as a path, for example `/scheduling/requests/12`.'}
+        Step: {type: [string, 'null']}
+        Channel:
+          oneOf:
+            - {$ref: '#/components/schemas/WorkflowChannel'}
+            - {type: 'null'}
+        Recipient: {type: [string, 'null'], description: The number or address used.}
+        Outcome: {$ref: '#/components/schemas/WorkflowItemOutcome'}
+        Reason: {$ref: '#/components/schemas/WorkflowItemReason'}
+        ReasonDetail: {type: [string, 'null'], maxLength: 500, description: 'More about the reason, such as the provider''s error code. No message text.'}
+        DedupKey: {type: string, description: 'The deduplication key (patient, job, step and the record); a key is used once.'}
+        TemplateNum: {type: [integer, 'null'], format: int64}
+        MessageResource: {type: [string, 'null'], description: 'The message sent, for example `/comm/texts/88`.'}
+        TaskNum: {type: [integer, 'null'], format: int64, description: The staff task filed.}
+        ScheduledFor: {type: [string, 'null'], format: date-time, description: When a deferred or pending item is due.}
+        DateTimeOccurred: {type: string, format: date-time}
+    WorkflowRunItemList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/WorkflowRunItem'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    WorkflowAlertKind:
+      type: string
+      description: |
+        `JobFailed`: a run failed. `JobFailing`: runs keep failing. `ItemsFailing`: many items of a job fail.
+        `AdapterBroken`: an outside site or service an adapter uses can no longer be used as expected (its pages
+        or replies changed). `NeedsPerson`: an outside party needs a person to act (a sign-in step, an
+        expired account). `ReplyValidationFailed`: a reply the implementation built (a 271, 277 or 835) failed
+        validation and was held back. `DeliveryFailed`: a claim, fax or message could not be delivered on any
+        channel. `ProviderDown`: the phone system, messaging provider, fax or email service is unreachable.
+        `SubscriptionFailing`: a webhook subscription stopped receiving events. `SendingStopped`: the global
+        send switch is off.
+      enum: [JobFailed, JobFailing, ItemsFailing, AdapterBroken, NeedsPerson, ReplyValidationFailed, DeliveryFailed,
+             ProviderDown, SubscriptionFailing, SendingStopped]
+    WorkflowAlertSeverity:
+      type: string
+      enum: [Info, Warning, Error]
+    WorkflowAlertState:
+      type: string
+      description: '`Open`: new. `Acknowledged`: a person has seen it; still unresolved. `Resolved`: the job succeeded again, the condition went away, or a person closed it.'
+      enum: [Open, Acknowledged, Resolved]
+    WorkflowAlert:
+      type: object
+      required: [AlertNum, Kind, Severity, State, Title, DateTimeRaised, Occurrences]
+      properties:
+        AlertNum: {type: integer, format: int64}
+        Kind: {$ref: '#/components/schemas/WorkflowAlertKind'}
+        Severity: {$ref: '#/components/schemas/WorkflowAlertSeverity'}
+        State: {$ref: '#/components/schemas/WorkflowAlertState'}
+        Title: {type: string, description: 'A short summary, without patient data.', examples: [Claim delivery to a payer keeps failing]}
+        Detail: {type: [string, 'null'], description: 'What happened and what to do, without patient data.'}
+        Code: {type: [string, 'null'], description: 'A stable code for the condition, for example `payer_site_changed`, `sign_in_required`.'}
+        Source: {type: [string, 'null'], description: 'The part or adapter that raised it, for example `clearinghouse`, `comm.texts`.'}
+        JobNum: {type: [integer, 'null'], format: int64}
+        RunNum: {type: [integer, 'null'], format: int64}
+        Resource: {type: [string, 'null'], description: 'The related resource, for example `/clearinghouse/payers/7` or `/subscriptions/3`.'}
+        ClinicNum: {type: [integer, 'null'], format: int64}
+        Occurrences: {type: integer, minimum: 1, description: How many times it has happened while open.}
+        DateTimeRaised: {type: string, format: date-time}
+        DateTimeLastOccurred: {type: string, format: date-time}
+        AcknowledgedByUserNum: {type: [integer, 'null'], format: int64}
+        DateTimeAcknowledged: {type: [string, 'null'], format: date-time}
+        AcknowledgeNote: {type: [string, 'null']}
+        DateTimeResolved: {type: [string, 'null'], format: date-time}
+        ResolvedBy: {type: [string, 'null'], enum: [Automatic, Person, null], description: Whether it resolved on its own or a person closed it.}
+        ResolvedByUserNum: {type: [integer, 'null'], format: int64}
+        ResolveNote: {type: [string, 'null']}
+    WorkflowAlertList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/WorkflowAlert'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}

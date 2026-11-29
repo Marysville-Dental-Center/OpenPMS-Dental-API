@@ -1,0 +1,494 @@
+# PMS core catalog: the communication log, popups, tasks, note templates and referrals.
+# See docs/style.md and tools/gen_core.py for the keys. Phone calls, texts and email are the communication
+# part's (comm/); a commlog is the chart's record of a contact, made by staff or by that part.
+domains:
+  - tag: Tasks and Notes
+    description: >-
+      The chart's communication log, patient popups, tasks with their notes, lists, subscriptions and unread
+      state, the auto-note and quick-paste templates staff write notes with, and referral sources with the
+      referrals attached to patients. Task writes emit `task.*` events, which replace the workstation task
+      refresh signal and its popups.
+    resources:
+      - path: commlogs
+        table: Commlog
+        label: commlog entries
+        label_one: commlog entry
+        description: >-
+          One contact with a patient (or a referral source, with `ReferralNum` and no patient) recorded in the
+          chart: when (`CommDateTime` to `DateTimeEnd`), how (`Mode_`), which way (`SentOrReceived`), its type
+          (`CommType`, a definition in CommLogTypes), who recorded it and the note. Changing the note clears a
+          signature. Editing or deleting an older entry needs `CommlogEdit` within its date limit. Entries linked
+          to a received text cannot be deleted (409).
+        ops: [list, get, create, update, delete]
+        filters:
+          - CommType
+          - Mode_
+          - SentOrReceived
+          - UserNum
+          - ReferralNum
+          - CommSource
+          - name: DateStart
+            description: Only entries on or after this date (by `CommDateTime`).
+            schema: {type: string, format: date}
+          - name: DateEnd
+            description: Only entries on or before this date.
+            schema: {type: string, format: date}
+          - name: PatNums
+            description: Only entries of these patients, for example a whole family (at most 1000).
+            schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
+        create_required: [CommDateTime, Mode_, SentOrReceived, Note]
+        exclude: [SigIsTopaz]
+        permissions:
+          read: [FamilyModule, ChartModule, AccountModule, AppointmentsModule]
+          create: [CommlogCreate]
+          update: [CommlogEdit]
+          delete: [CommlogEdit]
+
+      - path: popups
+        table: Popup
+        label: popups
+        label_one: popup
+        description: >-
+          A message shown when a patient is opened, for that patient or, by its level, their whole family or super
+          family, until `DateTimeDisabled`. Changing the text first keeps the old text as an archived copy
+          (`IsArchived`, `PopupNumArchive` pointing at the current popup), so the history is never lost; a popup is
+          retired by archiving it, not deleted. Listing by `PatNum` with `IncludeFamily` returns every popup that
+          applies to the patient.
+        ops: [list, get, create, update]
+        filters:
+          - IsArchived
+          - PopupNumArchive
+          - name: IncludeFamily
+            description: With `PatNum`, also the family's and super family's popups that apply to the patient.
+            schema: {type: boolean, default: false}
+          - name: ActiveOnly
+            description: Only popups not archived and not yet disabled.
+            schema: {type: boolean, default: false}
+        create_required: [PatNum, Description]
+        read_only: [IsDisabled, PopupNumArchive]
+        permissions:
+          read: [FamilyModule, AppointmentsModule, ChartModule, AccountModule]
+          create: [PopupEdit]
+          update: [PopupEdit]
+        descriptions:
+          update: >-
+            A change of `Description` first saves the old text as an archived copy; setting `IsArchived` retires the
+            popup. Emits `popup.updated`.
+
+      - path: tasks
+        table: Task
+        label: tasks
+        label_one: task
+        description: >-
+          A to-do item in a task list (`TaskListNum`), optionally about a patient or an appointment (`ObjectType`,
+          `KeyNum`), with a priority (a definition in TaskPriorities) and a status (New, Viewed, Done). A reminder
+          task (`ReminderType`, `ReminderGroupId`) pops up at `DateTimeEntry`, and a repeating reminder is copied
+          to its next date when marked done. On every write the API keeps the task's ancestors (`taskancestors`)
+          and marks it unread (`taskunreads`) for the users subscribed to its list or any list above it, except the
+          author; done tasks are never marked unread. A user may change tasks they created; other tasks need
+          `TaskEdit`, read-only tasks `EditReadOnlyTasks`. Deleting a task deletes its notes, ancestors and unread
+          marks.
+        ops: [list, get, create, update, delete]
+        filters:
+          - TaskListNum
+          - TaskStatus
+          - ObjectType
+          - KeyNum
+          - UserNum
+          - IsRepeating
+          - DateType
+          - PriorityDefNum
+          - Category
+          - ReminderGroupId
+          - name: IncludeSubLists
+            description: With `TaskListNum`, also tasks in every list below it.
+            schema: {type: boolean, default: false}
+          - name: ExcludeDone
+            description: Leave out tasks that are done.
+            schema: {type: boolean, default: false}
+          - name: DateStart
+            description: Only tasks entered on or after this date (by `DateTimeEntry`).
+            schema: {type: string, format: date}
+          - name: DateEnd
+            description: Only tasks entered on or before this date.
+            schema: {type: string, format: date}
+          - name: DateTimeFinishedStart
+            description: Only tasks finished at or after this time.
+            schema: {type: string, format: date-time}
+          - name: DescriptContains
+            description: Only tasks whose text contains this (case ignored).
+            schema: {type: string, minLength: 3, maxLength: 255}
+          - name: HasNotes
+            description: Only tasks with (true) or without (false) task notes.
+            schema: {type: boolean}
+        create_required: [TaskListNum, Descript]
+        read_only: [DateTimeFinished, FromNum]
+        exclude: [TriagePosition]
+        permissions:
+          read: []
+          create: []
+          update: [TaskEdit]
+          delete: [TaskDelete]
+        descriptions:
+          create: >-
+            Files the task in its list, writes its ancestors and marks it unread for the list's subscribers (and
+            those of every list above it) except the author. A repeating task must have no date and sit in a
+            repeating list (422). Emits `task.created`, which a client uses to refresh and pop up the task.
+          update: >-
+            Changes only the fields sent. Moving it to another list rewrites its ancestors; a change marks it unread
+            for subscribers again. Use `Done` to finish it. Emits `task.updated`.
+        actions:
+          - name: Done
+            scope: item
+            operationId: finishTask
+            summary: Mark a task done.
+            description: >-
+              Sets `TaskStatus` Done and `DateTimeFinished`, removes every unread mark, and for a repeating
+              reminder creates the next one. Emits `task.updated` (and `task.created` for the next reminder).
+            permission: []
+            request:
+              type: object
+              description: No fields; send an empty object.
+              properties: {}
+            response: self
+          - name: Reopen
+            scope: item
+            operationId: reopenTask
+            summary: Reopen a done task.
+            description: Sets `TaskStatus` back to Viewed and clears `DateTimeFinished`.
+            permission: []
+            request:
+              type: object
+              description: No fields; send an empty object.
+              properties: {}
+            response: self
+          - name: MarkRead
+            scope: item
+            operationId: markTaskRead
+            summary: Mark a task read for the caller.
+            description: Removes the caller's unread mark, and sets a new task Viewed.
+            permission: []
+            request:
+              type: object
+              description: No fields; send an empty object.
+              properties: {}
+            response: self
+          - name: MarkUnread
+            scope: item
+            operationId: markTaskUnread
+            summary: Mark a task unread for the caller.
+            permission: []
+            request:
+              type: object
+              description: No fields; send an empty object.
+              properties: {}
+            response: self
+          - name: Unread
+            scope: collection
+            method: GET
+            operationId: listUnreadTasks
+            summary: List the tasks unread by the caller (or a user).
+            description: The tasks with an unread mark for the user, newest first; another user's need `TaskEdit`.
+            permission: []
+            query:
+              - name: UserNum
+                description: The user; the caller when left out.
+                schema: {type: integer, format: int64, minimum: 1}
+              - name: TaskListNum
+                description: Only in this list and the lists below it.
+                schema: {type: integer, format: int64, minimum: 1}
+            response: list
+            response_description: The unread tasks.
+          - name: Reminders
+            scope: collection
+            method: GET
+            operationId: listDueTaskReminders
+            summary: List the reminder tasks due for the caller.
+            description: >-
+              Reminder tasks that are not done, due at or before `DueBefore` (now when left out), in lists the
+              caller is subscribed to or created by the caller: what the client pops up.
+            permission: []
+            query:
+              - name: DueBefore
+                description: Due at or before this time.
+                schema: {type: string, format: date-time}
+            response: list
+            response_description: The due reminders.
+
+      - path: tasknotes
+        table: TaskNote
+        label: task notes
+        label_one: task note
+        description: >-
+          A note added to a task. Adding one marks the task unread for its subscribers and moves a done task back
+          to Viewed. A user may edit or delete their own notes; others' need `TaskNoteEdit`.
+        ops: [list, get, create, update, delete]
+        filters:
+          - TaskNum
+          - UserNum
+          - name: TaskNums
+            description: Only notes of these tasks (at most 1000).
+            schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
+        create_required: [TaskNum, Note]
+        permissions:
+          read: []
+          create: []
+          update: [TaskNoteEdit]
+          delete: [TaskNoteEdit]
+
+      - path: tasklists
+        table: TaskList
+        label: task lists
+        label_one: task list
+        description: >-
+          A folder of tasks, which may hold other lists (`Parent`; none for the main trunk), be dated or repeating,
+          or be about a patient or an appointment. A user's inbox is a list (`userods.TaskListInBox`). A list with
+          child lists, tasks or an owner's inbox cannot be deleted (409); archive it instead.
+        ops: [list, get, create, update, delete]
+        filters: [Parent, TaskListStatus, DateType, IsRepeating, ObjectType, Descript]
+        create_required: [Descript]
+        read_only: [TaskListStatus, FromNum]
+        permissions:
+          read: []
+          create: [TaskListCreate]
+          update: [TaskListCreate]
+          delete: [TaskListCreate]
+        actions:
+          - name: Archive
+            scope: item
+            operationId: archiveTaskList
+            summary: Archive a task list.
+            description: >-
+              Hides the list from the task lists, turns off its reminders, removes its subscribers and stops it
+              being anyone's inbox. A list with a list below it that is still active cannot be archived (409).
+            permission: [TaskListCreate]
+            request:
+              type: object
+              description: No fields; send an empty object.
+              properties: {}
+            response: self
+          - name: Unarchive
+            scope: item
+            operationId: unarchiveTaskList
+            summary: Bring an archived task list back.
+            permission: [TaskListCreate]
+            request:
+              type: object
+              description: No fields; send an empty object.
+              properties: {}
+            response: self
+          - name: Counts
+            scope: collection
+            method: GET
+            operationId: listTaskListCounts
+            summary: Count each list's open and unread tasks, for the task list tree.
+            description: >-
+              For each active list under `Parent` (the main trunk when left out): its open tasks and the tasks
+              unread by the user, including the lists below it.
+            permission: []
+            query:
+              - Parent
+              - name: UserNum
+                description: The user whose unread tasks are counted; the caller when left out.
+                schema: {type: integer, format: int64, minimum: 1}
+            response: TaskListCountList
+            response_description: The counts.
+        schemas:
+          TaskListCount:
+            type: object
+            x-table: tasklist
+            description: Task counts of one task list, with the lists below it.
+            required: [TaskListNum, OpenCount, UnreadCount]
+            properties:
+              TaskListNum: {type: integer, format: int64}
+              OpenCount: {type: integer, minimum: 0, description: Tasks not done.}
+              UnreadCount: {type: integer, minimum: 0, description: Tasks unread by the user.}
+          TaskListCountList:
+            type: object
+            required: [Items, Next, ServerDateTime]
+            properties:
+              Items:
+                type: array
+                items: {$ref: '#/components/schemas/TaskListCount'}
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+
+      - path: taskancestors
+        table: TaskAncestor
+        label: task ancestors
+        label_one: task ancestor
+        description: >-
+          One list a task sits in or under: one row per list from the task's own up to the trunk. Kept by the API on
+          every task write; read-only.
+        ops: [list]
+        filters: [TaskNum, TaskListNum]
+        permissions:
+          read: []
+
+      - path: taskunreads
+        table: TaskUnread
+        label: task unread marks
+        label_one: task unread mark
+        description: >-
+          A task one user has not read. Kept by the API on task and task note writes; changed with the tasks'
+          `MarkRead` and `MarkUnread`.
+        ops: [list]
+        filters: [TaskNum, UserNum]
+        permissions:
+          read: []
+
+      - path: tasksubscriptions
+        table: TaskSubscription
+        label: task subscriptions
+        label_one: task subscription
+        description: >-
+          A user's subscription to a task list (or to one task): new and changed tasks in it, or in a list below
+          it, are marked unread for the user. A user subscribes and unsubscribes themselves; another user needs
+          `TaskEdit`.
+        ops: [list, get, create, delete]
+        filters: [UserNum, TaskListNum, TaskNum]
+        create_required: [UserNum]
+        permissions:
+          read: []
+          create: []
+          delete: []
+
+      - path: autonotes
+        table: AutoNote
+        label: auto notes
+        label_one: auto note
+        description: >-
+          A note template: text with prompts (`[Prompt:"<prompt description>"]`, naming `autonotecontrols`) that
+          staff answer to write a clinical or commlog note. `Category` is a definition in AutoNoteCats.
+        ops: [list, get, create, update, delete]
+        filters: [Category, AutoNoteName]
+        create_required: [AutoNoteName, MainText]
+        permissions:
+          read: []
+          create: [AutoNoteQuickNoteEdit]
+          update: [AutoNoteQuickNoteEdit]
+          delete: [AutoNoteQuickNoteEdit]
+
+      - path: autonotecontrols
+        table: AutoNoteControl
+        label: auto note prompts
+        label_one: auto note prompt
+        description: >-
+          A prompt used in auto notes: free text, one answer from a list, or several (`ControlType` Text,
+          OneResponse or MultiResponse), with its label and options (one per line). Auto notes refer to it by
+          `Descript`.
+        ops: [list, get, create, update, delete]
+        create_required: [Descript, ControlType, ControlLabel]
+        permissions:
+          read: []
+          create: [AutoNoteQuickNoteEdit]
+          update: [AutoNoteQuickNoteEdit]
+          delete: [AutoNoteQuickNoteEdit]
+
+      - path: quickpastecats
+        table: QuickPasteCat
+        label: quick paste categories
+        label_one: quick paste category
+        description: >-
+          A category of quick paste notes, in `ItemOrder`, and the kinds of text box it is the default for.
+          Deleting a category deletes its notes.
+        ops: [list, get, create, update, delete]
+        create_required: [Description]
+        permissions:
+          read: []
+          create: [AutoNoteQuickNoteEdit]
+          update: [AutoNoteQuickNoteEdit]
+          delete: [AutoNoteQuickNoteEdit]
+
+      - path: quickpastenotes
+        table: QuickPasteNote
+        label: quick paste notes
+        label_one: quick paste note
+        description: >-
+          A saved piece of text staff paste into notes, or expand by typing `?` and its `Abbreviation` (unique).
+        ops: [list, get, create, update, delete]
+        filters: [QuickPasteCatNum, Abbreviation]
+        create_required: [QuickPasteCatNum, Note]
+        permissions:
+          read: []
+          create: [AutoNoteQuickNoteEdit]
+          update: [AutoNoteQuickNoteEdit]
+          delete: [AutoNoteQuickNoteEdit]
+
+      - path: referrals
+        table: Referral
+        label: referral sources
+        label_one: referral source
+        description: >-
+          Someone who refers patients to the practice or receives them: another dentist or physician
+          (`IsDoctor`), a patient (`PatNum`, whose name and contact details are then kept in step with the
+          patient), or a source that is not a person (`NotPerson`, such as an advertisement). A referral used by
+          a patient, claim or procedure cannot be deleted (409); hide it instead.
+        ops: [list, get, create, update, delete]
+        filters:
+          - LName
+          - FName
+          - IsHidden
+          - IsDoctor
+          - NotPerson
+          - IsPreferred
+          - Specialty
+          - NationalProvID
+          - name: Phone
+            description: Only referrals with this number in `Telephone` or `Phone2` (last 10 digits compared).
+            schema: {type: string, maxLength: 30}
+          - name: BusinessName
+            description: Only referrals whose business name contains this (case ignored).
+            schema: {type: string, maxLength: 255}
+        create_required: [LName]
+        permissions:
+          read: []
+          create: [ReferralAdd]
+          update: [ReferralEdit]
+          delete: [ReferralEdit]
+        actions:
+          - name: Merge
+            scope: collection
+            operationId: mergeReferrals
+            summary: Merge one referral source into another.
+            description: >-
+              Moves every patient attachment and claim reference of `ReferralNumFrom` to `ReferralNumInto`, then
+              deletes `ReferralNumFrom`. It cannot be undone.
+            permission: [ReferralMerge]
+            request:
+              type: object
+              required: [ReferralNumFrom, ReferralNumInto]
+              properties:
+                ReferralNumFrom: {type: integer, format: int64, minimum: 1}
+                ReferralNumInto: {type: integer, format: int64, minimum: 1}
+            response: self
+            response_description: The referral source that was kept.
+
+      - path: refattaches
+        table: RefAttach
+        label: patient referrals
+        label_one: patient referral
+        description: >-
+          A referral of a patient, from a source (`RefType` RefFrom) or out to one (RefTo, with the provider who
+          referred and how it went, `RefToStatus`), optionally for a procedure. `ItemOrder` is the order on the
+          patient's list; a new one goes last, and deleting renumbers the rest.
+        ops: [list, get, create, update, delete]
+        filters:
+          - ReferralNum
+          - RefType
+          - RefToStatus
+          - ProvNum
+          - ProcNum
+          - name: RefDateStart
+            description: Only referrals dated on or after this date.
+            schema: {type: string, format: date}
+          - name: RefDateEnd
+            description: Only referrals dated on or before this date.
+            schema: {type: string, format: date}
+        create_required: [ReferralNum, PatNum, RefType]
+        read_only: [ItemOrder]
+        permissions:
+          read: [FamilyModule, ChartModule]
+          create: [RefAttachAdd]
+          update: [RefAttachAdd]
+          delete: [RefAttachDelete]

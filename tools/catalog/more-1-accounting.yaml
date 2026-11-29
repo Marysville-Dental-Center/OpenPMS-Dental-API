@@ -1,0 +1,145 @@
+# PMS core catalog, more tables (part 1): the accounting module's chart of accounts, and billing setup
+# (statement messages, electronic statement accounts). See docs/style.md and tools/gen_core.py for the keys.
+domains:
+  - tag: Accounting Setup
+    description: >-
+      The practice's own bookkeeping (the accounting module, not patient accounts): the chart of accounts, and
+      the accounts offered when a payment of a given type is deposited.
+    resources:
+      - path: accounts
+        table: Account
+        label: accounting accounts
+        label_one: accounting account
+        description: >-
+          One account in the practice's chart of accounts (asset, liability, equity, income or expense), used by
+          journal entries and deposits. Not related to patient accounts. Inactive accounts are kept for history
+          and not offered for new entries. One equity account is the retained earnings account.
+        ops: [list, get, create, update, delete]
+        filters: [AcctType, Inactive]
+        create_required: [Description, AcctType]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          delete: Refused with 409 while a journal entry, deposit or payment pick list uses the account; make it inactive instead.
+
+      - path: accountingautopays
+        table: AccountingAutoPay
+        label: payment account pick lists
+        label_one: payment account pick list
+        description: >-
+          For one payment type (`PayType`, a definition in PaymentTypes), the accounts (`PickList`, account numbers
+          separated by commas) offered when a payment of that type is entered, so the matching journal entry is
+          made at the same time.
+        ops: [list, get, create, update, delete]
+        filters: [PayType]
+        create_required: [PayType, PickList]
+        field_descriptions:
+          PickList: The `AccountNum`s offered for this payment type, separated by commas.
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+  - tag: Billing Setup
+    description: >-
+      How statements are produced: the dunning messages printed on them by account age and billing type, and
+      the practice's accounts for sending statements electronically.
+    resources:
+      - path: dunnings
+        table: Dunning
+        label: dunning messages
+        label_one: dunning message
+        description: >-
+          A message printed (or emailed) on statements of accounts that match it: a billing type (0: any), an
+          account age, whether insurance is pending, and a clinic. The most specific matching message is used.
+        ops: [list, get, create, update, delete]
+        filters: [BillingType, AgeAccount]
+        create_required: [DunMessage]
+        field_descriptions:
+          EmailType: 'The format of the dunning email: regular, HTML or raw HTML.'
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+      - path: ebills
+        table: Ebill
+        label: electronic statement accounts
+        label_one: electronic statement account
+        description: >-
+          The practice's account for sending statements electronically, for one clinic (`ClinicNum` 0: the
+          practice default), with the practice and remittance addresses to print. The sign-in name and password
+          are kept by the client and never pass through the API.
+        ops: [list, get, create, update, delete]
+        create_required: [ClientAcctNumber]
+        exclude: [ElectUserName, ElectPassword]
+        field_descriptions:
+          ClientAcctNumber: The practice's account number with the statement service.
+        permissions: {read: [Billing], create: [Setup], update: [Setup], delete: [Setup]}
+
+  - tag: Equipment and Dispensary
+    description: >-
+      The office's equipment list (for property tax and checking items out) and the supplies dispensed to
+      providers.
+    resources:
+      - path: equipments
+        table: Equipment
+        noun: Equipment
+        plural: Equipments
+        label: equipment items
+        label_one: equipment item
+        event: equipment
+        description: >-
+          One piece of equipment with its serial number, purchase and sale dates, cost and market value (for
+          property tax), its location, and whom it is checked out to and until when.
+        ops: [list, get, create, update, delete]
+        filters: [SerialNumber, Status, ProvNumCheckedOut]
+        create_required: [Description]
+        read_only: [DateEntry]
+        permissions: {read: [], create: [EquipmentSetup], update: [EquipmentSetup], delete: [EquipmentDelete]}
+        descriptions:
+          create: An empty `SerialNumber` gets a new unique one. A serial number already used returns 409.
+
+      - path: dispsupplies
+        table: DispSupply
+        noun: DispSupply
+        plural: DispSupplies
+        label: dispensed supplies
+        label_one: dispensed supply
+        event: dispsupply
+        description: A quantity of one supply dispensed to a provider on a date.
+        ops: [list, get, create, update, delete]
+        filters:
+          - SupplyNum
+          - ProvNum
+          - name: DateStart
+            description: Only items dispensed on or after this date.
+            schema: {type: string, format: date}
+          - name: DateEnd
+            description: Only items dispensed on or before this date.
+            schema: {type: string, format: date}
+        create_required: [SupplyNum, ProvNum, DateDispensed, DispQuantity]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+  - tag: Certifications
+    description: The certifications staff can complete (CPR, radiography, infection control) and who completed which, when.
+    resources:
+      - path: certs
+        table: Cert
+        label: certifications
+        label_one: certification
+        description: >-
+          A certification an employee may complete, in a category (`CertCategoryNum`, a definition in
+          CertificationCategories), with a link to the office's page about it. Hidden ones are not offered.
+        ops: [list, get, create, update, delete]
+        filters: [CertCategoryNum, IsHidden]
+        create_required: [Description]
+        permissions: {read: [], create: [CertificationSetup], update: [CertificationSetup], delete: [CertificationSetup]}
+        descriptions:
+          delete: Refused with 409 while an employee has completed it; hide it instead.
+
+      - path: certemployees
+        table: CertEmployee
+        label: completed certifications
+        label_one: completed certification
+        description: That an employee completed a certification on a date, with a note and the user who recorded it.
+        ops: [list, get, create, update, delete]
+        filters: [CertNum, EmployeeNum]
+        create_required: [CertNum, EmployeeNum, DateCompleted]
+        read_only: [UserNum]
+        field_descriptions:
+          UserNum: The user who recorded it, set by the API.
+        permissions: {read: [], create: [CertificationEmployee], update: [CertificationEmployee], delete: [CertificationEmployee]}

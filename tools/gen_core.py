@@ -36,7 +36,10 @@ def strip_xml(text):
 def read_enums(opms):
     """name -> {members: [(name, value)], flags: bool, summary: str}"""
     enums = {}
-    for path in glob.glob(os.path.join(opms, "OpenPmsDentalBusiness", "**", "*.cs"), recursive=True):
+    files = []
+    for project in ("OpenPmsDentalBusiness", "CodeBase"):
+        files += glob.glob(os.path.join(opms, project, "**", "*.cs"), recursive=True)
+    for path in files:
         try:
             src = open(path, encoding="utf-8-sig", errors="replace").read()
         except OSError:
@@ -101,7 +104,8 @@ def read_tables(opms):
                     if s.startswith("[") and s.endswith("]"):
                         attrs.append(s)
                         continue
-                    fm = re.match(r"^public\s+([\w<>\[\],\. ?]+?)\s+(\w+)\s*(=.*)?;$", s)
+                    code = re.sub(r"\s*//(?!/).*$", "", s)
+                    fm = re.match(r"^public\s+([\w<>\[\],\. ?]+?)\s+(\w+)\s*(=.*)?;$", code)
                     if fm and "(" not in fm.group(1):
                         fields.append({"type": fm.group(1).strip(), "name": fm.group(2),
                                        "summary": strip_xml(" ".join(doc)), "attrs": " ".join(attrs)})
@@ -139,7 +143,7 @@ def field_schema(f, enums, used_enums, warnings, cls):
             sch["minimum"], sch["maximum"] = lo, hi
     elif base == "bool":
         sch = {"type": "boolean"}
-    elif base in ("double", "float", "decimal"):
+    elif base in ("double", "Double", "float", "decimal"):
         sch = {"type": "number"}
         if MONEY.search(name):
             sch["x-money"] = True
@@ -151,6 +155,11 @@ def field_schema(f, enums, used_enums, warnings, cls):
         nullable = True
     elif base == "TimeSpan":
         sch = {"type": "string", "format": "duration-hms", "pattern": r"^-?\d{1,3}:\d{2}:\d{2}$"}
+    elif base == "HorizontalAlignment":
+        sch = {"type": "string", "enum": ["Left", "Center", "Right"]}
+    elif base == "Interval":
+        used_enums.add("__Interval")
+        sch = {"$ref": "#/components/schemas/Interval"}
     elif base == "Color":
         sch = {"type": "integer", "format": "int32", "x-color": "ARGB"}
     elif base in enums:
@@ -195,6 +204,12 @@ def table_schemas(cls, t, res, enums, used_enums, warnings):
             excluded.append(f["name"]); continue
         if sch is None:
             continue
+        override = (res.get("field_descriptions") or {}).get(f["name"])
+        if override is not None:
+            if "allOf" in sch or "$ref" not in sch:
+                sch["description"] = override
+            else:
+                sch = {"allOf": [sch], "description": override}
         props[f["name"]] = sch
     for name, ro in (res.get("read_only") or {}).items() if isinstance(res.get("read_only"), dict) else []:
         pass
@@ -249,6 +264,11 @@ def schema_from(spec, cls, key):
 def filter_param(flt, props):
     if isinstance(flt, dict):
         p = {"name": flt["name"], "in": "query", "description": flt.get("description", ""), "schema": flt.get("schema", {"type": "string"})}
+        if flt.get("required"):
+            p["required"] = True
+        for k in ("style", "explode"):  # array filters: style form, explode false (A,B,C)
+            if k in flt:
+                p[k] = flt[k]
         return p
     if flt in ("DateTStamp", "ClinicNum", "PatNum"):
         return {"$ref": f"{COMMON}/parameters/{flt}"}
@@ -274,25 +294,35 @@ def build(catalog, tables, enums):
         seen_ops.add(x); return x
     for domain in catalog:
         tag = domain["tag"]
-        tags.append({"name": tag, "description": domain.get("description", "")})
+        known = next((t for t in tags if t["name"] == tag), None)
+        if known is None:
+            tags.append({"name": tag, "description": domain.get("description", "")})
+        elif domain.get("description") and not known["description"]:
+            known["description"] = domain["description"]
         for res in domain["resources"]:
-            cls = res["table"]
+            # composite: true is a computed view over several tables (no table, no CRUD, no events):
+            # only `actions` (GET views on `key`, e.g. PatNum) and the schemas in `schemas:`.
+            composite = bool(res.get("composite"))
+            cls = res.get("table")
             p = "/" + res["path"].strip("/")
             since = str(res.get("since", "1.0"))
             perms = res.get("permissions", {})
-            if cls not in tables:
+            if not composite and cls not in tables:
                 warnings.append(f"{p}: table class {cls} not found"); continue
-            full, create, update, key = table_schemas(cls, tables[cls], res, enums, used_enums, warnings)
-            schemas[cls] = full
-            schemas[cls + "Create"] = create
-            schemas[cls + "Update"] = update
-            schemas[cls + "List"] = {"type": "object", "required": ["Items", "Next", "ServerDateTime"], "properties": {
-                "Items": {"type": "array", "items": {"$ref": f"#/components/schemas/{cls}"}},
-                "Next": {"$ref": f"{COMMON}/schemas/NextLink"},
-                "ServerDateTime": {"$ref": f"{COMMON}/schemas/ServerDateTime"}}}
+            if composite:
+                full, key = {"properties": {}}, res.get("key")
+            else:
+                full, create, update, key = table_schemas(cls, tables[cls], res, enums, used_enums, warnings)
+                schemas[cls] = full
+                schemas[cls + "Create"] = create
+                schemas[cls + "Update"] = update
+                schemas[cls + "List"] = {"type": "object", "required": ["Items", "Next", "ServerDateTime"], "properties": {
+                    "Items": {"type": "array", "items": {"$ref": f"#/components/schemas/{cls}"}},
+                    "Next": {"$ref": f"{COMMON}/schemas/NextLink"},
+                    "ServerDateTime": {"$ref": f"{COMMON}/schemas/ServerDateTime"}}}
             noun = res.get("noun") or cls
             plural = res.get("plural") or (noun + "s" if not noun.endswith("s") else noun + "es")
-            ops = res.get("ops", [])
+            ops = [] if composite else res.get("ops", [])
             props = full["properties"]
             coll, item = {}, {}
             if "list" in ops:
@@ -316,7 +346,7 @@ def build(catalog, tables, enums):
                 coll["post"] = {"operationId": opid("create" + noun), "summary": f"Create a {res.get('label_one', noun)}.",
                                 "tags": [tag], "x-since": since, "x-permission": perms.get("create", []),
                                 "parameters": [{"$ref": f"{COMMON}/parameters/IdempotencyKey"}],
-                                "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": f"#/components/schemas/{cls}Create"}}}},
+                                "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/" + res.get("create_request", cls + "Create")}}}},  # create_request: a schema in `schemas:` (e.g. allOf the Create schema plus options)
                                 "responses": responses("201", {"description": "Created.", "headers": {"ETag": {"$ref": f"{COMMON}/headers/ETag"}, "Location": {"$ref": f"{COMMON}/headers/Location"}},
                                                                "content": {"application/json": {"schema": {"$ref": f"#/components/schemas/{cls}"}}}},
                                                        ("400", "BadRequest"), *STD_READ, ("409", "Conflict"), ("422", "UnprocessableEntity"))}
@@ -342,21 +372,41 @@ def build(catalog, tables, enums):
                     item["parameters"] = [kp]
             evname = res.get("event") or res["path"].strip("/").split("/")[0].rstrip("s")
             for verb, needs in (("created", "create"), ("updated", "update"), ("deleted", "delete")):
-                if needs in ops or (verb == "updated" and res.get("actions")):
+                if not composite and (needs in ops or (verb == "updated" and res.get("actions"))):
                     events.append({"Type": f"{evname}.{verb}", "Resource": p, "Description": f"A {res.get('label_one', noun)} was {verb}.",
                                    "Permission": perms.get("read", [])})
+            # descriptions: {list|create|get|update|delete: text}; billing_write: [ops] or {op: true | "when ..."}
+            # marks the operations that change the ledger or insurance (x-billing-write, docs/decisions.md).
+            bw = res.get("billing_write") or {}
+            bw = bw if isinstance(bw, dict) else {v: True for v in bw}
+            for verb, op in (("list", coll.get("get")), ("create", coll.get("post")), ("get", item.get("get")),
+                             ("update", item.get("put")), ("delete", item.get("delete"))):
+                if op and (res.get("descriptions") or {}).get(verb):
+                    op["description"] = res["descriptions"][verb]
+                if op and bw.get(verb):
+                    op["x-billing-write"] = True
+                    if isinstance(bw[verb], str):
+                        op["x-billing-write-when"] = bw[verb]
             if coll: paths[p] = coll
             if item: paths[f"{p}/{{{key}}}"] = item
             for a in res.get("actions", []):
                 if True in a or "on" in a:
                     warnings.append(f"{p} action {a['name']}: use scope: item|collection, not on:")
                 on_item = a.get("scope", "item") == "item"
-                ap = f"{p}/{{{key}}}/{a['name']}" if on_item else f"{p}/{a['name']}"
+                ap = f"{p}/{{{key}}}" if on_item else p  # name "" (with an operationId): the resource path itself
+                ap = f"{ap}/{a['name']}" if a["name"] else ap
                 method = a.get("method", "POST").lower()
                 op = {"operationId": opid(a.get("operationId") or (a["name"][0].lower() + a["name"][1:] + noun)),
                       "summary": a["summary"], "tags": [tag], "x-since": str(a.get("since", since)),
                       "x-permission": a.get("permission", perms.get("update", []))}
                 if a.get("description"): op["description"] = a["description"]
+                if a.get("billing_write"):
+                    op["x-billing-write"] = True
+                    if isinstance(a["billing_write"], str):
+                        op["x-billing-write-when"] = a["billing_write"]
+                if a.get("event") and not any(e["Type"] == a["event"] for e in events):  # a specific event this action emits (style.md, Events)
+                    events.append({"Type": a["event"], "Resource": p, "Description": a.get("event_description", a["summary"]),
+                                   "Permission": perms.get("read", [])})
                 params = []
                 if on_item:
                     params.append({"name": key, "in": "path", "required": True, "schema": {"type": "integer", "format": "int64", "minimum": 1}})
@@ -369,6 +419,8 @@ def build(catalog, tables, enums):
                 req = schema_from(a.get("request"), cls, key)
                 if req is not None:
                     op["requestBody"] = {"required": True, "content": {"application/json": {"schema": req}}}
+                elif method == "post":
+                    op["x-no-body"] = True  # an action that needs nothing but its path
                 resp = schema_from(a.get("response", "self"), cls, key)
                 ok = ({"description": a.get("response_description", "Done.")} if resp is None
                       else json_ok(resp, a.get("response_description", "The result.")))
@@ -378,8 +430,12 @@ def build(catalog, tables, enums):
                     warnings.append(f"duplicate {method} {ap}")
                 paths.setdefault(ap, {})[method] = op
             for s_name, s in (res.get("schemas") or {}).items():
-                schemas[s_name] = s
+                schemas[s_name] = dict(s, **{"x-core": True}) if isinstance(s, dict) and "$ref" not in s else s
     for e in sorted(used_enums):
+        if e == "__Interval":
+            schemas["Interval"] = {"type": "object", "x-core": True, "description": "A length of time in years, months, weeks and days, as a recall interval is.",
+                                   "properties": {k: {"type": "integer", "minimum": 0} for k in ("Years", "Months", "Weeks", "Days")}}
+            continue
         schemas[e] = enum_schema(e, enums[e])
     return paths, schemas, tags, warnings, events
 
@@ -393,7 +449,7 @@ def main():
         sys.exit(f"Open PMS - Dental source not found at {args.opms} (use --opms)")
     tables, enums = read_tables(args.opms), read_enums(args.opms)
     catalog = []
-    for path in args.catalog or sorted(glob.glob(os.path.join(HERE, "catalog", "*.yaml"))):
+    for path in args.catalog or sorted(f for f in glob.glob(os.path.join(HERE, "catalog", "*.yaml")) if not os.path.basename(f).startswith("_")):
         try:
             catalog.extend(yaml.safe_load(open(path))["domains"])
         except Exception as exc:

@@ -1,0 +1,186 @@
+# PMS core catalog, more tables (part 1): image display (drawings, filters, presets, capture devices) and the
+# HL7 interface. See docs/style.md and tools/gen_core.py for the keys.
+domains:
+  - tag: Image Display
+    description: >-
+      How images are shown and annotated: drawings, text and measurements on an image or mount, the display
+      filters saved for an image, the office's adjustment presets, and the capture devices (sensors, cameras,
+      scanners) workstations acquire images from. The image files stay in the practice's file store.
+    resources:
+      - path: imagedraws
+        table: ImageDraw
+        label: image drawings
+        label_one: image drawing
+        description: >-
+          A line, text, polygon or measuring scale drawn on one image (`DocNum`) or one mount (`MountNum`), in the
+          original image's pixel coordinates (`DrawingSegment`), so cropping and rotating do not move it.
+        ops: [list, get, create, update, delete]
+        filters:
+          - DocNum
+          - MountNum
+          - DrawType
+        create_required: [DrawType]
+        exclude: [ImageAnnotVendor, PearlLayer, BetterDiagLayer, Details]
+        field_descriptions:
+          FontSize: Text size in the original image's (or mount's) pixels, so it scales with the image.
+        permissions: {read: [ImagingModule], create: [ImageEdit], update: [ImageEdit], delete: [ImageEdit]}
+        descriptions:
+          create: Exactly one of `DocNum` and `MountNum` is set (422 otherwise). A signed image cannot be drawn on without `SignedImageEdit`.
+
+      - path: documentadjusts
+        table: DocumentAdjust
+        label: image display filters
+        label_one: image display filter set
+        description: >-
+          The display filters saved for one image (gamma, sharpening, smoothing, automatic contrast, inverted),
+          and for a video the trimmed start and end. At most one per image; without one the image shows
+          unfiltered. Brightness and contrast are on the document itself.
+        ops: [list, get, create, update, delete]
+        filters:
+          - DocNum
+          - name: DocNums
+            description: Only the filters of these images (at most 1000).
+            schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
+        create_required: [DocNum]
+        permissions: {read: [ImagingModule], create: [ImageEdit], update: [ImageEdit], delete: [ImageEdit]}
+        descriptions:
+          create: Refused with 409 if the image already has filters; update them instead.
+
+      - path: imageadjustpresets
+        table: ImageAdjustPreset
+        label: image adjustment presets
+        label_one: image adjustment preset
+        description: >-
+          A named set of brightness and contrast (windowing) and display filters the office saved, offered when
+          adjusting an image. The program's built-in presets are not stored here.
+        ops: [list, get, create, update, delete]
+        filters: [IsHidden]
+        create_required: [Description]
+        permissions: {read: [], create: [ImageAdjustPresets], update: [ImageAdjustPresets], delete: [ImageAdjustPresets]}
+
+      - path: imagingdevices
+        table: ImagingDevice
+        label: imaging devices
+        label_one: imaging device
+        description: >-
+          A sensor, camera or scanner images are acquired from, on one workstation (`ComputerName`; empty: any),
+          with the scanning driver's name (`TwainName`) and whether its own window is shown.
+        ops: [list, get, create, update, delete]
+        filters: [ComputerName, DeviceType]
+        create_required: [Description, DeviceType]
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+  - tag: HL7 Interface
+    description: >-
+      The HL7 interface with another medical or practice system: its definitions (messages, segments and
+      fields, in or out), the messages sent and received, and which procedures were sent. The HL7 service
+      exchanges the messages; the client and the API queue them.
+    resources:
+      - path: hl7defs
+        table: HL7Def
+        noun: HL7Def
+        label: HL7 definitions
+        label_one: HL7 definition
+        event: hl7def
+        description: >-
+          One HL7 interface: how messages travel (`ModeTx`: file folders, a TCP port, or SFTP), the folders,
+          ports and separators, which modules the client shows for patients that come from it, and whether it
+          is enabled. Only one definition is enabled at a time. Built-in definitions (`IsInternal`) are copied
+          before they can be changed. SFTP sign-in details stay with the HL7 service.
+        ops: [list, get, create, update, delete]
+        filters: [IsEnabled, IsInternal]
+        create_required: [Description, ModeTx]
+        read_only: [IsInternal]
+        exclude: [SftpUsername, SftpPassword, InternalType, InternalTypeVersion]
+        field_descriptions:
+          IsQuadAsToothNum: Send the quadrant in the tooth number component instead of the surface component of FT1-26 in outgoing DFT messages, for systems that expect it.
+          HasLongDCodes: Send procedure codes longer than 5 characters whole in outgoing DFT messages; when false they are cut to 5.
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          update: Enabling a definition disables the one enabled before. Built-in definitions can only be enabled or disabled.
+          delete: Deletes the definition with its messages, segments and fields.
+
+      - path: hl7defmessages
+        table: HL7DefMessage
+        noun: HL7DefMessage
+        label: HL7 message definitions
+        label_one: HL7 message definition
+        event: hl7defmessage
+        description: One message type and event of an HL7 definition, in or out, with its segments.
+        ops: [list, get, create, update, delete]
+        filters: [HL7DefNum, MessageType, InOrOut]
+        create_required: [HL7DefNum, MessageType, EventType, InOrOut]
+        field_descriptions:
+          MessageType: The HL7 message type, for example ADT.
+          EventType: The HL7 event type, for example A04.
+          MessageStructure: The HL7 message structure, for example ADT_A01 (used by A01, A04, A08 and A13).
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+      - path: hl7defsegments
+        table: HL7DefSegment
+        noun: HL7DefSegment
+        label: HL7 segment definitions
+        label_one: HL7 segment definition
+        event: hl7defsegment
+        description: One segment of an HL7 message definition, in order, and whether it can repeat or be left out.
+        ops: [list, get, create, update, delete]
+        filters: [HL7DefMessageNum]
+        create_required: [HL7DefMessageNum, SegmentName]
+        field_descriptions:
+          SegmentName: The HL7 segment, for example PID.
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+      - path: hl7deffields
+        table: HL7DefField
+        noun: HL7DefField
+        label: HL7 field definitions
+        label_one: HL7 field definition
+        event: hl7deffield
+        description: One field of an HL7 segment definition, at its position, with its data type and the program value or fixed text it carries.
+        ops: [list, get, create, update, delete]
+        filters: [HL7DefSegmentNum]
+        create_required: [HL7DefSegmentNum, OrdinalPos, DataType]
+        field_descriptions:
+          DataType: The field's HL7 data type.
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+
+      - path: hl7msgs
+        table: HL7Msg
+        noun: HL7Msg
+        label: HL7 messages
+        label_one: HL7 message
+        event: hl7msg
+        description: >-
+          One HL7 message sent or received (`MsgText`), with its state (`HL7Status`: waiting to go out, sent,
+          received, or failed), the patient and appointment it is about, and a note. Messages to send are made
+          when the records they carry change; the HL7 service sends them and sets their state.
+        ops: [list, get, create, update]
+        filters:
+          - HL7Status
+          - AptNum
+          - name: DateStart
+            description: Only messages on or after this date (by `DateTStamp`).
+            schema: {type: string, format: date}
+          - name: DateEnd
+            description: Only messages on or before this date.
+            schema: {type: string, format: date}
+        create_required: [HL7Status, MsgText]
+        field_descriptions:
+          HL7Status: 'The message''s state, relative to this program: OutPending (waiting to be sent), OutSent, OutFailed, InProcessed or InFailed.'
+        permissions: {read: [Setup], create: [], update: []}
+        descriptions:
+          create: Queues a message, as the client does when an appointment or procedure it carries changes. Any signed-in user may.
+          update: Sets the state and note, as the HL7 service does after sending or failing.
+
+      - path: hl7procattaches
+        table: HL7ProcAttach
+        noun: HL7ProcAttach
+        plural: HL7ProcAttaches
+        label: procedures sent by HL7
+        label_one: procedure sent by HL7
+        event: hl7procattach
+        description: That a procedure (`ProcNum`) was sent in an HL7 message, so it is not sent again.
+        ops: [list, get, create, delete]
+        filters: [HL7MsgNum, ProcNum]
+        create_required: [HL7MsgNum, ProcNum]
+        permissions: {read: [Setup], create: [], delete: [Setup]}

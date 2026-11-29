@@ -1,0 +1,1005 @@
+# Front desk: shared devices and their short sessions, check-in, the day's schedule, the time clock.
+# See docs/style.md and proposal 4.4.
+x-tags:
+  - name: FrontdeskDevices
+    description: |
+      Shared devices (a touch screen in the waiting room or at the chair, a time clock by the door). A device is
+      enrolled once with a one-time code that an administrator issues: it presents the code over mutual TLS
+      with its own certificate, and gets a **device token** bound to that certificate. The device token
+      alone reaches only what a device needs before anyone has identified themselves: opening a session
+      (staff PIN, patient check-in, employee PIN) and the time clock's name list. Everything else needs a
+      session, whose own token (also bound to the certificate) is sent instead.
+
+      A device unused for `DeviceUnusedRevokeDays` (30 by default) is revoked automatically; revoking ends
+      its sessions at once. Repeated failures on a device lock it (`423` with `Retry-After`): 5 failed PINs,
+      or 5 failed check-ins, counted separately, within 60 minutes of the first lock the device for 15
+      minutes; a correct staff PIN forgives PIN failures, an arrival recorded by check-in forgives check-in
+      failures, and an employee's correct PIN forgives that employee's own run of typos. Across the
+      practice, wrong PINs are also capped (300 in 15 minutes), with a workflow alert well before that.
+  - name: FrontdeskSessions
+    description: |
+      Short sessions on a shared device, each with its own idle timeout and ceiling (defaults; see
+      `/frontdesk/settings`):
+
+      | Session | Opened by | Idle | Ceiling |
+      |---|---|---|---|
+      | Staff | a staff member's PIN | 20 min | 10 h |
+      | Patient, self check-in | `POST /frontdesk/checkins` | 5 min | 60 min |
+      | Patient, chairside | staff handing the device over | 15 min | 60 min |
+      | Employee | an employee's PIN, for the time clock | 3 min | 6 min |
+
+      Keepalives extend only the idle time, never the ceiling. A request marked as a background refresh
+      (`Openpms-Background: true`) is served without counting as activity. A patient session is a patient
+      token for one patient (the patient part, forms, the patient's bookings); a self check-in session has no
+      staff present, which some operations refuse. An employee session reaches only the time clock. Staff
+      PINs and employee PINs are kept by the API (as a slow hash), separate from passwords; they are set by an
+      administrator.
+  - name: FrontdeskCheckins
+    description: >-
+      Finding today's appointment from what the patient enters, marking arrival, and handing the device to
+      a patient at the chair.
+  - name: FrontdeskSchedule
+    description: The day's schedule with what each visit still needs, for staff at the front desk or the chair.
+  - name: FrontdeskTimeclock
+    description: >-
+      Clocking in and out, lunch and breaks, under the time card rules, written as the Open PMS client writes
+      clock events, so time cards and payroll see them the same way.
+x-events:
+  - {Type: frontdesk.device.enrolled, Resource: /frontdesk/devices, Description: A shared device was enrolled., Permission: [SecurityAdmin]}
+  - {Type: frontdesk.device.revoked, Resource: /frontdesk/devices, Description: A shared device was revoked (by an administrator or for being unused)., Permission: [SecurityAdmin]}
+  - {Type: frontdesk.device.locked, Resource: /frontdesk/devices, Description: A shared device was locked after repeated failures., Permission: [SecurityAdmin]}
+  - {Type: frontdesk.device.unlocked, Resource: /frontdesk/devices, Description: A locked device was unlocked., Permission: [SecurityAdmin]}
+  - {Type: frontdesk.checkin.arrived, Resource: /frontdesk/checkins, Description: A patient checked in and was marked arrived (also emits appointment.updated)., Permission: [AppointmentsModule]}
+  - {Type: frontdesk.session.handedoff, Resource: /frontdesk/sessions, Description: Staff handed a shared device to a patient., Permission: [AppointmentsModule]}
+  - {Type: frontdesk.timeclock.punched, Resource: /frontdesk/timeclock, Description: An employee clocked in or out or took a break (also emits clockevent events)., Permission: [TimecardsEditAll]}
+paths:
+  /frontdesk/devices:
+    get:
+      operationId: listFrontdeskDevices
+      summary: List shared devices.
+      tags: [FrontdeskDevices]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin]
+      parameters:
+        - name: State
+          in: query
+          schema: {type: string, enum: [Active, Locked, Revoked]}
+        - {$ref: 'common.yaml#/components/parameters/ClinicNum'}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of devices.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FrontdeskDeviceList'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /frontdesk/devices/EnrollCodes:
+    post:
+      operationId: createFrontdeskEnrollCode
+      summary: Issue a one-time code to enroll a device.
+      description: >-
+        12 characters from an alphabet without look-alikes (no 0, O, 1, I), shown as `XXXX-XXXX-XXXX`, valid
+        10 minutes (`EnrollCodeLifetime`), usable once. Only a hash of it is kept. The code may carry the new
+        device's name, clinic and roles.
+      tags: [FrontdeskDevices]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                Name: {type: [string, 'null'], maxLength: 100}
+                ClinicNum: {type: [integer, 'null'], format: int64}
+                Roles: {type: array, items: {$ref: '#/components/schemas/FrontdeskRole'}}
+      responses:
+        "201":
+          description: The code, shown once.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Code, ExpiresAt]
+                properties:
+                  Code: {type: string, pattern: '^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$'}
+                  ExpiresAt: {type: string, format: date-time}
+                  ActiveDevices: {type: integer}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /frontdesk/devices/Enroll:
+    post:
+      operationId: enrollFrontdeskDevice
+      summary: Enroll this device with a one-time code.
+      description: >-
+        Needs only the device's client certificate (no token). The code is normalized (letters and digits,
+        upper case) and must be 12 characters, unexpired and unused (401 `invalid_enroll_code`). The device
+        is registered as a client of kind `Device` with its certificate's fingerprint, and gets a device
+        token bound to that certificate, returned once. Rate limited per network address (429). Emits
+        `frontdesk.device.enrolled`.
+      tags: [FrontdeskDevices]
+      x-since: "1.0"
+      x-permission: []
+      security:
+        - clientCertificate: []
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [Code]
+              properties:
+                Code: {type: string, maxLength: 20, writeOnly: true}
+                Name: {type: [string, 'null'], minLength: 1, maxLength: 100, description: Overrides the name the code carries.}
+      responses:
+        "201":
+          description: Enrolled.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - {$ref: '#/components/schemas/FrontdeskDevice'}
+                  - type: object
+                    required: [DeviceToken]
+                    properties:
+                      DeviceToken: {type: string, description: 'Opaque; bound to this certificate. Send as `Authorization: Bearer` when no session is open. Shown once.'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /frontdesk/devices/Me:
+    get:
+      operationId: getFrontdeskDeviceMe
+      summary: Get the calling device (with its device token or a session token).
+      description: Its name, clinic, roles, lock state and the session settings that apply. A revoked device gets 401 `device_revoked`, the only code that tells a device to enroll again.
+      tags: [FrontdeskDevices]
+      x-since: "1.0"
+      x-permission: []
+      responses:
+        "200":
+          description: The device.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FrontdeskDevice'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /frontdesk/devices/{DeviceNum}:
+    parameters:
+      - {$ref: '#/components/parameters/FrontdeskDeviceNum'}
+    get:
+      operationId: getFrontdeskDevice
+      summary: Get one shared device.
+      tags: [FrontdeskDevices]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin]
+      responses:
+        "200":
+          description: The device.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FrontdeskDevice'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    put:
+      operationId: updateFrontdeskDevice
+      summary: Rename a device or change its clinic or roles.
+      tags: [FrontdeskDevices]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                Name: {type: string, minLength: 1, maxLength: 100}
+                ClinicNum: {type: [integer, 'null'], format: int64}
+                Roles: {type: array, items: {$ref: '#/components/schemas/FrontdeskRole'}}
+      responses:
+        "200":
+          description: The updated device.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FrontdeskDevice'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /frontdesk/devices/{DeviceNum}/Revoke:
+    parameters:
+      - {$ref: '#/components/parameters/FrontdeskDeviceNum'}
+    post:
+      operationId: revokeFrontdeskDevice
+      summary: Revoke a device; its tokens and sessions stop working at once.
+      tags: [FrontdeskDevices]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin]
+      x-no-body: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      responses:
+        "200":
+          description: Revoked.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FrontdeskDevice'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /frontdesk/devices/{DeviceNum}/Unlock:
+    parameters:
+      - {$ref: '#/components/parameters/FrontdeskDeviceNum'}
+    post:
+      operationId: unlockFrontdeskDevice
+      summary: Lift a device's lock and clear its failure counts.
+      tags: [FrontdeskDevices]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin]
+      x-no-body: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      responses:
+        "200":
+          description: Unlocked.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FrontdeskDevice'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /frontdesk/settings:
+    get:
+      operationId: getFrontdeskSettings
+      summary: Get the session timeouts, lockout rules and device settings.
+      tags: [FrontdeskDevices]
+      x-since: "1.0"
+      x-permission: []
+      responses:
+        "200":
+          description: The settings.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FrontdeskSettings'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    put:
+      operationId: updateFrontdeskSettings
+      summary: Change the session timeouts, lockout rules and device settings.
+      description: New values apply to sessions opened afterwards; open sessions keep the limits they were opened with.
+      tags: [FrontdeskDevices]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FrontdeskSettings'}
+      responses:
+        "200":
+          description: The updated settings.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FrontdeskSettings'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /frontdesk/pins:
+    get:
+      operationId: listFrontdeskPins
+      summary: List who has a shared-device PIN (never the PINs).
+      tags: [FrontdeskSessions]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin]
+      parameters:
+        - name: Kind
+          in: query
+          schema: {type: string, enum: [Staff, Employee]}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of PIN records.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Items, Next, ServerDateTime]
+                properties:
+                  Items: {type: array, items: {$ref: '#/components/schemas/FrontdeskPin'}}
+                  Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+                  ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    post:
+      operationId: setFrontdeskPin
+      summary: Set (or replace) a staff member's or an employee's PIN.
+      description: >-
+        A new PIN is 6 to 8 digits and not trivial (one digit repeated, a straight run up or down, two digits
+        alternating); signing in still accepts the 4 to 8 digits existing PINs may have. A staff PIN
+        identifies the person by itself, so it must differ from every other active staff PIN (409
+        `pin_in_use`). The staff member must be a visible user, the employee a visible employee. The PIN is
+        kept only as a slow hash. Setting a PIN ends that person's open device sessions. The body carries the
+        PIN, so it is described here and never stored or returned.
+      tags: [FrontdeskSessions]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [Kind, Pin]
+              properties:
+                Kind: {type: string, enum: [Staff, Employee]}
+                UserNum: {type: [integer, 'null'], format: int64, description: For `Staff`.}
+                EmployeeNum: {type: [integer, 'null'], format: int64, description: For `Employee`.}
+                Pin: {type: string, pattern: '^[0-9]{6,8}$', writeOnly: true}
+      responses:
+        "201":
+          description: Set.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FrontdeskPin'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /frontdesk/pins/{PinNum}/Disable:
+    parameters:
+      - name: PinNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    post:
+      operationId: disableFrontdeskPin
+      summary: Disable a PIN; the person's device sessions end.
+      tags: [FrontdeskSessions]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin]
+      x-no-body: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      responses:
+        "200":
+          description: Disabled.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FrontdeskPin'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /frontdesk/sessions:
+    get:
+      operationId: listFrontdeskSessions
+      summary: List open sessions on shared devices.
+      description: With a device token, the device's own open sessions; with SecurityAdmin, every device's.
+      tags: [FrontdeskSessions]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin]
+      parameters:
+        - name: DeviceNum
+          in: query
+          schema: {type: integer, format: int64, minimum: 1}
+        - name: Kind
+          in: query
+          schema: {$ref: '#/components/schemas/FrontdeskSessionKind'}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of sessions.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Items, Next, ServerDateTime]
+                properties:
+                  Items: {type: array, items: {$ref: '#/components/schemas/FrontdeskSession'}}
+                  Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+                  ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /frontdesk/sessions/Staff:
+    post:
+      operationId: openFrontdeskStaffSession
+      summary: Open a staff session on this device with a PIN.
+      description: |
+        With the device token. The device must have the `StaffSessions` role. The PIN alone identifies the
+        staff member (4 to 8 digits; compared with every active staff PIN in constant time); a PIN whose user
+        is hidden counts as wrong. Before the PIN is checked an attempt is reserved against the device's
+        lock and the practice-wide cap, so guesses cannot outrun the lock.
+
+        - Wrong: 401 `invalid_pin` (the device keeps its token); after the fifth, 423 `locked` with
+          `Retry-After`.
+        - Right: the device's PIN failures are cleared; a session of kind `DeviceStaff` with the staff
+          member's permissions (as `GET /auth/me` shows them), limited to the device's clinic.
+
+        The answer is never replayed from an `Idempotency-Key`, since it carries a token; a retry with the
+        same key opens no second session but answers 409 `session_opened` with the session number.
+      tags: [FrontdeskSessions]
+      x-since: "1.0"
+      x-permission: []
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [Pin]
+              properties:
+                Pin: {type: string, pattern: '^[0-9]{4,8}$', writeOnly: true}
+      responses:
+        "201":
+          description: The session, with its token (shown once).
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FrontdeskSessionIssued'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "423": {$ref: 'common.yaml#/components/responses/Locked'}
+        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /frontdesk/sessions/Employee:
+    post:
+      operationId: openFrontdeskEmployeeSession
+      summary: Open an employee's time-clock session with their PIN.
+      description: >-
+        With the device token; the device needs the `TimeClock` role. Only the chosen employee's PIN is
+        compared. Failures count toward the device's lock as for staff PINs (an employee's correct PIN gives
+        back that employee's own run of failures). The session (kind `DeviceEmployee`) reaches only
+        `/frontdesk/timeclock`, ends after 3 minutes idle or 6 minutes in all, and ends after a recorded
+        punch. Not replayed from an `Idempotency-Key`.
+      tags: [FrontdeskSessions]
+      x-since: "1.0"
+      x-permission: []
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [EmployeeNum, Pin]
+              properties:
+                EmployeeNum: {type: integer, format: int64}
+                Pin: {type: string, pattern: '^[0-9]{4,8}$', writeOnly: true}
+      responses:
+        "201":
+          description: The session, with its token (shown once).
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FrontdeskSessionIssued'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "423": {$ref: 'common.yaml#/components/responses/Locked'}
+        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /frontdesk/sessions/{SessionNum}:
+    parameters:
+      - {$ref: '#/components/parameters/FrontdeskSessionNum'}
+    get:
+      operationId: getFrontdeskSession
+      summary: Get a device session (its own token, the device's token, or SecurityAdmin).
+      tags: [FrontdeskSessions]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      responses:
+        "200":
+          description: The session.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FrontdeskSession'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /frontdesk/sessions/{SessionNum}/Keepalive:
+    parameters:
+      - {$ref: '#/components/parameters/FrontdeskSessionNum'}
+    post:
+      operationId: keepaliveFrontdeskSession
+      summary: Tell the server the person is still using the device.
+      description: >-
+        With the session's own token. Resets the idle timer, never the ceiling. A device sends it at most
+        once a minute, and only after the person touched the screen.
+      tags: [FrontdeskSessions]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      x-no-body: true
+      x-no-idempotency: true
+      responses:
+        "204": {description: Kept alive.}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /frontdesk/sessions/{SessionNum}/End:
+    parameters:
+      - {$ref: '#/components/parameters/FrontdeskSessionNum'}
+    post:
+      operationId: endFrontdeskSession
+      summary: End a device session (the person is done, or the device is handed back).
+      description: >-
+        With the session's own token, or the device token for any session on that device. Ending a patient
+        session discards the patient's unsigned drafts. Ending an already ended session succeeds.
+      tags: [FrontdeskSessions]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      x-no-body: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      responses:
+        "204": {description: Ended.}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /frontdesk/checkins:
+    post:
+      operationId: checkInFrontdesk
+      summary: Check a patient in from what they enter, and open their session.
+      description: |
+        With the device token; the device needs the `CheckIn` role. The patient enters their last name and
+        birth date. They are matched **only against today's appointments** at the device's clinic (scheduled,
+        including ASAP), by last name (trimmed, any case) and exact birth date. Exactly one patient must
+        match: none and several give the same answer (404 `no_match`), so the day's list cannot be probed.
+        Each attempt counts toward the device's check-in lock before matching.
+
+        On a match the earliest appointment not yet arrived is marked **arrived** as the client does: the
+        arrival time is set (if not already) and the confirmation status becomes the practice's "arrived"
+        status, unless the appointment's status is one the practice excludes from check-in or is further
+        along (seated, in chair), which is never moved back. The history row and
+        `frontdesk.checkin.arrived` are written; check-in failures are cleared. A patient already arrived
+        still gets a session (and their attempt back).
+
+        The answer is a **self check-in** patient session (5 minutes idle, 60 in all) and the patient's
+        first (or preferred) name and appointment time; never their last name or PatNum.
+      tags: [FrontdeskCheckins]
+      x-since: "1.0"
+      x-permission: []
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [LName, Birthdate]
+              properties:
+                LName: {type: string, minLength: 1, maxLength: 100}
+                Birthdate: {type: string, format: date}
+      responses:
+        "201":
+          description: Checked in; the patient session (token shown once).
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FrontdeskSessionIssued'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "423": {$ref: 'common.yaml#/components/responses/Locked'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /frontdesk/checkins/Handoff:
+    post:
+      operationId: handoffFrontdesk
+      summary: Hand the device to a patient at the chair (staff).
+      description: >-
+        With a staff session's token. The appointment must be from yesterday to 7 days ahead and scheduled,
+        complete or ASAP (404 otherwise). Opens a **chairside** patient session (15 minutes idle, 60 in all)
+        that records the staff member as present (so a guardian may sign for a minor and staff-only signature
+        fields are shown, and the staff member becomes the presenter of an accepted treatment plan). It does
+        not mark arrival. The staff session stays open unless `EndStaffSession` is true; taking the device
+        back needs the staff PIN again. Emits `frontdesk.session.handedoff`.
+      tags: [FrontdeskCheckins]
+      x-since: "1.0"
+      x-permission: [AppointmentsModule]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [AptNum]
+              properties:
+                AptNum: {type: integer, format: int64}
+                Purpose: {type: string, enum: [Forms, TreatmentPlan, Registration, Any], default: Any, description: What the patient is handed the device for (shown and audited).}
+                EndStaffSession: {type: boolean, default: true}
+      responses:
+        "201":
+          description: The patient session (token shown once).
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FrontdeskSessionIssued'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /frontdesk/schedule:
+    get:
+      operationId: getFrontdeskSchedule
+      summary: Get a day's schedule with what each visit still needs.
+      description: |
+        Scheduled, ASAP and completed appointments of the day, by time, each with the patient's first and
+        last name, provider, visit type, status, confirmation, whether the patient has arrived, and what the
+        visit still needs, computed in batches for the day:
+        - `Details`: the registration checklist (address, phones, emergency contact, birth date, coverage);
+        - `Photo`: no headshot;
+        - `HealthHistory`: `Current`, `Stale` (older than 365 days), `Never`;
+        - `FormsDue`: how many forms are due (due rules, consents, discount-plan agreements);
+        - `TreatmentPlan`: `None`, `Unsigned`, or `Signed` (a plan signed in the last 24 hours);
+        - `Insurance`: `Verified`, `Pending`, `None`.
+        A value that could not be worked out is `null` (or `Unknown`), never a confident "done". On a device
+        session the day must be within 31 days of today. Mark a timed refresh with `Openpms-Background`: it
+        is not activity and is audited at most every 5 minutes.
+      tags: [FrontdeskSchedule]
+      x-since: "1.0"
+      x-permission: [AppointmentsModule]
+      parameters:
+        - name: Date
+          in: query
+          description: The day; today (practice time) when absent.
+          schema: {type: string, format: date}
+        - {$ref: 'common.yaml#/components/parameters/ClinicNum'}
+        - name: OperatoryNum
+          in: query
+          schema: {type: integer, format: int64, minimum: 1}
+        - name: ProvNum
+          in: query
+          schema: {type: integer, format: int64, minimum: 1}
+        - {$ref: '#/components/parameters/FrontdeskBackground'}
+      responses:
+        "200":
+          description: The day.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Date, Items, ServerDateTime]
+                properties:
+                  Date: {type: string, format: date}
+                  Items: {type: array, items: {$ref: '#/components/schemas/FrontdeskScheduleRow'}}
+                  ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /frontdesk/timeclock/employees:
+    get:
+      operationId: listFrontdeskTimeclockEmployees
+      summary: List the employees who can use the time clock.
+      description: With the device token (`TimeClock` role) or a staff token. Visible employees by first and last name, and whether each has a PIN.
+      tags: [FrontdeskTimeclock]
+      x-since: "1.0"
+      x-permission: []
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/ClinicNum'}
+      responses:
+        "200":
+          description: The roster.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Items]
+                properties:
+                  Items:
+                    type: array
+                    items:
+                      type: object
+                      required: [EmployeeNum, Name, HasPin]
+                      properties:
+                        EmployeeNum: {type: integer, format: int64}
+                        Name: {type: string}
+                        HasPin: {type: boolean}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /frontdesk/timeclock/status:
+    get:
+      operationId: getFrontdeskTimeclockStatus
+      summary: Get an employee's clock status today and the punches allowed now.
+      description: >-
+        With an employee session (that employee), or a staff token for the user's own employee (another
+        employee's needs `TimecardsEditAll`). The state follows the client's last clock event (a finished
+        break is skipped): an open break is `OnBreak`, an open work span `Working`, otherwise `Out`. Worked
+        time sums today's work spans (open ones up to now) less breaks.
+      tags: [FrontdeskTimeclock]
+      x-since: "1.0"
+      x-permission: []
+      parameters:
+        - name: EmployeeNum
+          in: query
+          description: With a staff token; the caller's own employee when absent.
+          schema: {type: integer, format: int64, minimum: 1}
+      responses:
+        "200":
+          description: The status.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FrontdeskClockStatus'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /frontdesk/timeclock/Punch:
+    post:
+      operationId: punchFrontdeskTimeclock
+      summary: Clock in or out, or start or end a break.
+      description: |
+        The punch must be one `allowed` now (409 `punch_not_allowed`; re-read the status). Written as the
+        client writes clock events, at the server's time (or the practice's local time when its preference
+        says local time overrides):
+        - `In` opens a work span with the last span's status (home when none); refused before the earliest
+          minimum clock-in time of the time card rules for the employee or for all (422 `too_early`), and
+          when already clocked in or a later clock-out exists.
+        - `StartBreak` opens a break span (when the practice allows breaks), the work span staying open;
+          `EndBreak` closes it.
+        - `OutForLunch` and `OutForHome` close the work span with status lunch or home.
+        The write is guarded so two punches cannot both apply (409 `punch_raced`). The employee's clock
+        status is updated, the security log records it, and an employee session ends after the punch.
+        Emits `frontdesk.timeclock.punched`.
+      tags: [FrontdeskTimeclock]
+      x-since: "1.0"
+      x-permission: []
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [Punch]
+              properties:
+                Punch: {$ref: '#/components/schemas/FrontdeskPunch'}
+                EmployeeNum: {type: [integer, 'null'], format: int64, description: With a staff token and `TimecardsEditAll`, for another employee.}
+                IsWorkingHome: {type: boolean, default: false}
+                Note: {type: [string, 'null'], maxLength: 255}
+      responses:
+        "200":
+          description: Recorded.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Punch, DateTime, ClockEventNum, Status]
+                properties:
+                  Punch: {$ref: '#/components/schemas/FrontdeskPunch'}
+                  DateTime: {type: string, format: date-time}
+                  ClockEventNum: {type: integer, format: int64}
+                  Status: {$ref: '#/components/schemas/FrontdeskClockStatus'}
+                  SessionEnded: {type: boolean}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+components:
+  parameters:
+    FrontdeskDeviceNum:
+      name: DeviceNum
+      in: path
+      required: true
+      schema: {type: integer, format: int64, minimum: 1}
+    FrontdeskSessionNum:
+      name: SessionNum
+      in: path
+      required: true
+      schema: {type: integer, format: int64, minimum: 1}
+    FrontdeskBackground:
+      name: Openpms-Background
+      in: header
+      description: '`true` for a refresh the device makes on its own timer: served normally, but not counted as activity.'
+      schema: {type: boolean}
+  schemas:
+    FrontdeskRole:
+      type: string
+      enum: [StaffSessions, CheckIn, TimeClock]
+    FrontdeskDevice:
+      type: object
+      required: [DeviceNum, Name, State, Roles]
+      properties:
+        DeviceNum: {type: integer, format: int64, readOnly: true}
+        Name: {type: string}
+        ClientNum: {type: integer, format: int64, readOnly: true, description: The registered client (`/auth/clients`).}
+        ClinicNum: {type: [integer, 'null'], format: int64}
+        Roles: {type: array, items: {$ref: '#/components/schemas/FrontdeskRole'}}
+        State: {type: string, enum: [Active, Locked, Revoked]}
+        LockedUntil: {type: [string, 'null'], format: date-time}
+        PinFailures: {type: integer}
+        CheckinFailures: {type: integer}
+        DateTimeEnrolled: {type: string, format: date-time}
+        DateTimeLastSeen: {type: [string, 'null'], format: date-time}
+        DateTimeRevoked: {type: [string, 'null'], format: date-time}
+        RevokedReason: {type: [string, 'null'], enum: [Administrator, Unused, null]}
+    FrontdeskDeviceList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/FrontdeskDevice'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    FrontdeskSettings:
+      type: object
+      properties:
+        StaffIdle: {type: string, format: duration-hms, default: '00:20:00'}
+        StaffMax: {type: string, format: duration-hms, default: '10:00:00'}
+        PatientSelfIdle: {type: string, format: duration-hms, default: '00:05:00'}
+        PatientChairsideIdle: {type: string, format: duration-hms, default: '00:15:00'}
+        PatientMax: {type: string, format: duration-hms, default: '01:00:00'}
+        EmployeeIdle: {type: string, format: duration-hms, default: '00:03:00'}
+        EmployeeMax: {type: string, format: duration-hms, default: '00:06:00'}
+        EndEmployeeSessionAfterPunch: {type: boolean, default: true}
+        LockoutFailures: {type: integer, minimum: 1, default: 5}
+        LockoutDuration: {type: string, format: duration-hms, default: '00:15:00'}
+        FailureWindow: {type: string, format: duration-hms, default: '01:00:00', description: A run of failures lapses this long after its first.}
+        PracticePinFailureCap: {type: integer, minimum: 1, default: 300, description: Wrong PINs across all devices per 15 minutes.}
+        PracticePinFailureAlert: {type: integer, minimum: 1, default: 20}
+        DeviceUnusedRevokeDays: {type: integer, minimum: 1, default: 30}
+        EnrollCodeLifetime: {type: string, format: duration-hms, default: '00:10:00'}
+        ScheduleDayRange: {type: integer, minimum: 0, default: 31, description: How many days from today a device session may read the schedule.}
+        HandoffDaysBefore: {type: integer, minimum: 0, default: 1}
+        HandoffDaysAfter: {type: integer, minimum: 0, default: 7}
+        HealthHistoryStaleDays: {type: integer, minimum: 1, default: 365}
+    FrontdeskPin:
+      type: object
+      required: [PinNum, Kind, IsActive]
+      properties:
+        PinNum: {type: integer, format: int64, readOnly: true}
+        Kind: {type: string, enum: [Staff, Employee]}
+        UserNum: {type: [integer, 'null'], format: int64}
+        EmployeeNum: {type: [integer, 'null'], format: int64}
+        Name: {type: string}
+        IsActive: {type: boolean}
+        DateTimeSet: {type: string, format: date-time}
+    FrontdeskSessionKind:
+      type: string
+      enum: [DeviceStaff, DevicePatient, DeviceEmployee]
+    FrontdeskSession:
+      type: object
+      required: [SessionNum, DeviceNum, Kind, ExpiresAt, IdleTimeout]
+      properties:
+        SessionNum: {type: integer, format: int64, readOnly: true, description: The same number as in `/auth/sessions`.}
+        DeviceNum: {type: integer, format: int64}
+        Kind: {$ref: '#/components/schemas/FrontdeskSessionKind'}
+        Mode: {type: [string, 'null'], enum: [SelfCheckIn, Chairside, null], description: For a patient session.}
+        UserNum: {type: [integer, 'null'], format: int64, description: The staff member (staff sessions; the staff present for chairside).}
+        StaffName: {type: [string, 'null']}
+        EmployeeNum: {type: [integer, 'null'], format: int64}
+        EmployeeName: {type: [string, 'null']}
+        FirstName: {type: [string, 'null'], description: The patient's preferred or first name.}
+        AptNum: {type: [integer, 'null'], format: int64}
+        AptDateTime: {type: [string, 'null'], format: date-time}
+        StaffPresent: {type: boolean}
+        IdleTimeout: {type: string, format: duration-hms}
+        ExpiresAt: {type: string, format: date-time, description: The ceiling.}
+        DateTimeStart: {type: string, format: date-time}
+        DateTimeLastActive: {type: [string, 'null'], format: date-time}
+    FrontdeskSessionIssued:
+      allOf:
+        - {$ref: '#/components/schemas/FrontdeskSession'}
+        - type: object
+          required: [AccessToken]
+          properties:
+            AccessToken: {type: string, description: 'Opaque; bound to the device''s certificate. Send as `Authorization: Bearer` for this session''s requests. Shown once.'}
+    FrontdeskScheduleRow:
+      type: object
+      required: [AptNum, PatNum, AptDateTime, AptStatus, Arrived]
+      properties:
+        AptNum: {type: integer, format: int64}
+        PatNum: {type: integer, format: int64}
+        AptDateTime: {type: string, format: date-time}
+        Minutes: {type: integer}
+        FName: {type: string}
+        LName: {type: string}
+        Preferred: {type: [string, 'null']}
+        ProvAbbr: {type: [string, 'null']}
+        OperatoryNum: {type: [integer, 'null'], format: int64}
+        AppointmentTypeName: {type: [string, 'null']}
+        AptStatus: {type: string}
+        ConfirmedName: {type: [string, 'null']}
+        Arrived: {type: boolean}
+        DateTimeArrived: {type: [string, 'null'], format: date-time}
+        Needs:
+          type: object
+          properties:
+            Details: {type: [boolean, 'null']}
+            Photo: {type: [boolean, 'null']}
+            HealthHistory: {type: string, enum: [Current, Stale, Never, Unknown]}
+            FormsDue: {type: [integer, 'null']}
+            TreatmentPlan: {type: string, enum: [None, Unsigned, Signed, Unknown]}
+            Insurance: {type: string, enum: [Verified, Pending, None, Unknown]}
+    FrontdeskPunch:
+      type: string
+      enum: [In, OutForLunch, OutForHome, StartBreak, EndBreak]
+    FrontdeskClockStatus:
+      type: object
+      required: [EmployeeNum, Name, State, Allowed, Today]
+      properties:
+        EmployeeNum: {type: integer, format: int64}
+        Name: {type: string}
+        State: {type: string, enum: [Out, Working, OnBreak]}
+        Since: {type: [string, 'null'], format: date-time}
+        WorkedToday: {type: string, format: duration-hms}
+        BreakToday: {type: string, format: duration-hms}
+        Allowed: {type: array, items: {$ref: '#/components/schemas/FrontdeskPunch'}}
+        Today:
+          type: array
+          items:
+            type: object
+            required: [Start, IsBreak]
+            properties:
+              ClockEventNum: {type: integer, format: int64}
+              Start: {type: string, format: date-time}
+              End: {type: [string, 'null'], format: date-time}
+              IsBreak: {type: boolean}
+              ClockStatus: {type: string, enum: [Home, Lunch, Break]}

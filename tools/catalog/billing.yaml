@@ -1,0 +1,695 @@
+# PMS core catalog: the account (ledger). See tools/gen_core.py for the keys and docs/style.md for the rules.
+#
+# Billing rule (docs/decisions.md): every write that changes the ledger (payments, pay splits, adjustments,
+# payment plans and their charges and links) is marked x-billing-write. In the reference implementation they
+# stay with the Open PMS client until the API's billing engine (in the workflow part) exists. Fees, fee
+# schedules, deposits and statement records do not change the ledger.
+domains:
+  - tag: Account
+    description: >-
+      The ledger: patient payments and how they are split, adjustments, payment plans and their charges,
+      deposits, statements, fees and fee schedules, and computed views of a family's account (aging, balances,
+      the ledger and the service-date view).
+    resources:
+      - path: payments
+        table: Payment
+        key: PayNum
+        noun: Payment
+        label: patient payments
+        label_one: patient payment
+        event: payment
+        ops: [list, get, create, update, delete]
+        filters:
+          - PayType
+          - DepositNum
+          - PaymentSource
+          - ProcessStatus
+          - ExternalId
+          - {name: SecDateTEdit, description: 'Only payments changed at or after this time.', schema: {type: string, format: date-time}}
+          - {name: PayDateFrom, description: 'Only payments dated on or after this date.', schema: {type: string, format: date}}
+          - {name: PayDateTo, description: 'Only payments dated on or before this date.', schema: {type: string, format: date}}
+          - {name: DateEntryFrom, description: 'Only payments entered on or after this date.', schema: {type: string, format: date}}
+          - {name: Unattached, description: 'true: only payments not yet on a deposit.', schema: {type: boolean}}
+        create_required: [PatNum, PayAmt]
+        create_request: PaymentWithSplits
+        read_only: [DateEntry, DepositNum, IsSplit]
+        permissions: {read: [AccountModule], create: [PaymentCreate], update: [PaymentEdit], delete: [PaymentEdit]}
+        billing_write: [create, update, delete]
+        descriptions:
+          list: >-
+            A payment belongs to the patient who made it (`PatNum`); the patients it pays for are on its splits, so
+            to list what was paid toward one patient read `paysplits?PatNum=`.
+          create: >-
+            Posts a patient payment and its splits. Either send `Splits` explicitly, or leave them out and the
+            server allocates the amount the way the payment window does under the practice's allocation settings:
+            to the procedures in `ProcNums` (oldest first), to the payment plan in `PayPlanNum`, as a prepayment
+            (`IsPrepayment`, the practice's prepayment unearned type), as unallocated income
+            (`IsUnallocatedPrepayment`), or otherwise to the family's oldest charges, this patient first when
+            `IsPatientPreferred`. What is left over becomes unearned income. Insurance payments and income
+            transfers are not made here. `PayType` defaults to the practice's type for payments from the API,
+            `PayDate` to today (a future date only where the practice allows it) and `ClinicNum` to the
+            patient's. The family's aging is recomputed. A payment approved through the `payments/` part carries
+            its processor reference in `ExternalId`, so it is posted once.
+          update: >-
+            Changes the type, check number, bank, note or processing state. The amount and date of a posted
+            payment do not change here: refund it, or reallocate its splits with `Reallocate`.
+          delete: >-
+            Removes the payment and all its splits. Refused with 409 while the payment is on a deposit with a
+            non-zero amount. The family's aging is recomputed.
+        actions:
+          - name: Refund
+            scope: item
+            method: POST
+            operationId: refundPayment
+            summary: Refund a payment with an offsetting negative payment.
+            description: >-
+              Creates a payment dated today for the negative of the original amount (or of `PayAmt` for a partial
+              refund), with one negative split for each split it reverses, so the ledger shows both. Refused with
+              409 for payments attached to payment plans or that already have negative splits. A card refund
+              through the processor is `payments/{id}/Refund` in the payments part, which then posts it here.
+            permission: [PaymentCreate]
+            billing_write: true
+            event: payment.refunded
+            event_description: A payment was refunded.
+            request:
+              type: object
+              properties:
+                PayAmt: {type: number, x-money: true, exclusiveMinimum: 0, description: 'The amount to refund; the whole payment if left out.'}
+                PayType: {type: integer, format: int64, description: 'The refund''s payment type; the original''s if left out.'}
+                PayNote: {type: string}
+            response: self
+            response_description: The new negative payment.
+          - name: Reallocate
+            scope: item
+            method: POST
+            operationId: reallocatePayment
+            summary: Replace a payment's splits with new ones.
+            description: >-
+              Deletes the payment's splits and creates the ones given. Each procedure must have an outstanding
+              charge and belong to the family (a treatment-planned procedure only when the practice allows
+              prepayments on planned treatment); each payment plan charge must be on a dynamic plan of the family.
+              The amounts must add up to the payment's amount exactly, or the request is refused with 422.
+            permission: [PaymentEdit]
+            billing_write: true
+            request:
+              type: object
+              properties:
+                Procedures:
+                  type: array
+                  items:
+                    type: object
+                    required: [ProcNum, Amount]
+                    properties:
+                      ProcNum: {type: integer, format: int64}
+                      Amount: {type: number, x-money: true}
+                PayPlanCharges:
+                  type: array
+                  items:
+                    type: object
+                    required: [PayPlanChargeNum, Amount]
+                    properties:
+                      PayPlanChargeNum: {type: integer, format: int64}
+                      Amount: {type: number, x-money: true}
+              anyOf:
+                - required: [Procedures]
+                - required: [PayPlanCharges]
+            response: {$ref: '#/components/schemas/PaySplitList'}
+            response_description: The payment's new splits.
+        schemas:
+          PaymentWithSplits:
+            description: A new payment, with its splits or how to allocate it.
+            allOf:
+              - {$ref: '#/components/schemas/PaymentCreate'}
+              - type: object
+                properties:
+                  Splits:
+                    type: array
+                    description: The splits, explicitly; their amounts must add up to `PayAmt`. Leave out to allocate automatically.
+                    items: {$ref: '#/components/schemas/PaySplitCreate'}
+                  ProcNums:
+                    type: array
+                    items: {type: integer, format: int64}
+                    description: Pay these procedures, oldest first; procedures outside the family are refused.
+                  PayPlanNum: {type: [integer, "null"], format: int64, description: 'Pay this dynamic payment plan.'}
+                  IsPrepayment: {type: boolean, default: false, description: 'One split as a prepayment (the practice''s prepayment unearned type).'}
+                  IsUnallocatedPrepayment: {type: boolean, default: false, description: 'One unallocated split with no unearned type.'}
+                  IsPatientPreferred: {type: boolean, default: false, description: 'Pay this patient''s charges before the rest of the family''s.'}
+
+      - path: paysplits
+        table: PaySplit
+        key: SplitNum
+        noun: PaySplit
+        label: payment splits
+        label_one: payment split
+        event: paysplit
+        ops: [list, get, update]
+        filters:
+          - PayNum
+          - ProcNum
+          - PayPlanNum
+          - PayPlanChargeNum
+          - AdjNum
+          - ProvNum
+          - UnearnedType
+          - {name: SecDateTEdit, description: 'Only splits changed at or after this time.', schema: {type: string, format: date-time}}
+          - {name: DatePayFrom, description: 'Only splits dated on or after this date.', schema: {type: string, format: date}}
+          - {name: DatePayTo, description: 'Only splits dated on or before this date.', schema: {type: string, format: date}}
+        read_only: [PayNum, SplitAmt, PatNum, DatePay, DateEntry]
+        permissions: {read: [AccountModule], update: [PaymentEdit]}
+        billing_write: [update]
+        descriptions:
+          list: >-
+            Which patient, provider, procedure, payment plan charge or adjustment each part of a payment went to.
+            `PatNum` gives everything credited to a patient, whoever paid. Splits are created with their payment
+            and replaced with `payments/{PayNum}/Reallocate`.
+          update: >-
+            Changes the provider or clinic only. The provider of a split with an unearned type changes only where
+            the practice allows prepayments to have providers.
+
+      - path: adjustments
+        table: Adjustment
+        key: AdjNum
+        noun: Adjustment
+        label: adjustments
+        label_one: adjustment
+        event: adjustment
+        ops: [list, get, create, update, delete]
+        filters:
+          - AdjType
+          - ProcNum
+          - ProvNum
+          - StatementNum
+          - {name: SecDateTEdit, description: 'Only adjustments changed at or after this time.', schema: {type: string, format: date-time}}
+          - {name: AdjDateFrom, description: 'Only adjustments dated on or after this date.', schema: {type: string, format: date}}
+          - {name: AdjDateTo, description: 'Only adjustments dated on or before this date.', schema: {type: string, format: date}}
+        create_required: [PatNum, AdjType, AdjAmt, AdjDate]
+        read_only: [DateEntry]
+        permissions: {read: [AccountModule], create: [AdjustmentCreate], update: [AdjustmentEdit], delete: [AdjustmentEdit]}
+        billing_write: [create, update, delete]
+        descriptions:
+          create: >-
+            `AdjType` is an adjustment-type definition; its sign decides the amount's: positive for a charge type,
+            negative for a credit type, or the request is refused. `AdjDate` cannot be in the future. `ProcNum`
+            attaches the adjustment to one of the patient's procedures, and `ProcDate` then defaults to the
+            procedure's date. `ProvNum` defaults to the patient's primary provider and `ClinicNum` to the
+            patient's clinic. Discount-plan, sales-tax and late-charge adjustments are made by the server when
+            procedures are completed or statements run, not here. The family's aging is recomputed.
+          update: >-
+            The sign must still match the type. A discount-plan adjustment stays negative and keeps its type.
+            Moving it to another procedure also moves its procedure date. Changing a zero adjustment needs
+            `AdjustmentEditZero`.
+          delete: Payment splits attached to the adjustment are detached first; the family's aging is recomputed.
+
+      - path: payplans
+        table: PayPlan
+        key: PayPlanNum
+        noun: PayPlan
+        label: payment plans
+        label_one: payment plan
+        event: payplan
+        ops: [list, get, create, update, delete]
+        filters:
+          - Guarantor
+          - PlanNum
+          - InsSubNum
+          - IsClosed
+          - IsDynamic
+          - PlanCategory
+        create_required: [PatNum]
+        create_request: PayPlanDynamicCreate
+        read_only: [CompletedAmt, IsClosed, IsDynamic, Signature, SigIsTopaz, MobileAppDeviceNum]
+        exclude: [PaySchedule]
+        permissions: {read: [AccountModule], create: [PayPlanEdit], update: [PayPlanEdit], delete: [PayPlanEdit]}
+        billing_write: [create, update, delete]
+        descriptions:
+          list: >-
+            A patient's payment plans (`PatNum`) or the plans a guarantor pays (`Guarantor`): dynamic plans
+            (`IsDynamic`), older patient plans, and insurance payment plans (`PlanNum` set).
+          create: >-
+            Creates a dynamic payment plan over the procedures and adjustments given, with either an amount per
+            charge (`PayAmt`) or a number of payments, from which the amount is worked out (the number itself is
+            not kept). Terms text (date, total, rate and cost of the plan) is written into `Note` ahead of any note
+            given. A plan with interest (`APR` above 0) must be locked. `ChargeFrequency` defaults to monthly and
+            `DatePayPlanStart` to a month after `PayPlanDate`. Charges fall due on schedule as production is
+            completed (`DynamicPayPlanTPOption` decides how planned treatment counts); they are issued by the
+            daily job the client's service runs, which moves to the API with the billing engine. Older patient
+            plans and insurance payment plans are made in the client.
+          update: >-
+            For a dynamic plan: the guarantor cannot change once there are charges or payments, the start date
+            cannot change once there are charges, `PayAmt` and a number of payments cannot both be given, and a
+            rate needs the plan locked where the practice requires it. The schedule of future charges is
+            recomputed.
+          delete: >-
+            Refused with 409 while payments other than prepayments are attached (insurance plans: while received
+            claim payments are). Prepayments are detached; charges and links are deleted with the plan.
+        actions:
+          - name: Close
+            scope: item
+            method: POST
+            operationId: closePayPlan
+            summary: Close a payment plan.
+            description: >-
+              For patient and dynamic plans (not insurance plans): any interest owed is charged now and due at
+              once, remaining production is released back to the account, and the plan is marked closed.
+            permission: [PayPlanEdit]
+            billing_write: true
+            event: payplan.closed
+            event_description: A payment plan was closed.
+            response: self
+        schemas:
+          PayPlanDynamicCreate:
+            description: A new dynamic payment plan and the production it covers.
+            allOf:
+              - {$ref: '#/components/schemas/PayPlanCreate'}
+              - type: object
+                properties:
+                  ProcNums:
+                    type: array
+                    items: {type: integer, format: int64}
+                    description: Procedures the plan covers.
+                  AdjNums:
+                    type: array
+                    items: {type: integer, format: int64}
+                    description: Adjustments the plan covers.
+                  NumberOfPayments: {type: integer, minimum: 1, description: 'Instead of `PayAmt`, the number of payments.'}
+                anyOf:
+                  - required: [ProcNums]
+                  - required: [AdjNums]
+
+      - path: payplancharges
+        table: PayPlanCharge
+        key: PayPlanChargeNum
+        noun: PayPlanCharge
+        label: payment plan charges
+        label_one: payment plan charge
+        event: payplancharge
+        ops: [list, get, create, update, delete]
+        filters:
+          - PayPlanNum
+          - Guarantor
+          - ChargeType
+          - ProcNum
+          - StatementNum
+          - {name: ChargeDateFrom, description: 'Only charges due on or after this date.', schema: {type: string, format: date}}
+          - {name: ChargeDateTo, description: 'Only charges due on or before this date.', schema: {type: string, format: date}}
+        create_required: [PayPlanNum, ChargeDate, Principal, FKey, LinkType]
+        read_only: [PayPlanNum, Guarantor, PatNum, ChargeType]
+        permissions: {read: [AccountModule], create: [PayPlanChargeEdit], update: [PayPlanChargeEdit, PayPlanChargeDateEdit], delete: [PayPlanChargeEdit]}
+        billing_write: [create, update, delete]
+        descriptions:
+          create: >-
+            A charge on a dynamic plan for production already linked to it (`LinkType` and `FKey`); its principal
+            cannot exceed what is left of that production.
+          update: Changing `ChargeDate` needs `PayPlanChargeDateEdit`. The same principal limit applies.
+          delete: Refused with 409 while a payment split is attached.
+        actions:
+          - name: Projected
+            scope: collection
+            method: GET
+            operationId: listProjectedPayPlanCharges
+            summary: List a dynamic plan's future charges as they would be issued.
+            description: >-
+              The charges the plan's schedule will issue from today on, computed and not stored (no
+              `PayPlanChargeNum`), for showing a patient the schedule.
+            permission: [AccountModule]
+            query:
+              - {name: PayPlanNum, required: true, description: 'The dynamic payment plan.', schema: {type: integer, format: int64, minimum: 1}}
+            response: {$ref: '#/components/schemas/PayPlanChargeList'}
+
+      - path: payplanlinks
+        table: PayPlanLink
+        key: PayPlanLinkNum
+        noun: PayPlanLink
+        label: payment plan production links
+        label_one: payment plan production link
+        event: payplanlink
+        ops: [list, get, create, update, delete]
+        filters: [PayPlanNum, LinkType, FKey]
+        create_required: [PayPlanNum, LinkType, FKey]
+        read_only: [PayPlanNum, LinkType, FKey]
+        permissions: {read: [AccountModule], create: [PayPlanEdit], update: [PayPlanEdit], delete: [PayPlanEdit]}
+        billing_write: [create, update, delete]
+        descriptions:
+          create: >-
+            Adds a procedure or adjustment (`LinkType`, `FKey`) to a dynamic plan that is neither locked nor
+            closed. `AmountOverride` puts only part of it on the plan; it cannot exceed what is left of the
+            production (`null` for all of it).
+          update: Only `AmountOverride` changes.
+
+      - path: deposits
+        table: Deposit
+        key: DepositNum
+        noun: Deposit
+        label: deposits
+        label_one: deposit
+        event: deposit
+        ops: [list, get, create, update, delete]
+        filters:
+          - Batch
+          - {name: DateFrom, description: 'Only deposits made on or after this date.', schema: {type: string, format: date}}
+          - {name: DateTo, description: 'Only deposits made on or before this date.', schema: {type: string, format: date}}
+        create_request: DepositWithItems
+        read_only: [Amount]
+        permissions: {read: [DepositSlips], create: [DepositSlips], update: [DepositSlips], delete: [DepositSlips]}
+        descriptions:
+          create: >-
+            A deposit slip for patient payments and insurance payments not yet deposited; `Amount` is their total.
+            Partial insurance payments and payments of zero cannot be deposited. `BankAccountInfo` defaults to the
+            practice's bank number.
+          delete: >-
+            Its payments become undeposited again. Refused with 409 when accounting entries older than two days or
+            reconciled entries are linked to it.
+        schemas:
+          DepositWithItems:
+            description: A new deposit and what it deposits.
+            allOf:
+              - {$ref: '#/components/schemas/DepositCreate'}
+              - type: object
+                properties:
+                  PayNums:
+                    type: array
+                    items: {type: integer, format: int64}
+                  ClaimPaymentNums:
+                    type: array
+                    items: {type: integer, format: int64}
+                anyOf:
+                  - required: [PayNums]
+                  - required: [ClaimPaymentNums]
+
+      - path: statements
+        table: Statement
+        key: StatementNum
+        noun: Statement
+        label: statements
+        label_one: statement
+        event: statement
+        ops: [list, get, create, update, delete]
+        filters:
+          - SuperFamily
+          - IsSent
+          - IsReceipt
+          - IsInvoice
+          - Mode_
+          - DocNum
+          - {name: DateSentFrom, description: 'Only statements sent on or after this date.', schema: {type: string, format: date}}
+          - {name: DateSentTo, description: 'Only statements sent on or before this date.', schema: {type: string, format: date}}
+        create_required: [PatNum]
+        exclude: [ShortGUID, StatementURL, StatementShortURL]
+        read_only: [BalTotal, InsEst, IsBalValid]
+        permissions: {read: [AccountModule], create: [AccountModule, Billing], update: [Billing], delete: [Billing]}
+        descriptions:
+          list: Statements, receipts and invoices, usually by guarantor (`PatNum`).
+          create: >-
+            Records a statement in the account (it appears in the ledger), with the family's balance and pending
+            insurance taken from its aging. A statement made here does not send anything; the PDF, when one is
+            made, is a document (`DocNum`). Running the practice's billing (choosing whom to bill, late charges)
+            stays with the client until the billing engine.
+          update: Marks it sent (`IsSent`, `DateSent`), attaches its document, or changes its note.
+          delete: >-
+            Detaches the procedures, adjustments and payment plan charges it listed. Refused with 409 while a
+            document is attached; delete the document first.
+
+      - path: fees
+        table: Fee
+        key: FeeNum
+        noun: Fee
+        label: fees
+        label_one: fee
+        event: fee
+        ops: [list, get, create, update, delete]
+        filters:
+          - FeeSched
+          - CodeNum
+          - ProvNum
+          - {name: SecDateTEdit, description: 'Only fees changed at or after this time.', schema: {type: string, format: date-time}}
+          - {name: EffectiveOn, description: 'Only the fee rows in effect on this day (the latest row dated on or before it, for each schedule, code, clinic and provider).', schema: {type: string, format: date}}
+        create_required: [Amount, FeeSched, CodeNum]
+        read_only: [FeeSched, CodeNum, ClinicNum, ProvNum]
+        exclude: [OldCode]
+        permissions: {read: [], create: [FeeSchedEdit], update: [FeeSchedEdit], delete: [FeeSchedEdit]}
+        descriptions:
+          list: >-
+            A fee is one amount for one procedure code in one fee schedule, optionally for one clinic or provider
+            (overrides on a schedule that is not global), from `DateEffective` on. Several rows with different
+            effective dates make a fee's history and its scheduled changes.
+          create: >-
+            Refused with 409 if a fee already exists for the same schedule, code, clinic, provider and effective
+            date. Clinic and provider overrides are refused on a global schedule. Changing a provider's fee also
+            needs `ProviderFeeEdit`. Existing procedures keep their fee; treatment-planned procedures are re-priced
+            only when the client updates fees.
+          update: Only `Amount` and `DateEffective` change.
+        actions:
+          - name: Lookup
+            scope: collection
+            method: GET
+            operationId: lookupFee
+            summary: Find the fee that applies to a procedure for a patient.
+            description: >-
+              The amount the practice would charge, by the client's rules: the fee schedule is the patient's
+              primary insurance plan's, else the patient's, else the provider's; within it the row for the provider
+              and clinic, then the provider, then the clinic, then the schedule's default, effective on `AsOf`.
+              For a PPO the higher of the schedule's fee and the provider's usual fee is used, as the client does.
+              Use it to price a treatment-planned procedure (a booked visit's procedures, a cancellation fee)
+              before creating it.
+            permission: []
+            query:
+              - {name: CodeNum, description: 'The procedure code (or give `ProcCode`).', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: ProcCode, description: 'The procedure code as text, for example `D0120`.', schema: {type: string}}
+              - {name: PatNum, description: 'The patient whose plans and fee schedule apply.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: ProvNum, description: 'The provider; the patient''s primary provider if left out.', schema: {type: integer, format: int64, minimum: 1}}
+              - ClinicNum
+              - {name: FeeSched, description: 'Use this fee schedule instead of choosing one.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: AsOf, description: 'The day the fee must be in effect; today if left out.', schema: {type: string, format: date}}
+            response: FeeLookupResult
+        schemas:
+          FeeLookupResult:
+            type: object
+            required: [CodeNum, Amount, FeeSched]
+            properties:
+              CodeNum: {type: integer, format: int64}
+              Amount: {type: number, x-money: true}
+              FeeSched: {type: integer, format: int64, description: 'The fee schedule used.'}
+              FeeNum: {type: [integer, "null"], format: int64, description: 'The fee row used; null when no row exists (the amount is then 0).'}
+              Source: {type: string, enum: [Plan, Patient, Provider, Given], description: 'Where the fee schedule came from.'}
+              UcrAmount: {type: [number, "null"], x-money: true, description: 'The provider''s usual fee, when it was compared.'}
+
+      - path: feescheds
+        table: FeeSched
+        key: FeeSchedNum
+        noun: FeeSched
+        label: fee schedules
+        label_one: fee schedule
+        event: feesched
+        ops: [list, get, create, update]
+        filters:
+          - FeeSchedType
+          - IsHidden
+          - IsGlobal
+          - {name: SecDateTEdit, description: 'Only schedules changed at or after this time.', schema: {type: string, format: date-time}}
+        create_required: [Description, FeeSchedType]
+        read_only: [FeeSchedType]
+        permissions: {read: [], create: [FeeSchedEdit], update: [FeeSchedEdit]}
+        descriptions:
+          create: >-
+            `FeeSchedType` (normal, copay, out of network, fixed benefit, manual allowed fees) cannot change later.
+            `IsGlobal` (the default) allows one fee per code; otherwise clinics and providers may have their own.
+            `ItemOrder` is assigned at the end of the list.
+          update: Fee schedules are hidden, never deleted, because plans, patients and providers refer to them.
+
+      # ------------------------------------------------------------------ computed views
+      - path: accountmodules
+        composite: true
+        key: PatNum
+        noun: AccountModule
+        permissions: {read: [AccountModule]}
+        actions:
+          - name: Aging
+            scope: item
+            method: GET
+            operationId: getAccountAging
+            summary: Get a family's aging and balances.
+            description: >-
+              Computed from the ledger now, as the account screen shows it, for the family of the patient given:
+              the aged balances (credits applied to the oldest charges first), the total, pending insurance
+              estimates and write-offs, the balance after insurance for the family and for this patient, unearned
+              income and payment plan amounts due. The stored aging on the guarantor's patient record is the value
+              of the last aging run and may be older.
+            permission: [AccountModule]
+            query:
+              - {name: DateAsOf, description: 'Age as of this day; today if left out.', schema: {type: string, format: date}}
+            response: AccountModuleAging
+          - name: PatientBalances
+            scope: item
+            method: GET
+            operationId: getAccountPatientBalances
+            summary: Get each family member's balance.
+            permission: [AccountModule]
+            response: AccountModulePatientBalances
+          - name: Ledger
+            scope: item
+            method: GET
+            operationId: getAccountLedger
+            summary: Get the account ledger, a page at a time.
+            description: >-
+              The account's transactions with a running balance: completed procedures and their charges, payment
+              splits (a negative split is a charge), adjustments, insurance payments and write-offs on received
+              claims, payment plan charges and credits, and statements. Newest first. `IsFamily` gives the whole
+              family's account. A patient-facing application uses it for the account and the printable statement.
+            permission: [AccountModule]
+            query:
+              - {name: IsFamily, description: 'true: the whole family; false (default): this patient only.', schema: {type: boolean, default: false}}
+              - {name: DateFrom, description: 'Only entries on or after this date.', schema: {type: string, format: date}}
+              - {name: DateTo, description: 'Only entries on or before this date.', schema: {type: string, format: date}}
+              - {name: Types, description: 'Only these entry types.', style: form, explode: false, schema: {type: array, items: {$ref: '#/components/schemas/AccountModuleEntryType'}}}
+              - {name: Offset, description: 'Number of entries to skip.', schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: 'Maximum number of entries to return.', schema: {type: integer, minimum: 1, maximum: 1000, default: 100}}
+            response: AccountModuleLedger
+          - name: ServiceDateView
+            scope: item
+            method: GET
+            operationId: getAccountServiceDateView
+            summary: Get the account grouped by date of service.
+            description: >-
+              Each procedure with what was attached to it (adjustments, patient payments, insurance payments and
+              write-offs, payment plan charges), then the unattached entries, with a total for each day and for
+              the account, and the insurance and account balance after each row.
+            permission: [AccountModule]
+            query:
+              - {name: IsFamily, description: 'true: the whole family.', schema: {type: boolean, default: false}}
+            response: AccountModuleServiceDateView
+        schemas:
+          AccountModuleEntryType:
+            type: string
+            enum: [Procedure, PaySplit, Adjustment, InsPayment, WriteOff, PayPlanCharge, PayPlanCredit, Statement]
+            description: The kind of account entry.
+          AccountModuleAging:
+            type: object
+            required: [PatNum, Guarantor, DateAsOf, Bal0To30, Bal31To60, Bal61To90, BalOver90, BalTotal, InsEst, InsWriteOffEst, EstBal, PatEstBal, Unearned]
+            properties:
+              PatNum: {type: integer, format: int64}
+              Guarantor: {type: integer, format: int64}
+              DateAsOf: {type: string, format: date}
+              Bal0To30: {type: number, x-money: true}
+              Bal31To60: {type: number, x-money: true}
+              Bal61To90: {type: number, x-money: true}
+              BalOver90: {type: number, x-money: true}
+              BalTotal: {type: number, x-money: true, description: 'The family balance before insurance.'}
+              InsEst: {type: number, x-money: true, description: 'Insurance payments expected on claims not yet received.'}
+              InsWriteOffEst: {type: number, x-money: true, description: 'Write-offs expected on claims not yet received.'}
+              EstBal: {type: number, x-money: true, description: 'The family balance after expected insurance and write-offs.'}
+              PatEstBal: {type: number, x-money: true, description: 'This patient''s balance after expected insurance and write-offs.'}
+              Unearned: {type: number, x-money: true, description: 'Prepayments and other unearned income held for the family.'}
+              PayPlanDue: {type: number, x-money: true, description: 'Payment plan amounts due now.'}
+          AccountModulePatientBalances:
+            type: object
+            required: [Guarantor, Items, FamilyBalance]
+            properties:
+              Guarantor: {type: integer, format: int64}
+              FamilyBalance: {type: number, x-money: true}
+              FamilyEstBalance: {type: number, x-money: true}
+              Items:
+                type: array
+                items:
+                  type: object
+                  required: [PatNum, Name, Balance]
+                  properties:
+                    PatNum: {type: integer, format: int64}
+                    Name: {type: string}
+                    Balance: {type: number, x-money: true}
+                    EstBalance: {type: number, x-money: true, description: 'After expected insurance.'}
+          AccountModuleLedgerEntry:
+            type: object
+            required: [Type, PrimaryKey, PatNum, Date, Description, Charge, Credit, Balance]
+            properties:
+              Type: {$ref: '#/components/schemas/AccountModuleEntryType'}
+              PrimaryKey: {type: integer, format: int64, description: 'The key of the row in its own resource (ProcNum, SplitNum, AdjNum, ClaimProcNum, PayPlanChargeNum, StatementNum).'}
+              PatNum: {type: integer, format: int64}
+              Date: {type: string, format: date}
+              Description: {type: string, description: 'What the client shows, such as the procedure''s description or the payment type and note.'}
+              ProcCode: {type: [string, "null"]}
+              ToothNum: {type: [string, "null"]}
+              Surf: {type: [string, "null"]}
+              ProvNum: {type: [integer, "null"], format: int64}
+              ClinicNum: {type: [integer, "null"], format: int64}
+              Charge: {type: number, x-money: true}
+              Credit: {type: number, x-money: true}
+              Balance: {type: number, x-money: true, description: 'The running balance after this entry.'}
+              ClaimNum: {type: [integer, "null"], format: int64}
+              PayNum: {type: [integer, "null"], format: int64}
+          AccountModuleLedger:
+            type: object
+            required: [Items, Next, ServerDateTime]
+            properties:
+              Items:
+                type: array
+                items: {$ref: '#/components/schemas/AccountModuleLedgerEntry'}
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+          AccountModuleServiceDateView:
+            type: object
+            required: [Items]
+            properties:
+              Items:
+                type: array
+                items:
+                  type: object
+                  required: [RowType]
+                  properties:
+                    RowType: {type: string, enum: [Procedure, Attached, Unattached, DayTotal, OverallTotal]}
+                    Type: {$ref: '#/components/schemas/AccountModuleEntryType'}
+                    PrimaryKey: {type: [integer, "null"], format: int64}
+                    PatNum: {type: [integer, "null"], format: int64}
+                    ServiceDate: {type: [string, "null"], format: date}
+                    TransDate: {type: [string, "null"], format: date}
+                    Description: {type: string}
+                    Charge: {type: [number, "null"], x-money: true}
+                    Credit: {type: [number, "null"], x-money: true}
+                    ProvNum: {type: [integer, "null"], format: int64}
+                    InsBal: {type: [number, "null"], x-money: true}
+                    AcctBal: {type: [number, "null"], x-money: true}
+
+      - path: reports
+        composite: true
+        noun: Report
+        permissions: {read: [Reports]}
+        actions:
+          - name: Aging
+            scope: collection
+            method: GET
+            operationId: getAgingReport
+            summary: List every guarantor's aging, a page at a time.
+            description: >-
+              Computes aging for all families as of a day without changing the stored aging, ordered by guarantor
+              name. Only guarantors with a balance, unless `IncludeZero`. For business metrics over time use the
+              analytics part.
+            permission: [Reports]
+            query:
+              - {name: DateAsOf, description: 'Today if left out.', schema: {type: string, format: date}}
+              - ClinicNum
+              - {name: IncludeZero, schema: {type: boolean, default: false}, description: 'Include guarantors whose balance is zero.'}
+              - {name: Offset, description: 'Number of guarantors to skip.', schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: 'Maximum number to return.', schema: {type: integer, minimum: 1, maximum: 1000, default: 100}}
+            response: ReportAging
+        schemas:
+          ReportAging:
+            type: object
+            required: [Items, Next, ServerDateTime]
+            properties:
+              Items:
+                type: array
+                items:
+                  type: object
+                  required: [Guarantor, Bal0To30, Bal31To60, Bal61To90, BalOver90, BalTotal, InsPayEst, InsWriteOffEst, PatientPortion]
+                  properties:
+                    Guarantor: {type: integer, format: int64}
+                    GuarantorName: {type: string}
+                    Bal0To30: {type: number, x-money: true}
+                    Bal31To60: {type: number, x-money: true}
+                    Bal61To90: {type: number, x-money: true}
+                    BalOver90: {type: number, x-money: true}
+                    BalTotal: {type: number, x-money: true}
+                    InsPayEst: {type: number, x-money: true}
+                    InsWriteOffEst: {type: number, x-money: true}
+                    PatientPortion: {type: number, x-money: true, description: 'BalTotal less expected insurance and write-offs.'}
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}

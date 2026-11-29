@@ -1,0 +1,740 @@
+# Forms: which forms and consents are due, filling and signing them, signatures and the archived PDF.
+# See docs/style.md and proposal 4.4.
+x-tags:
+  - name: FormsRules
+    description: |
+      When each form or consent is due, as data, so every client asks the same question and gets the same
+      answer. A rule ties one form definition (`eformdefs`) to a trigger and a frequency:
+
+      - **Patient**: due for every patient (within an age range) once, at each visit, or every so many days.
+      - **Appointment**: due before visits (of some appointment types, or all).
+      - **Treatment**: a consent due when the patient has a treatment-planned procedure whose code falls in
+        one of the rule's code ranges, until a copy is signed on or after the latest of those procedures'
+        planned dates.
+      - **DiscountPlan**: due when the patient has joined, or asked to join, a discount plan, until signed
+        on or after that day.
+
+      Patient and appointment rules with a frequency and an age range are stored as Open PMS's check-in form
+      rules, so the Open PMS client shows the same forms; the other triggers are kept by the API. With no
+      rules configured at all, every unsigned patient form is due, as in the client. A form without a rule,
+      once any rule exists, is never due.
+  - name: Forms
+    description: |
+      Filling and signing one form. `POST /forms` starts a fill from a form definition for a patient, with
+      every field, its prefilled value (from the chart, from the patient's last signed copy, or from the
+      planned procedures for a consent's teeth and surfaces) and the languages it is offered in. Signing
+      stores it as the client would: an `eforms` record with its fields (status filled), each signature
+      encoded the way Open PMS stores eForm signatures (bound to the answers it was given with), and a PDF
+      of the signed form archived in the patient's documents, in the form's image category. The API writes
+      that PDF to the practice's file store itself and records it as a document.
+
+      **Minors** (under 18 on the practice's date): a parent or guardian signs. By default that happens only
+      with staff present (a staff session, or a patient session a staff member opened on a shared device),
+      and the signer's name and relationship are recorded. With `MinorsSignRemotely` on, a guardian acting
+      for the minor through their own patient token may sign as well. Staff-only fields (a dentist's or a
+      witness's signature) are shown and accepted only with staff present.
+
+      Treatment-plan acceptance uses the same signature handling (`POST /patient/me/treatmentplan/Accept`).
+x-events:
+  - {Type: forms.rule.created, Resource: /forms/rules, Description: A due rule was created., Permission: []}
+  - {Type: forms.rule.updated, Resource: /forms/rules, Description: A due rule changed., Permission: []}
+  - {Type: forms.rule.deleted, Resource: /forms/rules, Description: A due rule was deleted., Permission: []}
+  - {Type: forms.form.started, Resource: /forms, Description: A form was started for a patient., Permission: [EFormEdit]}
+  - {Type: forms.form.signed, Resource: /forms, Description: A form was signed and archived; what is due for the patient changed., Permission: [EFormEdit, FamilyModule]}
+  - {Type: forms.form.discarded, Resource: /forms, Description: An unsigned form was discarded., Permission: [EFormEdit]}
+paths:
+  /forms/rules:
+    get:
+      operationId: listFormsRules
+      summary: List the due rules.
+      tags: [FormsRules]
+      x-since: "1.0"
+      x-permission: []
+      parameters:
+        - name: EFormDefNum
+          in: query
+          schema: {type: integer, format: int64, minimum: 1}
+        - name: Trigger
+          in: query
+          schema: {$ref: '#/components/schemas/FormsTrigger'}
+        - {$ref: 'common.yaml#/components/parameters/ClinicNum'}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of rules.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FormsRuleList'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    post:
+      operationId: createFormsRule
+      summary: Create a due rule.
+      description: >-
+        The form definition must exist and not be hidden. Code ranges must be valid procedure codes of the
+        same length (`D2330`-`D2335`). Emits `forms.rule.created`.
+      tags: [FormsRules]
+      x-since: "1.0"
+      x-permission: [EServicesSetup]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FormsRuleCreate'}
+            example: {EFormDefNum: 41, Trigger: Treatment, Frequency: Once, CodeRanges: [{From: D2330, To: D2335}, {From: D2390, To: D2394}], RequiredBeforeVisit: true}
+      responses:
+        "201":
+          description: Created.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FormsRule'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /forms/rules/{RuleNum}:
+    parameters:
+      - {$ref: '#/components/parameters/FormsRuleNum'}
+    get:
+      operationId: getFormsRule
+      summary: Get one due rule.
+      tags: [FormsRules]
+      x-since: "1.0"
+      x-permission: []
+      responses:
+        "200":
+          description: The rule.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FormsRule'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    put:
+      operationId: updateFormsRule
+      summary: Change a due rule.
+      tags: [FormsRules]
+      x-since: "1.0"
+      x-permission: [EServicesSetup]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FormsRuleUpdate'}
+      responses:
+        "200":
+          description: The updated rule.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FormsRule'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    delete:
+      operationId: deleteFormsRule
+      summary: Delete a due rule.
+      tags: [FormsRules]
+      x-since: "1.0"
+      x-permission: [EServicesSetup]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      responses:
+        "204": {description: Deleted.}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /forms/settings:
+    get:
+      operationId: getFormsSettings
+      summary: Get the practice's form settings.
+      tags: [FormsRules]
+      x-since: "1.0"
+      x-permission: []
+      responses:
+        "200":
+          description: The settings.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FormsSettings'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    put:
+      operationId: updateFormsSettings
+      summary: Change the practice's form settings.
+      tags: [FormsRules]
+      x-since: "1.0"
+      x-permission: [EServicesSetup]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FormsSettings'}
+      responses:
+        "200":
+          description: The updated settings.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FormsSettings'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /forms/due:
+    get:
+      operationId: listFormsDue
+      summary: List what a patient must fill or sign now.
+      description: |
+        Applies the rules to the patient on the practice's date: age, frequency (a form still open for
+        filling does not count as completed), treatment-planned procedures for consents, discount plans.
+        Each item says why it is due or not (`Reason`). With `IncludeNotDue`, every form the patient may
+        fill is listed with `IsDue` false where it is not due, so a client can offer them.
+
+        With `AptNum`, appointment rules for that visit apply. `Blocked` says when the caller cannot fill
+        it now (a minor's form without staff present). With a patient token, `PatNum` defaults to the
+        token's patient and may be a family member it reaches.
+      tags: [Forms]
+      x-since: "1.0"
+      x-permission: [FamilyModule, EFormEdit]
+      x-patient-scope: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/PatNum'}
+        - name: AptNum
+          in: query
+          description: Apply the appointment rules for this visit.
+          schema: {type: integer, format: int64, minimum: 1}
+        - name: IncludeNotDue
+          in: query
+          schema: {type: boolean, default: false}
+        - name: Language
+          in: query
+          description: 'Describe the forms in this language where translated (`eng`, `spa`...; ISO 639-2).'
+          schema: {type: string, pattern: '^[a-z]{3}$'}
+      responses:
+        "200":
+          description: The forms, due first, then in the rules' order.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [PatNum, Items, ServerDateTime]
+                properties:
+                  PatNum: {type: integer, format: int64}
+                  GuardianRequired: {type: boolean, description: The patient is a minor and a guardian must sign.}
+                  Items: {type: array, items: {$ref: '#/components/schemas/FormsDueItem'}}
+                  ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /forms:
+    get:
+      operationId: listForms
+      summary: List a patient's form fills (open and signed).
+      tags: [Forms]
+      x-since: "1.0"
+      x-permission: [FamilyModule, EFormEdit]
+      x-patient-scope: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/PatNum'}
+        - name: State
+          in: query
+          schema: {$ref: '#/components/schemas/FormsState'}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of forms (without their fields).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FormsFormList'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    post:
+      operationId: startForm
+      summary: Start filling a form for a patient.
+      description: >-
+        The form must be one the patient may fill (a listed patient form, a consent their treatment
+        triggers, a discount-plan agreement while it is offered); anything else is 404, even if the
+        definition exists. Returns the fields in the requested language (falling back to English field by
+        field where a translation does not fit), with prefilled values: planned teeth and surfaces for a
+        consent, then the patient's last signed answers (never signatures or signing dates), then the chart
+        (names, birth date, address, phones, email, emergency contact, gender, contact method). A signing-date
+        field is prefilled with today. A minor's form without staff present is refused (403
+        `guardian_required`). An open fill of the same form for the patient is returned instead of a new one.
+        Emits `forms.form.started`.
+      tags: [Forms]
+      x-since: "1.0"
+      x-permission: [EFormEdit]
+      x-patient-scope: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [PatNum, EFormDefNum]
+              properties:
+                PatNum: {type: integer, format: int64}
+                EFormDefNum: {type: integer, format: int64}
+                Language: {type: string, pattern: '^[a-z]{3}$', default: eng, description: ISO 639-2.}
+                AptNum: {type: [integer, 'null'], format: int64, description: The visit it is filled for.}
+      responses:
+        "201":
+          description: The form to fill.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FormsForm'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /forms/{FormNum}:
+    parameters:
+      - {$ref: '#/components/parameters/FormsFormNum'}
+    get:
+      operationId: getForm
+      summary: Get one form with its fields, values and languages.
+      tags: [Forms]
+      x-since: "1.0"
+      x-permission: [FamilyModule, EFormEdit]
+      x-patient-scope: true
+      parameters:
+        - name: Language
+          in: query
+          description: Show the fields in another of the form's languages.
+          schema: {type: string, pattern: '^[a-z]{3}$'}
+      responses:
+        "200":
+          description: The form.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FormsForm'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    put:
+      operationId: saveForm
+      summary: Save answers to an open form without signing it.
+      description: >-
+        Keeps a draft so a patient can pause; drafts are kept 24 hours, then discarded. Signature values are
+        never kept in a draft. Only an open form.
+      tags: [Forms]
+      x-since: "1.0"
+      x-permission: [EFormEdit]
+      x-patient-scope: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [Values]
+              properties:
+                Values: {type: array, items: {$ref: '#/components/schemas/FormsValue'}}
+                Language: {type: string, pattern: '^[a-z]{3}$'}
+      responses:
+        "200":
+          description: The saved form.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FormsForm'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    delete:
+      operationId: discardForm
+      summary: Discard an open form.
+      description: A signed form cannot be discarded (422). Emits `forms.form.discarded`.
+      tags: [Forms]
+      x-since: "1.0"
+      x-permission: [EFormEdit]
+      x-patient-scope: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      responses:
+        "204": {description: Discarded.}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /forms/{FormNum}/Sign:
+    parameters:
+      - {$ref: '#/components/parameters/FormsFormNum'}
+    post:
+      operationId: signForm
+      summary: Submit and sign a form.
+      description: |
+        Checks, in order: the form is still one the patient may fill; the guardian rule for a minor
+        (403 `guardian_required`; `SignerRelationship` required); every required field answered (400
+        `validation_failed`, the field named); each answer at most 4,000 characters; staff-only fields
+        dropped without staff present; planned teeth and surfaces override what was sent for a consent.
+
+        **Signatures** are pen strokes in the pad's own coordinates (at least 2 points, at most 20,000,
+        coordinates up to 100,000). The server scales them into the form's signature box and stores them as
+        Open PMS stores eForm signatures (bound to the answers they were given with, so a changed answer
+        invalidates the signature); a stored signature larger than the field allows is refused (400
+        `signature_too_large`).
+
+        Then, in one transaction: the `eforms` record (status filled, shown and edited times now, the
+        language's title) and one field record per definition field. After it, the PDF of the signed form is
+        archived as a document (the form's image category, else the practice's default form category; the
+        file named from the form's title and the time, in the patient's folder of the file store), with a
+        note that the authoritative copy is the form record. A failed PDF does not undo the signature: the
+        answer has `DocNum` null and a workflow alert is raised so it can be produced again. A rule's
+        `OnSigned` task is filed when a person must act on the signed form. Emits `forms.form.signed` and
+        `document.created`.
+      tags: [Forms]
+      x-since: "1.0"
+      x-permission: [EFormEdit]
+      x-patient-scope: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FormsSignRequest'}
+            example:
+              Values:
+                - {FieldDefNum: 901, Value: Alex}
+                - {FieldDefNum: 902, Value: '2026-03-10'}
+                - {FieldDefNum: 903, Value: X}
+              Signatures:
+                - FieldDefNum: 910
+                  Signature: {Width: 600, Height: 200, Strokes: [[{X: 10, Y: 120}, {X: 60, Y: 90}, {X: 140, Y: 130}]]}
+              SignerName: Alex Rivera
+              Language: eng
+      responses:
+        "200":
+          description: Signed.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FormsSigned'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /forms/{FormNum}/document:
+    parameters:
+      - {$ref: '#/components/parameters/FormsFormNum'}
+    get:
+      operationId: getFormDocument
+      summary: Get the archived PDF's document record.
+      description: The document's metadata (file name and path in the file store, category, date). Staff clients read the file from the file store; a patient token reads it through `.../document/file`.
+      tags: [Forms]
+      x-since: "1.0"
+      x-permission: [ImagingModule]
+      x-patient-scope: true
+      responses:
+        "200":
+          description: The document.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: 'core.gen.yaml#/components/schemas/Document'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /forms/{FormNum}/document/file:
+    parameters:
+      - {$ref: '#/components/parameters/FormsFormNum'}
+    get:
+      operationId: getFormDocumentFile
+      summary: Download the signed form's PDF.
+      description: >-
+        For callers that cannot reach the practice's file store (patient tokens): the server streams the
+        file. Refused for a self check-in session on a shared device (403). Audited.
+      tags: [Forms]
+      x-since: "1.0"
+      x-permission: [ImagingModule]
+      x-patient-scope: true
+      responses:
+        "200":
+          description: The PDF.
+          content:
+            application/pdf:
+              schema: {type: string, contentMediaType: application/pdf}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+components:
+  parameters:
+    FormsRuleNum:
+      name: RuleNum
+      in: path
+      required: true
+      schema: {type: integer, format: int64, minimum: 1}
+    FormsFormNum:
+      name: FormNum
+      in: path
+      required: true
+      schema: {type: integer, format: int64, minimum: 1}
+  schemas:
+    FormsTrigger:
+      type: string
+      enum: [Patient, Appointment, Treatment, DiscountPlan]
+    FormsFrequency:
+      type: string
+      description: '`Once`: until completed. `EachVisit`: at every visit. `Interval`: again every `IntervalDays` days (0: never again once completed).'
+      enum: [Once, EachVisit, Interval]
+    FormsCodeRange:
+      type: object
+      required: [From, To]
+      properties:
+        From: {type: string, maxLength: 15, description: 'First procedure code, inclusive (`D2330`).'}
+        To: {type: string, maxLength: 15, description: Last procedure code, inclusive, of the same length.}
+    FormsRule:
+      type: object
+      required: [RuleNum, EFormDefNum, Trigger, Frequency]
+      properties:
+        RuleNum: {type: integer, format: int64, readOnly: true}
+        EFormDefNum: {type: integer, format: int64}
+        Description: {type: string, readOnly: true, description: The form's title.}
+        Trigger: {$ref: '#/components/schemas/FormsTrigger'}
+        Frequency: {$ref: '#/components/schemas/FormsFrequency'}
+        IntervalDays: {type: [integer, 'null'], minimum: 0, description: For `Interval`.}
+        MinAge: {type: [integer, 'null'], minimum: 0, description: Null for no lower bound.}
+        MaxAge: {type: [integer, 'null'], minimum: 0, description: Null for no upper bound.}
+        AppointmentTypeNums: {type: [array, 'null'], items: {type: integer, format: int64}, description: For `Appointment`; null for every visit.}
+        CodeRanges: {type: array, items: {$ref: '#/components/schemas/FormsCodeRange'}, description: For `Treatment`.}
+        DiscountPlanNums: {type: [array, 'null'], items: {type: integer, format: int64}, description: For `DiscountPlan`; null for any plan.}
+        ExcludeDiscountPlanNums: {type: array, items: {type: integer, format: int64}, description: Members of these plans are never asked.}
+        ClinicNum: {type: [integer, 'null'], format: int64}
+        RequiredBeforeVisit: {type: boolean, description: Shown as needed on the day's schedule and the check-in checklist.}
+        StaffPresentOnly: {type: boolean, description: May be filled only with staff present (for example a consent the provider explains).}
+        OnSigned: {$ref: '#/components/schemas/FormsOnSigned'}
+        ItemOrder: {type: integer}
+        StoredAs: {type: string, readOnly: true, enum: [CheckInRule, Api], description: '`CheckInRule`: stored as an Open PMS check-in form rule, which the client also uses.'}
+        DateTStamp: {type: string, format: date-time, readOnly: true}
+    FormsOnSigned:
+      type: [object, 'null']
+      description: A task to file when the form is signed, because a person must act on it.
+      properties:
+        TaskListNum: {type: integer, format: int64}
+        PriorityDefNum: {type: [integer, 'null'], format: int64}
+        Text: {type: string, maxLength: 1000, description: 'The task''s text; the patient and the form are added.'}
+    FormsRuleCreate:
+      type: object
+      required: [EFormDefNum, Trigger, Frequency]
+      properties:
+        EFormDefNum: {type: integer, format: int64}
+        Trigger: {$ref: '#/components/schemas/FormsTrigger'}
+        Frequency: {$ref: '#/components/schemas/FormsFrequency'}
+        IntervalDays: {type: [integer, 'null'], minimum: 0}
+        MinAge: {type: [integer, 'null'], minimum: 0}
+        MaxAge: {type: [integer, 'null'], minimum: 0}
+        AppointmentTypeNums: {type: [array, 'null'], items: {type: integer, format: int64}}
+        CodeRanges: {type: array, items: {$ref: '#/components/schemas/FormsCodeRange'}}
+        DiscountPlanNums: {type: [array, 'null'], items: {type: integer, format: int64}}
+        ExcludeDiscountPlanNums: {type: array, items: {type: integer, format: int64}}
+        ClinicNum: {type: [integer, 'null'], format: int64}
+        RequiredBeforeVisit: {type: boolean, default: true}
+        StaffPresentOnly: {type: boolean, default: false}
+        OnSigned: {$ref: '#/components/schemas/FormsOnSigned'}
+        ItemOrder: {type: integer}
+    FormsRuleUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        Frequency: {$ref: '#/components/schemas/FormsFrequency'}
+        IntervalDays: {type: [integer, 'null'], minimum: 0}
+        MinAge: {type: [integer, 'null'], minimum: 0}
+        MaxAge: {type: [integer, 'null'], minimum: 0}
+        AppointmentTypeNums: {type: [array, 'null'], items: {type: integer, format: int64}}
+        CodeRanges: {type: array, items: {$ref: '#/components/schemas/FormsCodeRange'}}
+        DiscountPlanNums: {type: [array, 'null'], items: {type: integer, format: int64}}
+        ExcludeDiscountPlanNums: {type: array, items: {type: integer, format: int64}}
+        ClinicNum: {type: [integer, 'null'], format: int64}
+        RequiredBeforeVisit: {type: boolean}
+        StaffPresentOnly: {type: boolean}
+        OnSigned: {$ref: '#/components/schemas/FormsOnSigned'}
+        ItemOrder: {type: integer}
+    FormsRuleList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/FormsRule'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    FormsSettings:
+      type: object
+      properties:
+        MinorAge: {type: integer, minimum: 1, maximum: 21, default: 18, description: Patients younger than this need a guardian's signature.}
+        MinorsSignRemotely: {type: boolean, default: false, description: 'A guardian acting for a minor through their own patient token may sign; otherwise only with staff present.'}
+        HiddenFromPatients: {type: array, items: {type: integer, format: int64}, description: Form definitions never offered to patients (registration and medical-history forms the patient part replaces).}
+        DefaultImageCategory: {type: [integer, 'null'], format: int64, description: The image category for signed PDFs when the form names none.}
+        Languages: {type: array, items: {type: string, pattern: '^[a-z]{3}$'}, description: The languages forms are offered in (ISO 639-2).}
+    FormsDueReason:
+      type: string
+      description: >-
+        Why a form is or is not due: `Once` (due until completed), `FirstTime`, `EachVisit`, `Interval`
+        (the interval has passed), `TreatmentPlanned` (a consent for planned treatment), `DiscountPlan`,
+        `Unsigned` (no rules configured, and never signed); or not due: `UpToDate`, `NeverAgain`, `Age`,
+        `NotConfigured`.
+      enum: [Once, FirstTime, EachVisit, Interval, TreatmentPlanned, DiscountPlan, Unsigned, UpToDate, NeverAgain, Age, NotConfigured]
+    FormsDueItem:
+      type: object
+      required: [EFormDefNum, Description, IsDue, Reason]
+      properties:
+        EFormDefNum: {type: integer, format: int64}
+        Description: {type: string}
+        FormType: {type: string, enum: [PatientForm, MedicalHistory, Consent]}
+        IsDue: {type: boolean}
+        Reason: {$ref: '#/components/schemas/FormsDueReason'}
+        RuleNum: {type: [integer, 'null'], format: int64}
+        RequiredBeforeVisit: {type: boolean}
+        LastCompleted: {type: [string, 'null'], format: date-time}
+        LastEFormNum: {type: [integer, 'null'], format: int64}
+        OpenFormNum: {type: [integer, 'null'], format: int64, description: An open fill to continue.}
+        ProcNums: {type: array, items: {type: integer, format: int64}, description: For a consent, the planned procedures that trigger it.}
+        Teeth: {type: array, items: {type: string}}
+        Blocked: {type: [string, 'null'], enum: [guardian_required, staff_required, null], description: Why the caller cannot fill it now.}
+    FormsState:
+      type: string
+      enum: [Open, Signed, Discarded]
+    FormsOption:
+      type: object
+      required: [Display, Stored]
+      properties:
+        Display: {type: string, description: Shown, in the form's language.}
+        Stored: {type: string, description: Sent back as the value.}
+    FormsField:
+      type: object
+      required: [FieldDefNum, FieldType, ItemOrder, IsRequired]
+      properties:
+        FieldDefNum: {type: integer, format: int64, description: The field definition's key; values are keyed by it.}
+        FieldType:
+          type: string
+          description: The Open PMS eForm field type.
+          enum: [TextField, Label, DateField, CheckBox, RadioButtons, SigBox, PageBreak, MedicationList, PatientList, InsPick]
+        Label: {type: [string, 'null'], description: The field's label in the form's language.}
+        Html: {type: [string, 'null'], description: For a static `Label`, its text as simple HTML.}
+        ItemOrder: {type: integer}
+        IsRequired: {type: boolean}
+        Options: {type: array, items: {$ref: '#/components/schemas/FormsOption'}, description: For radio buttons and pick lists.}
+        Value: {type: [string, 'null'], description: 'The prefilled or saved value: text, a date (`YYYY-MM-DD`), `X` or empty for a check box, an option''s `Stored` value.'}
+        ValueSource: {type: [string, 'null'], enum: [Chart, LastSigned, PlannedTreatment, Draft, Today, null]}
+        IsSigningDate: {type: boolean, description: A date field that records the signing date.}
+        IsStaffOnly: {type: boolean, description: A staff signature (dentist, witness); accepted only with staff present.}
+        IsReadOnly: {type: boolean, description: Filled by the server (planned teeth and surfaces).}
+        ConditionalParent: {type: [string, 'null'], description: The label of the field this one depends on.}
+        ConditionalValue: {type: [string, 'null'], description: Shown only when the parent has this value.}
+        Width: {type: [integer, 'null']}
+        IsHorizStacking: {type: boolean}
+        MaxLength: {type: integer, default: 4000}
+    FormsForm:
+      type: object
+      required: [FormNum, PatNum, EFormDefNum, Description, State, Language]
+      properties:
+        FormNum: {type: integer, format: int64, readOnly: true}
+        PatNum: {type: integer, format: int64}
+        EFormDefNum: {type: integer, format: int64}
+        Description: {type: string}
+        FormType: {type: string, enum: [PatientForm, MedicalHistory, Consent]}
+        State: {$ref: '#/components/schemas/FormsState'}
+        Language: {type: string}
+        Languages: {type: array, items: {type: string}, description: The languages it can be shown in.}
+        MaxWidth: {type: [integer, 'null']}
+        AptNum: {type: [integer, 'null'], format: int64}
+        GuardianRequired: {type: boolean}
+        Fields: {type: array, items: {$ref: '#/components/schemas/FormsField'}}
+        EFormNum: {type: [integer, 'null'], format: int64, description: The signed form record.}
+        DocNum: {type: [integer, 'null'], format: int64, description: The archived PDF.}
+        DateTimeStarted: {type: string, format: date-time}
+        DateTimeSigned: {type: [string, 'null'], format: date-time}
+        ExpiresAt: {type: [string, 'null'], format: date-time, description: When an open form is discarded.}
+    FormsFormList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/FormsForm'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    FormsValue:
+      type: object
+      required: [FieldDefNum, Value]
+      properties:
+        FieldDefNum: {type: integer, format: int64}
+        Value: {type: string, maxLength: 4000}
+    FormsSignRequest:
+      type: object
+      required: [Values]
+      properties:
+        Values: {type: array, items: {$ref: '#/components/schemas/FormsValue'}, description: Every non-signature field's value.}
+        Signatures:
+          type: array
+          items:
+            type: object
+            required: [FieldDefNum, Signature]
+            properties:
+              FieldDefNum: {type: integer, format: int64}
+              Signature: {$ref: 'common.yaml#/components/schemas/Signature'}
+        SignerName: {type: [string, 'null'], minLength: 2, maxLength: 120, description: Who signed; required for a minor.}
+        SignerRelationship: {type: [string, 'null'], maxLength: 60, description: 'For a minor: the signer''s relationship to the patient.'}
+        Language: {type: string, pattern: '^[a-z]{3}$', description: Must be the language the form was filled in.}
+    FormsSigned:
+      type: object
+      required: [FormNum, EFormNum, Description]
+      properties:
+        FormNum: {type: integer, format: int64}
+        EFormNum: {type: integer, format: int64}
+        Description: {type: string}
+        DocNum: {type: [integer, 'null'], format: int64, description: The archived PDF; null when archiving failed and is being retried.}
+        DateTimeSigned: {type: string, format: date-time}
+        TaskNum: {type: [integer, 'null'], format: int64, description: The task filed by the rule's `OnSigned`.}
+        StillDue: {type: integer, description: How many forms are still due for the patient.}

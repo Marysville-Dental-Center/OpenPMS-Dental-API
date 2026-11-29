@@ -1,0 +1,766 @@
+# Analytics: the practice's business metrics as defined measures. See docs/style.md and proposal 4.7.
+x-tags:
+  - name: Analytics
+    description: >-
+      The practice's business metrics, for an internal analytics client. Each metric is a defined measure
+      with a published definition (what it counts, from which records, how dates, providers and clinics are
+      assigned). A client asks for a metric, a date range, a grouping and filters; there is no way to send a
+      query. Metrics return aggregates (counts and amounts), never patients. The patients behind a number are
+      a separate, audited drill-down with its own permission.
+
+      An implementation may precompute metrics into its own tables on a schedule; each metric states how
+      fresh its numbers are. Heavy computation never runs on the live database during clinic hours: a value
+      outside the precomputed range is served from the last refresh, or refused with 503 and `Retry-After`.
+  - name: AnalyticsDashboards
+    description: Saved sets of metrics with their layout, shared across the practice or kept by one user.
+x-events:
+  - {Type: analytics.metric.refreshed, Resource: /analytics/metrics, Description: A metric's precomputed values were refreshed; clients showing it may re-read., Permission: [Reports, GraphicalReports, ReportProdInc]}
+  - {Type: analytics.metric.refreshfailed, Resource: /analytics/metrics, Description: A metric's scheduled refresh failed; its values stay at the previous refresh. A workflow alert is raised as well., Permission: [GraphicalReportSetup]}
+  - {Type: analytics.dashboard.created, Resource: /analytics/dashboards, Description: A dashboard was saved., Permission: [Reports, GraphicalReports, DashboardWidget]}
+  - {Type: analytics.dashboard.updated, Resource: /analytics/dashboards, Description: A dashboard's metrics or layout changed., Permission: [Reports, GraphicalReports, DashboardWidget]}
+  - {Type: analytics.dashboard.deleted, Resource: /analytics/dashboards, Description: A dashboard was deleted., Permission: [Reports, GraphicalReports, DashboardWidget]}
+paths:
+  /analytics/metrics:
+    get:
+      operationId: listAnalyticsMetrics
+      summary: List the metric catalog, with each metric's definition.
+      description: |
+        Every metric the implementation serves: its number and key, name, definition, unit, kind, the
+        groupings and filters it supports, the permission it needs, and how fresh its numbers are.
+
+        The metrics numbered 1 to 999 are defined by this specification (their numbers, keys and
+        definitions are fixed, so every implementation answers the same question the same way); an
+        implementation's own metrics are numbered from 1000. An implementation that does not serve a
+        defined metric leaves it out of the catalog.
+
+        Defined metrics (each one's full definition is in its `Definition`):
+
+        | MetricNum | Key | Unit | Kind |
+        |---|---|---|---|
+        | 1 | `production.scheduled` | Money | Flow |
+        | 2 | `production.completed` | Money | Flow |
+        | 3 | `production.net` | Money | Flow |
+        | 4 | `collections` | Money | Flow |
+        | 5 | `adjustments` | Money | Flow |
+        | 6 | `ar.total` | Money | Snapshot |
+        | 7 | `ar.aging` | Money | Snapshot |
+        | 8 | `claims.outstanding` | Money | Snapshot |
+        | 9 | `claims.outstanding.count` | Count | Snapshot |
+        | 10 | `claims.outstanding.age` | Days | Snapshot |
+        | 11 | `patients.new` | Count | Flow |
+        | 12 | `visits.patient` | Count | Flow |
+        | 13 | `treatment.presented` | Money | Flow |
+        | 14 | `treatment.accepted` | Money | Flow |
+        | 15 | `treatment.acceptance.rate` | Percent | Ratio |
+        | 16 | `hygiene.reappointment.rate` | Percent | Ratio |
+        | 17 | `recall.due` | Count | Flow |
+        | 18 | `recall.overdue` | Count | Snapshot |
+        | 19 | `schedule.fill.rate` | Percent | Ratio |
+        | 20 | `appointments.broken` | Count | Flow |
+        | 21 | `payer.mix` | Percent | Ratio |
+        | 22 | `comm.calls` | Count | Flow |
+        | 23 | `comm.leads.new` | Count | Flow |
+        | 24 | `comm.leads.booked` | Count | Flow |
+        | 25 | `comm.leads.conversion.rate` | Percent | Ratio |
+        | 26 | `collections.rate` | Percent | Ratio |
+        | 27 | `appointments.broken.rate` | Percent | Ratio |
+      tags: [Analytics]
+      x-since: "1.0"
+      x-permission: [Reports, GraphicalReports, ReportProdInc, DashboardWidget]
+      responses:
+        "200":
+          description: The catalog.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AnalyticsMetricList'}
+              example:
+                Items:
+                  - MetricNum: 2
+                    Key: production.completed
+                    Name: Production, completed
+                    Unit: Money
+                    Kind: Flow
+                    GroupBy: [Day, Week, Month, Quarter, Year, Provider, Operatory, AppointmentType, Payer, ProcedureCategory, Clinic]
+                    Filters: [ProvNum, OperatoryNum, AppointmentTypeNum, CarrierNum, ProcCat, ClinicNum]
+                    Permission: [ReportProdInc]
+                    Freshness: {Source: Precomputed, AsOf: '2026-03-10T06:00:00Z', State: Current}
+                Next: null
+                ServerDateTime: '2026-03-10T15:04:05Z'
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /analytics/metrics/Values:
+    get:
+      operationId: getAnalyticsMetricsValues
+      summary: Get the values of several metrics for one range at once (for a dashboard).
+      description: >-
+        The same as each metric's `Values`, for several metrics with one date range, grouping and filters. A
+        metric that does not support the requested grouping or a filter is returned with `Error` set
+        (`grouping_not_supported`, `filter_not_supported`, `forbidden`) instead of failing the whole request.
+      tags: [Analytics]
+      x-since: "1.0"
+      x-permission: [Reports, GraphicalReports, ReportProdInc, DashboardWidget]
+      parameters:
+        - name: MetricNums
+          in: query
+          required: true
+          description: The metrics, at most 50.
+          style: form
+          explode: false
+          schema: {type: array, minItems: 1, maxItems: 50, items: {type: integer, format: int64, minimum: 1}}
+        - {$ref: '#/components/parameters/AnalyticsFrom'}
+        - {$ref: '#/components/parameters/AnalyticsTo'}
+        - {$ref: '#/components/parameters/AnalyticsGroupBy'}
+        - {$ref: '#/components/parameters/AnalyticsProvNum'}
+        - {$ref: '#/components/parameters/AnalyticsOperatoryNum'}
+        - {$ref: '#/components/parameters/AnalyticsAppointmentTypeNum'}
+        - {$ref: '#/components/parameters/AnalyticsCarrierNum'}
+        - {$ref: '#/components/parameters/AnalyticsProcCat'}
+        - {$ref: '#/components/parameters/AnalyticsClinicNums'}
+        - {$ref: '#/components/parameters/AnalyticsCompare'}
+      responses:
+        "200":
+          description: One result per metric, in the order asked.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Items, ServerDateTime]
+                properties:
+                  Items: {type: array, items: {$ref: '#/components/schemas/AnalyticsValues'}}
+                  ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /analytics/metrics/{MetricNum}:
+    parameters:
+      - {$ref: '#/components/parameters/AnalyticsMetricNum'}
+    get:
+      operationId: getAnalyticsMetric
+      summary: Get one metric's definition, groupings, filters and freshness.
+      tags: [Analytics]
+      x-since: "1.0"
+      x-permission: [Reports, GraphicalReports, ReportProdInc, DashboardWidget]
+      responses:
+        "200":
+          description: The metric.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AnalyticsMetric'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /analytics/metrics/{MetricNum}/Values:
+    parameters:
+      - {$ref: '#/components/parameters/AnalyticsMetricNum'}
+    get:
+      operationId: getAnalyticsMetricValues
+      summary: Get a metric's values for a date range, grouped and filtered.
+      description: |
+        Returns one row per group (for example per month and provider), each with the value and, for a
+        ratio, its numerator and denominator, plus the total over the whole range. Only counts and
+        amounts are returned, never patients.
+
+        - A **flow** metric (production, collections) sums what happened in each period; a **snapshot**
+          metric (accounts receivable, outstanding claims) gives the state at the end of each period, or at
+          `To` when not grouped by time; a **ratio** is computed from its numerator and denominator over
+          the group, never averaged from smaller groups.
+        - Time groupings use the practice's calendar and time zone; weeks start on Monday.
+        - The caller needs the metric's own `Permission`. Production and collections metrics need
+          `ReportProdInc`; grouping by or filtering on a provider other than the caller's own also needs
+          `ReportProdIncAllProviders`. Clinic limits apply: values are computed only over the clinics the
+          caller may see, and asking for another clinic is 403.
+        - `Compare` adds the same groups for the previous period or the same period a year earlier.
+        - Values come from precomputed tables where the implementation keeps them; `AsOf` says when they
+          were computed. A range not covered by precomputed values that would need a heavy query during
+          clinic hours is refused with 503 (`not_precomputed`) and `Retry-After`.
+      tags: [Analytics]
+      x-since: "1.0"
+      x-permission: [Reports, GraphicalReports, ReportProdInc, DashboardWidget]
+      parameters:
+        - {$ref: '#/components/parameters/AnalyticsFrom'}
+        - {$ref: '#/components/parameters/AnalyticsTo'}
+        - {$ref: '#/components/parameters/AnalyticsGroupBy'}
+        - {$ref: '#/components/parameters/AnalyticsProvNum'}
+        - {$ref: '#/components/parameters/AnalyticsOperatoryNum'}
+        - {$ref: '#/components/parameters/AnalyticsAppointmentTypeNum'}
+        - {$ref: '#/components/parameters/AnalyticsCarrierNum'}
+        - {$ref: '#/components/parameters/AnalyticsProcCat'}
+        - {$ref: '#/components/parameters/AnalyticsClinicNums'}
+        - {$ref: '#/components/parameters/AnalyticsCompare'}
+      responses:
+        "200":
+          description: The values.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AnalyticsValues'}
+              example:
+                MetricNum: 2
+                Key: production.completed
+                Unit: Money
+                From: '2026-01-01'
+                To: '2026-03-31'
+                GroupBy: [Month]
+                Rows:
+                  - {Group: {Period: '2026-01-01'}, Value: 84210.50}
+                  - {Group: {Period: '2026-02-01'}, Value: 79002.00}
+                  - {Group: {Period: '2026-03-01'}, Value: 91330.25}
+                Total: {Value: 254542.75}
+                AsOf: '2026-03-31T06:00:00Z'
+                Source: Precomputed
+                Error: null
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /analytics/metrics/{MetricNum}/Patients:
+    parameters:
+      - {$ref: '#/components/parameters/AnalyticsMetricNum'}
+    get:
+      operationId: listAnalyticsMetricPatients
+      summary: Drill down to the patients behind one value of a metric.
+      description: |
+        The patients (and the records) that make up one group of a metric: for example the patients
+        behind March's broken appointments for one provider. Pass the same range and filters as the
+        values, and the group's keys to narrow it to one row.
+
+        This is a **separate permission** from reading values, and **every call is audited**: an audit
+        event records the caller, the metric, the range, the filters and the patients returned. Clinic
+        limits apply as for the values. Ratio metrics drill into their numerator or denominator, chosen by
+        `Part`. Not every metric supports a drill-down (`DrillDown` in its definition).
+      tags: [Analytics]
+      x-since: "1.0"
+      x-permission: [UserQuery]
+      parameters:
+        - {$ref: '#/components/parameters/AnalyticsFrom'}
+        - {$ref: '#/components/parameters/AnalyticsTo'}
+        - {$ref: '#/components/parameters/AnalyticsProvNum'}
+        - {$ref: '#/components/parameters/AnalyticsOperatoryNum'}
+        - {$ref: '#/components/parameters/AnalyticsAppointmentTypeNum'}
+        - {$ref: '#/components/parameters/AnalyticsCarrierNum'}
+        - {$ref: '#/components/parameters/AnalyticsProcCat'}
+        - {$ref: '#/components/parameters/AnalyticsClinicNums'}
+        - name: Period
+          in: query
+          description: Only the group whose time period starts on this date (with a time grouping of the values).
+          schema: {type: string, format: date}
+        - name: Bucket
+          in: query
+          description: Only this bucket, for metrics grouped by an aging, claim-age, direction or outcome bucket.
+          schema: {type: string}
+        - name: Part
+          in: query
+          description: For a ratio, which side to list.
+          schema: {type: string, enum: [Numerator, Denominator], default: Numerator}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of patients behind the value.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AnalyticsPatientList'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /analytics/metrics/{MetricNum}/Refresh:
+    parameters:
+      - {$ref: '#/components/parameters/AnalyticsMetricNum'}
+    post:
+      operationId: refreshAnalyticsMetric
+      summary: Ask for a precomputed metric to be refreshed now.
+      description: >-
+        Queues a refresh of the metric's precomputed values for a range (by default the current month).
+        During clinic hours the refresh is scheduled for the next quiet window unless the implementation can
+        compute it from its own tables without loading the live database; the answer says when it will run.
+        `analytics.metric.refreshed` is emitted when it is done. A live metric needs no refresh (422,
+        `not_precomputed`).
+      tags: [Analytics]
+      x-since: "1.0"
+      x-permission: [GraphicalReportSetup]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                From: {type: string, format: date}
+                To: {type: string, format: date}
+      responses:
+        "202":
+          description: Queued; the metric's freshness shows the refresh.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AnalyticsFreshness'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /analytics/freshness:
+    get:
+      operationId: listAnalyticsFreshness
+      summary: List how fresh each metric's numbers are.
+      description: >-
+        For each metric: whether it is computed live or precomputed, when its values were last computed,
+        the next scheduled refresh, the range the precomputed values cover, and whether the last refresh
+        failed.
+      tags: [Analytics]
+      x-since: "1.0"
+      x-permission: [Reports, GraphicalReports, ReportProdInc, DashboardWidget]
+      responses:
+        "200":
+          description: Freshness per metric.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Items, ServerDateTime]
+                properties:
+                  Items: {type: array, items: {$ref: '#/components/schemas/AnalyticsFreshness'}}
+                  ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /analytics/dashboards:
+    get:
+      operationId: listAnalyticsDashboards
+      summary: List the dashboards the caller can see.
+      description: Shared dashboards and the caller's own.
+      tags: [AnalyticsDashboards]
+      x-since: "1.0"
+      x-permission: [Reports, GraphicalReports, ReportProdInc, DashboardWidget]
+      parameters:
+        - name: IsShared
+          in: query
+          description: Only shared dashboards (true) or only the caller's own (false).
+          schema: {type: boolean}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of dashboards.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AnalyticsDashboardList'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    post:
+      operationId: createAnalyticsDashboard
+      summary: Save a dashboard.
+      description: >-
+        A user may save dashboards of their own with any of the read permissions; sharing one with the
+        practice (`IsShared: true`) needs `GraphicalReportSetup`. Every widget's metric must exist and
+        support the widget's grouping and filters. A viewer sees only the widgets whose metric they may read;
+        the others are shown as not permitted.
+      tags: [AnalyticsDashboards]
+      x-since: "1.0"
+      x-permission: [Reports, GraphicalReports, ReportProdInc, DashboardWidget]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AnalyticsDashboardCreate'}
+      responses:
+        "201":
+          description: Saved.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AnalyticsDashboard'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /analytics/dashboards/{DashboardNum}:
+    parameters:
+      - name: DashboardNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getAnalyticsDashboard
+      summary: Get one dashboard with its widgets and layout.
+      tags: [AnalyticsDashboards]
+      x-since: "1.0"
+      x-permission: [Reports, GraphicalReports, ReportProdInc, DashboardWidget]
+      responses:
+        "200":
+          description: The dashboard.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AnalyticsDashboard'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    put:
+      operationId: updateAnalyticsDashboard
+      summary: Change a dashboard's name, widgets, layout or sharing.
+      description: >-
+        The owner may change their own dashboard; a shared dashboard needs `GraphicalReportSetup`.
+        `Widgets`, when sent, replaces the whole list.
+      tags: [AnalyticsDashboards]
+      x-since: "1.0"
+      x-permission: [Reports, GraphicalReports, ReportProdInc, DashboardWidget, GraphicalReportSetup]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AnalyticsDashboardUpdate'}
+      responses:
+        "200":
+          description: The updated dashboard.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AnalyticsDashboard'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    delete:
+      operationId: deleteAnalyticsDashboard
+      summary: Delete a dashboard.
+      description: The owner may delete their own dashboard; a shared dashboard needs `GraphicalReportSetup`.
+      tags: [AnalyticsDashboards]
+      x-since: "1.0"
+      x-permission: [Reports, GraphicalReports, ReportProdInc, DashboardWidget, GraphicalReportSetup]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      responses:
+        "204": {description: Deleted.}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+components:
+  parameters:
+    AnalyticsMetricNum:
+      name: MetricNum
+      in: path
+      required: true
+      description: The metric's number (1 to 999 are defined by this specification).
+      schema: {type: integer, format: int64, minimum: 1}
+    AnalyticsFrom:
+      name: From
+      in: query
+      required: true
+      description: First day of the range (practice calendar).
+      schema: {type: string, format: date}
+    AnalyticsTo:
+      name: To
+      in: query
+      required: true
+      description: Last day of the range, inclusive. A range is at most 5 years.
+      schema: {type: string, format: date}
+    AnalyticsGroupBy:
+      name: GroupBy
+      in: query
+      description: >-
+        Up to two groupings: at most one time grouping (`Day`, `Week`, `Month`, `Quarter`, `Year`) and at
+        most one other. Without it, one row for the whole range.
+      style: form
+      explode: false
+      schema:
+        type: array
+        maxItems: 2
+        items: {$ref: '#/components/schemas/AnalyticsGrouping'}
+    AnalyticsProvNum:
+      name: ProvNum
+      in: query
+      description: Only these providers.
+      style: form
+      explode: false
+      schema: {type: array, items: {type: integer, format: int64, minimum: 1}}
+    AnalyticsOperatoryNum:
+      name: OperatoryNum
+      in: query
+      description: Only these operatories.
+      style: form
+      explode: false
+      schema: {type: array, items: {type: integer, format: int64, minimum: 1}}
+    AnalyticsAppointmentTypeNum:
+      name: AppointmentTypeNum
+      in: query
+      description: Only these appointment types.
+      style: form
+      explode: false
+      schema: {type: array, items: {type: integer, format: int64, minimum: 1}}
+    AnalyticsCarrierNum:
+      name: CarrierNum
+      in: query
+      description: Only these payers (insurance carriers). `0` stands for no insurance (self-pay).
+      style: form
+      explode: false
+      schema: {type: array, items: {type: integer, format: int64, minimum: 0}}
+    AnalyticsProcCat:
+      name: ProcCat
+      in: query
+      description: Only these procedure categories (the definition numbers of the procedure code categories).
+      style: form
+      explode: false
+      schema: {type: array, items: {type: integer, format: int64, minimum: 1}}
+    AnalyticsClinicNums:
+      name: ClinicNum
+      in: query
+      description: Only these clinics (`0` is headquarters). Without it, every clinic the caller may see.
+      style: form
+      explode: false
+      schema: {type: array, items: {type: integer, format: int64, minimum: 0}}
+    AnalyticsCompare:
+      name: Compare
+      in: query
+      description: Add the same groups for an earlier period, for comparison.
+      schema: {type: string, enum: [None, PreviousPeriod, PreviousYear], default: None}
+  schemas:
+    AnalyticsGrouping:
+      type: string
+      description: >-
+        A way to group a metric's values. Time: `Day`, `Week` (Monday to Sunday), `Month`, `Quarter`, `Year`.
+        Others: `Provider`, `Operatory`, `AppointmentType`, `Payer` (the insurance carrier, or self-pay),
+        `ProcedureCategory`, `Clinic`, `AgingBucket` (0-30, 31-60, 61-90, over 90 days), `ClaimAgeBucket`
+        (the same buckets, by days since sent), `AdjustmentType`, `PaymentSource` (patient or insurance),
+        `ReferralSource`, `Direction` (inbound or outbound, for calls), `Outcome` (for calls), `BrokenKind`
+        (missed or cancelled).
+      enum: [Day, Week, Month, Quarter, Year, Provider, Operatory, AppointmentType, Payer, ProcedureCategory, Clinic,
+             AgingBucket, ClaimAgeBucket, AdjustmentType, PaymentSource, ReferralSource, Direction, Outcome, BrokenKind]
+    AnalyticsFilter:
+      type: string
+      description: A filter a metric accepts, named as its query parameter.
+      enum: [ProvNum, OperatoryNum, AppointmentTypeNum, CarrierNum, ProcCat, ClinicNum]
+    AnalyticsMetric:
+      type: object
+      required: [MetricNum, Key, Name, Definition, Unit, Kind, GroupBy, Filters, Permission, DrillDown, Freshness]
+      properties:
+        MetricNum: {type: integer, format: int64, readOnly: true, description: 'Stable number; 1 to 999 are defined by this specification.'}
+        Key: {type: string, description: 'Stable key, for example `production.completed`.'}
+        Name: {type: string, description: A short display name.}
+        Definition:
+          $ref: '#/components/schemas/AnalyticsDefinition'
+        Unit:
+          type: string
+          enum: [Money, Count, Percent, Days, Hours]
+          description: '`Money` in the practice currency (two decimals), `Percent` from 0 to 100 with one decimal.'
+        Kind:
+          type: string
+          enum: [Flow, Snapshot, Ratio]
+          description: '`Flow` sums what happened in each period; `Snapshot` is the state at the end of each period; `Ratio` is a numerator over a denominator.'
+        GroupBy: {type: array, items: {$ref: '#/components/schemas/AnalyticsGrouping'}, description: The groupings it supports.}
+        Filters: {type: array, items: {$ref: '#/components/schemas/AnalyticsFilter'}, description: The filters it supports.}
+        Permission: {type: array, items: {type: string}, description: 'The permissions (any one) needed to read its values, as `EnumPermType` names.'}
+        DrillDown: {type: boolean, description: Whether the patients behind its values can be listed (with the drill-down permission).}
+        Freshness: {$ref: '#/components/schemas/AnalyticsFreshness'}
+    AnalyticsDefinition:
+      type: object
+      description: What the metric counts, written so two implementations compute the same number.
+      required: [Summary, Counts, Source, DateAssignment, ProviderAssignment]
+      properties:
+        Summary: {type: string, description: One sentence.}
+        Counts: {type: string, description: Exactly what is counted or summed, and what is excluded.}
+        Source: {type: array, items: {type: string}, description: 'The records it is computed from, as table names (`procedurelog`, `claimproc`, `comm/calls`).'}
+        DateAssignment: {type: string, description: Which date puts a record in a period.}
+        ProviderAssignment: {type: string, description: Which provider a record counts for.}
+        ClinicAssignment: {type: string, description: Which clinic a record counts for.}
+        Numerator: {type: [string, 'null'], description: For a ratio, what is counted above the line.}
+        Denominator: {type: [string, 'null'], description: For a ratio, what is counted below the line.}
+        Notes: {type: [string, 'null'], description: Anything else a reader needs (how it relates to the client's reports).}
+    AnalyticsFreshness:
+      type: object
+      required: [Source, State]
+      properties:
+        MetricNum: {type: integer, format: int64}
+        Source: {type: string, enum: [Live, Precomputed], description: '`Live` is computed from the database on each request; `Precomputed` from the implementation''s own tables.'}
+        AsOf: {type: [string, 'null'], format: date-time, description: When the values were computed (UTC). Null for a live metric.}
+        CoversFrom: {type: [string, 'null'], format: date, description: First day the precomputed values cover.}
+        CoversTo: {type: [string, 'null'], format: date, description: Last day the precomputed values cover.}
+        NextRefresh: {type: [string, 'null'], format: date-time, description: When the next refresh is scheduled (UTC).}
+        Schedule: {type: [string, 'null'], description: 'The refresh schedule in words, for example "nightly at 02:00, and hourly outside clinic hours".'}
+        State: {type: string, enum: [Current, Refreshing, Stale, Failed], description: '`Stale` when the last refresh is older than the schedule says it should be; `Failed` when the last refresh failed.'}
+        LastError: {type: [string, 'null'], description: Why the last refresh failed, without patient data.}
+    AnalyticsMetricList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/AnalyticsMetric'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    AnalyticsGroupKey:
+      type: object
+      description: The keys of one group; only the requested groupings are present.
+      properties:
+        Period: {type: string, format: date, description: First day of the time period.}
+        ProvNum: {type: [integer, 'null'], format: int64}
+        OperatoryNum: {type: [integer, 'null'], format: int64}
+        AppointmentTypeNum: {type: [integer, 'null'], format: int64, description: Null for appointments without a type.}
+        CarrierNum: {type: [integer, 'null'], format: int64, description: Null for self-pay.}
+        ProcCat: {type: [integer, 'null'], format: int64}
+        ClinicNum: {type: [integer, 'null'], format: int64}
+        AdjType: {type: [integer, 'null'], format: int64, description: The adjustment type's definition number.}
+        Bucket: {type: [string, 'null'], description: 'For bucket groupings: `0-30`, `31-60`, `61-90`, `90+`; `Patient` or `Insurance`; `Inbound` or `Outbound`; a call outcome; `Missed` or `Cancelled`; a referral source''s name.'}
+        Label: {type: [string, 'null'], description: A display label for the non-time key (a provider's abbreviation, a carrier's name).}
+    AnalyticsValue:
+      type: object
+      required: [Value]
+      properties:
+        Value: {type: [number, 'null'], description: 'The value in the metric''s unit; null for a ratio with a zero denominator.'}
+        Numerator: {type: [number, 'null'], description: For a ratio.}
+        Denominator: {type: [number, 'null'], description: For a ratio.}
+        Count: {type: [integer, 'null'], description: The number of records summed, where meaningful (claims, procedures).}
+    AnalyticsRow:
+      allOf:
+        - {$ref: '#/components/schemas/AnalyticsValue'}
+        - type: object
+          required: [Group]
+          properties:
+            Group: {$ref: '#/components/schemas/AnalyticsGroupKey'}
+            Compared: {oneOf: [{$ref: '#/components/schemas/AnalyticsValue'}, {type: 'null'}], description: The same group in the comparison period.}
+    AnalyticsValues:
+      type: object
+      required: [MetricNum, Key, Unit, From, To, GroupBy, Rows, Total, Source]
+      properties:
+        MetricNum: {type: integer, format: int64}
+        Key: {type: string}
+        Unit: {type: string, enum: [Money, Count, Percent, Days, Hours]}
+        From: {type: string, format: date}
+        To: {type: string, format: date}
+        GroupBy: {type: array, items: {$ref: '#/components/schemas/AnalyticsGrouping'}}
+        Rows: {type: array, items: {$ref: '#/components/schemas/AnalyticsRow'}}
+        Total: {$ref: '#/components/schemas/AnalyticsValue'}
+        CompareFrom: {type: [string, 'null'], format: date}
+        CompareTo: {type: [string, 'null'], format: date}
+        AsOf: {type: [string, 'null'], format: date-time, description: When precomputed values were computed (UTC); null when live.}
+        Source: {type: string, enum: [Live, Precomputed]}
+        Error: {type: [string, 'null'], description: 'Set instead of values in a multi-metric answer: `grouping_not_supported`, `filter_not_supported`, `forbidden`, `not_precomputed`.'}
+    AnalyticsPatient:
+      type: object
+      required: [PatNum, Value]
+      properties:
+        PatNum: {type: integer, format: int64}
+        LName: {type: string}
+        FName: {type: string}
+        Preferred: {type: string}
+        Value: {type: number, description: The patient's share of the value, in the metric's unit (1 for a count).}
+        Date: {type: [string, 'null'], format: date, description: The date that put the record in the range.}
+        Records:
+          type: array
+          description: The records behind the patient's share.
+          items:
+            type: object
+            required: [Resource, Key]
+            properties:
+              Resource: {type: string, description: 'The resource''s path, for example `/procedurelogs`.'}
+              Key: {type: integer, format: int64}
+    AnalyticsPatientList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/AnalyticsPatient'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    AnalyticsRange:
+      type: object
+      description: The date range a widget shows, relative to the day it is viewed or fixed.
+      required: [Preset]
+      properties:
+        Preset: {type: string, enum: [Today, Yesterday, ThisWeek, LastWeek, ThisMonth, LastMonth, ThisQuarter, LastQuarter, ThisYear, LastYear, Last30Days, Last90Days, Last12Months, Custom]}
+        From: {type: [string, 'null'], format: date, description: With `Custom`.}
+        To: {type: [string, 'null'], format: date, description: With `Custom`.}
+    AnalyticsWidget:
+      type: object
+      required: [MetricNum, Visualization, Range, Layout]
+      properties:
+        MetricNum: {type: integer, format: int64}
+        Title: {type: [string, 'null'], maxLength: 100, description: Overrides the metric's name.}
+        Visualization: {type: string, enum: [Number, Line, Bar, StackedBar, Pie, Table]}
+        Range: {$ref: '#/components/schemas/AnalyticsRange'}
+        GroupBy: {type: array, maxItems: 2, items: {$ref: '#/components/schemas/AnalyticsGrouping'}}
+        Filters:
+          type: object
+          description: Filter values, keyed by filter name.
+          properties:
+            ProvNum: {type: array, items: {type: integer, format: int64}}
+            OperatoryNum: {type: array, items: {type: integer, format: int64}}
+            AppointmentTypeNum: {type: array, items: {type: integer, format: int64}}
+            CarrierNum: {type: array, items: {type: integer, format: int64}}
+            ProcCat: {type: array, items: {type: integer, format: int64}}
+            ClinicNum: {type: array, items: {type: integer, format: int64}}
+        Compare: {type: string, enum: [None, PreviousPeriod, PreviousYear], default: None}
+        Target: {type: [number, 'null'], description: A goal line, in the metric's unit.}
+        Layout:
+          type: object
+          description: Position on a 12-column grid.
+          required: [X, Y, W, H]
+          properties:
+            X: {type: integer, minimum: 0, maximum: 11}
+            Y: {type: integer, minimum: 0}
+            W: {type: integer, minimum: 1, maximum: 12}
+            H: {type: integer, minimum: 1}
+    AnalyticsDashboard:
+      type: object
+      required: [DashboardNum, Name, IsShared, UserNum, Widgets]
+      properties:
+        DashboardNum: {type: integer, format: int64, readOnly: true}
+        Name: {type: string, maxLength: 100}
+        Description: {type: [string, 'null'], maxLength: 1000}
+        IsShared: {type: boolean, description: Shared with everyone who may read analytics, or kept by its owner.}
+        UserNum: {type: integer, format: int64, readOnly: true, description: The owner.}
+        ClinicNum: {type: [integer, 'null'], format: int64, description: The clinic it is meant for, if any (its widgets default to it).}
+        Widgets: {type: array, maxItems: 50, items: {$ref: '#/components/schemas/AnalyticsWidget'}}
+        DateTimeCreated: {type: string, format: date-time, readOnly: true}
+        DateTimeEdited: {type: string, format: date-time, readOnly: true}
+    AnalyticsDashboardCreate:
+      type: object
+      required: [Name, Widgets]
+      properties:
+        Name: {type: string, minLength: 1, maxLength: 100}
+        Description: {type: [string, 'null'], maxLength: 1000}
+        IsShared: {type: boolean, default: false}
+        ClinicNum: {type: [integer, 'null'], format: int64}
+        Widgets: {type: array, maxItems: 50, items: {$ref: '#/components/schemas/AnalyticsWidget'}}
+    AnalyticsDashboardUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        Name: {type: string, minLength: 1, maxLength: 100}
+        Description: {type: [string, 'null'], maxLength: 1000}
+        IsShared: {type: boolean}
+        ClinicNum: {type: [integer, 'null'], format: int64}
+        Widgets: {type: array, maxItems: 50, items: {$ref: '#/components/schemas/AnalyticsWidget'}}
+    AnalyticsDashboardList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/AnalyticsDashboard'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
