@@ -183,7 +183,7 @@ page collect them and the API receives only a token.
 | Resource | Purpose |
 |---|---|
 | `payments/intents` | Start a payment for a patient or family (amount, what it pays: balance, a statement, a payment plan); returns what the client needs to show the processor's hosted fields or page |
-| `payments/{id}` | The result: approved, declined or failed. An approved payment waits in `payments/toPost` until it is posted to the ledger (`payments`, `paysplits` in core): by the Open PMS client for now, by the API once it has its billing engine (section 8) |
+| `payments/{id}` | The result: approved, declined or failed. An approved payment waits in `payments/toPost` until it is posted to the ledger (`payments`, `paysplits` in core): by the Open PMS client for now, by the API once its workflow part has the billing engine (section 8) |
 | `payments/toPost` | Approved payments not yet in the ledger, for the client to post (with the processor's reference), then marked posted |
 | `payments/{id}/Refund` | Full or partial refund, by permission |
 | `payments/methods` | Saved payment methods as processor tokens, with the patient's consent |
@@ -454,8 +454,8 @@ The client stays thick for a long time. The move is gradual and reversible, area
 4. **Billing writes stay in the client for now.** Writes that change the ledger or insurance, and so need
    the client's billing logic (insurance estimates, the ledger, aging, statements), keep the client as
    their only writer: completed procedures, claims and their claim procedures, payments, pay splits,
-   adjustments. The API reads them. Later the API gets its own billing engine, written for it, and those
-   tables move like the others.
+   adjustments. The API reads them. Later the API gets its own billing engine, **as part of its workflow
+   part**, and those tables move like the others.
    **Treatment-planned procedures are not billing writes:** they touch neither the ledger nor insurance,
    and the client computes their estimates when they are opened. The API may create them, priced from the
    fee schedule (for example, the procedures of a booked appointment type, or a cancellation fee posted as
