@@ -682,6 +682,7 @@ components:
             Insurance: {type: [integer, 'null'], format: int64, description: Insurance cards.}
             PatientInformation: {type: [integer, 'null'], format: int64, description: Photo IDs and other papers a patient brings.}
             TreatmentPlan: {type: [integer, 'null'], format: int64, description: Signed treatment plans' PDFs.}
+            MedicalHistory: {type: [integer, 'null'], format: int64, description: 'The health history''s archived PDFs (`updatePatientMeHealthHistory`); seeded from a category named for medical or health history.'}
     FormsDueReason:
       type: string
       description: >-

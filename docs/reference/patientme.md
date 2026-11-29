@@ -985,6 +985,7 @@ All of: [PatientMeRegistrationFields](#patientmeregistrationfields), the fields 
 | Field | Type | Notes |
 |---|---|---|
 | `Feedback` | object | How visit feedback is handled. |
+| `Registration` | object | Where the tasks a registration or an insurance submission files go (a prospective chart to activate, a pending plan to verify, an identity change, an email to check, a request to join a discount plan). Null files none; the submission is kept all the same. |
 | `DateTimeModified` | string (date-time), or null | read-only |
 
 ### PatientMeTreatmentPlan

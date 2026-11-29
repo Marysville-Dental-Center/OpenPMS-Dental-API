@@ -110807,6 +110807,13 @@ components:
               - 'null'
               format: int64
               description: Signed treatment plans' PDFs.
+            MedicalHistory:
+              type:
+              - integer
+              - 'null'
+              format: int64
+              description: The health history's archived PDFs (`updatePatientMeHealthHistory`); seeded from a category named
+                for medical or health history.
     FormsSignRequest:
       type: object
       required:
@@ -127349,6 +127356,30 @@ components:
               - integer
               - 'null'
               format: int64
+        Registration:
+          type: object
+          description: Where the tasks a registration or an insurance submission files go (a prospective chart to activate,
+            a pending plan to verify, an identity change, an email to check, a request to join a discount plan). Null files
+            none; the submission is kept all the same.
+          properties:
+            TaskListNum:
+              type:
+              - integer
+              - 'null'
+              format: int64
+            PriorityDefNum:
+              type:
+              - integer
+              - 'null'
+              format: int64
+            PlaceholderCarrierNum:
+              type:
+              - integer
+              - 'null'
+              format: int64
+              description: The carrier a pending plan goes on when the payer typed matches no visible carrier (the typed name
+                is kept in the plan's note for staff to re-point); an implementation makes one on first need when none is
+                named.
         DateTimeModified:
           type:
           - string
