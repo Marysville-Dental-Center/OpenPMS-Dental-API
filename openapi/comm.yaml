@@ -2876,7 +2876,7 @@ components:
         Items: {type: array, items: {$ref: '#/components/schemas/CommInboxItem'}}
         DateTimeWaitingSince: {type: string, format: date-time, description: The oldest open item's first event.}
         LatestInbound: {type: [string, 'null'], description: 'The latest call or text from them, for example `/comm/texts/88`.'}
-        LatestInboundSummary: {type: [string, 'null'], description: 'For a text, its first words; for a call, its outcome.'}
+        LatestInboundSummary: {type: [string, 'null'], description: 'For a text, its first words (null to a caller without `TextMessageView`, who learns from `LatestInbound` only that a text came); for a call, its outcome.'}
         IsOnCallNow: {type: boolean, description: The contact is on a call with the practice right now.}
     CommInboxList:
       type: object

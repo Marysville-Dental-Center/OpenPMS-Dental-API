@@ -92283,7 +92283,8 @@ components:
           type:
           - string
           - 'null'
-          description: For a text, its first words; for a call, its outcome.
+          description: For a text, its first words (null to a caller without `TextMessageView`, who learns from `LatestInbound`
+            only that a text came); for a call, its outcome.
         IsOnCallNow:
           type: boolean
           description: The contact is on a call with the practice right now.
