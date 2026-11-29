@@ -47,6 +47,10 @@ above. Where the two differ, the repository's own rule wins.
 - **One authoritative home for each kind of data**, and one writer per table; other systems go through it.
 - **Each component has one function** (owner, 2026-11-29): keep the separation of concerns. A program, site or
   service does its own job only; a feature goes into the component whose job it is, not the one that is handy.
+- **Behaviour values are settings, edited in Open PMS** (owner, 2026-11-29): a value that shapes how the practice runs
+  (hours, quiet hours, windows, delays, thresholds, limits staff may want to change) is never a constant in code. It
+  becomes a setting, with today's value as its default, changed in the Open PMS program's setup and kept by the
+  component that owns it (a service's own setting through that service's API; the program's in its preferences).
 - **Decisions** are recorded with the date and the owner's words; one that supersedes another updates the
   older document in the same piece of work.
 - **A standing rule the owner gives goes into the repositories** (owner, 2026-11-28): into this common section
