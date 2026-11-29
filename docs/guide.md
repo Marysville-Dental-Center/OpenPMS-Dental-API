@@ -111,8 +111,12 @@ the permissions it needs, and signs in with its certificate.
   without `PatientDOBView` there is no birth date. Credentials (password hashes, salts, keys, stored secrets)
   are never returned by any endpoint.
 - **Writes are entered under a user.** Where Open PMS records who made a change (a new chart, the security
-  log, appointment and task history), it names the signed-in user. A service principal acting as no user is
-  refused such writes with 403 `user_required`.
+  log, appointment and task history), it names the signed-in user. Where no staff member is signed in (a
+  patient-facing application, a patient's token, a shared device, a workflow job), it names the user the practice
+  configured that client to act as: the client's registered `UserNum` (`/auth/clients`), the front desk settings'
+  `DevicesActAsUserNum` for shared devices, a job's `ActsAsUserNum`; a chairside session names the staff member
+  present. The writes are logged and limited as that user's. A client acting as no user is refused such writes with
+  403 `user_required`.
 
 ## 4. Reading
 

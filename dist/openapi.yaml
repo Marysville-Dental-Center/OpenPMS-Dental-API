@@ -64405,9 +64405,10 @@ paths:
         \ `RecallNum` is the patient's recall scheduled\n  on its date.\n- The appointment history row (created, by the API),\
         \ the security log (`AppointmentCreate`, \"New\n  appointment created from API by <user name>\"), the program's refresh\
         \ signals and the\n  events `appointment.created` and `scheduling.booking.created`.\n\nThe booking is entered under\
-        \ the signed-in user; a client acting as no user is refused (403\n`user_required`).\n\nFiles a staff task when the\
-        \ rule set's `StaffTasks.Booked` is on (on by default). The answer tells whether the \"24 hours' notice\" wording\
-        \ applies\n(`NoticeApplies`: booked at least the cancellation window ahead).\n"
+        \ the signed-in user, else the user the client acts as (guide, \"Writes are\nentered under a user\"); a client acting\
+        \ as no user is refused (403 `user_required`).\n\nFiles a staff task when the rule set's `StaffTasks.Booked` is on\
+        \ (on by default). The answer tells whether the \"24 hours' notice\" wording applies\n(`NoticeApplies`: booked at\
+        \ least the cancellation window ahead).\n"
       tags:
       - SchedulingBookings
       x-since: '1.0'
@@ -68722,9 +68723,9 @@ paths:
 
         still gets a session (and their attempt back). The arrival is entered under the user the device acts
 
-        as; a server whose devices act as no user leaves the arrival to the front desk, gives the attempt
+        as (`DevicesActAsUserNum` in the settings); with none set the arrival is left to the front desk, the attempt
 
-        back and answers the same.
+        given back and the answer the same.
 
 
         The answer is a **self check-in** patient session (5 minutes idle, 60 in all) and the patient''s
@@ -111054,6 +111055,15 @@ components:
           type: integer
           minimum: 1
           default: 365
+        DevicesActAsUserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: 'The Open PMS user shared devices write as where no staff member is signed in: a self check-in''s arrival,
+            a patient''s own changes on a device, a signed form''s staff task. It must be an active user; the writes are logged
+            and limited as that user''s. Null: those writes are refused (`403` `user_required`), and a self check-in leaves
+            the arrival to the front desk. A chairside session writes under the staff member present.'
     FunctionalStatus:
       type: string
       enum:
@@ -155217,7 +155227,7 @@ components:
 
         sign-in step; or a write into the practice database that is entered under a user, such as a staff task, while
 
-        the job acts as none), `ValidationFailed`, `InternalError`. `None` for an item that went as planned.
+        the job acts as none: `ActsAsUserNum`), `ValidationFailed`, `InternalError`. `None` for an item that went as planned.
 
         '
       enum:
@@ -155358,6 +155368,14 @@ components:
           format: int64
           readOnly: true
           description: The user who last changed it.
+        ActsAsUserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: 'The Open PMS user the job''s writes into the practice database (a staff task filed or finished) are
+            entered under, as the practice configured it; an active user. Null: those writes are not made, and the item says
+            so (`NeedsPerson`). Setting it needs `SecurityAdmin` besides `WorkflowSetup`.'
     WorkflowJobCategory:
       type: string
       description: What area a job type works in.
@@ -155401,6 +155419,11 @@ components:
           type: string
           format: date-time
           description: Defaults to now.
+        ActsAsUserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
     WorkflowJobList:
       type: object
       required:
@@ -155548,6 +155571,11 @@ components:
         StartAt:
           type: string
           format: date-time
+        ActsAsUserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
     WorkflowPreview:
       type: object
       required:

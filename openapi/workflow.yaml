@@ -1175,6 +1175,13 @@ components:
         DateTimeCreated: {type: string, format: date-time, readOnly: true}
         DateTimeModified: {type: string, format: date-time, readOnly: true}
         ModifiedByUserNum: {type: [integer, 'null'], format: int64, readOnly: true, description: The user who last changed it.}
+        ActsAsUserNum:
+          type: [integer, 'null']
+          format: int64
+          description: >-
+            The Open PMS user the job's writes into the practice database (a staff task filed or finished) are entered
+            under, as the practice configured it; an active user. Null: those writes are not made, and the item says so
+            (`NeedsPerson`). Setting it needs `SecurityAdmin` besides `WorkflowSetup`.
     WorkflowJobCreate:
       type: object
       required: [JobType, Name, Trigger]
@@ -1187,6 +1194,7 @@ components:
         Trigger: {$ref: '#/components/schemas/WorkflowTrigger'}
         Settings: {type: object, additionalProperties: true, description: 'Defaults to the job type''s `DefaultSettings`.'}
         StartAt: {type: string, format: date-time, description: Defaults to now.}
+        ActsAsUserNum: {type: [integer, 'null'], format: int64}
     WorkflowJobUpdate:
       type: object
       minProperties: 1
@@ -1198,6 +1206,7 @@ components:
         Trigger: {$ref: '#/components/schemas/WorkflowTrigger'}
         Settings: {type: object, additionalProperties: true}
         StartAt: {type: string, format: date-time}
+        ActsAsUserNum: {type: [integer, 'null'], format: int64}
     WorkflowJobList:
       type: object
       required: [Items, Next, ServerDateTime]
@@ -1464,7 +1473,7 @@ components:
         confirmation), `CheckUnavailable` (consent, opt-outs or history could not be read: fail closed). Failures: `ProviderRejected`, `ProviderUnavailable`, `TemplateMissing`,
         `RenderFailed`, `PayerUnreachable`, `NeedsPerson` (an outside site needs a person to act, such as a
         sign-in step; or a write into the practice database that is entered under a user, such as a staff task, while
-        the job acts as none), `ValidationFailed`, `InternalError`. `None` for an item that went as planned.
+        the job acts as none: `ActsAsUserNum`), `ValidationFailed`, `InternalError`. `None` for an item that went as planned.
       enum: [None, NoTextConsent, NoEmailConsent, OptedOut, QuietHours, AlreadySent, NoAddress, InvalidAddress,
              NotEligible, AppointmentChanged, Booked, Replied, Paid, PatientInactive, Deceased, SendingDisabled,
              NotOnTestAllowlist, ClosedDate, TooLate, LimitReached, ChannelUnavailable, DoNotContact, MessagedRecently,

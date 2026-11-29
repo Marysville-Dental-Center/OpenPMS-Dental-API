@@ -76,8 +76,8 @@ It then writes the appointment the way the Open PMS client does when another pro
   appointment created from API by <user name>"), the program's refresh signals and the
   events `appointment.created` and `scheduling.booking.created`.
 
-The booking is entered under the signed-in user; a client acting as no user is refused (403
-`user_required`).
+The booking is entered under the signed-in user, else the user the client acts as (guide, "Writes are
+entered under a user"); a client acting as no user is refused (403 `user_required`).
 
 Files a staff task when the rule set's `StaffTasks.Booked` is on (on by default). The answer tells whether the "24 hours' notice" wording applies
 (`NoticeApplies`: booked at least the cancellation window ahead).

@@ -221,6 +221,7 @@ Request body (`application/json`): object
 | `DateTimeCreated` | string (date-time) | read-only |
 | `DateTimeModified` | string (date-time) | read-only |
 | `ModifiedByUserNum` | integer (int64), or null | read-only · The user who last changed it. |
+| `ActsAsUserNum` | integer (int64), or null | The Open PMS user the job's writes into the practice database (a staff task filed or finished) are entered under, as the practice configured it; an active user. Null: those writes are not made, and the item says so (`NeedsPerson`). Setting it needs `SecurityAdmin` besides `WorkflowSetup`. |
 
 ### WorkflowJobCreate
 
@@ -234,6 +235,7 @@ Request body (`application/json`): object
 | `Trigger` | [WorkflowTrigger](#workflowtrigger) | **required** |
 | `Settings` | object | Defaults to the job type's `DefaultSettings`. |
 | `StartAt` | string (date-time) | Defaults to now. |
+| `ActsAsUserNum` | integer (int64), or null |  |
 
 ### WorkflowJobList
 
@@ -262,6 +264,7 @@ The server's time when the response was produced; use it as the next `DateTStamp
 | `Trigger` | [WorkflowTrigger](#workflowtrigger) |  |
 | `Settings` | object |  |
 | `StartAt` | string (date-time) |  |
+| `ActsAsUserNum` | integer (int64), or null |  |
 
 ### WorkflowPreview
 
