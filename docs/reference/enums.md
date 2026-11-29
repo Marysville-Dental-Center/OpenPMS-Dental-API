@@ -5834,7 +5834,7 @@ Exported in HL7 RXA-18. Corresponds to CDC code set NIP002 (http://hl7v2-iz-test
 
 ## WorkflowAlertKind
 
-`JobFailed`: a run failed, or work that follows a write did (a signed form's PDF, code `form_pdf_failed.<FormNum>`). `JobFailing`: runs keep failing. `ItemsFailing`: many items of a job fail. `AdapterBroken`: an outside site or service an adapter uses can no longer be used as expected (its pages or replies changed). `NeedsPerson`: an outside party needs a person to act (a sign-in step, an expired account). `ReplyValidationFailed`: a reply the implementation built (a 271, 277 or 835) failed validation and was held back. `DeliveryFailed`: a claim, fax or message could not be delivered on any channel. `ProviderDown`: the phone system, messaging provider, fax or email service is unreachable. `SubscriptionFailing`: a webhook subscription stopped receiving events. `SendingStopped`: the global send switch is off. `UnusualActivity`: something that may be an attack, for example many wrong PINs across the practice's shared devices (code `practice_pin_failures`; it resolves itself once the cap's window ends with no new wrong PINs).
+`JobFailed`: a run failed, or work that follows a write did (a signed form's PDF, code `form_pdf_failed.<FormNum>`). `JobFailing`: runs keep failing. `ItemsFailing`: many items of a job fail. `AdapterBroken`: an outside site or service an adapter uses can no longer be used as expected (its pages or replies changed). `NeedsPerson`: an outside party needs a person to act (a sign-in step, an expired account). `ReplyValidationFailed`: a reply the implementation built (a 271, 277 or 835) failed validation and was held back. `DeliveryFailed`: a claim, fax or message could not be delivered on any channel. `ProviderDown`: the phone system, messaging provider, fax or email service is unreachable. `SubscriptionFailing`: a webhook subscription stopped receiving events. `SendingStopped`: the global send switch is off. `UnusualActivity`: something that may be an attack, for example many wrong PINs across the practice's shared devices (code `practice_pin_failures`; another window that reaches the threshold while it is open counts as another occurrence). A security alert (`UnusualActivity`) never resolves itself: it waits for a person to acknowledge and resolve it, and files its staff task after the settings' delay like any other open alert.
 
 | Value | Stored as |
 |---|---|
@@ -5862,7 +5862,7 @@ Exported in HL7 RXA-18. Corresponds to CDC code set NIP002 (http://hl7v2-iz-test
 
 ## WorkflowAlertState
 
-`Open`: new. `Acknowledged`: a person has seen it; still unresolved. `Resolved`: the job succeeded again, the condition went away, or a person closed it.
+`Open`: new. `Acknowledged`: a person has seen it; still unresolved. `Resolved`: the job succeeded again, the condition went away, or a person closed it (a security alert, `UnusualActivity`, only by a person).
 
 | Value | Stored as |
 |---|---|

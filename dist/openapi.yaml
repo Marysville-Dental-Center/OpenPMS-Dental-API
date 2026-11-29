@@ -496,10 +496,9 @@ tags:
 
     PINs and employee PINs are kept by the API (as a slow hash, Argon2id; a PIN an earlier system stored
 
-    with a fast hash is re-hashed the first time it is used, so nobody has to set a new one), separate from passwords; they
-    are set by an
+    with a fast hash is re-hashed the first time it is used, so nobody has to set a new one), separate from passwords.
 
-    administrator.
+    Staff PINs are assigned by the API, never chosen (`assignFrontdeskPinMe`, `assignFrontdeskPin`).
 
     '
 - name: FrontdeskCheckins
@@ -68519,13 +68518,16 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
     post:
-      operationId: setFrontdeskPin
-      summary: Set (or replace) a staff member's or an employee's PIN.
-      description: A new PIN is 6 to 8 digits and not trivial (one digit repeated, a straight run up or down, two digits alternating);
-        signing in still accepts the 4 to 8 digits existing PINs may have. A staff PIN identifies the person by itself, so
-        it must differ from every other active staff PIN (409 `pin_in_use`). The staff member must be a visible user, the
-        employee a visible employee. The PIN is kept only as a slow hash. Setting a PIN ends that person's open device sessions.
-        The body carries the PIN, so it is described here and never stored or returned.
+      operationId: assignFrontdeskPin
+      summary: Have a new staff PIN made for a staff member (shown once).
+      description: 'PINs are assigned by the API, never chosen: a random 6-digit PIN, not trivial (one digit repeated, a straight
+        run up or down, two digits alternating) and different from every active staff PIN, so a PIN identifies the person
+        by itself and no answer ever says that a PIN belongs to someone else. The staff member must be a visible user (employee
+        PINs belong to the time clock, which is not offered). The person''s old PIN, if any, is disabled and their open device
+        sessions end. The new PIN is in the response this once (`Pin`, never stored unhashed, never returned again; the response
+        is not kept for idempotent replay); the PIN record keeps only a slow hash. Written to the security log. A person gets
+        at most 5 new PINs in an hour, by this operation and `assignFrontdeskPinMe` together (429 `too_many_new_pins` with
+        `Retry-After`). Signing in still accepts the 4 to 8 digits existing PINs may have.'
       tags:
       - FrontdeskSessions
       x-since: '1.0'
@@ -68540,40 +68542,22 @@ paths:
             schema:
               type: object
               required:
-              - Kind
-              - Pin
+              - UserNum
               properties:
-                Kind:
-                  type: string
-                  enum:
-                  - Staff
-                  - Employee
                 UserNum:
-                  type:
-                  - integer
-                  - 'null'
+                  type: integer
                   format: int64
-                  description: For `Staff`.
-                EmployeeNum:
-                  type:
-                  - integer
-                  - 'null'
-                  format: int64
-                  description: For `Employee`.
-                Pin:
-                  type: string
-                  pattern: ^[0-9]{6,8}$
-                  writeOnly: true
+                  description: The staff member.
       responses:
         '201':
-          description: Set.
+          description: Assigned; the PIN is shown once.
           headers:
             Location:
               $ref: '#/components/headers/Location'
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/FrontdeskPin'
+                $ref: '#/components/schemas/FrontdeskPinAssigned'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -68582,8 +68566,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         default:
           $ref: '#/components/responses/Problem'
   /frontdesk/pins/Me:
@@ -68619,48 +68603,39 @@ paths:
           $ref: '#/components/responses/Forbidden'
         default:
           $ref: '#/components/responses/Problem'
+  /frontdesk/pins/Me/New:
     post:
-      operationId: setFrontdeskPinMe
-      summary: Set (or replace) the signed-in staff member's own shared-device PIN.
-      description: 'Each staff member sets their own PIN, with no administrator: the user is the session''s (a staff session,
-        403 `staff_required` otherwise), the kind is always `Staff`. The same rules as `setFrontdeskPin`: 6 to 8 digits, not
-        trivial, different from every other active staff PIN (409 `pin_in_use`), kept only as a slow hash. The PIN belongs
-        to the person and works on every one of the practice''s shared devices; setting it ends the person''s sessions on
-        whichever shared devices they are signed in on, and is written to the security log. Setting another person''s PIN
-        stays `setFrontdeskPin` (`SecurityAdmin`). The body carries the PIN, so it is never stored or returned.'
+      operationId: assignFrontdeskPinMe
+      summary: Get a new shared-device PIN for the signed-in staff member (shown once).
+      description: 'Forgot your PIN: get a new one. Each staff member gets their own PIN this way, with no administrator,
+        whether or not they have one today: the signed-in staff session is the proof of who they are, so the old PIN is never
+        asked for. The user is the session''s (a staff session, 403 `staff_required` otherwise) and the kind is always `Staff`.
+        The PIN is made by the API as in `assignFrontdeskPin` (random, 6 digits, not trivial, different from every active
+        staff PIN; there is no way to choose one, so no answer says a PIN is someone else''s) and is in the response this
+        once. The old PIN stops working, the person''s sessions on whichever shared devices they are signed in on end, and
+        the change is written to the security log. The PIN belongs to the person and works on every one of the practice''s
+        shared devices. At most 5 new PINs a person in an hour (429 `too_many_new_pins` with `Retry-After`). Having another
+        person''s PIN made stays `assignFrontdeskPin` (`SecurityAdmin`).'
       tags:
       - FrontdeskSessions
       x-since: '1.0'
       x-permission: []
+      x-no-body: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-              - Pin
-              properties:
-                Pin:
-                  type: string
-                  pattern: ^[0-9]{6,8}$
       responses:
         '200':
-          description: Set.
+          description: Assigned; the PIN is shown once.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/FrontdeskPin'
-        '400':
-          $ref: '#/components/responses/BadRequest'
+                $ref: '#/components/schemas/FrontdeskPinAssigned'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '409':
-          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         default:
           $ref: '#/components/responses/Problem'
   /frontdesk/pins/{PinNum}/Disable:
@@ -111108,6 +111083,17 @@ components:
         DateTimeSet:
           type: string
           format: date-time
+    FrontdeskPinAssigned:
+      allOf:
+      - $ref: '#/components/schemas/FrontdeskPin'
+      - type: object
+        required:
+        - Pin
+        properties:
+          Pin:
+            type: string
+            pattern: ^[0-9]{6}$
+            description: 'The new PIN, made by the API. Shown once: give it to the person and do not keep it.'
     FrontdeskPunch:
       type: string
       enum:
@@ -155499,9 +155485,13 @@ components:
 
         send switch is off. `UnusualActivity`: something that may be an attack, for example many wrong PINs
 
-        across the practice''s shared devices (code `practice_pin_failures`; it resolves itself once the cap''s window
+        across the practice''s shared devices (code `practice_pin_failures`; another window that reaches the threshold
 
-        ends with no new wrong PINs).
+        while it is open counts as another occurrence). A security alert (`UnusualActivity`) never resolves itself: it
+
+        waits for a person to acknowledge and resolve it, and files its staff task after the settings'' delay like any
+
+        other open alert.
 
         '
       enum:
@@ -155540,7 +155530,7 @@ components:
     WorkflowAlertState:
       type: string
       description: '`Open`: new. `Acknowledged`: a person has seen it; still unresolved. `Resolved`: the job succeeded again,
-        the condition went away, or a person closed it.'
+        the condition went away, or a person closed it (a security alert, `UnusualActivity`, only by a person).'
       enum:
       - Open
       - Acknowledged

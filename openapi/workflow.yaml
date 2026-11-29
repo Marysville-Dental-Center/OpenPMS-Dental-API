@@ -1597,8 +1597,10 @@ components:
         channel. `ProviderDown`: the phone system, messaging provider, fax or email service is unreachable.
         `SubscriptionFailing`: a webhook subscription stopped receiving events. `SendingStopped`: the global
         send switch is off. `UnusualActivity`: something that may be an attack, for example many wrong PINs
-        across the practice's shared devices (code `practice_pin_failures`; it resolves itself once the cap's window
-        ends with no new wrong PINs).
+        across the practice's shared devices (code `practice_pin_failures`; another window that reaches the threshold
+        while it is open counts as another occurrence). A security alert (`UnusualActivity`) never resolves itself: it
+        waits for a person to acknowledge and resolve it, and files its staff task after the settings' delay like any
+        other open alert.
       enum: [JobFailed, JobFailing, ItemsFailing, AdapterBroken, NeedsPerson, ReplyValidationFailed, DeliveryFailed,
              ProviderDown, SubscriptionFailing, SendingStopped, UnusualActivity]
     WorkflowAlertSeverity:
@@ -1606,7 +1608,7 @@ components:
       enum: [Info, Warning, Error]
     WorkflowAlertState:
       type: string
-      description: '`Open`: new. `Acknowledged`: a person has seen it; still unresolved. `Resolved`: the job succeeded again, the condition went away, or a person closed it.'
+      description: '`Open`: new. `Acknowledged`: a person has seen it; still unresolved. `Resolved`: the job succeeded again, the condition went away, or a person closed it (a security alert, `UnusualActivity`, only by a person).'
       enum: [Open, Acknowledged, Resolved]
     WorkflowAlert:
       type: object
