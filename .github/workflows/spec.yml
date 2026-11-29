@@ -32,13 +32,14 @@ jobs:
 
       # The core part is generated from the Open PMS - Dental table classes. Regenerating it here proves
       # the committed file matches the catalog and the current source.
-      - name: Check out Open PMS - Dental (table classes)
+      - name: Check out Open PMS - Dental (table classes and enums)
         uses: actions/checkout@v4
         with:
           repository: Marysville-Dental-Center/OpenPMS-Dental
           path: OpenPMS-Dental
           sparse-checkout: |
             OpenPmsDentalBusiness
+            CodeBase
           persist-credentials: false
 
       - name: Generated files are current

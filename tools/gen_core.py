@@ -39,7 +39,7 @@ def read_enums(opms):
     files = []
     for project in ("OpenPmsDentalBusiness", "CodeBase"):
         files += glob.glob(os.path.join(opms, project, "**", "*.cs"), recursive=True)
-    for path in files:
+    for path in sorted(files):
         try:
             src = open(path, encoding="utf-8-sig", errors="replace").read()
         except OSError:
