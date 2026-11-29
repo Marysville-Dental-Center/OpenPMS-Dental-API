@@ -47,6 +47,13 @@ above. Where the two differ, the repository's own rule wins.
 - **One authoritative home for each kind of data**, and one writer per table; other systems go through it.
 - **Decisions** are recorded with the date and the owner's words; one that supersedes another updates the
   older document in the same piece of work.
+- **A standing rule the owner gives goes into the repositories** (owner, 2026-11-28: "when you save rules, save it
+  to the repo not just your memory"): into this common section (Architecture `claude-common/`, synced to every
+  CLAUDE.md) when it holds everywhere, else into the repository's own CLAUDE.md; an assistant's memory may point
+  to it but is never the only record.
+- **Spend tokens carefully** (owner, 2026-11-28: "Running a lot of agents esp per file is a waste of tokens. You
+  need to save me tokens"). Do the work directly with targeted reads; at most one helper agent for a large,
+  independent task; no fan-outs, no agent per file or per finding, no verifier panels unless the owner asks.
 
 ### Identity and permissions
 - **People sign in to their client, never to the API**, and no staff credential ever reaches the API. A client
