@@ -27,7 +27,9 @@ x-tags:
   - name: AuthClients
     description: >-
       The clients registered with the API (workstations, server-side services, integrations, patient-facing
-      applications), identified by their certificates. A service principal gets only the permissions
+      applications), identified by their certificates. A practice's workstations may share one certificate and are
+      then one `Workstation` client: the API cannot tell them apart, so the workstation a session names
+      (`SessionName`) is for the log, never identity. A service principal gets only the permissions
       listed for it. Shared devices are enrolled and revoked through `/frontdesk/devices` and appear here as
       clients of kind `Device`.
 x-events:
@@ -147,7 +149,7 @@ paths:
                   description: How the client authenticated the user, for the audit log.
                   enum: [Directory, Password, OperatingSystem, Pin, Badge, Other]
                 ClinicNum: {type: [integer, 'null'], format: int64, description: The clinic to work in; the user's default clinic when absent.}
-                SessionName: {type: [string, 'null'], maxLength: 100, description: 'A label shown in the session list (for example the workstation''s name).'}
+                SessionName: {type: [string, 'null'], maxLength: 100, description: 'A label shown in the session list and kept in the log (for example the workstation''s name). Never identity: workstations may share one client.'}
             example: {Method: Client, UserName: jsmith, AuthMethod: Directory, ClinicNum: 1, SessionName: Front desk 2}
       responses:
         "201":
@@ -676,7 +678,7 @@ components:
         UserNum: {type: [integer, 'null'], format: int64, description: The Open PMS user a service or application acts as.}
         Permissions: {type: array, items: {type: string}, description: 'For a service or application: the `EnumPermType` names it may use (each also held by its user).'}
         ClinicNums: {type: [array, 'null'], items: {type: integer, format: int64}, description: The clinics it may reach; null for all.}
-        ComputerNum: {type: [integer, 'null'], format: int64, description: The workstation's Open PMS computer record.}
+        ComputerNum: {type: [integer, 'null'], format: int64, description: 'For a client that is one workstation, its Open PMS computer record; null for a client several workstations share (one certificate for all). For the log only, never identity.'}
         AuthenticatesUsers: {type: boolean, default: false, description: 'The client signs its users in itself and may open sessions for them without a password (`POST /auth/sessions`, `Method: Client`). For the practice''s own programs only.'}
         DeviceNum: {type: [integer, 'null'], format: int64, readOnly: true, description: For a shared device.}
         State: {type: string, enum: [Active, Revoked]}

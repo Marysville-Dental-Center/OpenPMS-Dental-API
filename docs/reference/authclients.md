@@ -2,7 +2,7 @@
 
 # AuthClients
 
-The clients registered with the API (workstations, server-side services, integrations, patient-facing applications), identified by their certificates. A service principal gets only the permissions listed for it. Shared devices are enrolled and revoked through `/frontdesk/devices` and appear here as clients of kind `Device`.
+The clients registered with the API (workstations, server-side services, integrations, patient-facing applications), identified by their certificates. A practice's workstations may share one certificate and are then one `Workstation` client: the API cannot tell them apart, so the workstation a session names (`SessionName`) is for the log, never identity. A service principal gets only the permissions listed for it. Shared devices are enrolled and revoked through `/frontdesk/devices` and appear here as clients of kind `Device`.
 
 [Reference index](README.md)
 
@@ -133,7 +133,7 @@ Request body (`application/json`): object
 | `UserNum` | integer (int64), or null | The Open PMS user a service or application acts as. |
 | `Permissions` | array of string | For a service or application: the `EnumPermType` names it may use (each also held by its user). |
 | `ClinicNums` | array of integer (int64), or null | The clinics it may reach; null for all. |
-| `ComputerNum` | integer (int64), or null | The workstation's Open PMS computer record. |
+| `ComputerNum` | integer (int64), or null | For a client that is one workstation, its Open PMS computer record; null for a client several workstations share (one certificate for all). For the log only, never identity. |
 | `AuthenticatesUsers` | boolean | The client signs its users in itself and may open sessions for them without a password (`POST /auth/sessions`, `Method: Client`). For the practice's own programs only. |
 | `DeviceNum` | integer (int64), or null | read-only · For a shared device. |
 | `State` | one of `Active`, `Revoked` | **required** |

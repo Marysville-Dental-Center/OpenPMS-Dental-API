@@ -56,9 +56,11 @@ tags:
     \ restrictions. `GET /auth/me` returns what the server will enforce, so a client can\nhide what a user cannot do. Credentials\
     \ (passwords, PINs, stored hashes) are never returned; a token\nis returned once, when issued.\n"
 - name: AuthClients
-  description: The clients registered with the API (workstations, server-side services, integrations, patient-facing applications),
-    identified by their certificates. A service principal gets only the permissions listed for it. Shared devices are enrolled
-    and revoked through `/frontdesk/devices` and appear here as clients of kind `Device`.
+  description: 'The clients registered with the API (workstations, server-side services, integrations, patient-facing applications),
+    identified by their certificates. A practice''s workstations may share one certificate and are then one `Workstation`
+    client: the API cannot tell them apart, so the workstation a session names (`SessionName`) is for the log, never identity.
+    A service principal gets only the permissions listed for it. Shared devices are enrolled and revoked through `/frontdesk/devices`
+    and appear here as clients of kind `Device`.'
 - name: Audit
   description: 'Every write and every read of patient data through the API is recorded as an audit event, with the
 
@@ -1047,7 +1049,8 @@ paths:
                   - string
                   - 'null'
                   maxLength: 100
-                  description: A label shown in the session list (for example the workstation's name).
+                  description: 'A label shown in the session list and kept in the log (for example the workstation''s name).
+                    Never identity: workstations may share one client.'
             example:
               Method: Client
               UserName: jsmith
@@ -82323,7 +82326,8 @@ components:
           - integer
           - 'null'
           format: int64
-          description: The workstation's Open PMS computer record.
+          description: For a client that is one workstation, its Open PMS computer record; null for a client several workstations
+            share (one certificate for all). For the log only, never identity.
         AuthenticatesUsers:
           type: boolean
           default: false
