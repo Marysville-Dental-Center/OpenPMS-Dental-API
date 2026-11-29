@@ -63947,7 +63947,8 @@ paths:
       summary: List the visit types the caller may book or request online.
       description: The appointment types the applicable rule set offers to this audience, with their patient-facing names,
         lengths and whether they can be booked directly or only requested. A patient token gets the types for existing patients;
-        an intake token those for new patients.
+        an intake token those for new patients; a staff caller who sends no `Audience`, the `Staff` ones. Empty when no enabled
+        rule set covers the clinic and audience.
       tags:
       - SchedulingSlots
       x-since: '1.0'
@@ -63993,7 +63994,10 @@ paths:
         \ when every time in a free stretch would,\n   only its two ends are offered; on a day with no appointments, only\
         \ times next to a wall (the\n   day's start, a break, the day's end) are offered.\n\nWith `Mode: Request` the times\
         \ are for a request (any operatory and provider, the rule set's\nrequest length), starting tomorrow. At most 21 days\
-        \ per call. Rate limited per caller (429).\n"
+        \ per call. Rate limited per caller (429).\n\nThe rule set is the enabled one covering the clinic (`ClinicNum`, none\
+        \ for a practice without\nclinics) and the audience; a staff caller who sends no `Audience` gets the `Staff` rules.\
+        \ With none,\n422 `no_rules`; a visit type the rule set does not offer to the audience in this mode, 422\n`visit_type_not_offered`;\
+        \ an appointment type without a pattern, 422 `no_length`.\n"
       tags:
       - SchedulingSlots
       x-since: '1.0'
@@ -64099,6 +64103,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         default:
@@ -64108,7 +64114,8 @@ paths:
       operationId: listSchedulingHours
       summary: List the practice's open hours by day, with closures.
       description: 'For each day: open or closed, the earliest start and latest end of the providers'' schedules, and the
-        closure that closes it, if any. For a patient-facing "open now" notice and for workflow''s calendar.'
+        closure that closes it, if any (a closure with `Hours` opens the day for those hours only). For a patient-facing "open
+        now" notice and for workflow''s calendar.'
       tags:
       - SchedulingSlots
       x-since: '1.0'

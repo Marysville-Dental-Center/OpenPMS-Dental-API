@@ -188,7 +188,8 @@ paths:
       description: >-
         The appointment types the applicable rule set offers to this audience, with their patient-facing
         names, lengths and whether they can be booked directly or only requested. A patient token gets the
-        types for existing patients; an intake token those for new patients.
+        types for existing patients; an intake token those for new patients; a staff caller who sends no
+        `Audience`, the `Staff` ones. Empty when no enabled rule set covers the clinic and audience.
       tags: [SchedulingSlots]
       x-since: "1.0"
       x-permission: []
@@ -231,6 +232,11 @@ paths:
 
         With `Mode: Request` the times are for a request (any operatory and provider, the rule set's
         request length), starting tomorrow. At most 21 days per call. Rate limited per caller (429).
+
+        The rule set is the enabled one covering the clinic (`ClinicNum`, none for a practice without
+        clinics) and the audience; a staff caller who sends no `Audience` gets the `Staff` rules. With none,
+        422 `no_rules`; a visit type the rule set does not offer to the audience in this mode, 422
+        `visit_type_not_offered`; an appointment type without a pattern, 422 `no_length`.
       tags: [SchedulingSlots]
       x-since: "1.0"
       x-permission: [AppointmentsModule]
@@ -287,6 +293,7 @@ paths:
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /scheduling/hours:
@@ -295,7 +302,8 @@ paths:
       summary: List the practice's open hours by day, with closures.
       description: >-
         For each day: open or closed, the earliest start and latest end of the providers' schedules, and the
-        closure that closes it, if any. For a patient-facing "open now" notice and for workflow's calendar.
+        closure that closes it, if any (a closure with `Hours` opens the day for those hours only). For a
+        patient-facing "open now" notice and for workflow's calendar.
       tags: [SchedulingSlots]
       x-since: "1.0"
       x-permission: []
