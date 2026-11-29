@@ -451,12 +451,17 @@ The client stays thick for a long time. The move is gradual and reversible, area
 3. **Order:** first the tables other programs most often write (patients, appointments, documents,
    forms), so that each gets a single writer; then insurance and claims with the clearinghouse; then
    the rest.
-4. **Billing writes stay in the client for now.** Writes that need the client's billing logic (insurance
-   estimates, the ledger, aging, statements) keep the client as their only writer: procedures, claims and
-   their claim procedures, payments, pay splits, adjustments. The API reads them. Later the API gets its
-   own billing engine, written for it, and those tables move like the others. Until then, an API feature
-   that would create one of these records does not; it files a task for staff or leaves it to the
-   client.
+4. **Billing writes stay in the client for now.** Writes that change the ledger or insurance, and so need
+   the client's billing logic (insurance estimates, the ledger, aging, statements), keep the client as
+   their only writer: completed procedures, claims and their claim procedures, payments, pay splits,
+   adjustments. The API reads them. Later the API gets its own billing engine, written for it, and those
+   tables move like the others.
+   **Treatment-planned procedures are not billing writes:** they touch neither the ledger nor insurance,
+   and the client computes their estimates when they are opened. The API may create them, priced from the
+   fee schedule (for example, the procedures of a booked appointment type, or a cancellation fee posted as
+   treatment-planned for staff to charge or void at the visit).
+   An API feature must not turn into work for staff because of this rule: it either does what it can
+   within it or waits for the billing engine.
 5. **The end state:** workstations hold a certificate, not database credentials. Only the API connects
    to the database.
 6. **The Middle Tier server is not extended.** It is not shipped, and its protocol is not a safe

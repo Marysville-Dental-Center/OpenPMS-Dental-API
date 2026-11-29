@@ -4,6 +4,7 @@ Accepted decisions about the API, newest first. Proposals are in [proposal.md](p
 
 | Date | Decision |
 |---|---|
+| 2026-11-28 | **Billing writes, made precise:** the client keeps writes that change the ledger or insurance (completed procedures, claims and claim procedures, payments, pay splits, adjustments). Treatment-planned procedures are not billing writes; the API may create them, priced from the fee schedule, and the client computes their estimates as it does today. No API feature becomes a staff task because of the billing rule. |
 | 2026-11-28 | **Identity and audit** (`auth/`, `audit/`) and **payments** (`payments/`, processor-neutral, card data never reaching the API) become parts of the API. |
 | 2026-11-28 | **Documents: the API holds metadata only.** Files stay in the practice's file store, which clients reach directly; the API assigns paths and names, records documents, and validates the patient match for imports. |
 | 2026-11-28 | **Billing writes stay in the client for now** (procedures, claims and claim procedures, payments, pay splits, adjustments), because they need its estimate and ledger logic. Later the API gets its own billing engine, written for it in Rust, and those tables move like the others. ERA posting in the API waits for that engine. |
