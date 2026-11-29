@@ -112,6 +112,15 @@ domains:
           - name: DateEnd
             description: Only tasks entered on or before this date.
             schema: {type: string, format: date}
+          - name: KeyNums
+            description: Only tasks about one of these patients or appointments (`KeyNum`, at most 1000).
+            schema: {type: array, items: {type: integer, format: int64}, maxItems: 1000}
+          - name: DateTaskStart
+            description: Only tasks dated on or after this date (by `DateTask`, the day the task is for).
+            schema: {type: string, format: date}
+          - name: DateTaskEnd
+            description: Only tasks dated on or before this date (by `DateTask`).
+            schema: {type: string, format: date}
           - name: DateTimeFinishedStart
             description: Only tasks finished at or after this time.
             schema: {type: string, format: date-time}

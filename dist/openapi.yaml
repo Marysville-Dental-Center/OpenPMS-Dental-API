@@ -359,6 +359,23 @@ tags:
     that PDF to the practice''s file store itself and records it as a document.
 
 
+    **Languages.** A client asks for a language with `Language` (ISO 639-2: `eng`, `spa`, `rus`...) on
+
+    `GET /forms/due`, `POST /forms` and `GET /forms/{FormNum}`. A form is offered in the languages of the forms
+
+    settings (`Languages`) that the practice lists for patients (Open PMS''s `LanguagesUsedByPatients`) and for which
+
+    the form has translations: those are Open PMS''s own eForm translations, kept per definition field and language
+
+    (`languagepat`; a radio field''s as its label and options, `|`-separated), which staff write in the program''s
+
+    eForm designer. A field with no translation, or one whose options no longer match, is shown in English. The
+
+    answers keep the stored values (a radio field''s English option); the labels are stored as shown, so the signed
+
+    form, and its PDF, keep the language it was shown in.
+
+
     **Minors** (under 18 on the practice''s date): a parent or guardian signs. By default that happens only
 
     with staff present (a staff session, or a patient session a staff member opened on a shared device),
@@ -4435,6 +4452,16 @@ paths:
       - name: PatNums
         in: query
         description: Only appointments of these patients (at most 1000).
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          maxItems: 1000
+      - name: AptNums
+        in: query
+        description: Only these appointments (at most 1000).
         schema:
           type: array
           items:
@@ -39309,6 +39336,15 @@ paths:
       parameters:
       - $ref: '#/components/parameters/Offset'
       - $ref: '#/components/parameters/Limit'
+      - name: PatNums
+        in: query
+        description: Only these patients' notes (at most 1000); each patient listed has one.
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+          maxItems: 1000
       responses:
         '200':
           description: A page of items.
@@ -40055,9 +40091,10 @@ paths:
       - Patients
       x-since: '1.0'
       x-permission:
-      - PatientEdit
-      description: Every member of the patient's family, guarantor first and then by age, and the guarantors of the super
-        family if the family belongs to one. The family's aging is on the guarantor's row.
+      - FamilyModule
+      description: 'Every member of the patient''s family, guarantor first and then by age, and the guarantors of the super
+        family if the family belongs to one. The family''s aging is on the guarantor''s row. A read: it needs the family module,
+        not a write permission. A patient-facing application reads a patient''s own family with `listPatientMeFamily`.'
       parameters:
       - name: PatNum
         in: path
@@ -58803,6 +58840,27 @@ paths:
         schema:
           type: string
           format: date
+      - name: KeyNums
+        in: query
+        description: Only tasks about one of these patients or appointments (`KeyNum`, at most 1000).
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+          maxItems: 1000
+      - name: DateTaskStart
+        in: query
+        description: Only tasks dated on or after this date (by `DateTask`, the day the task is for).
+        schema:
+          type: string
+          format: date
+      - name: DateTaskEnd
+        in: query
+        description: Only tasks dated on or before this date (by `DateTask`).
+        schema:
+          type: string
+          format: date
       - name: DateTimeFinishedStart
         in: query
         description: Only tasks finished at or after this time.
@@ -67053,8 +67111,11 @@ paths:
     get:
       operationId: getPatientMeHealthHistoryCatalog
       summary: Get the choices the health history offers, in a language.
-      description: Scope `read`. Allergies, conditions, dental conditions, habits, sensitivity triggers and the answer scales,
-        each with a stable English key and a translated label.
+      description: 'Scope `read`. Allergies, conditions, dental conditions, habits, sensitivity triggers and the answer scales,
+        each with a stable English key and a translated label. The labels come from the implementation''s translations of
+        these terms (a practice''s own data, seeded with the terms its patient-facing application translated before); a term
+        with none in the language is shown in English. The answers submitted always use the English keys: staff read one language
+        in the chart.'
       tags:
       - PatientMe
       x-since: '1.0'
@@ -125788,6 +125849,18 @@ components:
         MayPayOnline:
           type: boolean
           description: Whether the payments part is enabled for patients.
+        PatientBalance:
+          type: number
+          x-money: true
+          description: 'This patient''s own balance before insurance (the program''s `EstBalance` is after it): their charges
+            less their credits.'
+        FamilyInsuranceEstimate:
+          type: number
+          x-money: true
+          description: The insurance the family's pending claims are expected to pay (the guarantor's `InsEst`).
+        IsGuarantor:
+          type: boolean
+          description: Whether the patient is the head of their family's account.
     PatientMeChecklist:
       type: object
       required:
@@ -126752,6 +126825,27 @@ components:
           format: int64
           description: The record's key (ProcNum
           PayNum...).: null
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The entry's provider, as the Account module shows it (a procedure's, an adjustment's, a payment split's).
+        ProviderAbbr:
+          type:
+          - string
+          - 'null'
+          description: The provider's abbreviation.
+        PayType:
+          type:
+          - string
+          - 'null'
+          description: For a payment, the name of its payment type (a definition), as the Account module shows it.
+        Note:
+          type:
+          - string
+          - 'null'
+          description: For a payment, its note; for an adjustment, its note.
     PatientMePlanItem:
       type: object
       required:
@@ -143573,6 +143667,39 @@ components:
           format: int64
           description: 'The task list the tasks go to; with none, no task is filed (there is no list to file it in). Tasks
             are filed only for what patients do: a staff booking or cancellation files none.'
+        TaskLists:
+          type: object
+          description: A task list per kind of event, where a practice files them in different lists (bookings by new patients
+            in one, by existing patients and from links in another, earlier-time requests in a third). A kind not named here
+            goes to `TaskListNum`.
+          properties:
+            NewPatientBooked:
+              type:
+              - integer
+              - 'null'
+              format: int64
+              description: A booking by a new patient (an intake token).
+            Booked:
+              type:
+              - integer
+              - 'null'
+              format: int64
+              description: A booking by an existing patient.
+            BookedFromLink:
+              type:
+              - integer
+              - 'null'
+              format: int64
+            Cancelled:
+              type:
+              - integer
+              - 'null'
+              format: int64
+            WaitlistJoined:
+              type:
+              - integer
+              - 'null'
+              format: int64
     SchedulingTimeRange:
       type: object
       required:

@@ -424,6 +424,7 @@ Which online scheduling events file a task for staff in the practice's task list
 | `BookedFromLink` | boolean | A patient booked from a one-time link in a message. |
 | `WaitlistJoined` | boolean | A patient asked for an earlier time. |
 | `TaskListNum` | integer (int64), or null | The task list the tasks go to; with none, no task is filed (there is no list to file it in). Tasks are filed only for what patients do: a staff booking or cancellation files none. |
+| `TaskLists` | object | A task list per kind of event, where a practice files them in different lists (bookings by new patients in one, by existing patients and from links in another, earlier-time requests in a third). A kind not named here goes to `TaskListNum`. |
 
 ### SchedulingTimeRange
 

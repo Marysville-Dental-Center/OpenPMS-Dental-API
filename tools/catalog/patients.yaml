@@ -141,7 +141,10 @@ domains:
             summary: Get the patient's family and super family.
             description: >-
               Every member of the patient's family, guarantor first and then by age, and the guarantors of the super
-              family if the family belongs to one. The family's aging is on the guarantor's row.
+              family if the family belongs to one. The family's aging is on the guarantor's row. A read: it needs the
+              family module, not a write permission. A patient-facing application reads a patient's own family with
+              `listPatientMeFamily`.
+            permission: [FamilyModule]
             response: PatientFamily
             response_description: The family.
           - name: SetGuarantor
@@ -264,6 +267,10 @@ domains:
           notes, and an update creates it. The family financial note is shared by the family and stored with the
           guarantor; change it with `FamilyFinancial`. Each field sent replaces the stored text.
         ops: [list, get, update]
+        filters:
+          - name: PatNums
+            description: Only these patients' notes (at most 1000); each patient listed has one.
+            schema: {type: array, items: {type: integer, format: int64}, maxItems: 1000}
         read_only: [UserNumOrthoLocked]
         exclude: [ApptPhone, Consent]
         permissions:

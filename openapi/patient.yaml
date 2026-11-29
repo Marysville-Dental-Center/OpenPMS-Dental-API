@@ -538,7 +538,12 @@ paths:
     get:
       operationId: getPatientMeHealthHistoryCatalog
       summary: Get the choices the health history offers, in a language.
-      description: Scope `read`. Allergies, conditions, dental conditions, habits, sensitivity triggers and the answer scales, each with a stable English key and a translated label.
+      description: >-
+        Scope `read`. Allergies, conditions, dental conditions, habits, sensitivity triggers and the answer scales,
+        each with a stable English key and a translated label. The labels come from the implementation's translations
+        of these terms (a practice's own data, seeded with the terms its patient-facing application translated
+        before); a term with none in the language is shown in English. The answers submitted always use the English
+        keys: staff read one language in the chart.
       tags: [PatientMe]
       x-since: "1.0"
       x-permission: []
@@ -1586,6 +1591,9 @@ components:
             Date: {type: string, format: date}
             Amount: {type: number, x-money: true}
         MayPayOnline: {type: boolean, description: Whether the payments part is enabled for patients.}
+        PatientBalance: {type: number, x-money: true, description: 'This patient''s own balance before insurance (the program''s `EstBalance` is after it): their charges less their credits.'}
+        FamilyInsuranceEstimate: {type: number, x-money: true, description: 'The insurance the family''s pending claims are expected to pay (the guarantor''s `InsEst`).'}
+        IsGuarantor: {type: boolean, description: Whether the patient is the head of their family's account.}
     PatientMeLedgerEntry:
       type: object
       required: [Date, Kind, Description, Amount]
@@ -1597,6 +1605,10 @@ components:
         Amount: {type: number, x-money: true, description: Positive for a charge, negative for a credit.}
         Balance: {type: [number, 'null'], x-money: true, description: Running balance after the entry.}
         Key: {type: integer, format: int64, description: The record's key (ProcNum, PayNum...).}
+        ProvNum: {type: [integer, 'null'], format: int64, description: 'The entry''s provider, as the Account module shows it (a procedure''s, an adjustment''s, a payment split''s).'}
+        ProviderAbbr: {type: [string, 'null'], description: The provider's abbreviation.}
+        PayType: {type: [string, 'null'], description: 'For a payment, the name of its payment type (a definition), as the Account module shows it.'}
+        Note: {type: [string, 'null'], description: 'For a payment, its note; for an adjustment, its note.'}
     PatientMeStatement:
       type: object
       required: [StatementNum, DateSent]

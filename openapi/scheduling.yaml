@@ -1505,6 +1505,18 @@ components:
         BookedFromLink: {type: boolean, default: true, description: A patient booked from a one-time link in a message.}
         WaitlistJoined: {type: boolean, default: true, description: A patient asked for an earlier time.}
         TaskListNum: {type: [integer, 'null'], format: int64, description: 'The task list the tasks go to; with none, no task is filed (there is no list to file it in). Tasks are filed only for what patients do: a staff booking or cancellation files none.'}
+        TaskLists:
+          type: object
+          description: >-
+            A task list per kind of event, where a practice files them in different lists (bookings by new patients
+            in one, by existing patients and from links in another, earlier-time requests in a third). A kind not
+            named here goes to `TaskListNum`.
+          properties:
+            NewPatientBooked: {type: [integer, 'null'], format: int64, description: A booking by a new patient (an intake token).}
+            Booked: {type: [integer, 'null'], format: int64, description: A booking by an existing patient.}
+            BookedFromLink: {type: [integer, 'null'], format: int64}
+            Cancelled: {type: [integer, 'null'], format: int64}
+            WaitlistJoined: {type: [integer, 'null'], format: int64}
     SchedulingRule:
       type: object
       required: [RuleNum, Name, IsEnabled, Audiences, OperatoryNums, VisitTypes, Days, SlotStep, LeadTime, MaxDaysAhead]

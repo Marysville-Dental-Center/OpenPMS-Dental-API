@@ -6110,6 +6110,16 @@ paths:
             format: int64
             minimum: 1
           maxItems: 1000
+      - name: AptNums
+        in: query
+        description: Only these appointments (at most 1000).
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          maxItems: 1000
       - name: SecDateTEntryFrom
         in: query
         description: Only appointments created at or after this time.
@@ -40731,6 +40741,15 @@ paths:
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
+      - name: PatNums
+        in: query
+        description: Only these patients' notes (at most 1000); each patient listed has one.
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+          maxItems: 1000
       responses:
         '200':
           description: A page of items.
@@ -41459,9 +41478,11 @@ paths:
       tags:
       - Patients
       x-since: '1.0'
-      x-permission: *id322
-      description: Every member of the patient's family, guarantor first and then by age, and the guarantors of the super
-        family if the family belongs to one. The family's aging is on the guarantor's row.
+      x-permission:
+      - FamilyModule
+      description: 'Every member of the patient''s family, guarantor first and then by age, and the guarantors of the super
+        family if the family belongs to one. The family''s aging is on the guarantor''s row. A read: it needs the family module,
+        not a write permission. A patient-facing application reads a patient''s own family with `listPatientMeFamily`.'
       parameters:
       - name: PatNum
         in: path
@@ -60082,6 +60103,27 @@ paths:
       - name: DateEnd
         in: query
         description: Only tasks entered on or before this date.
+        schema:
+          type: string
+          format: date
+      - name: KeyNums
+        in: query
+        description: Only tasks about one of these patients or appointments (`KeyNum`, at most 1000).
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+          maxItems: 1000
+      - name: DateTaskStart
+        in: query
+        description: Only tasks dated on or after this date (by `DateTask`, the day the task is for).
+        schema:
+          type: string
+          format: date
+      - name: DateTaskEnd
+        in: query
+        description: Only tasks dated on or before this date (by `DateTask`).
         schema:
           type: string
           format: date

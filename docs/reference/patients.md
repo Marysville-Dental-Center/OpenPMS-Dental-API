@@ -651,6 +651,7 @@ Operation: `listPatientNotes` · since 1.0 · permission: `FamilyModule` or `Cha
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
+| `PatNums` | query | array of integer (int64) | Only these patients' notes (at most 1000); each patient listed has one. |
 
 | Response | Meaning |
 |---|---|
@@ -1000,9 +1001,9 @@ Operation: `deletePatient` · since 1.0 · permission: `PatientEdit`
 
 **Get the patient's family and super family.**
 
-Every member of the patient's family, guarantor first and then by age, and the guarantors of the super family if the family belongs to one. The family's aging is on the guarantor's row.
+Every member of the patient's family, guarantor first and then by age, and the guarantors of the super family if the family belongs to one. The family's aging is on the guarantor's row. A read: it needs the family module, not a write permission. A patient-facing application reads a patient's own family with `listPatientMeFamily`.
 
-Operation: `getPatientFamily` · since 1.0 · permission: `PatientEdit`
+Operation: `getPatientFamily` · since 1.0 · permission: `FamilyModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

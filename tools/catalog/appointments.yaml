@@ -58,6 +58,9 @@ domains:
           - name: PatNums
             description: Only appointments of these patients (at most 1000).
             schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
+          - name: AptNums
+            description: Only these appointments (at most 1000).
+            schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
           - name: SecDateTEntryFrom
             description: Only appointments created at or after this time.
             schema: {type: string, format: date-time}

@@ -30,6 +30,15 @@ x-tags:
       of the signed form archived in the patient's documents, in the form's image category. The API writes
       that PDF to the practice's file store itself and records it as a document.
 
+      **Languages.** A client asks for a language with `Language` (ISO 639-2: `eng`, `spa`, `rus`...) on
+      `GET /forms/due`, `POST /forms` and `GET /forms/{FormNum}`. A form is offered in the languages of the forms
+      settings (`Languages`) that the practice lists for patients (Open PMS's `LanguagesUsedByPatients`) and for which
+      the form has translations: those are Open PMS's own eForm translations, kept per definition field and language
+      (`languagepat`; a radio field's as its label and options, `|`-separated), which staff write in the program's
+      eForm designer. A field with no translation, or one whose options no longer match, is shown in English. The
+      answers keep the stored values (a radio field's English option); the labels are stored as shown, so the signed
+      form, and its PDF, keep the language it was shown in.
+
       **Minors** (under 18 on the practice's date): a parent or guardian signs. By default that happens only
       with staff present (a staff session, or a patient session a staff member opened on a shared device),
       and the signer's name and relationship are recorded. With `MinorsSignRemotely` on, a guardian acting

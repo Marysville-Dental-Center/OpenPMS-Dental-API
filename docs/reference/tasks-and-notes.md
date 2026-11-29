@@ -1221,6 +1221,9 @@ Operation: `listTasks` · since 1.0 · permission: any signed-in user
 | `ExcludeDone` | query | boolean | Leave out tasks that are done. |
 | `DateStart` | query | string (date) | Only tasks entered on or after this date (by `DateTimeEntry`). |
 | `DateEnd` | query | string (date) | Only tasks entered on or before this date. |
+| `KeyNums` | query | array of integer (int64) | Only tasks about one of these patients or appointments (`KeyNum`, at most 1000). |
+| `DateTaskStart` | query | string (date) | Only tasks dated on or after this date (by `DateTask`, the day the task is for). |
+| `DateTaskEnd` | query | string (date) | Only tasks dated on or before this date (by `DateTask`). |
 | `DateTimeFinishedStart` | query | string (date-time) | Only tasks finished at or after this time. |
 | `DescriptContains` | query | string | Only tasks whose text contains this (case ignored). |
 | `HasNotes` | query | boolean | Only tasks with (true) or without (false) task notes. |

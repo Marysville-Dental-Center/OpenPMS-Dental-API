@@ -142,6 +142,7 @@ Operation: `listAppointments` · since 1.0 · permission: `AppointmentsModule`
 | `DateEnd` | query | string (date) | Only appointments on or before this date (by `AptDateTime`). |
 | `Ops` | query | array of integer (int64) | Only appointments in one of these operatories. |
 | `PatNums` | query | array of integer (int64) | Only appointments of these patients (at most 1000). |
+| `AptNums` | query | array of integer (int64) | Only these appointments (at most 1000). |
 | `SecDateTEntryFrom` | query | string (date-time) | Only appointments created at or after this time. |
 | `NoteContains` | query | string | Only appointments whose note contains this text (case ignored). |
 

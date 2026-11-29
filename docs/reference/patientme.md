@@ -360,7 +360,7 @@ Request body (`application/json`): [PatientMeHealthHistoryUpdate](#patientmeheal
 
 **Get the choices the health history offers, in a language.**
 
-Scope `read`. Allergies, conditions, dental conditions, habits, sensitivity triggers and the answer scales, each with a stable English key and a translated label.
+Scope `read`. Allergies, conditions, dental conditions, habits, sensitivity triggers and the answer scales, each with a stable English key and a translated label. The labels come from the implementation's translations of these terms (a practice's own data, seeded with the terms its patient-facing application translated before); a term with none in the language is shown in English. The answers submitted always use the English keys: staff read one language in the chart.
 
 Operation: `getPatientMeHealthHistoryCatalog` · since 1.0 · permission: any signed-in user · patient token: own data and family only
 
@@ -746,6 +746,9 @@ Operation: `getPatientMeImageFile` · since 1.0 · permission: any signed-in use
 | `PayPlanDue` | number, money, or null |  |
 | `LastPayment` | object, or null |  |
 | `MayPayOnline` | boolean | Whether the payments part is enabled for patients. |
+| `PatientBalance` | number, money | This patient's own balance before insurance (the program's `EstBalance` is after it): their charges less their credits. |
+| `FamilyInsuranceEstimate` | number, money | The insurance the family's pending claims are expected to pay (the guarantor's `InsEst`). |
+| `IsGuarantor` | boolean | Whether the patient is the head of their family's account. |
 
 ### PatientMeChecklist
 
