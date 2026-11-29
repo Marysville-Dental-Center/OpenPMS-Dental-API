@@ -6,6 +6,13 @@ where the two differ. The OpenAPI 3.1 files go in `openapi/`, one per part, spec
 
 ## Hard rules
 
+- **Local to the practice: everything local.** The API runs on the practice's own server and network,
+  serves only the practice's own programs, and is never hosted, cloud-based or on the internet. Nothing in
+  the specification may require a vendor's servers, a license check, telemetry or any call home; every
+  outside connection (a payer, a phone or texting provider) is made from inside, with the practice's own
+  account, and is off until the practice turns it on. Don't specify anything that would only work with an
+  internet connection unless the feature is itself about an outside party.
+
 - **Public repository, practice-neutral.** No practice, person, server, host or developer-path names in
   tracked files, and nothing about a particular office's status or plans: the same rule as OpenPMS-Dental.
 - **Don't describe what any office runs**, even without names: its other programs, devices, vendors,

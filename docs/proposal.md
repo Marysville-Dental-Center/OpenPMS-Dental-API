@@ -22,6 +22,20 @@ in**. Its goals:
 4. **Open.** The specification is published under the GPL v3 so anyone can implement it, and the Open PMS
    client integrates only through it.
 
+### Local to the practice
+
+The OpenPMS API is **local to the practice.** It runs on the practice's own server, on the practice's own
+network, next to its database, and serves the practice's own programs. It is never a hosted or cloud
+service, never on the internet, and nothing in it depends on a vendor's servers to work: no license checks,
+no telemetry, no remote control, nothing that phones home. When the internet is down, everything that does
+not itself need an outside party keeps working. The only outside connections are the ones the practice
+chooses, made from inside on its behalf with its own accounts (a payer, a phone or texting provider), and
+each is off until the practice turns it on.
+
+This is why the API trusts its network position no more than it must (every client still has a certificate
+and every request is authorized), but needs no internet-facing defences of its own: it is not reachable from
+outside. A patient-facing website that is on the internet reaches it as one more internal client.
+
 ## 2. What it learns from
 
 | Source | Keep | Do differently |
