@@ -4,6 +4,10 @@ Accepted decisions about the API, newest first. Proposals are in [proposal.md](p
 
 | Date | Decision |
 |---|---|
+| 2026-11-28 | **Identity and audit** (`auth/`, `audit/`) and **payments** (`payments/`, processor-neutral, card data never reaching the API) become parts of the API. |
+| 2026-11-28 | **Documents: the API holds metadata only.** Files stay in the practice's file store, which clients reach directly; the API assigns paths and names, records documents, and validates the patient match for imports. |
+| 2026-11-28 | **Billing writes stay in the client for now** (procedures, claims and claim procedures, payments, pay splits, adjustments), because they need its estimate and ledger logic. Later the API gets its own billing engine, written for it in Rust, and those tables move like the others. ERA posting in the API waits for that engine. |
+| 2026-11-28 | **Analytics** (`analytics/`): the practice's business metrics as defined measures with groupings and filters, aggregates by default, no arbitrary SQL. Supersedes "no report endpoints until a client needs one": an internal analytics client needs them. |
 | 2026-11-28 | **Domain modules, not client-specific APIs.** Four modules hold the business rules several clients share: **scheduling** (booking rules, slots, bookings, requests, waitlist; takes over `workflow/bookingrules`), **forms** (due rules, fill and sign, signatures, archived PDFs), **patient** (self-service under a patient token, intake of new patients and referrals), **front desk** (shared devices and their sessions, check-in, the day's schedule, time clock). Any client may use any module. |
 | 2026-11-28 | **The proposal is accepted** as written ([proposal.md](proposal.md)), with the decisions below. |
 | 2026-11-28 | **Claims are routed electronic, then fax, then mail**, by the implementation, per payer; the client sends every claim as an 837. A claim may be split across channels (radiographs by mail when the claim is faxed). New resources: `clearinghouse/deliveries`, `clearinghouse/mailings`; `paperclaims` is dropped. |

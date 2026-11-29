@@ -42,6 +42,9 @@ implement some parts and not others; it says which in `GET /api/v1/capabilities`
 | **Forms** | `/api/v1/forms/...` | Which forms and consents are due; filling and signing them; signatures and the archived PDF |
 | **Patient** | `/api/v1/patient/...` | A patient's own self-service views and actions, and intake of new patients and referrals |
 | **Front desk** | `/api/v1/frontdesk/...` | Check-in, shared devices and their sessions, the time clock |
+| **Identity and audit** | `/api/v1/auth/...`, `/api/v1/audit/...` | Sessions, tokens for patient-facing applications, a user's permissions; who viewed or changed what |
+| **Payments** | `/api/v1/payments/...` | Card and bank payments through a processor, posted to the ledger; refunds; recurring charges |
+| **Analytics** | `/api/v1/analytics/...` | The practice's business metrics, as defined measures; no arbitrary queries |
 | **Communication** | `/api/v1/comm/...` | Phone calls, voicemail, texts, contacts and prospects, notes, the follow-up inbox, opt-outs |
 | **Clearinghouse** | `/api/v1/clearinghouse/...` | Eligibility and benefits, claim submission and status, remittance (ERA), attachments, paper claims |
 | **Workflow** | `/api/v1/workflow/...` | Scheduled and event-driven work: reminders, recalls, follow-ups, claim automation; configured from the Open PMS client |
@@ -66,15 +69,15 @@ implementation may start with any subset (it says which in its capabilities); Op
 | Ledger | `account` (`Balance`, `Ledger`, `Aging`), `payments`, `paysplits`, `adjustments`, `statements`, `payplans` |
 | Procedures and plans | `procedurelogs`, `procedurecodes`, `procnotes`, `treatplans` (+ `Accept` with signature), `proctps`, `toothinitials` (tooth chart) |
 | Clinical | `allergies`, `allergydefs`, `diseases`, `diseasedefs`, `medicationpats`, `medications` (+ a health-history composite) |
-| Documents | `documents` (upload, download, thumbnails; files streamed, not base64 in JSON) |
+| Documents | `documents`: **metadata only** (patient, category, date, description, file name and path, tooth numbers, signature state). The files stay in the practice's file store, which clients read and write directly; the API assigns each new document its path and name, records it, and validates the patient match for imports |
 | Forms | `eforms`, `eformdefs`, `eformfields` (fill and sign), `sheets` |
 | Tasks and comm log | `tasks`, `tasknotes`, `tasklists`, `commlogs` |
 | Referrals | `referrals`, `refattaches` |
 | Staff and time | `userods`, `usergroups`, `employees`, `clockevents` (+ `Punch`), `timecardrules` |
 | Setup | `definitions`, `preferences` (read; writes by permission), `clinics`, `computers` |
 
-**Not included:** a raw SQL endpoint (Open Dental's `queries`). Reports get their own read-only
-endpoints, one per report, with server-side permission checks.
+**Not included:** a raw SQL endpoint (Open Dental's `queries`). Business metrics come from the analytics
+part (4.7): defined measures with server-side permission checks.
 
 ### 4.2 Communication
 
@@ -163,7 +166,50 @@ Treatment-plan acceptance uses the same signature handling (`patient/me/treatmen
 | `frontdesk/schedule` | The day's schedule with what each visit still needs |
 | `frontdesk/timeclock` | Clock in and out, breaks, under the time card rules |
 
-### 4.5 Workflow
+### 4.5 Identity and audit
+
+| Resource | Purpose |
+|---|---|
+| `auth/sessions` | Staff sign-in (username and password, or another configured method); returns a short-lived token bound to the client certificate; refresh and sign-out |
+| `auth/token` | Token exchange: a trusted patient-facing application obtains a token scoped to one patient and the family members they may act for |
+| `auth/me` | Who the caller is (person, client, device) and **what they may do**: the permissions the server will enforce, so a client can hide what a user cannot do |
+| `audit/events` | Who viewed or changed which record, when, from which client: filterable by patient, person and date, so a patient's request for that history can be answered. Read-only; nothing is ever deleted through the API |
+
+### 4.6 Payments
+
+Processor-neutral. **Card and bank details never reach the API:** the processor's hosted fields or payment
+page collect them and the API receives only a token.
+
+| Resource | Purpose |
+|---|---|
+| `payments/intents` | Start a payment for a patient or family (amount, what it pays: balance, a statement, a payment plan); returns what the client needs to show the processor's hosted fields or page |
+| `payments/{id}` | The result: approved, declined or failed; once approved, posted to the ledger (`payments`, `paysplits` in core) |
+| `payments/{id}/Refund` | Full or partial refund, by permission |
+| `payments/methods` | Saved payment methods as processor tokens, with the patient's consent |
+| `payments/schedules` | Recurring charges: payment plans and membership plans, with their next dates and outcomes |
+
+### 4.7 Analytics
+
+The practice's business metrics, for an internal analytics client. **Defined measures, not queries:** each
+metric has a published definition (what it counts, from which records, how dates and providers are
+assigned), and a client asks for a metric, a date range, a grouping and filters. There is no way to send SQL.
+
+| Resource | Purpose |
+|---|---|
+| `analytics/metrics` | The catalog: each metric's ID, name, definition, unit, the groupings and filters it supports, and how fresh its numbers are |
+| `analytics/metrics/{id}` | Values for a date range (`From`, `To`), grouped by day, week, month, provider, operatory, appointment type, payer or procedure category, with filters on the same |
+| `analytics/dashboards` | Saved sets of metrics with their layout, shared across the practice |
+
+- Metrics to start with: production (scheduled, completed), collections, adjustments, accounts receivable
+  and its aging, insurance claims outstanding and their age, new patients, patient visits, treatment
+  presented and accepted, hygiene reappointment, recall due and overdue, schedule fill and broken
+  appointments, payer mix, and from communication: calls, new-patient leads and how many booked.
+- **Aggregates only** by default: a metric returns counts and amounts, never patients. A drill-down to the
+  patients behind a number is a separate permission and is audited.
+- An implementation may precompute metrics into its own tables on a schedule and states each metric's
+  freshness; heavy queries never run on the live database during clinic hours.
+
+### 4.8 Workflow
 
 Work the API does on its own, on a schedule or when something happens, configured from the Open PMS
 client instead of from server settings.
@@ -370,9 +416,11 @@ it to decide, per area, whether to call the API or (during the transition) the d
 - **Every reply the implementation builds is validated** before the client sees it: X12 syntax, and for
   an 835 that it balances (claim payments, adjustments and the payment total agree), or ERA posting would
   fail.
-- **ERA posting can run in the API** as a workflow job (4.4): it turns each 835 into claim payments through
+- **ERA posting can run in the API** as a workflow job (4.8): it turns each 835 into claim payments through
   PMS core. When it does, the client's own automatic ERA posting is turned off for that clearinghouse, so
   nothing is posted twice.
+  ERA posting writes claim payments, so it waits for the API's billing engine (section 8); until then the
+  client posts ERAs as it does today.
 - **Credentials** to payers and networks live with the implementation (in its key management), never in
   the client's `clearinghouse` row. The client authenticates to the API with its certificate.
 - **Audit and evidence:** every transaction is kept by the implementation with its raw payloads (and any other evidence of
@@ -402,14 +450,20 @@ The client stays thick for a long time. The move is gradual and reversible, area
 3. **Order:** first the tables other programs most often write (patients, appointments, documents,
    forms), so that each gets a single writer; then insurance and claims with the clearinghouse; then
    the rest.
-4. **The end state:** workstations hold a certificate, not database credentials. Only the API connects
+4. **Billing writes stay in the client for now.** Writes that need the client's billing logic (insurance
+   estimates, the ledger, aging, statements) keep the client as their only writer: procedures, claims and
+   their claim procedures, payments, pay splits, adjustments. The API reads them. Later the API gets its
+   own billing engine, written for it, and those tables move like the others. Until then, an API feature
+   that would create one of these records does not; it files a task for staff or leaves it to the
+   client.
+5. **The end state:** workstations hold a certificate, not database credentials. Only the API connects
    to the database.
-5. **The Middle Tier server is not extended.** It is not shipped, and its protocol is not a safe
+6. **The Middle Tier server is not extended.** It is not shipped, and its protocol is not a safe
    boundary. This API is the server component the client talks to.
 
 ## 9. Open questions
 
-1. ~~Which report endpoints come first~~: decided 2026-11-28, none until a client needs one ([decisions.md](decisions.md)).
+1. ~~Which report endpoints come first~~: superseded 2026-11-28 by the analytics part (4.7) ([decisions.md](decisions.md)).
 2. ~~Event retention and webhook retries~~: decided 2026-11-28, 7 days of events; webhooks retried for 3 days ([decisions.md](decisions.md)).
 3. ~~Versioning of `comm/` and `clearinghouse/`~~: decided 2026-11-28, together under `/api/v1` ([decisions.md](decisions.md)).
 4. ~~Wire-compatible or shape-compatible with Open Dental's API~~: decided 2026-11-28, shape-compatible
