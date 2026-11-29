@@ -31,17 +31,22 @@ in**. Its goals:
 
 ## 3. Shape of the API
 
-One API, one version prefix, four parts. An implementation may implement some parts and not others; it
-says which in `GET /api/v1/capabilities` (section 5.9).
+One API, one version prefix, and these parts: PMS core (the data), four **domain modules** that hold the
+business rules several clients share, and communication, clearinghouse and workflow. An implementation may
+implement some parts and not others; it says which in `GET /api/v1/capabilities` (section 5.9).
 
 | Part | Paths | What it serves |
 |---|---|---|
 | **PMS core** | `/api/v1/patients`, `/appointments`, `/claims`, ... (Open Dental's resource names) | The practice management data: patients and families, scheduling, insurance, ledger, procedures and treatment plans, clinical records, documents, forms, tasks, users and security, setup |
+| **Scheduling** | `/api/v1/scheduling/...` | Open times under the booking rules; booking, requests, cancellations, the waitlist |
+| **Forms** | `/api/v1/forms/...` | Which forms and consents are due; filling and signing them; signatures and the archived PDF |
+| **Patient** | `/api/v1/patient/...` | A patient's own self-service views and actions, and intake of new patients and referrals |
+| **Front desk** | `/api/v1/frontdesk/...` | Check-in, shared devices and their sessions, the time clock |
 | **Communication** | `/api/v1/comm/...` | Phone calls, voicemail, texts, contacts and prospects, notes, the follow-up inbox, opt-outs |
 | **Clearinghouse** | `/api/v1/clearinghouse/...` | Eligibility and benefits, claim submission and status, remittance (ERA), attachments, paper claims |
 | **Workflow** | `/api/v1/workflow/...` | Scheduled and event-driven work: reminders, recalls, follow-ups, claim automation; configured from the Open PMS client |
 
-It is one API rather than four because a single workflow often needs all of them at once (a reminder
+It is one API rather than several because a single workflow often needs many parts at once (a reminder
 needs the appointment, the patient's consent and the texting channel). Implementations are free to be
 one service or several behind one host; the reference implementation is one service.
 
@@ -108,7 +113,57 @@ voicemail and the rest, and gives a client what it needs to set up its softphone
 
 Details in section 7.
 
-### 4.4 Workflow
+### 4.4 Domain modules
+
+PMS core serves the data in Open Dental's shape. The rules that decide what a patient may book, which
+forms are due, who is checking in, are not data: left to each client, they would be written again in every
+client and drift apart. Each module below owns one set of those rules, for **every** client (a
+patient-facing application, a shared device, the Open PMS client). None is specific to one client.
+
+**Scheduling**
+
+| Resource | Purpose |
+|---|---|
+| `scheduling/rules` | Online booking rules as data: which operatories and appointment types, days, hours, breaks, lead time, how far ahead, closed dates |
+| `scheduling/slots` | Open times under the rules, for a type of visit and a date range; the server re-checks every booking against them |
+| `scheduling/bookings` | Book a slot (a scheduled appointment), or cancel one under the cancellation rules |
+| `scheduling/requests` | Ask for a time staff confirm later; closed when the patient is booked |
+| `scheduling/waitlist` | Patients who want an earlier time |
+
+**Forms**
+
+| Resource | Purpose |
+|---|---|
+| `forms/rules` | Which forms and consents are due, and when (per patient, per appointment, per treatment) |
+| `forms/due?PatNum=` | What a patient must fill or sign now |
+| `forms/{id}` | One form to fill: its fields, prefilled values, languages; `POST .../Sign` with the signature |
+| `forms/{id}/document` | The signed, archived PDF in the patient's documents |
+
+Treatment-plan acceptance uses the same signature handling (`patient/me/treatmentplan/Accept`).
+
+**Patient** (a patient token decides whose data, never the request)
+
+| Resource | Purpose |
+|---|---|
+| `patient/me` | The patient's own details, family members they may act for, contact preferences |
+| `patient/me/checklist` | What is outstanding before a visit: details, photo, insurance, health history, forms |
+| `patient/me/registration` | Their details and pending insurance, submitted for staff to review |
+| `patient/me/healthhistory` | Allergies, conditions and medications as one composite, read and update |
+| `patient/me/treatmentplan` | The plan with estimates and what needs consent; `Accept` with a signature |
+| `patient/me/visits`, `patient/me/account` | Visit summaries; balance, ledger and statements |
+| `patient/intake` | A new patient without an account (a prospective chart and a booking or request), and a referral from another office (a prospective chart, the referral, a task for staff). Never touches an existing chart |
+
+**Front desk**
+
+| Resource | Purpose |
+|---|---|
+| `frontdesk/devices` | Shared devices: enroll with a one-time code, list, revoke |
+| `frontdesk/sessions` | Short sessions on a shared device: staff (PIN), patient (check-in), employee (time clock), each with its own timeouts and lockouts |
+| `frontdesk/checkins` | Find today's appointment from what the patient enters (verified against today's appointments only), mark arrival, hand the device to the patient |
+| `frontdesk/schedule` | The day's schedule with what each visit still needs |
+| `frontdesk/timeclock` | Clock in and out, breaks, under the time card rules |
+
+### 4.5 Workflow
 
 Work the API does on its own, on a schedule or when something happens, configured from the Open PMS
 client instead of from server settings.
@@ -120,8 +175,7 @@ client instead of from server settings.
 | `workflow/jobtypes` | What the implementation can run, each with a JSON Schema for its settings, so a client can draw the setup screen without knowing each job type in advance |
 | `workflow/jobs` | One configured job each: type, enabled, schedule (practice time), trigger (a schedule, or an event such as `appointment.created`), settings, a **start-at** time (turning a job on never acts on events before it), ETag |
 | `workflow/templates` | Message text per job, step, channel and language, with the variables it can use; `POST .../Preview` renders it for a sample patient |
-| `workflow/calendar` | Quiet hours for sending, and closed dates; office hours come from the schedule |
-| `workflow/bookingrules` | Online scheduling rules as data: which operatories, days, hours, breaks, lead time, so every client offers the same times |
+| `workflow/calendar` | Quiet hours for sending; closed dates come from `scheduling/rules` and office hours from the schedule |
 
 A follow-up **sequence** is one job's settings: ordered steps, each with its delay, channel, template and,
 optionally, a staff task to file (task list, priority).
@@ -140,7 +194,7 @@ A global send switch stops every outgoing message at once.
 
 **Job types** an implementation is expected to offer: appointment reminders, recall reminders, follow-up
 sequences (unscheduled treatment, recalls, missed and late-cancelled visits, balances, remaining
-benefits), closing booked requests, insurance checks before appointments, claim submission, claim status
+benefits), closing booked requests (`scheduling/requests`), insurance checks before appointments, claim submission, claim status
 tracking, and **ERA posting** (turning 835s into claim payments, 7.2).
 
 **Rules the engine keeps:** exactly once per patient, job and step (a deduplication key, so a retry never
