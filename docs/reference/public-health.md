@@ -351,7 +351,7 @@ One person's screening in a group: age, gender, race, grade and the findings (ca
 | `ExistingSealants` | [YN](enums.md#yn) |  |
 | `MissingAllTeeth` | [YN](enums.md#yn) |  |
 | `Birthdate` | string (date), or null | Optional |
-| `ScreenGroupNum` | integer (int64), or null | read-only · refers to `screengroup.ScreenGroupNum` · FK to screengroup.ScreenGroupNum |
+| `ScreenGroupNum` | integer (int64), or null | set on create only · refers to `screengroup.ScreenGroupNum` · FK to screengroup.ScreenGroupNum |
 | `ScreenGroupOrder` | integer (int32) | The order of this item within its group |
 | `Comments` | string |  |
 | `ScreenPatNum` | integer (int64), or null | refers to `screenpat.ScreenPatNum` · FK to screenpat.ScreenPatNum |
@@ -375,6 +375,7 @@ Fields for a new Screen.
 | `ExistingSealants` | [YN](enums.md#yn) |  |
 | `MissingAllTeeth` | [YN](enums.md#yn) |  |
 | `Birthdate` | string (date), or null | Optional |
+| `ScreenGroupNum` | integer (int64), or null | **required** · set on create only · refers to `screengroup.ScreenGroupNum` · FK to screengroup.ScreenGroupNum |
 | `ScreenGroupOrder` | integer (int32) | The order of this item within its group |
 | `Comments` | string |  |
 | `ScreenPatNum` | integer (int64), or null | refers to `screenpat.ScreenPatNum` · FK to screenpat.ScreenPatNum |
@@ -453,8 +454,8 @@ A patient expected at a screening group, entered before the screening, with the 
 | Field | Type | Notes |
 |---|---|---|
 | `ScreenPatNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `ScreenGroupNum` | integer (int64), or null | read-only · refers to `screengroup.ScreenGroupNum` · FK to screengroup.ScreenGroupNum. Every screening is attached to a group (classroom) |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `ScreenGroupNum` | integer (int64), or null | set on create only · refers to `screengroup.ScreenGroupNum` · FK to screengroup.ScreenGroupNum. Every screening is attached to a group (classroom) |
 | `SheetNum` | integer (int64), or null | refers to `sheetdef.Sheet_DEF_Num` · Was never used. Was supposed to be FK to sheetdef.Sheet_DEF_Num, so not even named correctly |
 | `PatScreenPerm` | [PatScreenPerm](enums.md#patscreenperm) |  |
 
@@ -464,6 +465,8 @@ Fields for a new ScreenPat.
 
 | Field | Type | Notes |
 |---|---|---|
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `ScreenGroupNum` | integer (int64), or null | **required** · set on create only · refers to `screengroup.ScreenGroupNum` · FK to screengroup.ScreenGroupNum. Every screening is attached to a group (classroom) |
 | `SheetNum` | integer (int64), or null | refers to `sheetdef.Sheet_DEF_Num` · Was never used. Was supposed to be FK to sheetdef.Sheet_DEF_Num, so not even named correctly |
 | `PatScreenPerm` | [PatScreenPerm](enums.md#patscreenperm) |  |
 

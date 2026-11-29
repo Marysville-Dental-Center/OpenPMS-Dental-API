@@ -1554,10 +1554,10 @@ There is one entry in this table for each fee for a single procedurecode. So if 
 |---|---|---|
 | `FeeNum` | integer (int64) | read-only · Primary key |
 | `Amount` | number, money | The amount usually charged. If an amount is unknown, then the entire Fee entry is deleted from the database. The absence of a fee is shown in the user interface as a blank entry. For clinic and/or provider fees, amount can be set to -1 which indicates that their fee should be blank and not use the default fee |
-| `FeeSched` | integer (int64), or null | read-only · refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum |
+| `FeeSched` | integer (int64), or null | set on create only · refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum |
 | `UseDefaultFee` | boolean | Not used |
 | `UseDefaultCov` | boolean | Not used |
-| `CodeNum` | integer (int64), or null | read-only · refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum |
+| `CodeNum` | integer (int64), or null | set on create only · refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum |
 | `ClinicNum` | integer (int64), or null | read-only · refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. (Used if localization of fees for a feesched is enabled) |
 | `ProvNum` | integer (int64), or null | read-only · refers to `provider.ProvNum` · FK to provider.ProvNum. (Used if localization of fees for a feesched is enabled) |
 | `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. Gets set automatically to the user logged in when the row is inserted at SecDateEntry date and time |
@@ -1574,8 +1574,10 @@ Fields for a new Fee.
 | Field | Type | Notes |
 |---|---|---|
 | `Amount` | number, money | **required** · The amount usually charged. If an amount is unknown, then the entire Fee entry is deleted from the database. The absence of a fee is shown in the user interface as a blank entry. For clinic and/or provider fees, amount can be set to -1 which indicates that their fee should be blank and not use the default fee |
+| `FeeSched` | integer (int64), or null | **required** · set on create only · refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum |
 | `UseDefaultFee` | boolean | Not used |
 | `UseDefaultCov` | boolean | Not used |
+| `CodeNum` | integer (int64), or null | **required** · set on create only · refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum |
 | `DateEffective` | string (date), or null | Added in Open Dental 24.4: the date from which this fee amount applies. 0001-01-01 (the default) means always effective. Several rows for the same schedule, code, clinic and provider can exist with different dates. Column only until the fee effective date feature is ported; until then every row the program writes keeps the default |
 
 ### FeeList
@@ -1620,6 +1622,7 @@ Fields for a new FeeSched.
 | Field | Type | Notes |
 |---|---|---|
 | `Description` | string | **required** · The name of the fee schedule |
+| `FeeSchedType` | [FeeScheduleType](enums.md#feescheduletype) | **required** |
 | `ItemOrder` | integer (int32) | Unlike with the old definition table, this ItemOrder is not as critical in the caching of data. The item order is only for fee schedules of the same type |
 | `IsHidden` | boolean | True if the fee schedule is hidden. Can't delete fee schedules or change their type once created |
 | `IsGlobal` | boolean | True if the fee schedule is used globally and linked to the HQ. (Localization of the fees are not allowed) |
@@ -1698,7 +1701,7 @@ One of the dated charges attached to a payment plan. This has nothing to do with
 | Field | Type | Notes |
 |---|---|---|
 | `PayPlanChargeNum` | integer (int64) | read-only · Primary key |
-| `PayPlanNum` | integer (int64), or null | read-only · refers to `payplan.PayPlanNum` · FK to payplan.PayPlanNum |
+| `PayPlanNum` | integer (int64), or null | set on create only · refers to `payplan.PayPlanNum` · FK to payplan.PayPlanNum |
 | `Guarantor` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum. The guarantor account that each charge will affect. Does not have to match the guarantor of the payment plan. This column doesn't even have to point to a guarantor at all. E.g. Credits and Closeout debits will be linked to the patient, not guarantor |
 | `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum. The patient account that the principal gets removed from |
 | `ChargeDate` | string (date), or null | The date that the charge will show on the patient account. Any charge with a future date will not show on the account yet and will not affect the balance |
@@ -1723,6 +1726,7 @@ Fields for a new PayPlanCharge.
 
 | Field | Type | Notes |
 |---|---|---|
+| `PayPlanNum` | integer (int64), or null | **required** · set on create only · refers to `payplan.PayPlanNum` · FK to payplan.PayPlanNum |
 | `ChargeDate` | string (date), or null | **required** · The date that the charge will show on the patient account. Any charge with a future date will not show on the account yet and will not affect the balance |
 | `Principal` | number | **required** · For Debits, this is the principal charge amount. For Credits (version 2 only), then this is the credit amount |
 | `Interest` | number, money | For Debits, this is the interest portion of this payment. Always 0 for Credits |
@@ -1806,9 +1810,9 @@ Each row represents a Procedure, Adjustment, or OrthoCase on a (Dynamic) Payment
 | Field | Type | Notes |
 |---|---|---|
 | `PayPlanLinkNum` | integer (int64) | read-only · Primary key |
-| `PayPlanNum` | integer (int64), or null | read-only · refers to `payplan.PayPlanNum` · FK to payplan.PayPlanNum |
-| `LinkType` | [PayPlanLinkType](enums.md#payplanlinktype) | read-only · The object type being linked to be credited |
-| `FKey` | integer (int64) | read-only · Stores the FKey of object being linked, known from link type |
+| `PayPlanNum` | integer (int64), or null | set on create only · refers to `payplan.PayPlanNum` · FK to payplan.PayPlanNum |
+| `LinkType` | [PayPlanLinkType](enums.md#payplanlinktype) | set on create only · The object type being linked to be credited |
+| `FKey` | integer (int64) | set on create only · Stores the FKey of object being linked, known from link type |
 | `AmountOverride` | number, money | Optional override if full amount of object is not desired |
 | `SecDateTEntry` | string (date-time), or null | read-only · DateTime. Date the link was created. If pref.PayPlanItemDateShowProc is false, then this is also the date that this entry shows in the main account module |
 
@@ -1818,6 +1822,9 @@ Fields for a new PayPlanLink.
 
 | Field | Type | Notes |
 |---|---|---|
+| `PayPlanNum` | integer (int64), or null | **required** · set on create only · refers to `payplan.PayPlanNum` · FK to payplan.PayPlanNum |
+| `LinkType` | [PayPlanLinkType](enums.md#payplanlinktype) | **required** · set on create only · The object type being linked to be credited |
+| `FKey` | integer (int64) | **required** · set on create only · Stores the FKey of object being linked, known from link type |
 | `AmountOverride` | number, money | Optional override if full amount of object is not desired |
 
 ### PayPlanLinkList

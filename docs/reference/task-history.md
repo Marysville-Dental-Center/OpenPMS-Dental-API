@@ -164,7 +164,7 @@ An attachment to a task, either a patient document (`DocNum`) or a piece of text
 | Field | Type | Notes |
 |---|---|---|
 | `TaskAttachmentNum` | integer (int64) | read-only · Primary key |
-| `TaskNum` | integer (int64), or null | read-only · refers to `task.TaskNum` · FK to task.TaskNum |
+| `TaskNum` | integer (int64), or null | set on create only · refers to `task.TaskNum` · FK to task.TaskNum |
 | `DocNum` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum. If no document is attached, then this field will be 0 |
 | `TextValue` | string | Used to store text that doesn't need to be visible from the main task edit window at all times |
 | `Description` | string | A brief description of this attachment. If document is linked, used for document description as well |
@@ -175,6 +175,7 @@ Fields for a new TaskAttachment.
 
 | Field | Type | Notes |
 |---|---|---|
+| `TaskNum` | integer (int64), or null | **required** · set on create only · refers to `task.TaskNum` · FK to task.TaskNum |
 | `DocNum` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum. If no document is attached, then this field will be 0 |
 | `TextValue` | string | Used to store text that doesn't need to be visible from the main task edit window at all times |
 | `Description` | string | **required** · A brief description of this attachment. If document is linked, used for document description as well |

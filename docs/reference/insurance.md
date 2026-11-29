@@ -2587,7 +2587,7 @@ ClaimTracking
 | Field | Type | Notes |
 |---|---|---|
 | `ClaimTrackingNum` | integer (int64) | read-only · Primary key |
-| `ClaimNum` | integer (int64), or null | read-only · refers to `claim.ClaimNum` · FK to claim.ClaimNum |
+| `ClaimNum` | integer (int64), or null | set on create only · refers to `claim.ClaimNum` · FK to claim.ClaimNum |
 | `TrackingType` | [ClaimTrackingType](enums.md#claimtrackingtype) | Identifies the type of claimtracking row |
 | `UserNum` | integer (int64), or null | refers to `user.UserNum` · FK to user.UserNum |
 | `DateTimeEntry` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is inserted or modified |
@@ -2601,6 +2601,7 @@ Fields for a new ClaimTracking.
 
 | Field | Type | Notes |
 |---|---|---|
+| `ClaimNum` | integer (int64), or null | **required** · set on create only · refers to `claim.ClaimNum` · FK to claim.ClaimNum |
 | `TrackingType` | [ClaimTrackingType](enums.md#claimtrackingtype) | Identifies the type of claimtracking row |
 | `UserNum` | integer (int64), or null | refers to `user.UserNum` · FK to user.UserNum |
 | `Note` | string | Generic column for additional info |
@@ -2843,7 +2844,7 @@ Always attached to covcats, this describes the span of procedure codes to which 
 | Field | Type | Notes |
 |---|---|---|
 | `CovSpanNum` | integer (int64) | read-only · Primary key |
-| `CovCatNum` | integer (int64), or null | read-only · refers to `covcat.CovCatNum` · FK to covcat.CovCatNum |
+| `CovCatNum` | integer (int64), or null | set on create only · refers to `covcat.CovCatNum` · FK to covcat.CovCatNum |
 | `FromCode` | string | Lower range of the span. Does not need to be a valid code |
 | `ToCode` | string | Upper range of the span. Does not need to be a valid code |
 
@@ -2853,6 +2854,7 @@ Fields for a new CovSpan.
 
 | Field | Type | Notes |
 |---|---|---|
+| `CovCatNum` | integer (int64), or null | **required** · set on create only · refers to `covcat.CovCatNum` · FK to covcat.CovCatNum |
 | `FromCode` | string | **required** · Lower range of the span. Does not need to be a valid code |
 | `ToCode` | string | **required** · Upper range of the span. Does not need to be a valid code |
 
@@ -2930,7 +2932,7 @@ Table used to determine discount plan subscribers, as well as the effective date
 |---|---|---|
 | `DiscountSubNum` | integer (int64) | read-only · PK |
 | `DiscountPlanNum` | integer (int64), or null | refers to `discountplan.DiscountPlanNum` · FK to discountplan.DiscountPlanNum, represents which plan the patient is subscribed to |
-| `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum which represents the subscriber |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum which represents the subscriber |
 | `DateEffective` | string (date), or null | When the discount plan should start to impact procedure fees |
 | `DateTerm` | string (date), or null | When the discount plan should no longer impact procedure fees |
 | `SubNote` | string | Note for this sub |
@@ -2942,6 +2944,7 @@ Fields for a new DiscountPlanSub.
 | Field | Type | Notes |
 |---|---|---|
 | `DiscountPlanNum` | integer (int64), or null | **required** · refers to `discountplan.DiscountPlanNum` · FK to discountplan.DiscountPlanNum, represents which plan the patient is subscribed to |
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum which represents the subscriber |
 | `DateEffective` | string (date), or null | When the discount plan should start to impact procedure fees |
 | `DateTerm` | string (date), or null | When the discount plan should no longer impact procedure fees |
 | `SubNote` | string | Note for this sub |
@@ -3233,7 +3236,7 @@ Multiple subscribers can have the same insurance plan. But the patplan table is 
 | Field | Type | Notes |
 |---|---|---|
 | `InsSubNum` | integer (int64) | read-only · Primary key |
-| `PlanNum` | integer (int64), or null | read-only · refers to `insplan.PlanNum` · FK to insplan.PlanNum |
+| `PlanNum` | integer (int64), or null | set on create only · refers to `insplan.PlanNum` · FK to insplan.PlanNum |
 | `Subscriber` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `DateEffective` | string (date), or null | Date plan became effective. Is 0001-01-01 if not set |
 | `DateTerm` | string (date), or null | Date plan was terminated. Is 0001-01-01 if not set |
@@ -3254,6 +3257,7 @@ Fields for a new InsSub.
 
 | Field | Type | Notes |
 |---|---|---|
+| `PlanNum` | integer (int64), or null | **required** · set on create only · refers to `insplan.PlanNum` · FK to insplan.PlanNum |
 | `Subscriber` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
 | `DateEffective` | string (date), or null | Date plan became effective. Is 0001-01-01 if not set |
 | `DateTerm` | string (date), or null | Date plan was terminated. Is 0001-01-01 if not set |
@@ -3478,8 +3482,8 @@ Entries in this table will represent procedurecodes that the insurance plan want
 | Field | Type | Notes |
 |---|---|---|
 | `SubstitutionLinkNum` | integer (int64) | read-only · Primary key |
-| `PlanNum` | integer (int64), or null | read-only · refers to `insplan.PlanNum` · FK to insplan.PlanNum |
-| `CodeNum` | integer (int64), or null | read-only · refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum |
+| `PlanNum` | integer (int64), or null | set on create only · refers to `insplan.PlanNum` · FK to insplan.PlanNum |
+| `CodeNum` | integer (int64), or null | set on create only · refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum |
 | `SubstitutionCode` | string | FK to procedurecode.ProcCode |
 | `SubstOnlyIf` | [SubstitutionCondition](enums.md#substitutioncondition) |  |
 
@@ -3489,6 +3493,8 @@ Fields for a new SubstitutionLink.
 
 | Field | Type | Notes |
 |---|---|---|
+| `PlanNum` | integer (int64), or null | **required** · set on create only · refers to `insplan.PlanNum` · FK to insplan.PlanNum |
+| `CodeNum` | integer (int64), or null | **required** · set on create only · refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum |
 | `SubstitutionCode` | string | **required** · FK to procedurecode.ProcCode |
 | `SubstOnlyIf` | [SubstitutionCondition](enums.md#substitutioncondition) | **required** |
 

@@ -470,7 +470,7 @@ One result field of a maintenance item, filled in at each completion: pass or fa
 | Field | Type | Notes |
 |---|---|---|
 | `MaintFieldNum` | integer (int64) | read-only · Primary key |
-| `MaintItemNum` | integer (int64), or null | read-only · refers to `maintitem.MaintItemNum` · FK to maintitem.MaintItemNum |
+| `MaintItemNum` | integer (int64), or null | set on create only · refers to `maintitem.MaintItemNum` · FK to maintitem.MaintItemNum |
 | `ItemOrder` | integer (int32) | 0-based position among the item's fields |
 | `FieldName` | string | Label, for example "Chamber temperature". Required |
 | `FieldType` | [EnumMaintFieldType](enums.md#enummaintfieldtype) | PassFail, Number, Text, Date or Attachment (never ChecklistStep) |
@@ -487,6 +487,7 @@ Fields for a new MaintField.
 
 | Field | Type | Notes |
 |---|---|---|
+| `MaintItemNum` | integer (int64), or null | **required** · set on create only · refers to `maintitem.MaintItemNum` · FK to maintitem.MaintItemNum |
 | `ItemOrder` | integer (int32) | 0-based position among the item's fields |
 | `FieldName` | string | **required** · Label, for example "Chamber temperature". Required |
 | `FieldType` | [EnumMaintFieldType](enums.md#enummaintfieldtype) | **required** · PassFail, Number, Text, Date or Attachment (never ChecklistStep) |
@@ -682,7 +683,7 @@ One step of a maintenance item's checklist, in `ItemOrder`. Recorded completions
 | Field | Type | Notes |
 |---|---|---|
 | `MaintStepNum` | integer (int64) | read-only · Primary key |
-| `MaintItemNum` | integer (int64), or null | read-only · refers to `maintitem.MaintItemNum` · FK to maintitem.MaintItemNum |
+| `MaintItemNum` | integer (int64), or null | set on create only · refers to `maintitem.MaintItemNum` · FK to maintitem.MaintItemNum |
 | `ItemOrder` | integer (int32) | 0-based position in the checklist |
 | `Description` | string | The step, for example "Drain and refill the reservoir" |
 
@@ -692,6 +693,7 @@ Fields for a new MaintStep.
 
 | Field | Type | Notes |
 |---|---|---|
+| `MaintItemNum` | integer (int64), or null | **required** · set on create only · refers to `maintitem.MaintItemNum` · FK to maintitem.MaintItemNum |
 | `ItemOrder` | integer (int32) | 0-based position in the checklist |
 | `Description` | string | **required** · The step, for example "Drain and refill the reservoir" |
 

@@ -420,7 +420,7 @@ A simple agreement for a family to pay a monthly amount, attached to the guarant
 | Field | Type | Notes |
 |---|---|---|
 | `InstallmentPlanNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `DateAgreement` | string (date), or null | Date payment plan agreement was made |
 | `DateFirstPayment` | string (date), or null | Date of first payment |
 | `MonthlyPayment` | number, money | Amount of monthly payment |
@@ -433,6 +433,7 @@ Fields for a new InstallmentPlan.
 
 | Field | Type | Notes |
 |---|---|---|
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `DateAgreement` | string (date), or null | Date payment plan agreement was made |
 | `DateFirstPayment` | string (date), or null | Date of first payment |
 | `MonthlyPayment` | number, money | **required** · Amount of monthly payment |
@@ -536,7 +537,7 @@ A charge added to a patient's account on a schedule (monthly by default) between
 | Field | Type | Notes |
 |---|---|---|
 | `RepeatChargeNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `ProcCode` | string | FK to procedurecode.ProcCode. The code that will be added to the account as a completed procedure |
 | `ChargeAmt` | number, money | The amount that will be charged. The amount from the procedurecode will not be used. This way, a repeating charge cannot be accidentally altered |
 | `DateStart` | string (date), or null | The date of the first charge if UseBillingCycleDays is not enabled. Charges will always be added on the same day of the frequency start date. If UseBillingCycleDays is enabled, repeat charges will be applied on billing cycle day instead. If more than one frequency cycle goes by without applying repeating charges, then multiple procedures will be added |
@@ -557,6 +558,7 @@ Fields for a new RepeatCharge.
 
 | Field | Type | Notes |
 |---|---|---|
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `ProcCode` | string | **required** · FK to procedurecode.ProcCode. The code that will be added to the account as a completed procedure |
 | `ChargeAmt` | number, money | **required** · The amount that will be charged. The amount from the procedurecode will not be used. This way, a repeating charge cannot be accidentally altered |
 | `DateStart` | string (date), or null | **required** · The date of the first charge if UseBillingCycleDays is not enabled. Charges will always be added on the same day of the frequency start date. If UseBillingCycleDays is enabled, repeat charges will be applied on billing cycle day instead. If more than one frequency cycle goes by without applying repeating charges, then multiple procedures will be added |

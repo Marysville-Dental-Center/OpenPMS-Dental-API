@@ -966,7 +966,7 @@ An intervention ordered or performed for a patient, such as tobacco cessation or
 | Field | Type | Notes |
 |---|---|---|
 | `InterventionNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `CodeValue` | string | FK to ehrcode.CodeValue. This code may not exist in the ehrcode table, it may have been chosen from a bigger list of available codes. In that case, this will be a FK to a specific code system table identified by the CodeSystem column. The code for this item from one of the code systems supported. Examples: V65.3 or 418995006 |
 | `CodeSystem` | string | FK to codesystem.CodeSystemName. The code system name for this code. Possible values are: CPT, HCPCS, ICD9CM, ICD10CM, and SNOMEDCT |
@@ -981,6 +981,7 @@ Fields for a new Intervention.
 
 | Field | Type | Notes |
 |---|---|---|
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `CodeValue` | string | **required** · FK to ehrcode.CodeValue. This code may not exist in the ehrcode table, it may have been chosen from a bigger list of available codes. In that case, this will be a FK to a specific code system table identified by the CodeSystem column. The code for this item from one of the code systems supported. Examples: V65.3 or 418995006 |
 | `CodeSystem` | string | **required** · FK to codesystem.CodeSystemName. The code system name for this code. Possible values are: CPT, HCPCS, ICD9CM, ICD10CM, and SNOMEDCT |
@@ -1018,7 +1019,7 @@ One panel of medical lab results (not a dental lab case), as received in an HL7 
 | Field | Type | Notes |
 |---|---|---|
 | `LabPanelNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `RawMessage` | string | The HL7 message the panel came in, when it was imported. |
 | `LabNameAddress` | string | Both name and address in a single field. OBR-20 |
 | `DateTStamp` | string (date-time), or null | read-only · To be used for synch with web server |
@@ -1034,6 +1035,7 @@ Fields for a new LabPanel.
 
 | Field | Type | Notes |
 |---|---|---|
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `RawMessage` | string | The HL7 message the panel came in, when it was imported. |
 | `LabNameAddress` | string | Both name and address in a single field. OBR-20 |
 | `SpecimenCondition` | string | OBR-13. Usually blank. Example: hemolyzed |
@@ -1071,7 +1073,7 @@ One observation of a lab panel, with its value, units, reference range and abnor
 | Field | Type | Notes |
 |---|---|---|
 | `LabResultNum` | integer (int64) | read-only · Primary key |
-| `LabPanelNum` | integer (int64), or null | read-only · refers to `labpanel.LabPanelNum` · FK to labpanel.LabPanelNum |
+| `LabPanelNum` | integer (int64), or null | set on create only · refers to `labpanel.LabPanelNum` · FK to labpanel.LabPanelNum |
 | `DateTimeTest` | string (date-time), or null | OBX-14 |
 | `TestName` | string | OBX-3-1, text portion |
 | `DateTStamp` | string (date-time), or null | read-only · To be used for synch with web server |
@@ -1087,6 +1089,7 @@ Fields for a new LabResult.
 
 | Field | Type | Notes |
 |---|---|---|
+| `LabPanelNum` | integer (int64), or null | **required** · set on create only · refers to `labpanel.LabPanelNum` · FK to labpanel.LabPanelNum |
 | `DateTimeTest` | string (date-time), or null | OBX-14 |
 | `TestName` | string | **required** · OBX-3-1, text portion |
 | `TestID` | string | The test's code (usually a LOINC code). |
@@ -1125,7 +1128,7 @@ A lab or radiology order for a patient by a provider. Medication orders are medi
 |---|---|---|
 | `MedicalOrderNum` | integer (int64) | read-only · Primary key |
 | `MedOrderType` | [MedicalOrderType](enums.md#medicalordertype) | Laboratory=0,Radiology=1 |
-| `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `DateTimeOrder` | string (date-time), or null | Date and time of order |
 | `Description` | string | User will be required to type entire order out from scratch |
 | `IsDiscontinued` | boolean | EHR requires Active/Discontinued status. 0=Active, 1=Discontinued |
@@ -1138,6 +1141,7 @@ Fields for a new MedicalOrder.
 | Field | Type | Notes |
 |---|---|---|
 | `MedOrderType` | [MedicalOrderType](enums.md#medicalordertype) | **required** · Laboratory=0,Radiology=1 |
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `DateTimeOrder` | string (date-time), or null | Date and time of order |
 | `Description` | string | User will be required to type entire order out from scratch |
 | `IsDiscontinued` | boolean | EHR requires Active/Discontinued status. 0=Active, 1=Discontinued |
@@ -1285,7 +1289,7 @@ An observation reported with a patient's vaccine (for example the funding eligib
 | Field | Type | Notes |
 |---|---|---|
 | `VaccineObsNum` | integer (int64) | read-only · Primary key |
-| `VaccinePatNum` | integer (int64), or null | read-only · refers to `vaccinepat.VaccinePatNum` · FK to vaccinepat.VaccinePatNum |
+| `VaccinePatNum` | integer (int64), or null | set on create only · refers to `vaccinepat.VaccinePatNum` · FK to vaccinepat.VaccinePatNum |
 | `ValType` | [VaccineObsType](enums.md#vaccineobstype) | Coded, Dated, Numeric, Text, DateAndTime. Used in HL7 OBX-2 |
 | `IdentifyingCode` | [VaccineObsIdentifier](enums.md#vaccineobsidentifier) | Identifies the observation question. Used in HL7 OBX-3 |
 | `ValReported` | string | The observation value. The type of the value depends on the ValType. Used in HL7 OBX-5 |
@@ -1301,6 +1305,7 @@ Fields for a new VaccineObs.
 
 | Field | Type | Notes |
 |---|---|---|
+| `VaccinePatNum` | integer (int64), or null | **required** · set on create only · refers to `vaccinepat.VaccinePatNum` · FK to vaccinepat.VaccinePatNum |
 | `ValType` | [VaccineObsType](enums.md#vaccineobstype) | **required** · Coded, Dated, Numeric, Text, DateAndTime. Used in HL7 OBX-2 |
 | `IdentifyingCode` | [VaccineObsIdentifier](enums.md#vaccineobsidentifier) | **required** · Identifies the observation question. Used in HL7 OBX-3 |
 | `ValReported` | string | The observation value. The type of the value depends on the ValType. Used in HL7 OBX-5 |
@@ -1346,7 +1351,7 @@ A vaccine given to a patient (amount, lot, route, site, the ordering and adminis
 | `AdministeredAmt` | number, money | Size of the dose of the vaccine. 0 indicates unknown and gets converted to 999 on HL7 output |
 | `DrugUnitNum` | integer (int64), or null | refers to `drugunit.DrugUnitNum` · FK to drugunit.DrugUnitNum. Unit of measurement of the AdministeredAmt. 0 represents null. When going out in HL7 RXA-7, the units must be valid UCUM or the export will be blocked. Sometime in the future, we may want to convert this column to a string and name it "UcumCode". For now left alone for backwards compatibility |
 | `LotNumber` | string | Optional. Used in HL7 RXA-9.1 |
-| `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `Note` | string | Documentation sometimes required |
 | `FilledCity` | string | The city where the vaccine was filled. This can be different than the practice office city for historical vaccine information. Exported in HL7 ORC-3 |
 | `FilledST` | string | The state where the vaccine was filled. This can be different than the practice office state for historical vaccine infromation. Exported in HL7 ORC-3 |
@@ -1373,6 +1378,7 @@ Fields for a new VaccinePat.
 | `AdministeredAmt` | number, money | Size of the dose of the vaccine. 0 indicates unknown and gets converted to 999 on HL7 output |
 | `DrugUnitNum` | integer (int64), or null | refers to `drugunit.DrugUnitNum` · FK to drugunit.DrugUnitNum. Unit of measurement of the AdministeredAmt. 0 represents null. When going out in HL7 RXA-7, the units must be valid UCUM or the export will be blocked. Sometime in the future, we may want to convert this column to a string and name it "UcumCode". For now left alone for backwards compatibility |
 | `LotNumber` | string | Optional. Used in HL7 RXA-9.1 |
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `Note` | string | Documentation sometimes required |
 | `FilledCity` | string | The city where the vaccine was filled. This can be different than the practice office city for historical vaccine information. Exported in HL7 ORC-3 |
 | `FilledST` | string | The state where the vaccine was filled. This can be different than the practice office state for historical vaccine infromation. Exported in HL7 ORC-3 |

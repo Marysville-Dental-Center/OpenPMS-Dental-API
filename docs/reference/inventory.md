@@ -1321,7 +1321,7 @@ One counted line of a stock count: a supply and lot, the quantity the program ha
 | Field | Type | Notes |
 |---|---|---|
 | `SupplyCountLineNum` | integer (int64) | read-only · Primary key. 0 for a line that is not saved |
-| `SupplyCountNum` | integer (int64), or null | read-only · refers to `supplycount.SupplyCountNum` · FK to supplycount.SupplyCountNum |
+| `SupplyCountNum` | integer (int64), or null | set on create only · refers to `supplycount.SupplyCountNum` · FK to supplycount.SupplyCountNum |
 | `SupplyNum` | integer (int64), or null | refers to `supply.SupplyNum` · FK to supply.SupplyNum |
 | `SupplyLotNum` | integer (int64), or null | refers to `supplylot.SupplyLotNum` · FK to supplylot.SupplyLotNum. 0 for stock without a lot, or for a lot found in the count (LotNumber set), which the post creates |
 | `LotNumber` | string | The lot number of a lot found in the count (SupplyLotNum 0). Saved blank for an existing lot: InventoryTracking fills it in from supplylot when it reads the lines, so a lot number corrected during the count never splits a lot into two lines. Blank for stock without a lot |
@@ -1338,6 +1338,7 @@ Fields for a new SupplyCountLine.
 
 | Field | Type | Notes |
 |---|---|---|
+| `SupplyCountNum` | integer (int64), or null | **required** · set on create only · refers to `supplycount.SupplyCountNum` · FK to supplycount.SupplyCountNum |
 | `SupplyNum` | integer (int64), or null | **required** · refers to `supply.SupplyNum` · FK to supply.SupplyNum |
 | `SupplyLotNum` | integer (int64), or null | refers to `supplylot.SupplyLotNum` · FK to supplylot.SupplyLotNum. 0 for stock without a lot, or for a lot found in the count (LotNumber set), which the post creates |
 | `LotNumber` | string | The lot number of a lot found in the count (SupplyLotNum 0). Saved blank for an existing lot: InventoryTracking fills it in from supplylot when it reads the lines, so a lot number corrected during the count never splits a lot into two lines. Blank for stock without a lot |
@@ -1503,7 +1504,7 @@ One order to one supplier, with its items in `supplyorderitems`. `AmountTotal` i
 | Field | Type | Notes |
 |---|---|---|
 | `SupplyOrderNum` | integer (int64) | read-only · Primary key |
-| `SupplierNum` | integer (int64), or null | read-only · refers to `supplier.SupplierNum` · FK to supplier.SupplierNum |
+| `SupplierNum` | integer (int64), or null | set on create only · refers to `supplier.SupplierNum` · FK to supplier.SupplierNum |
 | `DatePlaced` | string (date), or null | A date greater than 2200 (eg 2500), is considered a max date. A max date is used for an order that was started but has not yet been placed. This puts it at the end of the list where it belongs, but it will display as blank. Only one unplaced order is allowed per supplier |
 | `Note` | string |  |
 | `AmountTotal` | number, money | read-only · The sum of all the amounts of each item on the order. If any of the item prices are zero, then it won't auto calculate this total. This will allow the user to manually put in the total without having it get deleted |
@@ -1517,6 +1518,7 @@ Fields for a new SupplyOrder.
 
 | Field | Type | Notes |
 |---|---|---|
+| `SupplierNum` | integer (int64), or null | **required** · set on create only · refers to `supplier.SupplierNum` · FK to supplier.SupplierNum |
 | `DatePlaced` | string (date), or null | A date greater than 2200 (eg 2500), is considered a max date. A max date is used for an order that was started but has not yet been placed. This puts it at the end of the list where it belongs, but it will display as blank. Only one unplaced order is allowed per supplier |
 | `Note` | string |  |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. User that placed the order, is editable |
@@ -1530,8 +1532,8 @@ One supply on one order, with the quantity and price. Changing items updates the
 | Field | Type | Notes |
 |---|---|---|
 | `SupplyOrderItemNum` | integer (int64) | read-only · Primary key |
-| `SupplyOrderNum` | integer (int64), or null | read-only · refers to `supplyorder.supplyOrderNum` · FK to supplyorder.supplyOrderNum |
-| `SupplyNum` | integer (int64), or null | read-only · refers to `supply.SupplyNum` · FK to supply.SupplyNum |
+| `SupplyOrderNum` | integer (int64), or null | set on create only · refers to `supplyorder.supplyOrderNum` · FK to supplyorder.supplyOrderNum |
+| `SupplyNum` | integer (int64), or null | set on create only · refers to `supply.SupplyNum` · FK to supply.SupplyNum |
 | `Qty` | integer (int32) | How many were ordered |
 | `Price` | number, money | Price per unit on this order |
 | `DateReceived` | string (date), or null | Optional. The order itself already has this field. But if a partial order comes in, and if the user wants to track item dates separately, then they can do it here |
@@ -1542,6 +1544,8 @@ Fields for a new SupplyOrderItem.
 
 | Field | Type | Notes |
 |---|---|---|
+| `SupplyOrderNum` | integer (int64), or null | **required** · set on create only · refers to `supplyorder.supplyOrderNum` · FK to supplyorder.supplyOrderNum |
+| `SupplyNum` | integer (int64), or null | **required** · set on create only · refers to `supply.SupplyNum` · FK to supply.SupplyNum |
 | `Qty` | integer (int32) | **required** · How many were ordered |
 | `Price` | number, money | Price per unit on this order |
 | `DateReceived` | string (date), or null | Optional. The order itself already has this field. But if a partial order comes in, and if the user wants to track item dates separately, then they can do it here |
@@ -1653,7 +1657,7 @@ The inventory tracking settings of one supply: the reorder level that raises a l
 | Field | Type | Notes |
 |---|---|---|
 | `SupplySettingNum` | integer (int64) | read-only · Primary key |
-| `SupplyNum` | integer (int64), or null | read-only · refers to `supply.SupplyNum` · FK to supply.SupplyNum. Unique |
+| `SupplyNum` | integer (int64), or null | set on create only · refers to `supply.SupplyNum` · FK to supply.SupplyNum. Unique |
 | `ReorderLevel` | number | A low-stock alert is raised when the supply's on hand is at or below this level. 0 means no low-stock alert |
 | `IsLotTracked` | boolean | True when the supply's stock is kept per lot, with lot numbers and expiry dates |
 | `IsImplant` | boolean | True for implant-type items: the lot used is recorded with the patient's procedure for traceability. Implies IsLotTracked |
@@ -1664,6 +1668,7 @@ Fields for a new SupplySetting.
 
 | Field | Type | Notes |
 |---|---|---|
+| `SupplyNum` | integer (int64), or null | **required** · set on create only · refers to `supply.SupplyNum` · FK to supply.SupplyNum. Unique |
 | `ReorderLevel` | number | A low-stock alert is raised when the supply's on hand is at or below this level. 0 means no low-stock alert |
 | `IsLotTracked` | boolean | True when the supply's stock is kept per lot, with lot numbers and expiry dates |
 | `IsImplant` | boolean | True for implant-type items: the lot used is recorded with the patient's procedure for traceability. Implies IsLotTracked |

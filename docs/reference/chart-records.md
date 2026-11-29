@@ -446,8 +446,8 @@ One product of a lab case (for example a crown or a night guard) with its materi
 | Field | Type | Notes |
 |---|---|---|
 | `LabCaseProductNum` | integer (int64) | read-only · Primary key |
-| `LabCaseNum` | integer (int64), or null | read-only · refers to `labcase.LabCaseNum` · FK to labcase.LabCaseNum |
-| `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `LabCaseNum` | integer (int64), or null | set on create only · refers to `labcase.LabCaseNum` · FK to labcase.LabCaseNum |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `Material` | string | The material the product is made of, for example "BruxZir" |
 | `Shade` | string | The shade of the material, for example "A1" |
 | `ToothRange` | string | The teeth the product is for, from procedurelog.ToothRange, formatted for display |
@@ -461,6 +461,8 @@ Fields for a new LabCaseProduct.
 
 | Field | Type | Notes |
 |---|---|---|
+| `LabCaseNum` | integer (int64), or null | **required** · set on create only · refers to `labcase.LabCaseNum` · FK to labcase.LabCaseNum |
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `Material` | string | The material the product is made of, for example "BruxZir" |
 | `Shade` | string | The shade of the material, for example "A1" |
 | `ToothRange` | string | The teeth the product is for, from procedurelog.ToothRange, formatted for display |
@@ -573,7 +575,7 @@ One answered question of a patient's medical history questionnaire, with a copy 
 | Field | Type | Notes |
 |---|---|---|
 | `QuestionNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `ItemOrder` | integer (int32) | The order that this question shows in the list |
 | `Description` | string | The original question |
 | `Answer` | string | The answer to the question in text form |
@@ -585,6 +587,7 @@ Fields for a new Question.
 
 | Field | Type | Notes |
 |---|---|---|
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `ItemOrder` | integer (int32) | The order that this question shows in the list |
 | `Description` | string | **required** · The original question |
 | `Answer` | string | The answer to the question in text form |

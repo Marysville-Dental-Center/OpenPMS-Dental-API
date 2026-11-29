@@ -294,7 +294,7 @@ The patient's source of payment from `DateStart` until the next payor type's sta
 | Field | Type | Notes |
 |---|---|---|
 | `PayorTypeNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `DateStart` | string (date), or null | Date of the beginning of new payor type. End date is the DateStart of the next payor type entry |
 | `SopCode` | string | FK to sop.SopCode. Examples: 121, 3115, etc |
 | `Note` | string |  |
@@ -305,6 +305,7 @@ Fields for a new PayorType.
 
 | Field | Type | Notes |
 |---|---|---|
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `DateStart` | string (date), or null | **required** · Date of the beginning of new payor type. End date is the DateStart of the next payor type entry |
 | `SopCode` | string | **required** · FK to sop.SopCode. Examples: 121, 3115, etc |
 | `Note` | string |  |
@@ -334,7 +335,7 @@ A patient's state on the reactivation list (patients with past completed work wh
 | Field | Type | Notes |
 |---|---|---|
 | `ReactivationNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `ReactivationStatus` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Uses the existing RecallUnschedStatus DefCat |
 | `ReactivationNote` | string | An administrative note for staff use |
 | `DoNotContact` | boolean | The patient can set this property if they don't want to be contacted so that it won't interfere with the max attempts to contact option |
@@ -345,6 +346,7 @@ Fields for a new Reactivation.
 
 | Field | Type | Notes |
 |---|---|---|
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `ReactivationStatus` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Uses the existing RecallUnschedStatus DefCat |
 | `ReactivationNote` | string | An administrative note for staff use |
 | `DoNotContact` | boolean | The patient can set this property if they don't want to be contacted so that it won't interfere with the max attempts to contact option |

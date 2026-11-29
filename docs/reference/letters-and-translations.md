@@ -609,9 +609,9 @@ The translation of one phrase of the client's text into one culture (for example
 | Field | Type | Notes |
 |---|---|---|
 | `LanguageForeignNum` | integer (int64) | read-only · Primary key |
-| `ClassType` | string | read-only · A string representing the class where the translation is used |
-| `English` | string | read-only · The English version of the phrase. Case sensitive |
-| `Culture` | string | read-only · The specific culture name. Almost always in 5 digit format like this: en-US |
+| `ClassType` | string | set on create only · A string representing the class where the translation is used |
+| `English` | string | set on create only · The English version of the phrase. Case sensitive |
+| `Culture` | string | set on create only · The specific culture name. Almost always in 5 digit format like this: en-US |
 | `Translation` | string | The foreign translation. Remember we use Unicode-8, so this translation can be in any language, including Russian, Hebrew, and Chinese |
 | `Comments` | string | Comments for other translators for the foreign language |
 
@@ -621,6 +621,9 @@ Fields for a new LanguageForeign.
 
 | Field | Type | Notes |
 |---|---|---|
+| `ClassType` | string | **required** · set on create only · A string representing the class where the translation is used |
+| `English` | string | **required** · set on create only · The English version of the phrase. Case sensitive |
+| `Culture` | string | **required** · set on create only · The specific culture name. Almost always in 5 digit format like this: en-US |
 | `Translation` | string | **required** · The foreign translation. Remember we use Unicode-8, so this translation can be in any language, including Russian, Hebrew, and Chinese |
 | `Comments` | string | Comments for other translators for the foreign language |
 

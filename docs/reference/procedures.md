@@ -1648,9 +1648,9 @@ One row can hold up to six measurements for one tooth, all of the same type. Alw
 | Field | Type | Notes |
 |---|---|---|
 | `PerioMeasureNum` | integer (int64) | read-only · Primary key |
-| `PerioExamNum` | integer (int64), or null | read-only · refers to `perioexam.PerioExamNum` · FK to perioexam.PerioExamNum |
-| `SequenceType` | [PerioSequenceType](enums.md#periosequencetype) | read-only · eg probing, mobility, recession, etc |
-| `IntTooth` | integer (int32) | read-only · Valid values are 1-32. Every measurement must be associated with a tooth |
+| `PerioExamNum` | integer (int64), or null | set on create only · refers to `perioexam.PerioExamNum` · FK to perioexam.PerioExamNum |
+| `SequenceType` | [PerioSequenceType](enums.md#periosequencetype) | set on create only · eg probing, mobility, recession, etc |
+| `IntTooth` | integer (int32) | set on create only · Valid values are 1-32. Every measurement must be associated with a tooth |
 | `ToothValue` | integer (int32) | This is used when the measurement does not apply to a surface(mobility and skiptooth). Valid values for all surfaces are 0 through 19, or -1 to represent no measurement taken |
 | `MBvalue` | integer (int32) | -1 represents no measurement. Values of 100+ represent negative values (only used for Gingival Margins). e.g. To use a value of 105, subtract it from 100. (100 - 105 = -5) |
 | `Bvalue` | integer (int32) |  |
@@ -1667,6 +1667,9 @@ Fields for a new PerioMeasure.
 
 | Field | Type | Notes |
 |---|---|---|
+| `PerioExamNum` | integer (int64), or null | **required** · set on create only · refers to `perioexam.PerioExamNum` · FK to perioexam.PerioExamNum |
+| `SequenceType` | [PerioSequenceType](enums.md#periosequencetype) | **required** · set on create only · eg probing, mobility, recession, etc |
+| `IntTooth` | integer (int32) | **required** · set on create only · Valid values are 1-32. Every measurement must be associated with a tooth |
 | `ToothValue` | integer (int32) | This is used when the measurement does not apply to a surface(mobility and skiptooth). Valid values for all surfaces are 0 through 19, or -1 to represent no measurement taken |
 | `MBvalue` | integer (int32) | -1 represents no measurement. Values of 100+ represent negative values (only used for Gingival Margins). e.g. To use a value of 105, subtract it from 100. (100 - 105 = -5) |
 | `Bvalue` | integer (int32) |  |
@@ -1749,8 +1752,8 @@ These are copies of procedures that are attached to saved treatment plans. The P
 | Field | Type | Notes |
 |---|---|---|
 | `ProcTPNum` | integer (int64) | read-only · Primary key |
-| `TreatPlanNum` | integer (int64), or null | read-only · refers to `treatplan.TreatPlanNum` · FK to treatplan.TreatPlanNum. The treatment plan to which this proc is attached |
-| `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `TreatPlanNum` | integer (int64), or null | set on create only · refers to `treatplan.TreatPlanNum` · FK to treatplan.TreatPlanNum. The treatment plan to which this proc is attached |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `ProcNumOrig` | integer (int64), or null | read-only · refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum. This procNum is only here to compare and test the existence of the referenced procedure. If present, it will check to see whether the procedure is still status TP |
 | `ItemOrder` | integer (int32) | The order of this proc within its tp. This is set when the tp is first created and can't be changed. Drastically simplifies loading the tp |
 | `Priority` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum which contains the text of the priority |
@@ -1782,6 +1785,8 @@ Fields for a new ProcTP.
 
 | Field | Type | Notes |
 |---|---|---|
+| `TreatPlanNum` | integer (int64), or null | **required** · set on create only · refers to `treatplan.TreatPlanNum` · FK to treatplan.TreatPlanNum. The treatment plan to which this proc is attached |
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `ItemOrder` | integer (int32) | The order of this proc within its tp. This is set when the tp is first created and can't be changed. Drastically simplifies loading the tp |
 | `Priority` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum which contains the text of the priority |
 | `ToothNumTP` | string | A simple string displaying the tooth number. If international tooth numbers are used, then this will be in international format already. For Canadian users, using FDI nomenclature, we use 51 as a placeholder for supernumerary teeth, which is tooth number 99 according to CDHA standards (2/17/2014). Logic for this is handled in the tooth logic class |
@@ -2376,8 +2381,8 @@ Links active and inactive treatment plans to procedurelog rows. When the treatme
 | Field | Type | Notes |
 |---|---|---|
 | `TreatPlanAttachNum` | integer (int64) | read-only · Primary key |
-| `TreatPlanNum` | integer (int64), or null | read-only · refers to `treatplan.TreatPlanNum` · FK to treatplan.TreatPlanNum |
-| `ProcNum` | integer (int64), or null | read-only · refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum |
+| `TreatPlanNum` | integer (int64), or null | set on create only · refers to `treatplan.TreatPlanNum` · FK to treatplan.TreatPlanNum |
+| `ProcNum` | integer (int64), or null | set on create only · refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum |
 | `Priority` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum, which contains the text of the priority. Identical to Procedure.Priority but used to allow different priorities for the same procedure depending on which TP it is a part of |
 
 ### TreatPlanAttachCreate
@@ -2386,6 +2391,8 @@ Fields for a new TreatPlanAttach.
 
 | Field | Type | Notes |
 |---|---|---|
+| `TreatPlanNum` | integer (int64), or null | **required** · set on create only · refers to `treatplan.TreatPlanNum` · FK to treatplan.TreatPlanNum |
+| `ProcNum` | integer (int64), or null | **required** · set on create only · refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum |
 | `Priority` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum, which contains the text of the priority. Identical to Procedure.Priority but used to allow different priorities for the same procedure depending on which TP it is a part of |
 
 ### TreatPlanAttachList

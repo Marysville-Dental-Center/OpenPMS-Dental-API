@@ -1383,8 +1383,8 @@ An allergy attached to a patient and linked to an AllergyDef.
 | Field | Type | Notes |
 |---|---|---|
 | `AllergyNum` | integer (int64) | read-only · Primary key |
-| `AllergyDefNum` | integer (int64), or null | read-only · refers to `allergydef.AllergyDefNum` · FK to allergydef.AllergyDefNum |
-| `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `AllergyDefNum` | integer (int64), or null | set on create only · refers to `allergydef.AllergyDefNum` · FK to allergydef.AllergyDefNum |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `Reaction` | string | Adverse reaction description. When importing from eForms, this is where the allergy name goes for "Other" when there's no match |
 | `StatusIsActive` | boolean | True if still an active allergy. False helps hide it from the list of active allergies |
 | `DateTStamp` | string (date-time), or null | read-only · To be used for synch with web server for CertTimelyAccess |
@@ -1397,6 +1397,8 @@ Fields for a new Allergy.
 
 | Field | Type | Notes |
 |---|---|---|
+| `AllergyDefNum` | integer (int64), or null | **required** · set on create only · refers to `allergydef.AllergyDefNum` · FK to allergydef.AllergyDefNum |
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `Reaction` | string | Adverse reaction description. When importing from eForms, this is where the allergy name goes for "Other" when there's no match |
 | `StatusIsActive` | boolean | True if still an active allergy. False helps hide it from the list of active allergies |
 | `DateAdverseReaction` | string (date), or null | The historical date that the patient had the adverse reaction to this agent |
@@ -1474,8 +1476,8 @@ Each row is one disease that one patient has. Now called a problem in the UI. Mu
 | Field | Type | Notes |
 |---|---|---|
 | `DiseaseNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `DiseaseDefNum` | integer (int64), or null | read-only · refers to `diseasedef.DiseaseDefNum` · FK to diseasedef.DiseaseDefNum. The disease description is in that table |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `DiseaseDefNum` | integer (int64), or null | set on create only · refers to `diseasedef.DiseaseDefNum` · FK to diseasedef.DiseaseDefNum. The disease description is in that table |
 | `PatNote` | string | Any note about this disease that is specific to this patient. When importing from eForms, this is where the disease name goes for "Other" when there's no match |
 | `DateTStamp` | string (date-time), or null | read-only · The last date and time this row was altered. Not user editable |
 | `ProbStatus` | [ProblemStatus](enums.md#problemstatus) | Active=0, Resolved=1, Inactive=2 |
@@ -1490,6 +1492,8 @@ Fields for a new Disease.
 
 | Field | Type | Notes |
 |---|---|---|
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `DiseaseDefNum` | integer (int64), or null | **required** · set on create only · refers to `diseasedef.DiseaseDefNum` · FK to diseasedef.DiseaseDefNum. The disease description is in that table |
 | `PatNote` | string | Any note about this disease that is specific to this patient. When importing from eForms, this is where the disease name goes for "Other" when there's no match |
 | `ProbStatus` | [ProblemStatus](enums.md#problemstatus) | Active=0, Resolved=1, Inactive=2 |
 | `DateStart` | string (date), or null | Date that the disease was diagnosed. Can be minval if unknown |
@@ -1572,7 +1576,7 @@ A lab case.
 | Field | Type | Notes |
 |---|---|---|
 | `LabCaseNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `LaboratoryNum` | integer (int64), or null | refers to `laboratory.LaboratoryNum` · FK to laboratory.LaboratoryNum. The lab that the case gets sent to. Required |
 | `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. This is how a lab case is attached to a scheduled appointment. Multiple labcases can be attached to any appointment. Labcase can exist without being attached to any appointments at all, making this zero |
 | `PlannedAptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. This is how a lab case is attached to a planned appointment in addition to the scheduled appointment |
@@ -1593,6 +1597,7 @@ Fields for a new LabCase.
 
 | Field | Type | Notes |
 |---|---|---|
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `LaboratoryNum` | integer (int64), or null | **required** · refers to `laboratory.LaboratoryNum` · FK to laboratory.LaboratoryNum. The lab that the case gets sent to. Required |
 | `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. This is how a lab case is attached to a scheduled appointment. Multiple labcases can be attached to any appointment. Labcase can exist without being attached to any appointments at all, making this zero |
 | `PlannedAptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. This is how a lab case is attached to a planned appointment in addition to the scheduled appointment |
@@ -1638,7 +1643,7 @@ The amount of time it takes for a lab case to be processed at the lab. Used to c
 | Field | Type | Notes |
 |---|---|---|
 | `LabTurnaroundNum` | integer (int64) | read-only · Primary key |
-| `LaboratoryNum` | integer (int64), or null | read-only · refers to `laboratory.LaboratoryNum` · FK to laboratory.LaboratoryNum. The lab that this item is attached to |
+| `LaboratoryNum` | integer (int64), or null | set on create only · refers to `laboratory.LaboratoryNum` · FK to laboratory.LaboratoryNum. The lab that this item is attached to |
 | `Description` | string | The description of the service that the lab is performing |
 | `DaysPublished` | integer (int32) | The number of days that the lab publishes as the turnaround time for the service |
 | `DaysActual` | integer (int32) | The actual number of days. Might be longer than DaysPublished due to travel time. This is what the actual calculations will be done on |
@@ -1649,6 +1654,7 @@ Fields for a new LabTurnaround.
 
 | Field | Type | Notes |
 |---|---|---|
+| `LaboratoryNum` | integer (int64), or null | **required** · set on create only · refers to `laboratory.LaboratoryNum` · FK to laboratory.LaboratoryNum. The lab that this item is attached to |
 | `Description` | string | **required** · The description of the service that the lab is performing |
 | `DaysPublished` | integer (int32) | The number of days that the lab publishes as the turnaround time for the service |
 | `DaysActual` | integer (int32) | **required** · The actual number of days. Might be longer than DaysPublished due to travel time. This is what the actual calculations will be done on |
@@ -1775,7 +1781,7 @@ Links medications to patients. For ehr, some of these can be considered 'medicat
 | Field | Type | Notes |
 |---|---|---|
 | `MedicationPatNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `MedicationNum` | integer (int64), or null | refers to `medication.MedicationNum` · FK to medication.MedicationNum. If 0, implies that the medication order came from eRx. This was done to allow MU2 measures to be set by either creating a medication from the medical window, or by creating an manual prescription |
 | `PatNote` | string | Medication notes specific to this patient. Example: 10 mg tablets, two tabs 3 times per day |
 | `DateTStamp` | string (date-time), or null | read-only · The last date and time this row was altered. Not user editable |
@@ -1793,6 +1799,7 @@ Fields for a new MedicationPat.
 
 | Field | Type | Notes |
 |---|---|---|
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `MedicationNum` | integer (int64), or null | refers to `medication.MedicationNum` · FK to medication.MedicationNum. If 0, implies that the medication order came from eRx. This was done to allow MU2 measures to be set by either creating a medication from the medical window, or by creating an manual prescription |
 | `PatNote` | string | Medication notes specific to this patient. Example: 10 mg tablets, two tabs 3 times per day |
 | `DateStart` | string (date), or null | Date that the medication was started. Can be minval if unknown |
@@ -2013,7 +2020,7 @@ For EHR module, one dated vital sign entry. BMI is calulated on demand based on 
 | Field | Type | Notes |
 |---|---|---|
 | `VitalsignNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `Height` | number | Height of patient in inches. Fractions might be needed some day. Allowed to be 0. Six possible LOINC codes, most applicable is 8302-2, "Body height" |
 | `Weight` | number | Lbs. Allowed to be 0. Six possible LOINC codes, most applicable is 29463-7, "Body weight" |
 | `BpSystolic` | integer (int32) | Units are mmHg (millimeters of mercury). Allowed to be 0. LOINC code 8480-6 |
@@ -2039,6 +2046,7 @@ Fields for a new Vitalsign.
 
 | Field | Type | Notes |
 |---|---|---|
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `Height` | number | Height of patient in inches. Fractions might be needed some day. Allowed to be 0. Six possible LOINC codes, most applicable is 8302-2, "Body height" |
 | `Weight` | number | Lbs. Allowed to be 0. Six possible LOINC codes, most applicable is 29463-7, "Body weight" |
 | `BpSystolic` | integer (int32) | Units are mmHg (millimeters of mercury). Allowed to be 0. LOINC code 8480-6 |

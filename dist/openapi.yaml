@@ -78875,7 +78875,7 @@ components:
           format: int64
           x-references: allergydef.AllergyDefNum
           description: FK to allergydef.AllergyDefNum
-          readOnly: true
+          x-write-once: true
         PatNum:
           type:
           - integer
@@ -78883,7 +78883,7 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
-          readOnly: true
+          x-write-once: true
         Reaction:
           type: string
           description: Adverse reaction description. When importing from eForms, this is where the allergy name goes for "Other"
@@ -78913,6 +78913,22 @@ components:
       type: object
       description: Fields for a new Allergy.
       properties:
+        AllergyDefNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: allergydef.AllergyDefNum
+          description: FK to allergydef.AllergyDefNum
+          x-write-once: true
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: patient.PatNum
+          description: FK to patient.PatNum
+          x-write-once: true
         Reaction:
           type: string
           description: Adverse reaction description. When importing from eForms, this is where the allergy name goes for "Other"
@@ -78930,6 +78946,9 @@ components:
           type: string
           description: Snomed code for reaction. Optional and independent of the Reaction text field. Not needed for reporting.
             Only used for CCD export/import
+      required:
+      - PatNum
+      - AllergyDefNum
     AllergyDef:
       type: object
       description: An allergy definition. Gets linked to an allergy and patient. Allergies will not show in CCD messages unless
@@ -87774,7 +87793,7 @@ components:
           format: int64
           x-references: claim.ClaimNum
           description: FK to claim.ClaimNum
-          readOnly: true
+          x-write-once: true
         TrackingType:
           allOf:
           - $ref: '#/components/schemas/ClaimTrackingType'
@@ -87815,6 +87834,14 @@ components:
       type: object
       description: Fields for a new ClaimTracking.
       properties:
+        ClaimNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: claim.ClaimNum
+          description: FK to claim.ClaimNum
+          x-write-once: true
         TrackingType:
           allOf:
           - $ref: '#/components/schemas/ClaimTrackingType'
@@ -87843,6 +87870,8 @@ components:
           format: int64
           x-references: definition.DefNum
           description: FK to definition.DefNum for custom tracking errors when TrackingType=StatusHistory
+      required:
+      - ClaimNum
     ClaimTrackingList:
       type: object
       required:
@@ -94952,7 +94981,7 @@ components:
           format: int64
           x-references: covcat.CovCatNum
           description: FK to covcat.CovCatNum
-          readOnly: true
+          x-write-once: true
         FromCode:
           type: string
           description: Lower range of the span. Does not need to be a valid code
@@ -94964,6 +94993,14 @@ components:
       type: object
       description: Fields for a new CovSpan.
       properties:
+        CovCatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: covcat.CovCatNum
+          description: FK to covcat.CovCatNum
+          x-write-once: true
         FromCode:
           type: string
           description: Lower range of the span. Does not need to be a valid code
@@ -94971,6 +95008,7 @@ components:
           type: string
           description: Upper range of the span. Does not need to be a valid code
       required:
+      - CovCatNum
       - FromCode
       - ToCode
     CovSpanList:
@@ -96311,7 +96349,7 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum which represents the subscriber
-          readOnly: true
+          x-write-once: true
         DateEffective:
           type:
           - string
@@ -96339,6 +96377,14 @@ components:
           format: int64
           x-references: discountplan.DiscountPlanNum
           description: FK to discountplan.DiscountPlanNum, represents which plan the patient is subscribed to
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: patient.PatNum
+          description: FK to patient.PatNum which represents the subscriber
+          x-write-once: true
         DateEffective:
           type:
           - string
@@ -96356,6 +96402,7 @@ components:
           description: Note for this sub
       required:
       - DiscountPlanNum
+      - PatNum
     DiscountPlanSubList:
       type: object
       required:
@@ -96474,7 +96521,7 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
-          readOnly: true
+          x-write-once: true
         DiseaseDefNum:
           type:
           - integer
@@ -96482,7 +96529,7 @@ components:
           format: int64
           x-references: diseasedef.DiseaseDefNum
           description: FK to diseasedef.DiseaseDefNum. The disease description is in that table
-          readOnly: true
+          x-write-once: true
         PatNote:
           type: string
           description: Any note about this disease that is specific to this patient. When importing from eForms, this is where
@@ -96525,6 +96572,22 @@ components:
       type: object
       description: Fields for a new Disease.
       properties:
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: patient.PatNum
+          description: FK to patient.PatNum
+          x-write-once: true
+        DiseaseDefNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: diseasedef.DiseaseDefNum
+          description: FK to diseasedef.DiseaseDefNum. The disease description is in that table
+          x-write-once: true
         PatNote:
           type: string
           description: Any note about this disease that is specific to this patient. When importing from eForms, this is where
@@ -96555,6 +96618,9 @@ components:
           allOf:
           - $ref: '#/components/schemas/FunctionalStatus'
           description: Used to export EHR CCD functional status and/or cognitive status information only
+      required:
+      - PatNum
+      - DiseaseDefNum
     DiseaseDef:
       type: object
       description: A list of diseases that can be assigned to patients. Cannot be deleted if in use by any patients.
@@ -98626,7 +98692,7 @@ components:
           type: integer
           format: int64
           description: FKey to eform.EFormNum
-          readOnly: true
+          x-write-once: true
         PatNum:
           type: integer
           format: int64
@@ -98835,6 +98901,11 @@ components:
       type: object
       description: Fields for a new EFormField.
       properties:
+        EFormNum:
+          type: integer
+          format: int64
+          description: FKey to eform.EFormNum
+          x-write-once: true
         PatNum:
           type: integer
           format: int64
@@ -99039,6 +99110,7 @@ components:
           description: 'Added in Open Dental 26.1: when the signature in this field was made. MinValue when unsigned or for
             other field types'
       required:
+      - EFormNum
       - FieldType
     EFormFieldDef:
       type: object
@@ -99056,7 +99128,7 @@ components:
           type: integer
           format: int64
           description: FKey to eformdef.EFormDefNum
-          readOnly: true
+          x-write-once: true
         FieldType:
           allOf:
           - $ref: '#/components/schemas/EnumEFormFieldType'
@@ -99233,6 +99305,11 @@ components:
       type: object
       description: Fields for a new EFormFieldDef.
       properties:
+        EFormDefNum:
+          type: integer
+          format: int64
+          description: FKey to eformdef.EFormDefNum
+          x-write-once: true
         FieldType:
           allOf:
           - $ref: '#/components/schemas/EnumEFormFieldType'
@@ -99405,6 +99482,7 @@ components:
           description: 'Added in Open Dental 25.1: when the patient has no value for the linked field, prefill it from the
             guarantor'
       required:
+      - EFormDefNum
       - FieldType
     EFormFieldDefList:
       type: object
@@ -108531,7 +108609,7 @@ components:
           format: int64
           x-references: feesched.FeeSchedNum
           description: FK to feesched.FeeSchedNum
-          readOnly: true
+          x-write-once: true
         UseDefaultFee:
           type: boolean
           description: Not used
@@ -108545,7 +108623,7 @@ components:
           format: int64
           x-references: procedurecode.CodeNum
           description: FK to procedurecode.CodeNum
-          readOnly: true
+          x-write-once: true
         ClinicNum:
           type:
           - integer
@@ -108609,12 +108687,28 @@ components:
           description: The amount usually charged. If an amount is unknown, then the entire Fee entry is deleted from the
             database. The absence of a fee is shown in the user interface as a blank entry. For clinic and/or provider fees,
             amount can be set to -1 which indicates that their fee should be blank and not use the default fee
+        FeeSched:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: feesched.FeeSchedNum
+          description: FK to feesched.FeeSchedNum
+          x-write-once: true
         UseDefaultFee:
           type: boolean
           description: Not used
         UseDefaultCov:
           type: boolean
           description: Not used
+        CodeNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: procedurecode.CodeNum
+          description: FK to procedurecode.CodeNum
+          x-write-once: true
         DateEffective:
           type:
           - string
@@ -108626,6 +108720,8 @@ components:
             default'
       required:
       - Amount
+      - FeeSched
+      - CodeNum
     FeeList:
       type: object
       required:
@@ -108695,7 +108791,7 @@ components:
           description: The name of the fee schedule
         FeeSchedType:
           $ref: '#/components/schemas/FeeScheduleType'
-          readOnly: true
+          x-write-once: true
         ItemOrder:
           type: integer
           format: int32
@@ -108740,6 +108836,9 @@ components:
         Description:
           type: string
           description: The name of the fee schedule
+        FeeSchedType:
+          $ref: '#/components/schemas/FeeScheduleType'
+          x-write-once: true
         ItemOrder:
           type: integer
           format: int32
@@ -108753,6 +108852,7 @@ components:
           description: True if the fee schedule is used globally and linked to the HQ. (Localization of the fees are not allowed)
       required:
       - Description
+      - FeeSchedType
     FeeSchedGroup:
       type: object
       description: A group of clinics (`ClinicNums`, separated by commas) that share one fee schedule's clinic fees, so a
@@ -115203,19 +115303,19 @@ components:
           format: int64
           x-references: insplan.PlanNum
           description: FK to insplan.PlanNum
-          readOnly: true
+          x-write-once: true
         FKey:
           type:
           - integer
           - 'null'
           format: int64
           description: FK to to a table associated with FKeyType
-          readOnly: true
+          x-write-once: true
         FKeyType:
           allOf:
           - $ref: '#/components/schemas/InsPlanPrefFKeyType'
           description: ProcCodeNoBillIns
-          readOnly: true
+          x-write-once: true
         ValueString:
           type: string
           description: The override's value; for a no-bill-insurance override, `1` (do not bill) or `0`.
@@ -115224,10 +115324,33 @@ components:
       type: object
       description: Fields for a new InsPlanPreference.
       properties:
+        PlanNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: insplan.PlanNum
+          description: FK to insplan.PlanNum
+          x-write-once: true
+        FKey:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: FK to to a table associated with FKeyType
+          x-write-once: true
+        FKeyType:
+          allOf:
+          - $ref: '#/components/schemas/InsPlanPrefFKeyType'
+          description: ProcCodeNoBillIns
+          x-write-once: true
         ValueString:
           type: string
           description: The override's value; for a no-bill-insurance override, `1` (do not bill) or `0`.
       required:
+      - PlanNum
+      - FKeyType
+      - FKey
       - ValueString
     InsPlanPreferenceList:
       type: object
@@ -115478,7 +115601,7 @@ components:
           format: int64
           x-references: insplan.PlanNum
           description: FK to insplan.PlanNum
-          readOnly: true
+          x-write-once: true
         Subscriber:
           type:
           - integer
@@ -115545,6 +115668,14 @@ components:
       type: object
       description: Fields for a new InsSub.
       properties:
+        PlanNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: insplan.PlanNum
+          description: FK to insplan.PlanNum
+          x-write-once: true
         Subscriber:
           type:
           - integer
@@ -115580,6 +115711,7 @@ components:
           type: string
           description: Use to store any other info that affects coverage
       required:
+      - PlanNum
       - Subscriber
       - SubscriberID
     InsSubList:
@@ -116079,7 +116211,7 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
-          readOnly: true
+          x-write-once: true
         DateAgreement:
           type:
           - string
@@ -116107,6 +116239,14 @@ components:
       type: object
       description: Fields for a new InstallmentPlan.
       properties:
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: patient.PatNum
+          description: FK to patient.PatNum
+          x-write-once: true
         DateAgreement:
           type:
           - string
@@ -116130,6 +116270,7 @@ components:
           type: string
           description: Note
       required:
+      - PatNum
       - MonthlyPayment
     InstallmentPlanList:
       type: object
@@ -116208,7 +116349,7 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
-          readOnly: true
+          x-write-once: true
         ProvNum:
           type:
           - integer
@@ -116267,6 +116408,14 @@ components:
       type: object
       description: Fields for a new Intervention.
       properties:
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: patient.PatNum
+          description: FK to patient.PatNum
+          x-write-once: true
         ProvNum:
           type:
           - integer
@@ -116301,6 +116450,7 @@ components:
           description: Indicates whether the intervention was offered/recommended to the patient and the patient declined
             the treatment/referral
       required:
+      - PatNum
       - CodeValue
       - CodeSystem
     InterventionList:
@@ -116374,7 +116524,7 @@ components:
           format: int64
           x-references: transaction.TransactionNum
           description: FK to transaction.TransactionNum
-          readOnly: true
+          x-write-once: true
         AccountNum:
           type:
           - integer
@@ -116456,6 +116606,14 @@ components:
       type: object
       description: Fields for a new JournalEntry.
       properties:
+        TransactionNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: transaction.TransactionNum
+          description: FK to transaction.TransactionNum
+          x-write-once: true
         AccountNum:
           type:
           - integer
@@ -116502,6 +116660,7 @@ components:
           type: boolean
           description: Flags the entry for review; its only effect is to highlight it.
       required:
+      - TransactionNum
       - AccountNum
       - DateDisplayed
     JournalEntryList:
@@ -116598,7 +116757,7 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
-          readOnly: true
+          x-write-once: true
         LaboratoryNum:
           type:
           - integer
@@ -116684,6 +116843,14 @@ components:
       type: object
       description: Fields for a new LabCase.
       properties:
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: patient.PatNum
+          description: FK to patient.PatNum
+          x-write-once: true
         LaboratoryNum:
           type:
           - integer
@@ -116751,6 +116918,7 @@ components:
           type: string
           description: Optional invoice number
       required:
+      - PatNum
       - LaboratoryNum
       - ProvNum
     LabCaseList:
@@ -116785,7 +116953,7 @@ components:
           format: int64
           x-references: labcase.LabCaseNum
           description: FK to labcase.LabCaseNum
-          readOnly: true
+          x-write-once: true
         PatNum:
           type:
           - integer
@@ -116793,7 +116961,7 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
-          readOnly: true
+          x-write-once: true
         Material:
           type: string
           description: The material the product is made of, for example "BruxZir"
@@ -116813,6 +116981,22 @@ components:
       type: object
       description: Fields for a new LabCaseProduct.
       properties:
+        LabCaseNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: labcase.LabCaseNum
+          description: FK to labcase.LabCaseNum
+          x-write-once: true
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: patient.PatNum
+          description: FK to patient.PatNum
+          x-write-once: true
         Material:
           type: string
           description: The material the product is made of, for example "BruxZir"
@@ -116825,6 +117009,9 @@ components:
         Notes:
           type: string
           description: Notes about the product for the lab
+      required:
+      - LabCaseNum
+      - PatNum
     LabCaseProductList:
       type: object
       required:
@@ -116946,7 +117133,7 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
-          readOnly: true
+          x-write-once: true
         RawMessage:
           type: string
           description: The HL7 message the panel came in, when it was imported.
@@ -116985,6 +117172,14 @@ components:
       type: object
       description: Fields for a new LabPanel.
       properties:
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: patient.PatNum
+          description: FK to patient.PatNum
+          x-write-once: true
         RawMessage:
           type: string
           description: The HL7 message the panel came in, when it was imported.
@@ -117012,6 +117207,7 @@ components:
           description: FK to medicalorder.MedicalOrderNum. Used to attach in imported lab panel to a lab order. Multiple panels
             may be attached to an order
       required:
+      - PatNum
       - ServiceName
     LabPanelList:
       type: object
@@ -117076,7 +117272,7 @@ components:
           format: int64
           x-references: labpanel.LabPanelNum
           description: FK to labpanel.LabPanelNum
-          readOnly: true
+          x-write-once: true
         DateTimeTest:
           type:
           - string
@@ -117115,6 +117311,14 @@ components:
       type: object
       description: Fields for a new LabResult.
       properties:
+        LabPanelNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: labpanel.LabPanelNum
+          description: FK to labpanel.LabPanelNum
+          x-write-once: true
         DateTimeTest:
           type:
           - string
@@ -117142,6 +117346,7 @@ components:
           - $ref: '#/components/schemas/LabAbnormalFlag'
           description: 0-None, 1-Below, 2-Normal, 3-Above
       required:
+      - LabPanelNum
       - TestName
     LabResultList:
       type: object
@@ -117206,7 +117411,7 @@ components:
           format: int64
           x-references: laboratory.LaboratoryNum
           description: FK to laboratory.LaboratoryNum. The lab that this item is attached to
-          readOnly: true
+          x-write-once: true
         Description:
           type: string
           description: The description of the service that the lab is performing
@@ -117224,6 +117429,14 @@ components:
       type: object
       description: Fields for a new LabTurnaround.
       properties:
+        LaboratoryNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: laboratory.LaboratoryNum
+          description: FK to laboratory.LaboratoryNum. The lab that this item is attached to
+          x-write-once: true
         Description:
           type: string
           description: The description of the service that the lab is performing
@@ -117237,6 +117450,7 @@ components:
           description: The actual number of days. Might be longer than DaysPublished due to travel time. This is what the
             actual calculations will be done on
       required:
+      - LaboratoryNum
       - Description
       - DaysActual
     LabTurnaroundList:
@@ -117456,15 +117670,15 @@ components:
         ClassType:
           type: string
           description: A string representing the class where the translation is used
-          readOnly: true
+          x-write-once: true
         English:
           type: string
           description: The English version of the phrase. Case sensitive
-          readOnly: true
+          x-write-once: true
         Culture:
           type: string
           description: 'The specific culture name. Almost always in 5 digit format like this: en-US'
-          readOnly: true
+          x-write-once: true
         Translation:
           type: string
           description: The foreign translation. Remember we use Unicode-8, so this translation can be in any language, including
@@ -117477,6 +117691,18 @@ components:
       type: object
       description: Fields for a new LanguageForeign.
       properties:
+        ClassType:
+          type: string
+          description: A string representing the class where the translation is used
+          x-write-once: true
+        English:
+          type: string
+          description: The English version of the phrase. Case sensitive
+          x-write-once: true
+        Culture:
+          type: string
+          description: 'The specific culture name. Almost always in 5 digit format like this: en-US'
+          x-write-once: true
         Translation:
           type: string
           description: The foreign translation. Remember we use Unicode-8, so this translation can be in any language, including
@@ -117485,6 +117711,9 @@ components:
           type: string
           description: Comments for other translators for the foreign language
       required:
+      - ClassType
+      - English
+      - Culture
       - Translation
     LanguageForeignList:
       type: object
@@ -118223,7 +118452,7 @@ components:
           format: int64
           x-references: maintitem.MaintItemNum
           description: FK to maintitem.MaintItemNum
-          readOnly: true
+          x-write-once: true
         ItemOrder:
           type: integer
           format: int32
@@ -118258,6 +118487,14 @@ components:
       type: object
       description: Fields for a new MaintField.
       properties:
+        MaintItemNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: maintitem.MaintItemNum
+          description: FK to maintitem.MaintItemNum
+          x-write-once: true
         ItemOrder:
           type: integer
           format: int32
@@ -118288,6 +118525,7 @@ components:
           type: boolean
           description: A completion cannot be recorded without a value for this field
       required:
+      - MaintItemNum
       - FieldName
       - FieldType
     MaintFieldList:
@@ -118917,7 +119155,7 @@ components:
           format: int64
           x-references: maintitem.MaintItemNum
           description: FK to maintitem.MaintItemNum
-          readOnly: true
+          x-write-once: true
         ItemOrder:
           type: integer
           format: int32
@@ -118930,6 +119168,14 @@ components:
       type: object
       description: Fields for a new MaintStep.
       properties:
+        MaintItemNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: maintitem.MaintItemNum
+          description: FK to maintitem.MaintItemNum
+          x-write-once: true
         ItemOrder:
           type: integer
           format: int32
@@ -118938,6 +119184,7 @@ components:
           type: string
           description: The step, for example "Drain and refill the reservoir"
       required:
+      - MaintItemNum
       - Description
     MaintStepList:
       type: object
@@ -119995,7 +120242,7 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
-          readOnly: true
+          x-write-once: true
         DateTimeOrder:
           type:
           - string
@@ -120024,6 +120271,14 @@ components:
           allOf:
           - $ref: '#/components/schemas/MedicalOrderType'
           description: Laboratory=0,Radiology=1
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: patient.PatNum
+          description: FK to patient.PatNum
+          x-write-once: true
         DateTimeOrder:
           type:
           - string
@@ -120044,6 +120299,7 @@ components:
           x-references: provider.ProvNum
           description: FK to provider.ProvNum
       required:
+      - PatNum
       - MedOrderType
       - ProvNum
     MedicalOrderList:
@@ -120213,7 +120469,7 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
-          readOnly: true
+          x-write-once: true
         MedicationNum:
           type:
           - integer
@@ -120283,6 +120539,14 @@ components:
       type: object
       description: Fields for a new MedicationPat.
       properties:
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: patient.PatNum
+          description: FK to patient.PatNum
+          x-write-once: true
         MedicationNum:
           type:
           - integer
@@ -120334,6 +120598,8 @@ components:
             If a provider is logged in, then this is CPOE (Computerized Provider Order Entry), and this will be true. Or,
             if a provider is logged in and Rx entered through OD, it's also CPOE. If a staff person is logged in, and enters
             an Rx through NewCrop or OD, then this is non-CPOE, so false
+      required:
+      - PatNum
     MedicationPatList:
       type: object
       required:
@@ -120849,7 +121115,7 @@ components:
           format: int64
           x-references: mount.MountNum
           description: FK to mount.MountNum
-          readOnly: true
+          x-write-once: true
         Xpos:
           type: integer
           format: int32
@@ -120895,6 +121161,14 @@ components:
       type: object
       description: Fields for a new MountItem.
       properties:
+        MountNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: mount.MountNum
+          description: FK to mount.MountNum
+          x-write-once: true
         Xpos:
           type: integer
           format: int32
@@ -120935,6 +121209,8 @@ components:
         FontSize:
           type: number
           description: This could vary significantly based on the size of the mount. It's always relative to mount pixels
+      required:
+      - MountNum
     MountItemDef:
       type: object
       description: 'One slot of a mount layout (`mountdefs`): position, size, order, rotation on capture, teeth and the text
@@ -120953,7 +121229,7 @@ components:
           format: int64
           x-references: mountdef.MountDefNum
           description: FK to mountdef.MountDefNum
-          readOnly: true
+          x-write-once: true
         Xpos:
           type: integer
           format: int32
@@ -120998,6 +121274,14 @@ components:
       type: object
       description: Fields for a new MountItemDef.
       properties:
+        MountDefNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: mountdef.MountDefNum
+          description: FK to mountdef.MountDefNum
+          x-write-once: true
         Xpos:
           type: integer
           format: int32
@@ -121038,6 +121322,7 @@ components:
           type: number
           description: This could vary significantly based on the size of the mount. It's always relative to mount pixels
       required:
+      - MountDefNum
       - Width
       - Height
     MountItemDefGuide:
@@ -121058,7 +121343,7 @@ components:
           format: int64
           x-references: mountitemdef.MountItemDefNum
           description: 'FK to mountitemdef.MountItemDefNum. Unique: one row per slot'
-          readOnly: true
+          x-write-once: true
         GuideLabel:
           type: string
           description: What the camera should shoot in the slot, for example "Upper occlusal"
@@ -121074,6 +121359,14 @@ components:
       type: object
       description: Fields for a new MountItemDefGuide.
       properties:
+        MountItemDefNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: mountitemdef.MountItemDefNum
+          description: 'FK to mountitemdef.MountItemDefNum. Unique: one row per slot'
+          x-write-once: true
         GuideLabel:
           type: string
           description: What the camera should shoot in the slot, for example "Upper occlusal"
@@ -121085,6 +121378,7 @@ components:
           - $ref: '#/components/schemas/MountSlotKind'
           description: Whether the slot takes a radiograph, an intraoral photo or an extraoral photo
       required:
+      - MountItemDefNum
       - GuideLabel
     MountItemDefGuideList:
       type: object
@@ -121732,7 +122026,7 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum. The patient on this ortho case
-          readOnly: true
+          x-write-once: true
         ProvNum:
           type:
           - integer
@@ -121822,6 +122116,14 @@ components:
       type: object
       description: Fields for a new OrthoCase.
       properties:
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: patient.PatNum
+          description: FK to patient.PatNum. The patient on this ortho case
+          x-write-once: true
         ProvNum:
           type:
           - integer
@@ -121885,6 +122187,7 @@ components:
           description: The amount that secondary insurance will cover for the entire ortho case. Will be set to zero if patient
             doesn't have secondary insurance
       required:
+      - PatNum
       - ProvNum
       - Fee
       - BandingDate
@@ -121988,7 +122291,7 @@ components:
           format: int64
           x-references: patient.PatNum
           description: Deprecated, FK to patient.PatNum
-          readOnly: true
+          x-write-once: true
         DateService:
           type:
           - string
@@ -121998,7 +122301,7 @@ components:
         FieldName:
           type: string
           description: Keyed to displayfield.Description
-          readOnly: true
+          x-write-once: true
         FieldValue:
           type: string
           description: Stores the text that the user entered or picked
@@ -122024,18 +122327,30 @@ components:
           format: int64
           x-references: orthochartrow.OrthoChartRowNum
           description: FK to orthochartrow.OrthoChartRowNum
-          readOnly: true
+          x-write-once: true
       x-key: OrthoChartNum
     OrthoChartCreate:
       type: object
       description: Fields for a new OrthoChart.
       properties:
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: patient.PatNum
+          description: Deprecated, FK to patient.PatNum
+          x-write-once: true
         DateService:
           type:
           - string
           - 'null'
           format: date
           description: Deprecated, use orthochartrow table instead. Date of service
+        FieldName:
+          type: string
+          description: Keyed to displayfield.Description
+          x-write-once: true
         FieldValue:
           type: string
           description: Stores the text that the user entered or picked
@@ -122054,6 +122369,18 @@ components:
           format: int64
           x-references: provider.ProvNum
           description: Deprecated, use orthochartrow table instead. FK to provider.ProvNum. Can be 0
+        OrthoChartRowNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: orthochartrow.OrthoChartRowNum
+          description: FK to orthochartrow.OrthoChartRowNum
+          x-write-once: true
+      required:
+      - PatNum
+      - OrthoChartRowNum
+      - FieldName
     OrthoChartList:
       type: object
       required:
@@ -122086,7 +122413,7 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
-          readOnly: true
+          x-write-once: true
         DateTimeService:
           type:
           - string
@@ -122117,6 +122444,14 @@ components:
       type: object
       description: Fields for a new OrthoChartRow.
       properties:
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: patient.PatNum
+          description: FK to patient.PatNum
+          x-write-once: true
         DateTimeService:
           type:
           - string
@@ -122135,6 +122470,7 @@ components:
           description: The signature over the row's cells as the client stores it (a signature-pad or drawn signature encoded
             with the row's text); empty when unsigned.
       required:
+      - PatNum
       - DateTimeService
     OrthoChartRowList:
       type: object
@@ -122402,7 +122738,7 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
-          readOnly: true
+          x-write-once: true
         DateExam:
           type:
           - string
@@ -122436,6 +122772,14 @@ components:
       type: object
       description: Fields for a new OrthoHardware.
       properties:
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: patient.PatNum
+          description: FK to patient.PatNum
+          x-write-once: true
         DateExam:
           type:
           - string
@@ -122465,6 +122809,7 @@ components:
         IsHidden:
           type: boolean
       required:
+      - PatNum
       - DateExam
       - OrthoHardwareType
       - OrthoHardwareSpecNum
@@ -122625,17 +122970,17 @@ components:
           format: int64
           x-references: orthocase.OrthoCaseNum
           description: FK to orthocase.OrthoCaseNum
-          readOnly: true
+          x-write-once: true
         LinkType:
           allOf:
           - $ref: '#/components/schemas/OrthoPlanLinkType'
           description: Holds the type of object that is being linked
-          readOnly: true
+          x-write-once: true
         FKey:
           type: integer
           format: int64
           description: Holds the FKey of the object from the LinkType
-          readOnly: true
+          x-write-once: true
         IsActive:
           type: boolean
           description: Denotes if plan link is active or not
@@ -122659,9 +123004,31 @@ components:
       type: object
       description: Fields for a new OrthoPlanLink.
       properties:
+        OrthoCaseNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: orthocase.OrthoCaseNum
+          description: FK to orthocase.OrthoCaseNum
+          x-write-once: true
+        LinkType:
+          allOf:
+          - $ref: '#/components/schemas/OrthoPlanLinkType'
+          description: Holds the type of object that is being linked
+          x-write-once: true
+        FKey:
+          type: integer
+          format: int64
+          description: Holds the FKey of the object from the LinkType
+          x-write-once: true
         IsActive:
           type: boolean
           description: Denotes if plan link is active or not
+      required:
+      - OrthoCaseNum
+      - LinkType
+      - FKey
     OrthoPlanLinkList:
       type: object
       required:
@@ -127307,7 +127674,7 @@ components:
           format: int64
           x-references: payplan.PayPlanNum
           description: FK to payplan.PayPlanNum
-          readOnly: true
+          x-write-once: true
         Guarantor:
           type:
           - integer
@@ -127424,6 +127791,14 @@ components:
       type: object
       description: Fields for a new PayPlanCharge.
       properties:
+        PayPlanNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: payplan.PayPlanNum
+          description: FK to payplan.PayPlanNum
+          x-write-once: true
         ChargeDate:
           type:
           - string
@@ -127498,6 +127873,7 @@ components:
             On a database that comes from 24.3, the fork migration sets it once from the "Down payment" charge note that 24.3
             used to recognize down payments'
       required:
+      - PayPlanNum
       - ChargeDate
       - Principal
       - FKey
@@ -127777,17 +128153,17 @@ components:
           format: int64
           x-references: payplan.PayPlanNum
           description: FK to payplan.PayPlanNum
-          readOnly: true
+          x-write-once: true
         LinkType:
           allOf:
           - $ref: '#/components/schemas/PayPlanLinkType'
           description: The object type being linked to be credited
-          readOnly: true
+          x-write-once: true
         FKey:
           type: integer
           format: int64
           description: Stores the FKey of object being linked, known from link type
-          readOnly: true
+          x-write-once: true
         AmountOverride:
           type: number
           x-money: true
@@ -127805,10 +128181,32 @@ components:
       type: object
       description: Fields for a new PayPlanLink.
       properties:
+        PayPlanNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: payplan.PayPlanNum
+          description: FK to payplan.PayPlanNum
+          x-write-once: true
+        LinkType:
+          allOf:
+          - $ref: '#/components/schemas/PayPlanLinkType'
+          description: The object type being linked to be credited
+          x-write-once: true
+        FKey:
+          type: integer
+          format: int64
+          description: Stores the FKey of object being linked, known from link type
+          x-write-once: true
         AmountOverride:
           type: number
           x-money: true
           description: Optional override if full amount of object is not desired
+      required:
+      - PayPlanNum
+      - LinkType
+      - FKey
     PayPlanLinkList:
       type: object
       required:
@@ -129591,7 +129989,7 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
-          readOnly: true
+          x-write-once: true
         DateStart:
           type:
           - string
@@ -129608,6 +130006,14 @@ components:
       type: object
       description: Fields for a new PayorType.
       properties:
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: patient.PatNum
+          description: FK to patient.PatNum
+          x-write-once: true
         DateStart:
           type:
           - string
@@ -129620,6 +130026,7 @@ components:
         Note:
           type: string
       required:
+      - PatNum
       - DateStart
       - SopCode
     PayorTypeList:
@@ -129780,17 +130187,17 @@ components:
           format: int64
           x-references: perioexam.PerioExamNum
           description: FK to perioexam.PerioExamNum
-          readOnly: true
+          x-write-once: true
         SequenceType:
           allOf:
           - $ref: '#/components/schemas/PerioSequenceType'
           description: eg probing, mobility, recession, etc
-          readOnly: true
+          x-write-once: true
         IntTooth:
           type: integer
           format: int32
           description: Valid values are 1-32. Every measurement must be associated with a tooth
-          readOnly: true
+          x-write-once: true
         ToothValue:
           type: integer
           format: int32
@@ -129836,6 +130243,24 @@ components:
       type: object
       description: Fields for a new PerioMeasure.
       properties:
+        PerioExamNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: perioexam.PerioExamNum
+          description: FK to perioexam.PerioExamNum
+          x-write-once: true
+        SequenceType:
+          allOf:
+          - $ref: '#/components/schemas/PerioSequenceType'
+          description: eg probing, mobility, recession, etc
+          x-write-once: true
+        IntTooth:
+          type: integer
+          format: int32
+          description: Valid values are 1-32. Every measurement must be associated with a tooth
+          x-write-once: true
         ToothValue:
           type: integer
           format: int32
@@ -129861,6 +130286,10 @@ components:
         DLvalue:
           type: integer
           format: int32
+      required:
+      - PerioExamNum
+      - SequenceType
+      - IntTooth
     PerioMeasureList:
       type: object
       required:
@@ -132988,7 +133417,7 @@ components:
           x-references: computer.ComputerNum
           description: FK to computer.ComputerNum. This will be changed some day to refer to the computername, because it
             would make more sense as a key than a cryptic number
-          readOnly: true
+          x-write-once: true
         PrintSit:
           allOf:
           - $ref: '#/components/schemas/PrintSituation'
@@ -133016,6 +133445,15 @@ components:
       type: object
       description: Fields for a new Printer.
       properties:
+        ComputerNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: computer.ComputerNum
+          description: FK to computer.ComputerNum. This will be changed some day to refer to the computername, because it
+            would make more sense as a key than a cryptic number
+          x-write-once: true
         PrintSit:
           allOf:
           - $ref: '#/components/schemas/PrintSituation'
@@ -133038,6 +133476,8 @@ components:
         IsVirtualPrinter:
           type: boolean
           description: Bool that indicates if this printer is a virtual printer (pdf, xps, etc)
+      required:
+      - ComputerNum
     PrinterList:
       type: object
       required:
@@ -134001,7 +134441,7 @@ components:
           format: int64
           x-references: treatplan.TreatPlanNum
           description: FK to treatplan.TreatPlanNum. The treatment plan to which this proc is attached
-          readOnly: true
+          x-write-once: true
         PatNum:
           type:
           - integer
@@ -134009,7 +134449,7 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
-          readOnly: true
+          x-write-once: true
         ProcNumOrig:
           type:
           - integer
@@ -134139,6 +134579,22 @@ components:
       type: object
       description: Fields for a new ProcTP.
       properties:
+        TreatPlanNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: treatplan.TreatPlanNum
+          description: FK to treatplan.TreatPlanNum. The treatment plan to which this proc is attached
+          x-write-once: true
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: patient.PatNum
+          description: FK to patient.PatNum
+          x-write-once: true
         ItemOrder:
           type: integer
           format: int32
@@ -134229,6 +134685,9 @@ components:
         CatPercUCR:
           type: number
           description: The UCR fee for the procedure. Cannot be changed by the user
+      required:
+      - TreatPlanNum
+      - PatNum
     ProcTPList:
       type: object
       required:
@@ -137341,7 +137800,7 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
-          readOnly: true
+          x-write-once: true
         ItemOrder:
           type: integer
           format: int32
@@ -137364,6 +137823,14 @@ components:
       type: object
       description: Fields for a new Question.
       properties:
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: patient.PatNum
+          description: FK to patient.PatNum
+          x-write-once: true
         ItemOrder:
           type: integer
           format: int32
@@ -137382,6 +137849,7 @@ components:
           x-references: formpat.FormPatNum
           description: FK to formpat.FormPatNum
       required:
+      - PatNum
       - Description
     QuestionDef:
       type: object
@@ -137671,7 +138139,7 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
-          readOnly: true
+          x-write-once: true
         ReactivationStatus:
           type:
           - integer
@@ -137691,6 +138159,14 @@ components:
       type: object
       description: Fields for a new Reactivation.
       properties:
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: patient.PatNum
+          description: FK to patient.PatNum
+          x-write-once: true
         ReactivationStatus:
           type:
           - integer
@@ -137705,6 +138181,8 @@ components:
           type: boolean
           description: The patient can set this property if they don't want to be contacted so that it won't interfere with
             the max attempts to contact option
+      required:
+      - PatNum
     ReactivationList:
       type: object
       required:
@@ -138300,7 +138778,7 @@ components:
           format: int64
           x-references: account.AccountNum
           description: FK to account.AccountNum
-          readOnly: true
+          x-write-once: true
         StartingBal:
           type: number
           x-money: true
@@ -138324,6 +138802,14 @@ components:
       type: object
       description: Fields for a new Reconcile.
       properties:
+        AccountNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: account.AccountNum
+          description: FK to account.AccountNum
+          x-write-once: true
         StartingBal:
           type: number
           x-money: true
@@ -138343,6 +138829,7 @@ components:
           description: If StartingBal + sum of entries selected = EndingBal, then user can lock. Unlock requires special permission,
             which nobody will have by default
       required:
+      - AccountNum
       - DateReconcile
     ReconcileList:
       type: object
@@ -139153,7 +139640,7 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
-          readOnly: true
+          x-write-once: true
         ProcCode:
           type: string
           description: FK to procedurecode.ProcCode. The code that will be added to the account as a completed procedure
@@ -139213,6 +139700,14 @@ components:
       type: object
       description: Fields for a new RepeatCharge.
       properties:
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: patient.PatNum
+          description: FK to patient.PatNum
+          x-write-once: true
         ProcCode:
           type: string
           description: FK to procedurecode.ProcCode. The code that will be added to the account as a completed procedure
@@ -139263,6 +139758,7 @@ components:
           - $ref: '#/components/schemas/EnumRepeatChargeFrequency'
           description: 0-Monthly, 1-Quarterly, 2-Annually
       required:
+      - PatNum
       - ProcCode
       - ChargeAmt
       - DateStart
@@ -139727,7 +140223,7 @@ components:
           format: int64
           x-references: requiredfield.RequiredFieldNum
           description: FK to requiredfield.RequiredFieldNum
-          readOnly: true
+          x-write-once: true
         ConditionType:
           $ref: '#/components/schemas/RequiredFieldName'
         Operator:
@@ -139746,6 +140242,14 @@ components:
       type: object
       description: Fields for a new RequiredFieldCondition.
       properties:
+        RequiredFieldNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: requiredfield.RequiredFieldNum
+          description: FK to requiredfield.RequiredFieldNum
+          x-write-once: true
         ConditionType:
           $ref: '#/components/schemas/RequiredFieldName'
         Operator:
@@ -139760,6 +140264,7 @@ components:
           - $ref: '#/components/schemas/LogicalOperator'
           description: 0-None,1-And,2-Or. This field is only used when comparing continuous values such as age or date
       required:
+      - RequiredFieldNum
       - ConditionType
       - Operator
     RequiredFieldConditionList:
@@ -142864,7 +143369,7 @@ components:
           format: int64
           x-references: screengroup.ScreenGroupNum
           description: FK to screengroup.ScreenGroupNum
-          readOnly: true
+          x-write-once: true
         ScreenGroupOrder:
           type: integer
           format: int32
@@ -142928,6 +143433,14 @@ components:
           - 'null'
           format: date
           description: Optional
+        ScreenGroupNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: screengroup.ScreenGroupNum
+          description: FK to screengroup.ScreenGroupNum
+          x-write-once: true
         ScreenGroupOrder:
           type: integer
           format: int32
@@ -142948,6 +143461,8 @@ components:
           format: int64
           x-references: sheet.SheetNum
           description: FK to sheet.SheetNum
+      required:
+      - ScreenGroupNum
     ScreenGroup:
       type: object
       description: One screening session (a date, the provider, the place of service, county and school), and the exam sheet
@@ -143133,7 +143648,7 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
-          readOnly: true
+          x-write-once: true
         ScreenGroupNum:
           type:
           - integer
@@ -143141,7 +143656,7 @@ components:
           format: int64
           x-references: screengroup.ScreenGroupNum
           description: FK to screengroup.ScreenGroupNum. Every screening is attached to a group (classroom)
-          readOnly: true
+          x-write-once: true
         SheetNum:
           type:
           - integer
@@ -143156,6 +143671,22 @@ components:
       type: object
       description: Fields for a new ScreenPat.
       properties:
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: patient.PatNum
+          description: FK to patient.PatNum
+          x-write-once: true
+        ScreenGroupNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: screengroup.ScreenGroupNum
+          description: FK to screengroup.ScreenGroupNum. Every screening is attached to a group (classroom)
+          x-write-once: true
         SheetNum:
           type:
           - integer
@@ -143165,6 +143696,9 @@ components:
           description: Was never used. Was supposed to be FK to sheetdef.Sheet_DEF_Num, so not even named correctly
         PatScreenPerm:
           $ref: '#/components/schemas/PatScreenPerm'
+      required:
+      - PatNum
+      - ScreenGroupNum
     ScreenPatList:
       type: object
       required:
@@ -143996,12 +144530,12 @@ components:
           format: int64
           x-references: sheet.SheetNum
           description: FK to sheet.SheetNum
-          readOnly: true
+          x-write-once: true
         FieldType:
           allOf:
           - $ref: '#/components/schemas/SheetFieldType'
           description: OutputText, InputField, StaticText,Parameter(only used for SheetField, not SheetFieldDef),Image,Drawing,Line,Rectangle,CheckBox,SigBox,PatImage
-          readOnly: true
+          x-write-once: true
         FieldName:
           type: string
           description: 'Mostly for OutputText and InputField types. Each sheet typically has a main datatable type. OutputText:
@@ -144147,6 +144681,19 @@ components:
       type: object
       description: Fields for a new SheetField.
       properties:
+        SheetNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: sheet.SheetNum
+          description: FK to sheet.SheetNum
+          x-write-once: true
+        FieldType:
+          allOf:
+          - $ref: '#/components/schemas/SheetFieldType'
+          description: OutputText, InputField, StaticText,Parameter(only used for SheetField, not SheetFieldDef),Image,Drawing,Line,Rectangle,CheckBox,SigBox,PatImage
+          x-write-once: true
         FieldName:
           type: string
           description: 'Mostly for OutputText and InputField types. Each sheet typically has a main datatable type. OutputText:
@@ -144287,6 +144834,9 @@ components:
           x-references: userod.UserNum
           description: 'FK to userod.UserNum. Added in Open Dental 25.2: for signature boxes signed by a logged-in provider
             user, the user who signed. 0 otherwise'
+      required:
+      - SheetNum
+      - FieldType
     SheetFieldDef:
       type: object
       description: One field on a sheetDef. Language translations are handled by the LanguagePat table.
@@ -144304,7 +144854,7 @@ components:
           format: int64
           x-references: sheetdef.SheetDefNum
           description: FK to sheetdef.SheetDefNum
-          readOnly: true
+          x-write-once: true
         FieldType:
           allOf:
           - $ref: '#/components/schemas/SheetFieldType'
@@ -144440,6 +144990,14 @@ components:
       type: object
       description: Fields for a new SheetFieldDef.
       properties:
+        SheetDefNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: sheetdef.SheetDefNum
+          description: FK to sheetdef.SheetDefNum
+          x-write-once: true
         FieldType:
           allOf:
           - $ref: '#/components/schemas/SheetFieldType'
@@ -144571,6 +145129,7 @@ components:
           type: boolean
           description: When true, only allows the signature box to be signed by a provider
       required:
+      - SheetDefNum
       - FieldType
     SheetFieldDefList:
       type: object
@@ -146684,7 +147243,7 @@ components:
           format: int64
           x-references: insplan.PlanNum
           description: FK to insplan.PlanNum
-          readOnly: true
+          x-write-once: true
         CodeNum:
           type:
           - integer
@@ -146692,7 +147251,7 @@ components:
           format: int64
           x-references: procedurecode.CodeNum
           description: FK to procedurecode.CodeNum
-          readOnly: true
+          x-write-once: true
         SubstitutionCode:
           type: string
           description: FK to procedurecode.ProcCode
@@ -146703,12 +147262,30 @@ components:
       type: object
       description: Fields for a new SubstitutionLink.
       properties:
+        PlanNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: insplan.PlanNum
+          description: FK to insplan.PlanNum
+          x-write-once: true
+        CodeNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: procedurecode.CodeNum
+          description: FK to procedurecode.CodeNum
+          x-write-once: true
         SubstitutionCode:
           type: string
           description: FK to procedurecode.ProcCode
         SubstOnlyIf:
           $ref: '#/components/schemas/SubstitutionCondition'
       required:
+      - PlanNum
+      - CodeNum
       - SubstitutionCode
       - SubstOnlyIf
     SubstitutionLinkList:
@@ -146971,7 +147548,7 @@ components:
           format: int64
           x-references: supplycount.SupplyCountNum
           description: FK to supplycount.SupplyCountNum
-          readOnly: true
+          x-write-once: true
         SupplyNum:
           type:
           - integer
@@ -147035,6 +147612,14 @@ components:
       type: object
       description: Fields for a new SupplyCountLine.
       properties:
+        SupplyCountNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: supplycount.SupplyCountNum
+          description: FK to supplycount.SupplyCountNum
+          x-write-once: true
         SupplyNum:
           type:
           - integer
@@ -147066,6 +147651,7 @@ components:
           type: number
           description: The counted quantity
       required:
+      - SupplyCountNum
       - SupplyNum
       - QtyCounted
     SupplyCountLineList:
@@ -147690,7 +148276,7 @@ components:
           format: int64
           x-references: supplier.SupplierNum
           description: FK to supplier.SupplierNum
-          readOnly: true
+          x-write-once: true
         DatePlaced:
           type:
           - string
@@ -147730,6 +148316,14 @@ components:
       type: object
       description: Fields for a new SupplyOrder.
       properties:
+        SupplierNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: supplier.SupplierNum
+          description: FK to supplier.SupplierNum
+          x-write-once: true
         DatePlaced:
           type:
           - string
@@ -147758,6 +148352,8 @@ components:
           format: date
           description: The date the order was received. If the SupplyOrder existed before updating to version 19.4, then this
             value will be set to the date the office updated to 19.4
+      required:
+      - SupplierNum
     SupplyOrderItem:
       type: object
       description: One supply on one order, with the quantity and price. Changing items updates the order's total.
@@ -147775,7 +148371,7 @@ components:
           format: int64
           x-references: supplyorder.supplyOrderNum
           description: FK to supplyorder.supplyOrderNum
-          readOnly: true
+          x-write-once: true
         SupplyNum:
           type:
           - integer
@@ -147783,7 +148379,7 @@ components:
           format: int64
           x-references: supply.SupplyNum
           description: FK to supply.SupplyNum
-          readOnly: true
+          x-write-once: true
         Qty:
           type: integer
           format: int32
@@ -147804,6 +148400,22 @@ components:
       type: object
       description: Fields for a new SupplyOrderItem.
       properties:
+        SupplyOrderNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: supplyorder.supplyOrderNum
+          description: FK to supplyorder.supplyOrderNum
+          x-write-once: true
+        SupplyNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: supply.SupplyNum
+          description: FK to supply.SupplyNum
+          x-write-once: true
         Qty:
           type: integer
           format: int32
@@ -147820,6 +148432,8 @@ components:
           description: Optional. The order itself already has this field. But if a partial order comes in, and if the user
             wants to track item dates separately, then they can do it here
       required:
+      - SupplyOrderNum
+      - SupplyNum
       - Qty
     SupplyOrderItemList:
       type: object
@@ -148132,7 +148746,7 @@ components:
           format: int64
           x-references: supply.SupplyNum
           description: FK to supply.SupplyNum. Unique
-          readOnly: true
+          x-write-once: true
         ReorderLevel:
           type: number
           description: A low-stock alert is raised when the supply's on hand is at or below this level. 0 means no low-stock
@@ -148149,6 +148763,14 @@ components:
       type: object
       description: Fields for a new SupplySetting.
       properties:
+        SupplyNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: supply.SupplyNum
+          description: FK to supply.SupplyNum. Unique
+          x-write-once: true
         ReorderLevel:
           type: number
           description: A low-stock alert is raised when the supply's on hand is at or below this level. 0 means no low-stock
@@ -148160,6 +148782,8 @@ components:
           type: boolean
           description: 'True for implant-type items: the lot used is recorded with the patient''s procedure for traceability.
             Implies IsLotTracked'
+      required:
+      - SupplyNum
     SupplySettingList:
       type: object
       required:
@@ -148786,7 +149410,7 @@ components:
           format: int64
           x-references: task.TaskNum
           description: FK to task.TaskNum
-          readOnly: true
+          x-write-once: true
         DocNum:
           type:
           - integer
@@ -148805,6 +149429,14 @@ components:
       type: object
       description: Fields for a new TaskAttachment.
       properties:
+        TaskNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: task.TaskNum
+          description: FK to task.TaskNum
+          x-write-once: true
         DocNum:
           type:
           - integer
@@ -148819,6 +149451,7 @@ components:
           type: string
           description: A brief description of this attachment. If document is linked, used for document description as well
       required:
+      - TaskNum
       - Description
     TaskAttachmentList:
       type: object
@@ -151008,7 +151641,7 @@ components:
           format: int64
           x-references: treatplan.TreatPlanNum
           description: FK to treatplan.TreatPlanNum
-          readOnly: true
+          x-write-once: true
         ProcNum:
           type:
           - integer
@@ -151016,7 +151649,7 @@ components:
           format: int64
           x-references: procedurelog.ProcNum
           description: FK to procedurelog.ProcNum
-          readOnly: true
+          x-write-once: true
         Priority:
           type:
           - integer
@@ -151030,6 +151663,22 @@ components:
       type: object
       description: Fields for a new TreatPlanAttach.
       properties:
+        TreatPlanNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: treatplan.TreatPlanNum
+          description: FK to treatplan.TreatPlanNum
+          x-write-once: true
+        ProcNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: procedurelog.ProcNum
+          description: FK to procedurelog.ProcNum
+          x-write-once: true
         Priority:
           type:
           - integer
@@ -151038,6 +151687,9 @@ components:
           x-references: definition.DefNum
           description: FK to definition.DefNum, which contains the text of the priority. Identical to Procedure.Priority but
             used to allow different priorities for the same procedure depending on which TP it is a part of
+      required:
+      - TreatPlanNum
+      - ProcNum
     TreatPlanAttachList:
       type: object
       required:
@@ -152013,7 +152665,7 @@ components:
           format: int64
           x-references: userod.UserNum
           description: FK to userod.UserNum
-          readOnly: true
+          x-write-once: true
         ClinicNum:
           type:
           - integer
@@ -152033,6 +152685,14 @@ components:
       type: object
       description: Fields for a new UserodApptView.
       properties:
+        UserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: userod.UserNum
+          description: FK to userod.UserNum
+          x-write-once: true
         ClinicNum:
           type:
           - integer
@@ -152048,6 +152708,7 @@ components:
           x-references: apptview.ApptViewNum
           description: FK to apptview.ApptViewNum
       required:
+      - UserNum
       - ApptViewNum
     UserodApptViewList:
       type: object
@@ -152418,7 +153079,7 @@ components:
           format: int64
           x-references: vaccinepat.VaccinePatNum
           description: FK to vaccinepat.VaccinePatNum
-          readOnly: true
+          x-write-once: true
         ValType:
           allOf:
           - $ref: '#/components/schemas/VaccineObsType'
@@ -152460,6 +153121,14 @@ components:
       type: object
       description: Fields for a new VaccineObs.
       properties:
+        VaccinePatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: vaccinepat.VaccinePatNum
+          description: FK to vaccinepat.VaccinePatNum
+          x-write-once: true
         ValType:
           allOf:
           - $ref: '#/components/schemas/VaccineObsType'
@@ -152497,6 +153166,7 @@ components:
           description: Code from code set CDCPHINVS (this code system is not yet fully defined, so user has to enter manually).
             Used in HL7 OBX-17. Only required when IdentifyingCode is FundPgmEligCat
       required:
+      - VaccinePatNum
       - IdentifyingCode
       - ValType
     VaccineObsIdentifier:
@@ -152691,7 +153361,7 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
-          readOnly: true
+          x-write-once: true
         Note:
           type: string
           description: Documentation sometimes required
@@ -152797,6 +153467,14 @@ components:
         LotNumber:
           type: string
           description: Optional. Used in HL7 RXA-9.1
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: patient.PatNum
+          description: FK to patient.PatNum
+          x-write-once: true
         Note:
           type: string
           description: Documentation sometimes required
@@ -152853,6 +153531,7 @@ components:
           - $ref: '#/components/schemas/VaccineAdministrationSite'
           description: Exported in HL7 RXR-2. Corresponds to HL7 table 0163 (guide page 201)
       required:
+      - PatNum
       - VaccineDefNum
       - DateTimeStart
     VaccinePatList:
@@ -153009,7 +153688,7 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
-          readOnly: true
+          x-write-once: true
         Height:
           type: number
           description: Height of patient in inches. Fractions might be needed some day. Allowed to be 0. Six possible LOINC
@@ -153105,6 +153784,14 @@ components:
       type: object
       description: Fields for a new Vitalsign.
       properties:
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: patient.PatNum
+          description: FK to patient.PatNum
+          x-write-once: true
         Height:
           type: number
           description: Height of patient in inches. Fractions might be needed some day. Allowed to be 0. Six possible LOINC
@@ -153189,6 +153876,8 @@ components:
           type: integer
           format: int32
           description: Recorded pulse of the patient. Stored in beats per minute
+      required:
+      - PatNum
     VitalsignList:
       type: object
       required:

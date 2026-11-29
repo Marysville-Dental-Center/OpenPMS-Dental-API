@@ -987,9 +987,9 @@ An override of a setting for one insurance plan, for one item (`FKeyType`, `FKey
 | Field | Type | Notes |
 |---|---|---|
 | `InsPlanPrefNum` | integer (int64) | read-only · Primary key |
-| `PlanNum` | integer (int64), or null | read-only · refers to `insplan.PlanNum` · FK to insplan.PlanNum |
-| `FKey` | integer (int64), or null | read-only · FK to to a table associated with FKeyType |
-| `FKeyType` | [InsPlanPrefFKeyType](enums.md#insplanpreffkeytype) | read-only · ProcCodeNoBillIns |
+| `PlanNum` | integer (int64), or null | set on create only · refers to `insplan.PlanNum` · FK to insplan.PlanNum |
+| `FKey` | integer (int64), or null | set on create only · FK to to a table associated with FKeyType |
+| `FKeyType` | [InsPlanPrefFKeyType](enums.md#insplanpreffkeytype) | set on create only · ProcCodeNoBillIns |
 | `ValueString` | string | The override's value; for a no-bill-insurance override, `1` (do not bill) or `0`. |
 
 ### InsPlanPreferenceCreate
@@ -998,6 +998,9 @@ Fields for a new InsPlanPreference.
 
 | Field | Type | Notes |
 |---|---|---|
+| `PlanNum` | integer (int64), or null | **required** · set on create only · refers to `insplan.PlanNum` · FK to insplan.PlanNum |
+| `FKey` | integer (int64), or null | **required** · set on create only · FK to to a table associated with FKeyType |
+| `FKeyType` | [InsPlanPrefFKeyType](enums.md#insplanpreffkeytype) | **required** · set on create only · ProcCodeNoBillIns |
 | `ValueString` | string | **required** · The override's value; for a no-bill-insurance override, `1` (do not bill) or `0`. |
 
 ### InsPlanPreferenceList
@@ -1054,7 +1057,7 @@ The printer one workstation uses for one print situation (statements, claims, la
 | Field | Type | Notes |
 |---|---|---|
 | `PrinterNum` | integer (int64) | read-only · Primary key |
-| `ComputerNum` | integer (int64), or null | read-only · refers to `computer.ComputerNum` · FK to computer.ComputerNum. This will be changed some day to refer to the computername, because it would make more sense as a key than a cryptic number |
+| `ComputerNum` | integer (int64), or null | set on create only · refers to `computer.ComputerNum` · FK to computer.ComputerNum. This will be changed some day to refer to the computername, because it would make more sense as a key than a cryptic number |
 | `PrintSit` | [PrintSituation](enums.md#printsituation) | One of about 10 different situations where printing takes place. PrintSituation.Default is the program's own default situation, not the Windows default printer. If no printer object exists for a situation, the Default situation's row applies, and without that the Windows default printer is used with no prompt (25.4 documentation; see PrintSituationRules) |
 | `PrinterName` | string | The name of the printer as set from the specified computer. Empty means "use the Default situation's printer, or the Windows default" |
 | `DisplayPrompt` | boolean | If true, then user will be prompted for printer. Otherwise, print directly with little user interaction. A row must exist when this is true, even with no printer chosen |
@@ -1067,6 +1070,7 @@ Fields for a new Printer.
 
 | Field | Type | Notes |
 |---|---|---|
+| `ComputerNum` | integer (int64), or null | **required** · set on create only · refers to `computer.ComputerNum` · FK to computer.ComputerNum. This will be changed some day to refer to the computername, because it would make more sense as a key than a cryptic number |
 | `PrintSit` | [PrintSituation](enums.md#printsituation) | One of about 10 different situations where printing takes place. PrintSituation.Default is the program's own default situation, not the Windows default printer. If no printer object exists for a situation, the Default situation's row applies, and without that the Windows default printer is used with no prompt (25.4 documentation; see PrintSituationRules) |
 | `PrinterName` | string | The name of the printer as set from the specified computer. Empty means "use the Default situation's printer, or the Windows default" |
 | `DisplayPrompt` | boolean | If true, then user will be prompted for printer. Otherwise, print directly with little user interaction. A row must exist when this is true, even with no printer chosen |
@@ -1206,7 +1210,7 @@ One condition of a required field (another field's value compared with an operat
 | Field | Type | Notes |
 |---|---|---|
 | `RequiredFieldConditionNum` | integer (int64) | read-only · Primary key |
-| `RequiredFieldNum` | integer (int64), or null | read-only · refers to `requiredfield.RequiredFieldNum` · FK to requiredfield.RequiredFieldNum |
+| `RequiredFieldNum` | integer (int64), or null | set on create only · refers to `requiredfield.RequiredFieldNum` · FK to requiredfield.RequiredFieldNum |
 | `ConditionType` | [RequiredFieldName](enums.md#requiredfieldname) |  |
 | `Operator` | [ConditionOperator](enums.md#conditionoperator) | The operator that is being applied to the ConditionType |
 | `ConditionValue` | string | The value that the condition is being compared against. Could be 18, Fulltime, Male, etc |
@@ -1218,6 +1222,7 @@ Fields for a new RequiredFieldCondition.
 
 | Field | Type | Notes |
 |---|---|---|
+| `RequiredFieldNum` | integer (int64), or null | **required** · set on create only · refers to `requiredfield.RequiredFieldNum` · FK to requiredfield.RequiredFieldNum |
 | `ConditionType` | [RequiredFieldName](enums.md#requiredfieldname) | **required** |
 | `Operator` | [ConditionOperator](enums.md#conditionoperator) | **required** · The operator that is being applied to the ConditionType |
 | `ConditionValue` | string | The value that the condition is being compared against. Could be 18, Fulltime, Male, etc |
@@ -1309,7 +1314,7 @@ The appointment view a user last used, per clinic, so the Appointments module op
 | Field | Type | Notes |
 |---|---|---|
 | `UserodApptViewNum` | integer (int64) | read-only · Primary key |
-| `UserNum` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum |
+| `UserNum` | integer (int64), or null | set on create only · refers to `userod.UserNum` · FK to userod.UserNum |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0 if clinics is not being used or if the user has not been assigned a clinic |
 | `ApptViewNum` | integer (int64), or null | refers to `apptview.ApptViewNum` · FK to apptview.ApptViewNum |
 
@@ -1319,6 +1324,7 @@ Fields for a new UserodApptView.
 
 | Field | Type | Notes |
 |---|---|---|
+| `UserNum` | integer (int64), or null | **required** · set on create only · refers to `userod.UserNum` · FK to userod.UserNum |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0 if clinics is not being used or if the user has not been assigned a clinic |
 | `ApptViewNum` | integer (int64), or null | **required** · refers to `apptview.ApptViewNum` · FK to apptview.ApptViewNum |
 

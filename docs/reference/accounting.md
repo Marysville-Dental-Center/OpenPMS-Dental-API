@@ -512,7 +512,7 @@ One debit or credit of one accounting transaction to one account. Debits and cre
 | Field | Type | Notes |
 |---|---|---|
 | `JournalEntryNum` | integer (int64) | read-only · Primary key |
-| `TransactionNum` | integer (int64), or null | read-only · refers to `transaction.TransactionNum` · FK to transaction.TransactionNum |
+| `TransactionNum` | integer (int64), or null | set on create only · refers to `transaction.TransactionNum` · FK to transaction.TransactionNum |
 | `AccountNum` | integer (int64), or null | refers to `account.AccountNum` · FK to account.AccountNum |
 | `DateDisplayed` | string (date), or null | Always the same for all journal entries within one transaction |
 | `DebitAmt` | number, money | Negative numbers never allowed |
@@ -535,6 +535,7 @@ Fields for a new JournalEntry.
 
 | Field | Type | Notes |
 |---|---|---|
+| `TransactionNum` | integer (int64), or null | **required** · set on create only · refers to `transaction.TransactionNum` · FK to transaction.TransactionNum |
 | `AccountNum` | integer (int64), or null | **required** · refers to `account.AccountNum` · FK to account.AccountNum |
 | `DateDisplayed` | string (date), or null | **required** · Always the same for all journal entries within one transaction |
 | `DebitAmt` | number, money | Negative numbers never allowed |
@@ -584,7 +585,7 @@ One reconciliation of one account against a bank statement: the starting and end
 | Field | Type | Notes |
 |---|---|---|
 | `ReconcileNum` | integer (int64) | read-only · Primary key |
-| `AccountNum` | integer (int64), or null | read-only · refers to `account.AccountNum` · FK to account.AccountNum |
+| `AccountNum` | integer (int64), or null | set on create only · refers to `account.AccountNum` · FK to account.AccountNum |
 | `StartingBal` | number, money | User enters starting balance here |
 | `EndingBal` | number, money | User enters ending balance here |
 | `DateReconcile` | string (date), or null | The date that the reconcile was performed |
@@ -596,6 +597,7 @@ Fields for a new Reconcile.
 
 | Field | Type | Notes |
 |---|---|---|
+| `AccountNum` | integer (int64), or null | **required** · set on create only · refers to `account.AccountNum` · FK to account.AccountNum |
 | `StartingBal` | number, money | User enters starting balance here |
 | `EndingBal` | number, money | User enters ending balance here |
 | `DateReconcile` | string (date), or null | **required** · The date that the reconcile was performed |

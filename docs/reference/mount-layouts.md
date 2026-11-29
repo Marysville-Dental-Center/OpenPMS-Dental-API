@@ -271,7 +271,7 @@ One slot of a mount layout (`mountdefs`): position, size, order, rotation on cap
 | Field | Type | Notes |
 |---|---|---|
 | `MountItemDefNum` | integer (int64) | read-only · Primary key |
-| `MountDefNum` | integer (int64), or null | read-only · refers to `mountdef.MountDefNum` · FK to mountdef.MountDefNum |
+| `MountDefNum` | integer (int64), or null | set on create only · refers to `mountdef.MountDefNum` · FK to mountdef.MountDefNum |
 | `Xpos` | integer (int32) | The x position, in pixels, of the item on the mount |
 | `Ypos` | integer (int32) | The y position, in pixels, of the item on the mount |
 | `Width` | integer (int32) | Width, in pixels, of the item rectangle on the mount. Any cropping, rotating, etc, will all be defined in the original image itself |
@@ -288,6 +288,7 @@ Fields for a new MountItemDef.
 
 | Field | Type | Notes |
 |---|---|---|
+| `MountDefNum` | integer (int64), or null | **required** · set on create only · refers to `mountdef.MountDefNum` · FK to mountdef.MountDefNum |
 | `Xpos` | integer (int32) | The x position, in pixels, of the item on the mount |
 | `Ypos` | integer (int32) | The y position, in pixels, of the item on the mount |
 | `Width` | integer (int32) | **required** · Width, in pixels, of the item rectangle on the mount. Any cropping, rotating, etc, will all be defined in the original image itself |
@@ -305,7 +306,7 @@ The photo guide of one slot of a mount layout: what to shoot, whether it is a mi
 | Field | Type | Notes |
 |---|---|---|
 | `MountItemDefGuideNum` | integer (int64) | read-only · Primary key |
-| `MountItemDefNum` | integer (int64), or null | read-only · refers to `mountitemdef.MountItemDefNum` · FK to mountitemdef.MountItemDefNum. Unique: one row per slot |
+| `MountItemDefNum` | integer (int64), or null | set on create only · refers to `mountitemdef.MountItemDefNum` · FK to mountitemdef.MountItemDefNum. Unique: one row per slot |
 | `GuideLabel` | string | What the camera should shoot in the slot, for example "Upper occlusal" |
 | `IsMirror` | boolean | True when the slot takes a mirror shot |
 | `SlotKind` | [MountSlotKind](enums.md#mountslotkind) | Whether the slot takes a radiograph, an intraoral photo or an extraoral photo |
@@ -316,6 +317,7 @@ Fields for a new MountItemDefGuide.
 
 | Field | Type | Notes |
 |---|---|---|
+| `MountItemDefNum` | integer (int64), or null | **required** · set on create only · refers to `mountitemdef.MountItemDefNum` · FK to mountitemdef.MountItemDefNum. Unique: one row per slot |
 | `GuideLabel` | string | **required** · What the camera should shoot in the slot, for example "Upper occlusal" |
 | `IsMirror` | boolean | True when the slot takes a mirror shot |
 | `SlotKind` | [MountSlotKind](enums.md#mountslotkind) | Whether the slot takes a radiograph, an intraoral photo or an extraoral photo |

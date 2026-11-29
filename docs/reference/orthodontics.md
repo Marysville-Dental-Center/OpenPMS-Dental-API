@@ -1151,7 +1151,7 @@ One orthodontic case of a patient: the total fee split into the primary and seco
 | Field | Type | Notes |
 |---|---|---|
 | `OrthoCaseNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum. The patient on this ortho case |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum. The patient on this ortho case |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
 | `Fee` | number, money | Total amount of procedure fees. Is editable by user |
@@ -1174,6 +1174,7 @@ Fields for a new OrthoCase.
 
 | Field | Type | Notes |
 |---|---|---|
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum. The patient on this ortho case |
 | `ProvNum` | integer (int64), or null | **required** · refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
 | `Fee` | number, money | **required** · Total amount of procedure fees. Is editable by user |
@@ -1225,13 +1226,13 @@ One cell of a patient's ortho chart: the value (`FieldValue`) of one column (`Fi
 | Field | Type | Notes |
 |---|---|---|
 | `OrthoChartNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · Deprecated, FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · Deprecated, FK to patient.PatNum |
 | `DateService` | string (date), or null | Deprecated, use orthochartrow table instead. Date of service |
-| `FieldName` | string | read-only · Keyed to displayfield.Description |
+| `FieldName` | string | set on create only · Keyed to displayfield.Description |
 | `FieldValue` | string | Stores the text that the user entered or picked |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · Deprecated, use orthochartrow table instead. FK to userod.UserNum. The user that created or last edited an ortho chart field |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · Deprecated, use orthochartrow table instead. FK to provider.ProvNum. Can be 0 |
-| `OrthoChartRowNum` | integer (int64), or null | read-only · refers to `orthochartrow.OrthoChartRowNum` · FK to orthochartrow.OrthoChartRowNum |
+| `OrthoChartRowNum` | integer (int64), or null | set on create only · refers to `orthochartrow.OrthoChartRowNum` · FK to orthochartrow.OrthoChartRowNum |
 
 ### OrthoChartCreate
 
@@ -1239,10 +1240,13 @@ Fields for a new OrthoChart.
 
 | Field | Type | Notes |
 |---|---|---|
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · Deprecated, FK to patient.PatNum |
 | `DateService` | string (date), or null | Deprecated, use orthochartrow table instead. Date of service |
+| `FieldName` | string | **required** · set on create only · Keyed to displayfield.Description |
 | `FieldValue` | string | Stores the text that the user entered or picked |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · Deprecated, use orthochartrow table instead. FK to userod.UserNum. The user that created or last edited an ortho chart field |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · Deprecated, use orthochartrow table instead. FK to provider.ProvNum. Can be 0 |
+| `OrthoChartRowNum` | integer (int64), or null | **required** · set on create only · refers to `orthochartrow.OrthoChartRowNum` · FK to orthochartrow.OrthoChartRowNum |
 
 ### OrthoChartList
 
@@ -1259,7 +1263,7 @@ One dated row of a patient's ortho chart, with its provider and an optional sign
 | Field | Type | Notes |
 |---|---|---|
 | `OrthoChartRowNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `DateTimeService` | string (date-time), or null | DateTime of service |
 | `UserNum` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum. The user that created or last edited an ortho chart field |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
@@ -1271,6 +1275,7 @@ Fields for a new OrthoChartRow.
 
 | Field | Type | Notes |
 |---|---|---|
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `DateTimeService` | string (date-time), or null | **required** · DateTime of service |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `Signature` | string | The signature over the row's cells as the client stores it (a signature-pad or drawn signature encoded with the row's text); empty when unsigned. |
@@ -1392,7 +1397,7 @@ One bracket, wire or elastic charted for a patient on an exam date, on a tooth o
 | Field | Type | Notes |
 |---|---|---|
 | `OrthoHardwareNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `DateExam` | string (date), or null | Every hardware entry is tied to a single date. At each exam, a copy can be made of the hardware from the previous exam, and then it can be edited. It normally shows the most recent exam, and the hardware items showing in the ortho grid only include the most recent exam. Not sure yet how we will show hardware for previous exams/dates |
 | `OrthoHardwareType` | [EnumOrthoHardwareType](enums.md#enumorthohardwaretype) | Bracket, Wire, or Elastic |
 | `OrthoHardwareSpecNum` | integer (int64), or null | refers to `orthohardwarespec.OrthoHardwareSpecNum` · FK to orthohardwarespec.OrthoHardwareSpecNum. This is where the description and color come from |
@@ -1406,6 +1411,7 @@ Fields for a new OrthoHardware.
 
 | Field | Type | Notes |
 |---|---|---|
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `DateExam` | string (date), or null | **required** · Every hardware entry is tied to a single date. At each exam, a copy can be made of the hardware from the previous exam, and then it can be edited. It normally shows the most recent exam, and the hardware items showing in the ortho grid only include the most recent exam. Not sure yet how we will show hardware for previous exams/dates |
 | `OrthoHardwareType` | [EnumOrthoHardwareType](enums.md#enumorthohardwaretype) | **required** · Bracket, Wire, or Elastic |
 | `OrthoHardwareSpecNum` | integer (int64), or null | **required** · refers to `orthohardwarespec.OrthoHardwareSpecNum` · FK to orthohardwarespec.OrthoHardwareSpecNum. This is where the description and color come from |
@@ -1486,9 +1492,9 @@ Attaches a payment plan (a patient or insurance plan) or the production schedule
 | Field | Type | Notes |
 |---|---|---|
 | `OrthoPlanLinkNum` | integer (int64) | read-only · Primary key |
-| `OrthoCaseNum` | integer (int64), or null | read-only · refers to `orthocase.OrthoCaseNum` · FK to orthocase.OrthoCaseNum |
-| `LinkType` | [OrthoPlanLinkType](enums.md#orthoplanlinktype) | read-only · Holds the type of object that is being linked |
-| `FKey` | integer (int64) | read-only · Holds the FKey of the object from the LinkType |
+| `OrthoCaseNum` | integer (int64), or null | set on create only · refers to `orthocase.OrthoCaseNum` · FK to orthocase.OrthoCaseNum |
+| `LinkType` | [OrthoPlanLinkType](enums.md#orthoplanlinktype) | set on create only · Holds the type of object that is being linked |
+| `FKey` | integer (int64) | set on create only · Holds the FKey of the object from the LinkType |
 | `IsActive` | boolean | Denotes if plan link is active or not |
 | `SecDateTEntry` | string (date-time), or null | read-only · DateTime. Date plan link was added. Not editable by user |
 | `SecUserNumEntry` | integer (int64), or null | read-only · refers to `userod.UseNum` · FK to userod.UseNum. User that added the plan link |
@@ -1499,6 +1505,9 @@ Fields for a new OrthoPlanLink.
 
 | Field | Type | Notes |
 |---|---|---|
+| `OrthoCaseNum` | integer (int64), or null | **required** · set on create only · refers to `orthocase.OrthoCaseNum` · FK to orthocase.OrthoCaseNum |
+| `LinkType` | [OrthoPlanLinkType](enums.md#orthoplanlinktype) | **required** · set on create only · Holds the type of object that is being linked |
+| `FKey` | integer (int64) | **required** · set on create only · Holds the FKey of the object from the LinkType |
 | `IsActive` | boolean | Denotes if plan link is active or not |
 
 ### OrthoPlanLinkList
