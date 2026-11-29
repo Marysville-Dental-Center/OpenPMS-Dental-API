@@ -48,6 +48,13 @@ above. Where the two differ, the repository's own rule wins.
 - **Decisions** are recorded with the date and the owner's words; one that supersedes another updates the
   older document in the same piece of work.
 
+### Identity and permissions
+- **People sign in to their client, never to the API**, and no staff credential ever reaches the API. A client
+  the practice registered to authenticate its users tells the API whom it signed in; the API trusts the
+  client's certificate.
+- **Permissions are Open PMS's own model**, kept only in the practice database and granted in the program by
+  its administrator. The API checks them on every request; a client only hides what a user cannot do.
+
 ### Git
 - **Work directly on the default branch.** No feature branches and no pull requests, however long the work
   takes. Release branches and tags follow the repository's own release rules.
