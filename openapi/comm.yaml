@@ -38,7 +38,7 @@ x-events:
   - {Type: comm.call.answered, Resource: /comm/calls, Description: A ringing call was answered (by staff or an answering service)., Permission: [CommContacts]}
   - {Type: comm.call.ended, Resource: /comm/calls, Description: A call ended; its outcome may still change when the phone system's history is read., Permission: [CommContacts]}
   - {Type: comm.call.updated, Resource: /comm/calls, Description: 'A call''s history changed: its outcome, its recording or voicemail became available, or it moved to another contact.', Permission: [CommContacts]}
-  - {Type: comm.voicemail.received, Resource: /comm/voicemails, Description: A voicemail was left., Permission: [CommContacts]}
+  - {Type: comm.voicemail.received, Resource: /comm/voicemails, Description: A voicemail was left., Permission: []}
   - {Type: comm.placedcall.updated, Resource: /comm/placedcalls, Description: 'A softphone call was answered or ended.', Permission: [CommContacts]}
   - {Type: comm.text.received, Resource: /comm/texts, Description: A text arrived., Permission: [TextMessageView]}
   - {Type: comm.text.sent, Resource: /comm/texts, Description: The messaging provider accepted an outgoing text., Permission: [TextMessageView]}
@@ -911,7 +911,7 @@ paths:
       summary: List voicemails, newest first.
       tags: [Comm calls]
       x-since: "1.0"
-      x-permission: [CommContacts]
+      x-permission: []
       parameters:
         - name: ContactNum
           in: query
@@ -949,7 +949,7 @@ paths:
       summary: Get one voicemail.
       tags: [Comm calls]
       x-since: "1.0"
-      x-permission: [CommContacts]
+      x-permission: []
       responses:
         "200":
           description: The voicemail.
@@ -972,12 +972,13 @@ paths:
       operationId: getCommVoicemailAudio
       summary: Stream a voicemail's audio.
       description: >-
-        Streamed from the phone system with its media type; supports `Range`; never cached. The first listen
-        by each user is recorded (`HeardByUserNums`) and every listen from the start goes to the audit log.
+        Any signed-in user may listen: voicemail needs no permission. Streamed from the phone system with its
+        media type; supports `Range`; never cached. The first listen by each user is recorded
+        (`HeardByUserNums`) and every listen from the start goes to the audit log.
         `404` when the phone system no longer has it.
       tags: [Comm calls]
       x-since: "1.0"
-      x-permission: [CommContacts]
+      x-permission: []
       parameters:
         - name: Range
           in: header

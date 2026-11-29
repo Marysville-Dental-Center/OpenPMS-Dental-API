@@ -135,7 +135,7 @@ Operation: `getCommCallRecording` · since 1.0 · permission: `CallRecordingList
 
 **List voicemails, newest first.**
 
-Operation: `listCommVoicemails` · since 1.0 · permission: `CommContacts`
+Operation: `listCommVoicemails` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -159,7 +159,7 @@ Operation: `listCommVoicemails` · since 1.0 · permission: `CommContacts`
 
 **Get one voicemail.**
 
-Operation: `getCommVoicemail` · since 1.0 · permission: `CommContacts`
+Operation: `getCommVoicemail` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -177,9 +177,9 @@ Operation: `getCommVoicemail` · since 1.0 · permission: `CommContacts`
 
 **Stream a voicemail's audio.**
 
-Streamed from the phone system with its media type; supports `Range`; never cached. The first listen by each user is recorded (`HeardByUserNums`) and every listen from the start goes to the audit log. `404` when the phone system no longer has it.
+Any signed-in user may listen: voicemail needs no permission. Streamed from the phone system with its media type; supports `Range`; never cached. The first listen by each user is recorded (`HeardByUserNums`) and every listen from the start goes to the audit log. `404` when the phone system no longer has it.
 
-Operation: `getCommVoicemailAudio` · since 1.0 · permission: `CommContacts`
+Operation: `getCommVoicemailAudio` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

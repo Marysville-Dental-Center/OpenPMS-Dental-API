@@ -894,7 +894,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `comm.call.answered` | `/comm/calls` | A ringing call was answered (by staff or an answering service). | `CommContacts` |
 | `comm.call.ended` | `/comm/calls` | A call ended; its outcome may still change when the phone system's history is read. | `CommContacts` |
 | `comm.call.updated` | `/comm/calls` | A call's history changed: its outcome, its recording or voicemail became available, or it moved to another contact. | `CommContacts` |
-| `comm.voicemail.received` | `/comm/voicemails` | A voicemail was left. | `CommContacts` |
+| `comm.voicemail.received` | `/comm/voicemails` | A voicemail was left. | any signed-in user |
 | `comm.placedcall.updated` | `/comm/placedcalls` | A softphone call was answered or ended. | `CommContacts` |
 | `comm.text.received` | `/comm/texts` | A text arrived. | `TextMessageView` |
 | `comm.text.sent` | `/comm/texts` | The messaging provider accepted an outgoing text. | `TextMessageView` |
