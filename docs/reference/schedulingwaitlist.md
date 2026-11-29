@@ -33,7 +33,7 @@ Operation: `listSchedulingWaitlist` · since 1.0 · permission: `AppointmentsMod
 
 **Join the waitlist for an earlier time.**
 
-The patient needs a scheduled appointment or an open request (422 `nothing_to_move_up`). The target is the earliest scheduled appointment more than `Waitlist.MinDaysOut` away, which is flagged ASAP (`Priority`) with a note stamp and history row; without one, the open request carries the availability. One open entry per patient (a new one replaces it). Staff see the ASAP list in their client, and workflow may offer earlier openings by one-time link; Files a staff task when the rule set's `StaffTasks.WaitlistJoined` is on (on by default). Emits `scheduling.waitlist.joined`.
+The waitlist must be on in the rule set (422 `waitlist_off`). The patient needs a scheduled appointment or an open request (422 `nothing_to_move_up`). The target is the earliest scheduled appointment more than `Waitlist.MinDaysOut` away, which is flagged ASAP (`Priority`) with a note stamp and history row; without one, the open request carries the availability. One open entry per patient (a new one replaces it). Staff see the ASAP list in their client, and workflow may offer earlier openings by one-time link; Files a staff task when the rule set's `StaffTasks.WaitlistJoined` is on (on by default). Emits `scheduling.waitlist.joined`.
 
 Operation: `joinSchedulingWaitlist` · since 1.0 · permission: `AppointmentEdit` · patient token: own data and family only
 

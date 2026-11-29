@@ -318,9 +318,10 @@ tags:
 - name: SchedulingLinks
   description: 'One-time booking links for messages (a recall reminder, unscheduled treatment, a missed visit, a
 
-    waitlist offer, a confirmation). A link''s token is signed by the server and names one patient and one
+    waitlist offer, a confirmation). A link''s token is a random secret that stands for one patient and one
 
-    offer; it needs no sign-in. A patient-facing application resolves it, shows the offer (first name
+    offer (the server keeps only its hash, so the token says nothing by itself); it needs no sign-in. A patient-facing application
+    resolves it, shows the offer (first name
 
     only), and books, requests or confirms with it. Reading a link never changes anything (mail scanners
 
@@ -335,10 +336,12 @@ tags:
     \ in\n  one of the rule's code ranges, until a copy is signed on or after the latest of those procedures'\n  planned dates.\n\
     - **DiscountPlan**: due when the patient has joined, or asked to join, a discount plan, until signed\n  on or after that\
     \ day. When a patient who asked to join signs it, the API enrolls them in the plan\n  (`discountplansubs`); their estimates\
-    \ refresh when the client next opens the patient.\n\nPatient and appointment rules with a frequency and an age range are\
-    \ stored as Open PMS's check-in form\nrules, so the Open PMS client shows the same forms; the other triggers are kept\
-    \ by the API. With no\nrules configured at all, every unsigned patient form is due, as in the client. A form without a\
-    \ rule,\nonce any rule exists, is never due.\n"
+    \ refresh when the client next opens the patient.\n\nA practice-wide patient rule with only a frequency and an age range\
+    \ is stored as one of Open PMS's\ncheck-in form rules (`eclipboardsheetdef`), where rules made before the API are kept\
+    \ and read; every\nother rule is kept by the API. A check-in rule is changed only in what it can hold (422 `check_in_rule`\n\
+    otherwise; delete it and create the rule anew). With no rules configured at all, every unsigned patient\nform is due,\
+    \ as in the client. A form without a rule, once any rule exists, is never due. A consent\nform is offered only through\
+    \ a rule.\n"
 - name: Forms
   description: 'Filling and signing one form. `POST /forms` starts a fill from a form definition for a patient, with
 
@@ -65108,11 +65111,12 @@ paths:
     post:
       operationId: joinSchedulingWaitlist
       summary: Join the waitlist for an earlier time.
-      description: The patient needs a scheduled appointment or an open request (422 `nothing_to_move_up`). The target is
-        the earliest scheduled appointment more than `Waitlist.MinDaysOut` away, which is flagged ASAP (`Priority`) with a
-        note stamp and history row; without one, the open request carries the availability. One open entry per patient (a
-        new one replaces it). Staff see the ASAP list in their client, and workflow may offer earlier openings by one-time
-        link; Files a staff task when the rule set's `StaffTasks.WaitlistJoined` is on (on by default). Emits `scheduling.waitlist.joined`.
+      description: The waitlist must be on in the rule set (422 `waitlist_off`). The patient needs a scheduled appointment
+        or an open request (422 `nothing_to_move_up`). The target is the earliest scheduled appointment more than `Waitlist.MinDaysOut`
+        away, which is flagged ASAP (`Priority`) with a note stamp and history row; without one, the open request carries
+        the availability. One open entry per patient (a new one replaces it). Staff see the ASAP list in their client, and
+        workflow may offer earlier openings by one-time link; Files a staff task when the rule set's `StaffTasks.WaitlistJoined`
+        is on (on by default). Emits `scheduling.waitlist.joined`.
       tags:
       - SchedulingWaitlist
       x-since: '1.0'
@@ -65269,14 +65273,14 @@ paths:
     post:
       operationId: createSchedulingLink
       summary: Issue a one-time link for one patient and one offer.
-      description: "Used by workflow (reminders, recalls, follow-ups, waitlist offers) and by staff. The token is signed\n\
-        by the server with a key only it holds, names the link, the patient and the offer, and is returned\nonce; a patient-facing\
-        \ application puts it in a URL of its own. Purposes:\n\n- `Recall`: book the recall's visit type (a hygiene visit\
-        \ when the recall is), or request a time.\n- `Treatment`, `Benefits`: request a time for the patient's unscheduled\
-        \ treatment-planned procedures.\n- `Missed`: rebook a missed or cancelled appointment (`AptNum`): book again when\
-        \ it was a hygiene\n  visit, else request.\n- `WaitlistOffer`: book one specific earlier time (`OfferedSlot`), held\
-        \ for no one: first come.\n- `Confirm`: confirm one appointment (`AptNum`); valid until 3 days after it by default.\n\
-        \nDefault lifetime `Links.LifetimeDays` (21 days). Emits `scheduling.link.created`.\n"
+      description: "Used by workflow (reminders, recalls, follow-ups, waitlist offers) and by staff. The token is 256 random\n\
+        bits, URL-safe, kept by the server only as its hash; it stands for the link, the patient and the offer\nand is returned\
+        \ once (`Cache-Control: no-store`); a patient-facing application puts it in a URL of its\nown. Purposes:\n\n- `Recall`:\
+        \ book the recall's visit type (a hygiene visit when the recall is), or request a time.\n- `Treatment`, `Benefits`:\
+        \ request a time for the patient's unscheduled treatment-planned procedures.\n- `Missed`: rebook a missed or cancelled\
+        \ appointment (`AptNum`): book again when it was a hygiene\n  visit, else request.\n- `WaitlistOffer`: book one specific\
+        \ earlier time (`OfferedSlot`), held for no one: first come.\n- `Confirm`: confirm one appointment (`AptNum`); valid\
+        \ until 3 days after it by default.\n\nDefault lifetime `Links.LifetimeDays` (21 days). Emits `scheduling.link.created`.\n"
       tags:
       - SchedulingLinks
       x-since: '1.0'
@@ -65311,7 +65315,7 @@ paths:
                     Token:
                       type: string
                       maxLength: 128
-                      description: The signed token, URL-safe. Shown once.
+                      description: The random token, URL-safe. Shown once.
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -65794,6 +65798,7 @@ paths:
     put:
       operationId: updateFormsRule
       summary: Change a due rule.
+      description: Only the fields sent change. Emits `forms.rule.updated`.
       tags:
       - FormsRules
       x-since: '1.0'
@@ -65827,11 +65832,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
     delete:
       operationId: deleteFormsRule
       summary: Delete a due rule.
+      description: Emits `forms.rule.deleted`.
       tags:
       - FormsRules
       x-since: '1.0'
@@ -65877,6 +65885,7 @@ paths:
     put:
       operationId: updateFormsSettings
       summary: Change the practice's form settings.
+      description: Only the fields sent change; a field never set reads as its default.
       tags:
       - FormsRules
       x-since: '1.0'
@@ -109795,7 +109804,8 @@ components:
       type:
       - object
       - 'null'
-      description: A task to file when the form is signed, because a person must act on it.
+      description: A task to file when the form is signed, because a person must act on it. It is filed under the user the
+        signing client acts as; a signing that acts as no user files none.
       properties:
         TaskListNum:
           type: integer
@@ -109911,7 +109921,7 @@ components:
           enum:
           - CheckInRule
           - Api
-          description: '`CheckInRule`: stored as an Open PMS check-in form rule, which the client also uses.'
+          description: '`CheckInRule`: stored as an Open PMS check-in form rule (`eclipboardsheetdef`).'
         DateTStamp:
           type: string
           format: date-time

@@ -2,7 +2,7 @@
 
 # SchedulingLinks
 
-One-time booking links for messages (a recall reminder, unscheduled treatment, a missed visit, a waitlist offer, a confirmation). A link's token is signed by the server and names one patient and one offer; it needs no sign-in. A patient-facing application resolves it, shows the offer (first name only), and books, requests or confirms with it. Reading a link never changes anything (mail scanners open links); the offer is spent once it has been used, and the token expires.
+One-time booking links for messages (a recall reminder, unscheduled treatment, a missed visit, a waitlist offer, a confirmation). A link's token is a random secret that stands for one patient and one offer (the server keeps only its hash, so the token says nothing by itself); it needs no sign-in. A patient-facing application resolves it, shows the offer (first name only), and books, requests or confirms with it. Reading a link never changes anything (mail scanners open links); the offer is spent once it has been used, and the token expires.
 
 [Reference index](README.md)
 
@@ -33,9 +33,10 @@ Operation: `listSchedulingLinks` · since 1.0 · permission: `AppointmentsModule
 
 **Issue a one-time link for one patient and one offer.**
 
-Used by workflow (reminders, recalls, follow-ups, waitlist offers) and by staff. The token is signed
-by the server with a key only it holds, names the link, the patient and the offer, and is returned
-once; a patient-facing application puts it in a URL of its own. Purposes:
+Used by workflow (reminders, recalls, follow-ups, waitlist offers) and by staff. The token is 256 random
+bits, URL-safe, kept by the server only as its hash; it stands for the link, the patient and the offer
+and is returned once (`Cache-Control: no-store`); a patient-facing application puts it in a URL of its
+own. Purposes:
 
 - `Recall`: book the recall's visit type (a hygiene visit when the recall is), or request a time.
 - `Treatment`, `Benefits`: request a time for the patient's unscheduled treatment-planned procedures.

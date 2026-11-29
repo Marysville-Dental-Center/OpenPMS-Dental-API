@@ -2,7 +2,7 @@
 
 # FormsRules
 
-When each form or consent is due, as data, so every client asks the same question and gets the same answer. A rule ties one form definition (`eformdefs`) to a trigger and a frequency:  - **Patient**: due for every patient (within an age range) once, at each visit, or every so many days. - **Appointment**: due before visits (of some appointment types, or all). - **Treatment**: a consent due when the patient has a treatment-planned procedure whose code falls in   one of the rule's code ranges, until a copy is signed on or after the latest of those procedures'   planned dates. - **DiscountPlan**: due when the patient has joined, or asked to join, a discount plan, until signed   on or after that day. When a patient who asked to join signs it, the API enrolls them in the plan   (`discountplansubs`); their estimates refresh when the client next opens the patient.  Patient and appointment rules with a frequency and an age range are stored as Open PMS's check-in form rules, so the Open PMS client shows the same forms; the other triggers are kept by the API. With no rules configured at all, every unsigned patient form is due, as in the client. A form without a rule, once any rule exists, is never due.
+When each form or consent is due, as data, so every client asks the same question and gets the same answer. A rule ties one form definition (`eformdefs`) to a trigger and a frequency:  - **Patient**: due for every patient (within an age range) once, at each visit, or every so many days. - **Appointment**: due before visits (of some appointment types, or all). - **Treatment**: a consent due when the patient has a treatment-planned procedure whose code falls in   one of the rule's code ranges, until a copy is signed on or after the latest of those procedures'   planned dates. - **DiscountPlan**: due when the patient has joined, or asked to join, a discount plan, until signed   on or after that day. When a patient who asked to join signs it, the API enrolls them in the plan   (`discountplansubs`); their estimates refresh when the client next opens the patient.  A practice-wide patient rule with only a frequency and an age range is stored as one of Open PMS's check-in form rules (`eclipboardsheetdef`), where rules made before the API are kept and read; every other rule is kept by the API. A check-in rule is changed only in what it can hold (422 `check_in_rule` otherwise; delete it and create the rule anew). With no rules configured at all, every unsigned patient form is due, as in the client. A form without a rule, once any rule exists, is never due. A consent form is offered only through a rule.
 
 [Reference index](README.md)
 
@@ -72,6 +72,8 @@ Operation: `getFormsRule` · since 1.0 · permission: any signed-in user
 
 **Change a due rule.**
 
+Only the fields sent change. Emits `forms.rule.updated`.
+
 Operation: `updateFormsRule` · since 1.0 · permission: `EServicesSetup`
 
 | Parameter | In | Type | Notes |
@@ -89,11 +91,14 @@ Request body (`application/json`): [FormsRuleUpdate](#formsruleupdate)
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `DELETE /forms/rules/{RuleNum}`
 
 **Delete a due rule.**
+
+Emits `forms.rule.deleted`.
 
 Operation: `deleteFormsRule` · since 1.0 · permission: `EServicesSetup`
 
@@ -126,6 +131,8 @@ Operation: `getFormsSettings` · since 1.0 · permission: any signed-in user
 ### `PUT /forms/settings`
 
 **Change the practice's form settings.**
+
+Only the fields sent change; a field never set reads as its default.
 
 Operation: `updateFormsSettings` · since 1.0 · permission: `EServicesSetup`
 
@@ -167,7 +174,7 @@ Request body (`application/json`): [FormsSettings](#formssettings)
 | `StaffPresentOnly` | boolean | May be filled only with staff present (for example a consent the provider explains). |
 | `OnSigned` | [FormsOnSigned](#formsonsigned) |  |
 | `ItemOrder` | integer |  |
-| `StoredAs` | one of `CheckInRule`, `Api` | read-only · `CheckInRule`: stored as an Open PMS check-in form rule, which the client also uses. |
+| `StoredAs` | one of `CheckInRule`, `Api` | read-only · `CheckInRule`: stored as an Open PMS check-in form rule (`eclipboardsheetdef`). |
 | `DateTStamp` | string (date-time) | read-only |
 
 ### FormsCodeRange
@@ -179,7 +186,7 @@ Request body (`application/json`): [FormsSettings](#formssettings)
 
 ### FormsOnSigned
 
-A task to file when the form is signed, because a person must act on it.
+A task to file when the form is signed, because a person must act on it. It is filed under the user the signing client acts as; a signing that acts as no user files none.
 
 | Field | Type | Notes |
 |---|---|---|

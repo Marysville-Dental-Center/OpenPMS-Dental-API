@@ -15,10 +15,12 @@ x-tags:
         on or after that day. When a patient who asked to join signs it, the API enrolls them in the plan
         (`discountplansubs`); their estimates refresh when the client next opens the patient.
 
-      Patient and appointment rules with a frequency and an age range are stored as Open PMS's check-in form
-      rules, so the Open PMS client shows the same forms; the other triggers are kept by the API. With no
-      rules configured at all, every unsigned patient form is due, as in the client. A form without a rule,
-      once any rule exists, is never due.
+      A practice-wide patient rule with only a frequency and an age range is stored as one of Open PMS's
+      check-in form rules (`eclipboardsheetdef`), where rules made before the API are kept and read; every
+      other rule is kept by the API. A check-in rule is changed only in what it can hold (422 `check_in_rule`
+      otherwise; delete it and create the rule anew). With no rules configured at all, every unsigned patient
+      form is due, as in the client. A form without a rule, once any rule exists, is never due. A consent
+      form is offered only through a rule.
   - name: Forms
     description: |
       Filling and signing one form. `POST /forms` starts a fill from a form definition for a patient, with
@@ -123,6 +125,7 @@ paths:
     put:
       operationId: updateFormsRule
       summary: Change a due rule.
+      description: Only the fields sent change. Emits `forms.rule.updated`.
       tags: [FormsRules]
       x-since: "1.0"
       x-permission: [EServicesSetup]
@@ -146,10 +149,12 @@ paths:
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "404": {$ref: 'common.yaml#/components/responses/NotFound'}
         "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
     delete:
       operationId: deleteFormsRule
       summary: Delete a due rule.
+      description: Emits `forms.rule.deleted`.
       tags: [FormsRules]
       x-since: "1.0"
       x-permission: [EServicesSetup]
@@ -182,6 +187,7 @@ paths:
     put:
       operationId: updateFormsSettings
       summary: Change the practice's form settings.
+      description: Only the fields sent change; a field never set reads as its default.
       tags: [FormsRules]
       x-since: "1.0"
       x-permission: [EServicesSetup]
@@ -560,11 +566,13 @@ components:
         StaffPresentOnly: {type: boolean, description: May be filled only with staff present (for example a consent the provider explains).}
         OnSigned: {$ref: '#/components/schemas/FormsOnSigned'}
         ItemOrder: {type: integer}
-        StoredAs: {type: string, readOnly: true, enum: [CheckInRule, Api], description: '`CheckInRule`: stored as an Open PMS check-in form rule, which the client also uses.'}
+        StoredAs: {type: string, readOnly: true, enum: [CheckInRule, Api], description: '`CheckInRule`: stored as an Open PMS check-in form rule (`eclipboardsheetdef`).'}
         DateTStamp: {type: string, format: date-time, readOnly: true}
     FormsOnSigned:
       type: [object, 'null']
-      description: A task to file when the form is signed, because a person must act on it.
+      description: >-
+        A task to file when the form is signed, because a person must act on it. It is filed under the user
+        the signing client acts as; a signing that acts as no user files none.
       properties:
         TaskListNum: {type: integer, format: int64}
         PriorityDefNum: {type: [integer, 'null'], format: int64}
