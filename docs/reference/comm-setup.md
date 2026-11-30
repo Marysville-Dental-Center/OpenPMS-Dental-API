@@ -129,6 +129,42 @@ Operation: `listCommSoftphones` · since 1.0 · permission: `Setup` or `PhoneExt
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
+### `GET /comm/settings`
+
+**Get the communication part's practice settings.**
+
+Operation: `getCommSettings` · since 1.0 · permission: `CommContacts`
+
+| Response | Meaning |
+|---|---|
+| `200` | The settings. (application/json: [CommSettings](#commsettings)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
+### `PUT /comm/settings`
+
+**Change the communication part's practice settings.**
+
+Only the fields sent change. Emits `comm.settings.updated`.
+
+Operation: `updateCommSettings` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [CommSettings](#commsettings)
+
+| Response | Meaning |
+|---|---|
+| `200` | The updated settings. (application/json: [CommSettings](#commsettings)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
 ### `GET /comm/status`
 
 **Say how current each connection behind communication is.**
@@ -175,6 +211,14 @@ Operation: `getCommStatus` · since 1.0 · permission: any signed-in user
 | `ClinicNum` | integer (int64), or null |  |
 | `IsDefaultForTexts` | boolean |  |
 | `TextsPerDay` | integer, or null |  |
+
+### CommSettings
+
+| Field | Type | Notes |
+|---|---|---|
+| `InboxClosedDays` | integer | How many days back `listCommInbox` lists closed items when the request names no `ClosedDays`. |
+| `ExcludedUserNames` | array of string | Open PMS user names communication never names as staff and a client never signs in for communication work (service accounts that write for programs, such as a patient-facing application's user). An implementation may seed it with the service accounts it knows. |
+| `DateTimeModified` | string (date-time), or null | read-only |
 
 ### CommSoftphone
 

@@ -362,6 +362,7 @@ Operation: `listCommContactTimeline` · since 1.0 · permission: `CommContacts`
 | Field | Type | Notes |
 |---|---|---|
 | `ContactNum` | integer (int64) | **required** · read-only |
+| `ETag` | string | read-only · In a list only: the `ETag` a read of this one item answers with, so a client can send `If-Match` without reading it again. |
 | `Phone` | string, or null | **required** · E.164, or a short code's digits; null only for the one contact that holds calls with no caller ID. |
 | `OtherPhones` | array of string | Numbers of contacts merged into this one. |
 | `IsNoCallerId` | boolean | **required** · read-only · True for the contact that holds calls with no caller ID. |
@@ -475,6 +476,7 @@ Operation: `listCommContactTimeline` · since 1.0 · permission: `CommContacts`
 | Field | Type | Notes |
 |---|---|---|
 | `NoteNum` | integer (int64) | **required** · read-only |
+| `ETag` | string | read-only · In a list only: the `ETag` a read of this one item answers with, so a client can send `If-Match` without reading it again. |
 | `ContactNum` | integer (int64) | **required** |
 | `CallNum` | integer (int64), or null |  |
 | `TextNum` | integer (int64), or null |  |

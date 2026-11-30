@@ -85,9 +85,9 @@ Operation: `getCommNote` · since 1.0 · permission: `CommContacts`
 
 **Edit a note; the previous text is kept as a revision.**
 
-Only the note's author may edit it (`403` otherwise), unless the caller has `CommlogEdit`. The text it replaces is kept in `revisions` with who replaced it and when. Notes are never deleted. Emits `comm.note.updated`.
+`CommContacts` edits one's own note; another user's note also needs `CommlogEdit` (`403` `not_author` otherwise). The text it replaces is kept in `revisions` with who replaced it and when. Notes are never deleted. Emits `comm.note.updated`.
 
-Operation: `updateCommNote` · since 1.0 · permission: `CommContacts` or `CommlogEdit`
+Operation: `updateCommNote` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -131,6 +131,7 @@ Operation: `listCommNoteRevisions` · since 1.0 · permission: `CommContacts`
 | Field | Type | Notes |
 |---|---|---|
 | `NoteNum` | integer (int64) | **required** · read-only |
+| `ETag` | string | read-only · In a list only: the `ETag` a read of this one item answers with, so a client can send `If-Match` without reading it again. |
 | `ContactNum` | integer (int64) | **required** |
 | `CallNum` | integer (int64), or null |  |
 | `TextNum` | integer (int64), or null |  |

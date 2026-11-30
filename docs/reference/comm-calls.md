@@ -305,6 +305,7 @@ Request body (`application/json`): [CommPlacedCallUpdate](#commplacedcallupdate)
 | `CallNum` | integer (int64) | **required** |
 | `ExternalId` | string | The phone system's ID for the call. |
 | `ContactNum` | integer (int64), or null |  |
+| `ContactName` | string, or null | read-only · The contact's name, as `CommContact.DisplayName`; null with no contact. |
 | `PatNum` | integer (int64), or null | The contact's linked chart. |
 | `LineNum` | integer (int64), or null |  |
 | `Direction` | [CommDirection](enums.md#commdirection) | **required** |
@@ -408,6 +409,7 @@ Request body (`application/json`): [CommPlacedCallUpdate](#commplacedcallupdate)
 | `VoicemailNum` | integer (int64) | **required** |
 | `CallNum` | integer (int64) | **required** |
 | `ContactNum` | integer (int64), or null |  |
+| `ContactName` | string, or null | read-only · The contact's name, as `CommContact.DisplayName`; null with no contact. |
 | `PatNum` | integer (int64), or null |  |
 | `LineNum` | integer (int64), or null |  |
 | `Phone` | string, or null |  |

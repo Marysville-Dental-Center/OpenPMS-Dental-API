@@ -33,6 +33,7 @@ x-tags:
   - name: Comm setup
     description: Phone lines, softphone settings for workstations (without credentials), and the health of each connection.
 x-events:
+  - {Type: comm.settings.updated, Resource: /comm/settings, Description: The communication part's practice settings changed., Permission: []}
   - {Type: comm.webmessage.received, Resource: /comm/webmessages, Description: 'A message arrived from a web form.', Permission: [CommContacts]}
   - {Type: comm.webmessage.updated, Resource: /comm/webmessages, Description: 'A web message was forwarded to the practice, or could not be.', Permission: [CommContacts]}
   - {Type: comm.contact.created, Resource: /comm/contacts, Description: 'A contact was created (a new number called or texted, or staff added one).', Permission: [CommContacts]}
@@ -665,12 +666,12 @@ paths:
       operationId: updateCommNote
       summary: Edit a note; the previous text is kept as a revision.
       description: >-
-        Only the note's author may edit it (`403` otherwise), unless the caller has `CommlogEdit`. The text
-        it replaces is kept in `revisions` with who replaced it and when. Notes are never deleted. Emits
-        `comm.note.updated`.
+        `CommContacts` edits one's own note; another user's note also needs `CommlogEdit` (`403` `not_author`
+        otherwise). The text it replaces is kept in `revisions` with who replaced it and when. Notes are never
+        deleted. Emits `comm.note.updated`.
       tags: [Comm notes]
       x-since: "1.0"
-      x-permission: [CommContacts, CommlogEdit]
+      x-permission: [CommContacts]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IfMatch'}
       requestBody:
@@ -2277,6 +2278,51 @@ paths:
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /comm/settings:
+    get:
+      operationId: getCommSettings
+      summary: Get the communication part's practice settings.
+      tags: [Comm setup]
+      x-since: "1.0"
+      x-permission: [CommContacts]
+      responses:
+        "200":
+          description: The settings.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommSettings'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    put:
+      operationId: updateCommSettings
+      summary: Change the communication part's practice settings.
+      description: Only the fields sent change. Emits `comm.settings.updated`.
+      tags: [Comm setup]
+      x-since: "1.0"
+      x-permission: [Setup]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CommSettings'}
+      responses:
+        "200":
+          description: The updated settings.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommSettings'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /comm/status:
     get:
       operationId: getCommStatus
@@ -2367,6 +2413,7 @@ components:
       required: [ContactNum, Phone, Category, Stage, IsNoCallerId, DateTimeCreated]
       properties:
         ContactNum: {type: integer, format: int64, readOnly: true}
+        ETag: {type: string, readOnly: true, description: 'In a list only: the `ETag` a read of this one item answers with, so a client can send `If-Match` without reading it again.'}
         Phone: {type: [string, 'null'], description: 'E.164, or a short code''s digits; null only for the one contact that holds calls with no caller ID.', examples: ['+15555550123']}
         OtherPhones:
           type: array
@@ -2582,6 +2629,7 @@ components:
       required: [NoteNum, ContactNum, AuthorUserNum, Body, DateTimeCreated]
       properties:
         NoteNum: {type: integer, format: int64, readOnly: true}
+        ETag: {type: string, readOnly: true, description: 'In a list only: the `ETag` a read of this one item answers with, so a client can send `If-Match` without reading it again.'}
         ContactNum: {type: integer, format: int64}
         CallNum: {type: [integer, 'null'], format: int64}
         TextNum: {type: [integer, 'null'], format: int64}
@@ -2629,6 +2677,19 @@ components:
         `OutboundAnswered`, `OutboundUnanswered`. `Other` for anything else.
       enum: [GreetingHangup, RingHangup, AnsweredByService, AnsweredByStaff, MenuVoicemail, MenuVoicemailEmpty,
              DirectVoicemail, DirectVoicemailEmpty, OutboundAnswered, OutboundUnanswered, Other]
+    CommSettings:
+      type: object
+      properties:
+        InboxClosedDays: {type: integer, minimum: 1, maximum: 60, default: 4, description: 'How many days back `listCommInbox` lists closed items when the request names no `ClosedDays`.'}
+        ExcludedUserNames:
+          type: array
+          maxItems: 50
+          items: {type: string, maxLength: 255}
+          description: >-
+            Open PMS user names communication never names as staff and a client never signs in for communication work
+            (service accounts that write for programs, such as a patient-facing application's user). An implementation
+            may seed it with the service accounts it knows.
+        DateTimeModified: {type: [string, 'null'], format: date-time, readOnly: true}
     CommCall:
       type: object
       required: [CallNum, Direction, State, DateTimeStart]
@@ -2636,6 +2697,7 @@ components:
         CallNum: {type: integer, format: int64}
         ExternalId: {type: string, description: The phone system's ID for the call.}
         ContactNum: {type: [integer, 'null'], format: int64}
+        ContactName: {type: [string, 'null'], readOnly: true, description: 'The contact''s name, as `CommContact.DisplayName`; null with no contact.'}
         PatNum: {type: [integer, 'null'], format: int64, description: The contact's linked chart.}
         LineNum: {type: [integer, 'null'], format: int64}
         Direction: {$ref: '#/components/schemas/CommDirection'}
@@ -2695,6 +2757,7 @@ components:
         VoicemailNum: {type: integer, format: int64}
         CallNum: {type: integer, format: int64}
         ContactNum: {type: [integer, 'null'], format: int64}
+        ContactName: {type: [string, 'null'], readOnly: true, description: 'The contact''s name, as `CommContact.DisplayName`; null with no contact.'}
         PatNum: {type: [integer, 'null'], format: int64}
         LineNum: {type: [integer, 'null'], format: int64}
         Phone: {type: [string, 'null']}

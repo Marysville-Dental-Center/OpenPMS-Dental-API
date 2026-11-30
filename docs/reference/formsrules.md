@@ -252,6 +252,7 @@ A task to file when the form is signed, because a person must act on it. It is f
 | `ImageCategories` | object | The image categories (definitions) the documents patients bring are filed in, named once here so a renamed category moves nothing. An implementation seeds them on first use from the categories it would have found: one named for insurance, one named for patient information (else a miscellaneous one), and for treatment plans the category marked for them, else one named for them. Null: none named (uploads fall back as `uploadPatientMeImage` says). |
 | `PdfRetryEvery` | string (duration-hms) | How often a signed form's PDF that could not be archived is made again on its own (at least a minute). |
 | `PdfRetryTries` | integer | How many times in all; then only `remakeFormDocument` makes it. |
+| `DraftHours` | integer | How long a form being filled and not yet signed is kept, in hours; then it is dropped and the form starts again. |
 
 ### NextLink
 

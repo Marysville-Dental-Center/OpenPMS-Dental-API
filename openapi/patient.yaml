@@ -1696,6 +1696,15 @@ components:
             PriorityDefNum: {type: [integer, 'null'], format: int64}
             DiscountPlanRequestDays: {type: integer, minimum: 1, maximum: 3650, default: 365, description: 'How long a request to join a discount plan (registration''s `DiscountPlan` answer) stands as the coverage answer and keeps the plan''s agreement due, in days.'}
             PlaceholderCarrierNum: {type: [integer, 'null'], format: int64, description: 'The carrier a pending plan goes on when the payer typed matches no visible carrier (the typed name is kept in the plan''s note for staff to re-point); an implementation makes one on first need when none is named.'}
+        HealthHistory:
+          type: object
+          description: How a patient's health-history answers are charted.
+          properties:
+            DentalAnxietyChartedFrom:
+              type: string
+              enum: [Relaxed, Uneasy, Tense, Anxious, VeryAnxious]
+              default: Tense
+              description: The lowest dental-anxiety answer charted as the dental anxiety condition (with the level as its note); a lower answer charts it as not present.
         DateTimeModified: {type: [string, 'null'], format: date-time, readOnly: true}
     PatientMeStatement:
       type: object

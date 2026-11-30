@@ -687,6 +687,7 @@ components:
             MedicalHistory: {type: [integer, 'null'], format: int64, description: 'The health history''s archived PDFs (`updatePatientMeHealthHistory`); seeded from a category named for medical or health history.'}
         PdfRetryEvery: {type: string, format: duration-hms, default: '00:15:00', description: 'How often a signed form''s PDF that could not be archived is made again on its own (at least a minute).'}
         PdfRetryTries: {type: integer, minimum: 0, default: 12, description: How many times in all; then only `remakeFormDocument` makes it.}
+        DraftHours: {type: integer, minimum: 1, maximum: 720, default: 24, description: 'How long a form being filled and not yet signed is kept, in hours; then it is dropped and the form starts again.'}
     FormsDueReason:
       type: string
       description: >-

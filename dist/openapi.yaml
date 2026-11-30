@@ -70406,14 +70406,14 @@ paths:
     put:
       operationId: updateCommNote
       summary: Edit a note; the previous text is kept as a revision.
-      description: Only the note's author may edit it (`403` otherwise), unless the caller has `CommlogEdit`. The text it
-        replaces is kept in `revisions` with who replaced it and when. Notes are never deleted. Emits `comm.note.updated`.
+      description: '`CommContacts` edits one''s own note; another user''s note also needs `CommlogEdit` (`403` `not_author`
+        otherwise). The text it replaces is kept in `revisions` with who replaced it and when. Notes are never deleted. Emits
+        `comm.note.updated`.'
       tags:
       - Comm notes
       x-since: '1.0'
       x-permission:
       - CommContacts
-      - CommlogEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -72719,6 +72719,68 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
+  /comm/settings:
+    get:
+      operationId: getCommSettings
+      summary: Get the communication part's practice settings.
+      tags:
+      - Comm setup
+      x-since: '1.0'
+      x-permission:
+      - CommContacts
+      responses:
+        '200':
+          description: The settings.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommSettings'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: updateCommSettings
+      summary: Change the communication part's practice settings.
+      description: Only the fields sent change. Emits `comm.settings.updated`.
+      tags:
+      - Comm setup
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommSettings'
+      responses:
+        '200':
+          description: The updated settings.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommSettings'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
   /comm/status:
@@ -92197,6 +92259,12 @@ components:
           - integer
           - 'null'
           format: int64
+        ContactName:
+          type:
+          - string
+          - 'null'
+          readOnly: true
+          description: The contact's name, as `CommContact.DisplayName`; null with no contact.
         PatNum:
           type:
           - integer
@@ -92358,6 +92426,11 @@ components:
           type: integer
           format: int64
           readOnly: true
+        ETag:
+          type: string
+          readOnly: true
+          description: 'In a list only: the `ETag` a read of this one item answers with, so a client can send `If-Match` without
+            reading it again.'
         Phone:
           type:
           - string
@@ -93487,6 +93560,11 @@ components:
           type: integer
           format: int64
           readOnly: true
+        ETag:
+          type: string
+          readOnly: true
+          description: 'In a list only: the `ETag` a read of this one item answers with, so a client can send `If-Match` without
+            reading it again.'
         ContactNum:
           type: integer
           format: int64
@@ -94006,6 +94084,30 @@ components:
         Sent: 1
         Received: 2
       description: 0=neither, 1=sent, 2=received.
+    CommSettings:
+      type: object
+      properties:
+        InboxClosedDays:
+          type: integer
+          minimum: 1
+          maximum: 60
+          default: 4
+          description: How many days back `listCommInbox` lists closed items when the request names no `ClosedDays`.
+        ExcludedUserNames:
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            maxLength: 255
+          description: Open PMS user names communication never names as staff and a client never signs in for communication
+            work (service accounts that write for programs, such as a patient-facing application's user). An implementation
+            may seed it with the service accounts it knows.
+        DateTimeModified:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
     CommSoftphone:
       type: object
       description: A workstation's softphone settings. Credentials are never part of them.
@@ -94606,6 +94708,12 @@ components:
           - integer
           - 'null'
           format: int64
+        ContactName:
+          type:
+          - string
+          - 'null'
+          readOnly: true
+          description: The contact's name, as `CommContact.DisplayName`; null with no contact.
         PatNum:
           type:
           - integer
@@ -111165,6 +111273,13 @@ components:
           minimum: 0
           default: 12
           description: How many times in all; then only `remakeFormDocument` makes it.
+        DraftHours:
+          type: integer
+          minimum: 1
+          maximum: 720
+          default: 24
+          description: How long a form being filled and not yet signed is kept, in hours; then it is dropped and the form
+            starts again.
     FormsSignRequest:
       type: object
       required:
@@ -127778,6 +127893,21 @@ components:
               description: The carrier a pending plan goes on when the payer typed matches no visible carrier (the typed name
                 is kept in the plan's note for staff to re-point); an implementation makes one on first need when none is
                 named.
+        HealthHistory:
+          type: object
+          description: How a patient's health-history answers are charted.
+          properties:
+            DentalAnxietyChartedFrom:
+              type: string
+              enum:
+              - Relaxed
+              - Uneasy
+              - Tense
+              - Anxious
+              - VeryAnxious
+              default: Tense
+              description: The lowest dental-anxiety answer charted as the dental anxiety condition (with the level as its
+                note); a lower answer charts it as not present.
         DateTimeModified:
           type:
           - string
@@ -162121,6 +162251,10 @@ x-events:
     a break.'
   Permission:
   - TimecardsEditAll
+- Type: comm.settings.updated
+  Resource: /comm/settings
+  Description: The communication part's practice settings changed.
+  Permission: []
 - Type: comm.webmessage.received
   Resource: /comm/webmessages
   Description: A message arrived from a web form.
