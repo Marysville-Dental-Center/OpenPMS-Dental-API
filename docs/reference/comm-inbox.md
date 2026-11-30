@@ -275,7 +275,8 @@ Request body (`application/json`): object
 | `City` | string, or null |  |
 | `State` | string, or null |  |
 | `Zip` | string, or null |  |
-| `ReferralSource` | string, or null | How they heard of the practice. |
+| `ReferralSource` | string, or null | How they heard of the practice: one of the practice's `LeadSources` (`getCommSettings`), or a value kept from before the list (`IsReferralSourceListed` false). |
+| `IsReferralSourceListed` | boolean, or null | read-only · Whether `ReferralSource` is on the practice's list of lead sources now; false for older free text or a source taken off the list; null with no source. |
 | `Category` | [CommContactCategory](enums.md#commcontactcategory) | **required** · read-only |
 | `CategorySource` | one of `Staff`, `Automatic`, `None`, or null | read-only |
 | `ProspectStatus` | [CommProspectStatus](enums.md#commprospectstatus) or null | read-only |

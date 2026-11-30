@@ -71,9 +71,9 @@ paths:
       summary: List contacts.
       description: >-
         Searches by name or by part of a number (`Q`: a name, or at least three digits), and filters by stage,
-        category, assignee, due follow-ups, whether staff have reached them (`Contacted`) and their booking in
-        Open PMS (`Booking`). `Sort` orders by the latest inbound call or text (`Heard`, the default), name, when
-        added, follow-up date or status. `Contacted` and `Booking` are worked out as the page is read; a booking
+        category, assignee, due follow-ups, whether staff have reached them (`Contacted`), their booking in
+        Open PMS (`Booking`) and lead source (`ReferralSource`). `Sort` orders by the latest inbound call or text
+        (`Heard`, the default), name, when added, follow-up date, status or lead source. `Contacted` and `Booking` are worked out as the page is read; a booking
         made or changed in the program does not move the contact's `DateTStamp`.
       tags: [Comm contacts]
       x-since: "1.0"
@@ -112,10 +112,15 @@ paths:
           in: query
           description: Only contacts whose `Booking.State` is this.
           schema: {$ref: '#/components/schemas/CommBookingState'}
+        - name: ReferralSource
+          in: query
+          description: Only contacts with this lead source (without regard to case); empty for those with none.
+          schema: {type: string, maxLength: 100}
         - {$ref: 'common.yaml#/components/parameters/PatNum'}
         - name: Sort
           in: query
-          schema: {type: string, enum: [Heard, Name, Added, FollowUp, Status], default: Heard}
+          description: '`Source` orders by lead source (those with none last), then the latest inbound call or text.'
+          schema: {type: string, enum: [Heard, Name, Added, FollowUp, Status, Source], default: Heard}
         - {$ref: 'common.yaml#/components/parameters/DateTStamp'}
         - {$ref: 'common.yaml#/components/parameters/Offset'}
         - {$ref: 'common.yaml#/components/parameters/Limit'}
@@ -199,6 +204,42 @@ paths:
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /comm/contacts/Sources:
+    get:
+      operationId: countCommContactSources
+      summary: Count the contacts added in a period by lead source.
+      description: >-
+        For reports: the contacts added (`DateTimeCreated`) from `DateFrom` to `DateTo` (practice dates, both
+        included), one row per lead source as stored (the practice's listed sources first in the list's order,
+        then older values, then none), each with how many of them staff have reached (`Contacted.State`
+        `Reached`), how many have booked (`Booking.State` `Scheduled` or `FirstVisitDone`) and how many have had
+        their first visit. Listed sources no contact has are given with zero. Counts only: no contact is named.
+        `Stage` narrows it to one stage (as `listCommContacts`). At most 366 days.
+      tags: [Comm contacts]
+      x-since: "1.0"
+      x-permission: [CommContacts, Reports]
+      parameters:
+        - name: DateFrom
+          in: query
+          required: true
+          schema: {type: string, format: date}
+        - name: DateTo
+          in: query
+          required: true
+          schema: {type: string, format: date}
+        - name: Stage
+          in: query
+          schema: {$ref: '#/components/schemas/CommContactStage'}
+      responses:
+        "200":
+          description: The counts.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommContactSourceCounts'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /comm/contacts/{ContactNum}:
     parameters:
@@ -2442,7 +2483,8 @@ components:
         City: {type: [string, 'null'], maxLength: 100}
         State: {type: [string, 'null'], pattern: '^[A-Z]{2}$'}
         Zip: {type: [string, 'null'], pattern: '^[0-9]{5}(-[0-9]{4})?$'}
-        ReferralSource: {type: [string, 'null'], maxLength: 100, description: How they heard of the practice.}
+        ReferralSource: {type: [string, 'null'], maxLength: 100, description: 'How they heard of the practice: one of the practice''s `LeadSources` (`getCommSettings`), or a value kept from before the list (`IsReferralSourceListed` false).'}
+        IsReferralSourceListed: {type: [boolean, 'null'], readOnly: true, description: 'Whether `ReferralSource` is on the practice''s list of lead sources now; false for older free text or a source taken off the list; null with no source.'}
         Category: {allOf: [{$ref: '#/components/schemas/CommContactCategory'}], readOnly: true}
         CategorySource: {type: [string, 'null'], enum: [Staff, Automatic, null], readOnly: true}
         ProspectStatus:
@@ -2518,6 +2560,25 @@ components:
         State: {$ref: '#/components/schemas/CommBookingState'}
         AptNum: {type: [integer, 'null'], format: int64, description: 'The appointment it is from: the first complete one (`FirstVisitDone`), else the first scheduled one.'}
         AptDateTime: {type: [string, 'null'], format: date-time, description: That appointment's time.}
+    CommContactSourceCounts:
+      type: object
+      required: [DateFrom, DateTo, Items, ServerDateTime]
+      properties:
+        DateFrom: {type: string, format: date}
+        DateTo: {type: string, format: date}
+        Items:
+          type: array
+          items:
+            type: object
+            required: [ReferralSource, IsListed, Contacts, Reached, Booked, FirstVisitDone]
+            properties:
+              ReferralSource: {type: [string, 'null'], description: The lead source; null for contacts with none.}
+              IsListed: {type: boolean, description: 'Whether it is on the practice''s list of lead sources now.'}
+              Contacts: {type: integer, minimum: 0}
+              Reached: {type: integer, minimum: 0}
+              Booked: {type: integer, minimum: 0}
+              FirstVisitDone: {type: integer, minimum: 0}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
     CommContactCreate:
       type: object
       required: [Phone]
@@ -2540,7 +2601,7 @@ components:
         City: {type: [string, 'null'], maxLength: 100}
         State: {type: [string, 'null'], pattern: '^[A-Z]{2}$'}
         Zip: {type: [string, 'null'], pattern: '^[0-9]{5}(-[0-9]{4})?$'}
-        ReferralSource: {type: [string, 'null'], maxLength: 100}
+        ReferralSource: {type: [string, 'null'], maxLength: 100, description: 'One of the practice''s `LeadSources` (any case; stored as the list spells it), the value it has now (kept even when not listed), or null.'}
         AssignedUserNum: {type: [integer, 'null'], format: int64, description: Null unassigns.}
         FollowUpAt: {type: [string, 'null'], format: date-time, description: Null clears it.}
     CommContactList:
@@ -2731,6 +2792,14 @@ components:
             (service accounts that write for programs, such as a patient-facing application's user): directory sign-in
             leaves them out and refuses them (`findAuthDirectoryUsers`, 403 `service_account`). An implementation
             may seed it with the service accounts it knows.
+        LeadSources:
+          type: array
+          maxItems: 100
+          items: {type: string, minLength: 1, maxLength: 100}
+          description: >-
+            The practice's list of lead sources (how people hear of it), in the order a client offers them: a
+            contact's `ReferralSource` is one of them. Names are unique without regard to case. Taking a name off
+            the list changes no contact: those keep it, shown as no longer listed. An implementation may seed it.
         DateTimeModified: {type: [string, 'null'], format: date-time, readOnly: true}
     CommCall:
       type: object

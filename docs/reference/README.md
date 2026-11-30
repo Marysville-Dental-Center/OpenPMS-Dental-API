@@ -77,7 +77,7 @@ Generated from the specification (`dist/openapi.yaml`). The guide explains how t
 | [FrontdeskCheckins](frontdeskcheckins.md) | 2 | Finding today's appointment from what the patient enters, marking arrival, and handing the device to a patient at the chair. |
 | [FrontdeskSchedule](frontdeskschedule.md) | 1 | The day's schedule with what each visit still needs, for staff at the front desk or the chair. |
 | [FrontdeskTimeclock](frontdesktimeclock.md) | 3 | **Deprecated; not offered** (2026-11-29). Clocking in and out, lunch and breaks on a shared device, under the time card rules. Staff clock in and out in the Open PMS client's own time clock instead, so servers do not implement these operations, the employee session that opens them, or the `TimeClock` device role. |
-| [Comm contacts](comm-contacts.md) | 12 | One contact per phone number (or person): who they are, what they are to the practice (a prospect, a patient, a business, spam), who is working on them, when to follow up, and the chart they are linked to. |
+| [Comm contacts](comm-contacts.md) | 13 | One contact per phone number (or person): who they are, what they are to the practice (a prospect, a patient, a business, spam), who is working on them, when to follow up, and the chart they are linked to. |
 | [Comm notes](comm-notes.md) | 5 | Notes on a contact, a call or a text, with every earlier version kept. Notes are never deleted. |
 | [Comm calls](comm-calls.md) | 12 | Call history from the phone system, calls placed and answered by a client's softphone, recordings and voicemail, and the calls happening right now. |
 | [Comm texts](comm-texts.md) | 5 | Text messages in and out, sent through the practice's messaging provider after the consent checks. |

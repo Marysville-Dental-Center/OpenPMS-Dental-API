@@ -12,7 +12,7 @@ One contact per phone number (or person): who they are, what they are to the pra
 
 **List contacts.**
 
-Searches by name or by part of a number (`Q`: a name, or at least three digits), and filters by stage, category, assignee, due follow-ups, whether staff have reached them (`Contacted`) and their booking in Open PMS (`Booking`). `Sort` orders by the latest inbound call or text (`Heard`, the default), name, when added, follow-up date or status. `Contacted` and `Booking` are worked out as the page is read; a booking made or changed in the program does not move the contact's `DateTStamp`.
+Searches by name or by part of a number (`Q`: a name, or at least three digits), and filters by stage, category, assignee, due follow-ups, whether staff have reached them (`Contacted`), their booking in Open PMS (`Booking`) and lead source (`ReferralSource`). `Sort` orders by the latest inbound call or text (`Heard`, the default), name, when added, follow-up date, status or lead source. `Contacted` and `Booking` are worked out as the page is read; a booking made or changed in the program does not move the contact's `DateTStamp`.
 
 Operation: `listCommContacts` · since 1.0 · permission: `CommContacts`
 
@@ -27,8 +27,9 @@ Operation: `listCommContacts` · since 1.0 · permission: `CommContacts`
 | `FollowUpDue` | query | boolean | Only contacts whose follow-up time has passed. |
 | `Contacted` | query | [CommContactedState](enums.md#commcontactedstate) | Only contacts whose `Contacted.State` is this. |
 | `Booking` | query | [CommBookingState](enums.md#commbookingstate) | Only contacts whose `Booking.State` is this. |
+| `ReferralSource` | query | string | Only contacts with this lead source (without regard to case); empty for those with none. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
-| `Sort` | query | one of `Heard`, `Name`, `Added`, `FollowUp`, `Status` |  |
+| `Sort` | query | one of `Heard`, `Name`, `Added`, `FollowUp`, `Status`, `Source` | `Source` orders by lead source (those with none last), then the latest inbound call or text. |
 | `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
@@ -90,6 +91,28 @@ Operation: `matchCommPhoneNumber` · since 1.0 · permission: `CommContacts`
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `503` | A dependency is down (the database, the file store, an outside party). |
+| `default` | An error. |
+
+### `GET /comm/contacts/Sources`
+
+**Count the contacts added in a period by lead source.**
+
+For reports: the contacts added (`DateTimeCreated`) from `DateFrom` to `DateTo` (practice dates, both included), one row per lead source as stored (the practice's listed sources first in the list's order, then older values, then none), each with how many of them staff have reached (`Contacted.State` `Reached`), how many have booked (`Booking.State` `Scheduled` or `FirstVisitDone`) and how many have had their first visit. Listed sources no contact has are given with zero. Counts only: no contact is named. `Stage` narrows it to one stage (as `listCommContacts`). At most 366 days.
+
+Operation: `countCommContactSources` · since 1.0 · permission: `CommContacts` or `Reports`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DateFrom` | query | string (date) | **required** ·  |
+| `DateTo` | query | string (date) | **required** ·  |
+| `Stage` | query | [CommContactStage](enums.md#commcontactstage) |  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The counts. (application/json: [CommContactSourceCounts](#commcontactsourcecounts)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `GET /comm/contacts/{ContactNum}`
@@ -380,7 +403,8 @@ Operation: `listCommContactTimeline` · since 1.0 · permission: `CommContacts`
 | `City` | string, or null |  |
 | `State` | string, or null |  |
 | `Zip` | string, or null |  |
-| `ReferralSource` | string, or null | How they heard of the practice. |
+| `ReferralSource` | string, or null | How they heard of the practice: one of the practice's `LeadSources` (`getCommSettings`), or a value kept from before the list (`IsReferralSourceListed` false). |
+| `IsReferralSourceListed` | boolean, or null | read-only · Whether `ReferralSource` is on the practice's list of lead sources now; false for older free text or a source taken off the list; null with no source. |
 | `Category` | [CommContactCategory](enums.md#commcontactcategory) | **required** · read-only |
 | `CategorySource` | one of `Staff`, `Automatic`, `None`, or null | read-only |
 | `ProspectStatus` | [CommProspectStatus](enums.md#commprospectstatus) or null | read-only |
@@ -429,6 +453,15 @@ Operation: `listCommContactTimeline` · since 1.0 · permission: `CommContacts`
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### CommContactSourceCounts
+
+| Field | Type | Notes |
+|---|---|---|
+| `DateFrom` | string (date) | **required** |
+| `DateTo` | string (date) | **required** |
+| `Items` | array of object | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
 ### CommContactUpdate
 
 | Field | Type | Notes |
@@ -444,7 +477,7 @@ Operation: `listCommContactTimeline` · since 1.0 · permission: `CommContacts`
 | `City` | string, or null |  |
 | `State` | string, or null |  |
 | `Zip` | string, or null |  |
-| `ReferralSource` | string, or null |  |
+| `ReferralSource` | string, or null | One of the practice's `LeadSources` (any case; stored as the list spells it), the value it has now (kept even when not listed), or null. |
 | `AssignedUserNum` | integer (int64), or null | Null unassigns. |
 | `FollowUpAt` | string (date-time), or null | Null clears it. |
 

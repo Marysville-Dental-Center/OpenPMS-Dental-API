@@ -218,6 +218,7 @@ Operation: `getCommStatus` · since 1.0 · permission: any signed-in user
 |---|---|---|
 | `InboxClosedDays` | integer | How many days back `listCommInbox` lists closed items when the request names no `ClosedDays`. |
 | `ExcludedUserNames` | array of string | Open PMS user names communication never names as staff and a client never signs in for communication work (service accounts that write for programs, such as a patient-facing application's user): directory sign-in leaves them out and refuses them (`findAuthDirectoryUsers`, 403 `service_account`). An implementation may seed it with the service accounts it knows. |
+| `LeadSources` | array of string | The practice's list of lead sources (how people hear of it), in the order a client offers them: a contact's `ReferralSource` is one of them. Names are unique without regard to case. Taking a name off the list changes no contact: those keep it, shown as no longer listed. An implementation may seed it. |
 | `DateTimeModified` | string (date-time), or null | read-only |
 
 ### CommSoftphone
