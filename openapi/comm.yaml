@@ -2350,7 +2350,9 @@ paths:
     put:
       operationId: updateCommSettings
       summary: Change the communication part's practice settings.
-      description: Only the fields sent change. Emits `comm.settings.updated`.
+      description: >-
+        Only the fields sent change. Emits `comm.settings.updated`. `InboxRedMinutes` not greater than
+        `InboxAmberMinutes` (after the change) is refused (422 `red_not_after_amber`).
       tags: [Comm setup]
       x-since: "1.0"
       x-permission: [Setup]
@@ -2373,6 +2375,7 @@ paths:
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /comm/status:
     get:
@@ -2785,6 +2788,8 @@ components:
       type: object
       properties:
         InboxClosedDays: {type: integer, minimum: 1, maximum: 60, default: 4, description: 'How many days back `listCommInbox` lists closed items when the request names no `ClosedDays`.'}
+        InboxAmberMinutes: {type: integer, minimum: 1, maximum: 1440, default: 15, description: 'How many minutes a contact in the follow-up inbox may wait (from its `DateTimeWaitingSince`) before a client shows it as waiting long (amber).'}
+        InboxRedMinutes: {type: integer, minimum: 2, maximum: 10080, default: 60, description: 'How many minutes a contact in the follow-up inbox may wait before a client shows it as overdue (red); greater than `InboxAmberMinutes`.'}
         ExcludedUserNames:
           type: array
           maxItems: 50
