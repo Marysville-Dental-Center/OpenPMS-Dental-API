@@ -71448,6 +71448,75 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Problem'
+  /comm/texts/Notifications:
+    post:
+      operationId: notifyCommText
+      summary: Report that the messaging provider has a new text, by the provider's message ID.
+      description: 'For a client that receives the messaging provider''s notification of a new text (its callback) and passes
+        it
+
+        on: the API itself stays off the internet, and the notification carries only the provider''s message ID,
+
+        never the text, the number or anything else of the patient''s. The server fetches that message from the
+
+        provider itself, on the practice''s own account and texting numbers, and takes it in as reading the
+
+        provider''s texts does (`listCommTexts` is fed the same way): stored once by the provider''s ID, a STOP,
+
+        START or HELP counted from the moment it is stored (`comm/optouts`) and answered, the contact''s inbox
+
+        item opened. Reading the provider''s texts on a timer stays as a safety net (`CommSettings.TextPollSeconds`).
+
+
+        The answer is `200` only once the message is stored (`Outcome: Stored`) or was already (`AlreadyStored`), so
+
+        the relaying client can tell the provider it was received only then; anything else means "tell the
+
+        provider to try again later". An ID the provider does not have on the practice''s numbers is `404`
+
+        (`no_such_message`): a made-up ID only causes a fetch. The provider not answering, or texts not being set
+
+        up on this server, is `503` (`provider_unavailable`, `texts_off`).
+
+
+        Only a client registered with `RelaysTextNotifications` may call it (`403` `not_a_relay`), rate-limited per
+
+        client (`429`). The ID is never written to a log beside anything of the message''s.
+
+        '
+      tags:
+      - Comm texts
+      x-since: '1.0'
+      x-permission: []
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommTextNotification'
+      responses:
+        '200':
+          description: The message is stored (now or before).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommTextNotificationReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Problem'
   /comm/texts/{TextNum}:
     parameters:
     - name: TextNum
@@ -83052,6 +83121,12 @@ components:
           default: false
           description: 'The client signs its users in itself and may open sessions for them without a password (`POST /auth/sessions`,
             `Method: Client`). For the practice''s own programs only.'
+        RelaysTextNotifications:
+          type: boolean
+          default: false
+          description: 'The client passes on the messaging provider''s notifications of new texts (`notifyCommText`): for
+            the patient-facing application that receives the provider''s callback. Also makes reading the provider''s texts
+            a slower safety net (`CommSettings.TextPollSeconds`).'
         DeviceNum:
           type:
           - integer
@@ -83133,6 +83208,9 @@ components:
           type: boolean
           description: 'The client signs its users in itself and may open sessions for them without a password (`POST /auth/sessions`,
             `Method: Client`). For the practice''s own programs only.'
+        RelaysTextNotifications:
+          type: boolean
+          description: The client passes on the messaging provider's notifications of new texts (`notifyCommText`).
     AuthClientKind:
       type: string
       enum:
@@ -83200,6 +83278,9 @@ components:
           type: boolean
           description: 'The client signs its users in itself and may open sessions for them without a password (`POST /auth/sessions`,
             `Method: Client`). For the practice''s own programs only.'
+        RelaysTextNotifications:
+          type: boolean
+          description: The client passes on the messaging provider's notifications of new texts (`notifyCommText`).
     AuthDirectory:
       type: object
       required:
@@ -94390,6 +94471,17 @@ components:
           default: 60
           description: How many minutes a contact in the follow-up inbox may wait before a client shows it as overdue (red);
             greater than `InboxAmberMinutes`.
+        TextPollSeconds:
+          type:
+          - integer
+          - 'null'
+          minimum: 15
+          maximum: 3600
+          default: null
+          description: 'How often, in seconds, the server reads the messaging provider''s texts. With notifications relayed
+            (`notifyCommText`) that read is a safety net for a notification that never came. Null, the default: 300 while
+            an active client is registered with `RelaysTextNotifications`, 60 otherwise. A change takes effect from the next
+            read.'
         ExcludedUserNames:
           type: array
           maxItems: 50
@@ -94792,6 +94884,40 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    CommTextNotification:
+      type: object
+      required:
+      - ProviderMessageId
+      additionalProperties: false
+      properties:
+        ProviderMessageId:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: ^[A-Za-z0-9._-]+$
+          description: The messaging provider's ID of the new message, as its notification gave it (`CommText.ProviderMessageId`).
+          examples:
+          - '31415926'
+    CommTextNotificationReceipt:
+      type: object
+      required:
+      - Outcome
+      - TextNums
+      properties:
+        Outcome:
+          type: string
+          enum:
+          - Stored
+          - AlreadyStored
+          description: '`Stored`: taken in now; `AlreadyStored`: the server had it already (an earlier notification, or reading
+            the provider''s texts).'
+        TextNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The texts the ID names (one, or one per kind of message where the provider numbers text and picture
+            messages apart).
     CommTextSend:
       type: object
       required:

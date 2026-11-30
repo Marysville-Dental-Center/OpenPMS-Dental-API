@@ -114,6 +114,46 @@ Operation: `checkCommTextable` · since 1.0 · permission: `TextMessageView`
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
+### `POST /comm/texts/Notifications`
+
+**Report that the messaging provider has a new text, by the provider's message ID.**
+
+For a client that receives the messaging provider's notification of a new text (its callback) and passes it
+on: the API itself stays off the internet, and the notification carries only the provider's message ID,
+never the text, the number or anything else of the patient's. The server fetches that message from the
+provider itself, on the practice's own account and texting numbers, and takes it in as reading the
+provider's texts does (`listCommTexts` is fed the same way): stored once by the provider's ID, a STOP,
+START or HELP counted from the moment it is stored (`comm/optouts`) and answered, the contact's inbox
+item opened. Reading the provider's texts on a timer stays as a safety net (`CommSettings.TextPollSeconds`).
+
+The answer is `200` only once the message is stored (`Outcome: Stored`) or was already (`AlreadyStored`), so
+the relaying client can tell the provider it was received only then; anything else means "tell the
+provider to try again later". An ID the provider does not have on the practice's numbers is `404`
+(`no_such_message`): a made-up ID only causes a fetch. The provider not answering, or texts not being set
+up on this server, is `503` (`provider_unavailable`, `texts_off`).
+
+Only a client registered with `RelaysTextNotifications` may call it (`403` `not_a_relay`), rate-limited per
+client (`429`). The ID is never written to a log beside anything of the message's.
+
+Operation: `notifyCommText` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [CommTextNotification](#commtextnotification)
+
+| Response | Meaning |
+|---|---|
+| `200` | The message is stored (now or before). (application/json: [CommTextNotificationReceipt](#commtextnotificationreceipt)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `429` | Rate limited. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+| `default` | An error. |
+
 ### `GET /comm/texts/{TextNum}`
 
 **Get one text, with its delivery state.**
@@ -201,6 +241,19 @@ Operation: `getCommTextMedia` · since 1.0 · permission: `TextMessageView`
 | `Items` | array of [CommText](#commtext) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### CommTextNotification
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProviderMessageId` | string | **required** · The messaging provider's ID of the new message, as its notification gave it (`CommText.ProviderMessageId`). |
+
+### CommTextNotificationReceipt
+
+| Field | Type | Notes |
+|---|---|---|
+| `Outcome` | one of `Stored`, `AlreadyStored` | **required** · `Stored`: taken in now; `AlreadyStored`: the server had it already (an earlier notification, or reading the provider's texts). |
+| `TextNums` | array of integer (int64) | **required** · The texts the ID names (one, or one per kind of message where the provider numbers text and picture messages apart). |
 
 ### CommTextSend
 

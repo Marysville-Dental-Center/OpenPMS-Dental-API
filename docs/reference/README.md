@@ -80,7 +80,7 @@ Generated from the specification (`dist/openapi.yaml`). The guide explains how t
 | [Comm contacts](comm-contacts.md) | 13 | One contact per phone number (or person): who they are, what they are to the practice (a prospect, a patient, a business, spam), who is working on them, when to follow up, and the chart they are linked to. |
 | [Comm notes](comm-notes.md) | 5 | Notes on a contact, a call or a text, with every earlier version kept. Notes are never deleted. |
 | [Comm calls](comm-calls.md) | 12 | Call history from the phone system, calls placed and answered by a client's softphone, recordings and voicemail, and the calls happening right now. |
-| [Comm texts](comm-texts.md) | 5 | Text messages in and out, sent through the practice's messaging provider after the consent checks. |
+| [Comm texts](comm-texts.md) | 6 | Text messages in and out, sent through the practice's messaging provider after the consent checks. |
 | [Comm email](comm-email.md) | 3 | Email sent to patients and contacts, from a workflow template or written once, with bounces and failures. |
 | [Comm fax](comm-fax.md) | 5 | Faxes sent (a PDF to a number, with delivery confirmation) and received. |
 | [Comm opt-outs](comm-opt-outs.md) | 3 | STOP and START per phone number, and unsubscribes per email address. Every send checks them. |
