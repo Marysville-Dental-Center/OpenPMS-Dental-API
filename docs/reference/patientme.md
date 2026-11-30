@@ -324,6 +324,12 @@ Operation: `getPatientMeHealthHistory` · since 1.0 · permission: any signed-in
 Scope `write`. Allergies, medications and medical conditions must each be answered: a list, or its
 "none" flag (400 `incomplete`). The chart is reconciled to the answers:
 - an allergy, condition or medication sent is made active (added from the catalog when new);
+- a name the practice's catalog does not have yet is not refused: its definition is made in Open PMS (as
+  its setup makes one, under the client's user), or, when that user may not make definitions, the name is
+  kept as the patient wrote it in the medical note for staff;
+- dental conditions are the catalog's entries coded as dental conditions or named in
+  `PatientMeSettings.HealthHistory.DentalConditionNames`; they are never counted among the medical
+  conditions;
 - one not sent is retired (allergy inactive, condition resolved with today's stop date, medication
   stopped), **except** a row a clinician annotated, which is kept and listed in the medical note as
   "not re-affirmed by the patient" for staff to review;
