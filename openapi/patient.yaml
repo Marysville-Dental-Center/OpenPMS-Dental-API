@@ -1076,17 +1076,20 @@ paths:
            `Outcome: ExistingPatient` with no chart, and the application tells the person to sign in (it may
            send them a message through the communication part). Prospective charts with the same email are
            named as possible duplicates.
-        2. **Prospective chart:** a new chart with patient status Prospective, the person as their own
+        2. **Prospective chart:** the person trying again after `CreatedNotBooked` (same name and birth date, a
+           prospective chart an intake made in the last 7 days, with no appointment since) reuses that chart instead
+           of being refused as a duplicate; otherwise a new chart with patient status Prospective, the person as their own
            guarantor, the practice's default provider and billing type, the details given (unknown gender
            unless given), text consent as given.
         3. **Booking or request:** with `Booking`, as `POST /scheduling/bookings` under the new-patient
            rules (new patient visit, the new-patient confirmation status); a time that is no longer open
            returns `Outcome: CreatedNotBooked` with the chart kept, so the person can pick again. With
            `Request`, as `POST /scheduling/requests`.
-        4. **Coverage:** insurance details are written as a pending plan (as registration does); a discount
-           plan or self-pay answer is recorded.
+        4. **Coverage:** insurance details are written as a pending plan (as registration does); `Coverage:
+           Insurance` with no `Insurance` ("details to follow") writes no plan and asks staff, in the task, for the
+           card; a discount plan or self-pay answer is recorded.
         5. **One task** for staff to verify and activate the chart, in the patient settings' `Registration` task list
-           and priority, with the booking, the coverage, the possible duplicates, and the insurance checks to make
+           and priority, with the booking (an intake's booking files no booking task of its own), the coverage, the possible duplicates, and the insurance checks to make
            before the visit (none when the settings name no list).
         Everything is checked before the chart is made (the person, the coverage, the visit type offered to new
         patients); the writes are entered under the user the application acts as (403 `user_required` without

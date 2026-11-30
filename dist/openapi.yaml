@@ -68106,18 +68106,21 @@ paths:
       description: "Scope `intake`. In order:\n1. **Existing patient?** An active chart with the same email gets nothing new:\
         \ the answer is\n   `Outcome: ExistingPatient` with no chart, and the application tells the person to sign in (it\
         \ may\n   send them a message through the communication part). Prospective charts with the same email are\n   named\
-        \ as possible duplicates.\n2. **Prospective chart:** a new chart with patient status Prospective, the person as their\
-        \ own\n   guarantor, the practice's default provider and billing type, the details given (unknown gender\n   unless\
-        \ given), text consent as given.\n3. **Booking or request:** with `Booking`, as `POST /scheduling/bookings` under\
-        \ the new-patient\n   rules (new patient visit, the new-patient confirmation status); a time that is no longer open\n\
-        \   returns `Outcome: CreatedNotBooked` with the chart kept, so the person can pick again. With\n   `Request`, as\
-        \ `POST /scheduling/requests`.\n4. **Coverage:** insurance details are written as a pending plan (as registration\
-        \ does); a discount\n   plan or self-pay answer is recorded.\n5. **One task** for staff to verify and activate the\
-        \ chart, in the patient settings' `Registration` task list\n   and priority, with the booking, the coverage, the possible\
-        \ duplicates, and the insurance checks to make\n   before the visit (none when the settings name no list).\nEverything\
-        \ is checked before the chart is made (the person, the coverage, the visit type offered to new\npatients); the writes\
-        \ are entered under the user the application acts as (403 `user_required` without\none). Rate limited per caller (429).\
-        \ Emits `patient.intake.created`.\n"
+        \ as possible duplicates.\n2. **Prospective chart:** the person trying again after `CreatedNotBooked` (same name and\
+        \ birth date, a\n   prospective chart an intake made in the last 7 days, with no appointment since) reuses that chart\
+        \ instead\n   of being refused as a duplicate; otherwise a new chart with patient status Prospective, the person as\
+        \ their own\n   guarantor, the practice's default provider and billing type, the details given (unknown gender\n \
+        \  unless given), text consent as given.\n3. **Booking or request:** with `Booking`, as `POST /scheduling/bookings`\
+        \ under the new-patient\n   rules (new patient visit, the new-patient confirmation status); a time that is no longer\
+        \ open\n   returns `Outcome: CreatedNotBooked` with the chart kept, so the person can pick again. With\n   `Request`,\
+        \ as `POST /scheduling/requests`.\n4. **Coverage:** insurance details are written as a pending plan (as registration\
+        \ does); `Coverage:\n   Insurance` with no `Insurance` (\"details to follow\") writes no plan and asks staff, in the\
+        \ task, for the\n   card; a discount plan or self-pay answer is recorded.\n5. **One task** for staff to verify and\
+        \ activate the chart, in the patient settings' `Registration` task list\n   and priority, with the booking (an intake's\
+        \ booking files no booking task of its own), the coverage, the possible duplicates, and the insurance checks to make\n\
+        \   before the visit (none when the settings name no list).\nEverything is checked before the chart is made (the person,\
+        \ the coverage, the visit type offered to new\npatients); the writes are entered under the user the application acts\
+        \ as (403 `user_required` without\none). Rate limited per caller (429). Emits `patient.intake.created`.\n"
       tags:
       - PatientIntake
       x-since: '1.0'
