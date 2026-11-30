@@ -647,6 +647,10 @@ paths:
         `Mode: TestOnly` (for non-production setups) sends only to the addresses and numbers in
         `TestRecipients`; every other item is skipped with reason `NotOnTestAllowlist`.
 
+        The switch fails closed and is read again before every message, so a change reaches a run already under
+        way: a switch that cannot be read or understood stops every message (staff's texts too) and raises a
+        `SendingStopped` alert (code `sending_unreadable`), shown here as stopped until a person saves it again.
+
         Emits `workflow.sending.updated`; turning sending off also raises a `SendingStopped` alert, cleared
         when it is turned back on.
       tags: [Workflow sending]

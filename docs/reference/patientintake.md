@@ -17,11 +17,17 @@ Scope `intake`. In order:
    `Outcome: ExistingPatient` with no chart, and the application tells the person to sign in (it may
    send them a message through the communication part). Prospective charts with the same email are
    named as possible duplicates.
-2. **Prospective chart:** the person trying again after `CreatedNotBooked` (same name and birth date, a
-   prospective chart an intake made in the last 7 days, with no appointment since) reuses that chart instead
-   of being refused as a duplicate; otherwise a new chart with patient status Prospective, the person as their own
-   guarantor, the practice's default provider and billing type, the details given (unknown gender
-   unless given), text consent as given.
+2. **Prospective chart:** the person trying again after `CreatedNotBooked` reuses the chart that try made:
+   the same application, within `PatientMeSettings.Intake.LifetimeDays` (7), a prospective chart with no
+   appointment since, the same name and birth date **and** the same email or mobile number as it was made
+   with. A reused chart is never given the insurance sent again (staff ask for the card) and keeps what it
+   has; details given that differ are listed in the task. Otherwise a new chart with patient status
+   Prospective, the person as their own guarantor, the practice's default provider and billing type, the
+   details given (unknown gender unless given), text consent as given; it is made even when someone of the
+   same name and birth date is on file (a non-patient, an archived or inactive chart): the caller is never
+   told, and the match is named in the task. An application's intakes make at most
+   `Intake.ChartsPerClientPerHour` (30) and `Intake.ChartsPerClientPerDay` (100) new charts, however many
+   sessions send them (429 `chart_cap`, nothing written; an `UnusualActivity` alert is raised).
 3. **Booking or request:** with `Booking`, as `POST /scheduling/bookings` under the new-patient
    rules (new patient visit, the new-patient confirmation status); a time that is no longer open
    returns `Outcome: CreatedNotBooked` with the chart kept, so the person can pick again. With
@@ -36,9 +42,13 @@ Scope `intake`. In order:
 5. **One task** for staff to verify and activate the chart, in the patient settings' `Registration` task list
    at the new-patient priority (`Registration.TaskPriorities.NewPatient`), with the booking (an intake's booking files no booking task of its own), the coverage, the possible duplicates, and the insurance checks to make
    before the visit (none when the settings name no list).
-Everything is checked before the chart is made (the person, the coverage, the visit type offered to new
-patients); the writes are entered under the user the application acts as (403 `user_required` without
-one). Rate limited per caller (429). Emits `patient.intake.created`.
+Everything is checked before the chart is made: the person, the coverage, and the whole `Booking` or
+`Request` as far as it can be without the chart (its form, the time, the visit type and operatory offered to
+new patients, the rules for the day, the request's reason and times; a new patient names no procedures or
+recall). Only whether the time is still open is found once the chart exists. Anything that fails after the
+chart is made still records the intake (`CreatedNotBooked`), so a retry reuses the chart. The writes are
+entered under the user the application acts as (403 `user_required` without one). Rate limited per caller
+(`Intake.PerCallerPerHour`, 20; 429). Emits `patient.intake.created`.
 
 Operation: `createPatientMeIntakeNewPatient` · since 1.0 · permission: any signed-in user · patient token: own data and family only
 
@@ -68,7 +78,7 @@ provider's office, kind and phone, a reason, the urgency, the patient's consent;
 a national provider ID 10 digits). Then:
 1. **Repeat check:** `FormRef` (a reference the application derives from the submitted form) makes
    a resend return the first answer and write nothing.
-2. **Daily cap:** at most the practice's limit of referral intakes a day (429 `daily_cap`).
+2. **Daily cap:** at most `PatientMeSettings.Intake.ReferralsPerDay` (20) referral intakes a day (429 `daily_cap`).
 3. **Prospective chart:** always a new chart (text consent unknown; the email left off when another
    chart has it). Patients with the same name and birth date are named in the task, never changed.
 4. **Referral source:** a matching referral (by provider ID and name, else phone and name) is
@@ -99,7 +109,7 @@ Request body (`application/json`): [PatientMeIntakeReferral](#patientmeintakeref
 
 **Get an intake's result (for a confirmation page).**
 
-Scope `intake`, by the same application that created it, for 7 days or until the day after the booked visit, whichever is later. First name, the booked time and whether the notice policy applies; nothing else about the chart.
+Scope `intake`, by the same application that created it, for `PatientMeSettings.Intake.LifetimeDays` (7) or until the day after the booked visit, whichever is later. First name, the booked time and whether the notice policy applies; nothing else about the chart.
 
 Operation: `getPatientIntake` · since 1.0 · permission: any signed-in user · patient token: own data and family only
 

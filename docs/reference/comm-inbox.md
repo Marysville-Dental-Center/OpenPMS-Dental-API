@@ -306,7 +306,7 @@ Request body (`application/json`): object
 | Field | Type | Notes |
 |---|---|---|
 | `State` | [CommBookingState](enums.md#commbookingstate) | **required** |
-| `AptNum` | integer (int64), or null | **required** · The appointment it is from: the first complete one (`FirstVisitDone`), else the first scheduled one. |
+| `AptNum` | integer (int64), or null | **required** · The appointment it is from: the first complete one since the contact was made (`FirstVisitDone`), else the next scheduled one. |
 | `AptDateTime` | string (date-time), or null | **required** · That appointment's time. |
 
 ### CommContacted

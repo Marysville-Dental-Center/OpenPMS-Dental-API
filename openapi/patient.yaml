@@ -499,19 +499,21 @@ paths:
         Scope `write`. Allergies, medications and medical conditions must each be answered: a list, or its
         "none" flag (400 `incomplete`). The chart is reconciled to the answers:
         - an allergy, condition or medication sent is made active (added from the catalog when new);
-        - a name the practice's catalog does not have yet is not refused: its definition is made in Open PMS (as
-          its setup makes one, under the client's user), or, when that user may not make definitions, the name is
-          kept as the patient wrote it in the medical note for staff;
+        - a name the practice's catalog does not have is not refused, and never added to it: the practice's lists
+          are staff's to curate (in the program's setup, or `/allergydefs` and `/diseasedefs` with their
+          permissions), so the name is kept as the patient wrote it in the medical note for staff;
         - dental conditions are the catalog's entries coded as dental conditions or named in
-          `PatientMeSettings.HealthHistory.DentalConditionNames`; they are never counted among the medical
-          conditions;
+          `PatientMeSettings.HealthHistory.DentalConditionNames` (which only staff change); they are never counted
+          among the medical conditions;
         - one not sent is retired (allergy inactive, condition resolved with today's stop date, medication
           stopped), **except** a row a clinician annotated, which is kept and listed in the medical note as
           "not re-affirmed by the patient" for staff to review;
         - "no conditions" clears only the medical list, never dental conditions or habits;
         - flags that are coded conditions (pregnancy with due date, anticoagulants, bisphosphonates, birth
           control, dental anxiety with its level, sensitivity with its triggers) and tobacco use are
-          written with their standard codes; the premedication flag can only be raised;
+          written with their standard codes (tobacco use as the program's medical window records an assessment:
+          a `TobaccoUseAssessed` event coded LOINC 72166-2, its result the SNOMED CT status; a status read back from
+          older rows that coded it as the event too); the premedication flag can only be raised;
         - the patient's medical note block is replaced with the new answers, and a PDF of the history is
           archived in the practice's medical-history document category (that document's date is the
           "last updated" date the checklist uses).
@@ -1051,7 +1053,9 @@ paths:
     put:
       operationId: updatePatientMeSettings
       summary: Change the patient part's practice settings.
-      description: Only the fields sent change.
+      description: >-
+        Only the fields sent change. The change is made only on the settings the `If-Match` names: two changes
+        made at once from one read never overwrite each other (the second is 412).
       tags: [PatientMe]
       x-since: "1.0"
       x-permission: [EServicesSetup]
@@ -1085,11 +1089,17 @@ paths:
            `Outcome: ExistingPatient` with no chart, and the application tells the person to sign in (it may
            send them a message through the communication part). Prospective charts with the same email are
            named as possible duplicates.
-        2. **Prospective chart:** the person trying again after `CreatedNotBooked` (same name and birth date, a
-           prospective chart an intake made in the last 7 days, with no appointment since) reuses that chart instead
-           of being refused as a duplicate; otherwise a new chart with patient status Prospective, the person as their own
-           guarantor, the practice's default provider and billing type, the details given (unknown gender
-           unless given), text consent as given.
+        2. **Prospective chart:** the person trying again after `CreatedNotBooked` reuses the chart that try made:
+           the same application, within `PatientMeSettings.Intake.LifetimeDays` (7), a prospective chart with no
+           appointment since, the same name and birth date **and** the same email or mobile number as it was made
+           with. A reused chart is never given the insurance sent again (staff ask for the card) and keeps what it
+           has; details given that differ are listed in the task. Otherwise a new chart with patient status
+           Prospective, the person as their own guarantor, the practice's default provider and billing type, the
+           details given (unknown gender unless given), text consent as given; it is made even when someone of the
+           same name and birth date is on file (a non-patient, an archived or inactive chart): the caller is never
+           told, and the match is named in the task. An application's intakes make at most
+           `Intake.ChartsPerClientPerHour` (30) and `Intake.ChartsPerClientPerDay` (100) new charts, however many
+           sessions send them (429 `chart_cap`, nothing written; an `UnusualActivity` alert is raised).
         3. **Booking or request:** with `Booking`, as `POST /scheduling/bookings` under the new-patient
            rules (new patient visit, the new-patient confirmation status); a time that is no longer open
            returns `Outcome: CreatedNotBooked` with the chart kept, so the person can pick again. With
@@ -1104,9 +1114,13 @@ paths:
         5. **One task** for staff to verify and activate the chart, in the patient settings' `Registration` task list
            at the new-patient priority (`Registration.TaskPriorities.NewPatient`), with the booking (an intake's booking files no booking task of its own), the coverage, the possible duplicates, and the insurance checks to make
            before the visit (none when the settings name no list).
-        Everything is checked before the chart is made (the person, the coverage, the visit type offered to new
-        patients); the writes are entered under the user the application acts as (403 `user_required` without
-        one). Rate limited per caller (429). Emits `patient.intake.created`.
+        Everything is checked before the chart is made: the person, the coverage, and the whole `Booking` or
+        `Request` as far as it can be without the chart (its form, the time, the visit type and operatory offered to
+        new patients, the rules for the day, the request's reason and times; a new patient names no procedures or
+        recall). Only whether the time is still open is found once the chart exists. Anything that fails after the
+        chart is made still records the intake (`CreatedNotBooked`), so a retry reuses the chart. The writes are
+        entered under the user the application acts as (403 `user_required` without one). Rate limited per caller
+        (`Intake.PerCallerPerHour`, 20; 429). Emits `patient.intake.created`.
       tags: [PatientIntake]
       x-since: "1.0"
       x-permission: []
@@ -1149,7 +1163,7 @@ paths:
         a national provider ID 10 digits). Then:
         1. **Repeat check:** `FormRef` (a reference the application derives from the submitted form) makes
            a resend return the first answer and write nothing.
-        2. **Daily cap:** at most the practice's limit of referral intakes a day (429 `daily_cap`).
+        2. **Daily cap:** at most `PatientMeSettings.Intake.ReferralsPerDay` (20) referral intakes a day (429 `daily_cap`).
         3. **Prospective chart:** always a new chart (text consent unknown; the email left off when another
            chart has it). Patients with the same name and birth date are named in the task, never changed.
         4. **Referral source:** a matching referral (by provider ID and name, else phone and name) is
@@ -1188,7 +1202,7 @@ paths:
     get:
       operationId: getPatientIntake
       summary: Get an intake's result (for a confirmation page).
-      description: Scope `intake`, by the same application that created it, for 7 days or until the day after the booked visit, whichever is later. First name, the booked time and whether the notice policy applies; nothing else about the chart.
+      description: Scope `intake`, by the same application that created it, for `PatientMeSettings.Intake.LifetimeDays` (7) or until the day after the booked visit, whichever is later. First name, the booked time and whether the notice policy applies; nothing else about the chart.
       tags: [PatientIntake]
       x-since: "1.0"
       x-permission: []
@@ -1573,6 +1587,7 @@ components:
         InsEst: {type: number, x-money: true}
         InsPaid: {type: number, x-money: true}
         Discount: {type: number, x-money: true}
+        WriteOff: {type: number, x-money: true}
         PatPortion: {type: number, x-money: true}
     PatientMeConsentRequired:
       type: object
@@ -1635,10 +1650,16 @@ components:
               Surf: {type: [string, 'null'], description: The surfaces or the area (quadrant, sextant, arch).}
               IsComplete: {type: boolean, description: Completed; otherwise still treatment-planned on this visit.}
               Fee: {type: number, x-money: true, description: The fee times units.}
+              Discount: {type: number, x-money: true, description: The procedure's discount, a discount plan's amount included.}
+              WriteOff: {type: number, x-money: true, description: 'The write-off: taken on a received claim, else estimated.'}
               InsEst: {type: [number, 'null'], x-money: true, description: What insurance is estimated to pay and has not paid yet.}
               InsPaid: {type: [number, 'null'], x-money: true, description: What insurance paid (received and supplemental payments).}
-              PatPortion: {type: [number, 'null'], x-money: true, description: 'The fee less discounts, write-offs, the estimate and what insurance paid; never below zero.'}
-        Totals: {$ref: '#/components/schemas/PatientMePlanTotals'}
+              PatPortion: {type: [number, 'null'], x-money: true, description: 'The fee less the discount, the write-off, the estimate and what insurance paid; never below zero.'}
+        Totals:
+          allOf: [{$ref: '#/components/schemas/PatientMePlanTotals'}]
+          description: >-
+            Every amount of a line is to the cent, its portion worked out from its own rounded amounts, and each total
+            is the sum of the lines', so the lines add up to the totals.
         InsuranceVerification: {type: [string, 'null'], enum: [Verified, Pending, NotVerified, None, null]}
         FeedbackGiven: {type: boolean}
     PatientMeRecall:
@@ -1724,6 +1745,17 @@ components:
                 Insurance: {type: [integer, 'null'], format: int64}
             DiscountPlanRequestDays: {type: integer, minimum: 1, maximum: 3650, default: 365, description: 'How long a request to join a discount plan (registration''s `DiscountPlan` answer) stands as the coverage answer and keeps the plan''s agreement due, in days.'}
             PlaceholderCarrierNum: {type: [integer, 'null'], format: int64, description: 'The carrier a pending plan goes on when the payer typed matches no visible carrier (the typed name is kept in the plan''s note for staff to re-point); an implementation makes one on first need when none is named.'}
+        Intake:
+          type: object
+          description: >-
+            The limits on intakes from applications without an account (a behaviour value: a setting, today's values
+            the defaults).
+          properties:
+            PerCallerPerHour: {type: integer, minimum: 1, maximum: 1000, default: 20, description: New-patient intakes one caller (an intake session, else the application) may send in an hour.}
+            ChartsPerClientPerHour: {type: integer, minimum: 1, maximum: 1000, default: 30, description: 'New charts all of one application''s new-patient intakes may make in an hour (a retry reusing its chart counts none).'}
+            ChartsPerClientPerDay: {type: integer, minimum: 1, maximum: 10000, default: 100, description: The same in the last 24 hours.}
+            ReferralsPerDay: {type: integer, minimum: 1, maximum: 1000, default: 20, description: Referral intakes in a day (`createPatientMeIntakeReferral`).}
+            LifetimeDays: {type: integer, minimum: 1, maximum: 90, default: 7, description: 'How long an application may read an intake back at least (`getPatientIntake`), and how long a retry reuses its chart.'}
         HealthHistory:
           type: object
           description: How a patient's health-history answers are charted.

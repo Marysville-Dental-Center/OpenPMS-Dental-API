@@ -739,7 +739,7 @@ The X12 attachment report type (`PWK01`): `B4` referral form, `DA` dental models
 
 ## CommBookingState
 
-The linked chart's booking in Open PMS (never set): `FirstVisitDone` once one of its appointments is complete; `Scheduled` when it has a scheduled appointment and none complete; `None` otherwise, or with no linked chart. Broken, unscheduled and planned appointments do not count.
+The linked chart's booking in Open PMS since the contact was made (never set): `FirstVisitDone` once one of its appointments at or after the contact's creation is complete; `Scheduled` when it has a scheduled appointment ahead (a scheduled one already past is stale) and none complete since; `None` otherwise, or with no linked chart. Visits from before the contact are someone's earlier history (households share numbers) and do not count; nor do broken, unscheduled and planned appointments. The lead-source counts use the same.
 
 | Value | Stored as |
 |---|---|

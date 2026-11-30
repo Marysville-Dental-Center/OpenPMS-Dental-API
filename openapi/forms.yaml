@@ -307,7 +307,9 @@ paths:
         `PlannedSurfacesFields`), then the patient's last signed answers (never signatures or signing dates), then
         the chart as the program fills an eForm, by each field's `DbLink` (names, birth date, address, phones,
         email, emergency contact, gender, SSN, contact methods); a field with no `DbLink` whose label names one of
-        the patient's identity fields plainly ("First Name", "Date of Birth", "Cell Phone") is filled from it too. A signing-date
+        the patient's identity fields plainly ("First Name", "Date of Birth", "Cell Phone") is filled from it too. An SSN
+        field is prefilled (from the chart or an earlier form) only for staff with `PatientSSNView`, never under a
+        patient token or a patient's session on a shared device. A signing-date
         field is prefilled with today. A minor's form without staff present is refused (403
         `guardian_required`). An open fill of the same form for the patient is returned instead of a new one.
         Emits `forms.form.started`.

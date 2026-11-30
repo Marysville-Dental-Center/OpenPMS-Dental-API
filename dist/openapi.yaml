@@ -1024,18 +1024,21 @@ paths:
         \ true` may (otherwise 403\n  `client_not_trusted_for_users`). Its certificate is what the server trusts, so the practice\
         \ issues\n  such certificates only to its own programs and keeps their keys in hardware.\n- The user must exist and\
         \ not be hidden (422 `user_not_available`) and not be locked out by the\n  program's own sign-in (423 `locked_out`,\
-        \ with `Retry-After`). Nothing here counts toward the\n  lockout, which belongs to the client's sign-in.\n- With `AuthMethod:\
-        \ Directory`, a user that is a service account (named in communication's\n  `ExcludedUserNames` setting, compared\
-        \ without regard to case) is refused (403 `service_account`): a\n  person never signs in as an account that writes\
+        \ with `Retry-After`). Nothing here counts toward the\n  lockout, which belongs to the client's sign-in.\n- A user\
+        \ that is a service account (named in communication's `ExcludedUserNames` setting, compared\n  without regard to case)\
+        \ is refused (403 `service_account`), whatever the `AuthMethod`: a person never\n  signs in as an account that writes\
         \ for a program.\n- The client writes its own sign-in to the security log, or asks the server to with `LogSignIn`:\
         \ the\n  server then writes the program's log-on entry (permission `UserLogOnOff`, \"User: <UserName> has logged\n\
-        \  on.\", under that user, `SessionName` as the workstation) before it opens the session, and opens none if\n  that\
-        \ entry cannot be written (signing such a session out writes the log-off entry:\n  `signOutAuthSession`). A client\
-        \ with no access to the practice database of its own uses it. The\n  server records the session in its audit log (with\
-        \ `AuthMethod`) and emits `auth.session.created`.\n- The access token lives 15 minutes and the refresh token 12 hours,\
-        \ or less when the practice's\n  log-off-after-inactivity setting is shorter (the session then ends after that much\
-        \ inactivity).\n- A client may name the clinic the user works in (`ClinicNum`); it must be one of the user's\n  clinics,\
-        \ and becomes the default clinic for the session's writes.\n"
+        \  on.\", under that user, `SessionName` as the workstation) once the session is open, so no log-on stands for a\n\
+        \  session that never opened, and ends the session at once (an error, no tokens) if that entry cannot be written (however\
+        \ such a session ends, the server writes its log-off entry once: \"has logged off.\" when it is signed\n  out (`signOutAuthSession`)\
+        \ or revoked, \"has auto logged off.\" when it expires or ends after inactivity, as\n  the program writes its own\
+        \ timed-out log-off, within a minute of the end). A client with no access to the practice database of its own uses\
+        \ it. The\n  server records the session in its audit log (with `AuthMethod`) and emits `auth.session.created`.\n-\
+        \ The access token lives 15 minutes and the refresh token 12 hours, or less when the practice's\n  log-off-after-inactivity\
+        \ setting is shorter (the session then ends after that much inactivity).\n- A client may name the clinic the user\
+        \ works in (`ClinicNum`); it must be one of the user's\n  clinics, and becomes the default clinic for the session's\
+        \ writes.\n"
       tags:
       - Auth
       x-since: '1.0'
@@ -66338,9 +66341,10 @@ paths:
         `PlannedSurfacesFields`), then the patient''s last signed answers (never signatures or signing dates), then the chart
         as the program fills an eForm, by each field''s `DbLink` (names, birth date, address, phones, email, emergency contact,
         gender, SSN, contact methods); a field with no `DbLink` whose label names one of the patient''s identity fields plainly
-        ("First Name", "Date of Birth", "Cell Phone") is filled from it too. A signing-date field is prefilled with today.
-        A minor''s form without staff present is refused (403 `guardian_required`). An open fill of the same form for the
-        patient is returned instead of a new one. Emits `forms.form.started`.'
+        ("First Name", "Date of Birth", "Cell Phone") is filled from it too. An SSN field is prefilled (from the chart or
+        an earlier form) only for staff with `PatientSSNView`, never under a patient token or a patient''s session on a shared
+        device. A signing-date field is prefilled with today. A minor''s form without staff present is refused (403 `guardian_required`).
+        An open fill of the same form for the patient is returned instead of a new one. Emits `forms.form.started`.'
       tags:
       - Forms
       x-since: '1.0'
@@ -67342,19 +67346,21 @@ paths:
       summary: Update the health history (a reconciliation of the whole list).
       description: "Scope `write`. Allergies, medications and medical conditions must each be answered: a list, or its\n\"\
         none\" flag (400 `incomplete`). The chart is reconciled to the answers:\n- an allergy, condition or medication sent\
-        \ is made active (added from the catalog when new);\n- a name the practice's catalog does not have yet is not refused:\
-        \ its definition is made in Open PMS (as\n  its setup makes one, under the client's user), or, when that user may\
-        \ not make definitions, the name is\n  kept as the patient wrote it in the medical note for staff;\n- dental conditions\
-        \ are the catalog's entries coded as dental conditions or named in\n  `PatientMeSettings.HealthHistory.DentalConditionNames`;\
-        \ they are never counted among the medical\n  conditions;\n- one not sent is retired (allergy inactive, condition\
-        \ resolved with today's stop date, medication\n  stopped), **except** a row a clinician annotated, which is kept and\
-        \ listed in the medical note as\n  \"not re-affirmed by the patient\" for staff to review;\n- \"no conditions\" clears\
-        \ only the medical list, never dental conditions or habits;\n- flags that are coded conditions (pregnancy with due\
-        \ date, anticoagulants, bisphosphonates, birth\n  control, dental anxiety with its level, sensitivity with its triggers)\
-        \ and tobacco use are\n  written with their standard codes; the premedication flag can only be raised;\n- the patient's\
-        \ medical note block is replaced with the new answers, and a PDF of the history is\n  archived in the practice's medical-history\
-        \ document category (that document's date is the\n  \"last updated\" date the checklist uses).\nAt most 50 medications\
-        \ of 255 characters; any text at most 4,000 characters. Emits\n`patient.healthhistory.updated`.\n"
+        \ is made active (added from the catalog when new);\n- a name the practice's catalog does not have is not refused,\
+        \ and never added to it: the practice's lists\n  are staff's to curate (in the program's setup, or `/allergydefs`\
+        \ and `/diseasedefs` with their\n  permissions), so the name is kept as the patient wrote it in the medical note for\
+        \ staff;\n- dental conditions are the catalog's entries coded as dental conditions or named in\n  `PatientMeSettings.HealthHistory.DentalConditionNames`\
+        \ (which only staff change); they are never counted\n  among the medical conditions;\n- one not sent is retired (allergy\
+        \ inactive, condition resolved with today's stop date, medication\n  stopped), **except** a row a clinician annotated,\
+        \ which is kept and listed in the medical note as\n  \"not re-affirmed by the patient\" for staff to review;\n- \"\
+        no conditions\" clears only the medical list, never dental conditions or habits;\n- flags that are coded conditions\
+        \ (pregnancy with due date, anticoagulants, bisphosphonates, birth\n  control, dental anxiety with its level, sensitivity\
+        \ with its triggers) and tobacco use are\n  written with their standard codes (tobacco use as the program's medical\
+        \ window records an assessment:\n  a `TobaccoUseAssessed` event coded LOINC 72166-2, its result the SNOMED CT status;\
+        \ a status read back from\n  older rows that coded it as the event too); the premedication flag can only be raised;\n\
+        - the patient's medical note block is replaced with the new answers, and a PDF of the history is\n  archived in the\
+        \ practice's medical-history document category (that document's date is the\n  \"last updated\" date the checklist\
+        \ uses).\nAt most 50 medications of 255 characters; any text at most 4,000 characters. Emits\n`patient.healthhistory.updated`.\n"
       tags:
       - PatientMe
       x-since: '1.0'
@@ -68102,7 +68108,8 @@ paths:
     put:
       operationId: updatePatientMeSettings
       summary: Change the patient part's practice settings.
-      description: Only the fields sent change.
+      description: 'Only the fields sent change. The change is made only on the settings the `If-Match` names: two changes
+        made at once from one read never overwrite each other (the second is 412).'
       tags:
       - PatientMe
       x-since: '1.0'
@@ -68143,26 +68150,35 @@ paths:
       description: "Scope `intake`. In order:\n1. **Existing patient?** An active chart with the same email gets nothing new:\
         \ the answer is\n   `Outcome: ExistingPatient` with no chart, and the application tells the person to sign in (it\
         \ may\n   send them a message through the communication part). Prospective charts with the same email are\n   named\
-        \ as possible duplicates.\n2. **Prospective chart:** the person trying again after `CreatedNotBooked` (same name and\
-        \ birth date, a\n   prospective chart an intake made in the last 7 days, with no appointment since) reuses that chart\
-        \ instead\n   of being refused as a duplicate; otherwise a new chart with patient status Prospective, the person as\
-        \ their own\n   guarantor, the practice's default provider and billing type, the details given (unknown gender\n \
-        \  unless given), text consent as given.\n3. **Booking or request:** with `Booking`, as `POST /scheduling/bookings`\
-        \ under the new-patient\n   rules (new patient visit, the new-patient confirmation status); a time that is no longer\
-        \ open\n   returns `Outcome: CreatedNotBooked` with the chart kept, so the person can pick again. With\n   `Request`,\
-        \ as `POST /scheduling/requests`.\n4. **Coverage:** insurance details are written as a pending plan (as registration\
-        \ does), except the\n   subscriber: when it is not the person themselves it is always a new non-patient in their family,\
-        \ never an\n   existing person matched by name and birth date (an intake is anonymous, and anyone who knows a name\
-        \ and a\n   birth date could otherwise attach a plan to that person's chart); a person of that name and birth date\n\
-        \   already in the records is named in the task (their PatNum) for staff to link if it is the same person.\n   `Coverage:\
-        \ Insurance` with no `Insurance` (\"details to follow\") writes no plan and asks staff, in the\n   task, for the card;\
-        \ a discount plan or self-pay answer is recorded.\n5. **One task** for staff to verify and activate the chart, in\
-        \ the patient settings' `Registration` task list\n   at the new-patient priority (`Registration.TaskPriorities.NewPatient`),\
-        \ with the booking (an intake's booking files no booking task of its own), the coverage, the possible duplicates,\
-        \ and the insurance checks to make\n   before the visit (none when the settings name no list).\nEverything is checked\
-        \ before the chart is made (the person, the coverage, the visit type offered to new\npatients); the writes are entered\
-        \ under the user the application acts as (403 `user_required` without\none). Rate limited per caller (429). Emits\
-        \ `patient.intake.created`.\n"
+        \ as possible duplicates.\n2. **Prospective chart:** the person trying again after `CreatedNotBooked` reuses the chart\
+        \ that try made:\n   the same application, within `PatientMeSettings.Intake.LifetimeDays` (7), a prospective chart\
+        \ with no\n   appointment since, the same name and birth date **and** the same email or mobile number as it was made\n\
+        \   with. A reused chart is never given the insurance sent again (staff ask for the card) and keeps what it\n   has;\
+        \ details given that differ are listed in the task. Otherwise a new chart with patient status\n   Prospective, the\
+        \ person as their own guarantor, the practice's default provider and billing type, the\n   details given (unknown\
+        \ gender unless given), text consent as given; it is made even when someone of the\n   same name and birth date is\
+        \ on file (a non-patient, an archived or inactive chart): the caller is never\n   told, and the match is named in\
+        \ the task. An application's intakes make at most\n   `Intake.ChartsPerClientPerHour` (30) and `Intake.ChartsPerClientPerDay`\
+        \ (100) new charts, however many\n   sessions send them (429 `chart_cap`, nothing written; an `UnusualActivity` alert\
+        \ is raised).\n3. **Booking or request:** with `Booking`, as `POST /scheduling/bookings` under the new-patient\n \
+        \  rules (new patient visit, the new-patient confirmation status); a time that is no longer open\n   returns `Outcome:\
+        \ CreatedNotBooked` with the chart kept, so the person can pick again. With\n   `Request`, as `POST /scheduling/requests`.\n\
+        4. **Coverage:** insurance details are written as a pending plan (as registration does), except the\n   subscriber:\
+        \ when it is not the person themselves it is always a new non-patient in their family, never an\n   existing person\
+        \ matched by name and birth date (an intake is anonymous, and anyone who knows a name and a\n   birth date could otherwise\
+        \ attach a plan to that person's chart); a person of that name and birth date\n   already in the records is named\
+        \ in the task (their PatNum) for staff to link if it is the same person.\n   `Coverage: Insurance` with no `Insurance`\
+        \ (\"details to follow\") writes no plan and asks staff, in the\n   task, for the card; a discount plan or self-pay\
+        \ answer is recorded.\n5. **One task** for staff to verify and activate the chart, in the patient settings' `Registration`\
+        \ task list\n   at the new-patient priority (`Registration.TaskPriorities.NewPatient`), with the booking (an intake's\
+        \ booking files no booking task of its own), the coverage, the possible duplicates, and the insurance checks to make\n\
+        \   before the visit (none when the settings name no list).\nEverything is checked before the chart is made: the person,\
+        \ the coverage, and the whole `Booking` or\n`Request` as far as it can be without the chart (its form, the time, the\
+        \ visit type and operatory offered to\nnew patients, the rules for the day, the request's reason and times; a new\
+        \ patient names no procedures or\nrecall). Only whether the time is still open is found once the chart exists. Anything\
+        \ that fails after the\nchart is made still records the intake (`CreatedNotBooked`), so a retry reuses the chart.\
+        \ The writes are\nentered under the user the application acts as (403 `user_required` without one). Rate limited per\
+        \ caller\n(`Intake.PerCallerPerHour`, 20; 429). Emits `patient.intake.created`.\n"
       tags:
       - PatientIntake
       x-since: '1.0'
@@ -68227,9 +68243,9 @@ paths:
       description: "Scope `intake`. Validates the form (names, the patient's birth date and phone, the referring\nprovider's\
         \ office, kind and phone, a reason, the urgency, the patient's consent; phones 10 digits;\na national provider ID\
         \ 10 digits). Then:\n1. **Repeat check:** `FormRef` (a reference the application derives from the submitted form)\
-        \ makes\n   a resend return the first answer and write nothing.\n2. **Daily cap:** at most the practice's limit of\
-        \ referral intakes a day (429 `daily_cap`).\n3. **Prospective chart:** always a new chart (text consent unknown; the\
-        \ email left off when another\n   chart has it). Patients with the same name and birth date are named in the task,\
+        \ makes\n   a resend return the first answer and write nothing.\n2. **Daily cap:** at most `PatientMeSettings.Intake.ReferralsPerDay`\
+        \ (20) referral intakes a day (429 `daily_cap`).\n3. **Prospective chart:** always a new chart (text consent unknown;\
+        \ the email left off when another\n   chart has it). Patients with the same name and birth date are named in the task,\
         \ never changed.\n4. **Referral source:** a matching referral (by provider ID and name, else phone and name) is\n\
         \   reused; otherwise one is created as the client would (name, title, office, phone, email,\n   provider ID, specialty,\
         \ a note with the kind and fax), and other workstations are signalled.\n5. **Referred from:** a \"referred from\"\
@@ -68274,8 +68290,9 @@ paths:
     get:
       operationId: getPatientIntake
       summary: Get an intake's result (for a confirmation page).
-      description: Scope `intake`, by the same application that created it, for 7 days or until the day after the booked visit,
-        whichever is later. First name, the booked time and whether the notice policy applies; nothing else about the chart.
+      description: Scope `intake`, by the same application that created it, for `PatientMeSettings.Intake.LifetimeDays` (7)
+        or until the day after the booked visit, whichever is later. First name, the booked time and whether the notice policy
+        applies; nothing else about the chart.
       tags:
       - PatientIntake
       x-since: '1.0'
@@ -76055,6 +76072,13 @@ paths:
         `Mode: TestOnly` (for non-production setups) sends only to the addresses and numbers in
 
         `TestRecipients`; every other item is skipped with reason `NotOnTestAllowlist`.
+
+
+        The switch fails closed and is read again before every message, so a change reaches a run already under
+
+        way: a switch that cannot be read or understood stops every message (staff''s texts too) and raises a
+
+        `SendingStopped` alert (code `sending_unreadable`), shown here as stopped until a person saves it again.
 
 
         Emits `workflow.sending.updated`; turning sending off also raises a `SendingStopped` alert, cleared
@@ -92386,7 +92410,8 @@ components:
           - integer
           - 'null'
           format: int64
-          description: 'The appointment it is from: the first complete one (`FirstVisitDone`), else the first scheduled one.'
+          description: 'The appointment it is from: the first complete one since the contact was made (`FirstVisitDone`),
+            else the next scheduled one.'
         AptDateTime:
           type:
           - string
@@ -92395,9 +92420,11 @@ components:
           description: That appointment's time.
     CommBookingState:
       type: string
-      description: 'The linked chart''s booking in Open PMS (never set): `FirstVisitDone` once one of its appointments is
-        complete; `Scheduled` when it has a scheduled appointment and none complete; `None` otherwise, or with no linked chart.
-        Broken, unscheduled and planned appointments do not count.'
+      description: 'The linked chart''s booking in Open PMS since the contact was made (never set): `FirstVisitDone` once
+        one of its appointments at or after the contact''s creation is complete; `Scheduled` when it has a scheduled appointment
+        ahead (a scheduled one already past is stale) and none complete since; `None` otherwise, or with no linked chart.
+        Visits from before the contact are someone''s earlier history (households share numbers) and do not count; nor do
+        broken, unscheduled and planned appointments. The lead-source counts use the same.'
       enum:
       - None
       - Scheduled
@@ -127929,6 +127956,9 @@ components:
         Discount:
           type: number
           x-money: true
+        WriteOff:
+          type: number
+          x-money: true
         PatPortion:
           type: number
           x-money: true
@@ -128248,6 +128278,44 @@ components:
               description: The carrier a pending plan goes on when the payer typed matches no visible carrier (the typed name
                 is kept in the plan's note for staff to re-point); an implementation makes one on first need when none is
                 named.
+        Intake:
+          type: object
+          description: 'The limits on intakes from applications without an account (a behaviour value: a setting, today''s
+            values the defaults).'
+          properties:
+            PerCallerPerHour:
+              type: integer
+              minimum: 1
+              maximum: 1000
+              default: 20
+              description: New-patient intakes one caller (an intake session
+              else the application) may send in an hour.: null
+            ChartsPerClientPerHour:
+              type: integer
+              minimum: 1
+              maximum: 1000
+              default: 30
+              description: New charts all of one application's new-patient intakes may make in an hour (a retry reusing its
+                chart counts none).
+            ChartsPerClientPerDay:
+              type: integer
+              minimum: 1
+              maximum: 10000
+              default: 100
+              description: The same in the last 24 hours.
+            ReferralsPerDay:
+              type: integer
+              minimum: 1
+              maximum: 1000
+              default: 20
+              description: Referral intakes in a day (`createPatientMeIntakeReferral`).
+            LifetimeDays:
+              type: integer
+              minimum: 1
+              maximum: 90
+              default: 7
+              description: How long an application may read an intake back at least (`getPatientIntake`), and how long a retry
+                reuses its chart.
         HealthHistory:
           type: object
           description: How a patient's health-history answers are charted.
@@ -128582,6 +128650,15 @@ components:
                 type: number
                 x-money: true
                 description: The fee times units.
+              Discount:
+                type: number
+                x-money: true
+                description: The procedure's discount
+                a discount plan's amount included.: null
+              WriteOff:
+                type: number
+                x-money: true
+                description: 'The write-off: taken on a received claim, else estimated.'
               InsEst:
                 type:
                 - number
@@ -128599,9 +128676,12 @@ components:
                 - number
                 - 'null'
                 x-money: true
-                description: The fee less discounts, write-offs, the estimate and what insurance paid; never below zero.
+                description: The fee less the discount, the write-off, the estimate and what insurance paid; never below zero.
         Totals:
-          $ref: '#/components/schemas/PatientMePlanTotals'
+          allOf:
+          - $ref: '#/components/schemas/PatientMePlanTotals'
+          description: Every amount of a line is to the cent, its portion worked out from its own rounded amounts, and each
+            total is the sum of the lines', so the lines add up to the totals.
         InsuranceVerification:
           type:
           - string

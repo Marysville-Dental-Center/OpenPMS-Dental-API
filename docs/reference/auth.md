@@ -62,14 +62,15 @@ workstation's operating-system sign-in, a PIN on a shared device) and then says 
 - The user must exist and not be hidden (422 `user_not_available`) and not be locked out by the
   program's own sign-in (423 `locked_out`, with `Retry-After`). Nothing here counts toward the
   lockout, which belongs to the client's sign-in.
-- With `AuthMethod: Directory`, a user that is a service account (named in communication's
-  `ExcludedUserNames` setting, compared without regard to case) is refused (403 `service_account`): a
-  person never signs in as an account that writes for a program.
+- A user that is a service account (named in communication's `ExcludedUserNames` setting, compared
+  without regard to case) is refused (403 `service_account`), whatever the `AuthMethod`: a person never
+  signs in as an account that writes for a program.
 - The client writes its own sign-in to the security log, or asks the server to with `LogSignIn`: the
   server then writes the program's log-on entry (permission `UserLogOnOff`, "User: <UserName> has logged
-  on.", under that user, `SessionName` as the workstation) before it opens the session, and opens none if
-  that entry cannot be written (signing such a session out writes the log-off entry:
-  `signOutAuthSession`). A client with no access to the practice database of its own uses it. The
+  on.", under that user, `SessionName` as the workstation) once the session is open, so no log-on stands for a
+  session that never opened, and ends the session at once (an error, no tokens) if that entry cannot be written (however such a session ends, the server writes its log-off entry once: "has logged off." when it is signed
+  out (`signOutAuthSession`) or revoked, "has auto logged off." when it expires or ends after inactivity, as
+  the program writes its own timed-out log-off, within a minute of the end). A client with no access to the practice database of its own uses it. The
   server records the session in its audit log (with `AuthMethod`) and emits `auth.session.created`.
 - The access token lives 15 minutes and the refresh token 12 hours, or less when the practice's
   log-off-after-inactivity setting is shorter (the session then ends after that much inactivity).

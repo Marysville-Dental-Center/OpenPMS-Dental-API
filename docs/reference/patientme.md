@@ -327,19 +327,21 @@ Operation: `getPatientMeHealthHistory` · since 1.0 · permission: any signed-in
 Scope `write`. Allergies, medications and medical conditions must each be answered: a list, or its
 "none" flag (400 `incomplete`). The chart is reconciled to the answers:
 - an allergy, condition or medication sent is made active (added from the catalog when new);
-- a name the practice's catalog does not have yet is not refused: its definition is made in Open PMS (as
-  its setup makes one, under the client's user), or, when that user may not make definitions, the name is
-  kept as the patient wrote it in the medical note for staff;
+- a name the practice's catalog does not have is not refused, and never added to it: the practice's lists
+  are staff's to curate (in the program's setup, or `/allergydefs` and `/diseasedefs` with their
+  permissions), so the name is kept as the patient wrote it in the medical note for staff;
 - dental conditions are the catalog's entries coded as dental conditions or named in
-  `PatientMeSettings.HealthHistory.DentalConditionNames`; they are never counted among the medical
-  conditions;
+  `PatientMeSettings.HealthHistory.DentalConditionNames` (which only staff change); they are never counted
+  among the medical conditions;
 - one not sent is retired (allergy inactive, condition resolved with today's stop date, medication
   stopped), **except** a row a clinician annotated, which is kept and listed in the medical note as
   "not re-affirmed by the patient" for staff to review;
 - "no conditions" clears only the medical list, never dental conditions or habits;
 - flags that are coded conditions (pregnancy with due date, anticoagulants, bisphosphonates, birth
   control, dental anxiety with its level, sensitivity with its triggers) and tobacco use are
-  written with their standard codes; the premedication flag can only be raised;
+  written with their standard codes (tobacco use as the program's medical window records an assessment:
+  a `TobaccoUseAssessed` event coded LOINC 72166-2, its result the SNOMED CT status; a status read back from
+  older rows that coded it as the event too); the premedication flag can only be raised;
 - the patient's medical note block is replaced with the new answers, and a PDF of the history is
   archived in the practice's medical-history document category (that document's date is the
   "last updated" date the checklist uses).
@@ -725,7 +727,7 @@ Operation: `getPatientMeSettings` · since 1.0 · permission: any signed-in user
 
 **Change the patient part's practice settings.**
 
-Only the fields sent change.
+Only the fields sent change. The change is made only on the settings the `If-Match` names: two changes made at once from one read never overwrite each other (the second is 412).
 
 Operation: `updatePatientMeSettings` · since 1.0 · permission: `EServicesSetup`
 
@@ -1004,6 +1006,7 @@ All of: [PatientMeRegistrationFields](#patientmeregistrationfields), the fields 
 |---|---|---|
 | `Feedback` | object | How visit feedback is handled. |
 | `Registration` | object | Where the tasks a registration or an insurance submission files go (a prospective chart to activate, a pending plan to verify, an identity change, an email to check, a request to join a discount plan). Null files none; the submission is kept all the same. |
+| `Intake` | object | The limits on intakes from applications without an account (a behaviour value: a setting, today's values the defaults). |
 | `HealthHistory` | object | How a patient's health-history answers are charted. |
 | `DateTimeModified` | string (date-time), or null | read-only |
 
@@ -1056,6 +1059,7 @@ All of: [PatientMeRegistrationFields](#patientmeregistrationfields), the fields 
 | `InsEst` | number, money | **required** |
 | `InsPaid` | number, money |  |
 | `Discount` | number, money |  |
+| `WriteOff` | number, money |  |
 | `PatPortion` | number, money | **required** |
 
 ### PatientMeTreatmentPlanAccept
@@ -1124,7 +1128,7 @@ All of: [PatientMeRegistrationFields](#patientmeregistrationfields), the fields 
 | `MayConfirm` | boolean |  |
 | `ChangeRequested` | boolean |  |
 | `Procedures` | array of object |  |
-| `Totals` | [PatientMePlanTotals](#patientmeplantotals) |  |
+| `Totals` | [PatientMePlanTotals](#patientmeplantotals) | Every amount of a line is to the cent, its portion worked out from its own rounded amounts, and each total is the sum of the lines', so the lines add up to the totals. |
 | `InsuranceVerification` | one of `Verified`, `Pending`, `NotVerified`, `None`, `None`, or null |  |
 | `FeedbackGiven` | boolean |  |
 

@@ -2549,16 +2549,18 @@ components:
     CommBookingState:
       type: string
       description: >-
-        The linked chart's booking in Open PMS (never set): `FirstVisitDone` once one of its appointments is
-        complete; `Scheduled` when it has a scheduled appointment and none complete; `None` otherwise, or with no
-        linked chart. Broken, unscheduled and planned appointments do not count.
+        The linked chart's booking in Open PMS since the contact was made (never set): `FirstVisitDone` once one of
+        its appointments at or after the contact's creation is complete; `Scheduled` when it has a scheduled
+        appointment ahead (a scheduled one already past is stale) and none complete since; `None` otherwise, or with
+        no linked chart. Visits from before the contact are someone's earlier history (households share numbers) and
+        do not count; nor do broken, unscheduled and planned appointments. The lead-source counts use the same.
       enum: [None, Scheduled, FirstVisitDone]
     CommBooking:
       type: object
       required: [State, AptNum, AptDateTime]
       properties:
         State: {$ref: '#/components/schemas/CommBookingState'}
-        AptNum: {type: [integer, 'null'], format: int64, description: 'The appointment it is from: the first complete one (`FirstVisitDone`), else the first scheduled one.'}
+        AptNum: {type: [integer, 'null'], format: int64, description: 'The appointment it is from: the first complete one since the contact was made (`FirstVisitDone`), else the next scheduled one.'}
         AptDateTime: {type: [string, 'null'], format: date-time, description: That appointment's time.}
     CommContactSourceCounts:
       type: object
