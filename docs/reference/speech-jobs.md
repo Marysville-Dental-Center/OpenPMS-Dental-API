@@ -2,7 +2,7 @@
 
 # Speech jobs
 
-A **dictation job**: a recording a workstation made, waiting to be transcribed, then reviewed by the person who spoke. The workstation writes the recording as a WAV file to the practice's dictation folder on its file share, named by a random ID only (`AudioFileName`, never anything of the patient's), and creates the job with the file's SHA-256. **The API never stores or serves audio:** the share holds the file; the API holds the job.  A **transcription service** (a client registered with `TranscribesSpeech`) hears of new jobs on the event stream (`speech.job.queued`), or reads the queue every few seconds while the stream is down, claims the next job with a lease, reads the file from the share, checks its hash and format, transcribes it, and posts the transcript or the reason it could not. It knows nothing of what the text becomes, and it deletes the audio of every closed job (`getSpeechQueue`'s `AudioToDelete`, then `markSpeechJobAudioDeleted`).  \| State \| Meaning \| \|---\|---\| \| `Waiting` \| Created (or retried), waiting for the transcription service \| \| `Transcribing` \| Claimed; the lease runs until `LeaseExpires`. A lapsed lease returns the job to `Waiting` (or `Failed` with `lease_lapsed` after `MaxAttempts` tries) \| \| `Ready` \| The transcript is in (and any drafts asked for since): waiting for the author's review \| \| `Failed` \| The service could not transcribe it; `Failure` says why. Retry or discard \| \| `Accepted` \| The author (or an assistant allowed for their provider) accepted it; the client saved the result through its usual code \| \| `Discarded` \| Thrown away by its reviewer \| \| `Expired` \| Not reviewed within the settings' `RetentionDays` \|  Recording itself is the workstation's own state: a job exists once the recording is written and sent.  **Who sees a job:** its author, and the users the settings' `ReviewAssistants` allow for the author's provider (both with `SpeechDictate`); the transcription service. Nobody else, whatever their other permissions.  **Patient data:** transcripts and drafts are patient information. They are kept in the job only until it is closed (accepted, discarded or expired), then removed; a closed job's record (IDs, states and times, never text) is deleted `RetentionDays` after it closed, once its audio is gone. Logs, errors, events and paths carry job numbers only. Answers carrying a transcript, a draft or audio are never stored for idempotent replay: a retried key runs the request again.
+A **dictation job**: a recording a workstation made, waiting to be transcribed, then reviewed by the person who spoke. The workstation writes the recording as a WAV file to the practice's dictation folder on its file share, named by a random ID only (`AudioFileName`, never anything of the patient's), and creates the job with the file's SHA-256. **The API never stores or serves audio:** the share holds the file; the API holds the job.  A **transcription service** (a client registered with `TranscribesSpeech`) hears of new jobs on the event stream (`speech.job.queued`), or reads the queue every few seconds while the stream is down, claims the next job with a lease, reads the file from the share, checks its hash and format, transcribes it, and posts the transcript or the reason it could not. It knows nothing of what the text becomes, and it deletes the audio of every closed job (`getSpeechQueue`'s `AudioToDelete`, then `markSpeechJobAudioDeleted`).  \| State \| Meaning \| \|---\|---\| \| `Waiting` \| Created (or retried), waiting for the transcription service \| \| `Transcribing` \| Claimed; the lease runs until `LeaseExpires`. A lapsed lease returns the job to `Waiting` (or `Failed` with `lease_lapsed` after `MaxAttempts` tries) \| \| `Ready` \| The transcript is in (and any drafts asked for since): waiting for the author's review \| \| `Failed` \| The service could not transcribe it; `Failure` says why. Retry or discard \| \| `Accepted` \| The author (or an assistant allowed for their provider) accepted it; the client saved the result through its usual code \| \| `Discarded` \| Thrown away by its reviewer \| \| `Expired` \| Not reviewed within the settings' `RetentionDays` \|  Recording itself is the workstation's own state: a job exists once the recording is written and sent.  **Who sees a job:** its author, and the users the settings' `ReviewAssistants` allow for the author's provider (both with `SpeechDictate`); the transcription service. Nobody else, whatever their other permissions.  **Its events** (`speech.job.*`) reach the same people only, worked out per job as each event is sent: the job's reviewers (the audience `SpeechReviewers`: its author and the users `ReviewAssistants` allow for the author's provider, with `SpeechDictate`) and, for changes to the queue, the transcription service (the audience `SpeechTranscriber`: a client registered with `TranscribesSpeech`, acting with no user). Neither is a user permission. The events carry the job number only, never the patient (`PatNum` is null); a reviewer reads the job for the rest.  **Patient data:** transcripts and drafts are patient information. They are kept in the job only until it is closed (accepted, discarded or expired), then removed; a closed job's record (IDs, states and times, never text) is deleted `RetentionDays` after it closed, once its audio is gone. Logs, errors, events and paths carry job numbers only. Answers carrying a transcript, a draft or audio are never stored for idempotent replay: a retried key runs the request again.
 
 [Reference index](README.md)
 
@@ -125,7 +125,7 @@ Operation: `getSpeechJob` · since 1.0 · permission: any signed-in user
 
 **Extend the lease on a job being transcribed (the transcription service).**
 
-For a long recording: the lease runs another `LeaseSeconds` from now. `409` `stale_attempt` when the claim is no longer the service's, `409` `wrong_state` when the job is not `Transcribing`.
+For a long recording: the lease runs another `LeaseSeconds` from now. `409` `stale_attempt` when the claim is no longer the service's or its lease has already run out (a lapsed lease is never revived: the job goes back to the queue), `409` `wrong_state` when the job is not `Transcribing`.
 
 Operation: `renewSpeechJobLease` · since 1.0 · permission: any signed-in user
 
@@ -150,7 +150,7 @@ Request body (`application/json`): [SpeechAttempt](#speechattempt)
 
 **Post a job's transcript (the transcription service).**
 
-The job becomes `Ready`, with its wait and run times recorded, and `speech.job.transcribed` is emitted. The transcript is untrusted text: stored as sent (at most 200,000 characters) and never interpreted. Only for the claim in force (`409` `stale_attempt`; `409` `wrong_state` when the job is no longer `Transcribing`). Only a client registered with `TranscribesSpeech`; a transcription service never posts drafts.
+The job becomes `Ready`, with its wait and run times recorded, and `speech.job.transcribed` is emitted. The transcript is untrusted text: stored as sent (at most 200,000 characters) and never interpreted. Only for the claim in force, while its lease runs (`409` `stale_attempt`; `409` `wrong_state` when the job is no longer `Transcribing`). Only a client registered with `TranscribesSpeech`; a transcription service never posts drafts.
 
 Operation: `postSpeechJobTranscript` · since 1.0 · permission: any signed-in user
 
@@ -312,7 +312,7 @@ Operation: `discardSpeechJob` · since 1.0 · permission: `SpeechDictate`
 | `AudioFileName` | string | **required** |
 | `AudioSha256` | string | **required** |
 | `AudioSeconds` | number, or null |  |
-| `MaxSeconds` | integer | **required** · The longest recording this kind may be (30 minutes; 90 for `Ambient`): a longer file is refused, `too_long`. |
+| `MaxSeconds` | integer | **required** · The longest recording this kind may be (30 minutes; the settings' `AmbientMaxMinutes` for `Ambient`): a longer file is refused, `too_long`. |
 | `Prompt` | string, or null |  |
 
 ### SpeechFailure
@@ -361,7 +361,7 @@ Operation: `discardSpeechJob` · since 1.0 · permission: `SpeechDictate`
 |---|---|---|
 | `Kind` | [SpeechDraftKind](enums.md#speechdraftkind) | **required** |
 | `Content` | [SpeechDraftSummary](#speechdraftsummary) or [SpeechDraftTemplate](#speechdrafttemplate) or [SpeechDraftProcedures](#speechdraftprocedures) or [SpeechDraftNextSteps](#speechdraftnextsteps) or [SpeechDraftLabSlip](#speechdraftlabslip) or [SpeechDraftPrescription](#speechdraftprescription) or [SpeechDraftMedHistory](#speechdraftmedhistory) or [SpeechDraftDocument](#speechdraftdocument) or [SpeechDraftAmbientNote](#speechdraftambientnote) | **required** · The draft, in its kind's shape. Uncertain parts are marked as questions, never guessed. |
-| `Model` | string | **required** · The model that wrote it. |
+| `Model` | string | **required** · The model that wrote it, as the provider answered: the settings' `Model`, or its fallback when that one declined. |
 | `Redactions` | integer | **required** · How many of the patient's identifiers were taken out before sending. |
 | `DateTimeCreated` | string (date-time) | **required** |
 
@@ -471,7 +471,7 @@ Operation: `discardSpeechJob` · since 1.0 · permission: `SpeechDictate`
 | `Place` | [SpeechPlace](#speechplace) | **required** |
 | `AudioFileName` | string, or null | The recording in the dictation folder: a random 128-bit ID in hex. Required for every kind but `Document`. |
 | `AudioSha256` | string, or null | The file's SHA-256 (hex); the service checks it before reading the file. |
-| `AudioSeconds` | number, or null | The recording's length, as the workstation measured it. |
+| `AudioSeconds` | number, or null | The recording's length, as the workstation measured it: at most 30 minutes, or the settings' `AmbientMaxMinutes` for `Ambient` (`422` `too_long`). |
 | `Prompt` | string, or null | The words the transcription is primed with (the practice's own terms, provider names, numbering): never anything of the patient's. |
 | `SourceText` | string, or null | For a `Document` job only: the text it is written from. |
 

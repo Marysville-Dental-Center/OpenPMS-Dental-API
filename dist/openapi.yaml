@@ -626,6 +626,19 @@ tags:
     (both with `SpeechDictate`); the transcription service. Nobody else, whatever their other permissions.
 
 
+    **Its events** (`speech.job.*`) reach the same people only, worked out per job as each event is sent: the job''s
+
+    reviewers (the audience `SpeechReviewers`: its author and the users `ReviewAssistants` allow for the author''s
+
+    provider, with `SpeechDictate`) and, for changes to the queue, the transcription service (the audience
+
+    `SpeechTranscriber`: a client registered with `TranscribesSpeech`, acting with no user). Neither is a user
+
+    permission. The events carry the job number only, never the patient (`PatNum` is null); a reviewer reads the
+
+    job for the rest.
+
+
     **Patient data:** transcripts and drafts are patient information. They are kept in the job only until it is
 
     closed (accepted, discarded or expired), then removed; a closed job''s record (IDs, states and times, never
@@ -666,7 +679,11 @@ tags:
 
     shape) and the practice''s own lists the draft must choose from (procedure codes, providers, the tooth
 
-    numbering, the template''s prompts, drugs), which the client sends with the request.
+    numbering, the template''s prompts, drugs), which the client sends with the request. The lists go to the model in
+
+    the request''s text, not in the schema: the schema of a kind is always the same, and the reply''s codes,
+
+    providers, prompts, options and drugs are checked against the lists sent afterwards.
 
 
     **Off until the practice turns it on** (`SpeechSettings.DraftsEnabled`, `false` by default; `409`
@@ -675,13 +692,40 @@ tags:
 
     with the provider covers patient information. The provider''s key is in the server''s key store, never in a
 
-    client. **What is sent:** the transcript and the lists only. The job''s patient''s names, birth date, chart
+    client. **What is sent:** the transcript and the lists only, the lists rebuilt by the server from the fields
 
-    number, phone numbers, email address and ID numbers are taken out of both first (each replaced by a
+    `SpeechDraftContext` names (anything else is refused, `400`). The job''s patient''s identifiers are taken out of
 
-    placeholder, counted in `Redactions`); nothing else of the patient''s is sent. Clinical speech can still
+    the transcript and of every text in the lists first, each replaced by a placeholder and counted in
 
-    identify a patient, so the whole exchange is treated as patient information.
+    `Redactions`: each word of the last, first, middle and preferred names (split at spaces, hyphens and
+
+    apostrophes) and the whole names; the birth date in numeric forms (`2/14/80`, `02-14-1980`, `1980-02-14`,
+
+    `02141980`) and written or spoken ones (`Feb 14, 1980`, `February 14th, 1980`, `14th of February`, `February
+
+    fourteenth nineteen eighty`; a day and month without a year too); the chart number; the phone numbers, with
+
+    or without a leading 1 or an extension, as 10 and as 7 digits; the email address; the SSN, the Medicaid ID
+
+    and the insurance subscriber IDs; the address lines and the ZIP code. Words are matched whole, ignoring case,
+
+    accents and punctuation; numbers by their digits, also as part of a longer run of numbers spoken without
+
+    punctuation (`360 555 0142 3 MOD`), and numbers spoken as words. Nothing else of the patient''s is sent.
+
+    Clinical speech can still identify a patient, so the whole exchange is treated as patient information.
+
+
+    **Fail closed, and over rather than under:** a name that is also a common word ("May", "Crown") is replaced
+
+    everywhere it appears, and a number that happens to share the patient''s digits is replaced too; a draft can
+
+    be the poorer for it, never the patient''s identifier sent. When the patient''s chart cannot be read the draft is
+
+    refused (`409` `patient_unavailable`), and when an identifier cannot be matched reliably (a name with no
+
+    letters or digits to match) or is still found after replacement, nothing is sent (`422` `redaction_unsafe`).
 
 
     **Untrusted output:** the model''s reply is checked against the kind''s schema and lists before it is stored
@@ -76949,7 +76993,8 @@ paths:
       operationId: renewSpeechJobLease
       summary: Extend the lease on a job being transcribed (the transcription service).
       description: 'For a long recording: the lease runs another `LeaseSeconds` from now. `409` `stale_attempt` when the claim
-        is no longer the service''s, `409` `wrong_state` when the job is not `Transcribing`.'
+        is no longer the service''s or its lease has already run out (a lapsed lease is never revived: the job goes back to
+        the queue), `409` `wrong_state` when the job is not `Transcribing`.'
       tags:
       - Speech jobs
       x-since: '1.0'
@@ -76989,8 +77034,8 @@ paths:
       summary: Post a job's transcript (the transcription service).
       description: 'The job becomes `Ready`, with its wait and run times recorded, and `speech.job.transcribed` is emitted.
         The transcript is untrusted text: stored as sent (at most 200,000 characters) and never interpreted. Only for the
-        claim in force (`409` `stale_attempt`; `409` `wrong_state` when the job is no longer `Transcribing`). Only a client
-        registered with `TranscribesSpeech`; a transcription service never posts drafts.'
+        claim in force, while its lease runs (`409` `stale_attempt`; `409` `wrong_state` when the job is no longer `Transcribing`).
+        Only a client registered with `TranscribesSpeech`; a transcription service never posts drafts.'
       tags:
       - Speech jobs
       x-since: '1.0'
@@ -77218,11 +77263,24 @@ paths:
 
         reply; stores it on the job (one draft per kind: a new one replaces the last) and emits
 
-        `speech.job.drafted`. The provider not answering after a few tries, or no key in the server''s key store, is
+        `speech.job.drafted`. `Model` is the model that answered: the settings'' `Model`, or the provider''s fallback
 
-        `503` (`provider_unavailable`, `drafts_unconfigured`); a reply that refuses, is cut short or does not pass
+        model when that one declined. Drafts of different kinds asked for at once are all kept.
 
-        the checks is `422` (`draft_unusable`), and nothing is stored.
+
+        The provider not answering after a few tries within about two minutes in all, or no key in the server''s key
+
+        store (or a key the provider rejects), is `503` (`provider_unavailable`, `drafts_unconfigured`); the provider
+
+        refusing the request itself (an answer that the same request would always get) is `422` `draft_rejected`; a
+
+        reply that refuses, is cut short or does not pass the checks is `422` (`draft_unusable`); and nothing is
+
+        stored. The patient''s chart unreadable is `409` `patient_unavailable`, and an identifier that cannot be taken
+
+        out reliably `422` `redaction_unsafe`: nothing is sent. Lists over their bounds (counts, lengths, or more
+
+        than 500,000 characters in all) are `422` `context_too_large`.
 
         '
       tags:
@@ -149596,7 +149654,8 @@ components:
           - 'null'
         MaxSeconds:
           type: integer
-          description: 'The longest recording this kind may be (30 minutes; 90 for `Ambient`): a longer file is refused, `too_long`.'
+          description: 'The longest recording this kind may be (30 minutes; the settings'' `AmbientMaxMinutes` for `Ambient`):
+            a longer file is refused, `too_long`.'
         Prompt:
           type:
           - string
@@ -149687,7 +149746,8 @@ components:
           - $ref: '#/components/schemas/SpeechDraftAmbientNote'
         Model:
           type: string
-          description: The model that wrote it.
+          description: 'The model that wrote it, as the provider answered: the settings'' `Model`, or its fallback when that
+            one declined.'
         Redactions:
           type: integer
           description: How many of the patient's identifiers were taken out before sending.
@@ -149733,8 +149793,11 @@ components:
             type: string
     SpeechDraftContext:
       type: object
-      description: The practice's own lists the draft must choose from, sent by the client from the practice's database. What
-        is sent is limited to these; none of them may hold anything of a patient's.
+      description: The practice's own lists the draft must choose from, sent by the client from the practice's database. Only
+        the fields named here are taken (any other is refused, `400`); the server rebuilds the lists from them and takes the
+        patient's identifiers out of every text before sending. Bounds over (counts, lengths, or more than 500,000 characters
+        in all) are `422` `context_too_large`. None of them may hold anything of a patient's.
+      additionalProperties: false
       properties:
         ToothNumbering:
           $ref: '#/components/schemas/SpeechToothNumbering'
@@ -149745,6 +149808,7 @@ components:
             type: object
             required:
             - ProcCode
+            additionalProperties: false
             properties:
               ProcCode:
                 type: string
@@ -149768,6 +149832,7 @@ components:
             required:
             - ProvNum
             - Abbr
+            additionalProperties: false
             properties:
               ProvNum:
                 type: integer
@@ -149782,6 +149847,7 @@ components:
             type: object
             required:
             - Name
+            additionalProperties: false
             properties:
               Name:
                 type: string
@@ -149801,6 +149867,7 @@ components:
             type: object
             required:
             - Name
+            additionalProperties: false
             properties:
               Name:
                 type: string
@@ -149812,6 +149879,8 @@ components:
                 items:
                   type: string
                   maxLength: 100
+                description: The strengths the practice prescribes it in; a prescription draft's `Strength` is one of them,
+                  or null when none was said.
         DocumentType:
           type:
           - string
@@ -150312,7 +150381,8 @@ components:
           - 'null'
           minimum: 0
           maximum: 5400
-          description: The recording's length, as the workstation measured it.
+          description: 'The recording''s length, as the workstation measured it: at most 30 minutes, or the settings'' `AmbientMaxMinutes`
+            for `Ambient` (`422` `too_long`).'
         Prompt:
           type:
           - string
@@ -165204,39 +165274,47 @@ x-events:
   Permission: []
 - Type: speech.job.queued
   Resource: /speech/jobs
-  Description: 'A job is waiting for the transcription service: created, retried, or its lease lapsed. Also sent to clients
-    registered with TranscribesSpeech.'
+  Description: 'A job is waiting for the transcription service: created, retried, or its lease lapsed. Only to the job''s
+    reviewers and the transcription service; no PatNum.'
   Permission:
-  - SpeechDictate
+  - SpeechReviewers
+  - SpeechTranscriber
 - Type: speech.job.claimed
   Resource: /speech/jobs
-  Description: The transcription service claimed a job (it is transcribing). Also sent to clients registered with TranscribesSpeech.
+  Description: The transcription service claimed a job (it is transcribing). Only to the job's reviewers and the transcription
+    service; no PatNum.
   Permission:
-  - SpeechDictate
+  - SpeechReviewers
+  - SpeechTranscriber
 - Type: speech.job.transcribed
   Resource: /speech/jobs
-  Description: A job's transcript is in; it is ready for review. Also sent to clients registered with TranscribesSpeech.
+  Description: A job's transcript is in; it is ready for review. Only to the job's reviewers and the transcription service;
+    no PatNum.
   Permission:
-  - SpeechDictate
+  - SpeechReviewers
+  - SpeechTranscriber
 - Type: speech.job.failed
   Resource: /speech/jobs
-  Description: A job could not be transcribed. Also sent to clients registered with TranscribesSpeech.
+  Description: A job could not be transcribed. Only to the job's reviewers and the transcription service; no PatNum.
   Permission:
-  - SpeechDictate
+  - SpeechReviewers
+  - SpeechTranscriber
 - Type: speech.job.drafted
   Resource: /speech/jobs
-  Description: A draft was made on a job.
+  Description: A draft was made on a job. Only to the job's reviewers; no PatNum.
   Permission:
-  - SpeechDictate
+  - SpeechReviewers
 - Type: speech.job.closed
   Resource: /speech/jobs
-  Description: 'A job was accepted, discarded or expired: its audio is to be deleted. Also sent to clients registered with
-    TranscribesSpeech.'
+  Description: 'A job was accepted, discarded or expired: its audio is to be deleted. Only to the job''s reviewers and the
+    transcription service; no PatNum.'
   Permission:
-  - SpeechDictate
+  - SpeechReviewers
+  - SpeechTranscriber
 - Type: speech.phrase.queued
   Resource: /speech/phrases
-  Description: A live phrase is waiting for the transcription service. Sent only to clients registered with TranscribesSpeech.
+  Description: A live phrase is waiting for the transcription service. Sent only to clients registered with TranscribesSpeech
+  acting with no user.: null
   Permission:
   - SpeechTranscriber
 - Type: speech.consent.recorded
