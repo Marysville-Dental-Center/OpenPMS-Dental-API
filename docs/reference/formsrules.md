@@ -2,7 +2,7 @@
 
 # FormsRules
 
-When each form or consent is due, as data, so every client asks the same question and gets the same answer. A rule ties one form definition (`eformdefs`) to a trigger and a frequency:  - **Patient**: due for every patient (within an age range) once, at each visit, or every so many days. - **Appointment**: due before visits (of some appointment types, or all). - **Treatment**: a consent due when the patient has a treatment-planned procedure whose code falls in   one of the rule's code ranges, until a copy is signed on or after the latest of those procedures'   planned dates. - **DiscountPlan**: due when the patient has joined, or asked to join, a discount plan, until signed   on or after that day. When a patient who asked to join signs it, the API enrolls them in the plan   (`discountplansubs`); their estimates refresh when the client next opens the patient.  Every rule is kept by the API. The check-in form rules Open PMS kept before (`eclipboardsheetdef`) are copied into the API's rules once, when it first reads its rules, and the program's table is never read or written again (its rows are left as they are). With no rules configured at all, every unsigned patient form is due, as in the client. A form without a rule, once any rule exists, is never due. A consent form is offered only through a rule.
+When each form or consent is due, as data, so every client asks the same question and gets the same answer. A rule ties one form definition (`eformdefs`) to a trigger and a frequency:  - **Patient**: due for every patient (within an age range) once, at each visit, or every so many days. - **Appointment**: due before visits (of some appointment types, or all). - **Treatment**: a consent due when the patient has a treatment-planned procedure whose code falls in   one of the rule's code ranges, until a copy is signed on or after the latest of those procedures'   planned dates. - **DiscountPlan**: due when the patient has joined, or asked to join, a discount plan, until signed   on or after that day. Asking to join is the registration submission's `DiscountPlan` coverage answer   (`submitPatientMeRegistration`) while it stands, whether or not they are on a plan already. With   `JoinedSince`, a plan joined before that day does not count (members who joined before the agreement   existed are not asked unless they ask to join again); an undated plan counts only when its   `DiscountSubNum` is above `UndatedSubsAfter`. When a patient who asked to join signs it, the API enrolls them in the plan   (`discountplansubs`); their estimates refresh when the client next opens the patient.  Every rule is kept by the API. The check-in form rules Open PMS kept before (`eclipboardsheetdef`) are copied into the API's rules once, when it first reads its rules, and the program's table is never read or written again (its rows are left as they are). With no rules configured at all, every unsigned patient form is due, as in the client. A form without a rule, once any rule exists, is never due. A consent form is offered only through a rule.
 
 [Reference index](README.md)
 
@@ -169,6 +169,8 @@ Request body (`application/json`): [FormsSettings](#formssettings)
 | `CodeRanges` | array of [FormsCodeRange](#formscoderange) | For `Treatment`. |
 | `DiscountPlanNums` | array of integer (int64), or null | For `DiscountPlan`; null for any plan. |
 | `ExcludeDiscountPlanNums` | array of integer (int64) | Members of these plans are never asked. |
+| `JoinedSince` | string (date), or null | For `DiscountPlan`: only plans joined (`DateEffective`) on or after this day count; null for any. |
+| `UndatedSubsAfter` | integer (int64), or null | For `DiscountPlan` with `JoinedSince`: an undated plan (no `DateEffective`) counts when its `DiscountSubNum` is above this (the newest before `JoinedSince`); null: undated plans never count then. |
 | `ClinicNum` | integer (int64), or null |  |
 | `RequiredBeforeVisit` | boolean | Shown as needed on the day's schedule and the check-in checklist. |
 | `StaffPresentOnly` | boolean | May be filled only with staff present (for example a consent the provider explains). A form is filled with staff present when any rule for it that applies to the patient says so, whichever rule makes it due. |
@@ -186,13 +188,14 @@ Request body (`application/json`): [FormsSettings](#formssettings)
 
 ### FormsOnSigned
 
-A task to file when the form is signed, because a person must act on it. It is filed under the user the signing client acts as; a signing that acts as no user files none.
+A task to file when the form is signed, because a person must act on it. It is filed under the user the signing client acts as; a signing that acts as no user files none. For a `DiscountPlan` rule it also says whether the patient is on a discount plan already (and since when, or that it has no `DateEffective`), so staff enroll a new member and never re-date a plan the plan year counts from.
 
 | Field | Type | Notes |
 |---|---|---|
 | `TaskListNum` | integer (int64) |  |
 | `PriorityDefNum` | integer (int64), or null |  |
 | `Text` | string | The task's text; the patient and the form are added. |
+| `IncludeFields` | array of string | The `ReportableName`s of answers the task names, each as a `Label: answer` line (a radio group's answer as shown), for example the plan and payment a patient chose. |
 
 ### FormsRuleCreate
 
@@ -208,6 +211,8 @@ A task to file when the form is signed, because a person must act on it. It is f
 | `CodeRanges` | array of [FormsCodeRange](#formscoderange) |  |
 | `DiscountPlanNums` | array of integer (int64), or null |  |
 | `ExcludeDiscountPlanNums` | array of integer (int64) |  |
+| `JoinedSince` | string (date), or null |  |
+| `UndatedSubsAfter` | integer (int64), or null |  |
 | `ClinicNum` | integer (int64), or null |  |
 | `RequiredBeforeVisit` | boolean |  |
 | `StaffPresentOnly` | boolean |  |
@@ -234,6 +239,8 @@ A task to file when the form is signed, because a person must act on it. It is f
 | `CodeRanges` | array of [FormsCodeRange](#formscoderange) |  |
 | `DiscountPlanNums` | array of integer (int64), or null |  |
 | `ExcludeDiscountPlanNums` | array of integer (int64) |  |
+| `JoinedSince` | string (date), or null |  |
+| `UndatedSubsAfter` | integer (int64), or null |  |
 | `ClinicNum` | integer (int64), or null |  |
 | `RequiredBeforeVisit` | boolean |  |
 | `StaffPresentOnly` | boolean |  |

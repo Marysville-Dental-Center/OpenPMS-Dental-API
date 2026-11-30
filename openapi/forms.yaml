@@ -12,7 +12,11 @@ x-tags:
         one of the rule's code ranges, until a copy is signed on or after the latest of those procedures'
         planned dates.
       - **DiscountPlan**: due when the patient has joined, or asked to join, a discount plan, until signed
-        on or after that day. When a patient who asked to join signs it, the API enrolls them in the plan
+        on or after that day. Asking to join is the registration submission's `DiscountPlan` coverage answer
+        (`submitPatientMeRegistration`) while it stands, whether or not they are on a plan already. With
+        `JoinedSince`, a plan joined before that day does not count (members who joined before the agreement
+        existed are not asked unless they ask to join again); an undated plan counts only when its
+        `DiscountSubNum` is above `UndatedSubsAfter`. When a patient who asked to join signs it, the API enrolls them in the plan
         (`discountplansubs`); their estimates refresh when the client next opens the patient.
 
       Every rule is kept by the API. The check-in form rules Open PMS kept before (`eclipboardsheetdef`) are
@@ -610,6 +614,8 @@ components:
         CodeRanges: {type: array, items: {$ref: '#/components/schemas/FormsCodeRange'}, description: For `Treatment`.}
         DiscountPlanNums: {type: [array, 'null'], items: {type: integer, format: int64}, description: For `DiscountPlan`; null for any plan.}
         ExcludeDiscountPlanNums: {type: array, items: {type: integer, format: int64}, description: Members of these plans are never asked.}
+        JoinedSince: {type: [string, 'null'], format: date, description: 'For `DiscountPlan`: only plans joined (`DateEffective`) on or after this day count; null for any.'}
+        UndatedSubsAfter: {type: [integer, 'null'], format: int64, description: 'For `DiscountPlan` with `JoinedSince`: an undated plan (no `DateEffective`) counts when its `DiscountSubNum` is above this (the newest before `JoinedSince`); null: undated plans never count then.'}
         ClinicNum: {type: [integer, 'null'], format: int64}
         RequiredBeforeVisit: {type: boolean, description: Shown as needed on the day's schedule and the check-in checklist.}
         StaffPresentOnly: {type: boolean, description: 'May be filled only with staff present (for example a consent the provider explains). A form is filled with staff present when any rule for it that applies to the patient says so, whichever rule makes it due.'}
@@ -621,11 +627,18 @@ components:
       type: [object, 'null']
       description: >-
         A task to file when the form is signed, because a person must act on it. It is filed under the user
-        the signing client acts as; a signing that acts as no user files none.
+        the signing client acts as; a signing that acts as no user files none. For a `DiscountPlan` rule it also
+        says whether the patient is on a discount plan already (and since when, or that it has no
+        `DateEffective`), so staff enroll a new member and never re-date a plan the plan year counts from.
       properties:
         TaskListNum: {type: integer, format: int64}
         PriorityDefNum: {type: [integer, 'null'], format: int64}
         Text: {type: string, maxLength: 1000, description: 'The task''s text; the patient and the form are added.'}
+        IncludeFields:
+          type: array
+          maxItems: 20
+          items: {type: string, minLength: 1, maxLength: 100}
+          description: 'The `ReportableName`s of answers the task names, each as a `Label: answer` line (a radio group''s answer as shown), for example the plan and payment a patient chose.'
     FormsRuleCreate:
       type: object
       required: [EFormDefNum, Trigger, Frequency]
@@ -640,6 +653,8 @@ components:
         CodeRanges: {type: array, items: {$ref: '#/components/schemas/FormsCodeRange'}}
         DiscountPlanNums: {type: [array, 'null'], items: {type: integer, format: int64}}
         ExcludeDiscountPlanNums: {type: array, items: {type: integer, format: int64}}
+        JoinedSince: {type: [string, 'null'], format: date}
+        UndatedSubsAfter: {type: [integer, 'null'], format: int64}
         ClinicNum: {type: [integer, 'null'], format: int64}
         RequiredBeforeVisit: {type: boolean, default: true}
         StaffPresentOnly: {type: boolean, default: false}
@@ -657,6 +672,8 @@ components:
         CodeRanges: {type: array, items: {$ref: '#/components/schemas/FormsCodeRange'}}
         DiscountPlanNums: {type: [array, 'null'], items: {type: integer, format: int64}}
         ExcludeDiscountPlanNums: {type: array, items: {type: integer, format: int64}}
+        JoinedSince: {type: [string, 'null'], format: date}
+        UndatedSubsAfter: {type: [integer, 'null'], format: int64}
         ClinicNum: {type: [integer, 'null'], format: int64}
         RequiredBeforeVisit: {type: boolean}
         StaffPresentOnly: {type: boolean}
