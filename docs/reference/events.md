@@ -943,6 +943,15 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `workflow.alert.raised` | `/workflow/alerts` | An alert was raised, or an open one happened again. | any signed-in user |
 | `workflow.alert.acknowledged` | `/workflow/alerts` | A person acknowledged an alert. | any signed-in user |
 | `workflow.alert.cleared` | `/workflow/alerts` | An alert was resolved: its job succeeded again, or the condition went away. | any signed-in user |
+| `speech.job.queued` | `/speech/jobs` | A job is waiting for the transcription service: created, retried, or its lease lapsed. Also sent to clients registered with TranscribesSpeech. | `SpeechDictate` |
+| `speech.job.claimed` | `/speech/jobs` | The transcription service claimed a job (it is transcribing). Also sent to clients registered with TranscribesSpeech. | `SpeechDictate` |
+| `speech.job.transcribed` | `/speech/jobs` | A job's transcript is in; it is ready for review. Also sent to clients registered with TranscribesSpeech. | `SpeechDictate` |
+| `speech.job.failed` | `/speech/jobs` | A job could not be transcribed. Also sent to clients registered with TranscribesSpeech. | `SpeechDictate` |
+| `speech.job.drafted` | `/speech/jobs` | A draft was made on a job. | `SpeechDictate` |
+| `speech.job.closed` | `/speech/jobs` | A job was accepted, discarded or expired: its audio is to be deleted. Also sent to clients registered with TranscribesSpeech. | `SpeechDictate` |
+| `speech.phrase.queued` | `/speech/phrases` | A live phrase is waiting for the transcription service. Sent only to clients registered with TranscribesSpeech. | `SpeechTranscriber` |
+| `speech.consent.recorded` | `/speech/consents` | A patient's answer on recording a conversation was recorded. | `SpeechDictate` |
+| `speech.settings.updated` | `/speech/settings` | The speech settings changed. | any signed-in user |
 | `payments.intent.created` | `/payments/intents` | A payment was started. | `AccountModule` |
 | `payments.transaction.approved` | `/payments/transactions` | A charge was approved and waits to be posted. | `AccountModule` |
 | `payments.transaction.declined` | `/payments/transactions` | A charge was declined. | `AccountModule` |

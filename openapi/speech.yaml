@@ -1,0 +1,1141 @@
+# Speech: dictation and scribing. Workstations record; one transcription service turns the recordings into text;
+# the API keeps the jobs, relays live phrases, and makes structured drafts from transcripts when the practice has
+# turned drafts on. See docs/style.md and proposal 4.9.
+x-tags:
+  - name: Speech jobs
+    description: |
+      A **dictation job**: a recording a workstation made, waiting to be transcribed, then reviewed by the person who
+      spoke. The workstation writes the recording as a WAV file to the practice's dictation folder on its file share,
+      named by a random ID only (`AudioFileName`, never anything of the patient's), and creates the job with the
+      file's SHA-256. **The API never stores or serves audio:** the share holds the file; the API holds the job.
+
+      A **transcription service** (a client registered with `TranscribesSpeech`) hears of new jobs on the event
+      stream (`speech.job.queued`), or reads the queue every few seconds while the stream is down, claims the next
+      job with a lease, reads the file from the share, checks its hash and format, transcribes it, and posts the
+      transcript or the reason it could not. It knows nothing of what the text becomes, and it deletes the audio of
+      every closed job (`getSpeechQueue`'s `AudioToDelete`, then `markSpeechJobAudioDeleted`).
+
+      | State | Meaning |
+      |---|---|
+      | `Waiting` | Created (or retried), waiting for the transcription service |
+      | `Transcribing` | Claimed; the lease runs until `LeaseExpires`. A lapsed lease returns the job to `Waiting` (or `Failed` with `lease_lapsed` after `MaxAttempts` tries) |
+      | `Ready` | The transcript is in (and any drafts asked for since): waiting for the author's review |
+      | `Failed` | The service could not transcribe it; `Failure` says why. Retry or discard |
+      | `Accepted` | The author (or an assistant allowed for their provider) accepted it; the client saved the result through its usual code |
+      | `Discarded` | Thrown away by its reviewer |
+      | `Expired` | Not reviewed within the settings' `RetentionDays` |
+
+      Recording itself is the workstation's own state: a job exists once the recording is written and sent.
+
+      **Who sees a job:** its author, and the users the settings' `ReviewAssistants` allow for the author's provider
+      (both with `SpeechDictate`); the transcription service. Nobody else, whatever their other permissions.
+
+      **Patient data:** transcripts and drafts are patient information. They are kept in the job only until it is
+      closed (accepted, discarded or expired), then removed; a closed job's record (IDs, states and times, never
+      text) is deleted `RetentionDays` after it closed, once its audio is gone. Logs, errors, events and paths carry
+      job numbers only. Answers carrying a transcript, a draft or audio are never stored for idempotent replay: a
+      retried key runs the request again.
+  - name: Speech phrases
+    description: |
+      **Live phrases**, for speech that fills a chart as it is spoken (perio charting): the workstation cuts the
+      audio at each pause and sends the phrase itself, a few seconds of 16 kHz 16-bit mono WAV, at most 128 KiB.
+      The API holds it in memory only, announces it on the event stream (`speech.phrase.queued`) to the
+      transcription service, which claims it, transcribes it and posts the text; the workstation's request is
+      answered with that text, about 1 to 2 seconds after the speaker stopped. Nothing is written to the share or
+      to a database. A phrase not answered within the settings' `PhraseTimeoutMs` is answered `503`
+      (`transcriber_offline` when no service claimed it, `phrase_timeout` when one did), so the workstation can say
+      so at once and offer another way to chart.
+  - name: Speech drafts
+    description: |
+      A **draft** of a job's result made from its transcript by a language model: a summary of a dictated note,
+      a note template's blanks filled, treatment plan items, a completed procedure, next steps, a lab slip, a
+      prescription, medical history flags, a document, or the note of a recorded conversation. The API makes the
+      request to the model's provider itself, with that kind's JSON schema (the reply can only be a draft of that
+      shape) and the practice's own lists the draft must choose from (procedure codes, providers, the tooth
+      numbering, the template's prompts, drugs), which the client sends with the request.
+
+      **Off until the practice turns it on** (`SpeechSettings.DraftsEnabled`, `false` by default; `409`
+      `drafts_off`): it is the part's one outside integration, and is turned on only once the practice's agreement
+      with the provider covers patient information. The provider's key is in the server's key store, never in a
+      client. **What is sent:** the transcript and the lists only. The job's patient's names, birth date, chart
+      number, phone numbers, email address and ID numbers are taken out of both first (each replaced by a
+      placeholder, counted in `Redactions`); nothing else of the patient's is sent. Clinical speech can still
+      identify a patient, so the whole exchange is treated as patient information.
+
+      **Untrusted output:** the model's reply is checked against the kind's schema and lists before it is stored
+      (a procedure code, provider or prompt not in the lists sent is refused, `422` `draft_unusable`), and the
+      client checks every item again with its own rules before it is shown. Nothing is filed until the author
+      accepts it.
+  - name: Speech consents
+    description: >-
+      The patient's answer, before a conversation is recorded (ambient recording): agreed or declined, when, by
+      whom, and the version of the practice's consent text they were shown. The latest record is the answer in
+      force; a patient whose latest answer is a decline cannot be recorded.
+  - name: Speech settings
+    description: >-
+      The practice's dictation settings that are not per workstation, edited in the Open PMS client's setup:
+      drafts on or off and the model, ambient recording and the appointment types it is offered on, the consent
+      text and announcements, how long unreviewed jobs are kept, who may review for whom, and the transcription
+      queue's lease and live phrase timeout.
+x-events:
+  - {Type: speech.job.queued, Resource: /speech/jobs, Description: 'A job is waiting for the transcription service: created, retried, or its lease lapsed. Also sent to clients registered with TranscribesSpeech.', Permission: [SpeechDictate]}
+  - {Type: speech.job.claimed, Resource: /speech/jobs, Description: The transcription service claimed a job (it is transcribing). Also sent to clients registered with TranscribesSpeech., Permission: [SpeechDictate]}
+  - {Type: speech.job.transcribed, Resource: /speech/jobs, Description: A job's transcript is in; it is ready for review. Also sent to clients registered with TranscribesSpeech., Permission: [SpeechDictate]}
+  - {Type: speech.job.failed, Resource: /speech/jobs, Description: A job could not be transcribed. Also sent to clients registered with TranscribesSpeech., Permission: [SpeechDictate]}
+  - {Type: speech.job.drafted, Resource: /speech/jobs, Description: A draft was made on a job., Permission: [SpeechDictate]}
+  - {Type: speech.job.closed, Resource: /speech/jobs, Description: 'A job was accepted, discarded or expired: its audio is to be deleted. Also sent to clients registered with TranscribesSpeech.', Permission: [SpeechDictate]}
+  - {Type: speech.phrase.queued, Resource: /speech/phrases, Description: A live phrase is waiting for the transcription service. Sent only to clients registered with TranscribesSpeech., Permission: [SpeechTranscriber]}
+  - {Type: speech.consent.recorded, Resource: /speech/consents, Description: A patient's answer on recording a conversation was recorded., Permission: [SpeechDictate]}
+  - {Type: speech.settings.updated, Resource: /speech/settings, Description: The speech settings changed., Permission: []}
+paths:
+  /speech/jobs:
+    get:
+      operationId: listSpeechJobs
+      summary: List the caller's dictation jobs, and those they review for a provider.
+      description: >-
+        The caller's own jobs and those of the providers the settings' `ReviewAssistants` allow them to review,
+        newest first; without `State`, the open ones (`Waiting`, `Transcribing`, `Ready`, `Failed`). Never
+        another user's otherwise. Transcripts and drafts are left out of the list (`getSpeechJob` has them).
+      tags: [Speech jobs]
+      x-since: "1.0"
+      x-permission: [SpeechDictate]
+      parameters:
+        - name: State
+          in: query
+          description: Only jobs in these states (comma-separated).
+          schema: {type: string, examples: ['Ready,Failed']}
+        - name: AuthorUserNum
+          in: query
+          description: Only this author's jobs (the caller, or a user they review for).
+          schema: {type: integer, format: int64, minimum: 1}
+        - {$ref: 'common.yaml#/components/parameters/PatNum'}
+        - {$ref: 'common.yaml#/components/parameters/DateTStamp'}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of jobs.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpeechJobList'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    post:
+      operationId: createSpeechJob
+      summary: Send a recording for transcription.
+      description: |
+        Made by the workstation once the recording is written to the dictation folder. The author is the signed-in
+        user (a staff session only: `403` `staff_only`); their provider is recorded with the job, for review by an
+        assistant. `AudioFileName` is the file's name in the folder, a random 128-bit ID in hex and `.wav`; it must
+        be new (`409` `audio_name_taken`). The job starts `Waiting` and `speech.job.queued` is emitted.
+
+        A `Document` job has no recording: it carries the text it is written from (`SourceText`: the chart's
+        accepted notes and procedures, as the client chose them) and starts `Ready`.
+
+        An `Ambient` job (a recorded conversation) needs ambient recording turned on (`409` `ambient_off`), the
+        patient's latest consent to be an agreement (`409` `no_consent`), and the appointment it belongs to
+        (`AptNum`) to be one of the settings' `AmbientAppointmentTypes` (`422` `not_an_ambient_appointment`).
+      tags: [Speech jobs]
+      x-since: "1.0"
+      x-permission: [SpeechDictate]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SpeechJobCreate'}
+      responses:
+        "201":
+          description: The job.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpeechJob'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /speech/jobs/Queue:
+    get:
+      operationId: getSpeechQueue
+      summary: Get the transcription queue.
+      description: >-
+        For the transcription service: the jobs waiting, oldest first, and the closed jobs whose audio it has not
+        yet deleted. For anyone else signed in (a setup screen showing the transcription computer's state): the
+        counts and when the service was last heard from, with `Items` and `AudioToDelete` empty.
+      tags: [Speech jobs]
+      x-since: "1.0"
+      x-permission: []
+      responses:
+        "200":
+          description: The queue.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpeechQueue'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /speech/jobs/Claim:
+    post:
+      operationId: claimSpeechJob
+      summary: Claim the next waiting job (the transcription service).
+      description: >-
+        The oldest `Waiting` job becomes `Transcribing` under a lease of the settings' `LeaseSeconds`, and its
+        `Attempt` is counted; `204` when none is waiting. Each later call for the job (transcript, failure, renewal)
+        names that `Attempt`, so a claim that lapsed and was taken again cannot overwrite the newer one (`409`
+        `stale_attempt`). Only a client registered with `TranscribesSpeech` (`403` `not_a_transcriber`).
+      tags: [Speech jobs]
+      x-since: "1.0"
+      x-permission: []
+      x-no-body: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      responses:
+        "200":
+          description: The claimed job, with what the service needs to read and check its file.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpeechClaim'}
+        "204":
+          description: No job is waiting.
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /speech/jobs/{JobNum}:
+    parameters:
+      - {$ref: '#/components/parameters/JobNum'}
+    get:
+      operationId: getSpeechJob
+      summary: Get one job, with its transcript and drafts.
+      description: >-
+        For its author, a user who reviews for the author's provider, or the transcription service (which gets no
+        transcript or drafts); `404` for anyone else.
+      tags: [Speech jobs]
+      x-since: "1.0"
+      x-permission: []
+      responses:
+        "200":
+          description: The job.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpeechJob'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /speech/jobs/{JobNum}/Renew:
+    parameters:
+      - {$ref: '#/components/parameters/JobNum'}
+    post:
+      operationId: renewSpeechJobLease
+      summary: Extend the lease on a job being transcribed (the transcription service).
+      description: >-
+        For a long recording: the lease runs another `LeaseSeconds` from now. `409` `stale_attempt` when the claim is
+        no longer the service's, `409` `wrong_state` when the job is not `Transcribing`.
+      tags: [Speech jobs]
+      x-since: "1.0"
+      x-permission: []
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SpeechAttempt'}
+      responses:
+        "200":
+          description: The new lease.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpeechLease'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /speech/jobs/{JobNum}/Transcript:
+    parameters:
+      - {$ref: '#/components/parameters/JobNum'}
+    post:
+      operationId: postSpeechJobTranscript
+      summary: Post a job's transcript (the transcription service).
+      description: >-
+        The job becomes `Ready`, with its wait and run times recorded, and `speech.job.transcribed` is emitted. The
+        transcript is untrusted text: stored as sent (at most 200,000 characters) and never interpreted. Only for the
+        claim in force (`409` `stale_attempt`; `409` `wrong_state` when the job is no longer `Transcribing`). Only a
+        client registered with `TranscribesSpeech`; a transcription service never posts drafts.
+      tags: [Speech jobs]
+      x-since: "1.0"
+      x-permission: []
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SpeechTranscript'}
+      responses:
+        "204":
+          description: Stored.
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /speech/jobs/{JobNum}/Fail:
+    parameters:
+      - {$ref: '#/components/parameters/JobNum'}
+    post:
+      operationId: failSpeechJob
+      summary: Report that a job cannot be transcribed (the transcription service).
+      description: >-
+        The job becomes `Failed` with the reason, and `speech.job.failed` is emitted; its author may retry or
+        discard it. Only for the claim in force (`409` `stale_attempt`). Only a client registered with
+        `TranscribesSpeech`.
+      tags: [Speech jobs]
+      x-since: "1.0"
+      x-permission: []
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SpeechFailure'}
+      responses:
+        "204":
+          description: Recorded.
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /speech/jobs/{JobNum}/AudioDeleted:
+    parameters:
+      - {$ref: '#/components/parameters/JobNum'}
+    post:
+      operationId: markSpeechJobAudioDeleted
+      summary: Record that a closed job's audio was deleted (the transcription service).
+      description: >-
+        After the service deleted the file of an `Accepted`, `Discarded` or `Expired` job (`409` `wrong_state` for an
+        open one). Repeating it is harmless. Only a client registered with `TranscribesSpeech`.
+      tags: [Speech jobs]
+      x-since: "1.0"
+      x-permission: []
+      x-no-body: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      responses:
+        "204":
+          description: Recorded.
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /speech/jobs/{JobNum}/Retry:
+    parameters:
+      - {$ref: '#/components/parameters/JobNum'}
+    post:
+      operationId: retrySpeechJob
+      summary: Send a failed job for transcription again.
+      description: >-
+        A `Failed` job becomes `Waiting` (its attempts counted afresh) and `speech.job.queued` is emitted; `409`
+        `wrong_state` otherwise. By its author or a user who reviews for the author's provider (`404` for anyone
+        else).
+      tags: [Speech jobs]
+      x-since: "1.0"
+      x-permission: [SpeechDictate]
+      x-no-body: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      responses:
+        "200":
+          description: The job.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpeechJob'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /speech/jobs/{JobNum}/Accept:
+    parameters:
+      - {$ref: '#/components/parameters/JobNum'}
+    post:
+      operationId: acceptSpeechJob
+      summary: Close a reviewed job as accepted.
+      description: >-
+        Called by the client once it has saved the result through its usual code (the note, the ticked items). A
+        `Ready` job becomes `Accepted`; its transcript and drafts are removed and `speech.job.closed` is emitted, so
+        the transcription service deletes the audio. `409` `wrong_state` otherwise. By its author or a user who
+        reviews for the author's provider (`404` for anyone else).
+      tags: [Speech jobs]
+      x-since: "1.0"
+      x-permission: [SpeechDictate]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SpeechAccept'}
+      responses:
+        "200":
+          description: The closed job.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpeechJob'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /speech/jobs/{JobNum}/Discard:
+    parameters:
+      - {$ref: '#/components/parameters/JobNum'}
+    post:
+      operationId: discardSpeechJob
+      summary: Throw a job away.
+      description: >-
+        Any open job (`Waiting`, `Transcribing`, `Ready`, `Failed`) becomes `Discarded`; its transcript and drafts are
+        removed and `speech.job.closed` is emitted. A transcript posted afterwards for it is refused. By its author or
+        a user who reviews for the author's provider (`404` for anyone else).
+      tags: [Speech jobs]
+      x-since: "1.0"
+      x-permission: [SpeechDictate]
+      x-no-body: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      responses:
+        "200":
+          description: The closed job.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpeechJob'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /speech/jobs/{JobNum}/Drafts:
+    parameters:
+      - {$ref: '#/components/parameters/JobNum'}
+    post:
+      operationId: createSpeechDraft
+      summary: Make a draft of a kind from a job's transcript.
+      description: |
+        For a `Ready` job (`409` `wrong_state`), by its author or a user who reviews for the author's provider. The
+        kinds a job takes: `Summary` for `Note`, `Template` and `Ambient` jobs; each other kind for the job of the
+        same name (`TreatmentPlan`, `CompleteProcedure`, `NextSteps`, `LabSlip`, `Prescription`, `MedHistory`,
+        `Document`), `AmbientNote` for `Ambient`; none for `Perio`, `Conditions` and `Measurements`, which the
+        client's own readers turn into data (`409` `no_draft_for_kind`). The lists a kind chooses from are required
+        for it (`422`): procedure codes for treatment plans and completed procedures, the template's prompts for a
+        template, the practice's drugs for a prescription.
+
+        Refused while drafts are off (`409` `drafts_off`). The server sends the transcript and the lists, with the
+        patient's identifiers taken out, to the model in the settings' `Model` with the kind's schema; checks the
+        reply; stores it on the job (one draft per kind: a new one replaces the last) and emits
+        `speech.job.drafted`. The provider not answering after a few tries, or no key in the server's key store, is
+        `503` (`provider_unavailable`, `drafts_unconfigured`); a reply that refuses, is cut short or does not pass
+        the checks is `422` (`draft_unusable`), and nothing is stored.
+      tags: [Speech drafts]
+      x-since: "1.0"
+      x-permission: [SpeechDictate]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SpeechDraftRequest'}
+      responses:
+        "201":
+          description: The draft, now on the job.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpeechDraft'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /speech/phrases:
+    post:
+      operationId: transcribeSpeechPhrase
+      summary: Transcribe a live phrase and wait for its text.
+      description: >-
+        The phrase's audio is in the request (`Audio`, base64 of a WAV file, 16 kHz 16-bit mono, at most 131,072
+        bytes: `422` `phrase_too_long`). The answer comes once the transcription service has posted the text, or
+        after `PhraseTimeoutMs` with `503` (`transcriber_offline`: no service took it; `phrase_timeout`: one took it
+        but did not answer in time). At most 32 phrases wait at once (`503` `transcriber_busy`). The audio is held in
+        memory only and dropped when answered. A staff session only (`403` `staff_only`).
+      tags: [Speech phrases]
+      x-since: "1.0"
+      x-permission: [SpeechDictate]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SpeechPhrase'}
+      responses:
+        "200":
+          description: The phrase's text.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpeechPhraseText'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /speech/phrases/{PhraseNum}/Claim:
+    parameters:
+      - {$ref: '#/components/parameters/PhraseNum'}
+    post:
+      operationId: claimSpeechPhrase
+      summary: Take a live phrase to transcribe (the transcription service).
+      description: >-
+        The phrase's audio, once: a phrase already taken, answered or timed out is `404`. Only a client registered with
+        `TranscribesSpeech`.
+      tags: [Speech phrases]
+      x-since: "1.0"
+      x-permission: []
+      x-no-body: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      responses:
+        "200":
+          description: The phrase.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpeechPhraseClaim'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /speech/phrases/{PhraseNum}/Result:
+    parameters:
+      - {$ref: '#/components/parameters/PhraseNum'}
+    post:
+      operationId: postSpeechPhraseResult
+      summary: Post a live phrase's text, or why there is none (the transcription service).
+      description: >-
+        Answers the workstation's waiting request: with the text, or with `422` `phrase_unreadable` and the reason.
+        Only by the client that claimed it; a phrase no longer waiting is `404`.
+      tags: [Speech phrases]
+      x-since: "1.0"
+      x-permission: []
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SpeechPhraseResult'}
+      responses:
+        "204":
+          description: Passed on.
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /speech/consents:
+    get:
+      operationId: listSpeechConsents
+      summary: List a patient's answers on recording a conversation, newest first.
+      tags: [Speech consents]
+      x-since: "1.0"
+      x-permission: [SpeechDictate]
+      parameters:
+        - name: PatNum
+          in: query
+          required: true
+          schema: {type: integer, format: int64, minimum: 1}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: The answers; the first is the one in force.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpeechConsentList'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    post:
+      operationId: recordSpeechConsent
+      summary: Record a patient's answer on recording a conversation.
+      description: >-
+        Under the signed-in user (a staff session only). `ConsentTextVersion` is the version of the settings'
+        `AmbientConsentText` the patient was shown; an older one is refused (`409` `consent_text_changed`), so the
+        current text is shown again. An unknown patient is `422`.
+      tags: [Speech consents]
+      x-since: "1.0"
+      x-permission: [SpeechDictate]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SpeechConsentCreate'}
+      responses:
+        "201":
+          description: The answer.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpeechConsent'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /speech/settings:
+    get:
+      operationId: getSpeechSettings
+      summary: Get the practice's dictation settings.
+      description: >-
+        Readable by anyone signed in, so every workstation knows whether drafts and ambient recording are offered.
+        The ambient appointment types are seeded the first time the settings are read (see
+        `AmbientAppointmentTypes`).
+      tags: [Speech settings]
+      x-since: "1.0"
+      x-permission: []
+      responses:
+        "200":
+          description: The settings.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpeechSettings'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    put:
+      operationId: updateSpeechSettings
+      summary: Change the practice's dictation settings.
+      description: >-
+        Send only the fields to change. A changed `AmbientConsentText` counts a new `AmbientConsentVersion`, so answers
+        given to the old text stay recorded against it. Appointment types and users must exist (`422`).
+      tags: [Speech settings]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SpeechSettings'}
+      responses:
+        "200":
+          description: The updated settings.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpeechSettings'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+components:
+  parameters:
+    JobNum:
+      name: JobNum
+      in: path
+      required: true
+      schema: {type: integer, format: int64, minimum: 1}
+    PhraseNum:
+      name: PhraseNum
+      in: path
+      required: true
+      schema: {type: integer, format: int64, minimum: 1}
+  schemas:
+    SpeechJobKind:
+      type: string
+      description: >-
+        What the dictation is for. `Note`: a note, word for word or summarised. `Template`: a note template's blanks.
+        `Perio`, `Conditions`, `Measurements`: fixed-shape speech the client's readers turn into chart data.
+        `TreatmentPlan`, `CompleteProcedure`, `NextSteps`, `LabSlip`, `Prescription`, `MedHistory`: structured drafts.
+        `Document`: a document written from the chart (no recording). `Ambient`: a recorded conversation.
+      enum: [Note, Template, Perio, Conditions, Measurements, TreatmentPlan, CompleteProcedure, NextSteps, LabSlip, Prescription, MedHistory, Document, Ambient]
+    SpeechJobState:
+      type: string
+      enum: [Waiting, Transcribing, Ready, Failed, Accepted, Discarded, Expired]
+    SpeechDraftKind:
+      type: string
+      enum: [Summary, Template, TreatmentPlan, CompleteProcedure, NextSteps, LabSlip, Prescription, MedHistory, Document, AmbientNote]
+    SpeechPlace:
+      type: object
+      description: >-
+        Where the result goes: the client's window and field, and the keys of the record it fills, so the review can
+        be shown there while the window is open. The client's own names; the server keeps them as given.
+      required: [Window]
+      properties:
+        Window: {type: string, minLength: 1, maxLength: 100, pattern: '^[A-Za-z0-9_.]+$', examples: [ProgressNotes]}
+        Field: {type: [string, 'null'], maxLength: 100, pattern: '^[A-Za-z0-9_.]+$', examples: [Note]}
+        Keys:
+          type: object
+          description: The record's keys by name, at most 8.
+          maxProperties: 8
+          propertyNames: {pattern: '^[A-Z][A-Za-z0-9]{0,39}$'}
+          additionalProperties: {type: integer, format: int64}
+          examples: [{ProcNum: 1234}]
+    SpeechJobCreate:
+      type: object
+      required: [Kind, PatNum, Place]
+      properties:
+        Kind: {$ref: '#/components/schemas/SpeechJobKind'}
+        PatNum: {type: integer, format: int64, minimum: 1}
+        AptNum: {type: [integer, 'null'], format: int64, description: 'The appointment, when there is one; required for `Ambient`.'}
+        Place: {$ref: '#/components/schemas/SpeechPlace'}
+        AudioFileName: {type: [string, 'null'], pattern: '^[0-9a-f]{32}\.wav$', description: 'The recording in the dictation folder: a random 128-bit ID in hex. Required for every kind but `Document`.'}
+        AudioSha256: {type: [string, 'null'], pattern: '^[0-9a-f]{64}$', description: The file's SHA-256 (hex); the service checks it before reading the file.}
+        AudioSeconds: {type: [number, 'null'], minimum: 0, maximum: 5400, description: 'The recording''s length, as the workstation measured it.'}
+        Prompt: {type: [string, 'null'], maxLength: 1000, description: 'The words the transcription is primed with (the practice''s own terms, provider names, numbering): never anything of the patient''s.'}
+        SourceText: {type: [string, 'null'], maxLength: 100000, description: 'For a `Document` job only: the text it is written from.'}
+    SpeechJob:
+      type: object
+      required: [JobNum, Kind, State, PatNum, Place, AuthorUserNum, DateTimeCreated, DateTimeExpires]
+      properties:
+        JobNum: {type: integer, format: int64, readOnly: true}
+        Kind: {$ref: '#/components/schemas/SpeechJobKind'}
+        State: {$ref: '#/components/schemas/SpeechJobState'}
+        PatNum: {type: integer, format: int64}
+        AptNum: {type: [integer, 'null'], format: int64}
+        Place: {$ref: '#/components/schemas/SpeechPlace'}
+        AuthorUserNum: {type: integer, format: int64, description: The user who spoke.}
+        ProvNum: {type: [integer, 'null'], format: int64, description: 'The author''s provider when the job was made, for review by an assistant.'}
+        AudioFileName: {type: [string, 'null']}
+        AudioSha256: {type: [string, 'null']}
+        AudioSeconds: {type: [number, 'null']}
+        AudioDeleted: {type: boolean, description: The transcription service has deleted the recording.}
+        Prompt: {type: [string, 'null']}
+        Attempt: {type: integer, description: 'Claims so far; the latest one''s number.'}
+        LeaseExpires: {type: [string, 'null'], format: date-time}
+        Transcript: {type: [string, 'null'], description: 'The text, once `Ready`; removed when the job closes. Left out of lists and of the service''s reads.'}
+        Drafts: {type: array, items: {$ref: '#/components/schemas/SpeechDraft'}, description: 'The drafts made; removed when the job closes. Left out of lists.'}
+        Failure: {oneOf: [{$ref: '#/components/schemas/SpeechFailure'}, {type: 'null'}]}
+        AcceptedDraftKind: {oneOf: [{$ref: '#/components/schemas/SpeechDraftKind'}, {type: 'null'}]}
+        DateTimeCreated: {type: string, format: date-time}
+        DateTimeClaimed: {type: [string, 'null'], format: date-time}
+        DateTimeTranscribed: {type: [string, 'null'], format: date-time}
+        WaitMs: {type: [integer, 'null'], description: From creation (or the last retry) to the last claim.}
+        RunMs: {type: [integer, 'null'], description: 'The service''s own time on it, as it reported.'}
+        DateTimeClosed: {type: [string, 'null'], format: date-time}
+        DateTimeExpires: {type: string, format: date-time, description: When an open job expires (creation plus `RetentionDays`).}
+        DateTStamp: {type: string, format: date-time}
+    SpeechJobList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/SpeechJob'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    SpeechQueue:
+      type: object
+      required: [Waiting, Transcribing, Items, AudioToDelete, ServerDateTime]
+      properties:
+        Waiting: {type: integer}
+        Transcribing: {type: integer}
+        OldestWaiting: {type: [string, 'null'], format: date-time}
+        TranscriberLastSeen: {type: [string, 'null'], format: date-time, description: When a transcription service last called the API.}
+        Items:
+          type: array
+          items:
+            type: object
+            required: [JobNum, Kind, DateTimeCreated]
+            properties:
+              JobNum: {type: integer, format: int64}
+              Kind: {$ref: '#/components/schemas/SpeechJobKind'}
+              AudioSeconds: {type: [number, 'null']}
+              DateTimeCreated: {type: string, format: date-time}
+        AudioToDelete:
+          type: array
+          items:
+            type: object
+            required: [JobNum, AudioFileName]
+            properties:
+              JobNum: {type: integer, format: int64}
+              AudioFileName: {type: string}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    SpeechClaim:
+      type: object
+      required: [JobNum, Kind, Attempt, LeaseExpires, AudioFileName, AudioSha256, MaxSeconds]
+      properties:
+        JobNum: {type: integer, format: int64}
+        Kind: {$ref: '#/components/schemas/SpeechJobKind'}
+        Attempt: {type: integer}
+        LeaseExpires: {type: string, format: date-time}
+        AudioFileName: {type: string}
+        AudioSha256: {type: string}
+        AudioSeconds: {type: [number, 'null']}
+        MaxSeconds: {type: integer, description: 'The longest recording this kind may be (30 minutes; 90 for `Ambient`): a longer file is refused, `too_long`.'}
+        Prompt: {type: [string, 'null']}
+    SpeechAttempt:
+      type: object
+      required: [Attempt]
+      properties:
+        Attempt: {type: integer, minimum: 1}
+    SpeechLease:
+      type: object
+      required: [Attempt, LeaseExpires]
+      properties:
+        Attempt: {type: integer}
+        LeaseExpires: {type: string, format: date-time}
+    SpeechTranscript:
+      type: object
+      required: [Attempt, Text]
+      properties:
+        Attempt: {type: integer, minimum: 1}
+        Text: {type: string, maxLength: 200000}
+        RunMs: {type: [integer, 'null'], minimum: 0, description: How long the service spent on it.}
+        Engine: {type: [string, 'null'], maxLength: 100, description: 'The model and device, for the record (`large-v3-q5_0 GPU`).'}
+    SpeechFailure:
+      type: object
+      required: [Reason]
+      properties:
+        Attempt: {type: integer, minimum: 1, description: The claim in force (required when posting).}
+        Reason:
+          type: string
+          description: >-
+            `missing_file`, `wrong_hash`, `bad_format` (not a WAV of the expected format), `too_long`, `bad_name` (not a
+            job ID), `outside_folder`, `engine_error`, `no_speech`; `lease_lapsed` is the server's own, after
+            `MaxAttempts` lapsed claims.
+          enum: [missing_file, wrong_hash, bad_format, too_long, bad_name, outside_folder, engine_error, no_speech, lease_lapsed]
+        DateTimeFailed: {type: [string, 'null'], format: date-time, readOnly: true}
+    SpeechAccept:
+      type: object
+      properties:
+        DraftKind: {oneOf: [{$ref: '#/components/schemas/SpeechDraftKind'}, {type: 'null'}], description: 'The draft the saved result came from; null for the transcript itself.'}
+    SpeechPhrase:
+      type: object
+      required: [Audio]
+      properties:
+        Audio: {type: string, contentEncoding: base64, maxLength: 174764, description: 'The phrase as a WAV file, 16 kHz 16-bit mono, at most 131,072 bytes.'}
+        Prompt: {type: [string, 'null'], maxLength: 1000}
+    SpeechPhraseText:
+      type: object
+      required: [Text, ElapsedMs]
+      properties:
+        Text: {type: string}
+        ElapsedMs: {type: integer, description: From the request's arrival to its answer.}
+    SpeechPhraseClaim:
+      type: object
+      required: [PhraseNum, Audio]
+      properties:
+        PhraseNum: {type: integer, format: int64}
+        Audio: {type: string, contentEncoding: base64}
+        Prompt: {type: [string, 'null']}
+    SpeechPhraseResult:
+      type: object
+      description: The text, or the reason there is none.
+      properties:
+        Text: {type: [string, 'null'], maxLength: 2000}
+        Reason: {type: [string, 'null'], enum: [bad_format, too_long, engine_error, no_speech, null]}
+    SpeechToothNumbering:
+      type: string
+      enum: [Universal, FDI, Haderup, Palmer]
+    SpeechDraftContext:
+      type: object
+      description: >-
+        The practice's own lists the draft must choose from, sent by the client from the practice's database. What is
+        sent is limited to these; none of them may hold anything of a patient's.
+      properties:
+        ToothNumbering: {$ref: '#/components/schemas/SpeechToothNumbering'}
+        ProcedureCodes:
+          type: array
+          maxItems: 3000
+          items:
+            type: object
+            required: [ProcCode]
+            properties:
+              ProcCode: {type: string, minLength: 1, maxLength: 15}
+              AbbrDesc: {type: [string, 'null'], maxLength: 50}
+              Descript: {type: [string, 'null'], maxLength: 255}
+        Providers:
+          type: array
+          maxItems: 200
+          items:
+            type: object
+            required: [ProvNum, Abbr]
+            properties:
+              ProvNum: {type: integer, format: int64}
+              Abbr: {type: string, maxLength: 255}
+        TemplatePrompts:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            required: [Name]
+            properties:
+              Name: {type: string, minLength: 1, maxLength: 255}
+              Options: {type: array, maxItems: 100, items: {type: string, maxLength: 255}, description: The choices a pick-list prompt allows; empty for free text.}
+        Drugs:
+          type: array
+          maxItems: 2000
+          items:
+            type: object
+            required: [Name]
+            properties:
+              Name: {type: string, minLength: 1, maxLength: 255}
+              Strengths: {type: array, maxItems: 20, items: {type: string, maxLength: 100}}
+        DocumentType: {type: [string, 'null'], enum: [ClaimNarrative, ReferralLetter, PatientSummary, null], description: 'For a `Document` draft.'}
+    SpeechDraftRequest:
+      type: object
+      required: [Kind]
+      properties:
+        Kind: {$ref: '#/components/schemas/SpeechDraftKind'}
+        Context: {$ref: '#/components/schemas/SpeechDraftContext'}
+    SpeechDraft:
+      type: object
+      required: [Kind, Content, Model, Redactions, DateTimeCreated]
+      properties:
+        Kind: {$ref: '#/components/schemas/SpeechDraftKind'}
+        Content:
+          description: The draft, in its kind's shape. Uncertain parts are marked as questions, never guessed.
+          oneOf:
+            - {$ref: '#/components/schemas/SpeechDraftSummary'}
+            - {$ref: '#/components/schemas/SpeechDraftTemplate'}
+            - {$ref: '#/components/schemas/SpeechDraftProcedures'}
+            - {$ref: '#/components/schemas/SpeechDraftNextSteps'}
+            - {$ref: '#/components/schemas/SpeechDraftLabSlip'}
+            - {$ref: '#/components/schemas/SpeechDraftPrescription'}
+            - {$ref: '#/components/schemas/SpeechDraftMedHistory'}
+            - {$ref: '#/components/schemas/SpeechDraftDocument'}
+            - {$ref: '#/components/schemas/SpeechDraftAmbientNote'}
+        Model: {type: string, description: The model that wrote it.}
+        Redactions: {type: integer, description: How many of the patient's identifiers were taken out before sending.}
+        DateTimeCreated: {type: string, format: date-time}
+    SpeechDraftSummary:
+      type: object
+      description: '`Summary`: the dictation as a note.'
+      required: [Note, Questions]
+      properties:
+        Note: {type: string}
+        Questions: {type: array, items: {type: string}, description: What was unclear.}
+    SpeechDraftTemplate:
+      type: object
+      description: '`Template`: each prompt sent, with its value (one of its options, for a pick list) or null when not said.'
+      required: [Fields, Questions]
+      properties:
+        Fields:
+          type: array
+          items:
+            type: object
+            required: [Prompt, Value, Uncertain]
+            properties:
+              Prompt: {type: string}
+              Value: {type: [string, 'null']}
+              Uncertain: {type: boolean}
+        Questions: {type: array, items: {type: string}}
+    SpeechDraftProcedures:
+      type: object
+      description: >-
+        `TreatmentPlan` and `CompleteProcedure`: procedures, each with a code from the list sent (or null and a
+        question), the tooth in the practice's numbering, surfaces from `MODBFLIV`, a priority (1 first) and a note.
+      required: [Items, Note, Questions]
+      properties:
+        Items:
+          type: array
+          items:
+            type: object
+            required: [ProcCode, Tooth, Surfaces, Priority, Note, Question]
+            properties:
+              ProcCode: {type: [string, 'null']}
+              Tooth: {type: [string, 'null']}
+              Surfaces: {type: [string, 'null']}
+              Priority: {type: [integer, 'null']}
+              Note: {type: [string, 'null']}
+              Question: {type: [string, 'null'], description: 'What is uncertain about this item ("probably PFM").'}
+        Note: {type: [string, 'null'], description: 'For `CompleteProcedure`: the procedure note.'}
+        Questions: {type: array, items: {type: string}}
+    SpeechDraftNextSteps:
+      type: object
+      description: '`NextSteps`: an appointment to book, a task for the front desk, a referral.'
+      required: [Steps, Questions]
+      properties:
+        Steps:
+          type: array
+          items:
+            type: object
+            required: [Kind, Text, ProcCodes, When, ProvNum, Question]
+            properties:
+              Kind: {type: string, enum: [Appointment, Task, Referral]}
+              Text: {type: string}
+              ProcCodes: {type: array, items: {type: string}}
+              When: {type: [string, 'null'], description: 'As said ("in two weeks").'}
+              ProvNum: {type: [integer, 'null'], format: int64}
+              Question: {type: [string, 'null']}
+        Questions: {type: array, items: {type: string}}
+    SpeechDraftLabSlip:
+      type: object
+      description: '`LabSlip`: a lab case.'
+      required: [Restoration, Teeth, Material, Shade, DueDate, Instructions, Questions]
+      properties:
+        Restoration: {type: [string, 'null']}
+        Teeth: {type: array, items: {type: string}}
+        Material: {type: [string, 'null']}
+        Shade: {type: [string, 'null']}
+        DueDate: {type: [string, 'null'], description: 'As said, or `YYYY-MM-DD`.'}
+        Instructions: {type: [string, 'null']}
+        Questions: {type: array, items: {type: string}}
+    SpeechDraftPrescription:
+      type: object
+      description: '`Prescription`: a drug from the list sent, with any unclear field null and asked about. Never sent anywhere by this.'
+      required: [Drug, Strength, Directions, Quantity, Refills, Questions]
+      properties:
+        Drug: {type: [string, 'null']}
+        Strength: {type: [string, 'null']}
+        Directions: {type: [string, 'null']}
+        Quantity: {type: [string, 'null']}
+        Refills: {type: [integer, 'null']}
+        Questions: {type: array, items: {type: string}}
+    SpeechDraftMedHistory:
+      type: object
+      description: '`MedHistory`: what was said about allergies, medications and conditions, as flags to check; never a change.'
+      required: [Flags, Questions]
+      properties:
+        Flags:
+          type: array
+          items:
+            type: object
+            required: [Kind, Text, Question]
+            properties:
+              Kind: {type: string, enum: [Allergy, Medication, Condition]}
+              Text: {type: string}
+              Question: {type: [string, 'null']}
+        Questions: {type: array, items: {type: string}}
+    SpeechDraftDocument:
+      type: object
+      description: '`Document`: a claim narrative, a referral letter, or the patient''s after-visit summary in plain language.'
+      required: [Title, Text, Questions]
+      properties:
+        Title: {type: string}
+        Text: {type: string}
+        Questions: {type: array, items: {type: string}}
+    SpeechDraftAmbientNote:
+      type: object
+      description: >-
+        `AmbientNote`: the clinical note of a recorded conversation, by section, marked as written from a conversation.
+        It says what was discussed, not who said each line; numbers, codes and surfaces are never taken from it into
+        structured data.
+      required: [Complaint, History, FindingsDiscussed, PlanDiscussed, PatientQuestions, Questions]
+      properties:
+        Complaint: {type: [string, 'null']}
+        History: {type: [string, 'null']}
+        FindingsDiscussed: {type: [string, 'null']}
+        PlanDiscussed: {type: [string, 'null']}
+        PatientQuestions: {type: array, items: {type: string}}
+        Questions: {type: array, items: {type: string}}
+    SpeechConsent:
+      type: object
+      required: [ConsentNum, PatNum, Agreed, ConsentTextVersion, UserNum, DateTimeRecorded]
+      properties:
+        ConsentNum: {type: integer, format: int64, readOnly: true}
+        PatNum: {type: integer, format: int64}
+        Agreed: {type: boolean}
+        ConsentTextVersion: {type: integer}
+        UserNum: {type: integer, format: int64, readOnly: true, description: Who recorded it.}
+        DateTimeRecorded: {type: string, format: date-time, readOnly: true}
+    SpeechConsentCreate:
+      type: object
+      required: [PatNum, Agreed, ConsentTextVersion]
+      properties:
+        PatNum: {type: integer, format: int64, minimum: 1}
+        Agreed: {type: boolean}
+        ConsentTextVersion: {type: integer, minimum: 1}
+    SpeechConsentList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/SpeechConsent'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    SpeechEffort:
+      type: string
+      enum: [low, medium, high, xhigh, max]
+    SpeechSettings:
+      type: object
+      properties:
+        DraftsEnabled:
+          type: boolean
+          default: false
+          description: >-
+            Drafts by the language model (`createSpeechDraft`). Off until the practice turns it on, once its agreement
+            with the provider covers patient information.
+        Model: {type: string, pattern: '^[a-z0-9][a-z0-9.-]{0,63}$', default: claude-opus-5-5, description: The model drafts are made with.}
+        Efforts:
+          type: object
+          description: How hard the model thinks, per kind of draft (lower for summaries, higher for treatment plans).
+          properties:
+            Summary: {$ref: '#/components/schemas/SpeechEffort'}
+            Template: {$ref: '#/components/schemas/SpeechEffort'}
+            TreatmentPlan: {$ref: '#/components/schemas/SpeechEffort'}
+            CompleteProcedure: {$ref: '#/components/schemas/SpeechEffort'}
+            NextSteps: {$ref: '#/components/schemas/SpeechEffort'}
+            LabSlip: {$ref: '#/components/schemas/SpeechEffort'}
+            Prescription: {$ref: '#/components/schemas/SpeechEffort'}
+            MedHistory: {$ref: '#/components/schemas/SpeechEffort'}
+            Document: {$ref: '#/components/schemas/SpeechEffort'}
+            AmbientNote: {$ref: '#/components/schemas/SpeechEffort'}
+          default: {Summary: low, Template: low, TreatmentPlan: high, CompleteProcedure: high, NextSteps: medium, LabSlip: medium, Prescription: high, MedHistory: high, Document: medium, AmbientNote: medium}
+        AmbientEnabled: {type: boolean, default: false, description: Ambient recording of conversations is offered.}
+        AmbientAppointmentTypes:
+          type: array
+          items: {type: integer, format: int64}
+          description: >-
+            The appointment types (`AppointmentTypeNum`) ambient recording is offered on. Seeded the first time the
+            settings are read, from the practice's appointment types whose names read as a consultation
+            (`consult`), a new patient's exam (`new patient`, `new pt`, `np `, `comprehensive`) or an emergency or
+            limited exam (`emerg`, `limited`, `urgent`); changed freely after.
+        AmbientConsentText: {type: string, maxLength: 4000, default: '', description: 'The practice''s own consent wording, shown to the patient before the first recording.'}
+        AmbientConsentVersion: {type: integer, readOnly: true, description: Counts each change of `AmbientConsentText`; 0 before any.}
+        AmbientAnnouncement: {type: string, maxLength: 2000, default: '', description: 'What the provider reads aloud as a recording starts, so it is the start of the recording.'}
+        AmbientResumeLine: {type: string, maxLength: 500, default: We're recording again.}
+        AmbientMaxMinutes: {type: integer, minimum: 1, maximum: 90, default: 60, description: A recording stops on its own after this long.}
+        RetentionDays: {type: integer, minimum: 1, maximum: 90, default: 7, description: 'An open job expires this long after it was made; a closed job''s record is deleted this long after it closed.'}
+        LeaseSeconds: {type: integer, minimum: 30, maximum: 7200, default: 900, description: How long a claim lasts unless renewed.}
+        MaxAttempts: {type: integer, minimum: 1, maximum: 10, default: 3, description: Claims that may lapse before a job fails (`lease_lapsed`).}
+        PhraseTimeoutMs: {type: integer, minimum: 500, maximum: 30000, default: 5000, description: How long a live phrase waits for its text.}
+        ReviewAssistants:
+          type: array
+          maxItems: 200
+          description: Users who may review the jobs of the providers named, besides each job's author.
+          items:
+            type: object
+            required: [UserNum, ProvNums]
+            properties:
+              UserNum: {type: integer, format: int64}
+              ProvNums: {type: array, items: {type: integer, format: int64}}
+        DateTimeModified: {type: [string, 'null'], format: date-time, readOnly: true}

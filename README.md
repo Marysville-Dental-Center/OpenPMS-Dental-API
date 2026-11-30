@@ -26,9 +26,9 @@ each is off until the practice turns it on.
 
 | | |
 |---|---|
-| Paths / operations | 1,037 / 1,919 |
-| Schemas | 1,993 |
-| Event types | 950 |
+| Paths / operations | 1,068 / 1,957 |
+| Schemas | 2,052 |
+| Event types | 962 |
 | Open PMS - Dental tables | all 459 decided: 342 served by PMS core, 117 left out with a reason ([coverage](docs/coverage.md)) |
 
 ## What it covers
@@ -43,6 +43,7 @@ each is off until the practice turns it on.
 | Communication | 46 | 60 | Contacts and prospects, notes, the follow-up inbox, calls, recordings and voicemail, texts, email, fax, opt-outs, softphone settings |
 | Clearinghouse | 39 | 48 | Claims and replies as X12, eligibility, claim status, attachments, routing electronic → fax → mail, payers, evidence |
 | Workflow | 19 | 27 | Reminders, recalls, follow-ups and other scheduled work, configured from the client; runs with reasons; alerts staff see |
+| Speech | 17 | 20 | Dictation jobs and the transcription queue, live phrases, structured drafts from transcripts (off until turned on), consent to record a conversation |
 | Identity and audit | 19 | 24 | Certificate-bound sessions and tokens, permissions, who viewed or changed what |
 | Payments | 18 | 25 | Processor-neutral payments: hosted card fields, tokens only |
 | Analytics | 9 | 12 | Business metrics as defined measures, with groupings and filters, never SQL |

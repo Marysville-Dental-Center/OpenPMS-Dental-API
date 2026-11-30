@@ -9,7 +9,7 @@ import yaml
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 METHODS = ("get", "put", "post", "delete", "patch")
 PART_PREFIXES = ("System", "Auth", "Audit", "Scheduling", "Forms", "PatientMe", "Frontdesk", "Comm",
-                 "Clearinghouse", "Workflow", "Payments", "Analytics")
+                 "Clearinghouse", "Workflow", "Speech", "Payments", "Analytics")
 STANDARD_LOWER = {"Problem", "FieldError"}  # RFC 9457 member names stay lowercase
 FORBIDDEN_FIELD = re.compile(r"^(Password|PasswordHash|.*PassHash|.*PrivateKey|ApiKey|APIKeyHash)$", re.I)
 PASCAL = re.compile(r"^[A-Z][A-Za-z0-9]*$")

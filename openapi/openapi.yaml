@@ -27,5 +27,5 @@ servers:
 security:
   - clientCertificate: []
     bearerToken: []
-x-parts: [system, auth, audit, core.gen, scheduling, forms, patient, frontdesk, comm, clearinghouse, workflow, payments, analytics, common]
+x-parts: [system, auth, audit, core.gen, scheduling, forms, patient, frontdesk, comm, clearinghouse, workflow, speech, payments, analytics, common]
 tags: []

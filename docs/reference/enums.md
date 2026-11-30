@@ -5357,6 +5357,68 @@ Different types of sheets that can be used.
 | `AdverseReactionsToFood` | 8 |
 | `AdverseReactionsToSubstance` | 9 |
 
+## SpeechDraftKind
+
+
+
+| Value | Stored as |
+|---|---|
+| `Summary` |  |
+| `Template` |  |
+| `TreatmentPlan` |  |
+| `CompleteProcedure` |  |
+| `NextSteps` |  |
+| `LabSlip` |  |
+| `Prescription` |  |
+| `MedHistory` |  |
+| `Document` |  |
+| `AmbientNote` |  |
+
+## SpeechJobKind
+
+What the dictation is for. `Note`: a note, word for word or summarised. `Template`: a note template's blanks. `Perio`, `Conditions`, `Measurements`: fixed-shape speech the client's readers turn into chart data. `TreatmentPlan`, `CompleteProcedure`, `NextSteps`, `LabSlip`, `Prescription`, `MedHistory`: structured drafts. `Document`: a document written from the chart (no recording). `Ambient`: a recorded conversation.
+
+| Value | Stored as |
+|---|---|
+| `Note` |  |
+| `Template` |  |
+| `Perio` |  |
+| `Conditions` |  |
+| `Measurements` |  |
+| `TreatmentPlan` |  |
+| `CompleteProcedure` |  |
+| `NextSteps` |  |
+| `LabSlip` |  |
+| `Prescription` |  |
+| `MedHistory` |  |
+| `Document` |  |
+| `Ambient` |  |
+
+## SpeechJobState
+
+
+
+| Value | Stored as |
+|---|---|
+| `Waiting` |  |
+| `Transcribing` |  |
+| `Ready` |  |
+| `Failed` |  |
+| `Accepted` |  |
+| `Discarded` |  |
+| `Expired` |  |
+
+## SpeechToothNumbering
+
+
+
+| Value | Stored as |
+|---|---|
+| `Universal` |  |
+| `FDI` |  |
+| `Haderup` |  |
+| `Palmer` |  |
+
 ## StatementMode
 
 0-Mail, 1-InPerson, 2-Email, 3-Electronic, 4-API

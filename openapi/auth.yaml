@@ -907,6 +907,7 @@ components:
         ComputerNum: {type: [integer, 'null'], format: int64, description: 'For a client that is one workstation, its Open PMS computer record; null for a client several workstations share (one certificate for all). For the log only, never identity.'}
         AuthenticatesUsers: {type: boolean, default: false, description: 'The client signs its users in itself and may open sessions for them without a password (`POST /auth/sessions`, `Method: Client`). For the practice''s own programs only.'}
         RelaysTextNotifications: {type: boolean, default: false, description: 'The client passes on the messaging provider''s notifications of new texts (`notifyCommText`): for the patient-facing application that receives the provider''s callback. Also makes reading the provider''s texts a slower safety net (`CommSettings.TextPollSeconds`).'}
+        TranscribesSpeech: {type: boolean, default: false, description: 'The client is a transcription service: it claims speech jobs and live phrases and posts their text (`claimSpeechJob`, `claimSpeechPhrase`), and receives the speech queue''s events. It never posts drafts. A `Service` client only.'}
         DeviceNum: {type: [integer, 'null'], format: int64, readOnly: true, description: For a shared device.}
         State: {type: string, enum: [Active, Revoked]}
         DateTimeCreated: {type: string, format: date-time, readOnly: true}
@@ -935,6 +936,7 @@ components:
         ComputerNum: {type: [integer, 'null'], format: int64}
         AuthenticatesUsers: {type: boolean, description: 'The client signs its users in itself and may open sessions for them without a password (`POST /auth/sessions`, `Method: Client`). For the practice''s own programs only.'}
         RelaysTextNotifications: {type: boolean, description: 'The client passes on the messaging provider''s notifications of new texts (`notifyCommText`).'}
+        TranscribesSpeech: {type: boolean, description: 'The client is a transcription service (`claimSpeechJob`, `claimSpeechPhrase`). A `Service` client only.'}
     AuthClientUpdate:
       type: object
       minProperties: 1
@@ -954,6 +956,7 @@ components:
         ComputerNum: {type: [integer, 'null'], format: int64}
         AuthenticatesUsers: {type: boolean, description: 'The client signs its users in itself and may open sessions for them without a password (`POST /auth/sessions`, `Method: Client`). For the practice''s own programs only.'}
         RelaysTextNotifications: {type: boolean, description: 'The client passes on the messaging provider''s notifications of new texts (`notifyCommText`).'}
+        TranscribesSpeech: {type: boolean, description: 'The client is a transcription service (`claimSpeechJob`, `claimSpeechPhrase`). A `Service` client only.'}
     AuthClientList:
       type: object
       required: [Items, Next, ServerDateTime]

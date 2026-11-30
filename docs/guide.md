@@ -21,6 +21,7 @@ integrations. It has these parts:
 | Communication | `/comm/...` | Calls, voicemail, texts, email, fax, contacts, the follow-up inbox |
 | Clearinghouse | `/clearinghouse/...` | Eligibility, claims, claim status, remittance, attachments, paper and fax claims |
 | Workflow | `/workflow/...` | Reminders, follow-ups and other scheduled work; alerts when something fails |
+| Speech | `/speech/...` | Dictation jobs, the transcription queue, live phrases, structured drafts, consent to record |
 | Identity and audit | `/auth/...`, `/audit/...` | Sign-in, tokens, permissions; who viewed or changed what |
 | Payments | `/payments/...` | Processor-neutral payments with hosted card fields |
 | Analytics | `/analytics/...` | Business metrics as defined measures |

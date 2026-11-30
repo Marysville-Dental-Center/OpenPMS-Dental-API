@@ -158,6 +158,7 @@ Request body (`application/json`): object
 | `ComputerNum` | integer (int64), or null | For a client that is one workstation, its Open PMS computer record; null for a client several workstations share (one certificate for all). For the log only, never identity. |
 | `AuthenticatesUsers` | boolean | The client signs its users in itself and may open sessions for them without a password (`POST /auth/sessions`, `Method: Client`). For the practice's own programs only. |
 | `RelaysTextNotifications` | boolean | The client passes on the messaging provider's notifications of new texts (`notifyCommText`): for the patient-facing application that receives the provider's callback. Also makes reading the provider's texts a slower safety net (`CommSettings.TextPollSeconds`). |
+| `TranscribesSpeech` | boolean | The client is a transcription service: it claims speech jobs and live phrases and posts their text (`claimSpeechJob`, `claimSpeechPhrase`), and receives the speech queue's events. It never posts drafts. A `Service` client only. |
 | `DeviceNum` | integer (int64), or null | read-only · For a shared device. |
 | `State` | one of `Active`, `Revoked` | **required** |
 | `DateTimeCreated` | string (date-time) | read-only |
@@ -177,6 +178,7 @@ Request body (`application/json`): object
 | `ComputerNum` | integer (int64), or null |  |
 | `AuthenticatesUsers` | boolean | The client signs its users in itself and may open sessions for them without a password (`POST /auth/sessions`, `Method: Client`). For the practice's own programs only. |
 | `RelaysTextNotifications` | boolean | The client passes on the messaging provider's notifications of new texts (`notifyCommText`). |
+| `TranscribesSpeech` | boolean | The client is a transcription service (`claimSpeechJob`, `claimSpeechPhrase`). A `Service` client only. |
 
 ### AuthClientList
 
@@ -198,6 +200,7 @@ Request body (`application/json`): object
 | `ComputerNum` | integer (int64), or null |  |
 | `AuthenticatesUsers` | boolean | The client signs its users in itself and may open sessions for them without a password (`POST /auth/sessions`, `Method: Client`). For the practice's own programs only. |
 | `RelaysTextNotifications` | boolean | The client passes on the messaging provider's notifications of new texts (`notifyCommText`). |
+| `TranscribesSpeech` | boolean | The client is a transcription service (`claimSpeechJob`, `claimSpeechPhrase`). A `Service` client only. |
 
 ### NextLink
 

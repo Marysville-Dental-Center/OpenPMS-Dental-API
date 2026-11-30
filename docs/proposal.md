@@ -62,6 +62,7 @@ implement some parts and not others; it says which in `GET /api/v1/capabilities`
 | **Communication** | `/api/v1/comm/...` | Phone calls, voicemail, texts, contacts and prospects, notes, the follow-up inbox, opt-outs |
 | **Clearinghouse** | `/api/v1/clearinghouse/...` | Eligibility and benefits, claim submission and status, remittance (ERA), attachments, paper claims |
 | **Workflow** | `/api/v1/workflow/...` | Scheduled and event-driven work: reminders, recalls, follow-ups, claim automation; configured from the Open PMS client |
+| **Speech** | `/api/v1/speech/...` | Dictation jobs and their transcription queue, live phrases, structured drafts from transcripts, the consent to record a conversation |
 
 It is one API rather than several because a single workflow often needs many parts at once (a reminder
 needs the appointment, the patient's consent and the texting channel). Implementations are free to be
@@ -264,6 +265,21 @@ sends twice); one instance runs at a time (a lease); consent, opt-outs and quiet
 allowlist of test recipients for non-production setups; events out (`workflow.run.completed`,
 `workflow.item.failed`); **every failure is visible** in `workflow/alerts`, so staff see it in their own
 client instead of in a server log. Workflow reaches people only through the communication part.
+
+### 4.9 Speech
+
+Dictation and scribing (added 2026-11-30). Workstations record; one **transcription service** on a computer
+with a capable GPU turns the recordings into text and does nothing else; the client turns the text into data
+with its own readers, or asks the API for a structured draft. The API is the jobs' one home; it never stores
+audio, which stays on the practice's file share until the service deletes it.
+
+| Resource | Purpose |
+|---|---|
+| `speech/jobs` | Dictation jobs: kind, patient, where the result goes, author, the recording's random file name and SHA-256; the queue, claims with a lease, the transcript or the failure (the transcription service only), retry, accept and discard (the author, or an assistant allowed for their provider), expiry after the practice's retention days |
+| `speech/phrases` | Live phrases (perio charting): a few seconds of audio in the request, relayed to the transcription service over the event stream and answered with the text |
+| `speech/jobs/{id}/Drafts` | A structured draft of a kind from a job's transcript, made by a language model provider's API with the kind's schema and the practice's own lists; the transcript and lists only, the patient's identifiers taken out; off until the practice turns it on |
+| `speech/consents` | A patient's answer before a conversation is recorded |
+| `speech/settings` | Drafts on or off and the model, ambient recording and its appointment types, the consent text, retention, who may review for whom |
 
 ## 5. Conventions
 
