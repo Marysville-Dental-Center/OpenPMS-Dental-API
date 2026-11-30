@@ -688,6 +688,21 @@ paths:
 
         shows. A comment line (`: keepalive`) is sent every 15 seconds.
 
+
+        Each event is checked against the caller''s permissions as it is sent (its `Permission` in
+
+        `listEventTypes`: any one suffices), and the caller is checked again as the stream runs, so a sign-out,
+
+        a revoked session or a permission taken away ends or narrows it. Streams are bounded: a session (or a
+
+        client''s own credential) keeps at most 4 open at once, and opening another closes its oldest, which a
+
+        client that lost its connection unnoticed would otherwise hold; the server holds only a few unsent
+
+        events per stream and waits for a slow reader rather than queueing without end. A client resumes with
+
+        `Last-Event-ID` after either.
+
         '
       tags:
       - System
