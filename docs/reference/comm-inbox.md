@@ -296,7 +296,24 @@ Request body (`application/json`): object
 | `DateTimeLastActivity` | string (date-time), or null | read-only |
 | `DateTimeCreated` | string (date-time) | **required** · read-only |
 | `CreatedFrom` | one of `Call`, `Text`, `Staff`, `Import` | read-only |
+| `Contacted` | [CommContacted](#commcontacted) | read-only |
+| `Booking` | [CommBooking](#commbooking) | read-only |
 | `DateTStamp` | string (date-time) | read-only |
+
+### CommBooking
+
+| Field | Type | Notes |
+|---|---|---|
+| `State` | [CommBookingState](enums.md#commbookingstate) | **required** |
+| `AptNum` | integer (int64), or null | **required** · The appointment it is from: the first complete one (`FirstVisitDone`), else the first scheduled one. |
+| `AptDateTime` | string (date-time), or null | **required** · That appointment's time. |
+
+### CommContacted
+
+| Field | Type | Notes |
+|---|---|---|
+| `State` | [CommContactedState](enums.md#commcontactedstate) | **required** |
+| `DateTime` | string (date-time), or null | **required** · `Reached`: when staff first reached them; `Tried`: the latest attempt; null for `NotYet`. |
 
 ### CommInboxItem
 

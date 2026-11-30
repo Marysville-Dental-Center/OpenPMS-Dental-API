@@ -12,7 +12,7 @@ One contact per phone number (or person): who they are, what they are to the pra
 
 **List contacts.**
 
-Searches by name or by part of a number (`Q`: a name, or at least three digits), and filters by stage, category, assignee and due follow-ups. `Sort` orders by the latest inbound call or text (`Heard`, the default), name, when added, follow-up date or status.
+Searches by name or by part of a number (`Q`: a name, or at least three digits), and filters by stage, category, assignee, due follow-ups, whether staff have reached them (`Contacted`) and their booking in Open PMS (`Booking`). `Sort` orders by the latest inbound call or text (`Heard`, the default), name, when added, follow-up date or status. `Contacted` and `Booking` are worked out as the page is read; a booking made or changed in the program does not move the contact's `DateTStamp`.
 
 Operation: `listCommContacts` · since 1.0 · permission: `CommContacts`
 
@@ -25,6 +25,8 @@ Operation: `listCommContacts` · since 1.0 · permission: `CommContacts`
 | `ProspectStatus` | query | [CommProspectStatus](enums.md#commprospectstatus) |  |
 | `AssignedUserNum` | query | integer (int64) | Only contacts assigned to this user; `0` for unassigned ones. |
 | `FollowUpDue` | query | boolean | Only contacts whose follow-up time has passed. |
+| `Contacted` | query | [CommContactedState](enums.md#commcontactedstate) | Only contacts whose `Contacted.State` is this. |
+| `Booking` | query | [CommBookingState](enums.md#commbookingstate) | Only contacts whose `Booking.State` is this. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `Sort` | query | one of `Heard`, `Name`, `Added`, `FollowUp`, `Status` |  |
 | `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
@@ -399,7 +401,17 @@ Operation: `listCommContactTimeline` · since 1.0 · permission: `CommContacts`
 | `DateTimeLastActivity` | string (date-time), or null | read-only |
 | `DateTimeCreated` | string (date-time) | **required** · read-only |
 | `CreatedFrom` | one of `Call`, `Text`, `Staff`, `Import` | read-only |
+| `Contacted` | [CommContacted](#commcontacted) | read-only |
+| `Booking` | [CommBooking](#commbooking) | read-only |
 | `DateTStamp` | string (date-time) | read-only |
+
+### CommBooking
+
+| Field | Type | Notes |
+|---|---|---|
+| `State` | [CommBookingState](enums.md#commbookingstate) | **required** |
+| `AptNum` | integer (int64), or null | **required** · The appointment it is from: the first complete one (`FirstVisitDone`), else the first scheduled one. |
+| `AptDateTime` | string (date-time), or null | **required** · That appointment's time. |
 
 ### CommContactCreate
 
@@ -435,6 +447,13 @@ Operation: `listCommContactTimeline` · since 1.0 · permission: `CommContacts`
 | `ReferralSource` | string, or null |  |
 | `AssignedUserNum` | integer (int64), or null | Null unassigns. |
 | `FollowUpAt` | string (date-time), or null | Null clears it. |
+
+### CommContacted
+
+| Field | Type | Notes |
+|---|---|---|
+| `State` | [CommContactedState](enums.md#commcontactedstate) | **required** |
+| `DateTime` | string (date-time), or null | **required** · `Reached`: when staff first reached them; `Tried`: the latest attempt; null for `NotYet`. |
 
 ### CommPhoneMatch
 

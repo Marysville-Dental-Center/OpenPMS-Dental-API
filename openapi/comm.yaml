@@ -71,8 +71,10 @@ paths:
       summary: List contacts.
       description: >-
         Searches by name or by part of a number (`Q`: a name, or at least three digits), and filters by stage,
-        category, assignee and due follow-ups. `Sort` orders by the latest inbound call or text (`Heard`, the
-        default), name, when added, follow-up date or status.
+        category, assignee, due follow-ups, whether staff have reached them (`Contacted`) and their booking in
+        Open PMS (`Booking`). `Sort` orders by the latest inbound call or text (`Heard`, the default), name, when
+        added, follow-up date or status. `Contacted` and `Booking` are worked out as the page is read; a booking
+        made or changed in the program does not move the contact's `DateTStamp`.
       tags: [Comm contacts]
       x-since: "1.0"
       x-permission: [CommContacts]
@@ -102,6 +104,14 @@ paths:
           in: query
           description: Only contacts whose follow-up time has passed.
           schema: {type: boolean}
+        - name: Contacted
+          in: query
+          description: Only contacts whose `Contacted.State` is this.
+          schema: {$ref: '#/components/schemas/CommContactedState'}
+        - name: Booking
+          in: query
+          description: Only contacts whose `Booking.State` is this.
+          schema: {$ref: '#/components/schemas/CommBookingState'}
         - {$ref: 'common.yaml#/components/parameters/PatNum'}
         - name: Sort
           in: query
@@ -2476,7 +2486,38 @@ components:
         DateTimeLastActivity: {type: [string, 'null'], format: date-time, readOnly: true}
         DateTimeCreated: {type: string, format: date-time, readOnly: true}
         CreatedFrom: {type: string, enum: [Call, Text, Staff, Import], readOnly: true}
+        Contacted: {allOf: [{$ref: '#/components/schemas/CommContacted'}], readOnly: true}
+        Booking: {allOf: [{$ref: '#/components/schemas/CommBooking'}], readOnly: true}
         DateTStamp: {type: string, format: date-time, readOnly: true}
+    CommContactedState:
+      type: string
+      description: >-
+        Whether the practice's staff have reached the contact, worked out from its calls and texts (never set):
+        `Reached` once a call either way was answered by staff (an inbound call answered by the practice's own
+        staff, not by an answering service or an outside number; an outbound call that was answered) or staff
+        sent them a text (automatic texts such as reminders and keyword replies do not count); `Tried` when staff
+        have only called out with no answer; `NotYet` otherwise.
+      enum: [NotYet, Tried, Reached]
+    CommContacted:
+      type: object
+      required: [State, DateTime]
+      properties:
+        State: {$ref: '#/components/schemas/CommContactedState'}
+        DateTime: {type: [string, 'null'], format: date-time, description: '`Reached`: when staff first reached them; `Tried`: the latest attempt; null for `NotYet`.'}
+    CommBookingState:
+      type: string
+      description: >-
+        The linked chart's booking in Open PMS (never set): `FirstVisitDone` once one of its appointments is
+        complete; `Scheduled` when it has a scheduled appointment and none complete; `None` otherwise, or with no
+        linked chart. Broken, unscheduled and planned appointments do not count.
+      enum: [None, Scheduled, FirstVisitDone]
+    CommBooking:
+      type: object
+      required: [State, AptNum, AptDateTime]
+      properties:
+        State: {$ref: '#/components/schemas/CommBookingState'}
+        AptNum: {type: [integer, 'null'], format: int64, description: 'The appointment it is from: the first complete one (`FirstVisitDone`), else the first scheduled one.'}
+        AptDateTime: {type: [string, 'null'], format: date-time, description: That appointment's time.}
     CommContactCreate:
       type: object
       required: [Phone]

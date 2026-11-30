@@ -737,6 +737,16 @@ The X12 attachment report type (`PWK01`): `B4` referral form, `DA` dental models
 | `Attachments` |  |
 | `UnsolicitedStatus277` |  |
 
+## CommBookingState
+
+The linked chart's booking in Open PMS (never set): `FirstVisitDone` once one of its appointments is complete; `Scheduled` when it has a scheduled appointment and none complete; `None` otherwise, or with no linked chart. Broken, unscheduled and planned appointments do not count.
+
+| Value | Stored as |
+|---|---|
+| `None` |  |
+| `Scheduled` |  |
+| `FirstVisitDone` |  |
+
 ## CommCallOutcome
 
 How a call went, from the phone system's events. Inbound: `GreetingHangup` (hung up during the greeting), `RingHangup` (chose an option or rang through, nobody answered, no message), `AnsweredByService` (an answering service or automated assistant took it), `AnsweredByStaff`, `MenuVoicemail` / `DirectVoicemail` (left a message, after the menu or straight to voicemail), `MenuVoicemailEmpty` / `DirectVoicemailEmpty` (reached voicemail, left nothing). Outbound: `OutboundAnswered`, `OutboundUnanswered`. `Other` for anything else.
@@ -791,6 +801,16 @@ The one-word summary staff sort by, from the category and prospect status: `New`
 | `Lost` |  |
 | `Spam` |  |
 | `Business` |  |
+
+## CommContactedState
+
+Whether the practice's staff have reached the contact, worked out from its calls and texts (never set): `Reached` once a call either way was answered by staff (an inbound call answered by the practice's own staff, not by an answering service or an outside number; an outbound call that was answered) or staff sent them a text (automatic texts such as reminders and keyword replies do not count); `Tried` when staff have only called out with no answer; `NotYet` otherwise.
+
+| Value | Stored as |
+|---|---|
+| `NotYet` |  |
+| `Tried` |  |
+| `Reached` |  |
 
 ## CommDirection
 
