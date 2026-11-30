@@ -63,7 +63,7 @@ Operation: `listForms` · since 1.0 · permission: `FamilyModule` or `EFormEdit`
 
 **Start filling a form for a patient.**
 
-The form must be one the patient may fill (a listed patient form, a consent their treatment triggers, a discount-plan agreement while it is offered); anything else is 404, even if the definition exists. Returns the fields in the requested language (falling back to English field by field where a translation does not fit), with prefilled values: planned teeth and surfaces for a consent (its `PlannedTeeth` field, read-only), then the patient's last signed answers (never signatures or signing dates), then the chart (names, birth date, address, phones, email, emergency contact, gender, contact method). A signing-date field is prefilled with today. A minor's form without staff present is refused (403 `guardian_required`). An open fill of the same form for the patient is returned instead of a new one. Emits `forms.form.started`.
+The form must be one the patient may fill (a listed patient form, a consent their treatment triggers, a discount-plan agreement while it is offered); anything else is 404, even if the definition exists. Returns the fields in the requested language (falling back to English field by field where a translation does not fit), with prefilled values: planned teeth and surfaces for a consent (its planned-teeth and planned-surfaces fields, read-only: `FormsSettings.PlannedTeethFields`, `PlannedSurfacesFields`), then the patient's last signed answers (never signatures or signing dates), then the chart as the program fills an eForm, by each field's `DbLink` (names, birth date, address, phones, email, emergency contact, gender, SSN, contact methods); a field with no `DbLink` whose label names one of the patient's identity fields plainly ("First Name", "Date of Birth", "Cell Phone") is filled from it too. A signing-date field is prefilled with today. A minor's form without staff present is refused (403 `guardian_required`). An open fill of the same form for the patient is returned instead of a new one. Emits `forms.form.started`.
 
 Operation: `startForm` · since 1.0 · permission: `EFormEdit` · patient token: own data and family only
 
@@ -157,9 +157,11 @@ Operation: `discardForm` · since 1.0 · permission: `EFormEdit` · patient toke
 Checks, in order: the form is still one the patient may fill; the guardian rule for a minor
 (403 `guardian_required`; `SignerRelationship` required); every required field answered (400
 `validation_failed`, the field named); each answer at most 4,000 characters; staff-only fields
-dropped without staff present; planned teeth and surfaces override what was sent for a consent (a
-text field whose `ReportableName` is `PlannedTeeth`, filled as `3 MOD, 14 O` from the planned
-procedures that make the consent due, empty when none do).
+dropped without staff present; planned teeth and surfaces override what was sent for a consent (its
+text fields whose `ReportableName` matches `FormsSettings.PlannedTeethFields` or `PlannedSurfacesFields`,
+filled from the planned procedures that make the consent due, empty when none do: a teeth field as
+`3, 14` on a form that also has a surfaces field, else as `3 MOD, 14 O`; a surfaces field as
+`3: MOD, 14: O`).
 
 **Signatures** are pen strokes in the pad's own coordinates (at least 2 points, at most 20,000,
 coordinates up to 100,000). The server scales them into the form's signature box and stores them as
@@ -334,7 +336,7 @@ Never returned: `ChartLetterHash`, `ExternalSource`, `RawBase64`, `Thumbnail`.
 | `FieldDefNum` | integer (int64) | **required** · The field definition's key; values are keyed by it. |
 | `FieldType` | one of `TextField`, `Label`, `DateField`, `CheckBox`, `RadioButtons`, `SigBox`, `PageBreak`, `MedicationList`, `PatientList`, `InsPick` | **required** · The Open PMS eForm field type. |
 | `Label` | string, or null | The field's label in the form's language. |
-| `Html` | string, or null | For a static `Label` |
+| `Html` | string, or null | For a static `Label`, its text as the program shows it, as simple HTML: one `<p>` per paragraph (its alignment as `style="text-align:center"` or `right`), `<br>` for a line break, `<strong>`, `<em>`, and `<span style="color:#RRGGBB">` for a plain colour; no other markup, all text escaped. |
 | `ItemOrder` | integer | **required** |
 | `IsRequired` | boolean | **required** |
 | `Options` | array of [FormsOption](#formsoption) | For radio buttons and pick lists. |
@@ -342,7 +344,7 @@ Never returned: `ChartLetterHash`, `ExternalSource`, `RawBase64`, `Thumbnail`.
 | `ValueSource` | one of `Chart`, `LastSigned`, `PlannedTreatment`, `Draft`, `Today`, `None`, or null |  |
 | `IsSigningDate` | boolean | A date field that records the signing date. |
 | `IsStaffOnly` | boolean | A staff signature (dentist |
-| `IsReadOnly` | boolean | Filled by the server: a consent's planned teeth and surfaces (a text field whose `ReportableName` is `PlannedTeeth`); a value sent for it is ignored. |
+| `IsReadOnly` | boolean | Filled by the server: a consent's planned teeth or surfaces (a text field whose `ReportableName` matches `FormsSettings.PlannedTeethFields` or `PlannedSurfacesFields`); a value sent for it is ignored. |
 | `ConditionalParent` | string, or null | The label of the field this one depends on. |
 | `ConditionalValue` | string, or null | Shown only when the parent has this value. |
 | `Width` | integer, or null |  |

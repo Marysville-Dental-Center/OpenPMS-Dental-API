@@ -66315,11 +66315,13 @@ paths:
       description: 'The form must be one the patient may fill (a listed patient form, a consent their treatment triggers,
         a discount-plan agreement while it is offered); anything else is 404, even if the definition exists. Returns the fields
         in the requested language (falling back to English field by field where a translation does not fit), with prefilled
-        values: planned teeth and surfaces for a consent (its `PlannedTeeth` field, read-only), then the patient''s last signed
-        answers (never signatures or signing dates), then the chart (names, birth date, address, phones, email, emergency
-        contact, gender, contact method). A signing-date field is prefilled with today. A minor''s form without staff present
-        is refused (403 `guardian_required`). An open fill of the same form for the patient is returned instead of a new one.
-        Emits `forms.form.started`.'
+        values: planned teeth and surfaces for a consent (its planned-teeth and planned-surfaces fields, read-only: `FormsSettings.PlannedTeethFields`,
+        `PlannedSurfacesFields`), then the patient''s last signed answers (never signatures or signing dates), then the chart
+        as the program fills an eForm, by each field''s `DbLink` (names, birth date, address, phones, email, emergency contact,
+        gender, SSN, contact methods); a field with no `DbLink` whose label names one of the patient''s identity fields plainly
+        ("First Name", "Date of Birth", "Cell Phone") is filled from it too. A signing-date field is prefilled with today.
+        A minor''s form without staff present is refused (403 `guardian_required`). An open fill of the same form for the
+        patient is returned instead of a new one. Emits `forms.form.started`.'
       tags:
       - Forms
       x-since: '1.0'
@@ -66510,11 +66512,15 @@ paths:
 
         `validation_failed`, the field named); each answer at most 4,000 characters; staff-only fields
 
-        dropped without staff present; planned teeth and surfaces override what was sent for a consent (a
+        dropped without staff present; planned teeth and surfaces override what was sent for a consent (its
 
-        text field whose `ReportableName` is `PlannedTeeth`, filled as `3 MOD, 14 O` from the planned
+        text fields whose `ReportableName` matches `FormsSettings.PlannedTeethFields` or `PlannedSurfacesFields`,
 
-        procedures that make the consent due, empty when none do).
+        filled from the planned procedures that make the consent due, empty when none do: a teeth field as
+
+        `3, 14` on a form that also has a surfaces field, else as `3 MOD, 14 O`; a surfaces field as
+
+        `3: MOD, 14: O`).
 
 
         **Signatures** are pen strokes in the pad''s own coordinates (at least 2 points, at most 20,000,
@@ -110981,8 +110987,9 @@ components:
           type:
           - string
           - 'null'
-          description: For a static `Label`
-          its text as simple HTML.: null
+          description: 'For a static `Label`, its text as the program shows it, as simple HTML: one `<p>` per paragraph (its
+            alignment as `style="text-align:center"` or `right`), `<br>` for a line break, `<strong>`, `<em>`, and `<span
+            style="color:#RRGGBB">` for a plain colour; no other markup, all text escaped.'
         ItemOrder:
           type: integer
         IsRequired:
@@ -111018,8 +111025,8 @@ components:
           witness); accepted only with staff present.: null
         IsReadOnly:
           type: boolean
-          description: 'Filled by the server: a consent''s planned teeth and surfaces (a text field whose `ReportableName`
-            is `PlannedTeeth`); a value sent for it is ignored.'
+          description: 'Filled by the server: a consent''s planned teeth or surfaces (a text field whose `ReportableName`
+            matches `FormsSettings.PlannedTeethFields` or `PlannedSurfacesFields`); a value sent for it is ignored.'
         ConditionalParent:
           type:
           - string
@@ -111489,6 +111496,28 @@ components:
           default: 24
           description: How long a form being filled and not yet signed is kept, in hours; then it is dropped and the form
             starts again.
+        PlannedTeethFields:
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            minLength: 1
+            maxLength: 100
+          default:
+          - PlannedTeeth
+          description: 'The `ReportableName`s of a consent''s text fields the server fills with the planned teeth, as patterns
+            compared without regard to case: `#` stands for one digit and `*` for any characters (`consent##_tooth` matches
+            `consent01_tooth`). So a practice''s own forms need no renaming. An implementation may seed it with the names
+            the practice''s forms use.'
+        PlannedSurfacesFields:
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            minLength: 1
+            maxLength: 100
+          default: []
+          description: The same, for the fields filled with each planned tooth's surfaces.
     FormsSignRequest:
       type: object
       required:
