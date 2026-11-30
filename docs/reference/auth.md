@@ -62,6 +62,9 @@ workstation's operating-system sign-in, a PIN on a shared device) and then says 
 - The user must exist and not be hidden (422 `user_not_available`) and not be locked out by the
   program's own sign-in (423 `locked_out`, with `Retry-After`). Nothing here counts toward the
   lockout, which belongs to the client's sign-in.
+- With `AuthMethod: Directory`, a user that is a service account (named in communication's
+  `ExcludedUserNames` setting, compared without regard to case) is refused (403 `service_account`): a
+  person never signs in as an account that writes for a program.
 - The client writes its own sign-in to the security log, or asks the server to with `LogSignIn`: the
   server then writes the program's log-on entry (permission `UserLogOnOff`, "User: <UserName> has logged
   on.", under that user, `SessionName` as the workstation) before it opens the session, and opens none if
@@ -289,7 +292,7 @@ Operation: `getAuthDirectory` · since 1.0 · client certificate only, no token
 
 **Find the Open PMS users linked to a directory account, with their lockout state.**
 
-For a client registered to authenticate its users, before it checks the account's password. `Account` is what the person typed; the server reduces it as the program does (`DOMAIN\name` and `name@domain` are both `name`) and finds the users whose `DomainUser` is `<DomainObjectGuid>\<name>`, compared without regard to case, leaving out hidden users. Each says whether the program's lockout holds it (5 failed sign-ins, the last within 5 minutes); a client asks the directory nothing when every linked user is locked out. A read, sent as a `POST` so the account name never appears in a URL. 409 `directory_sign_in_off` when the practice's domain sign-in is off or not set up (`getAuthDirectory`).
+For a client registered to authenticate its users, before it checks the account's password. `Account` is what the person typed; the server reduces it as the program does (`DOMAIN\name` and `name@domain` are both `name`) and finds the users whose `DomainUser` is `<DomainObjectGuid>\<name>`, compared without regard to case, leaving out hidden users. Each says whether the program's lockout holds it (5 failed sign-ins, the last within 5 minutes); a client asks the directory nothing when every linked user is locked out. Service accounts (users named in communication's `ExcludedUserNames` setting, compared without regard to case) are left out: a person never signs in as an account that writes for a program, so a client keeps no list of its own; when every user linked to the account is one, 403 `service_account`. A read, sent as a `POST` so the account name never appears in a URL. 409 `directory_sign_in_off` when the practice's domain sign-in is off or not set up (`getAuthDirectory`).
 
 Operation: `findAuthDirectoryUsers` · since 1.0 · client certificate only, no token
 
@@ -314,7 +317,8 @@ Request body (`application/json`): [AuthDirectoryAccount](#authdirectoryaccount)
 
 For a client registered to authenticate its users, once the directory has answered whether the password
 was right (the program's `RecordLogOnAttempt`). The attempt is recorded on each user linked to `Account`
-(as `findAuthDirectoryUsers` finds them; only those of `UserNums` when given) that is not locked out, with
+(as `findAuthDirectoryUsers` finds them, service accounts left out, 403 `service_account` when every
+linked user is one; only those of `UserNums` when given) that is not locked out, with
 the database's clock, as the program's lockout counts it:
 
 - a failure more than 5 minutes ago is forgotten first;

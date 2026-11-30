@@ -1006,16 +1006,18 @@ paths:
         \ true` may (otherwise 403\n  `client_not_trusted_for_users`). Its certificate is what the server trusts, so the practice\
         \ issues\n  such certificates only to its own programs and keeps their keys in hardware.\n- The user must exist and\
         \ not be hidden (422 `user_not_available`) and not be locked out by the\n  program's own sign-in (423 `locked_out`,\
-        \ with `Retry-After`). Nothing here counts toward the\n  lockout, which belongs to the client's sign-in.\n- The client\
-        \ writes its own sign-in to the security log, or asks the server to with `LogSignIn`: the\n  server then writes the\
-        \ program's log-on entry (permission `UserLogOnOff`, \"User: <UserName> has logged\n  on.\", under that user, `SessionName`\
-        \ as the workstation) before it opens the session, and opens none if\n  that entry cannot be written (signing a staff\
-        \ session out writes the log-off entry in any case:\n  `signOutAuthSession`). A client with no access to the practice\
-        \ database of its own uses it. The\n  server records the session in its audit log (with `AuthMethod`) and emits `auth.session.created`.\n\
-        - The access token lives 15 minutes and the refresh token 12 hours, or less when the practice's\n  log-off-after-inactivity\
-        \ setting is shorter (the session then ends after that much inactivity).\n- A client may name the clinic the user\
-        \ works in (`ClinicNum`); it must be one of the user's\n  clinics, and becomes the default clinic for the session's\
-        \ writes.\n"
+        \ with `Retry-After`). Nothing here counts toward the\n  lockout, which belongs to the client's sign-in.\n- With `AuthMethod:\
+        \ Directory`, a user that is a service account (named in communication's\n  `ExcludedUserNames` setting, compared\
+        \ without regard to case) is refused (403 `service_account`): a\n  person never signs in as an account that writes\
+        \ for a program.\n- The client writes its own sign-in to the security log, or asks the server to with `LogSignIn`:\
+        \ the\n  server then writes the program's log-on entry (permission `UserLogOnOff`, \"User: <UserName> has logged\n\
+        \  on.\", under that user, `SessionName` as the workstation) before it opens the session, and opens none if\n  that\
+        \ entry cannot be written (signing a staff session out writes the log-off entry in any case:\n  `signOutAuthSession`).\
+        \ A client with no access to the practice database of its own uses it. The\n  server records the session in its audit\
+        \ log (with `AuthMethod`) and emits `auth.session.created`.\n- The access token lives 15 minutes and the refresh token\
+        \ 12 hours, or less when the practice's\n  log-off-after-inactivity setting is shorter (the session then ends after\
+        \ that much inactivity).\n- A client may name the clinic the user works in (`ClinicNum`); it must be one of the user's\n\
+        \  clinics, and becomes the default clinic for the session's writes.\n"
       tags:
       - Auth
       x-since: '1.0'
@@ -1452,12 +1454,15 @@ paths:
     post:
       operationId: findAuthDirectoryUsers
       summary: Find the Open PMS users linked to a directory account, with their lockout state.
-      description: For a client registered to authenticate its users, before it checks the account's password. `Account` is
-        what the person typed; the server reduces it as the program does (`DOMAIN\name` and `name@domain` are both `name`)
+      description: 'For a client registered to authenticate its users, before it checks the account''s password. `Account`
+        is what the person typed; the server reduces it as the program does (`DOMAIN\name` and `name@domain` are both `name`)
         and finds the users whose `DomainUser` is `<DomainObjectGuid>\<name>`, compared without regard to case, leaving out
-        hidden users. Each says whether the program's lockout holds it (5 failed sign-ins, the last within 5 minutes); a client
-        asks the directory nothing when every linked user is locked out. A read, sent as a `POST` so the account name never
-        appears in a URL. 409 `directory_sign_in_off` when the practice's domain sign-in is off or not set up (`getAuthDirectory`).
+        hidden users. Each says whether the program''s lockout holds it (5 failed sign-ins, the last within 5 minutes); a
+        client asks the directory nothing when every linked user is locked out. Service accounts (users named in communication''s
+        `ExcludedUserNames` setting, compared without regard to case) are left out: a person never signs in as an account
+        that writes for a program, so a client keeps no list of its own; when every user linked to the account is one, 403
+        `service_account`. A read, sent as a `POST` so the account name never appears in a URL. 409 `directory_sign_in_off`
+        when the practice''s domain sign-in is off or not set up (`getAuthDirectory`).'
       tags:
       - Auth
       x-since: '1.0'
@@ -1497,15 +1502,16 @@ paths:
       summary: Record a directory sign-in attempt the client checked, toward the program's lockout.
       description: "For a client registered to authenticate its users, once the directory has answered whether the password\n\
         was right (the program's `RecordLogOnAttempt`). The attempt is recorded on each user linked to `Account`\n(as `findAuthDirectoryUsers`\
-        \ finds them; only those of `UserNums` when given) that is not locked out, with\nthe database's clock, as the program's\
-        \ lockout counts it:\n\n- a failure more than 5 minutes ago is forgotten first;\n- a failed attempt stamps `DateTFail`\
-        \ and adds one to `FailedAttempts` (at most 255), never moving\n  `DateTFail` back; the fifth within 5 minutes locks\
-        \ the user (`auth.user.lockedout`);\n- a successful one changes nothing more: recent failures still count, as in the\
-        \ program.\n\n`Outcome` is `Recorded`, or `LockedOut` (every linked user is locked out: nothing recorded) or\n`NoLinkedUser`\
-        \ (nothing to record). The users returned are the ones recorded on, with their state after\nit; after a successful\
-        \ attempt they are who the client may open a session for (`createAuthSession`, one\npicked by the person when several).\
-        \ The attempt goes into the server's audit log under the client, with\nthe users' numbers and never the account name.\
-        \ 409 `directory_sign_in_off` as `findAuthDirectoryUsers`.\n"
+        \ finds them, service accounts left out, 403 `service_account` when every\nlinked user is one; only those of `UserNums`\
+        \ when given) that is not locked out, with\nthe database's clock, as the program's lockout counts it:\n\n- a failure\
+        \ more than 5 minutes ago is forgotten first;\n- a failed attempt stamps `DateTFail` and adds one to `FailedAttempts`\
+        \ (at most 255), never moving\n  `DateTFail` back; the fifth within 5 minutes locks the user (`auth.user.lockedout`);\n\
+        - a successful one changes nothing more: recent failures still count, as in the program.\n\n`Outcome` is `Recorded`,\
+        \ or `LockedOut` (every linked user is locked out: nothing recorded) or\n`NoLinkedUser` (nothing to record). The users\
+        \ returned are the ones recorded on, with their state after\nit; after a successful attempt they are who the client\
+        \ may open a session for (`createAuthSession`, one\npicked by the person when several). The attempt goes into the\
+        \ server's audit log under the client, with\nthe users' numbers and never the account name. 409 `directory_sign_in_off`\
+        \ as `findAuthDirectoryUsers`.\n"
       tags:
       - Auth
       x-since: '1.0'
@@ -94102,9 +94108,10 @@ components:
           items:
             type: string
             maxLength: 255
-          description: Open PMS user names communication never names as staff and a client never signs in for communication
-            work (service accounts that write for programs, such as a patient-facing application's user). An implementation
-            may seed it with the service accounts it knows.
+          description: 'Open PMS user names communication never names as staff and a client never signs in for communication
+            work (service accounts that write for programs, such as a patient-facing application''s user): directory sign-in
+            leaves them out and refuses them (`findAuthDirectoryUsers`, 403 `service_account`). An implementation may seed
+            it with the service accounts it knows.'
         DateTimeModified:
           type:
           - string

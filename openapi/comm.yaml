@@ -2687,7 +2687,8 @@ components:
           items: {type: string, maxLength: 255}
           description: >-
             Open PMS user names communication never names as staff and a client never signs in for communication work
-            (service accounts that write for programs, such as a patient-facing application's user). An implementation
+            (service accounts that write for programs, such as a patient-facing application's user): directory sign-in
+            leaves them out and refuses them (`findAuthDirectoryUsers`, 403 `service_account`). An implementation
             may seed it with the service accounts it knows.
         DateTimeModified: {type: [string, 'null'], format: date-time, readOnly: true}
     CommCall:
