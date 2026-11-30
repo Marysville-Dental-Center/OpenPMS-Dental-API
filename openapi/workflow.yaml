@@ -53,6 +53,7 @@ paths:
         | JobType | What it does |
         |---|---|
         | `AppointmentReminder` | Reminds patients of upcoming appointments at set times before them (for example 72, 24 and 2 hours), by text or email, with a confirmation link and what the patient still has to do before the visit; files a staff task when a visit is still unconfirmed shortly before it |
+        | `BookingConfirmation` | Confirms a visit a patient booked through a patient-facing application (a new patient's first booking, a booking from a one-time link, and, when the practice chooses, one from the patient's own sign-in), by email and, as each patient allows, text: when, what and where, and for a new patient whose chart is not yet activated a one-time link to fill in their details before the visit; once per visit time, minutes after the booking |
         | `RecallReminder` | Reminds patients whose recall is due or overdue and who have nothing scheduled, with a booking link |
         | `FollowUpSequence` | An ordered sequence of steps for one audience (`WorkflowSequenceSettings`): unscheduled treatment, recalls, missed and late-cancelled visits, balances, remaining benefits before they reset, unconfirmed visits, unpaid claims, new-patient leads |
         | `MissedCallFollowUp` | Texts a caller back after a call nobody answered (a call answered by anyone, staff or a number it was sent to, is not missed), when the caller is not already a patient, a business or in conversation with the office |

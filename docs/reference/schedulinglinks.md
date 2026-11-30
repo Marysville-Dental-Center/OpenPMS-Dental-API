@@ -46,6 +46,10 @@ own. Purposes:
   moves the patient's later appointment (`AptNum`) up to that time, as the client's ASAP list does, so the
   patient never holds two; a new appointment is made only when that one is no longer scheduled after it.
 - `Confirm`: confirm one appointment (`AptNum`); valid until 3 days after it by default.
+- `Registration`: finish a new patient's registration before their visit (`AptNum`) in the patient-facing
+  application's own form (contact details, insurance, photos): it offers `Register` while the chart is not yet
+  activated (prospective), and `Nothing` once it is. Nothing here spends it (the application's registration is
+  its own); it is valid until a day after the visit by default, however far off the visit is (at most 90 days).
 
 Default lifetime `Links.LifetimeDays` (21 days). Emits `scheduling.link.created`.
 
@@ -299,7 +303,7 @@ Request body (`application/json`): [SchedulingLinkToken](#schedulinglinktoken)
 | `PatNum` | integer (int64) | **required** |
 | `Purpose` | [SchedulingLinkPurpose](enums.md#schedulinglinkpurpose) | **required** |
 | `RecallNum` | integer (int64), or null | For `Recall`. |
-| `AptNum` | integer (int64), or null | For `Missed` and `Confirm`; for `WaitlistOffer`, the later appointment that moves up (by default the one the patient's waitlist entry flagged). |
+| `AptNum` | integer (int64), or null | For `Missed`, `Confirm` and `Registration`; for `WaitlistOffer`, the later appointment that moves up (by default the one the patient's waitlist entry flagged). |
 | `AppointmentTypeNum` | integer (int64), or null | Overrides the visit type the purpose implies. |
 | `OfferedSlot` | [SchedulingSlot](#schedulingslot) or null | For `WaitlistOffer`. |
 | `ExpiresAt` | string (date-time), or null | Defaults from the rule set. |
@@ -321,7 +325,7 @@ The URL of the next page, or null on the last page.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Mode` | one of `Book`, `Request`, `Confirm`, `Booked`, `Pending`, `Nothing`, `Expired` | **required** |
+| `Mode` | one of `Book`, `Request`, `Confirm`, `Booked`, `Pending`, `Nothing`, `Expired`, `Register` | **required** |
 | `Purpose` | [SchedulingLinkPurpose](enums.md#schedulinglinkpurpose) or null |  |
 | `FirstName` | string, or null | The preferred name |
 | `PatNum` | integer (int64), or null | The patient the link reaches, for a caller that may read patients (`FamilyModule`), so it can tie the visit to the patient it already knows; null for any other caller, and for `Expired`. |
@@ -329,7 +333,7 @@ The URL of the next page, or null on the last page.
 | `WindowFrom` | string (date), or null |  |
 | `WindowTo` | string (date), or null |  |
 | `OfferedSlot` | [SchedulingSlot](#schedulingslot) or null |  |
-| `Appointment` | object, or null | For `Confirm` and `Booked`, the appointment's time (and nothing else). |
+| `Appointment` | object, or null | For `Confirm`, `Booked` and `Register`, the appointment's time (and nothing else). |
 | `Wording` | one of `Rebook`, `LateCancelRebook`, `None`, or null | For a missed or late-cancelled visit, which wording to use. |
 | `ExpiresAt` | string (date-time), or null |  |
 

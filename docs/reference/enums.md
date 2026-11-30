@@ -5154,6 +5154,7 @@ For schedule timeblocks.
 | `Missed` |  |
 | `WaitlistOffer` |  |
 | `Confirm` |  |
+| `Registration` |  |
 
 ## SchedulingRequestState
 

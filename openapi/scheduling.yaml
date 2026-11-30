@@ -1160,6 +1160,10 @@ paths:
           moves the patient's later appointment (`AptNum`) up to that time, as the client's ASAP list does, so the
           patient never holds two; a new appointment is made only when that one is no longer scheduled after it.
         - `Confirm`: confirm one appointment (`AptNum`); valid until 3 days after it by default.
+        - `Registration`: finish a new patient's registration before their visit (`AptNum`) in the patient-facing
+          application's own form (contact details, insurance, photos): it offers `Register` while the chart is not yet
+          activated (prospective), and `Nothing` once it is. Nothing here spends it (the application's registration is
+          its own); it is valid until a day after the visit by default, however far off the visit is (at most 90 days).
 
         Default lifetime `Links.LifetimeDays` (21 days). Emits `scheduling.link.created`.
       tags: [SchedulingLinks]
@@ -1873,7 +1877,7 @@ components:
         ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
     SchedulingLinkPurpose:
       type: string
-      enum: [Recall, Treatment, Benefits, Missed, WaitlistOffer, Confirm]
+      enum: [Recall, Treatment, Benefits, Missed, WaitlistOffer, Confirm, Registration]
     SchedulingLinkCreate:
       type: object
       required: [PatNum, Purpose]
@@ -1881,7 +1885,7 @@ components:
         PatNum: {type: integer, format: int64}
         Purpose: {$ref: '#/components/schemas/SchedulingLinkPurpose'}
         RecallNum: {type: [integer, 'null'], format: int64, description: For `Recall`.}
-        AptNum: {type: [integer, 'null'], format: int64, description: 'For `Missed` and `Confirm`; for `WaitlistOffer`, the later appointment that moves up (by default the one the patient''s waitlist entry flagged).'}
+        AptNum: {type: [integer, 'null'], format: int64, description: 'For `Missed`, `Confirm` and `Registration`; for `WaitlistOffer`, the later appointment that moves up (by default the one the patient''s waitlist entry flagged).'}
         AppointmentTypeNum: {type: [integer, 'null'], format: int64, description: Overrides the visit type the purpose implies.}
         OfferedSlot: {oneOf: [{$ref: '#/components/schemas/SchedulingSlot'}, {type: 'null'}], description: For `WaitlistOffer`.}
         ExpiresAt: {type: [string, 'null'], format: date-time, description: Defaults from the rule set.}
@@ -1921,7 +1925,7 @@ components:
       type: object
       required: [Mode]
       properties:
-        Mode: {type: string, enum: [Book, Request, Confirm, Booked, Pending, Nothing, Expired]}
+        Mode: {type: string, enum: [Book, Request, Confirm, Booked, Pending, Nothing, Expired, Register]}
         Purpose: {oneOf: [{$ref: '#/components/schemas/SchedulingLinkPurpose'}, {type: 'null'}]}
         FirstName: {type: [string, 'null'], description: The preferred name, else the first name. Nothing else about the patient.}
         PatNum: {type: [integer, 'null'], format: int64, description: 'The patient the link reaches, for a caller that may read patients (`FamilyModule`), so it can tie the visit to the patient it already knows; null for any other caller, and for `Expired`.'}
@@ -1931,7 +1935,7 @@ components:
         OfferedSlot: {oneOf: [{$ref: '#/components/schemas/SchedulingSlot'}, {type: 'null'}]}
         Appointment:
           type: [object, 'null']
-          description: For `Confirm` and `Booked`, the appointment's time (and nothing else).
+          description: For `Confirm`, `Booked` and `Register`, the appointment's time (and nothing else).
           properties:
             DateTimeStart: {type: string, format: date-time}
             NoticeApplies: {type: boolean}
