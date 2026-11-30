@@ -229,7 +229,10 @@ from 1900 to today and gender; the SSN 9 digits, prospective charts only).
   `insurance_pending`). `DiscountPlan` records the wish to join a discount plan (and makes its
   agreement form due); `SelfPay` records that answer.
 - A task is filed for staff only where a person must act: activating a completed prospective chart,
-  verifying a pending plan (with the steps), an identity change, an email to check.
+  verifying a pending plan (with the steps), an identity change, an email to check. Completing a
+  prospective chart is a new patient's task (`Registration.TaskPriorities.NewPatient`), the others a
+  registration's (`Registration.TaskPriorities.Registration`). When an intake booked a visit on the
+  prospective chart, the task says they booked online first, so staff keep the one chart (no merge).
 
 Emits `patient.registration.submitted` (and `patient.insurance.submitted` with insurance).
 

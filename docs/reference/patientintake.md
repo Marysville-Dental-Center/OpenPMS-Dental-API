@@ -26,11 +26,15 @@ Scope `intake`. In order:
    rules (new patient visit, the new-patient confirmation status); a time that is no longer open
    returns `Outcome: CreatedNotBooked` with the chart kept, so the person can pick again. With
    `Request`, as `POST /scheduling/requests`.
-4. **Coverage:** insurance details are written as a pending plan (as registration does); `Coverage:
-   Insurance` with no `Insurance` ("details to follow") writes no plan and asks staff, in the task, for the
-   card; a discount plan or self-pay answer is recorded.
+4. **Coverage:** insurance details are written as a pending plan (as registration does), except the
+   subscriber: when it is not the person themselves it is always a new non-patient in their family, never an
+   existing person matched by name and birth date (an intake is anonymous, and anyone who knows a name and a
+   birth date could otherwise attach a plan to that person's chart); a person of that name and birth date
+   already in the records is named in the task (their PatNum) for staff to link if it is the same person.
+   `Coverage: Insurance` with no `Insurance` ("details to follow") writes no plan and asks staff, in the
+   task, for the card; a discount plan or self-pay answer is recorded.
 5. **One task** for staff to verify and activate the chart, in the patient settings' `Registration` task list
-   and priority, with the booking (an intake's booking files no booking task of its own), the coverage, the possible duplicates, and the insurance checks to make
+   at the new-patient priority (`Registration.TaskPriorities.NewPatient`), with the booking (an intake's booking files no booking task of its own), the coverage, the possible duplicates, and the insurance checks to make
    before the visit (none when the settings name no list).
 Everything is checked before the chart is made (the person, the coverage, the visit type offered to new
 patients); the writes are entered under the user the application acts as (403 `user_required` without

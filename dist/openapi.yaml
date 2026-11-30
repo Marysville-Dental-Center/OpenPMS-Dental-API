@@ -67159,8 +67159,10 @@ paths:
         \  and birth date, or a new non-patient family member. One pending plan at a time (409\n  `insurance_pending`). `DiscountPlan`\
         \ records the wish to join a discount plan (and makes its\n  agreement form due); `SelfPay` records that answer.\n\
         - A task is filed for staff only where a person must act: activating a completed prospective chart,\n  verifying a\
-        \ pending plan (with the steps), an identity change, an email to check.\n\nEmits `patient.registration.submitted`\
-        \ (and `patient.insurance.submitted` with insurance).\n"
+        \ pending plan (with the steps), an identity change, an email to check. Completing a\n  prospective chart is a new\
+        \ patient's task (`Registration.TaskPriorities.NewPatient`), the others a\n  registration's (`Registration.TaskPriorities.Registration`).\
+        \ When an intake booked a visit on the\n  prospective chart, the task says they booked online first, so staff keep\
+        \ the one chart (no merge).\n\nEmits `patient.registration.submitted` (and `patient.insurance.submitted` with insurance).\n"
       tags:
       - PatientMe
       x-since: '1.0'
@@ -68149,13 +68151,18 @@ paths:
         \ under the new-patient\n   rules (new patient visit, the new-patient confirmation status); a time that is no longer\
         \ open\n   returns `Outcome: CreatedNotBooked` with the chart kept, so the person can pick again. With\n   `Request`,\
         \ as `POST /scheduling/requests`.\n4. **Coverage:** insurance details are written as a pending plan (as registration\
-        \ does); `Coverage:\n   Insurance` with no `Insurance` (\"details to follow\") writes no plan and asks staff, in the\
-        \ task, for the\n   card; a discount plan or self-pay answer is recorded.\n5. **One task** for staff to verify and\
-        \ activate the chart, in the patient settings' `Registration` task list\n   and priority, with the booking (an intake's\
-        \ booking files no booking task of its own), the coverage, the possible duplicates, and the insurance checks to make\n\
-        \   before the visit (none when the settings name no list).\nEverything is checked before the chart is made (the person,\
-        \ the coverage, the visit type offered to new\npatients); the writes are entered under the user the application acts\
-        \ as (403 `user_required` without\none). Rate limited per caller (429). Emits `patient.intake.created`.\n"
+        \ does), except the\n   subscriber: when it is not the person themselves it is always a new non-patient in their family,\
+        \ never an\n   existing person matched by name and birth date (an intake is anonymous, and anyone who knows a name\
+        \ and a\n   birth date could otherwise attach a plan to that person's chart); a person of that name and birth date\n\
+        \   already in the records is named in the task (their PatNum) for staff to link if it is the same person.\n   `Coverage:\
+        \ Insurance` with no `Insurance` (\"details to follow\") writes no plan and asks staff, in the\n   task, for the card;\
+        \ a discount plan or self-pay answer is recorded.\n5. **One task** for staff to verify and activate the chart, in\
+        \ the patient settings' `Registration` task list\n   at the new-patient priority (`Registration.TaskPriorities.NewPatient`),\
+        \ with the booking (an intake's booking files no booking task of its own), the coverage, the possible duplicates,\
+        \ and the insurance checks to make\n   before the visit (none when the settings name no list).\nEverything is checked\
+        \ before the chart is made (the person, the coverage, the visit type offered to new\npatients); the writes are entered\
+        \ under the user the application acts as (403 `user_required` without\none). Rate limited per caller (429). Emits\
+        \ `patient.intake.created`.\n"
       tags:
       - PatientIntake
       x-since: '1.0'
@@ -128202,6 +128209,30 @@ components:
               - integer
               - 'null'
               format: int64
+              description: The task priority definition for these tasks, where `TaskPriorities` names none for the kind.
+            TaskPriorities:
+              type: object
+              description: 'A task priority definition per kind of task. `NewPatient`: a new patient to verify and activate
+                (an intake''s task, a registration completing a prospective chart); not named (or null), the practice''s highest
+                task priority (the first in its list), so a new patient is seen first. `Registration`: a registration''s other
+                tasks (an identity change, an email to check); `Insurance`: an insurance submission''s. Those two, not named,
+                take `PriorityDefNum`. `0` files the kind with no priority.'
+              properties:
+                NewPatient:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                Registration:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                Insurance:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
             DiscountPlanRequestDays:
               type: integer
               minimum: 1
