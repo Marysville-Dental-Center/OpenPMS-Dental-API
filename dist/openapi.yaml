@@ -71226,6 +71226,20 @@ paths:
           type: integer
           format: int64
           minimum: 1
+      - name: PatNum
+        in: query
+        description: Only the calls placed or answered from this chart (`CommPlacedCall.PatNum`).
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: ComputerNum
+        in: query
+        description: Only the calls of this workstation's softphone.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
       - name: Ended
         in: query
         description: Only ended (`true`) or still-open (`false`) calls.
@@ -71258,13 +71272,37 @@ paths:
       summary: Record a call a softphone is about to place, or has just answered.
       description: 'A client''s softphone posts this before dialing (`Direction: Outbound`) or when it answers a ringing
 
-        call (`Direction: Inbound`, with the live call''s `CallNum`). For an outbound call the server answers
+        call (`Direction: Inbound`, with the live call''s `CallNum`, from `listCommLiveCalls`). For an outbound
 
-        with `DialString`, the number to dial on that line (the contact''s number with the line''s dial
+        call the server answers with `DialString`, the number to dial on that line (the number with the
 
-        prefix): the softphone dials what the server says, never a number it made up, and a contact with no
+        workstation''s dial prefix, else the practice''s): the softphone dials what the server says, never a
 
-        number, a practice line, or a number not valid for calling is refused (`422`).
+        number it made up, and a contact with no number, a practice line, or a number not valid for calling is
+
+        refused (`422`).
+
+
+        Whom an outbound call is with: `ContactNum`, or `Phone`, the number dialed (from a chart''s phone
+
+        number or a dial pad), when the client has no contact for it. The call is then filed under the
+
+        contact that has that number (a number merged into a contact is that contact''s), and when there is
+
+        none a contact is made for it (`Unreviewed`, added by the user, as a call from a new number would
+
+        be; `comm.contact.created`); the answer''s `ContactNum` says which. Give one of the two (`400`).
+
+        An answered call is filed under the caller''s contact, made the same way when the number is new.
+
+
+        `PatNum` (optional, either direction) is the chart the user placed or answered the call from. It is
+
+        kept on the call (`CommPlacedCall.PatNum`, the timeline''s entry) and does not link the contact to
+
+        the chart; a chart that does not exist is refused (`422` `no_such_patient`). `ComputerNum` is the
+
+        workstation, so the call history, the live calls and the inbox can say which workstation answered.
 
 
         Each user has one open softphone call at a time (`409` `already_on_a_call`). The record is matched to
@@ -71465,7 +71503,21 @@ paths:
 
         A picture goes as `multipart/form-data` (a `Text` JSON part and a `Picture` file part, JPEG or PNG, at
 
-        most the provider''s limit); no base64 in JSON. The server picks a single text or a picture message
+        most the texting line''s `MaxPictureBytes`); no base64 in JSON.
+
+
+        Whom it is filed under: the contact named; for `PatNum` or `Phone`, the contact that has the number
+
+        (the patient''s mobile number for `PatNum`, whichever chart that contact is linked to; a number merged
+
+        into a contact is that contact''s), and when there is none, a contact made for the number
+
+        (`Unreviewed`, added by the sender, as a text from a new number would be). Sending by `PatNum` does
+
+        not link the contact to the chart: the text''s `PatNum` is its contact''s linked chart, null until the
+
+        contact is linked. The answer''s `ContactNum` is always the contact it was filed under. The server picks a single
+        text or a picture message
 
         from the length and characters (a text too long for one is sent as a picture message).
 
@@ -93543,6 +93595,14 @@ components:
           - integer
           - 'null'
           format: int64
+          description: For an inbound call answered on a softphone, the user who answered it.
+        AnsweredByComputerNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: For an inbound call answered on a softphone, the workstation it was answered at, when the softphone
+            named it.
         DateTimeStart:
           type: string
           format: date-time
@@ -94615,6 +94675,18 @@ components:
           - 'null'
           description: For a text, its first words (null to a caller without `TextMessageView`, who learns from `LatestInbound`
             only that a text came); for a call, its outcome.
+        LatestInboundAnsweredByUserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: When `LatestInbound` is a call answered on a softphone, who answered it (`CommCall.AnsweredByUserNum`).
+        LatestInboundAnsweredByComputerNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: When `LatestInbound` is a call answered on a softphone, the workstation it was answered at (`CommCall.AnsweredByComputerNum`).
         IsOnCallNow:
           type: boolean
           description: The contact is on a call with the practice right now.
@@ -94714,6 +94786,17 @@ components:
           - 'null'
           minimum: 0
           description: The practice's own daily limit on texts sent from this line; 0 turns staff texting off.
+        MaxPictureBytes:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+          readOnly: true
+          description: 'For a line that can text: the largest picture, in bytes, the messaging provider takes with a text
+            from it, so a client can shrink a picture first; `sendCommText` refuses a larger one (`400`, the `Picture` field''s
+            code `too_large`). Null for a line that cannot text. Set by the provider, not a setting.'
+          examples:
+          - 900000
         State:
           type: string
           enum:
@@ -94811,6 +94894,13 @@ components:
           - integer
           - 'null'
           format: int64
+          description: The user who answered it on a softphone.
+        AnsweredByComputerNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The workstation it was answered at on a softphone, when the softphone named it.
         DateTimeStart:
           type: string
           format: date-time
@@ -95238,11 +95328,19 @@ components:
           - integer
           - 'null'
           format: int64
+          description: The workstation whose softphone placed or answered it.
         LineNum:
           type:
           - integer
           - 'null'
           format: int64
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The chart it was placed or answered from, as the client said (`CommPlacedCallCreate.PatNum`); not necessarily
+            the contact's linked chart.
         Direction:
           $ref: '#/components/schemas/CommDirection'
         CallNum:
@@ -95287,19 +95385,37 @@ components:
           - integer
           - 'null'
           format: int64
-          description: 'For outbound: whom to call. For inbound: filled from the live call.'
+          description: 'For outbound: whom to call (or give `Phone`). For inbound: filled from the live call.'
+        Phone:
+          type:
+          - string
+          - 'null'
+          maxLength: 32
+          description: 'For outbound, instead of `ContactNum`: the number dialed. The call is filed under the contact with
+            that number, made when there is none.'
+          examples:
+          - (555) 555-0123
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: The chart the call is placed or answered from
+          if any.: null
         CallNum:
           type:
           - integer
           - 'null'
           format: int64
-          description: For inbound
-          the ringing call being answered.: null
+          description: For inbound, the ringing call being answered (`CommLiveCall.CallNum`).
         ComputerNum:
           type:
           - integer
           - 'null'
           format: int64
+          description: 'The workstation (`computers` in core): its dial prefix is used, and it is named as where the call
+            was answered.'
         LineNum:
           type:
           - integer
@@ -95714,11 +95830,13 @@ components:
           - integer
           - 'null'
           format: int64
+          description: The contact it is filed under; always set in `sendCommText`'s answer.
         PatNum:
           type:
           - integer
           - 'null'
           format: int64
+          description: Its contact's linked chart (`CommContact.PatNum`), null while the contact is not linked.
         LineNum:
           type:
           - integer
@@ -95892,11 +96010,14 @@ components:
           - integer
           - 'null'
           format: int64
+          description: A patient, texted at their mobile number; filed under the contact with that number, made when there
+            is none.
         Phone:
           type:
           - string
           - 'null'
           maxLength: 32
+          description: A number; filed under the contact with that number, made when there is none.
         LineNum:
           type:
           - integer
@@ -96040,7 +96161,19 @@ components:
           - integer
           - 'null'
           format: int64
-          description: Who did it, for staff actions.
+          description: Who did it, for staff actions (for a call, who placed or answered it on a softphone).
+        ComputerNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: For a call placed or answered on a softphone, the workstation, when the softphone named it.
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: For a call placed or answered on a softphone, the chart it was placed or answered from (`CommPlacedCall.PatNum`).
         RelatedResource:
           type:
           - string

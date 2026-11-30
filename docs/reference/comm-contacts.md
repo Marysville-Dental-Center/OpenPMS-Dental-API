@@ -518,7 +518,9 @@ Operation: `listCommContactTimeline` · since 1.0 · permission: `CommContacts`
 | `Key` | integer (int64) |  |
 | `Direction` | [CommDirection](enums.md#commdirection) or null |  |
 | `Summary` | string | A short line for the list, for example "Missed call, 0:12" or "Sorted as lead by a user". |
-| `UserNum` | integer (int64), or null | Who did it, for staff actions. |
+| `UserNum` | integer (int64), or null | Who did it, for staff actions (for a call, who placed or answered it on a softphone). |
+| `ComputerNum` | integer (int64), or null | For a call placed or answered on a softphone, the workstation, when the softphone named it. |
+| `PatNum` | integer (int64), or null | For a call placed or answered on a softphone, the chart it was placed or answered from (`CommPlacedCall.PatNum`). |
 | `RelatedResource` | string, or null | What a note is about (its call or text), or the softphone call matched to a phone-system call. |
 | `Notes` | array of [CommNote](#commnote) | Notes attached to this call or text. |
 | `Change` | [CommTimelineChange](#commtimelinechange) or null | For a `Change`, what changed; null for the other kinds. |

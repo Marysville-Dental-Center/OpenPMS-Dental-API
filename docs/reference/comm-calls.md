@@ -206,6 +206,8 @@ Operation: `listCommPlacedCalls` · since 1.0 · permission: `CommContacts`
 |---|---|---|---|
 | `ContactNum` | query | integer (int64) |  |
 | `UserNum` | query | integer (int64) |  |
+| `PatNum` | query | integer (int64) | Only the calls placed or answered from this chart (`CommPlacedCall.PatNum`). |
+| `ComputerNum` | query | integer (int64) | Only the calls of this workstation's softphone. |
 | `Ended` | query | boolean | Only ended (`true`) or still-open (`false`) calls. |
 | `From` | query | string (date-time) |  |
 | `Offset` | query | integer | Number of items to skip. |
@@ -224,10 +226,23 @@ Operation: `listCommPlacedCalls` · since 1.0 · permission: `CommContacts`
 **Record a call a softphone is about to place, or has just answered.**
 
 A client's softphone posts this before dialing (`Direction: Outbound`) or when it answers a ringing
-call (`Direction: Inbound`, with the live call's `CallNum`). For an outbound call the server answers
-with `DialString`, the number to dial on that line (the contact's number with the line's dial
-prefix): the softphone dials what the server says, never a number it made up, and a contact with no
-number, a practice line, or a number not valid for calling is refused (`422`).
+call (`Direction: Inbound`, with the live call's `CallNum`, from `listCommLiveCalls`). For an outbound
+call the server answers with `DialString`, the number to dial on that line (the number with the
+workstation's dial prefix, else the practice's): the softphone dials what the server says, never a
+number it made up, and a contact with no number, a practice line, or a number not valid for calling is
+refused (`422`).
+
+Whom an outbound call is with: `ContactNum`, or `Phone`, the number dialed (from a chart's phone
+number or a dial pad), when the client has no contact for it. The call is then filed under the
+contact that has that number (a number merged into a contact is that contact's), and when there is
+none a contact is made for it (`Unreviewed`, added by the user, as a call from a new number would
+be; `comm.contact.created`); the answer's `ContactNum` says which. Give one of the two (`400`).
+An answered call is filed under the caller's contact, made the same way when the number is new.
+
+`PatNum` (optional, either direction) is the chart the user placed or answered the call from. It is
+kept on the call (`CommPlacedCall.PatNum`, the timeline's entry) and does not link the contact to
+the chart; a chart that does not exist is refused (`422` `no_such_patient`). `ComputerNum` is the
+workstation, so the call history, the live calls and the inbox can say which workstation answered.
 
 Each user has one open softphone call at a time (`409` `already_on_a_call`). The record is matched to
 the phone system's history when that is read, so the timeline shows one call. Emits
@@ -315,7 +330,8 @@ Request body (`application/json`): [CommPlacedCallUpdate](#commplacedcallupdate)
 | `CallerName` | string, or null | The caller-ID name the network gave. |
 | `PressedMenu` | boolean | The caller chose a menu option. |
 | `Extension` | string, or null | The extension that answered or placed it. |
-| `AnsweredByUserNum` | integer (int64), or null |  |
+| `AnsweredByUserNum` | integer (int64), or null | For an inbound call answered on a softphone, the user who answered it. |
+| `AnsweredByComputerNum` | integer (int64), or null | For an inbound call answered on a softphone, the workstation it was answered at, when the softphone named it. |
 | `DateTimeStart` | string (date-time) | **required** |
 | `DateTimeAnswered` | string (date-time), or null |  |
 | `DateTimeEnd` | string (date-time), or null |  |
@@ -355,7 +371,8 @@ Request body (`application/json`): [CommPlacedCallUpdate](#commplacedcallupdate)
 | `ContactNum` | integer (int64), or null |  |
 | `ContactName` | string, or null |  |
 | `PatNum` | integer (int64), or null |  |
-| `AnsweredByUserNum` | integer (int64), or null |  |
+| `AnsweredByUserNum` | integer (int64), or null | The user who answered it on a softphone. |
+| `AnsweredByComputerNum` | integer (int64), or null | The workstation it was answered at on a softphone, when the softphone named it. |
 | `DateTimeStart` | string (date-time) | **required** |
 
 ### CommPlacedCall
@@ -365,8 +382,9 @@ Request body (`application/json`): [CommPlacedCallUpdate](#commplacedcallupdate)
 | `PlacedCallNum` | integer (int64) | **required** |
 | `ContactNum` | integer (int64) | **required** |
 | `UserNum` | integer (int64) | **required** · The user whose softphone it is. |
-| `ComputerNum` | integer (int64), or null |  |
+| `ComputerNum` | integer (int64), or null | The workstation whose softphone placed or answered it. |
 | `LineNum` | integer (int64), or null |  |
+| `PatNum` | integer (int64), or null | The chart it was placed or answered from, as the client said (`CommPlacedCallCreate.PatNum`); not necessarily the contact's linked chart. |
 | `Direction` | [CommDirection](enums.md#commdirection) | **required** |
 | `CallNum` | integer (int64), or null | The phone system's record of the call, once matched. |
 | `DialString` | string, or null | For an outbound call, what the softphone must dial. |
@@ -380,9 +398,11 @@ Request body (`application/json`): [CommPlacedCallUpdate](#commplacedcallupdate)
 | Field | Type | Notes |
 |---|---|---|
 | `Direction` | [CommDirection](enums.md#commdirection) | **required** |
-| `ContactNum` | integer (int64), or null | For outbound: whom to call. For inbound: filled from the live call. |
-| `CallNum` | integer (int64), or null | For inbound |
-| `ComputerNum` | integer (int64), or null |  |
+| `ContactNum` | integer (int64), or null | For outbound: whom to call (or give `Phone`). For inbound: filled from the live call. |
+| `Phone` | string, or null | For outbound, instead of `ContactNum`: the number dialed. The call is filed under the contact with that number, made when there is none. |
+| `PatNum` | integer (int64), or null | The chart the call is placed or answered from |
+| `CallNum` | integer (int64), or null | For inbound, the ringing call being answered (`CommLiveCall.CallNum`). |
+| `ComputerNum` | integer (int64), or null | The workstation (`computers` in core): its dial prefix is used, and it is named as where the call was answered. |
 | `LineNum` | integer (int64), or null |  |
 
 ### CommPlacedCallList

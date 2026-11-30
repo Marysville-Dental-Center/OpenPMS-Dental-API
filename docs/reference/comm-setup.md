@@ -195,6 +195,7 @@ Operation: `getCommStatus` · since 1.0 · permission: any signed-in user
 | `CanFax` | boolean | **required** |
 | `IsDefaultForTexts` | boolean |  |
 | `TextsPerDay` | integer, or null | The practice's own daily limit on texts sent from this line; 0 turns staff texting off. |
+| `MaxPictureBytes` | integer, or null | read-only · For a line that can text: the largest picture, in bytes, the messaging provider takes with a text from it, so a client can shrink a picture first; `sendCommText` refuses a larger one (`400`, the `Picture` field's code `too_large`). Null for a line that cannot text. Set by the provider, not a setting. |
 | `State` | one of `Ok`, `Degraded`, `Down`, `Disabled` | **required** · Its state with the phone system or provider. |
 | `StateDetail` | string, or null | For example "not registered", without connection details. |
 

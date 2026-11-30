@@ -359,6 +359,8 @@ Request body (`application/json`): object
 | `DateTimeWaitingSince` | string (date-time) | **required** · The oldest open item's first event. |
 | `LatestInbound` | string, or null | The latest call or text from them, for example `/comm/texts/88`. |
 | `LatestInboundSummary` | string, or null | For a text, its first words (null to a caller without `TextMessageView`, who learns from `LatestInbound` only that a text came); for a call, its outcome. |
+| `LatestInboundAnsweredByUserNum` | integer (int64), or null | When `LatestInbound` is a call answered on a softphone, who answered it (`CommCall.AnsweredByUserNum`). |
+| `LatestInboundAnsweredByComputerNum` | integer (int64), or null | When `LatestInbound` is a call answered on a softphone, the workstation it was answered at (`CommCall.AnsweredByComputerNum`). |
 | `IsOnCallNow` | boolean | The contact is on a call with the practice right now. |
 | `CallerName` | string, or null | The caller ID name of the contact's latest call that had one, for a contact without a name of its own. |
 

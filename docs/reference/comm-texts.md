@@ -45,7 +45,14 @@ Operation: `listCommTexts` · since 1.0 · permission: `TextMessageView`
 
 Send to a contact (`ContactNum`), a patient (`PatNum`, to their mobile number) or a number (`Phone`).
 A picture goes as `multipart/form-data` (a `Text` JSON part and a `Picture` file part, JPEG or PNG, at
-most the provider's limit); no base64 in JSON. The server picks a single text or a picture message
+most the texting line's `MaxPictureBytes`); no base64 in JSON.
+
+Whom it is filed under: the contact named; for `PatNum` or `Phone`, the contact that has the number
+(the patient's mobile number for `PatNum`, whichever chart that contact is linked to; a number merged
+into a contact is that contact's), and when there is none, a contact made for the number
+(`Unreviewed`, added by the sender, as a text from a new number would be). Sending by `PatNum` does
+not link the contact to the chart: the text's `PatNum` is its contact's linked chart, null until the
+contact is linked. The answer's `ContactNum` is always the contact it was filed under. The server picks a single text or a picture message
 from the length and characters (a text too long for one is sent as a picture message).
 
 Every check runs before anything leaves, and each one **fails closed**: if the server cannot tell,
@@ -211,8 +218,8 @@ Operation: `getCommTextMedia` · since 1.0 · permission: `TextMessageView`
 | Field | Type | Notes |
 |---|---|---|
 | `TextNum` | integer (int64) | **required** |
-| `ContactNum` | integer (int64), or null |  |
-| `PatNum` | integer (int64), or null |  |
+| `ContactNum` | integer (int64), or null | The contact it is filed under; always set in `sendCommText`'s answer. |
+| `PatNum` | integer (int64), or null | Its contact's linked chart (`CommContact.PatNum`), null while the contact is not linked. |
 | `LineNum` | integer (int64), or null | The practice's texting number it went through. |
 | `ClinicNum` | integer (int64), or null |  |
 | `Direction` | [CommDirection](enums.md#commdirection) | **required** |
@@ -260,8 +267,8 @@ Operation: `getCommTextMedia` · since 1.0 · permission: `TextMessageView`
 | Field | Type | Notes |
 |---|---|---|
 | `ContactNum` | integer (int64), or null |  |
-| `PatNum` | integer (int64), or null |  |
-| `Phone` | string, or null |  |
+| `PatNum` | integer (int64), or null | A patient, texted at their mobile number; filed under the contact with that number, made when there is none. |
+| `Phone` | string, or null | A number; filed under the contact with that number, made when there is none. |
 | `LineNum` | integer (int64), or null | The texting number to send from; default the clinic's or the practice's. |
 | `Body` | string | **required** |
 | `AllowQuietHours` | boolean | The sender confirmed sending inside quiet hours. |
