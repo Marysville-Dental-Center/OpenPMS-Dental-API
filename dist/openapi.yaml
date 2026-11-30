@@ -1030,12 +1030,12 @@ paths:
         \ for a program.\n- The client writes its own sign-in to the security log, or asks the server to with `LogSignIn`:\
         \ the\n  server then writes the program's log-on entry (permission `UserLogOnOff`, \"User: <UserName> has logged\n\
         \  on.\", under that user, `SessionName` as the workstation) before it opens the session, and opens none if\n  that\
-        \ entry cannot be written (signing a staff session out writes the log-off entry in any case:\n  `signOutAuthSession`).\
-        \ A client with no access to the practice database of its own uses it. The\n  server records the session in its audit\
-        \ log (with `AuthMethod`) and emits `auth.session.created`.\n- The access token lives 15 minutes and the refresh token\
-        \ 12 hours, or less when the practice's\n  log-off-after-inactivity setting is shorter (the session then ends after\
-        \ that much inactivity).\n- A client may name the clinic the user works in (`ClinicNum`); it must be one of the user's\n\
-        \  clinics, and becomes the default clinic for the session's writes.\n"
+        \ entry cannot be written (signing such a session out writes the log-off entry:\n  `signOutAuthSession`). A client\
+        \ with no access to the practice database of its own uses it. The\n  server records the session in its audit log (with\
+        \ `AuthMethod`) and emits `auth.session.created`.\n- The access token lives 15 minutes and the refresh token 12 hours,\
+        \ or less when the practice's\n  log-off-after-inactivity setting is shorter (the session then ends after that much\
+        \ inactivity).\n- A client may name the clinic the user works in (`ClinicNum`); it must be one of the user's\n  clinics,\
+        \ and becomes the default clinic for the session's writes.\n"
       tags:
       - Auth
       x-since: '1.0'
@@ -1177,8 +1177,9 @@ paths:
     post:
       operationId: signOutAuthSession
       summary: Sign out the session of the token in this request.
-      description: 'Ends the session at once: its access and refresh tokens stop working. For a staff session the security
-        log gets a `UserLogOnOff` entry ("has logged off"). Emits `auth.session.revoked`.'
+      description: 'Ends the session at once: its access and refresh tokens stop working. For a staff session opened with
+        `LogSignIn` (the server wrote its log-on entry) the security log gets a `UserLogOnOff` entry ("has logged off"); a
+        client that writes its own log-on writes its own log-off. Emits `auth.session.revoked`.'
       tags:
       - Auth
       x-since: '1.0'
@@ -83197,6 +83198,11 @@ components:
           - NoDomainGuid
           - null
           description: Why not.
+        ForkPermissionsApplied:
+          type: boolean
+          description: Whether the practice database has the program's step that adds its own permissions (such as `CommContacts`);
+            before it, each is held through the permissions that stand in for it (for `CommContacts`, `CommlogCreate` or `CommlogEdit`),
+            so a client's message can name the permission a person is missing as the program's administrator sees it.
     AuthDirectoryAccount:
       type: object
       required:
@@ -83207,6 +83213,15 @@ components:
           minLength: 1
           maxLength: 256
           description: The account name as the person typed it (`name`, `DOMAIN\name` or `name@domain`). Never logged.
+        RequiresPermission:
+          type:
+          - string
+          - 'null'
+          maxLength: 64
+          description: 'The permission the client requires of whoever it signs in (an `EnumPermType` name, or one of the program''s
+            own such as `CommContacts`): each user then says whether they hold it (`MayUse`), read as a session reads it (before
+            the program''s permission step, through its stand-ins), so the client refuses before opening a session and offers
+            only those who may. 400 for a name that is no permission.'
     AuthDirectoryAttempt:
       type: object
       required:
@@ -83255,6 +83270,11 @@ components:
           format: date-time
           description: When the lockout ends
           while it holds.: null
+        MayUse:
+          type:
+          - boolean
+          - 'null'
+          description: Whether the user holds `RequiresPermission`; null when the request named none.
     AuthDirectoryUsers:
       type: object
       required:

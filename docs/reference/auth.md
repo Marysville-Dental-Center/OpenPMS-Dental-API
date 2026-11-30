@@ -68,7 +68,7 @@ workstation's operating-system sign-in, a PIN on a shared device) and then says 
 - The client writes its own sign-in to the security log, or asks the server to with `LogSignIn`: the
   server then writes the program's log-on entry (permission `UserLogOnOff`, "User: <UserName> has logged
   on.", under that user, `SessionName` as the workstation) before it opens the session, and opens none if
-  that entry cannot be written (signing a staff session out writes the log-off entry in any case:
+  that entry cannot be written (signing such a session out writes the log-off entry:
   `signOutAuthSession`). A client with no access to the practice database of its own uses it. The
   server records the session in its audit log (with `AuthMethod`) and emits `auth.session.created`.
 - The access token lives 15 minutes and the refresh token 12 hours, or less when the practice's
@@ -120,7 +120,7 @@ Request body (`application/json`): object
 
 **Sign out the session of the token in this request.**
 
-Ends the session at once: its access and refresh tokens stop working. For a staff session the security log gets a `UserLogOnOff` entry ("has logged off"). Emits `auth.session.revoked`.
+Ends the session at once: its access and refresh tokens stop working. For a staff session opened with `LogSignIn` (the server wrote its log-on entry) the security log gets a `UserLogOnOff` entry ("has logged off"); a client that writes its own log-on writes its own log-off. Emits `auth.session.revoked`.
 
 Operation: `signOutAuthSession` · since 1.0 · permission: any signed-in user
 
@@ -360,12 +360,14 @@ Request body (`application/json`): [AuthDirectoryAccount](#authdirectoryaccount)
 | `DomainObjectGuid` | string | **required** · The program's `DomainObjectGuid`, the first part of every `userod.DomainUser`; empty until the program records it at its first domain sign-in. |
 | `IsUsable` | boolean | **required** · Whether staff can sign in this way now. |
 | `Unusable` | one of `NotEnabled`, `NoPath`, `NoDomainGuid`, `None`, or null | **required** · Why not. |
+| `ForkPermissionsApplied` | boolean | Whether the practice database has the program's step that adds its own permissions (such as `CommContacts`); before it, each is held through the permissions that stand in for it (for `CommContacts`, `CommlogCreate` or `CommlogEdit`), so a client's message can name the permission a person is missing as the program's administrator sees it. |
 
 ### AuthDirectoryAccount
 
 | Field | Type | Notes |
 |---|---|---|
 | `Account` | string | **required** · The account name as the person typed it (`name`, `DOMAIN\name` or `name@domain`). Never logged. |
+| `RequiresPermission` | string, or null | The permission the client requires of whoever it signs in (an `EnumPermType` name, or one of the program's own such as `CommContacts`): each user then says whether they hold it (`MayUse`), read as a session reads it (before the program's permission step, through its stand-ins), so the client refuses before opening a session and offers only those who may. 400 for a name that is no permission. |
 
 ### AuthDirectoryAttempt
 
@@ -384,6 +386,7 @@ Request body (`application/json`): [AuthDirectoryAccount](#authdirectoryaccount)
 | `IsLockedOut` | boolean | **required** |
 | `FailedAttempts` | integer | **required** · Failed sign-ins counting toward the lockout. |
 | `LockedUntil` | string (date-time), or null | When the lockout ends |
+| `MayUse` | boolean, or null | Whether the user holds `RequiresPermission`; null when the request named none. |
 
 ### AuthDirectoryUsers
 
