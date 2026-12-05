@@ -1809,6 +1809,16 @@ Indicates the scope of a limited custom statement. Special logic in AccountModul
 | `Family` | 2 |
 | `SuperFamily` | 3 |
 
+## EnumMaintFailingAnswer
+
+Which answer of a Yes/No field fails the check (maintfield.FailingAnswer).
+
+| Value | Stored as |
+|---|---|
+| `No` | 0 |
+| `Yes` | 1 |
+| `None` | 2 |
+
 ## EnumMaintFieldType
 
 The kind of a maintenance result field (maintfield.FieldType) or of a recorded value (maintrecordvalue.FieldType).
@@ -1821,6 +1831,7 @@ The kind of a maintenance result field (maintfield.FieldType) or of a recorded v
 | `Date` | 3 |
 | `Attachment` | 4 |
 | `ChecklistStep` | 5 |
+| `YesNo` | 6 |
 
 ## EnumMaintIntervalUnit
 

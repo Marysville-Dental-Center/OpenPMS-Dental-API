@@ -429,6 +429,8 @@ def build(catalog, tables, enums):
                     if fp: params.append(fp)
                 if method == "post":
                     params.append({"$ref": f"{COMMON}/parameters/IdempotencyKey"})
+                if a.get("if_match"):  # an action that changes something read first: If-Match of the ETag it was read with (412 when it moved)
+                    params.append({"$ref": f"{COMMON}/parameters/IfMatch"})
                 if params: op["parameters"] = params
                 req = schema_from(a.get("request"), cls, key)
                 if req is not None:
@@ -437,8 +439,10 @@ def build(catalog, tables, enums):
                     op["x-no-body"] = True  # an action that needs nothing but its path
                 resp = schema_from(a.get("response", "self"), cls, key)
                 ok = ({"description": a.get("response_description", "Done.")} if resp is None
-                      else json_ok(resp, a.get("response_description", "The result.")))
+                      else json_ok(resp, a.get("response_description", "The result."), etag=bool(a.get("etag"))))
                 errs = [("400", "BadRequest"), *STD_READ, ("404", "NotFound")] + ([("409", "Conflict"), ("422", "UnprocessableEntity")] if method == "post" else [])
+                if a.get("if_match"):
+                    errs.append(("412", "PreconditionFailed"))
                 op["responses"] = responses("204" if resp is None else "200", ok, *errs)
                 if ap in paths and method in paths[ap]:
                     warnings.append(f"duplicate {method} {ap}")

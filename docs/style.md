@@ -69,7 +69,9 @@ serves the same list.
   `default` that refers to `common.yaml#/components/responses/Problem`.
 - Writes: `POST` creates return `201` with the object and a `Location` header; `PUT` updates send only the
   fields to change and require `If-Match`; `DELETE` requires `If-Match` and returns `204`. Every `POST`
-  accepts `Idempotency-Key`.
+  accepts `Idempotency-Key`. An action that changes an object the client read first (catalog `if_match: true`)
+  also requires `If-Match` and answers 412 when the object moved; one whose result the client edits later
+  (catalog `etag: true`) carries `ETag`.
 - Single-object responses carry `ETag`. Lists return the envelope `{ "Items": [...], "Next": ..., "ServerDateTime": ... }`.
 
 ## Field descriptions in the core catalog

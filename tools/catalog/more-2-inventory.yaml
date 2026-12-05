@@ -354,6 +354,145 @@ domains:
         permissions: {read: [], create: [MaintenanceSetup], update: [MaintenanceSetup], delete: [MaintenanceSetup]}
         descriptions:
           delete: Deletes an item with no recorded completion, with its steps and fields; refused with 409 otherwise (hide it instead).
+        actions:
+          - name: Setup
+            scope: collection
+            operationId: createMaintItemSetup
+            summary: Create a maintenance item with its checklist and result fields in one request.
+            description: >-
+              Creates the item, its steps (in the order sent) and its fields together, or nothing when any part is
+              refused (422 naming it). Writes one security log entry, `MaintenanceSetup`, "Maintenance item added:
+              <ItemName>", then "Maintenance item hidden: <ItemName>" when it is created hidden. `MaintItemNum`
+              and `ItemOrder` sent in a step or field are ignored. Emits `maintitem.created`.
+            permission: [MaintenanceSetup]
+            request: MaintItemSetupRequest
+            response: MaintItemSetup
+            etag: true
+            response_description: The item as saved, with its steps and fields; the ETag is the item's.
+          - name: Setup
+            operationId: saveMaintItemSetup
+            summary: Save a maintenance item with its whole checklist and result fields in one request.
+            description: >-
+              Replaces the item's settings, its checklist and its result fields with the ones sent, together or not
+              at all (422 naming the part refused). A step or field with its number keeps it and is updated; one
+              without is added; the item's steps and fields not sent are deleted. Steps and fields keep the order
+              sent. `If-Match` is the item's ETag (from `getMaintItem` or this operation); 412 when the item
+              changed since. Writes at most one security log entry naming what changed, `MaintenanceSetup`,
+              "Maintenance item edited: <ItemName> (<changes>)", where the changes are, in this order: "name was
+              '<old>'", "description", "equipment", "schedule was '<old schedule>'", "lead time was <old>",
+              "assignee", then "checklist" when a step was added, removed, moved or reworded, "picture added to
+              step <n>", "picture removed from step <n>" or "picture replaced on step <n>" for each step whose
+              picture changed, and "result fields" when a field changed; nothing when nothing changed. Hiding or
+              showing the item again is its own entry: "Maintenance item hidden: <ItemName>" or "Maintenance item
+              shown again: <ItemName>". Completions already recorded keep their own copies. Emits
+              `maintitem.updated`.
+            permission: [MaintenanceSetup]
+            if_match: true
+            etag: true
+            request: MaintItemSetupRequest
+            response: MaintItemSetup
+            response_description: The item as saved, with its steps and fields; the ETag is the item's.
+          - name: WorkDays
+            scope: collection
+            method: GET
+            operationId: getMaintWorkDays
+            summary: List the days maintenance due dates are worked out from, in a range.
+            description: >-
+              What a client needs to move a due date to a work day (a due date that is not one moves to the work day
+              before): the days with an open schedule of a provider or an employee (schedule rows of type Provider
+              or Employee, status Open), the practice holidays (Practice rows with status Holiday and `ClinicNum` 0;
+              a clinic's own holiday does not move maintenance), and the setting. A holiday is never a work day;
+              between the first and the last scheduled day of the range a day is a work day when it is scheduled;
+              outside them, when its weekday is in `Weekdays`. Any signed-in user may read it: recording
+              maintenance needs it, and it carries no names or times. At most 1201 days.
+            permission: []
+            query:
+              - {name: DateFrom, required: true, description: 'The first day.', schema: {type: string, format: date}}
+              - {name: DateTo, required: true, description: 'The last day, on or after DateFrom and at most 1200 days after it (400).', schema: {type: string, format: date}}
+            response: MaintWorkDays
+          - name: WorkDaySettings
+            scope: collection
+            method: GET
+            operationId: getMaintWorkDaySettings
+            summary: Get the weekdays maintenance falls on past the schedule.
+            permission: []
+            response: MaintWorkDaySettings
+            etag: true
+          - name: WorkDaySettings
+            scope: collection
+            operationId: updateMaintWorkDaySettings
+            summary: Change the weekdays maintenance falls on past the schedule.
+            description: >-
+              Saves the setting with one security log entry, `MaintenanceSetup`, "Maintenance work days changed:
+              <old days> to <new days>". `If-Match` is the ETag from `getMaintWorkDaySettings`; 412 when it changed
+              since. Changes every item's next due date that falls past the schedule.
+            permission: [MaintenanceSetup]
+            if_match: true
+            etag: true
+            request: MaintWorkDaySettings
+            response: MaintWorkDaySettings
+        schemas:
+          MaintItemSetupRequest:
+            type: object
+            required: [Item, Steps, Fields]
+            properties:
+              Item: {$ref: '#/components/schemas/MaintItemCreate'}
+              Steps:
+                type: array
+                maxItems: 100
+                description: The whole checklist, in order.
+                items:
+                  allOf:
+                    - {$ref: '#/components/schemas/MaintStepCreate'}
+                    - type: object
+                      properties:
+                        MaintStepNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The step kept; null for a new step.'}
+              Fields:
+                type: array
+                maxItems: 50
+                description: Every result field, in order.
+                items:
+                  allOf:
+                    - {$ref: '#/components/schemas/MaintFieldCreate'}
+                    - type: object
+                      properties:
+                        MaintFieldNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The field kept; null for a new field.'}
+          MaintItemSetup:
+            type: object
+            required: [Item, Steps, Fields]
+            properties:
+              Item: {$ref: '#/components/schemas/MaintItem'}
+              Steps: {type: array, items: {$ref: '#/components/schemas/MaintStep'}}
+              Fields: {type: array, items: {$ref: '#/components/schemas/MaintField'}}
+          MaintWorkDays:
+            type: object
+            required: [DateFrom, DateTo, Weekdays, ScheduledDays, Holidays]
+            properties:
+              DateFrom: {type: string, format: date}
+              DateTo: {type: string, format: date}
+              Weekdays: {type: integer, format: int32, minimum: 1, maximum: 127, description: 'The setting (MaintWorkDaySettings.Weekdays).'}
+              ScheduledDays:
+                type: array
+                maxItems: 1201
+                description: The days of the range with an open provider or employee schedule, in order, each once.
+                items: {type: string, format: date}
+              Holidays:
+                type: array
+                maxItems: 1201
+                description: The practice holidays of the range, in order, each once.
+                items: {type: string, format: date}
+          MaintWorkDaySettings:
+            type: object
+            required: [Weekdays]
+            properties:
+              Weekdays:
+                type: integer
+                format: int32
+                minimum: 1
+                maximum: 127
+                description: >-
+                  The weekdays maintenance falls on past the schedule, one bit per day as `MaintItem.Weekdays` (Sunday
+                  1, Monday 2 ... Saturday 64); Monday to Friday (62) until changed. At least one day.
 
       - path: maintsteps
         table: MaintStep
@@ -362,7 +501,16 @@ domains:
         label: maintenance checklist steps
         label_one: maintenance checklist step
         event: maintstep
-        description: One step of a maintenance item's checklist, in `ItemOrder`. Recorded completions keep their own copy of the text.
+        description: >-
+          One step of a maintenance item's checklist, in `ItemOrder`, optionally with a reference picture of what
+          to look for. Recorded completions keep their own copy of the text.
+        field_descriptions:
+          ImageFileName: >-
+            The step's reference picture: a file name in the item's folder of the practice's images folder,
+            written there by the client before it saves the step; "" when the step has none. A name has at most
+            255 characters, only letters, digits, spaces, `-`, `_` and `.`, is not `.` or `..`, and ends in `.jpg`,
+            `.jpeg`, `.png`, `.bmp` or `.gif` (any case); another is refused (422). The API stores and checks the
+            name only; the file stays in the file store.
         ops: [list, get, create, update, delete]
         filters: [MaintItemNum]
         create_required: [MaintItemNum, Description]
@@ -377,8 +525,12 @@ domains:
         label_one: maintenance result field
         event: maintfield
         description: >-
-          One result field of a maintenance item, filled in at each completion: pass or fail, a number with a
-          unit and optional limits, text, a date or an attachment.
+          One result field of a maintenance item, filled in at each completion: pass or fail, yes or no, a number
+          with a unit and optional limits, text, a date or an attachment.
+        field_descriptions:
+          FailingAnswer: >-
+            For a `YesNo` field, the answer that fails the check: a completion with it is flagged and needs
+            corrective actions; `None` when neither answer fails. Ignored (stored as `No`) for the other types.
         ops: [list, get, create, update, delete]
         filters: [MaintItemNum]
         create_required: [MaintItemNum, FieldName, FieldType]
@@ -395,7 +547,12 @@ domains:
         description: >-
           One completion of a maintenance item: who recorded it, when, the due date it closes, a note, and its
           checklist ticks and results (`maintrecordvalues`). `IsFlagged` is set when a result is out of its
-          limits or failed. Never deleted.
+          limits, failed, or a Yes/No field has its failing answer; a flagged completion carries the corrective
+          actions taken. Never deleted.
+        field_descriptions:
+          CorrectiveActions: >-
+            What was done about the failed checks. Required (not blank) when the completion is flagged; always ""
+            when it is not.
         ops: [list, get, create]
         filters:
           - MaintItemNum
@@ -409,8 +566,13 @@ domains:
         descriptions:
           create: >-
             Records a completion by the caller with its values, one per checklist step and result field of the
-            item; a required field must have a value (422). Sets `IsFlagged` from the values. Emits
-            `maintrecord.created`.
+            item; a required field must have a value (422). Sets `IsFlagged` from the values: a Pass/Fail value
+            "Fail", a number outside its limits, or a Yes/No value ("1" yes, "0" no) equal to its field's
+            `FailingAnswer`. A flagged completion needs `CorrectiveActions` (422, code
+            `corrective_actions_required`); one that is not flagged is stored with none. Writes the security log
+            entry `MaintenanceRecord`, "Maintenance recorded: <ItemName>, done <DateDone>", then ", due <DateDue>"
+            when it closes a due date, ", flagged" when flagged and ", corrective actions recorded" when they were
+            given (dates yyyy-MM-dd). Emits `maintrecord.created`.
         schemas:
           MaintRecordCreateRequest:
             allOf:
@@ -428,13 +590,20 @@ domains:
             summary: Correct a recorded maintenance completion.
             description: >-
               Replaces the note and the values of a completion and records who corrected it and when. The user who
-              recorded it may correct it; others need `MaintenanceSetup` (403). Emits `maintrecord.updated`.
+              recorded it may correct it; others need `MaintenanceSetup` (403). `IsFlagged` is worked out again
+              against the item's current fields, and a flagged completion needs corrective actions as on create
+              (422, `corrective_actions_required`); `CorrectiveActions` absent keeps the stored text. Writes the
+              security log entry `MaintenanceRecord`, "Maintenance completion corrected: <ItemName>, done
+              <DateDone> (MaintRecordNum <n>): " and each change separated by "; " ("<label>: '<old>' to '<new>'",
+              "note: '<old>' to '<new>'", "corrective actions: '<old>' to '<new>'", "(blank)" for an empty value), then ", now flagged" or ", no longer
+              flagged" when the flag changed. Emits `maintrecord.updated`.
             permission: [MaintenanceRecord, MaintenanceSetup]
             request:
               type: object
               required: [Note, Values]
               properties:
                 Note: {type: string}
+                CorrectiveActions: {type: string, description: 'Absent: the stored text is kept.'}
                 Values:
                   type: array
                   maxItems: 200

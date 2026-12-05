@@ -158,6 +158,95 @@ Request body (`application/json`): [MaintItemCreate](#maintitemcreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /maintitems/Setup`
+
+**Create a maintenance item with its checklist and result fields in one request.**
+
+Creates the item, its steps (in the order sent) and its fields together, or nothing when any part is refused (422 naming it). Writes one security log entry, `MaintenanceSetup`, "Maintenance item added: <ItemName>", then "Maintenance item hidden: <ItemName>" when it is created hidden. `MaintItemNum` and `ItemOrder` sent in a step or field are ignored. Emits `maintitem.created`.
+
+Operation: `createMaintItemSetup` · since 1.0 · permission: `MaintenanceSetup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [MaintItemSetupRequest](#maintitemsetuprequest)
+
+| Response | Meaning |
+|---|---|
+| `200` | The item as saved, with its steps and fields; the ETag is the item's. (application/json: [MaintItemSetup](#maintitemsetup)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /maintitems/WorkDaySettings`
+
+**Get the weekdays maintenance falls on past the schedule.**
+
+Operation: `getMaintWorkDaySettings` · since 1.0 · permission: any signed-in user
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [MaintWorkDaySettings](#maintworkdaysettings)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /maintitems/WorkDaySettings`
+
+**Change the weekdays maintenance falls on past the schedule.**
+
+Saves the setting with one security log entry, `MaintenanceSetup`, "Maintenance work days changed: <old days> to <new days>". `If-Match` is the ETag from `getMaintWorkDaySettings`; 412 when it changed since. Changes every item's next due date that falls past the schedule.
+
+Operation: `updateMaintWorkDaySettings` · since 1.0 · permission: `MaintenanceSetup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [MaintWorkDaySettings](#maintworkdaysettings)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [MaintWorkDaySettings](#maintworkdaysettings)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /maintitems/WorkDays`
+
+**List the days maintenance due dates are worked out from, in a range.**
+
+What a client needs to move a due date to a work day (a due date that is not one moves to the work day before): the days with an open schedule of a provider or an employee (schedule rows of type Provider or Employee, status Open), the practice holidays (Practice rows with status Holiday and `ClinicNum` 0; a clinic's own holiday does not move maintenance), and the setting. A holiday is never a work day; between the first and the last scheduled day of the range a day is a work day when it is scheduled; outside them, when its weekday is in `Weekdays`. Any signed-in user may read it: recording maintenance needs it, and it carries no names or times. At most 1201 days.
+
+Operation: `getMaintWorkDays` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DateFrom` | query | string (date) | **required** · The first day. |
+| `DateTo` | query | string (date) | **required** · The last day, on or after DateFrom and at most 1200 days after it (400). |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [MaintWorkDays](#maintworkdays)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /maintitems/{MaintItemNum}`
 
 **Get one maintenance item.**
@@ -223,6 +312,34 @@ Operation: `deleteMaintItem` · since 1.0 · permission: `MaintenanceSetup`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `POST /maintitems/{MaintItemNum}/Setup`
+
+**Save a maintenance item with its whole checklist and result fields in one request.**
+
+Replaces the item's settings, its checklist and its result fields with the ones sent, together or not at all (422 naming the part refused). A step or field with its number keeps it and is updated; one without is added; the item's steps and fields not sent are deleted. Steps and fields keep the order sent. `If-Match` is the item's ETag (from `getMaintItem` or this operation); 412 when the item changed since. Writes at most one security log entry naming what changed, `MaintenanceSetup`, "Maintenance item edited: <ItemName> (<changes>)", where the changes are, in this order: "name was '<old>'", "description", "equipment", "schedule was '<old schedule>'", "lead time was <old>", "assignee", then "checklist" when a step was added, removed, moved or reworded, "picture added to step <n>", "picture removed from step <n>" or "picture replaced on step <n>" for each step whose picture changed, and "result fields" when a field changed; nothing when nothing changed. Hiding or showing the item again is its own entry: "Maintenance item hidden: <ItemName>" or "Maintenance item shown again: <ItemName>". Completions already recorded keep their own copies. Emits `maintitem.updated`.
+
+Operation: `saveMaintItemSetup` · since 1.0 · permission: `MaintenanceSetup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `MaintItemNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [MaintItemSetupRequest](#maintitemsetuprequest)
+
+| Response | Meaning |
+|---|---|
+| `200` | The item as saved, with its steps and fields; the ETag is the item's. (application/json: [MaintItemSetup](#maintitemsetup)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
 ### `GET /maintrecords`
 
 **List maintenance completions.**
@@ -251,7 +368,7 @@ Operation: `listMaintRecords` · since 1.0 · permission: any signed-in user
 
 **Create a maintenance completion.**
 
-Records a completion by the caller with its values, one per checklist step and result field of the item; a required field must have a value (422). Sets `IsFlagged` from the values. Emits `maintrecord.created`.
+Records a completion by the caller with its values, one per checklist step and result field of the item; a required field must have a value (422). Sets `IsFlagged` from the values: a Pass/Fail value "Fail", a number outside its limits, or a Yes/No value ("1" yes, "0" no) equal to its field's `FailingAnswer`. A flagged completion needs `CorrectiveActions` (422, code `corrective_actions_required`); one that is not flagged is stored with none. Writes the security log entry `MaintenanceRecord`, "Maintenance recorded: <ItemName>, done <DateDone>", then ", due <DateDue>" when it closes a due date, ", flagged" when flagged and ", corrective actions recorded" when they were given (dates yyyy-MM-dd). Emits `maintrecord.created`.
 
 Operation: `createMaintRecord` · since 1.0 · permission: `MaintenanceRecord`
 
@@ -293,7 +410,7 @@ Operation: `getMaintRecord` · since 1.0 · permission: any signed-in user
 
 **Correct a recorded maintenance completion.**
 
-Replaces the note and the values of a completion and records who corrected it and when. The user who recorded it may correct it; others need `MaintenanceSetup` (403). Emits `maintrecord.updated`.
+Replaces the note and the values of a completion and records who corrected it and when. The user who recorded it may correct it; others need `MaintenanceSetup` (403). `IsFlagged` is worked out again against the item's current fields, and a flagged completion needs corrective actions as on create (422, `corrective_actions_required`); `CorrectiveActions` absent keeps the stored text. Writes the security log entry `MaintenanceRecord`, "Maintenance completion corrected: <ItemName>, done <DateDone> (MaintRecordNum <n>): " and each change separated by "; " ("<label>: '<old>' to '<new>'", "note: '<old>' to '<new>'", "corrective actions: '<old>' to '<new>'", "(blank)" for an empty value), then ", now flagged" or ", no longer flagged" when the flag changed. Emits `maintrecord.updated`.
 
 Operation: `correctMaintRecord` · since 1.0 · permission: `MaintenanceRecord` or `MaintenanceSetup`
 
@@ -465,7 +582,7 @@ Operation: `deleteMaintStep` · since 1.0 · permission: `MaintenanceSetup`
 
 ### MaintField
 
-One result field of a maintenance item, filled in at each completion: pass or fail, a number with a unit and optional limits, text, a date or an attachment.
+One result field of a maintenance item, filled in at each completion: pass or fail, yes or no, a number with a unit and optional limits, text, a date or an attachment.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -480,6 +597,7 @@ One result field of a maintenance item, filled in at each completion: pass or fa
 | `HasMax` | boolean | Number fields: ValueMax applies |
 | `ValueMax` | number | Number fields: the upper limit (inclusive). A higher value is out of range and flagged |
 | `IsRequired` | boolean | A completion cannot be recorded without a value for this field |
+| `FailingAnswer` | [EnumMaintFailingAnswer](enums.md#enummaintfailinganswer) | For a `YesNo` field, the answer that fails the check: a completion with it is flagged and needs corrective actions; `None` when neither answer fails. Ignored (stored as `No`) for the other types. |
 
 ### MaintFieldCreate
 
@@ -497,6 +615,7 @@ Fields for a new MaintField.
 | `HasMax` | boolean | Number fields: ValueMax applies |
 | `ValueMax` | number | Number fields: the upper limit (inclusive). A higher value is out of range and flagged |
 | `IsRequired` | boolean | A completion cannot be recorded without a value for this field |
+| `FailingAnswer` | [EnumMaintFailingAnswer](enums.md#enummaintfailinganswer) | For a `YesNo` field, the answer that fails the check: a completion with it is flagged and needs corrective actions; `None` when neither answer fails. Ignored (stored as `No`) for the other types. |
 
 ### MaintFieldList
 
@@ -521,6 +640,7 @@ The MaintField fields to change; fields left out keep their value.
 | `HasMax` | boolean | Number fields: ValueMax applies |
 | `ValueMax` | number | Number fields: the upper limit (inclusive). A higher value is out of range and flagged |
 | `IsRequired` | boolean | A completion cannot be recorded without a value for this field |
+| `FailingAnswer` | [EnumMaintFailingAnswer](enums.md#enummaintfailinganswer) | For a `YesNo` field, the answer that fails the check: a completion with it is flagged and needs corrective actions; `None` when neither answer fails. Ignored (stored as `No`) for the other types. |
 
 ### MaintItem
 
@@ -572,6 +692,22 @@ Fields for a new MaintItem.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### MaintItemSetup
+
+| Field | Type | Notes |
+|---|---|---|
+| `Item` | [MaintItem](#maintitem) | **required** |
+| `Steps` | array of [MaintStep](#maintstep) | **required** |
+| `Fields` | array of [MaintField](#maintfield) | **required** |
+
+### MaintItemSetupRequest
+
+| Field | Type | Notes |
+|---|---|---|
+| `Item` | [MaintItemCreate](#maintitemcreate) | **required** |
+| `Steps` | array of [MaintStepCreate](#maintstepcreate) and object | **required** · The whole checklist, in order. |
+| `Fields` | array of [MaintFieldCreate](#maintfieldcreate) and object | **required** · Every result field, in order. |
+
 ### MaintItemUpdate
 
 The MaintItem fields to change; fields left out keep their value.
@@ -593,7 +729,7 @@ The MaintItem fields to change; fields left out keep their value.
 
 ### MaintRecord
 
-One completion of a maintenance item: who recorded it, when, the due date it closes, a note, and its checklist ticks and results (`maintrecordvalues`). `IsFlagged` is set when a result is out of its limits or failed. Never deleted.
+One completion of a maintenance item: who recorded it, when, the due date it closes, a note, and its checklist ticks and results (`maintrecordvalues`). `IsFlagged` is set when a result is out of its limits, failed, or a Yes/No field has its failing answer; a flagged completion carries the corrective actions taken. Never deleted.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -603,7 +739,8 @@ One completion of a maintenance item: who recorded it, when, the due date it clo
 | `DateDue` | string (date), or null | The due date this completion closes: the item's due date when it was recorded. MinValue when the item had none |
 | `UserNum` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum. Who did the task and recorded it. Set by the program from the logged-on user |
 | `Note` | string | Free text |
-| `IsFlagged` | boolean | read-only · A result was Fail or a number was outside its limits |
+| `CorrectiveActions` | string | What was done about the failed checks. Required (not blank) when the completion is flagged; always "" when it is not. |
+| `IsFlagged` | boolean | read-only · A result was Fail, a Yes/No field had its failing answer, or a number was outside its limits |
 | `SecDateTEntry` | string (date-time), or null | read-only · When it was recorded. Set by the server |
 | `UserNumCorrected` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum. Who made the last correction. 0 when it was never corrected. Set by MaintRecords.Correct |
 | `DateTCorrected` | string (date-time), or null | read-only · When the last correction was saved (the server's time). MinValue when it was never corrected. Set by MaintRecords.Correct |
@@ -626,6 +763,7 @@ Fields for a new MaintRecord.
 | `DateDone` | string (date), or null | The day the task was done. Never later than the day it was recorded |
 | `DateDue` | string (date), or null | The due date this completion closes: the item's due date when it was recorded. MinValue when the item had none |
 | `Note` | string | Free text |
+| `CorrectiveActions` | string | What was done about the failed checks. Required (not blank) when the completion is flagged; always "" when it is not. |
 
 ### MaintRecordList
 
@@ -678,7 +816,7 @@ Fields for a new MaintRecordValue.
 
 ### MaintStep
 
-One step of a maintenance item's checklist, in `ItemOrder`. Recorded completions keep their own copy of the text.
+One step of a maintenance item's checklist, in `ItemOrder`, optionally with a reference picture of what to look for. Recorded completions keep their own copy of the text.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -686,6 +824,7 @@ One step of a maintenance item's checklist, in `ItemOrder`. Recorded completions
 | `MaintItemNum` | integer (int64), or null | set on create only · refers to `maintitem.MaintItemNum` · FK to maintitem.MaintItemNum |
 | `ItemOrder` | integer (int32) | 0-based position in the checklist |
 | `Description` | string | The step, for example "Drain and refill the reservoir" |
+| `ImageFileName` | string | The step's reference picture: a file name in the item's folder of the practice's images folder, written there by the client before it saves the step; "" when the step has none. A name has at most 255 characters, only letters, digits, spaces, `-`, `_` and `.`, is not `.` or `..`, and ends in `.jpg`, `.jpeg`, `.png`, `.bmp` or `.gif` (any case); another is refused (422). The API stores and checks the name only; the file stays in the file store. |
 
 ### MaintStepCreate
 
@@ -696,6 +835,7 @@ Fields for a new MaintStep.
 | `MaintItemNum` | integer (int64), or null | **required** · set on create only · refers to `maintitem.MaintItemNum` · FK to maintitem.MaintItemNum |
 | `ItemOrder` | integer (int32) | 0-based position in the checklist |
 | `Description` | string | **required** · The step, for example "Drain and refill the reservoir" |
+| `ImageFileName` | string | The step's reference picture: a file name in the item's folder of the practice's images folder, written there by the client before it saves the step; "" when the step has none. A name has at most 255 characters, only letters, digits, spaces, `-`, `_` and `.`, is not `.` or `..`, and ends in `.jpg`, `.jpeg`, `.png`, `.bmp` or `.gif` (any case); another is refused (422). The API stores and checks the name only; the file stays in the file store. |
 
 ### MaintStepList
 
@@ -713,6 +853,23 @@ The MaintStep fields to change; fields left out keep their value.
 |---|---|---|
 | `ItemOrder` | integer (int32) | 0-based position in the checklist |
 | `Description` | string | The step, for example "Drain and refill the reservoir" |
+| `ImageFileName` | string | The step's reference picture: a file name in the item's folder of the practice's images folder, written there by the client before it saves the step; "" when the step has none. A name has at most 255 characters, only letters, digits, spaces, `-`, `_` and `.`, is not `.` or `..`, and ends in `.jpg`, `.jpeg`, `.png`, `.bmp` or `.gif` (any case); another is refused (422). The API stores and checks the name only; the file stays in the file store. |
+
+### MaintWorkDaySettings
+
+| Field | Type | Notes |
+|---|---|---|
+| `Weekdays` | integer (int32) | **required** · The weekdays maintenance falls on past the schedule, one bit per day as `MaintItem.Weekdays` (Sunday 1, Monday 2 ... Saturday 64); Monday to Friday (62) until changed. At least one day. |
+
+### MaintWorkDays
+
+| Field | Type | Notes |
+|---|---|---|
+| `DateFrom` | string (date) | **required** |
+| `DateTo` | string (date) | **required** |
+| `Weekdays` | integer (int32) | **required** · The setting (MaintWorkDaySettings.Weekdays). |
+| `ScheduledDays` | array of string (date) | **required** · The days of the range with an open provider or employee schedule, in order, each once. |
+| `Holidays` | array of string (date) | **required** · The practice holidays of the range, in order, each once. |
 
 ### NextLink
 

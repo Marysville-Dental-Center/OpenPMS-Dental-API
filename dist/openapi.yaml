@@ -34365,6 +34365,171 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /maintitems/Setup:
+    post:
+      operationId: createMaintItemSetup
+      summary: Create a maintenance item with its checklist and result fields in one request.
+      tags:
+      - Equipment Maintenance
+      x-since: '1.0'
+      x-permission:
+      - MaintenanceSetup
+      description: 'Creates the item, its steps (in the order sent) and its fields together, or nothing when any part is refused
+        (422 naming it). Writes one security log entry, `MaintenanceSetup`, "Maintenance item added: <ItemName>", then "Maintenance
+        item hidden: <ItemName>" when it is created hidden. `MaintItemNum` and `ItemOrder` sent in a step or field are ignored.
+        Emits `maintitem.created`.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaintItemSetupRequest'
+      responses:
+        '200':
+          description: The item as saved, with its steps and fields; the ETag is the item's.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintItemSetup'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /maintitems/WorkDaySettings:
+    get:
+      operationId: getMaintWorkDaySettings
+      summary: Get the weekdays maintenance falls on past the schedule.
+      tags:
+      - Equipment Maintenance
+      x-since: '1.0'
+      x-permission: []
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintWorkDaySettings'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: updateMaintWorkDaySettings
+      summary: Change the weekdays maintenance falls on past the schedule.
+      tags:
+      - Equipment Maintenance
+      x-since: '1.0'
+      x-permission:
+      - MaintenanceSetup
+      description: 'Saves the setting with one security log entry, `MaintenanceSetup`, "Maintenance work days changed: <old
+        days> to <new days>". `If-Match` is the ETag from `getMaintWorkDaySettings`; 412 when it changed since. Changes every
+        item''s next due date that falls past the schedule.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaintWorkDaySettings'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintWorkDaySettings'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /maintitems/WorkDays:
+    get:
+      operationId: getMaintWorkDays
+      summary: List the days maintenance due dates are worked out from, in a range.
+      tags:
+      - Equipment Maintenance
+      x-since: '1.0'
+      x-permission: []
+      description: 'What a client needs to move a due date to a work day (a due date that is not one moves to the work day
+        before): the days with an open schedule of a provider or an employee (schedule rows of type Provider or Employee,
+        status Open), the practice holidays (Practice rows with status Holiday and `ClinicNum` 0; a clinic''s own holiday
+        does not move maintenance), and the setting. A holiday is never a work day; between the first and the last scheduled
+        day of the range a day is a work day when it is scheduled; outside them, when its weekday is in `Weekdays`. Any signed-in
+        user may read it: recording maintenance needs it, and it carries no names or times. At most 1201 days.'
+      parameters:
+      - name: DateFrom
+        in: query
+        description: The first day.
+        schema:
+          type: string
+          format: date
+        required: true
+      - name: DateTo
+        in: query
+        description: The last day, on or after DateFrom and at most 1200 days after it (400).
+        schema:
+          type: string
+          format: date
+        required: true
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintWorkDays'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
   /maintitems/{MaintItemNum}:
     get:
       operationId: getMaintItem
@@ -34466,6 +34631,68 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /maintitems/{MaintItemNum}/Setup:
+    post:
+      operationId: saveMaintItemSetup
+      summary: Save a maintenance item with its whole checklist and result fields in one request.
+      tags:
+      - Equipment Maintenance
+      x-since: '1.0'
+      x-permission:
+      - MaintenanceSetup
+      description: 'Replaces the item''s settings, its checklist and its result fields with the ones sent, together or not
+        at all (422 naming the part refused). A step or field with its number keeps it and is updated; one without is added;
+        the item''s steps and fields not sent are deleted. Steps and fields keep the order sent. `If-Match` is the item''s
+        ETag (from `getMaintItem` or this operation); 412 when the item changed since. Writes at most one security log entry
+        naming what changed, `MaintenanceSetup`, "Maintenance item edited: <ItemName> (<changes>)", where the changes are,
+        in this order: "name was ''<old>''", "description", "equipment", "schedule was ''<old schedule>''", "lead time was
+        <old>", "assignee", then "checklist" when a step was added, removed, moved or reworded, "picture added to step <n>",
+        "picture removed from step <n>" or "picture replaced on step <n>" for each step whose picture changed, and "result
+        fields" when a field changed; nothing when nothing changed. Hiding or showing the item again is its own entry: "Maintenance
+        item hidden: <ItemName>" or "Maintenance item shown again: <ItemName>". Completions already recorded keep their own
+        copies. Emits `maintitem.updated`.'
+      parameters:
+      - name: MaintItemNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaintItemSetupRequest'
+      responses:
+        '200':
+          description: The item as saved, with its steps and fields; the ETag is the item's.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintItemSetup'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
   /maintrecords:
     get:
       operationId: listMaintRecords
@@ -34561,8 +34788,13 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-      description: Records a completion by the caller with its values, one per checklist step and result field of the item;
-        a required field must have a value (422). Sets `IsFlagged` from the values. Emits `maintrecord.created`.
+      description: 'Records a completion by the caller with its values, one per checklist step and result field of the item;
+        a required field must have a value (422). Sets `IsFlagged` from the values: a Pass/Fail value "Fail", a number outside
+        its limits, or a Yes/No value ("1" yes, "0" no) equal to its field''s `FailingAnswer`. A flagged completion needs
+        `CorrectiveActions` (422, code `corrective_actions_required`); one that is not flagged is stored with none. Writes
+        the security log entry `MaintenanceRecord`, "Maintenance recorded: <ItemName>, done <DateDone>", then ", due <DateDue>"
+        when it closes a due date, ", flagged" when flagged and ", corrective actions recorded" when they were given (dates
+        yyyy-MM-dd). Emits `maintrecord.created`.'
   /maintrecords/{MaintRecordNum}:
     get:
       operationId: getMaintRecord
@@ -34607,8 +34839,13 @@ paths:
       x-permission:
       - MaintenanceRecord
       - MaintenanceSetup
-      description: Replaces the note and the values of a completion and records who corrected it and when. The user who recorded
-        it may correct it; others need `MaintenanceSetup` (403). Emits `maintrecord.updated`.
+      description: 'Replaces the note and the values of a completion and records who corrected it and when. The user who recorded
+        it may correct it; others need `MaintenanceSetup` (403). `IsFlagged` is worked out again against the item''s current
+        fields, and a flagged completion needs corrective actions as on create (422, `corrective_actions_required`); `CorrectiveActions`
+        absent keeps the stored text. Writes the security log entry `MaintenanceRecord`, "Maintenance completion corrected:
+        <ItemName>, done <DateDone> (MaintRecordNum <n>): " and each change separated by "; " ("<label>: ''<old>'' to ''<new>''",
+        "note: ''<old>'' to ''<new>''", "corrective actions: ''<old>'' to ''<new>''", "(blank)" for an empty value), then
+        ", now flagged" or ", no longer flagged" when the flag changed. Emits `maintrecord.updated`.'
       parameters:
       - name: MaintRecordNum
         in: path
@@ -34630,6 +34867,9 @@ paths:
               properties:
                 Note:
                   type: string
+                CorrectiveActions:
+                  type: string
+                  description: 'Absent: the stored text is kept.'
                 Values:
                   type: array
                   maxItems: 200
@@ -108562,6 +108802,17 @@ components:
         SuperFamily: 3
       description: Indicates the scope of a limited custom statement. Special logic in AccountModules.GetSuperFamAccount when
         set
+    EnumMaintFailingAnswer:
+      type: string
+      enum:
+      - 'No'
+      - 'Yes'
+      - None
+      x-enum-values:
+        'No': 0
+        'Yes': 1
+        None: 2
+      description: Which answer of a Yes/No field fails the check (maintfield.FailingAnswer).
     EnumMaintFieldType:
       type: string
       enum:
@@ -108571,6 +108822,7 @@ components:
       - Date
       - Attachment
       - ChecklistStep
+      - YesNo
       x-enum-values:
         PassFail: 0
         Number: 1
@@ -108578,6 +108830,7 @@ components:
         Date: 3
         Attachment: 4
         ChecklistStep: 5
+        YesNo: 6
       description: The kind of a maintenance result field (maintfield.FieldType) or of a recorded value (maintrecordvalue.FieldType).
     EnumMaintIntervalUnit:
       type: string
@@ -121371,8 +121624,8 @@ components:
           description: Ranking of approximately 300 common orders performed by laboratories in USA. LOINC244 column 46
     MaintField:
       type: object
-      description: 'One result field of a maintenance item, filled in at each completion: pass or fail, a number with a unit
-        and optional limits, text, a date or an attachment.'
+      description: 'One result field of a maintenance item, filled in at each completion: pass or fail, yes or no, a number
+        with a unit and optional limits, text, a date or an attachment.'
       x-table: maintfield
       properties:
         MaintFieldNum:
@@ -121417,6 +121670,11 @@ components:
         IsRequired:
           type: boolean
           description: A completion cannot be recorded without a value for this field
+        FailingAnswer:
+          allOf:
+          - $ref: '#/components/schemas/EnumMaintFailingAnswer'
+          description: 'For a `YesNo` field, the answer that fails the check: a completion with it is flagged and needs corrective
+            actions; `None` when neither answer fails. Ignored (stored as `No`) for the other types.'
       x-key: MaintFieldNum
     MaintFieldCreate:
       type: object
@@ -121459,6 +121717,11 @@ components:
         IsRequired:
           type: boolean
           description: A completion cannot be recorded without a value for this field
+        FailingAnswer:
+          allOf:
+          - $ref: '#/components/schemas/EnumMaintFailingAnswer'
+          description: 'For a `YesNo` field, the answer that fails the check: a completion with it is flagged and needs corrective
+            actions; `None` when neither answer fails. Ignored (stored as `No`) for the other types.'
       required:
       - MaintItemNum
       - FieldName
@@ -121512,6 +121775,11 @@ components:
         IsRequired:
           type: boolean
           description: A completion cannot be recorded without a value for this field
+        FailingAnswer:
+          allOf:
+          - $ref: '#/components/schemas/EnumMaintFailingAnswer'
+          description: 'For a `YesNo` field, the answer that fails the check: a completion with it is flagged and needs corrective
+            actions; `None` when neither answer fails. Ignored (stored as `No`) for the other types.'
     MaintItem:
       type: object
       description: One maintenance item and its schedule (a fixed interval, chosen weekdays or once), the days of notice before
@@ -121688,6 +121956,66 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    MaintItemSetup:
+      type: object
+      required:
+      - Item
+      - Steps
+      - Fields
+      properties:
+        Item:
+          $ref: '#/components/schemas/MaintItem'
+        Steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaintStep'
+        Fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaintField'
+      x-core: true
+    MaintItemSetupRequest:
+      type: object
+      required:
+      - Item
+      - Steps
+      - Fields
+      properties:
+        Item:
+          $ref: '#/components/schemas/MaintItemCreate'
+        Steps:
+          type: array
+          maxItems: 100
+          description: The whole checklist, in order.
+          items:
+            allOf:
+            - $ref: '#/components/schemas/MaintStepCreate'
+            - type: object
+              properties:
+                MaintStepNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 1
+                  description: The step kept; null for a new step.
+        Fields:
+          type: array
+          maxItems: 50
+          description: Every result field, in order.
+          items:
+            allOf:
+            - $ref: '#/components/schemas/MaintFieldCreate'
+            - type: object
+              properties:
+                MaintFieldNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 1
+                  description: The field kept; null for a new field.
+      x-core: true
     MaintItemUpdate:
       type: object
       description: The MaintItem fields to change; fields left out keep their value.
@@ -121755,7 +122083,8 @@ components:
     MaintRecord:
       type: object
       description: 'One completion of a maintenance item: who recorded it, when, the due date it closes, a note, and its checklist
-        ticks and results (`maintrecordvalues`). `IsFlagged` is set when a result is out of its limits or failed. Never deleted.'
+        ticks and results (`maintrecordvalues`). `IsFlagged` is set when a result is out of its limits, failed, or a Yes/No
+        field has its failing answer; a flagged completion carries the corrective actions taken. Never deleted.'
       x-table: maintrecord
       properties:
         MaintRecordNum:
@@ -121794,9 +122123,13 @@ components:
         Note:
           type: string
           description: Free text
+        CorrectiveActions:
+          type: string
+          description: What was done about the failed checks. Required (not blank) when the completion is flagged; always
+            "" when it is not.
         IsFlagged:
           type: boolean
-          description: A result was Fail or a number was outside its limits
+          description: A result was Fail, a Yes/No field had its failing answer, or a number was outside its limits
           readOnly: true
         SecDateTEntry:
           type:
@@ -121849,6 +122182,10 @@ components:
         Note:
           type: string
           description: Free text
+        CorrectiveActions:
+          type: string
+          description: What was done about the failed checks. Required (not blank) when the completion is flagged; always
+            "" when it is not.
     MaintRecordCreateRequest:
       allOf:
       - $ref: '#/components/schemas/MaintRecordCreate'
@@ -121907,6 +122244,10 @@ components:
         Note:
           type: string
           description: Free text
+        CorrectiveActions:
+          type: string
+          description: What was done about the failed checks. Required (not blank) when the completion is flagged; always
+            "" when it is not.
     MaintRecordValue:
       type: object
       description: 'One line of a recorded completion: a checklist step (ticked or not) or a result field''s value, with copies
@@ -122074,8 +122415,8 @@ components:
           description: Fail, or a number outside its limits
     MaintStep:
       type: object
-      description: One step of a maintenance item's checklist, in `ItemOrder`. Recorded completions keep their own copy of
-        the text.
+      description: One step of a maintenance item's checklist, in `ItemOrder`, optionally with a reference picture of what
+        to look for. Recorded completions keep their own copy of the text.
       x-table: maintstep
       properties:
         MaintStepNum:
@@ -122098,6 +122439,13 @@ components:
         Description:
           type: string
           description: The step, for example "Drain and refill the reservoir"
+        ImageFileName:
+          type: string
+          description: 'The step''s reference picture: a file name in the item''s folder of the practice''s images folder,
+            written there by the client before it saves the step; "" when the step has none. A name has at most 255 characters,
+            only letters, digits, spaces, `-`, `_` and `.`, is not `.` or `..`, and ends in `.jpg`, `.jpeg`, `.png`, `.bmp`
+            or `.gif` (any case); another is refused (422). The API stores and checks the name only; the file stays in the
+            file store.'
       x-key: MaintStepNum
     MaintStepCreate:
       type: object
@@ -122118,6 +122466,13 @@ components:
         Description:
           type: string
           description: The step, for example "Drain and refill the reservoir"
+        ImageFileName:
+          type: string
+          description: 'The step''s reference picture: a file name in the item''s folder of the practice''s images folder,
+            written there by the client before it saves the step; "" when the step has none. A name has at most 255 characters,
+            only letters, digits, spaces, `-`, `_` and `.`, is not `.` or `..`, and ends in `.jpg`, `.jpeg`, `.png`, `.bmp`
+            or `.gif` (any case); another is refused (422). The API stores and checks the name only; the file stays in the
+            file store.'
       required:
       - MaintItemNum
       - Description
@@ -122148,6 +122503,62 @@ components:
         Description:
           type: string
           description: The step, for example "Drain and refill the reservoir"
+        ImageFileName:
+          type: string
+          description: 'The step''s reference picture: a file name in the item''s folder of the practice''s images folder,
+            written there by the client before it saves the step; "" when the step has none. A name has at most 255 characters,
+            only letters, digits, spaces, `-`, `_` and `.`, is not `.` or `..`, and ends in `.jpg`, `.jpeg`, `.png`, `.bmp`
+            or `.gif` (any case); another is refused (422). The API stores and checks the name only; the file stays in the
+            file store.'
+    MaintWorkDaySettings:
+      type: object
+      required:
+      - Weekdays
+      properties:
+        Weekdays:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 127
+          description: The weekdays maintenance falls on past the schedule, one bit per day as `MaintItem.Weekdays` (Sunday
+            1, Monday 2 ... Saturday 64); Monday to Friday (62) until changed. At least one day.
+      x-core: true
+    MaintWorkDays:
+      type: object
+      required:
+      - DateFrom
+      - DateTo
+      - Weekdays
+      - ScheduledDays
+      - Holidays
+      properties:
+        DateFrom:
+          type: string
+          format: date
+        DateTo:
+          type: string
+          format: date
+        Weekdays:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 127
+          description: The setting (MaintWorkDaySettings.Weekdays).
+        ScheduledDays:
+          type: array
+          maxItems: 1201
+          description: The days of the range with an open provider or employee schedule, in order, each once.
+          items:
+            type: string
+            format: date
+        Holidays:
+          type: array
+          maxItems: 1201
+          description: The practice holidays of the range, in order, each once.
+          items:
+            type: string
+            format: date
+      x-core: true
     MatchCardinality:
       type: string
       enum:
