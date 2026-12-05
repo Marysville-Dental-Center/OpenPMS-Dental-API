@@ -35439,8 +35439,7 @@ paths:
       - MaintenanceSetup
       description: 'Creates the item, its steps (in the order sent) and its fields together, or nothing when any part is refused
         (422 naming it). Writes one security log entry, `MaintenanceSetup`, "Maintenance item added: <ItemName>", then "Maintenance
-        item hidden: <ItemName>" when it is created hidden. `MaintItemNum` and `ItemOrder` sent in a step or field are ignored.
-        Emits `maintitem.created`.'
+        item hidden: <ItemName>" when it is created hidden. Emits `maintitem.created`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -88902,6 +88901,40 @@ components:
           items:
             $ref: '#/components/schemas/MaintField'
       x-core: true
+    MaintItemSetupField:
+      type: object
+      description: A result field of a setup request; the server sets its item and its order. Absent settings are false, 0
+        or "".
+      required:
+      - FieldName
+      - FieldType
+      properties:
+        MaintFieldNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: The field kept; absent or null for a new field.
+        FieldName:
+          type: string
+        FieldType:
+          $ref: '#/components/schemas/EnumMaintFieldType'
+        Unit:
+          type: string
+        HasMin:
+          type: boolean
+        ValueMin:
+          type: number
+        HasMax:
+          type: boolean
+        ValueMax:
+          type: number
+        IsRequired:
+          type: boolean
+        FailingAnswer:
+          $ref: '#/components/schemas/EnumMaintFailingAnswer'
+      x-core: true
     MaintItemSetupRequest:
       type: object
       required:
@@ -88916,33 +88949,33 @@ components:
           maxItems: 100
           description: The whole checklist, in order.
           items:
-            allOf:
-            - $ref: '#/components/schemas/MaintStepCreate'
-            - type: object
-              properties:
-                MaintStepNum:
-                  type:
-                  - integer
-                  - 'null'
-                  format: int64
-                  minimum: 1
-                  description: The step kept; null for a new step.
+            $ref: '#/components/schemas/MaintItemSetupStep'
         Fields:
           type: array
           maxItems: 50
           description: Every result field, in order.
           items:
-            allOf:
-            - $ref: '#/components/schemas/MaintFieldCreate'
-            - type: object
-              properties:
-                MaintFieldNum:
-                  type:
-                  - integer
-                  - 'null'
-                  format: int64
-                  minimum: 1
-                  description: The field kept; null for a new field.
+            $ref: '#/components/schemas/MaintItemSetupField'
+      x-core: true
+    MaintItemSetupStep:
+      type: object
+      description: A checklist step of a setup request; the server sets its item and its order.
+      required:
+      - Description
+      properties:
+        MaintStepNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: The step kept; absent or null for a new step.
+        Description:
+          type: string
+        ImageFileName:
+          type: string
+          maxLength: 255
+          description: As `MaintStep.ImageFileName`; absent means "".
       x-core: true
     MaintItemUpdate:
       type: object

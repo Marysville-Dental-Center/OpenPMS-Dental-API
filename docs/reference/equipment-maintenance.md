@@ -162,7 +162,7 @@ Request body (`application/json`): [MaintItemCreate](#maintitemcreate)
 
 **Create a maintenance item with its checklist and result fields in one request.**
 
-Creates the item, its steps (in the order sent) and its fields together, or nothing when any part is refused (422 naming it). Writes one security log entry, `MaintenanceSetup`, "Maintenance item added: <ItemName>", then "Maintenance item hidden: <ItemName>" when it is created hidden. `MaintItemNum` and `ItemOrder` sent in a step or field are ignored. Emits `maintitem.created`.
+Creates the item, its steps (in the order sent) and its fields together, or nothing when any part is refused (422 naming it). Writes one security log entry, `MaintenanceSetup`, "Maintenance item added: <ItemName>", then "Maintenance item hidden: <ItemName>" when it is created hidden. Emits `maintitem.created`.
 
 Operation: `createMaintItemSetup` · since 1.0 · permission: `MaintenanceSetup`
 
@@ -705,8 +705,35 @@ Fields for a new MaintItem.
 | Field | Type | Notes |
 |---|---|---|
 | `Item` | [MaintItemCreate](#maintitemcreate) | **required** |
-| `Steps` | array of [MaintStepCreate](#maintstepcreate) and object | **required** · The whole checklist, in order. |
-| `Fields` | array of [MaintFieldCreate](#maintfieldcreate) and object | **required** · Every result field, in order. |
+| `Steps` | array of [MaintItemSetupStep](#maintitemsetupstep) | **required** · The whole checklist, in order. |
+| `Fields` | array of [MaintItemSetupField](#maintitemsetupfield) | **required** · Every result field, in order. |
+
+### MaintItemSetupField
+
+A result field of a setup request; the server sets its item and its order. Absent settings are false, 0 or "".
+
+| Field | Type | Notes |
+|---|---|---|
+| `MaintFieldNum` | integer (int64), or null | The field kept; absent or null for a new field. |
+| `FieldName` | string | **required** |
+| `FieldType` | [EnumMaintFieldType](enums.md#enummaintfieldtype) | **required** |
+| `Unit` | string |  |
+| `HasMin` | boolean |  |
+| `ValueMin` | number |  |
+| `HasMax` | boolean |  |
+| `ValueMax` | number |  |
+| `IsRequired` | boolean |  |
+| `FailingAnswer` | [EnumMaintFailingAnswer](enums.md#enummaintfailinganswer) |  |
+
+### MaintItemSetupStep
+
+A checklist step of a setup request; the server sets its item and its order.
+
+| Field | Type | Notes |
+|---|---|---|
+| `MaintStepNum` | integer (int64), or null | The step kept; absent or null for a new step. |
+| `Description` | string | **required** |
+| `ImageFileName` | string | As `MaintStep.ImageFileName`; absent means "". |
 
 ### MaintItemUpdate
 
