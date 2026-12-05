@@ -34640,13 +34640,14 @@ paths:
       x-permission:
       - MaintenanceSetup
       description: 'Replaces the item''s settings, its checklist and its result fields with the ones sent, together or not
-        at all (422 naming the part refused). A step or field with its number keeps it and is updated; one without is added;
-        the item''s steps and fields not sent are deleted. Steps and fields keep the order sent. `If-Match` is the item''s
-        ETag (from `getMaintItem` or this operation); 412 when the item changed since. Writes at most one security log entry
-        naming what changed, `MaintenanceSetup`, "Maintenance item edited: <ItemName> (<changes>)", where the changes are,
-        in this order: "name was ''<old>''", "description", "equipment", "schedule was ''<old schedule>''", "lead time was
-        <old>", "assignee", then "checklist" when a step was added, removed, moved or reworded, "picture added to step <n>",
-        "picture removed from step <n>" or "picture replaced on step <n>" for each step whose picture changed, and "result
+        at all (422 naming the part refused). `Item` is the whole item: an optional property left out is cleared (no equipment,
+        no assignee, no anchor date), as if sent as null. A step or field with its number keeps it and is updated; one without
+        is added; the item''s steps and fields not sent are deleted. Steps and fields keep the order sent. `If-Match` is the
+        item''s ETag (from `getMaintItem` or this operation); 412 when the item changed since. Writes at most one security
+        log entry naming what changed, `MaintenanceSetup`, "Maintenance item edited: <ItemName> (<changes>)", where the changes
+        are, in this order: "name was ''<old>''", "description", "equipment", "schedule was ''<old schedule>''", "lead time
+        was <old>", "assignee", then "checklist" when a step was added, removed, moved or reworded, "picture added to step
+        <n>", "picture removed from step <n>" or "picture replaced on step <n>" for each step whose picture changed, and "result
         fields" when a field changed; nothing when nothing changed. Hiding or showing the item again is its own entry: "Maintenance
         item hidden: <ItemName>" or "Maintenance item shown again: <ItemName>". Completions already recorded keep their own
         copies. Emits `maintitem.updated`.'
@@ -34788,12 +34789,13 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: 'Records a completion by the caller with its values, one per checklist step and result field of the item;
-        a required field must have a value (422). Sets `IsFlagged` from the values: a Pass/Fail value "Fail", a number outside
-        its limits, or a Yes/No value ("1" yes, "0" no) equal to its field''s `FailingAnswer`. A flagged completion needs
-        `CorrectiveActions` (422, code `corrective_actions_required`); one that is not flagged is stored with none. Writes
-        the security log entry `MaintenanceRecord`, "Maintenance recorded: <ItemName>, done <DateDone>", then ", due <DateDue>"
-        when it closes a due date, ", flagged" when flagged and ", corrective actions recorded" when they were given (dates
-        yyyy-MM-dd). Emits `maintrecord.created`.'
+        a required field must have a value (422). Pass/Fail, Yes/No and checklist values are "1" (pass, yes, done) or "0".
+        Sets `IsFlagged` from the values: a Pass/Fail value "0", a number outside its limits, or a Yes/No value equal to its
+        field''s `FailingAnswer` ("Yes" is "1", "No" is "0", "None" never). A flagged completion needs `CorrectiveActions`
+        (422, code `corrective_actions_required`); one that is not flagged is stored with none. Writes the security log entry
+        `MaintenanceRecord`, "Maintenance recorded: <ItemName>, done <DateDone>", then ", due <DateDue>" when it closes a
+        due date, ", flagged" when flagged and ", corrective actions recorded" when they were given (dates yyyy-MM-dd). Emits
+        `maintrecord.created`.'
   /maintrecords/{MaintRecordNum}:
     get:
       operationId: getMaintRecord
