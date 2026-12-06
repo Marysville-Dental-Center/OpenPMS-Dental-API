@@ -112,4 +112,4 @@ for any practice.
 
 ## License
 
-GNU General Public License v3.0 ([LICENSE](LICENSE)).
+GNU Affero General Public License, version 3 or (at your option) any later version ([LICENSE](LICENSE)), since 2026-12-05; GNU General Public License v3.0 only before. A changed version of the specification, or a service built on one that users reach over a network, must offer its users the source.

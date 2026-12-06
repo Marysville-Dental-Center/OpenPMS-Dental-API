@@ -1,6 +1,6 @@
 # OpenPMS-Dental-API: working notes for Claude
 
-The public specification of an HTTP API for Open PMS - Dental (`../OpenPMS-Dental`), licensed GPL v3.
+The public specification of an HTTP API for Open PMS - Dental (`../OpenPMS-Dental`), licensed AGPL v3 or later (owner, 2026-12-05).
 The design is `docs/proposal.md`, accepted on 2026-11-28; `docs/decisions.md` records every decision and wins
 where the two differ. The OpenAPI 3.1 files are in `openapi/`, one per part, spec-first; **read `docs/style.md`
 before editing any of them.** PMS core (`openapi/core.gen.yaml`) is generated from `tools/catalog/` and the

@@ -19,7 +19,7 @@ in**. Its goals:
    rewrite. The Open PMS client keeps working at every step.
 3. **One API for every client:** the Open PMS client and any other program that needs the practice's
    data.
-4. **Open.** The specification is published under the GPL v3 so anyone can implement it, and the Open PMS
+4. **Open.** The specification is published under the AGPL v3 or later (GPL v3 until 2026-12-05) so anyone can implement it, and the Open PMS
    client integrates only through it.
 
 ### Local to the practice

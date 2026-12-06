@@ -24,8 +24,8 @@ info:
 
     '
   license:
-    name: GNU General Public License v3.0
-    identifier: GPL-3.0-only
+    name: GNU Affero General Public License v3.0 or later
+    identifier: AGPL-3.0-or-later
 servers:
 - url: https://{host}/api/v1
   description: The practice's own server, on its own network.
