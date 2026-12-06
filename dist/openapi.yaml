@@ -159398,7 +159398,12 @@ components:
 
         validation and was held back. `DeliveryFailed`: a claim, fax or message could not be delivered on any
 
-        channel. `ProviderDown`: the phone system, messaging provider, fax or email service is unreachable.
+        channel; for a job''s texts, one whose window closed before it went (code `text_not_sent.<JobNum>`, each
+
+        counted on the open alert) or one the provider took over an hour ago whose outcome is still not known
+
+        (code `texts_unresolved.<JobNum>`, resolved on its own once none is left). `ProviderDown`: the phone system, messaging
+        provider, fax or email service is unreachable.
 
         `SubscriptionFailing`: a webhook subscription stopped receiving events. `SendingStopped`: the global
 
@@ -159538,7 +159543,14 @@ components:
       description: '`Sent`: a message left. `Done`: a non-message action was taken (a task filed, a request closed, a 270
         sent, a report collected). `Skipped`: deliberately not acted on (see `Reason`). `Deferred`: waiting (quiet hours,
         a later step, a slow payer); it appears again when it is done. `Failed`: tried and failed. `Pending`: a sequence step
-        scheduled for later.'
+        scheduled for later, or a text the provider took without answering, until the provider''s own record shows whether
+        it went (then `Sent`, or `Failed` `ProviderUnavailable`). A text that surely did not go (the provider could not be
+        reached, or its record shows nothing sent to that number then) is tried again until it goes, as a new item of a later
+        run of the job, one try at a time: a try whose outcome is not known holds the next back. Each waits longer than the
+        last (about 2, 5, 15 and 30 minutes, then hourly, at the job''s next run after that), and it stops when the text no
+        longer applies (`TooLate`: its window closed, which also raises a `DeliveryFailed` alert; `AppointmentChanged`: its
+        visit is past, cancelled, moved or confirmed; or an opt-out). Quiet hours put the next try off to their end. Only
+        the text is tried again, never the email.'
       enum:
       - Sent
       - Done
@@ -160232,7 +160244,8 @@ components:
         DedupKey:
           type: string
           description: The deduplication key (the job type, step and the record, and for an appointment its time); a key is
-            used once, so a job that replaces another of its type does not send again what the first sent.
+            used once, so a job that replaces another of its type does not send again what the first sent. A text's next try
+            (see `WorkflowItemOutcome`) has its first try's key followed by `:text-retry:` and the try's number less one.
         TemplateNum:
           type:
           - integer
