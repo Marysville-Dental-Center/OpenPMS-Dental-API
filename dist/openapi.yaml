@@ -160193,7 +160193,8 @@ components:
     WorkflowPredeterminationSettings:
       type: object
       description: The settings of a `PredeterminationFollowUp` job (its job type's settings schema refers to this shape).
-        Days before an appointment count the practice's working days.
+        Days before an appointment count the practice's working days. A rise in the patient's portion is measured against
+        the program's estimate when the provider decided.
       properties:
         PortionRiseTolerance:
           type: number
@@ -160225,6 +160226,25 @@ components:
           maximum: 200
           default: 5
           description: How many answers a payer needs before its own time is used.
+        Task:
+          type:
+          - object
+          - 'null'
+          default: null
+          description: The task list (and priority) the job's tasks go to; when null, the list the patient part's settings
+            name for registration tasks, the front desk's.
+          required:
+          - TaskListNum
+          properties:
+            TaskListNum:
+              type: integer
+              format: int64
+              minimum: 1
+            PriorityDefNum:
+              type:
+              - integer
+              - 'null'
+              format: int64
     WorkflowPredeterminationState:
       type: string
       enum:
