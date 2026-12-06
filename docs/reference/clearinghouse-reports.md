@@ -2,7 +2,7 @@
 
 # Clearinghouse reports
 
-Replies waiting for the client to pick up (999, 277CA, 277, 835, and 271s that came late), each fetched as raw X12 and then acknowledged.
+Replies waiting for the client to pick up (999, 277CA, 277, 835, and 271s that came late), each fetched as raw X12 and then acknowledged. A predetermination's answer comes as an 835 with `CLP02` 25 (pricing only, no payment) and each line's estimate as an `OA 101` adjustment.
 
 [Reference index](README.md)
 

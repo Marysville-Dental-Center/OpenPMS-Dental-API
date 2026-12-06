@@ -547,7 +547,8 @@ tags:
     best channel each payer offers.
 - name: Clearinghouse reports
   description: Replies waiting for the client to pick up (999, 277CA, 277, 835, and 271s that came late), each fetched as
-    raw X12 and then acknowledged.
+    raw X12 and then acknowledged. A predetermination's answer comes as an 835 with `CLP02` 25 (pricing only, no payment)
+    and each line's estimate as an `OA 101` adjustment.
 - name: Clearinghouse inquiries
   description: Eligibility and benefits (270 to 271) and claim status (276 to 277), at once or, for a slow payer, later.
 - name: Clearinghouse attachments
@@ -575,6 +576,9 @@ tags:
   description: What each run did, and why, item by item; and everything workflow did for one patient.
 - name: Workflow alerts
   description: Failures that need a person, shown to staff in their own client and open until acknowledged or resolved.
+- name: Workflow predeterminations
+  description: A provider's decision, per treatment-planned procedure, whether it gets a predetermination; and each such procedure's
+    state from the decision to the payer's answer.
 - name: Speech jobs
   description: 'A **dictation job**: a recording a workstation made, waiting to be transcribed, then reviewed by the person
     who
@@ -75825,11 +75829,17 @@ paths:
         | `ClaimStatusTracking` | Asks for the status of sent claims (276s), and files a task for staff when a claim is denied,
         pended or overdue |
 
+        | `PredeterminationFollowUp` | Watches the predeterminations providers decided (`workflow/predeterminations`): when
+        an answer raised the patient''s portion by more than a tolerance, files a staff task to tell the patient; when no
+        answer is back a set number of working days before the appointment that holds the procedure, files a staff task to
+        go ahead or move it; marks an estimate lapsed after its lapse date (`WorkflowPredeterminationSettings`) |
+
         | `ClearinghouseDelivery` | Sends claims and attachments to payers on the channel each payer offers (electronic, fax,
         mail) |
 
-        | `ClearinghouseCollection` | Collects replies from payers (acknowledgements, status, remittance) into `clearinghouse/reports`
-        |
+        | `ClearinghouseCollection` | Collects replies from payers (acknowledgements, status, remittance, and predeterminations''
+        answers as 835s with `CLP02` 25, each line''s estimate an `OA 101` adjustment, which the client posts to its preauthorization)
+        into `clearinghouse/reports`; keeps an answer''s lapse date and notes for `workflow/predeterminations` |
 
         | `EraPosting` | Turns 835 remittance into claim payments through PMS core, matching claims by `CLP01` and service
         lines by their line identifiers; while it is enabled, the client''s own automatic ERA posting must be off for that
@@ -77109,6 +77119,117 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/Problem'
+  /workflow/predeterminations:
+    get:
+      operationId: listWorkflowPredeterminations
+      summary: List the predetermination state of one patient's procedures.
+      description: 'One item per procedure that has a decision or is in a preauthorization claim: what the provider decided,
+
+        and, from the patient''s records, where its predetermination is. A procedure with neither is not listed;
+
+        which procedures are candidates (a code the carrier or the practice lists) is the client''s to show.
+
+        `PatNum` is required.
+
+
+        | State | Meaning |
+
+        |---|---|
+
+        | `Waiting` | Decided yes; not yet in a sent preauthorization claim (the client makes and sends it, since claims are
+        billing writes it keeps) |
+
+        | `Declined` | Decided no |
+
+        | `Sent` | In a sent preauthorization; `DateExpected` says when the answer is expected |
+
+        | `Answered` | The payer''s estimate is in (`PlanPays`, `PatientPays`), until `DateLapses` |
+
+        | `Lapsed` | The estimate lapsed before the procedure was completed |
+
+        '
+      tags:
+      - Workflow predeterminations
+      x-since: '1.0'
+      x-permission:
+      - TPModule
+      - AppointmentsModule
+      parameters:
+      - name: PatNum
+        in: query
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: ProcNum
+        in: query
+        description: Only these procedures.
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          maxItems: 200
+      responses:
+        '200':
+          description: The patient's predeterminations.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowPredeterminationList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
+  /workflow/predeterminations/Decide:
+    post:
+      operationId: decideWorkflowPredeterminations
+      summary: Record a provider's decision for one or more treatment-planned procedures.
+      description: 'Each procedure must be treatment planned (`TP` or `TPi`) and belong to `PatNum`; otherwise `422` and nothing
+        is recorded. A procedure already in a sent preauthorization cannot be changed (`409`): a sent predetermination is
+        withdrawn with the payer by a person. Deciding `No` for a `Waiting` procedure is allowed while the client has not
+        yet sent its claim. Records who decided and when, and an audit entry per procedure under `PredeterminationDecide`.
+        Emits `workflow.predetermination.updated` per procedure.'
+      tags:
+      - Workflow predeterminations
+      x-since: '1.0'
+      x-permission:
+      - PredeterminationDecide
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowPredeterminationDecide'
+      responses:
+        '200':
+          description: The procedures' new states.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowPredeterminationList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
   /speech/jobs:
@@ -159939,6 +160060,180 @@ components:
           - integer
           - 'null'
           format: int64
+    WorkflowPredetermination:
+      type: object
+      required:
+      - ProcNum
+      - PatNum
+      - State
+      - Decision
+      - DecidedByUserNum
+      - DateTDecided
+      - ClaimNum
+      - DateSent
+      - DateExpected
+      - DateAnswered
+      - PlanPays
+      - PatientPays
+      - DateLapses
+      - PayerNotes
+      properties:
+        ProcNum:
+          type: integer
+          format: int64
+        PatNum:
+          type: integer
+          format: int64
+        State:
+          $ref: '#/components/schemas/WorkflowPredeterminationState'
+        Decision:
+          description: The provider's decision; null for a procedure put in a preauthorization by hand, without one.
+          oneOf:
+          - $ref: '#/components/schemas/WorkflowPredeterminationDecision'
+          - type: 'null'
+        DecidedByUserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        DateTDecided:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        ClaimNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The preauthorization claim the procedure is in.
+        DateSent:
+          type:
+          - string
+          - 'null'
+          format: date
+        DateExpected:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: 'When the answer is expected: the sent date plus the payer''s median time to answer over the practice''s
+            last answers from it, or the job''s default until it has enough (`WorkflowPredeterminationSettings`).'
+        DateAnswered:
+          type:
+          - string
+          - 'null'
+          format: date
+        PlanPays:
+          type:
+          - number
+          - 'null'
+          x-money: true
+          description: The payer's estimate for the procedure.
+        PatientPays:
+          type:
+          - number
+          - 'null'
+          x-money: true
+        DateLapses:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: The date the payer's estimate lapses, when the payer gave one.
+        PayerNotes:
+          type:
+          - string
+          - 'null'
+          maxLength: 4000
+          description: The payer's notes on the estimate.
+    WorkflowPredeterminationDecide:
+      type: object
+      required:
+      - PatNum
+      - ProcNums
+      - Decision
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+          minimum: 1
+        ProcNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 200
+          uniqueItems: true
+        Decision:
+          $ref: '#/components/schemas/WorkflowPredeterminationDecision'
+    WorkflowPredeterminationDecision:
+      type: string
+      enum:
+      - 'Yes'
+      - 'No'
+      description: The provider's decision.
+    WorkflowPredeterminationList:
+      type: object
+      required:
+      - Items
+      - Next
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowPredetermination'
+        Next:
+          $ref: '#/components/schemas/NextLink'
+        ServerDateTime:
+          $ref: '#/components/schemas/ServerDateTime'
+    WorkflowPredeterminationSettings:
+      type: object
+      description: The settings of a `PredeterminationFollowUp` job (its job type's settings schema refers to this shape).
+        Days before an appointment count the practice's working days.
+      properties:
+        PortionRiseTolerance:
+          type: number
+          x-money: true
+          minimum: 0
+          default: 300
+          description: A task when the payer's answer raised the patient's portion by more than this.
+        DaysBeforeAppointment:
+          type: integer
+          minimum: 0
+          maximum: 30
+          default: 2
+          description: A task when no answer is back this many working days before the appointment.
+        DefaultDaysToAnswer:
+          type: integer
+          minimum: 1
+          maximum: 90
+          default: 7
+          description: The expected time to answer for a payer with too few answers to measure.
+        AnswersMeasured:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 20
+          description: How many of a payer's latest answers the expected time is the median of.
+        AnswersNeeded:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 5
+          description: How many answers a payer needs before its own time is used.
+    WorkflowPredeterminationState:
+      type: string
+      enum:
+      - Waiting
+      - Declined
+      - Sent
+      - Answered
+      - Lapsed
+      description: Where a procedure's predetermination is (see `listWorkflowPredeterminations`).
     WorkflowPreview:
       type: object
       required:
@@ -165887,6 +166182,13 @@ x-events:
   Resource: /workflow/alerts
   Description: 'An alert was resolved: its job succeeded again, or the condition went away.'
   Permission: []
+- Type: workflow.predetermination.updated
+  Resource: /workflow/predeterminations
+  Description: 'A procedure''s predetermination changed: decided, sent, answered or lapsed. The event names the procedure
+    and its patient.'
+  Permission:
+  - TPModule
+  - AppointmentsModule
 - Type: speech.job.queued
   Resource: /speech/jobs
   Description: 'A job is waiting for the transcription service: created, retried, or its lease lapsed. Only to the job''s

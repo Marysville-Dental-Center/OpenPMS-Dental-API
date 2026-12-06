@@ -34,8 +34,9 @@ and lists only what it can run):
 | `MetricsDigest` | Emails a periodic summary of analytics metrics (counts only, no patient data) to a practice address |
 | `InsuranceCheck` | Checks eligibility and benefits before appointments (a 270 through the clearinghouse) and records the result for staff |
 | `ClaimStatusTracking` | Asks for the status of sent claims (276s), and files a task for staff when a claim is denied, pended or overdue |
+| `PredeterminationFollowUp` | Watches the predeterminations providers decided (`workflow/predeterminations`): when an answer raised the patient's portion by more than a tolerance, files a staff task to tell the patient; when no answer is back a set number of working days before the appointment that holds the procedure, files a staff task to go ahead or move it; marks an estimate lapsed after its lapse date (`WorkflowPredeterminationSettings`) |
 | `ClearinghouseDelivery` | Sends claims and attachments to payers on the channel each payer offers (electronic, fax, mail) |
-| `ClearinghouseCollection` | Collects replies from payers (acknowledgements, status, remittance) into `clearinghouse/reports` |
+| `ClearinghouseCollection` | Collects replies from payers (acknowledgements, status, remittance, and predeterminations' answers as 835s with `CLP02` 25, each line's estimate an `OA 101` adjustment, which the client posts to its preauthorization) into `clearinghouse/reports`; keeps an answer's lapse date and notes for `workflow/predeterminations` |
 | `EraPosting` | Turns 835 remittance into claim payments through PMS core, matching claims by `CLP01` and service lines by their line identifiers; while it is enabled, the client's own automatic ERA posting must be off for that clearinghouse so nothing is posted twice. **Waits for the billing engine** |
 | `ClaimCreation` | Creates claims for completed procedures. **Waits for the billing engine** |
 | `ClaimSubmission` | Marks created claims sent and submits them as 837 batches. **Waits for the billing engine** |

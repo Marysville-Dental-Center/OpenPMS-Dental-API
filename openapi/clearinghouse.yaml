@@ -11,7 +11,8 @@ x-tags:
   - name: Clearinghouse reports
     description: >-
       Replies waiting for the client to pick up (999, 277CA, 277, 835, and 271s that came late), each fetched as
-      raw X12 and then acknowledged.
+      raw X12 and then acknowledged. A predetermination's answer comes as an 835 with `CLP02` 25 (pricing only,
+      no payment) and each line's estimate as an `OA 101` adjustment.
   - name: Clearinghouse inquiries
     description: Eligibility and benefits (270 to 271) and claim status (276 to 277), at once or, for a slow payer, later.
   - name: Clearinghouse attachments

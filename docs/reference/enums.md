@@ -6080,6 +6080,27 @@ What area a job type works in.
 | `WaitingForBillingEngine` |  |
 | `Unconfigured` |  |
 
+## WorkflowPredeterminationDecision
+
+The provider's decision.
+
+| Value | Stored as |
+|---|---|
+| `Yes` |  |
+| `No` |  |
+
+## WorkflowPredeterminationState
+
+Where a procedure's predetermination is (see `listWorkflowPredeterminations`).
+
+| Value | Stored as |
+|---|---|
+| `Waiting` |  |
+| `Declined` |  |
+| `Sent` |  |
+| `Answered` |  |
+| `Lapsed` |  |
+
 ## WorkflowRunState
 
 
