@@ -13,15 +13,24 @@ People who are not patients yet. A **new patient without an account** gives thei
 **Take in a new patient without an account (a prospective chart and a booking or request).**
 
 Scope `intake`. In order:
-1. **Existing patient?** An active chart with the same email gets nothing new: the answer is
-   `Outcome: ExistingPatient` with no chart, and the application tells the person to sign in (it may
-   send them a message through the communication part). Prospective charts with the same email are
-   named as possible duplicates.
-2. **Prospective chart:** the person trying again after `CreatedNotBooked` reuses the chart that try made:
-   the same application, within `PatientMeSettings.Intake.LifetimeDays` (7), a prospective chart with no
-   appointment since, the same name and birth date **and** the same email or mobile number as it was made
-   with. A reused chart is never given the insurance sent again (staff ask for the card) and keeps what it
-   has; details given that differ are listed in the task. Otherwise a new chart with patient status
+1. **Who has the email?** An email address belongs to one chart, except on non-patient, archived and
+   deleted charts (the practice keeps it unique: the address signs a patient in to the portal). With an
+   email that a chart already holds:
+   - an active chart: nothing new; the answer is `Outcome: ExistingPatient` with no chart, and the
+     application tells the person to sign in (it may send them a message through the communication part);
+   - a prospective chart of the same first name, last name and birth date: the same person booking again;
+     that chart is reused (step 2);
+   - any other chart (someone else using the address, or an inactive or deceased chart): nothing is
+     written but the intake's record; the answer is `Outcome: EmailInUse` with no chart, and the
+     application asks for another email address or a call to the practice. The caller learns only that
+     the address cannot be used for this person.
+2. **Prospective chart:** a chart is reused, rather than a new one made, for the same person: the prospective
+   chart holding the email with the same name and birth date (step 1), or, trying again after
+   `CreatedNotBooked`, the chart that try made (the same application, within
+   `PatientMeSettings.Intake.LifetimeDays` (7), a prospective chart with no appointment since, the same name
+   and birth date **and** the same email or mobile number as it was made with). A reused chart is never
+   given the insurance sent again (staff ask for the card) and keeps what it has; details given that differ,
+   and the visits it already has booked, are listed in the task. Otherwise a new chart with patient status
    Prospective, the person as their own guarantor, the practice's default provider and billing type, the
    details given (unknown gender unless given), text consent as given; it is made even when someone of the
    same name and birth date is on file (a non-patient, an archived or inactive chart): the caller is never
@@ -46,7 +55,8 @@ Everything is checked before the chart is made: the person, the coverage, and th
 `Request` as far as it can be without the chart (its form, the time, the visit type and operatory offered to
 new patients, the rules for the day, the request's reason and times; a new patient names no procedures or
 recall). Only whether the time is still open is found once the chart exists. Anything that fails after the
-chart is made still records the intake (`CreatedNotBooked`), so a retry reuses the chart. The writes are
+chart is made still records the intake (`CreatedNotBooked`), so a retry reuses the chart. A chart made
+with the email by another request meanwhile answers `EmailInUse` too. The writes are
 entered under the user the application acts as (403 `user_required` without one). Rate limited per caller
 (`Intake.PerCallerPerHour`, 20; 429). Emits `patient.intake.created`.
 
@@ -168,7 +178,7 @@ Request body (`multipart/form-data`): object
 |---|---|---|
 | `IntakeNum` | integer (int64) | **required** · read-only |
 | `Kind` | one of `NewPatient`, `Referral` | **required** |
-| `Outcome` | one of `Created`, `CreatedNotBooked`, `ExistingPatient`, `Repeat` | **required** |
+| `Outcome` | one of `Created`, `CreatedNotBooked`, `ExistingPatient`, `EmailInUse`, `Repeat` | **required** |
 | `PatNum` | integer (int64), or null | The prospective chart. |
 | `FirstName` | string, or null |  |
 | `AptNum` | integer (int64), or null |  |

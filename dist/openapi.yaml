@@ -40438,8 +40438,9 @@ paths:
         with one (a family''s head), they join it. `PriProv` and `BillingType` default from the clinic and the practice. A
         patient with the same first name, last name and birth date as an existing one is refused with 409 `duplicate_patient`,
         except a `NonPatient` (a subscriber entered for an insurance plan): that person is not entered twice, and the answer
-        is 200 with the existing person, to link as the subscriber, as the program links an existing subscriber. Entered in
-        the security log; emits `patient.created`.'
+        is 200 with the existing person, to link as the subscriber, as the program links an existing subscriber. An `Email`
+        another chart already holds is refused with 409 `email_taken`, as for an update. Entered in the security log; emits
+        `patient.created`.'
   /patients/Merge:
     post:
       operationId: mergePatients
@@ -40681,12 +40682,13 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-      description: Changes only the fields sent. Aging, balances and other computed fields cannot be written. Changing `Guarantor`
+      description: 'Changes only the fields sent. Aging, balances and other computed fields cannot be written. Changing `Guarantor`
         moves only this patient (use `Move` and `SetGuarantor` for family changes), and a head of household whose family has
         other members cannot change it (409 `guarantor_has_family`); `SuperFamily` null takes the family out of its super
         family. Address, phone and billing changes the practice shares across the family (by preference) are copied to the
-        other members. An `Email` another active patient already uses is refused with 409 `email_taken` (the address signs
-        a patient in to the practice's portal). Entered in the security log; emits `patient.updated`.
+        other members. An `Email` another chart already holds is refused with 409 `email_taken`: an address belongs to one
+        chart, except on non-patient, archived and deleted charts (it signs a patient in to the practice''s portal). Entered
+        in the security log; emits `patient.updated`.'
     delete:
       operationId: deletePatient
       summary: Delete a patient.
@@ -68562,18 +68564,25 @@ paths:
     post:
       operationId: createPatientMeIntakeNewPatient
       summary: Take in a new patient without an account (a prospective chart and a booking or request).
-      description: "Scope `intake`. In order:\n1. **Existing patient?** An active chart with the same email gets nothing new:\
-        \ the answer is\n   `Outcome: ExistingPatient` with no chart, and the application tells the person to sign in (it\
-        \ may\n   send them a message through the communication part). Prospective charts with the same email are\n   named\
-        \ as possible duplicates.\n2. **Prospective chart:** the person trying again after `CreatedNotBooked` reuses the chart\
-        \ that try made:\n   the same application, within `PatientMeSettings.Intake.LifetimeDays` (7), a prospective chart\
-        \ with no\n   appointment since, the same name and birth date **and** the same email or mobile number as it was made\n\
-        \   with. A reused chart is never given the insurance sent again (staff ask for the card) and keeps what it\n   has;\
-        \ details given that differ are listed in the task. Otherwise a new chart with patient status\n   Prospective, the\
-        \ person as their own guarantor, the practice's default provider and billing type, the\n   details given (unknown\
-        \ gender unless given), text consent as given; it is made even when someone of the\n   same name and birth date is\
-        \ on file (a non-patient, an archived or inactive chart): the caller is never\n   told, and the match is named in\
-        \ the task. An application's intakes make at most\n   `Intake.ChartsPerClientPerHour` (30) and `Intake.ChartsPerClientPerDay`\
+      description: "Scope `intake`. In order:\n1. **Who has the email?** An email address belongs to one chart, except on\
+        \ non-patient, archived and\n   deleted charts (the practice keeps it unique: the address signs a patient in to the\
+        \ portal). With an\n   email that a chart already holds:\n   - an active chart: nothing new; the answer is `Outcome:\
+        \ ExistingPatient` with no chart, and the\n     application tells the person to sign in (it may send them a message\
+        \ through the communication part);\n   - a prospective chart of the same first name, last name and birth date: the\
+        \ same person booking again;\n     that chart is reused (step 2);\n   - any other chart (someone else using the address,\
+        \ or an inactive or deceased chart): nothing is\n     written but the intake's record; the answer is `Outcome: EmailInUse`\
+        \ with no chart, and the\n     application asks for another email address or a call to the practice. The caller learns\
+        \ only that\n     the address cannot be used for this person.\n2. **Prospective chart:** a chart is reused, rather\
+        \ than a new one made, for the same person: the prospective\n   chart holding the email with the same name and birth\
+        \ date (step 1), or, trying again after\n   `CreatedNotBooked`, the chart that try made (the same application, within\n\
+        \   `PatientMeSettings.Intake.LifetimeDays` (7), a prospective chart with no appointment since, the same name\n  \
+        \ and birth date **and** the same email or mobile number as it was made with). A reused chart is never\n   given the\
+        \ insurance sent again (staff ask for the card) and keeps what it has; details given that differ,\n   and the visits\
+        \ it already has booked, are listed in the task. Otherwise a new chart with patient status\n   Prospective, the person\
+        \ as their own guarantor, the practice's default provider and billing type, the\n   details given (unknown gender\
+        \ unless given), text consent as given; it is made even when someone of the\n   same name and birth date is on file\
+        \ (a non-patient, an archived or inactive chart): the caller is never\n   told, and the match is named in the task.\
+        \ An application's intakes make at most\n   `Intake.ChartsPerClientPerHour` (30) and `Intake.ChartsPerClientPerDay`\
         \ (100) new charts, however many\n   sessions send them (429 `chart_cap`, nothing written; an `UnusualActivity` alert\
         \ is raised).\n3. **Booking or request:** with `Booking`, as `POST /scheduling/bookings` under the new-patient\n \
         \  rules (new patient visit, the new-patient confirmation status); a time that is no longer open\n   returns `Outcome:\
@@ -68592,8 +68601,9 @@ paths:
         \ visit type and operatory offered to\nnew patients, the rules for the day, the request's reason and times; a new\
         \ patient names no procedures or\nrecall). Only whether the time is still open is found once the chart exists. Anything\
         \ that fails after the\nchart is made still records the intake (`CreatedNotBooked`), so a retry reuses the chart.\
-        \ The writes are\nentered under the user the application acts as (403 `user_required` without one). Rate limited per\
-        \ caller\n(`Intake.PerCallerPerHour`, 20; 429). Emits `patient.intake.created`.\n"
+        \ A chart made\nwith the email by another request meanwhile answers `EmailInUse` too. The writes are\nentered under\
+        \ the user the application acts as (403 `user_required` without one). Rate limited per caller\n(`Intake.PerCallerPerHour`,\
+        \ 20; 429). Emits `patient.intake.created`.\n"
       tags:
       - PatientIntake
       x-since: '1.0'
@@ -75781,6 +75791,16 @@ paths:
         | `MissedCallFollowUp` | Texts a caller back after a call nobody answered (a call answered by anyone, staff or a number
         it was sent to, is not missed), when the caller is not already a patient, a business or in conversation with the office
         |
+
+        | `MergeDuplicateCharts` | Merges a prospective chart that a patient-facing application''s intake made into the chart
+        of the same person (the same first name, last name and birth date, and the same email or mobile number; only when
+        exactly one chart matches), as the program''s Merge Patients does: its visits, treatment-planned procedures, insurance,
+        notes, forms and tasks move to the kept chart, which gets its estimates, and the merged chart becomes archived and
+        linked to the kept one. What the kept chart already has is not moved twice: an unscheduled or broken visit when the
+        kept chart has the same visit type scheduled, a treatment-planned procedure it already plans, a plan of the same carrier
+        and subscriber ID. Two scheduled visits both move, and a staff task asks which to keep. A chart holding anything else
+        (completed work, claims, payments, adjustments, images, other family members) is not merged; its item says why. Every
+        row a merge changes is kept by the implementation, so a merge can be undone |
 
         | `PortalInvitation` | Invites patients who registered through a patient-facing application to sign in, once their
         chart is active |
@@ -129145,6 +129165,7 @@ components:
           - Created
           - CreatedNotBooked
           - ExistingPatient
+          - EmailInUse
           - Repeat
         PatNum:
           type:
@@ -159713,6 +159734,7 @@ components:
       - Insurance
       - Claims
       - Billing
+      - Patients
     WorkflowJobCreate:
       type: object
       required:

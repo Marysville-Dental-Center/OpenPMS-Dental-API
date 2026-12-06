@@ -6057,6 +6057,7 @@ What area a job type works in.
 | `Insurance` |  |
 | `Claims` |  |
 | `Billing` |  |
+| `Patients` |  |
 
 ## WorkflowJobState
 
