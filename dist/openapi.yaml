@@ -75794,13 +75794,14 @@ paths:
 
         | `MergeDuplicateCharts` | Merges a prospective chart that a patient-facing application''s intake made into the chart
         of the same person (the same first name, last name and birth date, and the same email or mobile number; only when
-        exactly one chart matches), as the program''s Merge Patients does: its visits, treatment-planned procedures, insurance,
-        notes, forms and tasks move to the kept chart, which gets its estimates, and the merged chart becomes archived and
-        linked to the kept one. What the kept chart already has is not moved twice: an unscheduled or broken visit when the
-        kept chart has the same visit type scheduled, a treatment-planned procedure it already plans, a plan of the same carrier
-        and subscriber ID. Two scheduled visits both move, and a staff task asks which to keep. A chart holding anything else
-        (completed work, claims, payments, adjustments, images, other family members) is not merged; its item says why. Every
-        row a merge changes is kept by the implementation, so a merge can be undone |
+        exactly one chart matches), first as the program''s Merge Patients does, step for step (everything the chart holds
+        moves to the kept chart, and the merged chart becomes archived and linked to the kept one), then the clean-up the
+        program leaves to a person: an unscheduled or broken visit deleted when the kept chart has the same visit type scheduled,
+        a treatment-planned procedure it already planned deleted, a second active treatment plan joined to the kept one, a
+        plan of the same carrier and subscriber ID dropped, and the estimates of the procedures that came made again. Two
+        scheduled visits of a type leave a staff task asking which to keep. A chart holding anything else (completed work,
+        claims, payments, adjustments, images, other family members) is not merged; its item says why. Every row a merge changes
+        is kept by the implementation, so a merge can be undone |
 
         | `PortalInvitation` | Invites patients who registered through a patient-facing application to sign in, once their
         chart is active |
