@@ -118,5 +118,10 @@ This repository is **public**. These rules are the same in every public reposito
 - **GitHub Actions may run** this repository's checks (public repositories only).
 - Decisions recorded here are written for any practice; the office's own reasons stay in its private
   repositories.
+- **No importers for a practice's reference data** (owner, 2026-12-07). Lists a practice loads into its database
+  (procedure codes, fee schedules, carriers, medications, prescription templates, forms, task lists) are kept by the
+  practice as reviewed SQL and applied as data steps, outside the product. No feature imports them from a file, a
+  download or a list built into the code; features read them from the database. Importers inherited from Open
+  Dental are not extended, and an added one is removed.
 
 <!-- END common rules -->
