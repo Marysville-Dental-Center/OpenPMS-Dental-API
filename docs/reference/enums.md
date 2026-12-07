@@ -638,7 +638,7 @@ How a payer is reached. `Electronic` covers any electronic means the implementat
 
 ## ClearinghouseDeliveryState
 
-`Pending` (queued), `Sent` (handed to the channel), `Confirmed` (the payer or the receiving fax machine confirmed it), `AwaitingMail` (printed or waiting to be printed and mailed), `Mailed`, `Failed`, `Cancelled`.
+`Held` (waiting for a person to send it: the payer's `ElectronicClaims` is `Held`), `Pending` (queued), `Sent` (handed to the channel), `Confirmed` (the payer or the receiving fax machine confirmed it), `AwaitingMail` (printed or waiting to be printed and mailed), `Mailed`, `Failed`, `Cancelled`.
 
 | Value | Stored as |
 |---|---|
@@ -649,6 +649,7 @@ How a payer is reached. `Electronic` covers any electronic means the implementat
 | `Mailed` |  |
 | `Failed` |  |
 | `Cancelled` |  |
+| `Held` |  |
 
 ## ClearinghouseInquiryState
 

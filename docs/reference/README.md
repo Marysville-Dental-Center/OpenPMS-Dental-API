@@ -91,7 +91,7 @@ Generated from the specification (`dist/openapi.yaml`). The guide explains how t
 | [Clearinghouse reports](clearinghouse-reports.md) | 4 | Replies waiting for the client to pick up (999, 277CA, 277, 835, and 271s that came late), each fetched as raw X12 and then acknowledged. A predetermination's answer comes as an 835 with `CLP02` 25 (pricing only, no payment) and each line's estimate as an `OA 101` adjustment. |
 | [Clearinghouse inquiries](clearinghouse-inquiries.md) | 9 | Eligibility and benefits (270 to 271) and claim status (276 to 277), at once or, for a slow payer, later. |
 | [Clearinghouse attachments](clearinghouse-attachments.md) | 10 | Images and a narrative for a claim, with the attachment ID that goes in the 837's PWK segment. |
-| [Clearinghouse deliveries](clearinghouse-deliveries.md) | 10 | How each claim went to its payer: electronically, by fax or by mail, part by part; and what must be printed and mailed. |
+| [Clearinghouse deliveries](clearinghouse-deliveries.md) | 11 | How each claim went to its payer: electronically, by fax or by mail, part by part; and what must be printed and mailed. |
 | [Clearinghouse payers](clearinghouse-payers.md) | 5 | The payers the implementation can reach, by which channels and for which transactions. |
 | [Clearinghouse evidence](clearinghouse-evidence.md) | 6 | Every transaction with its raw payloads and any other evidence of what the payer returned, kept as patient data; and requests from the implementation for a person to act on a payer's site. |
 | [Workflow job types](workflow-job-types.md) | 1 | What the implementation can run. Each job type publishes a JSON Schema for its settings, so a client can draw a setup screen for a job type it has never seen. |

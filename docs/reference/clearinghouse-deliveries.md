@@ -79,6 +79,31 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /clearinghouse/deliveries/{DeliveryNum}/Send`
+
+**Send a held delivery now, as a person decided.**
+
+A claim whose payer's `ElectronicClaims` is `Held` waits, its electronic parts `Held`, until a person sends it: then its held parts are queued (`Pending`) on the electronic channel, or on `Channel` when one is given (for example by mail instead). Nothing about a held claim is sent before. A delivery with no held part is `409`; a channel the payer does not offer is `422`. Emits `clearinghouse.delivery.updated`.
+
+Operation: `sendClearinghouseDelivery` · since 1.0 · permission: `ClaimSend`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DeliveryNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The delivery, its held parts queued. (application/json: [ClearinghouseDelivery](#clearinghousedelivery)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /clearinghouse/mailings`
 
 **List what must be printed and mailed, oldest first.**

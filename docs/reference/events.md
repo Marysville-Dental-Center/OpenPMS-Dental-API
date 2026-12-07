@@ -921,7 +921,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `clearinghouse.report.acknowledged` | `/clearinghouse/reports` | A client acknowledged a report after importing it. | `ClaimSend`, `ClaimView` |
 | `clearinghouse.inquiry.completed` | `/clearinghouse/eligibility` | An eligibility or claim-status inquiry that was answered with `202` is now complete (or failed). | `InsuranceVerification`, `ClaimView` |
 | `clearinghouse.attachment.updated` | `/clearinghouse/attachments` | An attachment changed: an image was added or removed, it was submitted, or the payer accepted or refused it. | `ClaimSend` |
-| `clearinghouse.delivery.updated` | `/clearinghouse/deliveries` | A part of a claim's delivery changed state (sent, confirmed, waiting to be mailed, mailed). | `ClaimSend` |
+| `clearinghouse.delivery.updated` | `/clearinghouse/deliveries` | A part of a claim's delivery changed state (held for a person, sent, confirmed, waiting to be mailed, mailed). | `ClaimSend` |
 | `clearinghouse.delivery.failed` | `/clearinghouse/deliveries` | A claim could not be delivered on any channel the payer offers; a workflow alert is raised too. | `ClaimSend` |
 | `clearinghouse.mailing.created` | `/clearinghouse/mailings` | Something must be printed and mailed. | `ClaimSend` |
 | `clearinghouse.mailing.updated` | `/clearinghouse/mailings` | A mailing was printed, mailed or cancelled. | `ClaimSend` |

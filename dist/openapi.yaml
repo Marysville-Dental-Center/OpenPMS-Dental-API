@@ -74925,6 +74925,57 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /clearinghouse/deliveries/{DeliveryNum}/Send:
+    parameters:
+    - name: DeliveryNum
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    post:
+      operationId: sendClearinghouseDelivery
+      summary: Send a held delivery now, as a person decided.
+      description: 'A claim whose payer''s `ElectronicClaims` is `Held` waits, its electronic parts `Held`, until a person
+        sends it: then its held parts are queued (`Pending`) on the electronic channel, or on `Channel` when one is given
+        (for example by mail instead). Nothing about a held claim is sent before. A delivery with no held part is `409`; a
+        channel the payer does not offer is `422`. Emits `clearinghouse.delivery.updated`.'
+      tags:
+      - Clearinghouse deliveries
+      x-since: '1.0'
+      x-permission:
+      - ClaimSend
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                Channel:
+                  $ref: '#/components/schemas/ClearinghouseChannel'
+      responses:
+        '200':
+          description: The delivery, its held parts queued.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClearinghouseDelivery'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /clearinghouse/mailings:
     get:
       operationId: listClearinghouseMailings
@@ -91834,8 +91885,9 @@ components:
           format: date-time
     ClearinghouseDeliveryState:
       type: string
-      description: '`Pending` (queued), `Sent` (handed to the channel), `Confirmed` (the payer or the receiving fax machine
-        confirmed it), `AwaitingMail` (printed or waiting to be printed and mailed), `Mailed`, `Failed`, `Cancelled`.'
+      description: '`Held` (waiting for a person to send it: the payer''s `ElectronicClaims` is `Held`), `Pending` (queued),
+        `Sent` (handed to the channel), `Confirmed` (the payer or the receiving fax machine confirmed it), `AwaitingMail`
+        (printed or waiting to be printed and mailed), `Mailed`, `Failed`, `Cancelled`.'
       enum:
       - Pending
       - Sent
@@ -91844,6 +91896,7 @@ components:
       - Mailed
       - Failed
       - Cancelled
+      - Held
     ClearinghouseInquiry:
       type: object
       required:
@@ -92192,8 +92245,19 @@ components:
           - string
           - 'null'
           pattern: ^[0-9]{9}$
-          description: The payer's federal tax ID, nine digits. A remittance the implementation builds from the payer's own
-            records (its website's payments and estimates) names the payer by it, and waits until it is set.
+          description: 'The payer''s federal tax ID, nine digits, when the practice set it here. A remittance the implementation
+            builds from the payer''s own records (its website''s payments and estimates) names the payer by its tax ID: the
+            one on the payer''s carriers in the practice database when they hold it, else this one, and waits until one is
+            known.'
+        ElectronicClaims:
+          type: string
+          enum:
+          - Held
+          - Automatic
+          default: Held
+          description: 'How a claim the electronic channel carries goes: `Held` waits on its delivery for a person to send
+            it (`sendClearinghouseDelivery`), one claim at a time; `Automatic` goes at once. A practice changes it to `Automatic`
+            once it trusts how the implementation reaches this payer.'
         Notes:
           type:
           - string
@@ -92339,6 +92403,11 @@ components:
           - string
           - 'null'
           description: Nine digits; a hyphen after the second is dropped.
+        ElectronicClaims:
+          type: string
+          enum:
+          - Held
+          - Automatic
         Notes:
           type:
           - string
@@ -166131,7 +166200,7 @@ x-events:
   - ClaimSend
 - Type: clearinghouse.delivery.updated
   Resource: /clearinghouse/deliveries
-  Description: A part of a claim's delivery changed state (sent, confirmed, waiting to be mailed, mailed).
+  Description: A part of a claim's delivery changed state (held for a person, sent, confirmed, waiting to be mailed, mailed).
   Permission:
   - ClaimSend
 - Type: clearinghouse.delivery.failed
