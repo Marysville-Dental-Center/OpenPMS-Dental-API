@@ -147,7 +147,7 @@ Operation: `getClearinghousePayerAttachmentRequirements` · since 1.0 · permiss
 |---|---|---|
 | `Channel` | [ClearinghouseChannel](enums.md#clearinghousechannel) | **required** |
 | `Transactions` | array of [ClearinghouseTransactionKind](enums.md#clearinghousetransactionkind) | **required** · What this channel can do for this payer. |
-| `State` | one of `Ok`, `Degraded`, `Down`, `NeedsPerson`, `Disabled` | **required** · `NeedsPerson`: waiting on an intervention. |
+| `State` | one of `Ok`, `Degraded`, `Down`, `NeedsPerson`, `Disabled` | **required** · `Degraded`: part of what the channel carries is paused, because the payer's side changed where it is done; `Transactions` leaves those out until they work again, and a `WorkflowAlert` of kind `AdapterBroken` says which. `Down`: nothing on the channel can be used until it works again. `NeedsPerson`: waiting on an intervention. `StateDetail` says why. |
 | `StateDetail` | string, or null |  |
 | `AttachmentLimits` | [ClearinghouseAttachmentLimits](#clearinghouseattachmentlimits) |  |
 | `FaxNumber` | string, or null | For `Fax` |

@@ -92297,7 +92297,10 @@ components:
           - Down
           - NeedsPerson
           - Disabled
-          description: '`NeedsPerson`: waiting on an intervention.'
+          description: '`Degraded`: part of what the channel carries is paused, because the payer''s side changed where it
+            is done; `Transactions` leaves those out until they work again, and a `WorkflowAlert` of kind `AdapterBroken`
+            says which. `Down`: nothing on the channel can be used until it works again. `NeedsPerson`: waiting on an intervention.
+            `StateDetail` says why.'
         StateDetail:
           type:
           - string

@@ -2063,7 +2063,7 @@ components:
           type: array
           description: What this channel can do for this payer.
           items: {$ref: '#/components/schemas/ClearinghouseTransactionKind'}
-        State: {type: string, enum: [Ok, Degraded, Down, NeedsPerson, Disabled], description: '`NeedsPerson`: waiting on an intervention.'}
+        State: {type: string, enum: [Ok, Degraded, Down, NeedsPerson, Disabled], description: "`Degraded`: part of what the channel carries is paused, because the payer's side changed where it is done; `Transactions` leaves those out until they work again, and a `WorkflowAlert` of kind `AdapterBroken` says which. `Down`: nothing on the channel can be used until it works again. `NeedsPerson`: waiting on an intervention. `StateDetail` says why."}
         StateDetail: {type: [string, 'null']}
         AttachmentLimits: {$ref: '#/components/schemas/ClearinghouseAttachmentLimits'}
         FaxNumber: {type: [string, 'null'], description: For `Fax`, E.164.}
