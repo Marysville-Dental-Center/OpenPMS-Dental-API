@@ -76670,8 +76670,9 @@ paths:
         the patient is booked |
 
         | `StaffList` | Files one staff task a day listing what needs doing from a defined list: insurance to verify before
-        visits, procedures not billed, claims not sent, visits with no clinical note, same-day eligibility checks; closes
-        yesterday''s |
+        visits, procedures not billed, claims not sent, visits with no clinical note, same-day eligibility checks, finished
+        maintenance checks still missing the log note their reminder asks for (one list per person''s task list); closes yesterday''s
+        |
 
         | `ProcedureReminder` | Files a timed staff reminder around a procedure (for example, equipment care after a given
         procedure ends), moved if the appointment moves |
