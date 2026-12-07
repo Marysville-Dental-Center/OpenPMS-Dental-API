@@ -1236,6 +1236,13 @@ components:
             - {$ref: '#/components/schemas/WorkflowTaskSpec'}
             - {type: 'null'}
         OnlyDuringOfficeHours: {type: boolean, default: false, description: Send only while the office is open (from the schedule).}
+        MinimumAmount:
+          type: [number, 'null']
+          x-money: true
+          description: >-
+            Take the step only for a record whose amount is at least this when the step is due (the planned treatment's
+            fees for `UnscheduledTreatment` and `RemainingBenefits`, the balance for `Balance`, the claim's fee for
+            `UnpaidClaim`); otherwise the step is passed over and the sequence goes on to the next. Null: every record.
     WorkflowTaskSpec:
       type: object
       description: A staff task a step files, in the PMS task lists (`tasks`).
@@ -1258,7 +1265,9 @@ components:
           description: >-
             Who enters: `UnscheduledTreatment` (treatment planned, nothing booked), `Recall` (due, not booked),
             `MissedAppointment`, `LateCancellation`, `Balance` (an overdue balance after insurance), `RemainingBenefits`
-            (planned treatment and benefits that reset at the plan year's end), `UnconfirmedAppointment`,
+            (planned treatment and benefits that reset at the plan year's end: treatment planned and not booked, for a
+            patient whose primary plan's year ends within `BeforePlanYearEnd`; a patient enters once per plan year, and
+            the entry closes when the treatment is booked or the plan year ends), `UnconfirmedAppointment`,
             `UnpaidClaim` (staff tasks only), `NewPatientLead` (a `comm` prospect), `GoodFaithEstimate` (a patient without
             insurance, or choosing not to use it, with treatment planned or booked who has not been given a
             good-faith estimate of its cost).
@@ -1269,7 +1278,7 @@ components:
           items: {$ref: '#/components/schemas/WorkflowSequenceStep'}
         StartFrom:
           type: string
-          description: 'What the first step''s delay counts from: when the record became eligible, or its own date (the treatment-planned date, the due date, the missed visit).'
+          description: 'What the first step''s delay counts from: when the record became eligible, or its own date (the treatment-planned date, the due date, the missed visit; for `RemainingBenefits` always the day its season opens, `BeforePlanYearEnd` before the plan year ends).'
           enum: [Eligible, RecordDate]
         StopWhen:
           type: array
@@ -1279,7 +1288,16 @@ components:
         RestartAfter: {type: [string, 'null'], format: duration-hms, description: 'Start over this long after the last step''s task was done, if the patient is still eligible.'}
         MaxPerRun: {type: [integer, 'null'], minimum: 1, description: At most this many patients messaged per run.}
         LookBack: {type: [string, 'null'], format: duration-hms, description: 'Only records from this far back (for example, missed visits of the last 14 days).'}
-        MinimumAmount: {type: [number, 'null'], x-money: true, description: For balances and remaining benefits.}
+        MinimumAmount: {type: [number, 'null'], x-money: true, description: 'The least amount that enters the sequence: the balance for `Balance`, the planned treatment''s fees for `RemainingBenefits`. A step''s own `MinimumAmount` limits that step alone.'}
+        BeforePlanYearEnd:
+          type: [string, 'null']
+          format: duration-hms
+          description: >-
+            For `RemainingBenefits`: how long before the end of the patient's plan year (the primary plan's renewal
+            date) the season opens. Its steps count from that day; nothing goes out before it, and entries still open
+            when the plan year ends close. Null: 1872:00:00 (78 days, October 15 for a plan year that ends on
+            December 31).
+          examples: ['1872:00:00']
         Hours:
           type: object
           description: The hours of the day (practice time) the sequence may act; outside them items wait.
