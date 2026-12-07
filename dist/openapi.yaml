@@ -162837,6 +162837,13 @@ components:
           default: false
           description: 'For a task step: file it only after the message steps before it were sent, unless the patient cannot
             be reached at all.'
+        OnlyWhenUnreachable:
+          type: boolean
+          default: false
+          description: 'For a task step: file it only for a patient the practice cannot message, meaning no email address
+            and no mobile number that may be texted (none on file, no text consent in the patient''s contact preferences,
+            or the number opted out). For anyone else the step waits, and is filed if that changes while the sequence is open.
+            A patient whose contact preference is not to be contacted is never in a sequence.'
         Task:
           description: A staff task to file at this step, in addition to or instead of a message.
           oneOf:
