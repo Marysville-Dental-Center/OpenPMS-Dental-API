@@ -864,6 +864,12 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `scheduling.waitlist.joined` | `/scheduling/waitlist` | A patient joined the waitlist. | `AppointmentsModule` |
 | `scheduling.waitlist.left` | `/scheduling/waitlist` | A patient left the waitlist or was booked earlier. | `AppointmentsModule` |
 | `scheduling.link.created` | `/scheduling/links` | A one-time booking link was issued. | `AppointmentsModule` |
+| `scheduling.release.created` | `/scheduling/releases` | A planned appointment was released for scheduling, by a user or an automatic rule. | `AppointmentsModule` |
+| `scheduling.release.updated` | `/scheduling/releases` | A release's options | `AppointmentsModule` |
+| `scheduling.release.opened` | `/scheduling/releases` | A release became bookable: released, its plan signed, its prior visit scheduled, new options after exhaustion, or its booking cancelled. | `AppointmentsModule` |
+| `scheduling.release.exhausted` | `/scheduling/releases` | Every open time inside a self-schedule release's options was taken. | `AppointmentsModule` |
+| `scheduling.release.booked` | `/scheduling/releases` | A release's planned appointment was scheduled. | `AppointmentsModule` |
+| `scheduling.release.closed` | `/scheduling/releases` | A release expired or was withdrawn. | `AppointmentsModule` |
 | `scheduling.link.used` | `/scheduling/links` | A one-time booking link was used to book | `AppointmentsModule` |
 | `forms.rule.created` | `/forms/rules` | A due rule was created. | any signed-in user |
 | `forms.rule.updated` | `/forms/rules` | A due rule changed. | any signed-in user |

@@ -50,6 +50,9 @@ own. Purposes:
   application's own form (contact details, insurance, photos): it offers `Register` while the chart is not yet
   activated (prospective), and `Nothing` once it is. Nothing here spends it (the application's registration is
   its own); it is valid until a day after the visit by default, however far off the visit is (at most 90 days).
+- `Release`: one scheduling release (`ReleaseNum`): book one of its times (self-schedule), or give preferred
+  times (staff-schedule). Valid until the release's `DateLatest` by default, at most three times
+  `Links.LifetimeDays`; spent when the release is booked, expires or is withdrawn.
 
 Default lifetime `Links.LifetimeDays` (21 days). Emits `scheduling.link.created`.
 
@@ -122,6 +125,14 @@ The answer is decided at that moment:
 - `Booked`: the patient already has a scheduled appointment that covers the offer (its time is given).
 - `Pending`: an open request already covers it.
 - `Nothing`: nothing to offer (the patient is not active, the treatment is done).
+- `Sign` (a `Release` link): the release waits for the patient's signature on the treatment plan; the
+  patient signs in the patient-facing application first (a link never signs).
+- `Exhausted` (a `Release` link): every offered time was taken; the practice is finding new ones.
+
+A `Release` link gives `Book` for a self-schedule release, `Request` for a staff-schedule one, `Pending`
+once preferred times were given, and `Booked` once its planned appointment is scheduled. A `Treatment`
+link gives `Book` when the patient has exactly one open self-schedule release; the booking then goes to
+that release.
 - `Expired`: the token expired, was revoked or was spent.
 
 Only the patient's preferred or first name is returned, never other details. Tokens that open no
@@ -149,7 +160,7 @@ Request body (`application/json`): [SchedulingLinkToken](#schedulinglinktoken)
 
 **List the open times a link may book or request.**
 
-As `GET /scheduling/slots` for the link's visit type and mode, within the link's window; 410-like `link_expired` (422) when it no longer offers times. Changes nothing.
+As `GET /scheduling/slots` for the link's visit type and mode, within the link's window (for a release, as `GET /scheduling/releases/{ReleaseNum}/Slots`); 410-like `link_expired` (422) when it no longer offers times. Changes nothing.
 
 Operation: `listSchedulingLinkSlots` · since 1.0 · permission: `PatientPortal`
 
@@ -173,7 +184,7 @@ Request body (`application/json`): [SchedulingLinkToken](#schedulinglinktoken) a
 
 **Book with a link.**
 
-As `POST /scheduling/bookings` for the link's patient and visit type, with the link's source. For a recall link the recall's scheduled date is set; for a missed-visit link the note says it rebooks that appointment. The link is spent. Files a staff task when the rule set's `StaffTasks.BookedFromLink` is on (on by default). Emits `scheduling.link.used` and `scheduling.booking.created`.
+As `POST /scheduling/bookings` for the link's patient and visit type, with the link's source. For a recall link the recall's scheduled date is set; for a missed-visit link the note says it rebooks that appointment; for a release link (or a treatment link answering `Book`) it is `POST /scheduling/releases/{ReleaseNum}/Book`. The link is spent. Files a staff task when the rule set's `StaffTasks.BookedFromLink` is on (on by default). Emits `scheduling.link.used` and `scheduling.booking.created`.
 
 Operation: `bookSchedulingLink` · since 1.0 · permission: `PatientPortal`
 
@@ -198,7 +209,7 @@ Request body (`application/json`): [SchedulingLinkToken](#schedulinglinktoken) a
 
 **Request times with a link.**
 
-As `POST /scheduling/requests` for the link's patient, with up to the rule set's maximum preferred times. The link is spent. Emits `scheduling.link.used` and `scheduling.request.created`.
+As `POST /scheduling/requests` for the link's patient, with up to the rule set's maximum preferred times (for a staff-schedule release link, as `POST /scheduling/releases/{ReleaseNum}/Preferences`, and the link stays usable to change them until the release closes). The link is spent. Emits `scheduling.link.used` and `scheduling.request.created`.
 
 Operation: `requestSchedulingLink` · since 1.0 · permission: `PatientPortal`
 
@@ -287,6 +298,7 @@ Request body (`application/json`): [SchedulingLinkToken](#schedulinglinktoken)
 | `AptNum` | integer (int64), or null |  |
 | `AppointmentTypeNum` | integer (int64), or null |  |
 | `OfferedSlot` | [SchedulingSlot](#schedulingslot) or null |  |
+| `ReleaseNum` | integer (int64), or null |  |
 | `State` | one of `Active`, `Used`, `Expired`, `Revoked` | **required** |
 | `ExpiresAt` | string (date-time) | **required** |
 | `DateTimeCreated` | string (date-time) | **required** |
@@ -306,6 +318,7 @@ Request body (`application/json`): [SchedulingLinkToken](#schedulinglinktoken)
 | `AptNum` | integer (int64), or null | For `Missed`, `Confirm` and `Registration`; for `WaitlistOffer`, the later appointment that moves up (by default the one the patient's waitlist entry flagged). |
 | `AppointmentTypeNum` | integer (int64), or null | Overrides the visit type the purpose implies. |
 | `OfferedSlot` | [SchedulingSlot](#schedulingslot) or null | For `WaitlistOffer`. |
+| `ReleaseNum` | integer (int64), or null | For `Release`. |
 | `ExpiresAt` | string (date-time), or null | Defaults from the rule set. |
 | `JobNum` | integer (int64), or null | The workflow job that issued it |
 
@@ -325,7 +338,7 @@ The URL of the next page, or null on the last page.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Mode` | one of `Book`, `Request`, `Confirm`, `Booked`, `Pending`, `Nothing`, `Expired`, `Register` | **required** |
+| `Mode` | one of `Book`, `Request`, `Confirm`, `Booked`, `Pending`, `Nothing`, `Expired`, `Register`, `Sign`, `Exhausted` | **required** |
 | `Purpose` | [SchedulingLinkPurpose](enums.md#schedulinglinkpurpose) or null |  |
 | `FirstName` | string, or null | The preferred name |
 | `PatNum` | integer (int64), or null | The patient the link reaches, for a caller that may read patients (`FamilyModule`), so it can tie the visit to the patient it already knows; null for any other caller, and for `Expired`. |
@@ -335,6 +348,7 @@ The URL of the next page, or null on the last page.
 | `OfferedSlot` | [SchedulingSlot](#schedulingslot) or null |  |
 | `Appointment` | object, or null | For `Confirm`, `Booked` and `Register`, the appointment's time (and nothing else). |
 | `Wording` | one of `Rebook`, `LateCancelRebook`, `None`, or null | For a missed or late-cancelled visit, which wording to use. |
+| `Release` | object, or null | For a link that reaches a release, what the patient may see of it (and nothing else). |
 | `ExpiresAt` | string (date-time), or null |  |
 
 ### SchedulingLinkToken
@@ -359,6 +373,7 @@ The URL of the next page, or null on the last page.
 | `Note` | string, or null |  |
 | `RecallNum` | integer (int64), or null |  |
 | `LinkNum` | integer (int64), or null | The one-time link it came from. |
+| `ReleaseNum` | integer (int64), or null | The staff-schedule release whose preferred times it carries. |
 | `Source` | [SchedulingSource](enums.md#schedulingsource) | **required** |
 | `State` | [SchedulingRequestState](enums.md#schedulingrequeststate) | **required** |
 | `BookedAptNum` | integer (int64), or null |  |

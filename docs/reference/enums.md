@@ -5167,6 +5167,38 @@ For schedule timeblocks.
 | `WaitlistOffer` |  |
 | `Confirm` |  |
 | `Registration` |  |
+| `Release` |  |
+
+## SchedulingReleaseMode
+
+`SelfSchedule`: the patient books one of the open times inside the provider's options. `StaffSchedule`: staff schedule it, guided by the provider's preferences and the patient's preferred times.
+
+| Value | Stored as |
+|---|---|
+| `SelfSchedule` |  |
+| `StaffSchedule` |  |
+
+## SchedulingReleaseState
+
+`Waiting`: not yet bookable (see `WaitingFor`). `Open`: bookable (self-schedule) or awaiting staff (staff-schedule). `Exhausted`: every open time inside the options was taken; the patient can no longer book it until the options change. `Booked`: its planned appointment was scheduled. `Expired`: `DateLatest` passed. `Withdrawn`: withdrawn, or its planned appointment was deleted or its procedures were completed.
+
+| Value | Stored as |
+|---|---|
+| `Waiting` |  |
+| `Open` |  |
+| `Exhausted` |  |
+| `Booked` |  |
+| `Expired` |  |
+| `Withdrawn` |  |
+
+## SchedulingReleaseWaitingFor
+
+`Signature`: a procedure is not on a signed treatment plan whose signature validates. `PriorVisit`: the visit named in `After` is not scheduled yet.
+
+| Value | Stored as |
+|---|---|
+| `Signature` |  |
+| `PriorVisit` |  |
 
 ## SchedulingRequestState
 

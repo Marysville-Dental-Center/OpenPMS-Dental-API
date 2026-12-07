@@ -422,6 +422,11 @@ signatures, bound to the plan's text and amounts. A one-page PDF is archived in 
 treatment-plan image category (the forms settings' `ImageCategories.TreatmentPlan`). Emits `patient.treatmentplan.accepted`; the answer lists the consents
 now due for the accepted procedures.
 
+Signing is what a self-schedule release waits for (`/scheduling/releases`): in the same transaction every
+release of the patient waiting only on the signature opens (`scheduling.release.opened`), and the rule
+set's automatic release rules (`Releases.AutoRules`) run on the accepted procedures. The answer lists the
+releases now open (`OpenReleaseNums`), so the application can go straight to booking them.
+
 Operation: `acceptPatientMeTreatmentPlan` · since 1.0 · permission: any signed-in user · patient token: own data and family only
 
 | Parameter | In | Type | Notes |
@@ -1086,6 +1091,7 @@ All of: [PatientMeRegistrationFields](#patientmeregistrationfields), the fields 
 | `Items` | array of [PatientMePlanItem](#patientmeplanitem) | **required** |
 | `Totals` | [PatientMePlanTotals](#patientmeplantotals) | **required** |
 | `ConsentsRequired` | array of [PatientMeConsentRequired](#patientmeconsentrequired) |  |
+| `OpenReleaseNums` | array of integer (int64) | The scheduling releases (`/scheduling/releases`) open after this signature, made by it or waiting on it. |
 
 ### PatientMeUpdate
 

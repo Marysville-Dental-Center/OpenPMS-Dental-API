@@ -338,6 +338,46 @@ tags:
     open links); the offer is spent once it has been used, and the token expires.
 
     '
+- name: SchedulingReleases
+  description: 'A provider''s instruction for scheduling one **planned appointment** (the next visit, with its procedures
+
+    and length): either the patient books it in a patient-facing application, from **options** the provider
+
+    gives (windows of days and hours, the provider, the operatories, the earliest and latest date, an order after
+
+    another visit), or staff schedule it, guided by the provider''s **preferences** and the patient''s preferred
+
+    times. Options are not held: a time is offered only while it is free, and when every one is taken the release
+
+    is **exhausted**, the patient can no longer book it, the provider gets one task to give new options or hand
+
+    the visit to staff, and the release shows as exhausted to staff.
+
+
+    A self-schedule release is bookable only once every procedure on it is on a signed treatment plan whose
+
+    signature still validates; until then it waits, and it opens when the plan is signed. Automatic release rules
+
+    in the rule set (`Releases.AutoRules`) release routine work by procedure code with no one deciding each
+
+    time.
+
+
+    A release closes by itself: `Booked` when its planned appointment is scheduled by any route (this part, a
+
+    request, the client''s planned appointment tracker, `SchedulePlanned`); `Withdrawn` when the planned
+
+    appointment is deleted or its procedures are completed; `Expired` after `DateLatest`. Exhaustion is checked
+
+    whenever something can take a time (an appointment made, moved or lengthened, a blockout, a closure, a
+
+    schedule change) and by workflow as a backstop. A change a client writes to the database itself rather than
+
+    through this API (a planned appointment scheduled, a plan signed, an appointment moved) is noticed at
+
+    workflow''s next run. Workflow''s `SchedulingReleaseNotice` tells the patient.
+
+    '
 - name: FormsRules
   description: "When each form or consent is due, as data, so every client asks the same question and gets the same\nanswer.\
     \ A rule ties one form definition (`eformdefs`) to a trigger and a frequency:\n\n- **Patient**: due for every patient\
@@ -66083,6 +66123,504 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Problem'
+  /scheduling/releases:
+    get:
+      operationId: listSchedulingReleases
+      summary: List scheduling releases.
+      description: Staff see every release they filter for; a patient token sees the releases of its patient and the family
+        members it reaches, without `NoteStaff`. With `State` omitted, every state is listed.
+      tags:
+      - SchedulingReleases
+      x-since: '1.0'
+      x-permission:
+      - AppointmentsModule
+      x-patient-scope: true
+      parameters:
+      - $ref: '#/components/parameters/PatNum'
+      - name: ProvNum
+        in: query
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: Mode
+        in: query
+        schema:
+          $ref: '#/components/schemas/SchedulingReleaseMode'
+      - name: State
+        in: query
+        schema:
+          $ref: '#/components/schemas/SchedulingReleaseState'
+      - name: PlannedAptNum
+        in: query
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/ClinicNum'
+      - $ref: '#/components/parameters/DateTStamp'
+      - $ref: '#/components/parameters/Offset'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of releases.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchedulingReleaseList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createSchedulingRelease
+      summary: Release a planned appointment for scheduling.
+      description: "Validates that `PlannedAptNum` is a planned appointment (`AptStatus` Planned) of an active patient (422\n\
+        `patient_not_active` otherwise) with a pattern (422 `no_length`), that has no other release that is not\nclosed (409\
+        \ `release_open`); that the provider and operatories exist and are not hidden; that every window\nis well formed and\
+        \ lies inside `[DateEarliest, DateLatest]`; that `After.AptNum` is another planned or\nscheduled appointment of the\
+        \ same patient. `DateLatest` defaults to today plus the rule set's\n`Releases.DefaultLatestDays`; `ProvNum`, `OperatoryNums`\
+        \ and `Windows` default from the provider's preset\nwhen the request leaves them out, and `ProvNum` then from the\
+        \ planned appointment.\n\nThe release starts `Open`, or `Waiting` with the reasons in `WaitingFor`:\n- `Signature`\
+        \ (`SelfSchedule` only): a procedure on the planned appointment is not on a signed treatment\n  plan whose signature\
+        \ still validates (a saved plan, signed, whose text and amounts are unchanged since).\n- `PriorVisit`: `After` names\
+        \ a visit that is not scheduled yet.\n\nA `SelfSchedule` release that opens with no open time at all is `Exhausted`\
+        \ at once. Emits\n`scheduling.release.created` (and `scheduling.release.opened` when it starts `Open`). With `Notify`,\
+        \ the\n`SchedulingReleaseNotice` workflow job tells the patient; without it, nothing is sent until a later\nchange\
+        \ asks to notify.\n"
+      tags:
+      - SchedulingReleases
+      x-since: '1.0'
+      x-permission:
+      - AppointmentCreate
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SchedulingReleaseCreate'
+            example:
+              PlannedAptNum: 88120
+              Mode: SelfSchedule
+              ProvNum: 1
+              OperatoryNums:
+              - 1
+              - 3
+              Windows:
+              - DateFrom: '2026-03-02'
+                DateTo: '2026-04-10'
+                Days:
+                - Tuesday
+                - Thursday
+                Start: '13:00'
+                End: '17:00'
+              DateEarliest: '2026-03-02'
+              DateLatest: '2026-04-10'
+              NotePatient: Please plan for about 90 minutes.
+              Notify: true
+      responses:
+        '201':
+          description: Released.
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchedulingRelease'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /scheduling/releases/{ReleaseNum}:
+    parameters:
+    - $ref: '#/components/parameters/SchedulingReleaseNum'
+    get:
+      operationId: getSchedulingRelease
+      summary: Get one release.
+      description: A patient token gets the release without `NoteStaff`.
+      tags:
+      - SchedulingReleases
+      x-since: '1.0'
+      x-permission:
+      - AppointmentsModule
+      x-patient-scope: true
+      responses:
+        '200':
+          description: The release.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchedulingRelease'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: updateSchedulingRelease
+      summary: Change a release's options, dates, notes or preferences.
+      description: 'Sends only the fields to change; a list sent replaces the whole list. Checked as on creation. A release
+
+        that is `Booked`, `Expired` or `Withdrawn` cannot be changed (422 `release_closed`).
+
+
+        New options on an `Exhausted` release make it `Open` again (or `Waiting`, as on creation) and emit
+
+        `scheduling.release.opened`; with `Notify` the patient is told of the new times. A change that leaves no
+
+        open time makes an `Open` release `Exhausted`. Emits `scheduling.release.updated`.
+
+        '
+      tags:
+      - SchedulingReleases
+      x-since: '1.0'
+      x-permission:
+      - AppointmentCreate
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SchedulingReleaseUpdate'
+      responses:
+        '200':
+          description: The updated release.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchedulingRelease'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /scheduling/releases/{ReleaseNum}/Withdraw:
+    parameters:
+    - $ref: '#/components/parameters/SchedulingReleaseNum'
+    post:
+      operationId: withdrawSchedulingRelease
+      summary: Withdraw a release, or hand a self-schedule release to staff.
+      description: Closes the release as `Withdrawn` and spends its links; the planned appointment is left as it is. With
+        `HandToStaff`, a `SelfSchedule` release is withdrawn and a `StaffSchedule` release for the same planned appointment
+        is made in the same transaction, with the given preferences, and returned; its patient is told as for a new staff-schedule
+        release when `Notify`. The exhaustion task, if one was filed, is marked done. Emits `scheduling.release.closed` (and
+        `scheduling.release.created` for the new release).
+      tags:
+      - SchedulingReleases
+      x-since: '1.0'
+      x-permission:
+      - AppointmentCreate
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                HandToStaff:
+                  type: boolean
+                  default: false
+                Preferences:
+                  $ref: '#/components/schemas/SchedulingReleasePreferences'
+                NoteStaff:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 1000
+                Notify:
+                  type: boolean
+                  default: true
+      responses:
+        '200':
+          description: The withdrawn release, or with `HandToStaff` the new staff-schedule release.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchedulingRelease'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /scheduling/releases/{ReleaseNum}/Slots:
+    parameters:
+    - $ref: '#/components/parameters/SchedulingReleaseNum'
+    get:
+      operationId: listSchedulingReleaseSlots
+      summary: List the open times a self-schedule release offers.
+      description: "As `GET /scheduling/slots`, with the release in place of a visit type:\n1. **Raw times**: the release\
+        \ provider's schedule blocks attached to the release's operatories, stepped by\n   the rule set's `SlotStep`, long\
+        \ enough for the planned appointment's pattern, **inside the release's\n   windows** (with none, anywhere from `DateEarliest`\
+        \ to `DateLatest`).\n2. **Busy time, blockouts, closures, breaks, `LeadTime` and packing** as for any booking, under\
+        \ the rule set\n   covering the clinic. The rule set's `VisitTypes`, `Days` and `MaxDaysAhead` do not narrow a release:\
+        \ the\n   provider's options replace them, and `DateLatest` is the last day.\n3. **Sequence**: with `After`, only\
+        \ times `After.MinDays` to `After.MaxDays` days after that visit's\n   scheduled date.\n\nA release that is not `Open`\
+        \ offers no times: 422 `release_not_open` (a patient-facing application reads the\nrelease's `State` and `WaitingFor`\
+        \ to say what is missing, for example a plan to sign). At most 21 days per\ncall. Rate limited per caller (429). Changes\
+        \ nothing.\n"
+      tags:
+      - SchedulingReleases
+      x-since: '1.0'
+      x-permission:
+      - AppointmentsModule
+      x-patient-scope: true
+      parameters:
+      - name: From
+        in: query
+        required: true
+        description: First day.
+        schema:
+          type: string
+          format: date
+      - name: Days
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 21
+          default: 7
+      responses:
+        '200':
+          description: The open times, earliest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - Items
+                - From
+                - To
+                - ServerDateTime
+                properties:
+                  Items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SchedulingSlot'
+                  From:
+                    type: string
+                    format: date
+                  To:
+                    type: string
+                    format: date
+                  LastBookableDate:
+                    type: string
+                    format: date
+                    description: The release's `DateLatest`.
+                  ServerDateTime:
+                    $ref: '#/components/schemas/ServerDateTime'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        default:
+          $ref: '#/components/responses/Problem'
+  /scheduling/releases/{ReleaseNum}/Book:
+    parameters:
+    - $ref: '#/components/parameters/SchedulingReleaseNum'
+    post:
+      operationId: bookSchedulingRelease
+      summary: Book one of a self-schedule release's open times.
+      description: 'Refused with 422 `release_not_open` unless the release is `Open`. Re-checks the time against the release
+
+        for that one day (422 `slot_not_offered`, `too_soon`, `past_slot`, `closed`), then, in one transaction that
+
+        locks the operatory''s appointments for the time, checks for an overlap (409 `slot_taken`), that every
+
+        procedure on the planned appointment is still on a signed treatment plan whose signature validates (422
+
+        `plan_not_signed`), and that the planned appointment''s procedures are those the caller saw (`ProcNums`,
+
+        when sent; 409 `planned_changed`).
+
+
+        The appointment is made **from the planned appointment**, as `POST /appointments/{AptNum}/SchedulePlanned`
+
+        does: a new scheduled appointment with its procedures, pattern, providers (the slot''s provider), custom
+
+        fields and lab cases, `NextAptNum` pointing at the planned appointment, which stays as the record of the
+
+        plan. No appointment type''s procedures are added and the procedures'' estimates are left as they are. As
+
+        `POST /scheduling/bookings`, it is stamped `[Booked by <Source>]`, takes the rule set''s confirmation
+
+        status for the audience, and writes the history row, the security log and the program''s refresh signals.
+
+        The rule set''s `MaxFutureAppointments` never refuses it: the provider asked for this visit.
+
+
+        The release becomes `Booked`; a staff task is filed when the rule set''s `StaffTasks.BookedFromRelease` is
+
+        on. Emits `scheduling.release.booked`, `scheduling.booking.created` and `appointment.created`. When the time
+
+        was taken and no open time remains, the release is made `Exhausted` before answering, and the answer is 409
+
+        `release_exhausted` instead of `slot_taken`.
+
+        '
+      tags:
+      - SchedulingReleases
+      x-since: '1.0'
+      x-permission:
+      - AppointmentCreate
+      x-patient-scope: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SchedulingReleaseBook'
+      responses:
+        '201':
+          description: Booked.
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchedulingBooking'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        default:
+          $ref: '#/components/responses/Problem'
+  /scheduling/releases/{ReleaseNum}/Preferences:
+    parameters:
+    - $ref: '#/components/parameters/SchedulingReleaseNum'
+    post:
+      operationId: setSchedulingReleasePreferences
+      summary: Give the patient's preferred times for a staff-schedule release.
+      description: 'For a `StaffSchedule` release that is `Open` (422 `release_not_open`; 422 `wrong_mode` for a self-schedule
+        release). Files a request for a time (`/scheduling/requests`) tied to the release (`ReleaseNum`), with the planned
+        appointment''s procedures, the preferred times (checked against the request slots, at most the rule set''s `Requests.MaxPreferredTimes`),
+        the availability and the note, and its task on the request task list with the provider''s preferences beside the patient''s
+        times. A release has at most one open request: a second call updates it (and marks its task updated) instead of filing
+        another. The request closes, as every request does, once the planned appointment is scheduled. Emits `scheduling.request.created`
+        or `scheduling.request.updated`.'
+      tags:
+      - SchedulingReleases
+      x-since: '1.0'
+      x-permission:
+      - AppointmentCreate
+      x-patient-scope: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                PreferredTimes:
+                  type: array
+                  maxItems: 10
+                  items:
+                    type: string
+                    format: date-time
+                Availability:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/SchedulingAvailability'
+                Note:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 500
+      responses:
+        '200':
+          description: The release's request, filed or updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchedulingRequest'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        default:
+          $ref: '#/components/responses/Problem'
   /scheduling/links:
     get:
       operationId: listSchedulingLinks
@@ -66138,7 +66676,10 @@ paths:
         \ patient-facing\n  application's own form (contact details, insurance, photos): it offers `Register` while the chart\
         \ is not yet\n  activated (prospective), and `Nothing` once it is. Nothing here spends it (the application's registration\
         \ is\n  its own); it is valid until a day after the visit by default, however far off the visit is (at most 90 days).\n\
-        \nDefault lifetime `Links.LifetimeDays` (21 days). Emits `scheduling.link.created`.\n"
+        - `Release`: one scheduling release (`ReleaseNum`): book one of its times (self-schedule), or give preferred\n  times\
+        \ (staff-schedule). Valid until the release's `DateLatest` by default, at most three times\n  `Links.LifetimeDays`;\
+        \ spent when the release is booked, expires or is withdrawn.\n\nDefault lifetime `Links.LifetimeDays` (21 days). Emits\
+        \ `scheduling.link.created`.\n"
       tags:
       - SchedulingLinks
       x-since: '1.0'
@@ -66260,35 +66801,21 @@ paths:
     post:
       operationId: resolveSchedulingLink
       summary: Say what a link's token offers now, without changing anything.
-      description: 'Called by a trusted patient-facing application (its own service token) with the token from the URL.
-
-        A `POST` so the token never sits in a query string; it changes nothing, however often it is called.
-
-        The answer is decided at that moment:
-
-
-        - `Book`: open times can be booked (the visit type and the window are given).
-
-        - `Request`: the patient can ask for times.
-
-        - `Confirm`: the appointment can be confirmed.
-
-        - `Booked`: the patient already has a scheduled appointment that covers the offer (its time is given).
-
-        - `Pending`: an open request already covers it.
-
-        - `Nothing`: nothing to offer (the patient is not active, the treatment is done).
-
-        - `Expired`: the token expired, was revoked or was spent.
-
-
-        Only the patient''s preferred or first name is returned, never other details. Tokens that open no
-
-        link are rate limited per caller (the guessing defence); a link that opens is limited on its own, so
-
-        an application serving many patients shares no budget across their links. The opening is audited.
-
-        '
+      description: "Called by a trusted patient-facing application (its own service token) with the token from the URL.\n\
+        A `POST` so the token never sits in a query string; it changes nothing, however often it is called.\nThe answer is\
+        \ decided at that moment:\n\n- `Book`: open times can be booked (the visit type and the window are given).\n- `Request`:\
+        \ the patient can ask for times.\n- `Confirm`: the appointment can be confirmed.\n- `Booked`: the patient already\
+        \ has a scheduled appointment that covers the offer (its time is given).\n- `Pending`: an open request already covers\
+        \ it.\n- `Nothing`: nothing to offer (the patient is not active, the treatment is done).\n- `Sign` (a `Release` link):\
+        \ the release waits for the patient's signature on the treatment plan; the\n  patient signs in the patient-facing\
+        \ application first (a link never signs).\n- `Exhausted` (a `Release` link): every offered time was taken; the practice\
+        \ is finding new ones.\n\nA `Release` link gives `Book` for a self-schedule release, `Request` for a staff-schedule\
+        \ one, `Pending`\nonce preferred times were given, and `Booked` once its planned appointment is scheduled. A `Treatment`\n\
+        link gives `Book` when the patient has exactly one open self-schedule release; the booking then goes to\nthat release.\n\
+        - `Expired`: the token expired, was revoked or was spent.\n\nOnly the patient's preferred or first name is returned,\
+        \ never other details. Tokens that open no\nlink are rate limited per caller (the guessing defence); a link that opens\
+        \ is limited on its own, so\nan application serving many patients shares no budget across their links. The opening\
+        \ is audited.\n"
       tags:
       - SchedulingLinks
       x-since: '1.0'
@@ -66323,8 +66850,9 @@ paths:
     post:
       operationId: listSchedulingLinkSlots
       summary: List the open times a link may book or request.
-      description: As `GET /scheduling/slots` for the link's visit type and mode, within the link's window; 410-like `link_expired`
-        (422) when it no longer offers times. Changes nothing.
+      description: As `GET /scheduling/slots` for the link's visit type and mode, within the link's window (for a release,
+        as `GET /scheduling/releases/{ReleaseNum}/Slots`); 410-like `link_expired` (422) when it no longer offers times. Changes
+        nothing.
       tags:
       - SchedulingLinks
       x-since: '1.0'
@@ -66386,7 +66914,8 @@ paths:
       operationId: bookSchedulingLink
       summary: Book with a link.
       description: As `POST /scheduling/bookings` for the link's patient and visit type, with the link's source. For a recall
-        link the recall's scheduled date is set; for a missed-visit link the note says it rebooks that appointment. The link
+        link the recall's scheduled date is set; for a missed-visit link the note says it rebooks that appointment; for a
+        release link (or a treatment link answering `Book`) it is `POST /scheduling/releases/{ReleaseNum}/Book`. The link
         is spent. Files a staff task when the rule set's `StaffTasks.BookedFromLink` is on (on by default). Emits `scheduling.link.used`
         and `scheduling.booking.created`.
       tags:
@@ -66454,8 +66983,9 @@ paths:
     post:
       operationId: requestSchedulingLink
       summary: Request times with a link.
-      description: As `POST /scheduling/requests` for the link's patient, with up to the rule set's maximum preferred times.
-        The link is spent. Emits `scheduling.link.used` and `scheduling.request.created`.
+      description: As `POST /scheduling/requests` for the link's patient, with up to the rule set's maximum preferred times
+        (for a staff-schedule release link, as `POST /scheduling/releases/{ReleaseNum}/Preferences`, and the link stays usable
+        to change them until the release closes). The link is spent. Emits `scheduling.link.used` and `scheduling.request.created`.
       tags:
       - SchedulingLinks
       x-since: '1.0'
@@ -68060,6 +68590,15 @@ paths:
         the answer lists the consents
 
         now due for the accepted procedures.
+
+
+        Signing is what a self-schedule release waits for (`/scheduling/releases`): in the same transaction every
+
+        release of the patient waiting only on the signature opens (`scheduling.release.opened`), and the rule
+
+        set''s automatic release rules (`Releases.AutoRules`) run on the accepted procedures. The answer lists the
+
+        releases now open (`OpenReleaseNums`), so the application can go straight to booking them.
 
         '
       tags:
@@ -76034,6 +76573,14 @@ paths:
         first booking, a booking from a one-time link, and, when the practice chooses, one from the patient''s own sign-in),
         by email and, as each patient allows, text: when, what and where, and for a new patient whose chart is not yet activated
         a one-time link to fill in their details before the visit; once per visit time, minutes after the booking |
+
+        | `SchedulingReleaseNotice` | Tells a patient about a scheduling release (`/scheduling/releases`) by email and, as
+        the patient allows, text: when a self-schedule release opens (with a one-time `Release` link), when new options follow
+        an exhausted one, when a staff-schedule release invites preferred times, and once when a release waits for the patient''s
+        signature on the treatment plan (each as the rule set''s `Releases` allows); reminders while it stays open (a number
+        of days after the first message, and a number of days before `DateLatest`); never names the procedure or the tooth
+        in a message. When a self-schedule release expires unbooked it files one staff task to call the patient, and it re-checks
+        open releases for exhaustion as a backstop |
 
         | `RecallReminder` | Reminds patients whose recall is due or overdue and who have nothing scheduled, with a booking
         link |
@@ -130695,6 +131242,13 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PatientMeConsentRequired'
+        OpenReleaseNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The scheduling releases (`/scheduling/releases`) open after this signature, made by it or waiting on
+            it.
     PatientMeUpdate:
       type: object
       minProperties: 1
@@ -146310,6 +146864,11 @@ components:
           oneOf:
           - $ref: '#/components/schemas/SchedulingSlot'
           - type: 'null'
+        ReleaseNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
         State:
           type: string
           enum:
@@ -146383,6 +146942,12 @@ components:
           - $ref: '#/components/schemas/SchedulingSlot'
           - type: 'null'
           description: For `WaitlistOffer`.
+        ReleaseNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: For `Release`.
         ExpiresAt:
           type:
           - string
@@ -146427,6 +146992,8 @@ components:
           - Nothing
           - Expired
           - Register
+          - Sign
+          - Exhausted
         Purpose:
           oneOf:
           - $ref: '#/components/schemas/SchedulingLinkPurpose'
@@ -146482,6 +147049,34 @@ components:
           - LateCancelRebook
           - null
           description: For a missed or late-cancelled visit, which wording to use.
+        Release:
+          type:
+          - object
+          - 'null'
+          description: For a link that reaches a release, what the patient may see of it (and nothing else).
+          properties:
+            ReleaseNum:
+              type: integer
+              format: int64
+            Mode:
+              $ref: '#/components/schemas/SchedulingReleaseMode'
+            VisitLabel:
+              type:
+              - string
+              - 'null'
+            ProviderName:
+              type:
+              - string
+              - 'null'
+            Minutes:
+              type: integer
+            DateLatest:
+              type: string
+              format: date
+            NotePatient:
+              type:
+              - string
+              - 'null'
         ExpiresAt:
           type:
           - string
@@ -146497,6 +147092,7 @@ components:
       - WaitlistOffer
       - Confirm
       - Registration
+      - Release
     SchedulingLinkRules:
       type: object
       properties:
@@ -146539,6 +147135,581 @@ components:
           description: On a day with no appointments
           offer only times next to the day's start: null
           a break or the day's end.: null
+    SchedulingRelease:
+      type: object
+      required:
+      - ReleaseNum
+      - PatNum
+      - PlannedAptNum
+      - Mode
+      - State
+      - WaitingFor
+      - Minutes
+      - DateEarliest
+      - DateLatest
+      - ReleasedBy
+      - DateTimeCreated
+      properties:
+        ReleaseNum:
+          type: integer
+          format: int64
+          readOnly: true
+        PatNum:
+          type: integer
+          format: int64
+        PlannedAptNum:
+          type: integer
+          format: int64
+        Mode:
+          $ref: '#/components/schemas/SchedulingReleaseMode'
+        State:
+          $ref: '#/components/schemas/SchedulingReleaseState'
+        WaitingFor:
+          type: array
+          items:
+            $ref: '#/components/schemas/SchedulingReleaseWaitingFor'
+          description: Empty unless `State` is `Waiting`.
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        ProviderName:
+          type:
+          - string
+          - 'null'
+          description: The provider's name as shown to patients.
+        OperatoryNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+        Windows:
+          type: array
+          items:
+            $ref: '#/components/schemas/SchedulingReleaseWindow'
+        Preferences:
+          oneOf:
+          - $ref: '#/components/schemas/SchedulingReleasePreferences'
+          - type: 'null'
+        Minutes:
+          type: integer
+          description: The visit's length
+          from the planned appointment's pattern.: null
+        VisitLabel:
+          type:
+          - string
+          - 'null'
+          description: A patient-facing summary of the planned appointment's procedures (`ProcDescript`).
+        ProcNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The planned appointment's procedures.
+        DateEarliest:
+          type: string
+          format: date
+        DateLatest:
+          type: string
+          format: date
+        After:
+          oneOf:
+          - $ref: '#/components/schemas/SchedulingReleaseSequence'
+          - type: 'null'
+        NotePatient:
+          type:
+          - string
+          - 'null'
+        NoteStaff:
+          type:
+          - string
+          - 'null'
+          description: Left out for a patient token.
+        ReleasedBy:
+          type: string
+          enum:
+          - User
+          - Rule
+          description: '`Rule`: made by an automatic release rule (`RuleName`).'
+        ReleasedByUserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        RuleName:
+          type:
+          - string
+          - 'null'
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        RequestNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The open request carrying the patient's preferred times (staff-schedule).
+        BookedAptNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        ExhaustedTaskNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The task filed when it was exhausted.
+        DateTimeCreated:
+          type: string
+          format: date-time
+        DateTimeOpened:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: When it last became `Open`.
+        DateTimeNotified:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: When the patient was last told it opened.
+        DateTimeExhausted:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        DateTimeClosed:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        DateTStamp:
+          type: string
+          format: date-time
+          readOnly: true
+    SchedulingReleaseAutoRule:
+      type: object
+      description: "Releases work without anyone deciding each time. A rule applies:\n1. when a planned appointment is made\
+        \ (by any client) and every one of its procedures is covered by this\n   rule: it is released with the rule's values;\n\
+        2. when a treatment plan is signed (`POST /patient/me/treatmentplan/Accept`, or a signature saved in the\n   client):\
+        \ the signed procedures this rule covers that are on no appointment (planned, scheduled or\n   requested) are put,\
+        \ per provider and in the plan's order, on planned appointments of at most\n   `MaxMinutes` each (the codes' own times),\
+        \ and each is released.\n\nA procedure no rule covers, and a planned appointment that already has a release, are never\
+        \ touched; nothing\nelse about which work goes together is decided by a rule. The release says `ReleasedBy: Rule`.\n"
+      required:
+      - Name
+      - ProcCodes
+      - Mode
+      properties:
+        Name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        IsEnabled:
+          type: boolean
+          default: true
+        ProcCodes:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            maxLength: 31
+          description: Procedure codes, or inclusive ranges written `D2140-D2394`.
+        Mode:
+          $ref: '#/components/schemas/SchedulingReleaseMode'
+        UseProviderPreset:
+          type: boolean
+          default: true
+          description: The provider's preset supplies operatories and windows.
+        Windows:
+          type: array
+          items:
+            $ref: '#/components/schemas/SchedulingReleaseWindowPattern'
+          description: When not using the preset; empty for any time in the provider's schedule.
+        LatestDays:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+          maximum: 365
+          description: Null for the preset's
+          else `DefaultLatestDays`.: null
+        MaxMinutes:
+          type: integer
+          minimum: 10
+          maximum: 600
+          default: 90
+          description: The longest planned appointment the rule makes.
+        Preferences:
+          $ref: '#/components/schemas/SchedulingReleasePreferences'
+    SchedulingReleaseBook:
+      type: object
+      required:
+      - DateTimeStart
+      - OperatoryNum
+      properties:
+        DateTimeStart:
+          type: string
+          format: date-time
+        OperatoryNum:
+          type: integer
+          format: int64
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        ProcNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The planned appointment's procedures as the caller saw them; a different set is refused (409 `planned_changed`).
+        Note:
+          type:
+          - string
+          - 'null'
+          maxLength: 300
+    SchedulingReleaseCreate:
+      type: object
+      required:
+      - PlannedAptNum
+      - Mode
+      properties:
+        PlannedAptNum:
+          type: integer
+          format: int64
+        Mode:
+          $ref: '#/components/schemas/SchedulingReleaseMode'
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The provider whose schedule is offered; null for the preset's
+          else the planned appointment's.: null
+        OperatoryNums:
+          type:
+          - array
+          - 'null'
+          items:
+            type: integer
+            format: int64
+          description: Null for the provider's preset.
+        Windows:
+          type:
+          - array
+          - 'null'
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/SchedulingReleaseWindow'
+          description: '`SelfSchedule` only. Null for the provider''s preset; empty for any time in the provider''s schedule.'
+        Preferences:
+          $ref: '#/components/schemas/SchedulingReleasePreferences'
+        DateEarliest:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: Null for tomorrow.
+        DateLatest:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: The last day
+          also when the release expires. Null for today plus `Releases.DefaultLatestDays`.: null
+        After:
+          oneOf:
+          - $ref: '#/components/schemas/SchedulingReleaseSequence'
+          - type: 'null'
+        NotePatient:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+          description: Shown to the patient in a patient-facing application; never put in a message.
+        NoteStaff:
+          type:
+          - string
+          - 'null'
+          maxLength: 1000
+          description: Never shown to the patient.
+        Notify:
+          type: boolean
+          default: true
+          description: Tell the patient (the `SchedulingReleaseNotice` job) when it opens.
+    SchedulingReleaseList:
+      type: object
+      required:
+      - Items
+      - Next
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SchedulingRelease'
+        Next:
+          $ref: '#/components/schemas/NextLink'
+        ServerDateTime:
+          $ref: '#/components/schemas/ServerDateTime'
+    SchedulingReleaseMode:
+      type: string
+      description: '`SelfSchedule`: the patient books one of the open times inside the provider''s options. `StaffSchedule`:
+        staff schedule it, guided by the provider''s preferences and the patient''s preferred times.'
+      enum:
+      - SelfSchedule
+      - StaffSchedule
+    SchedulingReleasePreferences:
+      type: object
+      description: How staff should schedule a staff-schedule release.
+      properties:
+        Urgency:
+          type: string
+          enum:
+          - Routine
+          - Soon
+          - Asap
+          - ByDate
+          default: Routine
+          description: '`Soon`: within the rule set''s `Releases.SoonDays`. `ByDate`: by `DateLatest`.'
+        PartsOfDay:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            enum:
+            - Morning
+            - Afternoon
+            - Evening
+          description: Only these parts of the day (for example morning only for sedation); empty for any.
+        WithNextRecall:
+          type: boolean
+          default: false
+          description: Schedule it with the patient's next hygiene visit where possible.
+        NeedsAssistant:
+          type: boolean
+          default: false
+    SchedulingReleasePreset:
+      type: object
+      description: A provider's defaults for a release made without them.
+      required:
+      - ProvNum
+      properties:
+        ProvNum:
+          type: integer
+          format: int64
+        OperatoryNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+        Windows:
+          type: array
+          items:
+            $ref: '#/components/schemas/SchedulingReleaseWindowPattern'
+        LatestDays:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+          maximum: 365
+          description: Null for `DefaultLatestDays`.
+    SchedulingReleaseRules:
+      type: object
+      description: How the rule set treats scheduling releases (`/scheduling/releases`).
+      properties:
+        Enabled:
+          type: boolean
+          default: false
+          description: Off until the practice turns it on; while off
+          releases can be made but offer no times and send nothing.: null
+        DefaultLatestDays:
+          type: integer
+          minimum: 1
+          maximum: 365
+          default: 45
+        SoonDays:
+          type: integer
+          minimum: 1
+          maximum: 90
+          default: 14
+          description: 'What `Urgency: Soon` means.'
+        ReopenOnCancel:
+          type: boolean
+          default: true
+          description: A booked release opens again when its appointment is cancelled or broken before `DateLatest`.
+        NotifyStaffSchedule:
+          type: boolean
+          default: true
+          description: Tell the patient of a staff-schedule release and invite preferred times.
+        NotifyWaitingSignature:
+          type: boolean
+          default: true
+          description: Tell the patient once when a self-schedule release waits for their signature.
+        ExpiryStaffTask:
+          type: boolean
+          default: true
+          description: File a task to call the patient when a self-schedule release expires unbooked.
+        ExhaustedTaskListNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: Where the exhaustion task goes for a provider with no user of their own; null for `StaffTasks.TaskListNum`.
+        Presets:
+          type: array
+          items:
+            $ref: '#/components/schemas/SchedulingReleasePreset'
+        AutoRules:
+          type: array
+          items:
+            $ref: '#/components/schemas/SchedulingReleaseAutoRule'
+    SchedulingReleaseSequence:
+      type: object
+      description: The release's visit must fall a number of days after another visit of the same patient (a preparation before
+        a seat, an extraction before an implant).
+      required:
+      - AptNum
+      - MinDays
+      properties:
+        AptNum:
+          type: integer
+          format: int64
+          description: Another planned or scheduled appointment of the patient. While it is planned
+          the release waits; once scheduled: null
+          its date counts.: null
+        MinDays:
+          type: integer
+          minimum: 0
+          maximum: 365
+        MaxDays:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          maximum: 730
+          description: Null for no upper limit.
+    SchedulingReleaseState:
+      type: string
+      description: '`Waiting`: not yet bookable (see `WaitingFor`). `Open`: bookable (self-schedule) or awaiting staff (staff-schedule).
+        `Exhausted`: every open time inside the options was taken; the patient can no longer book it until the options change.
+        `Booked`: its planned appointment was scheduled. `Expired`: `DateLatest` passed. `Withdrawn`: withdrawn, or its planned
+        appointment was deleted or its procedures were completed.'
+      enum:
+      - Waiting
+      - Open
+      - Exhausted
+      - Booked
+      - Expired
+      - Withdrawn
+    SchedulingReleaseUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        ProvNum:
+          type: integer
+          format: int64
+        OperatoryNums:
+          type: array
+          minItems: 1
+          items:
+            type: integer
+            format: int64
+        Windows:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/SchedulingReleaseWindow'
+        Preferences:
+          $ref: '#/components/schemas/SchedulingReleasePreferences'
+        DateEarliest:
+          type: string
+          format: date
+        DateLatest:
+          type: string
+          format: date
+        After:
+          oneOf:
+          - $ref: '#/components/schemas/SchedulingReleaseSequence'
+          - type: 'null'
+        NotePatient:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+        NoteStaff:
+          type:
+          - string
+          - 'null'
+          maxLength: 1000
+        Notify:
+          type: boolean
+          default: true
+          description: Tell the patient when the change reopens the release.
+    SchedulingReleaseWaitingFor:
+      type: string
+      description: '`Signature`: a procedure is not on a signed treatment plan whose signature validates. `PriorVisit`: the
+        visit named in `After` is not scheduled yet.'
+      enum:
+      - Signature
+      - PriorVisit
+    SchedulingReleaseWindow:
+      type: object
+      description: 'A part of the calendar the provider offers: every listed weekday (all days when `Days` is empty) from
+        `DateFrom` to `DateTo`, between `Start` and `End` practice time. One day is `DateFrom` = `DateTo`; one exact time
+        is `Start` and `End` the visit''s own. A time is offered only while it is also free in the schedule.'
+      required:
+      - DateFrom
+      - DateTo
+      - Start
+      - End
+      properties:
+        DateFrom:
+          type: string
+          format: date
+        DateTo:
+          type: string
+          format: date
+          description: Inclusive.
+        Days:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/SchedulingWeekday'
+        Start:
+          type: string
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+          description: No visit starts before this, `HH:MM`.
+        End:
+          type: string
+          pattern: ^([01][0-9]|2[0-4]):[0-5][0-9]$
+          description: Every visit ends by this.
+    SchedulingReleaseWindowPattern:
+      type: object
+      description: A window without dates, for a preset or an automatic rule; it applies from the release's earliest to its
+        latest date.
+      required:
+      - Start
+      - End
+      properties:
+        Days:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/SchedulingWeekday'
+        Start:
+          type: string
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+        End:
+          type: string
+          pattern: ^([01][0-9]|2[0-4]):[0-5][0-9]$
     SchedulingRequest:
       type: object
       required:
@@ -146604,6 +147775,12 @@ components:
           - 'null'
           format: int64
           description: The one-time link it came from.
+        ReleaseNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The staff-schedule release whose preferred times it carries.
         Source:
           $ref: '#/components/schemas/SchedulingSource'
         State:
@@ -146853,7 +148030,8 @@ components:
           - integer
           - 'null'
           minimum: 1
-          description: A patient may hold at most this many scheduled appointments from now on.
+          description: A patient may hold at most this many scheduled appointments from now on. Never refuses a booking from
+            a scheduling release.
         Packing:
           $ref: '#/components/schemas/SchedulingPacking'
         Confirmation:
@@ -146868,6 +148046,8 @@ components:
           $ref: '#/components/schemas/SchedulingStaffTasks'
         Links:
           $ref: '#/components/schemas/SchedulingLinkRules'
+        Releases:
+          $ref: '#/components/schemas/SchedulingReleaseRules'
         DateTStamp:
           type: string
           format: date-time
@@ -146960,6 +148140,8 @@ components:
           $ref: '#/components/schemas/SchedulingStaffTasks'
         Links:
           $ref: '#/components/schemas/SchedulingLinkRules'
+        Releases:
+          $ref: '#/components/schemas/SchedulingReleaseRules'
     SchedulingRuleList:
       type: object
       required:
@@ -147054,6 +148236,8 @@ components:
           $ref: '#/components/schemas/SchedulingStaffTasks'
         Links:
           $ref: '#/components/schemas/SchedulingLinkRules'
+        Releases:
+          $ref: '#/components/schemas/SchedulingReleaseRules'
     SchedulingSlot:
       type: object
       required:
@@ -147111,6 +148295,10 @@ components:
           type: boolean
           default: true
           description: A patient asked for an earlier time.
+        BookedFromRelease:
+          type: boolean
+          default: true
+          description: A patient booked a visit a provider released (`/scheduling/releases`).
         TaskListNum:
           type:
           - integer
@@ -147147,6 +148335,11 @@ components:
               - 'null'
               format: int64
             WaitlistJoined:
+              type:
+              - integer
+              - 'null'
+              format: int64
+            BookedFromRelease:
               type:
               - integer
               - 'null'
@@ -162288,6 +163481,14 @@ components:
       description: Which rules apply. A patient token implies `ExistingPatient`, an intake token `NewPatient`.
       schema:
         $ref: '#/components/schemas/SchedulingAudience'
+    SchedulingReleaseNum:
+      name: ReleaseNum
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
     SchedulingRequestNum:
       name: RequestNum
       in: path
@@ -166445,6 +167646,39 @@ x-events:
 - Type: scheduling.link.created
   Resource: /scheduling/links
   Description: A one-time booking link was issued.
+  Permission:
+  - AppointmentsModule
+- Type: scheduling.release.created
+  Resource: /scheduling/releases
+  Description: A planned appointment was released for scheduling, by a user or an automatic rule.
+  Permission:
+  - AppointmentsModule
+- Type: scheduling.release.updated
+  Resource: /scheduling/releases
+  Description: A release's options
+  dates: null
+  notes or preferences changed.: null
+  Permission:
+  - AppointmentsModule
+- Type: scheduling.release.opened
+  Resource: /scheduling/releases
+  Description: 'A release became bookable: released, its plan signed, its prior visit scheduled, new options after exhaustion,
+    or its booking cancelled.'
+  Permission:
+  - AppointmentsModule
+- Type: scheduling.release.exhausted
+  Resource: /scheduling/releases
+  Description: Every open time inside a self-schedule release's options was taken.
+  Permission:
+  - AppointmentsModule
+- Type: scheduling.release.booked
+  Resource: /scheduling/releases
+  Description: A release's planned appointment was scheduled.
+  Permission:
+  - AppointmentsModule
+- Type: scheduling.release.closed
+  Resource: /scheduling/releases
+  Description: A release expired or was withdrawn.
   Permission:
   - AppointmentsModule
 - Type: scheduling.link.used

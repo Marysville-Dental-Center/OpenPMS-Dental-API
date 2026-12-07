@@ -147,6 +147,7 @@ patient-facing application, a shared device, the Open PMS client). None is speci
 | `scheduling/bookings` | Book a slot (a scheduled appointment), or cancel one under the cancellation rules |
 | `scheduling/requests` | Ask for a time staff confirm later; closed when the patient is booked |
 | `scheduling/waitlist` | Patients who want an earlier time |
+| `scheduling/releases` | A provider releases a planned appointment: the patient books it from the provider's options once the plan is signed, or staff schedule it with the provider's preferences; automatic release rules by procedure code |
 
 **Forms**
 

@@ -218,6 +218,7 @@ Operation: `closeBookedSchedulingRequests` · since 1.0 · permission: `Appointm
 | `Note` | string, or null |  |
 | `RecallNum` | integer (int64), or null |  |
 | `LinkNum` | integer (int64), or null | The one-time link it came from. |
+| `ReleaseNum` | integer (int64), or null | The staff-schedule release whose preferred times it carries. |
 | `Source` | [SchedulingSource](enums.md#schedulingsource) | **required** |
 | `State` | [SchedulingRequestState](enums.md#schedulingrequeststate) | **required** |
 | `BookedAptNum` | integer (int64), or null |  |

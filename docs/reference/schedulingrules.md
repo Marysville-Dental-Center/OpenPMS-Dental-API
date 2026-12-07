@@ -282,7 +282,7 @@ The URL of the next page, or null on the last page.
 | `SlotStep` | string (duration-hms) | **required** · Times are offered every this long, aligned to the hour (`00:30:00`). |
 | `LeadTime` | string (duration-hms) | **required** · Least notice for a booking (`01:00:00`). |
 | `MaxDaysAhead` | integer | **required** · Last bookable day |
-| `MaxFutureAppointments` | integer, or null | A patient may hold at most this many scheduled appointments from now on. |
+| `MaxFutureAppointments` | integer, or null | A patient may hold at most this many scheduled appointments from now on. Never refuses a booking from a scheduling release. |
 | `Packing` | [SchedulingPacking](#schedulingpacking) |  |
 | `Confirmation` | [SchedulingConfirmation](#schedulingconfirmation) |  |
 | `Cancellation` | [SchedulingCancellationRule](#schedulingcancellationrule) |  |
@@ -290,6 +290,7 @@ The URL of the next page, or null on the last page.
 | `Waitlist` | [SchedulingWaitlistRules](#schedulingwaitlistrules) |  |
 | `StaffTasks` | [SchedulingStaffTasks](#schedulingstafftasks) |  |
 | `Links` | [SchedulingLinkRules](#schedulinglinkrules) |  |
+| `Releases` | [SchedulingReleaseRules](#schedulingreleaserules) |  |
 | `DateTStamp` | string (date-time) | read-only |
 
 ### SchedulingCancellationRule
@@ -344,6 +345,71 @@ Packing the day so online bookings leave no unusable gaps.
 | `MinUsableGap` | string (duration-hms) | `01:00:00`. |
 | `EmptyDayWallsOnly` | boolean | On a day with no appointments |
 
+### SchedulingReleaseRules
+
+How the rule set treats scheduling releases (`/scheduling/releases`).
+
+| Field | Type | Notes |
+|---|---|---|
+| `Enabled` | boolean | Off until the practice turns it on; while off |
+| `DefaultLatestDays` | integer |  |
+| `SoonDays` | integer | What `Urgency: Soon` means. |
+| `ReopenOnCancel` | boolean | A booked release opens again when its appointment is cancelled or broken before `DateLatest`. |
+| `NotifyStaffSchedule` | boolean | Tell the patient of a staff-schedule release and invite preferred times. |
+| `NotifyWaitingSignature` | boolean | Tell the patient once when a self-schedule release waits for their signature. |
+| `ExpiryStaffTask` | boolean | File a task to call the patient when a self-schedule release expires unbooked. |
+| `ExhaustedTaskListNum` | integer (int64), or null | Where the exhaustion task goes for a provider with no user of their own; null for `StaffTasks.TaskListNum`. |
+| `Presets` | array of [SchedulingReleasePreset](#schedulingreleasepreset) |  |
+| `AutoRules` | array of [SchedulingReleaseAutoRule](#schedulingreleaseautorule) |  |
+
+### SchedulingReleaseAutoRule
+
+Releases work without anyone deciding each time. A rule applies: 1. when a planned appointment is made (by any client) and every one of its procedures is covered by this    rule: it is released with the rule's values; 2. when a treatment plan is signed (`POST /patient/me/treatmentplan/Accept`, or a signature saved in the    client): the signed procedures this rule covers that are on no appointment (planned, scheduled or    requested) are put, per provider and in the plan's order, on planned appointments of at most    `MaxMinutes` each (the codes' own times), and each is released.  A procedure no rule covers, and a planned appointment that already has a release, are never touched; nothing else about which work goes together is decided by a rule. The release says `ReleasedBy: Rule`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Name` | string | **required** |
+| `IsEnabled` | boolean |  |
+| `ProcCodes` | array of string | **required** · Procedure codes, or inclusive ranges written `D2140-D2394`. |
+| `Mode` | [SchedulingReleaseMode](enums.md#schedulingreleasemode) | **required** |
+| `UseProviderPreset` | boolean | The provider's preset supplies operatories and windows. |
+| `Windows` | array of [SchedulingReleaseWindowPattern](#schedulingreleasewindowpattern) | When not using the preset; empty for any time in the provider's schedule. |
+| `LatestDays` | integer, or null | Null for the preset's |
+| `MaxMinutes` | integer | The longest planned appointment the rule makes. |
+| `Preferences` | [SchedulingReleasePreferences](#schedulingreleasepreferences) |  |
+
+### SchedulingReleasePreferences
+
+How staff should schedule a staff-schedule release.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Urgency` | one of `Routine`, `Soon`, `Asap`, `ByDate` | `Soon`: within the rule set's `Releases.SoonDays`. `ByDate`: by `DateLatest`. |
+| `PartsOfDay` | array of one of `Morning`, `Afternoon`, `Evening` | Only these parts of the day (for example morning only for sedation); empty for any. |
+| `WithNextRecall` | boolean | Schedule it with the patient's next hygiene visit where possible. |
+| `NeedsAssistant` | boolean |  |
+
+### SchedulingReleasePreset
+
+A provider's defaults for a release made without them.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProvNum` | integer (int64) | **required** |
+| `OperatoryNums` | array of integer (int64) |  |
+| `Windows` | array of [SchedulingReleaseWindowPattern](#schedulingreleasewindowpattern) |  |
+| `LatestDays` | integer, or null | Null for `DefaultLatestDays`. |
+
+### SchedulingReleaseWindowPattern
+
+A window without dates, for a preset or an automatic rule; it applies from the release's earliest to its latest date.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Days` | array of [SchedulingWeekday](enums.md#schedulingweekday) |  |
+| `Start` | string | **required** |
+| `End` | string | **required** |
+
 ### SchedulingRequestRules
 
 | Field | Type | Notes |
@@ -379,6 +445,7 @@ Packing the day so online bookings leave no unusable gaps.
 | `Waitlist` | [SchedulingWaitlistRules](#schedulingwaitlistrules) |  |
 | `StaffTasks` | [SchedulingStaffTasks](#schedulingstafftasks) |  |
 | `Links` | [SchedulingLinkRules](#schedulinglinkrules) |  |
+| `Releases` | [SchedulingReleaseRules](#schedulingreleaserules) |  |
 
 ### SchedulingRuleList
 
@@ -412,6 +479,7 @@ Packing the day so online bookings leave no unusable gaps.
 | `Waitlist` | [SchedulingWaitlistRules](#schedulingwaitlistrules) |  |
 | `StaffTasks` | [SchedulingStaffTasks](#schedulingstafftasks) |  |
 | `Links` | [SchedulingLinkRules](#schedulinglinkrules) |  |
+| `Releases` | [SchedulingReleaseRules](#schedulingreleaserules) |  |
 
 ### SchedulingStaffTasks
 
@@ -423,6 +491,7 @@ Which online scheduling events file a task for staff in the practice's task list
 | `Cancelled` | boolean | A patient cancelled. |
 | `BookedFromLink` | boolean | A patient booked from a one-time link in a message. |
 | `WaitlistJoined` | boolean | A patient asked for an earlier time. |
+| `BookedFromRelease` | boolean | A patient booked a visit a provider released (`/scheduling/releases`). |
 | `TaskListNum` | integer (int64), or null | The task list the tasks go to; with none, no task is filed (there is no list to file it in). Tasks are filed only for what patients do: a staff booking or cancellation files none. |
 | `TaskLists` | object | A task list per kind of event, where a practice files them in different lists (bookings by new patients in one, by existing patients and from links in another, earlier-time requests in a third). A kind not named here goes to `TaskListNum`. |
 
