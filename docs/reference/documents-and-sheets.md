@@ -298,7 +298,7 @@ Operation: `getDocument` · since 1.0 · permission: `ImagingModule`
 
 **Update a document: only the fields sent change.**
 
-Changes the description, category, type, date, teeth, provider, note, display settings or signature. `FileName` cannot change here (use `Rename`). Changing a signed document needs `SignedImageEdit` as well, and changing its note or file clears the signature's validity.
+Changes the description, category, type, date, teeth, provider, note, display settings or signature. `FileName` cannot change here (use `Rename`); the patient, the mount position, the external ID, the OCR data and how the image was captured are not changed through the API (422 `not_served`), and an image in a mount keeps its mount's category (409 `in_mount`). `ImageEdit` keeps its date limit against `DateCreated`. Changing a signed document needs `SignedImageEdit` as well; adding a note or signature to an unsigned one needs `ImageSignatureCreate`. Changing a signed document's note or file clears the signature's validity.
 
 Operation: `updateDocument` · since 1.0 · permission: `ImageEdit`
 
@@ -324,7 +324,7 @@ Request body (`application/json`): [DocumentUpdate](#documentupdate)
 
 **Delete a document.**
 
-Removes the record and the file and its thumbnail from the store. Refused with 409 while a sheet shows the document or a statement or treatment plan refers to it. A signed document also needs `SignedImageEdit`.
+Removes the record and the file and its thumbnail from the store, with the other image of a pair (a 16-bit original and its display image) and what the program keeps for each (adjustments, drawings, analysis requests). Refused with 409 while a sheet shows the document (`on_a_sheet`), a task has it attached (`on_a_task`), a lab order has it (`on_a_lab_order`) or it is a saved treatment plan (`saved_treatment_plan`); a statement that refers to it lets go of it, as in the program. A file that cannot be removed is 409 `file_in_use`. `ImageDelete` keeps its date limit against `DateCreated`; a signed document also needs `SignedImageEdit`.
 
 Operation: `deleteDocument` · since 1.0 · permission: `ImageDelete`
 
@@ -367,7 +367,7 @@ Operation: `getDocumentLocation` · since 1.0 · permission: `ImagingModule`
 
 **Give a document's file a new name.**
 
-For a file whose label no longer fits (an image re-classified after its teeth were tagged): the server renames the file in the patient's folder and the record together, keeping the extension, and removes the stale thumbnail. Refused with 409 if the new name is taken. The `DocNum` stays.
+For a file whose label no longer fits (an image re-classified after its teeth were tagged): the server renames the file in the patient's folder and the record together, keeping the extension, and removes the stale thumbnail. Refused with 409 `name_taken` if another file or record has the new name (compared without case, as the practice's file server does), `file_missing` if the file is not in the folder, and `file_in_use` if it cannot be renamed. `ImageEdit` keeps its date limit, and a signed document needs `SignedImageEdit` as well. The `DocNum` stays.
 
 Operation: `renameDocument` · since 1.0 · permission: `ImageEdit`
 
