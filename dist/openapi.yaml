@@ -75636,7 +75636,13 @@ paths:
 
         client. Answering it lets the work continue; one that is not answered before `DateTimeExpires`
 
-        expires, and the work fails over to the next channel or is retried later.
+        expires, and the work fails over to the next channel or is retried later. An implementation that
+
+        receives what is asked itself (a sign-in code the payer texts to the practice''s texting number) may
+
+        wait for it a short while before raising the alert, and answers the intervention itself: `Answered`
+
+        with no `AnsweredByUserNum`.
 
         '
       tags:
@@ -91988,6 +91994,7 @@ components:
           - integer
           - 'null'
           format: int64
+          description: Null when the implementation answered it itself, or it was not answered.
         DateTimeAnswered:
           type:
           - string

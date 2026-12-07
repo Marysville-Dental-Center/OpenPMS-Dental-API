@@ -84,7 +84,10 @@ one-time sign-in code, a terms page to accept, a security question, a sign-in th
 Each such need is an intervention; the work that depends on it waits (its run items are `Deferred`
 with reason `NeedsPerson`) and a `NeedsPerson` workflow alert is raised, so staff see it in their
 client. Answering it lets the work continue; one that is not answered before `DateTimeExpires`
-expires, and the work fails over to the next channel or is retried later.
+expires, and the work fails over to the next channel or is retried later. An implementation that
+receives what is asked itself (a sign-in code the payer texts to the practice's texting number) may
+wait for it a short while before raising the alert, and answers the intervention itself: `Answered`
+with no `AnsweredByUserNum`.
 
 Operation: `listClearinghouseInterventions` · since 1.0 · permission: `ClaimSend`
 
@@ -162,7 +165,7 @@ Request body (`application/json`): object
 | `WaitingItems` | integer | How many pieces of work wait on it. |
 | `DateTimeRaised` | string (date-time) | **required** |
 | `DateTimeExpires` | string (date-time), or null |  |
-| `AnsweredByUserNum` | integer (int64), or null |  |
+| `AnsweredByUserNum` | integer (int64), or null | Null when the implementation answered it itself, or it was not answered. |
 | `DateTimeAnswered` | string (date-time), or null |  |
 
 ### ClearinghouseInterventionList

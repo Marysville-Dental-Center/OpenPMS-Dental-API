@@ -1546,7 +1546,10 @@ paths:
         Each such need is an intervention; the work that depends on it waits (its run items are `Deferred`
         with reason `NeedsPerson`) and a `NeedsPerson` workflow alert is raised, so staff see it in their
         client. Answering it lets the work continue; one that is not answered before `DateTimeExpires`
-        expires, and the work fails over to the next channel or is retried later.
+        expires, and the work fails over to the next channel or is retried later. An implementation that
+        receives what is asked itself (a sign-in code the payer texts to the practice's texting number) may
+        wait for it a short while before raising the alert, and answers the intervention itself: `Answered`
+        with no `AnsweredByUserNum`.
       tags: [Clearinghouse evidence]
       x-since: "1.0"
       x-permission: [ClaimSend]
@@ -2163,7 +2166,7 @@ components:
         WaitingItems: {type: integer, description: How many pieces of work wait on it.}
         DateTimeRaised: {type: string, format: date-time}
         DateTimeExpires: {type: [string, 'null'], format: date-time}
-        AnsweredByUserNum: {type: [integer, 'null'], format: int64}
+        AnsweredByUserNum: {type: [integer, 'null'], format: int64, description: 'Null when the implementation answered it itself, or it was not answered.'}
         DateTimeAnswered: {type: [string, 'null'], format: date-time}
     ClearinghouseInterventionList:
       type: object
