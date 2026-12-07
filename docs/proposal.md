@@ -464,9 +464,10 @@ it to decide, per area, whether to call the API or (during the transition) the d
 
 ### 7.3 In the Open PMS client
 
-- **A native comm bridge, "OpenPMS API",** in the places every bridge already plugs into: sending a batch,
+- **Open PMS calls the API as its clearinghouse,** through the places every clearinghouse connection already
+  uses (in the program's code, a native comm bridge value, "OpenPMS API"): sending a batch,
   retrieving reports, requesting eligibility (and lifting the gates that allow eligibility only for some
-  bridges), attachments, and the clearinghouse setup window. Its enum number is fork-only and chosen
+  clearinghouses), attachments, and the clearinghouse setup window. Its enum number is fork-only and chosen
   so a future upstream value cannot collide.
 - Users see the same screens as with any other clearinghouse: Send Claims, Get Reports, eligibility from
   the insurance plan, ERAs in Manage.
