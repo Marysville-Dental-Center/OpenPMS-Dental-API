@@ -251,7 +251,10 @@ paths:
 
         Each report is one interchange with one functional group. Unsolicited 277s (status changes the
         implementation learned of on its own) appear here like any other, so the client needs no 276 sender to
-        follow its claims.
+        follow its claims. They have the claim acknowledgment's layout (`005010X214`), one patient loop per
+        claim; a claim that did not go through the implementation is named by the payer's claim number, in
+        `TRN02` and `REF*1K`, and the client matches it by the patient, the member number, the service dates and
+        the charge.
       tags: [Clearinghouse reports]
       x-since: "1.0"
       x-permission: [ClaimSend, ClaimView]
