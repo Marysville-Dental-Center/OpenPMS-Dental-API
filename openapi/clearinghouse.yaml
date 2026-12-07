@@ -2100,7 +2100,13 @@ components:
           type: array
           description: The practice's preferred order among the offered channels; default electronic, fax, mail.
           items: {$ref: '#/components/schemas/ClearinghouseChannel'}
-        FaxRadiographs: {type: boolean, default: false, description: Whether radiographs may go by fax to this payer.}
+        FaxRadiographs:
+          type: boolean
+          default: false
+          deprecated: true
+          description: >-
+            Not used: radiographs and other images never go by fax, whatever this says. A claim whose form is faxed sends
+            its images in a separate mailing behind a cover letter. Kept for compatibility; it is stored and returned only.
         TaxId: {type: [string, 'null'], pattern: '^[0-9]{9}$', description: "The payer's federal tax ID, nine digits, when the practice set it here. A remittance the implementation builds from the payer's own records (its website's payments and estimates) names the payer by its tax ID: the one on the payer's carriers in the practice database when they hold it, else this one, and waits until one is known."}
         ElectronicClaims:
           type: string

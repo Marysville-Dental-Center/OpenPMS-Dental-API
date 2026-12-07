@@ -134,7 +134,7 @@ Operation: `getClearinghousePayerAttachmentRequirements` · since 1.0 · permiss
 | `CarrierNums` | array of integer (int64) | The practice's carriers it serves. |
 | `Channels` | array of [ClearinghousePayerChannel](#clearinghousepayerchannel) | **required** · In the order the implementation tries them for claims. |
 | `ChannelOrder` | array of [ClearinghouseChannel](enums.md#clearinghousechannel) | The practice's preferred order among the offered channels; default electronic, fax, mail. |
-| `FaxRadiographs` | boolean | Whether radiographs may go by fax to this payer. |
+| `FaxRadiographs` | boolean | Not used: radiographs and other images never go by fax, whatever this says. A claim whose form is faxed sends its images in a separate mailing behind a cover letter. Kept for compatibility; it is stored and returned only. |
 | `TaxId` | string, or null | The payer's federal tax ID, nine digits, when the practice set it here. A remittance the implementation builds from the payer's own records (its website's payments and estimates) names the payer by its tax ID: the one on the payer's carriers in the practice database when they hold it, else this one, and waits until one is known. |
 | `ElectronicClaims` | one of `Held`, `Automatic` | How a claim the electronic channel carries goes: `Held` waits on its delivery for a person to send it (`sendClearinghouseDelivery`), one claim at a time; `Automatic` goes at once. A practice changes it to `Automatic` once it trusts how the implementation reaches this payer. |
 | `Notes` | string, or null |  |
