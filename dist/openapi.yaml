@@ -75891,8 +75891,14 @@ paths:
         | `MetricsDigest` | Emails a periodic summary of analytics metrics (counts only, no patient data) to a practice address
         |
 
-        | `InsuranceCheck` | Checks eligibility and benefits before appointments (a 270 through the clearinghouse) and records
-        the result for staff |
+        | `InsuranceCheck` | The program''s batch insurance verification: for each patient plan its insurance verification
+        list shows as due (an appointment soon, the last verification old enough, the program''s own settings), at a carrier
+        it trusts for real-time eligibility and a payer the clearinghouse reaches electronically, asks eligibility and benefits
+        (a 270 through the clearinghouse, its 271 offered to no client) and checks the answer as the program does (the group
+        number, the policy''s dates, and as its settings ask the general annual maximum and deductible). A pass marks the
+        plan verified, with its history; a problem sets the verification''s status to the program''s service error with the
+        reasons as its note, so the list shows staff only what needs a person. A verification someone changed meanwhile is
+        left alone |
 
         | `ClaimStatusTracking` | Asks for the status of sent claims (276s), and files a task for staff when a claim is denied,
         pended or overdue |
