@@ -91,7 +91,7 @@ paths:
         clinic and audience. Emits `scheduling.rule.created`.
       tags: [SchedulingRules]
       x-since: "1.0"
-      x-permission: [EServicesSetup]
+      x-permission: [PatientServicesSetup]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
       requestBody:
@@ -142,7 +142,7 @@ paths:
         never changed by a rule change. Emits `scheduling.rule.updated`.
       tags: [SchedulingRules]
       x-since: "1.0"
-      x-permission: [EServicesSetup]
+      x-permission: [PatientServicesSetup]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IfMatch'}
       requestBody:
@@ -171,7 +171,7 @@ paths:
       description: Online booking for its clinic and audiences stops until another rule set covers them. Emits `scheduling.rule.deleted`.
       tags: [SchedulingRules]
       x-since: "1.0"
-      x-permission: [EServicesSetup]
+      x-permission: [PatientServicesSetup]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IfMatch'}
       responses:

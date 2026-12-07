@@ -187,6 +187,8 @@ Request body (`application/json`): [MaintItemSetupRequest](#maintitemsetupreques
 
 **Get the weekdays maintenance falls on past the schedule.**
 
+**Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
+
 Operation: `getMaintWorkDaySettings` · since 1.0 · permission: any signed-in user
 
 | Response | Meaning |
@@ -202,6 +204,7 @@ Operation: `getMaintWorkDaySettings` · since 1.0 · permission: any signed-in u
 
 **Change the weekdays maintenance falls on past the schedule.**
 
+**Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
 Saves the setting with one security log entry, `MaintenanceSetup`, "Maintenance work days changed: <old days> to <new days>". `If-Match` is the ETag from `getMaintWorkDaySettings`; 412 when it changed since. Changes every item's next due date that falls past the schedule.
 
 Operation: `updateMaintWorkDaySettings` · since 1.0 · permission: `MaintenanceSetup`

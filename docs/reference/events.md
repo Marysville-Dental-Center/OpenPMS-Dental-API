@@ -6,6 +6,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 
 | Type | Resource | Meaning | Who may receive it |
 |---|---|---|---|
+| `settings.updated` | `/settings/values` | Settings of a part changed (the part and the keys changed, never the values). | any signed-in user |
 | `subscription.failing` | `/subscriptions` | A webhook subscription stopped receiving deliveries after 3 days of retries. | `ApiSubscription` |
 | `auth.session.created` | `/auth/sessions` | A session was opened (staff sign-in, a patient token, a shared-device session). | `SecurityAdmin` |
 | `auth.session.revoked` | `/auth/sessions` | A session ended: signed out, revoked, expired by inactivity, or ended because its client was revoked. | `SecurityAdmin` |

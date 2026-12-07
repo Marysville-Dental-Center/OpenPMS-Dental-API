@@ -34,7 +34,7 @@ Operation: `listFormsRules` · since 1.0 · permission: any signed-in user
 
 The form definition must exist and not be hidden. Code ranges must be valid procedure codes of the same length (`D2330`-`D2335`). Emits `forms.rule.created`.
 
-Operation: `createFormsRule` · since 1.0 · permission: `EServicesSetup`
+Operation: `createFormsRule` · since 1.0 · permission: `PatientServicesSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -74,7 +74,7 @@ Operation: `getFormsRule` · since 1.0 · permission: any signed-in user
 
 Only the fields sent change. Emits `forms.rule.updated`.
 
-Operation: `updateFormsRule` · since 1.0 · permission: `EServicesSetup`
+Operation: `updateFormsRule` · since 1.0 · permission: `PatientServicesSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -100,7 +100,7 @@ Request body (`application/json`): [FormsRuleUpdate](#formsruleupdate)
 
 Emits `forms.rule.deleted`.
 
-Operation: `deleteFormsRule` · since 1.0 · permission: `EServicesSetup`
+Operation: `deleteFormsRule` · since 1.0 · permission: `PatientServicesSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -120,6 +120,8 @@ Operation: `deleteFormsRule` · since 1.0 · permission: `EServicesSetup`
 
 **Get the practice's form settings.**
 
+**Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
+
 Operation: `getFormsSettings` · since 1.0 · permission: any signed-in user
 
 | Response | Meaning |
@@ -132,9 +134,10 @@ Operation: `getFormsSettings` · since 1.0 · permission: any signed-in user
 
 **Change the practice's form settings.**
 
+**Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
 Only the fields sent change; a field never set reads as its default.
 
-Operation: `updateFormsSettings` · since 1.0 · permission: `EServicesSetup`
+Operation: `updateFormsSettings` · since 1.0 · permission: `PatientServicesSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

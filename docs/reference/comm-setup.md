@@ -133,6 +133,8 @@ Operation: `listCommSoftphones` · since 1.0 · permission: `Setup` or `PhoneExt
 
 **Get the communication part's practice settings.**
 
+**Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
+
 Operation: `getCommSettings` · since 1.0 · permission: `CommContacts`
 
 | Response | Meaning |
@@ -146,6 +148,7 @@ Operation: `getCommSettings` · since 1.0 · permission: `CommContacts`
 
 **Change the communication part's practice settings.**
 
+**Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
 Only the fields sent change. Emits `comm.settings.updated`. `InboxRedMinutes` not greater than `InboxAmberMinutes` (after the change) is refused (422 `red_not_after_amber`).
 
 Operation: `updateCommSettings` · since 1.0 · permission: `Setup`

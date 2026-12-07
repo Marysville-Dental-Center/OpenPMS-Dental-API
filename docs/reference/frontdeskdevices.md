@@ -169,6 +169,8 @@ Operation: `unlockFrontdeskDevice` · since 1.0 · permission: `SecurityAdmin`
 
 **Get the session timeouts, lockout rules and device settings.**
 
+**Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
+
 Operation: `getFrontdeskSettings` · since 1.0 · permission: any signed-in user
 
 | Response | Meaning |
@@ -181,6 +183,7 @@ Operation: `getFrontdeskSettings` · since 1.0 · permission: any signed-in user
 
 **Change the session timeouts, lockout rules and device settings.**
 
+**Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
 New values apply to sessions opened afterwards; open sessions keep the limits they were opened with. `PracticePinFailureAlert` above `PracticePinFailureCap` could never be reached and is refused (422 `alert_above_cap`).
 
 Operation: `updateFrontdeskSettings` · since 1.0 · permission: `SecurityAdmin`

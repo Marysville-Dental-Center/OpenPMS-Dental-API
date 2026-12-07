@@ -1,8 +1,11 @@
 # System: health, capabilities, the event stream and webhook subscriptions. See docs/style.md.
 x-tags:
+  - name: Settings
+    description: The practice's behaviour values in one catalog, each a setting staff change, a value read from the practice's setup, or a constant.
   - name: System
     description: What the server implements, whether it is healthy, and how clients hear about changes.
 x-events:
+  - {Type: settings.updated, Resource: /settings/values, Description: 'Settings of a part changed (the part and the keys changed, never the values).', Permission: []}
   - {Type: subscription.failing, Resource: /subscriptions, Description: A webhook subscription stopped receiving deliveries after 3 days of retries., Permission: [ApiSubscription]}
 paths:
   /health:
@@ -230,6 +233,89 @@ paths:
         "404": {$ref: 'common.yaml#/components/responses/NotFound'}
         "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /settings/catalog:
+    get:
+      operationId: getSettingsCatalog
+      summary: List the practice's behaviour values, with what each is and who may change it.
+      description: >-
+        Every value that shapes how a part of the server behaves is an entry here, one per key, whatever part it belongs to (decision
+        2026-12-07). An entry is a `Setting` (staff change it, with `updateSettingValues`), `Derived` (the server reads it from the
+        practice's own setup in the Open PMS program; `DerivedFrom` says where, and `Value` gives what it is now) or a `Constant` (the
+        server's own fixed value, shown in `Value`). A client draws its settings screens from this list when it opens them, so a server
+        that adds an entry, or turns a constant into a setting, needs no new client. A client shows an entry whose `Type` or
+        `ReferenceKind` it does not know as read only. Readable by anyone signed in; the values of a part need its `ReadPermission`.
+      tags: [Settings]
+      x-since: "1.0"
+      x-permission: []
+      parameters:
+        - {name: Part, in: query, required: false, schema: {$ref: '#/components/schemas/SystemSettingsPart'}, description: Only this part's entries.}
+      responses:
+        "200":
+          description: The entries, by part, then `Group` and `Order`.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemSettingList'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /settings/values:
+    get:
+      operationId: getSettingValues
+      summary: Get the values of one part's settings.
+      description: >-
+        The value of every `Setting` entry of the part, by key; an entry never changed reads as its `Default`. `Derived` and `Constant`
+        entries are not included (the catalog gives their values). Needs the part's `ReadPermission` when the catalog names one (`403`
+        otherwise).
+      tags: [Settings]
+      x-since: "1.0"
+      x-permission: []
+      parameters:
+        - {name: Part, in: query, required: true, schema: {$ref: '#/components/schemas/SystemSettingsPart'}}
+      responses:
+        "200":
+          description: The part's values.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemSettingValues'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    put:
+      operationId: updateSettingValues
+      summary: Change some of one part's settings.
+      description: >-
+        Send only the keys to change, with the part's `ETag` in `If-Match` (`412` when the part changed since it was read). The caller
+        needs the `Permission` of every key sent (`403` names none of the values). All or nothing: `422` with code `unknown_setting` for a
+        key the catalog does not have, `not_a_setting` for a `Derived` or `Constant` entry, `invalid_setting_value` for a value of the
+        wrong type or outside the entry's limits, or a reference to a record that does not exist; the problem's `Errors` name each key.
+        `null` puts a nullable entry back to none; to go back to the default, send the `Default`. Emits `settings.updated` with the part
+        and the keys changed.
+      tags: [Settings]
+      x-since: "1.0"
+      x-permission: [Setup, SecurityAdmin, WorkflowSetup, MaintenanceSetup, PatientServicesSetup]
+      parameters:
+        - {name: Part, in: query, required: true, schema: {$ref: '#/components/schemas/SystemSettingsPart'}}
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SystemSettingValuesUpdate'}
+      responses:
+        "200":
+          description: The part's values after the change.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemSettingValues'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
 webhooks:
   systemEventDelivered:
     post:
@@ -385,3 +471,94 @@ components:
         Items: {type: array, items: {$ref: '#/components/schemas/SystemSubscription'}}
         Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
         ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    SystemSettingsPart:
+      type: string
+      enum: [Comm, Forms, Frontdesk, Maintenance, PatientMe, Scheduling, Speech, Workflow]
+      description: >-
+        The part a setting belongs to. `Scheduling` holds the constants of the booking rules; its policies are the rules themselves
+        (`/scheduling/rules`).
+    SystemSettingKind:
+      type: string
+      enum: [Setting, Derived, Constant]
+      description: >-
+        `Setting`: practice policy staff change. `Derived`: read from the practice's own setup in the Open PMS program (or kept by the
+        server, as a count), never set here. `Constant`: the server's fixed value, documented here.
+    SystemSettingType:
+      type: string
+      enum: [Integer, Boolean, Duration, Text, TextList, Choice, Weekdays, Reference, ReferenceList]
+      description: >-
+        How a value is written: `Integer` a JSON integer; `Boolean`; `Duration` an `HH:MM:SS` string; `Text` a string; `TextList` an array
+        of strings; `Choice` one of `Choices`' values; `Weekdays` an array of weekday names (`Monday`...); `Reference` the key (`...Num`)
+        of a record of `ReferenceKind`, or `null`; `ReferenceList` an array of such keys. More types may be added; a client shows one it
+        does not know as read only.
+    SystemSettingReferenceKind:
+      type: string
+      enum: [User, Provider, Clinic, Operatory, AppointmentType, TaskList, Definition, Carrier, EFormDef, DiseaseDef]
+      description: >-
+        The kind of record a `Reference` entry names. `Definition` is a definition of the category `DefinitionCategory` names. More kinds
+        may be added; a client shows an entry of a kind it does not know as read only.
+    SystemSetting:
+      type: object
+      required: [Key, Part, Group, Order, Label, Kind, Type]
+      properties:
+        Key: {type: string, maxLength: 100, pattern: '^[A-Z][A-Za-z0-9]*(\.[A-Z][A-Za-z0-9]*)+$', description: 'The part, then the name: `Forms.MinorAge`, `PatientMe.Feedback.PositiveFrom`. Never reused for another meaning.'}
+        Part: {$ref: '#/components/schemas/SystemSettingsPart'}
+        Group: {type: string, maxLength: 100, description: 'The heading the entry is shown under in its part, in the practice''s words.'}
+        Order: {type: integer, description: 'The entry''s place in its group.'}
+        Label: {type: string, maxLength: 200, description: 'What staff see beside the value.'}
+        Description: {type: string, maxLength: 2000, description: 'What the value does, for staff.'}
+        Kind: {$ref: '#/components/schemas/SystemSettingKind'}
+        Type: {$ref: '#/components/schemas/SystemSettingType'}
+        Choices:
+          type: [array, 'null']
+          description: For `Choice`, the values in the order offered.
+          items:
+            type: object
+            required: [Value, Label]
+            properties:
+              Value: {type: string, maxLength: 100}
+              Label: {type: string, maxLength: 200}
+        ReferenceKind:
+          oneOf:
+            - {$ref: '#/components/schemas/SystemSettingReferenceKind'}
+            - {type: 'null'}
+          description: For `Reference` and `ReferenceList`.
+        DefinitionCategory: {type: [string, 'null'], maxLength: 100, description: 'For `ReferenceKind` `Definition`: the definition category''s name (`TaskPriorities`, `ImageCats`, `ApptConfirmed`).'}
+        Unit: {type: [string, 'null'], maxLength: 50, description: 'What an `Integer` counts (`minutes`, `days`, `per hour`), for the label.'}
+        Minimum: {type: [number, 'null']}
+        Maximum: {type: [number, 'null']}
+        MaxLength: {type: [integer, 'null'], description: 'For `Text` and each item of `TextList`.'}
+        MaxItems: {type: [integer, 'null'], description: 'For `TextList`, `Weekdays` and `ReferenceList`.'}
+        IsNullable: {type: boolean, description: 'Whether `null` is a value (no record, no limit).'}
+        Default: {description: 'The value an entry has until it is changed, written as its `Type` says; absent for a `Derived` entry.'}
+        Value: {description: 'For a `Derived` or `Constant` entry: the value in effect now. Absent for a `Setting` (see `getSettingValues`).'}
+        DerivedFrom: {type: [string, 'null'], maxLength: 500, description: 'For a `Derived` entry: where staff change it, in the program''s words ("Setup > Definitions > Image Categories, the category flagged (R) Treatment Plans").'}
+        Permission: {type: [string, 'null'], maxLength: 100, description: 'For a `Setting`: the Open PMS permission (`EnumPermType` name) that changes it.'}
+        ReadPermission: {type: [string, 'null'], maxLength: 100, description: 'The permission needed to read the part''s values; `null` when anyone signed in may.'}
+        Replaces: {type: [string, 'null'], maxLength: 200, description: 'The field of a deprecated settings object it stands for (`FormsSettings.MinorAge`), so a server serving both keeps them one value.'}
+    SystemSettingList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/SystemSetting'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    SystemSettingValues:
+      type: object
+      required: [Part, Values]
+      properties:
+        Part: {$ref: '#/components/schemas/SystemSettingsPart'}
+        Values:
+          type: object
+          additionalProperties: true
+          description: Each `Setting` entry's value by its `Key`, written as the entry's `Type` says.
+        DateTimeModified: {type: [string, 'null'], format: date-time, readOnly: true, description: 'When a value of the part last changed; `null` before any.'}
+    SystemSettingValuesUpdate:
+      type: object
+      required: [Values]
+      properties:
+        Values:
+          type: object
+          additionalProperties: true
+          minProperties: 1
+          description: The keys to change and their new values.

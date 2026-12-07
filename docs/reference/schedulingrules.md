@@ -33,7 +33,7 @@ Operation: `listSchedulingRules` · since 1.0 · permission: any signed-in user
 
 Validates that every operatory, appointment type, definition and procedure code named exists and is not hidden, that hours and breaks are well formed, and that no other enabled rule set covers the same clinic and audience. Emits `scheduling.rule.created`.
 
-Operation: `createSchedulingRule` · since 1.0 · permission: `EServicesSetup`
+Operation: `createSchedulingRule` · since 1.0 · permission: `PatientServicesSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -74,7 +74,7 @@ Operation: `getSchedulingRule` · since 1.0 · permission: any signed-in user
 
 Sends only the fields to change; a list sent replaces the whole list. Existing appointments are never changed by a rule change. Emits `scheduling.rule.updated`.
 
-Operation: `updateSchedulingRule` · since 1.0 · permission: `EServicesSetup`
+Operation: `updateSchedulingRule` · since 1.0 · permission: `PatientServicesSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -100,7 +100,7 @@ Request body (`application/json`): [SchedulingRuleUpdate](#schedulingruleupdate)
 
 Online booking for its clinic and audiences stops until another rule set covers them. Emits `scheduling.rule.deleted`.
 
-Operation: `deleteSchedulingRule` · since 1.0 · permission: `EServicesSetup`
+Operation: `deleteSchedulingRule` · since 1.0 · permission: `PatientServicesSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

@@ -414,6 +414,7 @@ def build(catalog, tables, enums):
                       "summary": a["summary"], "tags": [tag], "x-since": str(a.get("since", since)),
                       "x-permission": a.get("permission", perms.get("update", []))}
                 if a.get("description"): op["description"] = a["description"]
+                if a.get("deprecated"): op["deprecated"] = True  # kept in v1 (additive only), not to be used by new clients
                 if a.get("billing_write"):
                     op["x-billing-write"] = True
                     if isinstance(a["billing_write"], str):

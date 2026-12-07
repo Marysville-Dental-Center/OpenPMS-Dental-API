@@ -524,6 +524,9 @@ paths:
     get:
       operationId: getWorkflowSettings
       summary: Get the workflow part's practice settings.
+      deprecated: true
+      description: >-
+        **Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
       tags: [Workflow sending]
       x-since: "1.0"
       x-permission: []
@@ -540,7 +543,10 @@ paths:
     put:
       operationId: updateWorkflowSettings
       summary: Change the workflow part's practice settings.
+      deprecated: true
       description: >-
+        **Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
+
         Only the fields sent change. Choosing `ActsAsUserNum` needs `SecurityAdmin` besides `WorkflowSetup`, and an
         active user.
       tags: [Workflow sending]

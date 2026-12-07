@@ -653,7 +653,10 @@ paths:
     get:
       operationId: getSpeechSettings
       summary: Get the practice's dictation settings.
+      deprecated: true
       description: >-
+        **Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
+
         Readable by anyone signed in, so every workstation knows whether drafts and ambient recording are offered.
         The ambient appointment types are seeded the first time the settings are read (see
         `AmbientAppointmentTypes`).
@@ -673,7 +676,10 @@ paths:
     put:
       operationId: updateSpeechSettings
       summary: Change the practice's dictation settings.
+      deprecated: true
       description: >-
+        **Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
+
         Send only the fields to change. A changed `AmbientConsentText` counts a new `AmbientConsentVersion`, so answers
         given to the old text stay recorded against it. Appointment types and users must exist (`422`).
       tags: [Speech settings]
@@ -694,6 +700,57 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/SpeechSettings'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /speech/reviewassistants:
+    get:
+      operationId: listSpeechReviewAssistants
+      summary: List the users who may review other providers' speech jobs.
+      description: >-
+        Each user, with the providers whose jobs they may review besides each job's author (decision 2026-12-07: a list of records rather
+        than a setting, so it moved out of the speech settings, whose `ReviewAssistants` it replaces; the same list). Readable by anyone
+        signed in, as the speech settings were.
+      tags: [Speech settings]
+      x-since: "1.0"
+      x-permission: []
+      responses:
+        "200":
+          description: The review assistants, by user.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpeechReviewAssistantList'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    put:
+      operationId: setSpeechReviewAssistants
+      summary: Replace the list of review assistants.
+      description: >-
+        The whole list, with the `ETag` from `listSpeechReviewAssistants` in `If-Match` (`412` when it changed since). A user appears once;
+        users and providers must exist (`422`).
+      tags: [Speech settings]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SpeechReviewAssistantsUpdate'}
+      responses:
+        "200":
+          description: The list as saved.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpeechReviewAssistantList'}
         "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
@@ -1178,3 +1235,21 @@ components:
               UserNum: {type: integer, format: int64}
               ProvNums: {type: array, items: {type: integer, format: int64}}
         DateTimeModified: {type: [string, 'null'], format: date-time, readOnly: true}
+    SpeechReviewAssistant:
+      type: object
+      required: [UserNum, ProvNums]
+      properties:
+        UserNum: {type: integer, format: int64}
+        ProvNums: {type: array, maxItems: 500, items: {type: integer, format: int64}, description: The providers whose jobs the user may review.}
+    SpeechReviewAssistantList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, maxItems: 200, items: {$ref: '#/components/schemas/SpeechReviewAssistant'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    SpeechReviewAssistantsUpdate:
+      type: object
+      required: [Items]
+      properties:
+        Items: {type: array, maxItems: 200, items: {$ref: '#/components/schemas/SpeechReviewAssistant'}}

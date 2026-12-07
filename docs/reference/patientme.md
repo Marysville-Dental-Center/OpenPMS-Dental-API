@@ -715,6 +715,8 @@ Operation: `getPatientMeImageFile` · since 1.0 · permission: any signed-in use
 
 **Get the patient part's practice settings.**
 
+**Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
+
 Operation: `getPatientMeSettings` · since 1.0 · permission: any signed-in user
 
 | Response | Meaning |
@@ -727,9 +729,10 @@ Operation: `getPatientMeSettings` · since 1.0 · permission: any signed-in user
 
 **Change the patient part's practice settings.**
 
+**Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
 Only the fields sent change. The change is made only on the settings the `If-Match` names: two changes made at once from one read never overwrite each other (the second is 412).
 
-Operation: `updatePatientMeSettings` · since 1.0 · permission: `EServicesSetup`
+Operation: `updatePatientMeSettings` · since 1.0 · permission: `PatientServicesSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

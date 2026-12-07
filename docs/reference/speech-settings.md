@@ -12,6 +12,7 @@ The practice's dictation settings that are not per workstation, edited in the Op
 
 **Get the practice's dictation settings.**
 
+**Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
 Readable by anyone signed in, so every workstation knows whether drafts and ambient recording are offered. The ambient appointment types are seeded the first time the settings are read (see `AmbientAppointmentTypes`).
 
 Operation: `getSpeechSettings` · since 1.0 · permission: any signed-in user
@@ -26,6 +27,7 @@ Operation: `getSpeechSettings` · since 1.0 · permission: any signed-in user
 
 **Change the practice's dictation settings.**
 
+**Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
 Send only the fields to change. A changed `AmbientConsentText` counts a new `AmbientConsentVersion`, so answers given to the old text stay recorded against it. Appointment types and users must exist (`422`).
 
 Operation: `updateSpeechSettings` · since 1.0 · permission: `SecurityAdmin`
@@ -46,7 +48,74 @@ Request body (`application/json`): [SpeechSettings](#speechsettings)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /speech/reviewassistants`
+
+**List the users who may review other providers' speech jobs.**
+
+Each user, with the providers whose jobs they may review besides each job's author (decision 2026-12-07: a list of records rather than a setting, so it moved out of the speech settings, whose `ReviewAssistants` it replaces; the same list). Readable by anyone signed in, as the speech settings were.
+
+Operation: `listSpeechReviewAssistants` · since 1.0 · permission: any signed-in user
+
+| Response | Meaning |
+|---|---|
+| `200` | The review assistants, by user. (application/json: [SpeechReviewAssistantList](#speechreviewassistantlist)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `default` | An error. |
+
+### `PUT /speech/reviewassistants`
+
+**Replace the list of review assistants.**
+
+The whole list, with the `ETag` from `listSpeechReviewAssistants` in `If-Match` (`412` when it changed since). A user appears once; users and providers must exist (`422`).
+
+Operation: `setSpeechReviewAssistants` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [SpeechReviewAssistantsUpdate](#speechreviewassistantsupdate)
+
+| Response | Meaning |
+|---|---|
+| `200` | The list as saved. (application/json: [SpeechReviewAssistantList](#speechreviewassistantlist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ## Schemas
+
+### SpeechReviewAssistantList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [SpeechReviewAssistant](#speechreviewassistant) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### NextLink
+
+The URL of the next page, or null on the last page.
+
+### ServerDateTime
+
+The server's time when the response was produced; use it as the next `DateTStamp`.
+
+### SpeechReviewAssistant
+
+| Field | Type | Notes |
+|---|---|---|
+| `UserNum` | integer (int64) | **required** |
+| `ProvNums` | array of integer (int64) | **required** · The providers whose jobs the user may review. |
+
+### SpeechReviewAssistantsUpdate
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [SpeechReviewAssistant](#speechreviewassistant) | **required** |
 
 ### SpeechSettings
 

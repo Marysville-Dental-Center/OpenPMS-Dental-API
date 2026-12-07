@@ -5504,6 +5504,64 @@ The kind of a stock movement (supplyledger.LedgerType). A fork-only enum: Open D
 | `Adjust` | 5 |
 | `Dispense` | 6 |
 
+## SystemSettingKind
+
+`Setting`: practice policy staff change. `Derived`: read from the practice's own setup in the Open PMS program (or kept by the server, as a count), never set here. `Constant`: the server's fixed value, documented here.
+
+| Value | Stored as |
+|---|---|
+| `Setting` |  |
+| `Derived` |  |
+| `Constant` |  |
+
+## SystemSettingReferenceKind
+
+The kind of record a `Reference` entry names. `Definition` is a definition of the category `DefinitionCategory` names. More kinds may be added; a client shows an entry of a kind it does not know as read only.
+
+| Value | Stored as |
+|---|---|
+| `User` |  |
+| `Provider` |  |
+| `Clinic` |  |
+| `Operatory` |  |
+| `AppointmentType` |  |
+| `TaskList` |  |
+| `Definition` |  |
+| `Carrier` |  |
+| `EFormDef` |  |
+| `DiseaseDef` |  |
+
+## SystemSettingType
+
+How a value is written: `Integer` a JSON integer; `Boolean`; `Duration` an `HH:MM:SS` string; `Text` a string; `TextList` an array of strings; `Choice` one of `Choices`' values; `Weekdays` an array of weekday names (`Monday`...); `Reference` the key (`...Num`) of a record of `ReferenceKind`, or `null`; `ReferenceList` an array of such keys. More types may be added; a client shows one it does not know as read only.
+
+| Value | Stored as |
+|---|---|
+| `Integer` |  |
+| `Boolean` |  |
+| `Duration` |  |
+| `Text` |  |
+| `TextList` |  |
+| `Choice` |  |
+| `Weekdays` |  |
+| `Reference` |  |
+| `ReferenceList` |  |
+
+## SystemSettingsPart
+
+The part a setting belongs to. `Scheduling` holds the constants of the booking rules; its policies are the rules themselves (`/scheduling/rules`).
+
+| Value | Stored as |
+|---|---|
+| `Comm` |  |
+| `Forms` |  |
+| `Frontdesk` |  |
+| `Maintenance` |  |
+| `PatientMe` |  |
+| `Scheduling` |  |
+| `Speech` |  |
+| `Workflow` |  |
+
 ## TaskDateType
 
 For use by the older Repeating Tasks feature.

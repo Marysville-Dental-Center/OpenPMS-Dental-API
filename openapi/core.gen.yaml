@@ -35489,6 +35489,10 @@ paths:
       - Equipment Maintenance
       x-since: '1.0'
       x-permission: []
+      description: '**Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`,
+        `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server
+        may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
       responses:
         '200':
           description: The result.
@@ -35517,9 +35521,14 @@ paths:
       x-since: '1.0'
       x-permission:
       - MaintenanceSetup
-      description: 'Saves the setting with one security log entry, `MaintenanceSetup`, "Maintenance work days changed: <old
-        days> to <new days>". `If-Match` is the ETag from `getMaintWorkDaySettings`; 412 when it changed since. Changes every
-        item''s next due date that falls past the schedule.'
+      description: '**Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`,
+        `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server
+        may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
+
+        Saves the setting with one security log entry, `MaintenanceSetup`, "Maintenance work days changed: <old days> to <new
+        days>". `If-Match` is the ETag from `getMaintWorkDaySettings`; 412 when it changed since. Changes every item''s next
+        due date that falls past the schedule.'
+      deprecated: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - $ref: common.yaml#/components/parameters/IfMatch
