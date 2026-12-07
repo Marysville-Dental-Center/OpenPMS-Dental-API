@@ -94989,7 +94989,9 @@ components:
           - string
           - 'null'
           maxLength: 1000
-          description: A cover page is added when this is given.
+          description: A cover page with this note is put in front of the document when this is given (to the recipient and
+            number, from the practice, with the date and the page count); a document that cannot take one (unreadable or encrypted)
+            is `422` `cover_not_possible`.
         PatNum:
           type:
           - integer
