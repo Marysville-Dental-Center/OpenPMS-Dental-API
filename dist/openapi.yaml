@@ -73764,6 +73764,17 @@ paths:
         | `Eligibility271` | the inquiry it answers (`InquiryNum`) |
 
 
+        A remittance the implementation builds from a payer''s own records (a payment or a predetermination''s
+
+        answer read from its website) names a claim that did not go through the implementation by the payer''s
+
+        claim number, in `CLP01` and `CLP07`: the client matches it as it matches any ERA whose identifier it does
+
+        not know. A predetermination''s answer is a claim with `CLP02` `25`, paid nothing, each line''s estimate an
+
+        `OA 101` adjustment.
+
+
         Each report is one interchange with one functional group. Unsolicited 277s (status changes the
 
         implementation learned of on its own) appear here like any other, so the client needs no 276 sender to
@@ -92169,6 +92180,13 @@ components:
           type: boolean
           default: false
           description: Whether radiographs may go by fax to this payer.
+        TaxId:
+          type:
+          - string
+          - 'null'
+          pattern: ^[0-9]{9}$
+          description: The payer's federal tax ID, nine digits. A remittance the implementation builds from the payer's own
+            records (its website's payments and estimates) names the payer by it, and waits until it is set.
         Notes:
           type:
           - string
@@ -92256,6 +92274,11 @@ components:
           oneOf:
           - $ref: '#/components/schemas/ClearinghouseAddress'
           - type: 'null'
+        TaxId:
+          type:
+          - string
+          - 'null'
+          description: Nine digits; a hyphen after the second is dropped.
         Notes:
           type:
           - string
@@ -92304,6 +92327,11 @@ components:
             $ref: '#/components/schemas/ClearinghouseChannel'
         FaxRadiographs:
           type: boolean
+        TaxId:
+          type:
+          - string
+          - 'null'
+          description: Nine digits; a hyphen after the second is dropped.
         Notes:
           type:
           - string

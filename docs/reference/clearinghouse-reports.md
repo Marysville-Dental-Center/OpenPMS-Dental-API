@@ -27,6 +27,12 @@ What a report holds, and what the client matches on:
 | `Remittance835` | `CLP01` = `CLM01`; service lines echo the 837's `REF*6R` line identifiers |
 | `Eligibility271` | the inquiry it answers (`InquiryNum`) |
 
+A remittance the implementation builds from a payer's own records (a payment or a predetermination's
+answer read from its website) names a claim that did not go through the implementation by the payer's
+claim number, in `CLP01` and `CLP07`: the client matches it as it matches any ERA whose identifier it does
+not know. A predetermination's answer is a claim with `CLP02` `25`, paid nothing, each line's estimate an
+`OA 101` adjustment.
+
 Each report is one interchange with one functional group. Unsolicited 277s (status changes the
 implementation learned of on its own) appear here like any other, so the client needs no 276 sender to
 follow its claims.

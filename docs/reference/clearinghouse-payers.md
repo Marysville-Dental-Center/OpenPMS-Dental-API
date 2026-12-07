@@ -135,6 +135,7 @@ Operation: `getClearinghousePayerAttachmentRequirements` · since 1.0 · permiss
 | `Channels` | array of [ClearinghousePayerChannel](#clearinghousepayerchannel) | **required** · In the order the implementation tries them for claims. |
 | `ChannelOrder` | array of [ClearinghouseChannel](enums.md#clearinghousechannel) | The practice's preferred order among the offered channels; default electronic, fax, mail. |
 | `FaxRadiographs` | boolean | Whether radiographs may go by fax to this payer. |
+| `TaxId` | string, or null | The payer's federal tax ID, nine digits. A remittance the implementation builds from the payer's own records (its website's payments and estimates) names the payer by it, and waits until it is set. |
 | `Notes` | string, or null |  |
 | `IsPracticeAdded` | boolean | Added by the practice (fax or mail only). |
 | `DateTStamp` | string (date-time) |  |
@@ -186,6 +187,7 @@ A payer's limits on attachments, where known.
 | `CarrierNums` | array of integer (int64) |  |
 | `FaxNumber` | string, or null |  |
 | `Address` | [ClearinghouseAddress](#clearinghouseaddress) or null |  |
+| `TaxId` | string, or null | Nine digits; a hyphen after the second is dropped. |
 | `Notes` | string, or null |  |
 
 ### ClearinghousePayerList
@@ -206,6 +208,7 @@ A payer's limits on attachments, where known.
 | `Address` | [ClearinghouseAddress](#clearinghouseaddress) or null |  |
 | `ChannelOrder` | array of [ClearinghouseChannel](enums.md#clearinghousechannel) |  |
 | `FaxRadiographs` | boolean |  |
+| `TaxId` | string, or null | Nine digits; a hyphen after the second is dropped. |
 | `Notes` | string, or null |  |
 
 ### NextLink
