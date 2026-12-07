@@ -147480,7 +147480,11 @@ components:
           - Asap
           - ByDate
           default: Routine
-          description: '`Soon`: within the rule set''s `Releases.SoonDays`. `ByDate`: by `DateLatest`.'
+          description: '`Soon`: within the rule set''s `Releases.SoonDays`. `ByDate`: by `DateLatest`. One concept with the
+            appointment''s priority (decision 2026-12-07): when a `StaffSchedule` release is made or its urgency changes,
+            the server sets the planned appointment''s `Priority` to `ASAP` for `Soon` and `Asap` and to `Normal` for `Routine`
+            and `ByDate`, so the practice''s ASAP list and the release agree. A client that edits the appointment''s priority
+            while the release is open sends the matching urgency too.'
         PartsOfDay:
           type: array
           uniqueItems: true

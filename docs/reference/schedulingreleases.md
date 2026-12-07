@@ -379,7 +379,7 @@ How staff should schedule a staff-schedule release.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Urgency` | one of `Routine`, `Soon`, `Asap`, `ByDate` | `Soon`: within the rule set's `Releases.SoonDays`. `ByDate`: by `DateLatest`. |
+| `Urgency` | one of `Routine`, `Soon`, `Asap`, `ByDate` | `Soon`: within the rule set's `Releases.SoonDays`. `ByDate`: by `DateLatest`. One concept with the appointment's priority (decision 2026-12-07): when a `StaffSchedule` release is made or its urgency changes, the server sets the planned appointment's `Priority` to `ASAP` for `Soon` and `Asap` and to `Normal` for `Routine` and `ByDate`, so the practice's ASAP list and the release agree. A client that edits the appointment's priority while the release is open sends the matching urgency too. |
 | `PartsOfDay` | array of one of `Morning`, `Afternoon`, `Evening` | Only these parts of the day (for example morning only for sedation); empty for any. |
 | `WithNextRecall` | boolean | Schedule it with the patient's next hygiene visit where possible. |
 | `NeedsAssistant` | boolean |  |
