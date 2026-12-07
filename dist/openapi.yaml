@@ -66736,8 +66736,9 @@ paths:
         \ is\n  its own); it is valid until a day after the visit by default, however far off the visit is (at most 90 days).\n\
         - `Release`: one scheduling release (`ReleaseNum`): book one of its times (self-schedule), or give preferred\n  times\
         \ (staff-schedule). Valid until the release's `DateLatest` by default, at most three times\n  `Links.LifetimeDays`;\
-        \ spent when the release is booked, expires or is withdrawn.\n\nDefault lifetime `Links.LifetimeDays` (21 days). Emits\
-        \ `scheduling.link.created`.\n"
+        \ spent when it books the release, revoked when the release expires or is withdrawn, and,\n  while the release is\
+        \ booked some other way, still active and offering `Booked` (its time).\n\nDefault lifetime `Links.LifetimeDays` (21\
+        \ days). Emits `scheduling.link.created`.\n"
       tags:
       - SchedulingLinks
       x-since: '1.0'
