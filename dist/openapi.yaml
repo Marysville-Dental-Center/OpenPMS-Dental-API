@@ -110266,6 +110266,7 @@ components:
       - CallRecordingListen
       - WorkflowSetup
       - AnalyticsDrillDown
+      - PatientServicesSetup
       x-enum-values:
         None: 0
         AppointmentsModule: 1
@@ -110554,6 +110555,7 @@ components:
         CallRecordingListen: 10201
         WorkflowSetup: 10202
         AnalyticsDrillDown: 10203
+        PatientServicesSetup: 10206
       description: A hard-coded list of permissions which may be granted to usergroups.
     EnumPopupLevel:
       type: string

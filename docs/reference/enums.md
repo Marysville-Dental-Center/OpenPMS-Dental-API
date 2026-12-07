@@ -2191,6 +2191,7 @@ A hard-coded list of permissions which may be granted to usergroups.
 | `CallRecordingListen` | 10201 |
 | `WorkflowSetup` | 10202 |
 | `AnalyticsDrillDown` | 10203 |
+| `PatientServicesSetup` | 10206 |
 
 ## EnumPopupLevel
 
