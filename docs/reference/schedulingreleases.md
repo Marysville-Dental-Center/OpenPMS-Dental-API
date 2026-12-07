@@ -77,6 +77,33 @@ Request body (`application/json`): [SchedulingReleaseCreate](#schedulingreleasec
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /scheduling/releases/Preview`
+
+**Count the open times a release's options would give, before it is saved.**
+
+For the provider editing a release (decision 2026-12-07: the provider sees at once when the options are too tight). Takes the release as it would be created (`SchedulingReleaseCreate`; for an existing release, its values with the changes typed) and answers the open times inside the options as `listSchedulingReleaseSlots` would for an open release with them, from `From` for `Days` days, whatever the plan's signature: `WaitingFor` says what would hold the release back today. With `After` naming a visit that is not scheduled, there are no times and `WaitingFor` holds `PriorVisit`. Changes nothing; nothing is held. Rate limited per caller (429).
+
+Operation: `previewSchedulingReleaseSlots` · since 1.0 · permission: `AppointmentCreate`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `From` | query | string (date) | **required** · First day. |
+| `Days` | query | integer |  |
+
+Request body (`application/json`): [SchedulingReleaseCreate](#schedulingreleasecreate)
+
+| Response | Meaning |
+|---|---|
+| `200` | The open times the options would give, earliest first. (application/json: [SchedulingReleasePreview](#schedulingreleasepreview)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `429` | Rate limited. |
+| `default` | An error. |
+
 ### `GET /scheduling/releases/{ReleaseNum}`
 
 **Get one release.**
@@ -384,6 +411,17 @@ How staff should schedule a staff-schedule release.
 | `WithNextRecall` | boolean | Schedule it with the patient's next hygiene visit where possible. |
 | `NeedsAssistant` | boolean |  |
 
+### SchedulingReleasePreview
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [SchedulingSlot](#schedulingslot) | **required** · The first open times |
+| `Count` | integer | **required** · Every open time from `From` to `To`, also past the first 500. |
+| `From` | string (date) | **required** |
+| `To` | string (date) | **required** |
+| `WaitingFor` | array of [SchedulingReleaseWaitingFor](enums.md#schedulingreleasewaitingfor) | **required** · What would hold the release back if it were made now; empty when it would open. |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
 ### SchedulingReleaseSequence
 
 The release's visit must fall a number of days after another visit of the same patient (a preparation before a seat, an extraction before an implant).
@@ -456,6 +494,16 @@ A part of the week the patient can come: a part of the day, or a time window (`F
 | `Part` | one of `Morning`, `Afternoon`, `Evening`, `Any` | **required** |
 | `From` | string, or null | From this time of day (HH:MM, practice time). |
 | `To` | string, or null | Until this time of day (HH:MM, practice time), after `From`. |
+
+### SchedulingSlot
+
+| Field | Type | Notes |
+|---|---|---|
+| `DateTimeStart` | string (date-time) | **required** |
+| `DateTimeEnd` | string (date-time) | **required** |
+| `Minutes` | integer | **required** |
+| `OperatoryNum` | integer (int64) | **required** · Pass back when booking; a patient-facing application need not show it. |
+| `ProvNum` | integer (int64), or null |  |
 
 ### ServerDateTime
 

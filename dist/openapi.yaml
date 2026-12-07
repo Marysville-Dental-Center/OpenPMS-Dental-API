@@ -66250,6 +66250,64 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /scheduling/releases/Preview:
+    post:
+      operationId: previewSchedulingReleaseSlots
+      summary: Count the open times a release's options would give, before it is saved.
+      description: 'For the provider editing a release (decision 2026-12-07: the provider sees at once when the options are
+        too tight). Takes the release as it would be created (`SchedulingReleaseCreate`; for an existing release, its values
+        with the changes typed) and answers the open times inside the options as `listSchedulingReleaseSlots` would for an
+        open release with them, from `From` for `Days` days, whatever the plan''s signature: `WaitingFor` says what would
+        hold the release back today. With `After` naming a visit that is not scheduled, there are no times and `WaitingFor`
+        holds `PriorVisit`. Changes nothing; nothing is held. Rate limited per caller (429).'
+      tags:
+      - SchedulingReleases
+      x-since: '1.0'
+      x-permission:
+      - AppointmentCreate
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - name: From
+        in: query
+        required: true
+        description: First day.
+        schema:
+          type: string
+          format: date
+      - name: Days
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 21
+          default: 21
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SchedulingReleaseCreate'
+      responses:
+        '200':
+          description: The open times the options would give, earliest first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchedulingReleasePreview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        default:
+          $ref: '#/components/responses/Problem'
   /scheduling/releases/{ReleaseNum}:
     parameters:
     - $ref: '#/components/parameters/SchedulingReleaseNum'
@@ -147527,6 +147585,39 @@ components:
           minimum: 1
           maximum: 365
           description: Null for `DefaultLatestDays`.
+    SchedulingReleasePreview:
+      type: object
+      required:
+      - Items
+      - Count
+      - From
+      - To
+      - WaitingFor
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/SchedulingSlot'
+          description: The first open times
+          earliest first.: null
+        Count:
+          type: integer
+          description: Every open time from `From` to `To`, also past the first 500.
+        From:
+          type: string
+          format: date
+        To:
+          type: string
+          format: date
+        WaitingFor:
+          type: array
+          items:
+            $ref: '#/components/schemas/SchedulingReleaseWaitingFor'
+          description: What would hold the release back if it were made now; empty when it would open.
+        ServerDateTime:
+          $ref: '#/components/schemas/ServerDateTime'
     SchedulingReleaseRules:
       type: object
       description: How the rule set treats scheduling releases (`/scheduling/releases`).
