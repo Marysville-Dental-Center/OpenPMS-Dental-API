@@ -49,6 +49,21 @@ x-tags:
       for the minor through their own patient token may sign as well. Staff-only fields (a dentist's or a
       witness's signature) are shown and accepted only with staff present.
 
+      **Minors in the form.** Two reserved names let a form's own fields carry the minor rule, in the form
+      definition's existing columns:
+
+      - A field whose `ConditionalParent` is `{PatientIsMinor}` is shown only for a minor: a patient younger
+        than the forms settings' `MinorAge` on the practice's date. The server resolves it when it serves the
+        form: for a minor the field is served with `ConditionalParent` null, for anyone else it is left out, so
+        it is never required, shown or stored for an adult. Its `ConditionalValue` is not used.
+        `{PatientIsMinor}` is never a field's label (Open PMS's form designer refuses it), so no field is its
+        parent.
+      - A text field whose `ReportableName` is `SignerName` or `SignerRelationship` (compared without regard to
+        case) holds the signer's name or their relationship to the patient. It is served with `UsedAs`, and its
+        answer is the signature's `SignerName` or `SignerRelationship` when the signing request leaves that one
+        empty; a value the request sends is kept. A client that serves such fields does not ask for the signer
+        again. A form without them keeps the client's own question.
+
       Treatment-plan acceptance uses the same signature handling (`POST /patient/me/treatmentplan/Accept`).
 x-events:
   - {Type: forms.rule.created, Resource: /forms/rules, Description: A due rule was created., Permission: []}
@@ -442,7 +457,8 @@ paths:
       summary: Submit and sign a form.
       description: |
         Checks, in order: the form is still one the patient may fill; the guardian rule for a minor
-        (403 `guardian_required`; `SignerRelationship` required); every required field answered (400
+        (403 `guardian_required`; `SignerRelationship` required, from the request or the form's field used as the
+        signer's relationship); every required field answered (400
         `validation_failed`, the field named); each answer at most 4,000 characters; staff-only fields
         dropped without staff present; planned teeth and surfaces override what was sent for a consent (its
         text fields whose `ReportableName` matches `FormsSettings.PlannedTeethFields` or `PlannedSurfacesFields`,
@@ -788,11 +804,15 @@ components:
         IsSigningDate: {type: boolean, description: A date field that records the signing date.}
         IsStaffOnly: {type: boolean, description: A staff signature (dentist, witness); accepted only with staff present.}
         IsReadOnly: {type: boolean, description: 'Filled by the server: a consent''s planned teeth or surfaces (a text field whose `ReportableName` matches `FormsSettings.PlannedTeethFields` or `PlannedSurfacesFields`); a value sent for it is ignored.'}
-        ConditionalParent: {type: [string, 'null'], description: The label of the field this one depends on.}
+        ConditionalParent: {type: [string, 'null'], description: 'The label of the field this one depends on. Never `{PatientIsMinor}`: the server resolves that condition and serves such a field, for a minor only, with null here.'}
         ConditionalValue: {type: [string, 'null'], description: Shown only when the parent has this value.}
         Width: {type: [integer, 'null']}
         IsHorizStacking: {type: boolean}
         MaxLength: {type: integer, default: 4000}
+        UsedAs:
+          type: [string, 'null']
+          enum: [SignerName, SignerRelationship, null]
+          description: 'A text field whose answer is the signer''s name or relationship (its `ReportableName` is `SignerName` or `SignerRelationship`); null for any other field.'
     FormsForm:
       type: object
       required: [FormNum, PatNum, EFormDefNum, Description, State, Language]

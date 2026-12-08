@@ -395,52 +395,33 @@ tags:
     \ are left as they are). With no rules configured at all, every unsigned patient\nform is due, as in the client. A form\
     \ without a rule, once any rule exists, is never due. A consent\nform is offered only through a rule.\n"
 - name: Forms
-  description: 'Filling and signing one form. `POST /forms` starts a fill from a form definition for a patient, with
-
-    every field, its prefilled value (from the chart, from the patient''s last signed copy, or from the
-
-    planned procedures for a consent''s teeth and surfaces) and the languages it is offered in. Signing
-
-    stores it as the client would: an `eforms` record with its fields (status filled), each signature
-
-    encoded the way Open PMS stores eForm signatures (bound to the answers it was given with), and a PDF
-
-    of the signed form archived in the patient''s documents, in the form''s image category. The API writes
-
-    that PDF to the practice''s file store itself and records it as a document.
-
-
-    **Languages.** A client asks for a language with `Language` (ISO 639-2: `eng`, `spa`, `rus`...) on
-
-    `GET /forms/due`, `POST /forms` and `GET /forms/{FormNum}`. A form is offered in the languages of the forms
-
-    settings (`Languages`) that the practice lists for patients (Open PMS''s `LanguagesUsedByPatients`) and for which
-
-    the form has translations: those are Open PMS''s own eForm translations, kept per definition field and language
-
-    (`languagepat`; a radio field''s as its label and options, `|`-separated), which staff write in the program''s
-
-    eForm designer. A field with no translation, or one whose options no longer match, is shown in English. The
-
-    answers keep the stored values (a radio field''s English option); the labels are stored as shown, so the signed
-
-    form, and its PDF, keep the language it was shown in.
-
-
-    **Minors** (under 18 on the practice''s date): a parent or guardian signs. By default that happens only
-
-    with staff present (a staff session, or a patient session a staff member opened on a shared device),
-
-    and the signer''s name and relationship are recorded. With `MinorsSignRemotely` on, a guardian acting
-
-    for the minor through their own patient token may sign as well. Staff-only fields (a dentist''s or a
-
-    witness''s signature) are shown and accepted only with staff present.
-
-
-    Treatment-plan acceptance uses the same signature handling (`POST /patient/me/treatmentplan/Accept`).
-
-    '
+  description: "Filling and signing one form. `POST /forms` starts a fill from a form definition for a patient, with\nevery\
+    \ field, its prefilled value (from the chart, from the patient's last signed copy, or from the\nplanned procedures for\
+    \ a consent's teeth and surfaces) and the languages it is offered in. Signing\nstores it as the client would: an `eforms`\
+    \ record with its fields (status filled), each signature\nencoded the way Open PMS stores eForm signatures (bound to the\
+    \ answers it was given with), and a PDF\nof the signed form archived in the patient's documents, in the form's image category.\
+    \ The API writes\nthat PDF to the practice's file store itself and records it as a document.\n\n**Languages.** A client\
+    \ asks for a language with `Language` (ISO 639-2: `eng`, `spa`, `rus`...) on\n`GET /forms/due`, `POST /forms` and `GET\
+    \ /forms/{FormNum}`. A form is offered in the languages of the forms\nsettings (`Languages`) that the practice lists for\
+    \ patients (Open PMS's `LanguagesUsedByPatients`) and for which\nthe form has translations: those are Open PMS's own eForm\
+    \ translations, kept per definition field and language\n(`languagepat`; a radio field's as its label and options, `|`-separated),\
+    \ which staff write in the program's\neForm designer. A field with no translation, or one whose options no longer match,\
+    \ is shown in English. The\nanswers keep the stored values (a radio field's English option); the labels are stored as\
+    \ shown, so the signed\nform, and its PDF, keep the language it was shown in.\n\n**Minors** (under 18 on the practice's\
+    \ date): a parent or guardian signs. By default that happens only\nwith staff present (a staff session, or a patient session\
+    \ a staff member opened on a shared device),\nand the signer's name and relationship are recorded. With `MinorsSignRemotely`\
+    \ on, a guardian acting\nfor the minor through their own patient token may sign as well. Staff-only fields (a dentist's\
+    \ or a\nwitness's signature) are shown and accepted only with staff present.\n\n**Minors in the form.** Two reserved names\
+    \ let a form's own fields carry the minor rule, in the form\ndefinition's existing columns:\n\n- A field whose `ConditionalParent`\
+    \ is `{PatientIsMinor}` is shown only for a minor: a patient younger\n  than the forms settings' `MinorAge` on the practice's\
+    \ date. The server resolves it when it serves the\n  form: for a minor the field is served with `ConditionalParent` null,\
+    \ for anyone else it is left out, so\n  it is never required, shown or stored for an adult. Its `ConditionalValue` is\
+    \ not used.\n  `{PatientIsMinor}` is never a field's label (Open PMS's form designer refuses it), so no field is its\n\
+    \  parent.\n- A text field whose `ReportableName` is `SignerName` or `SignerRelationship` (compared without regard to\n\
+    \  case) holds the signer's name or their relationship to the patient. It is served with `UsedAs`, and its\n  answer is\
+    \ the signature's `SignerName` or `SignerRelationship` when the signing request leaves that one\n  empty; a value the\
+    \ request sends is kept. A client that serves such fields does not ask for the signer\n  again. A form without them keeps\
+    \ the client's own question.\n\nTreatment-plan acceptance uses the same signature handling (`POST /patient/me/treatmentplan/Accept`).\n"
 - name: PatientMe
   description: 'A patient''s own details, family, preferences, checklist, registration, health history, treatment
 
@@ -67690,7 +67671,9 @@ paths:
       summary: Submit and sign a form.
       description: 'Checks, in order: the form is still one the patient may fill; the guardian rule for a minor
 
-        (403 `guardian_required`; `SignerRelationship` required); every required field answered (400
+        (403 `guardian_required`; `SignerRelationship` required, from the request or the form''s field used as the
+
+        signer''s relationship); every required field answered (400
 
         `validation_failed`, the field named); each answer at most 4,000 characters; staff-only fields
 
@@ -113731,7 +113714,8 @@ components:
           type:
           - string
           - 'null'
-          description: The label of the field this one depends on.
+          description: 'The label of the field this one depends on. Never `{PatientIsMinor}`: the server resolves that condition
+            and serves such a field, for a minor only, with null here.'
         ConditionalValue:
           type:
           - string
@@ -113746,6 +113730,16 @@ components:
         MaxLength:
           type: integer
           default: 4000
+        UsedAs:
+          type:
+          - string
+          - 'null'
+          enum:
+          - SignerName
+          - SignerRelationship
+          - null
+          description: A text field whose answer is the signer's name or relationship (its `ReportableName` is `SignerName`
+            or `SignerRelationship`); null for any other field.
     FormsForm:
       type: object
       required:
