@@ -162697,7 +162697,11 @@ components:
             `MissedAppointment`, `LateCancellation`, `Balance` (an overdue balance after insurance), `RemainingBenefits` (planned
             treatment and benefits that reset at the plan year''s end: treatment planned and not booked, for a patient whose
             primary plan''s year ends within `BeforePlanYearEnd`; a patient enters once per plan year, and the entry closes
-            when the treatment is booked or the plan year ends), `UnconfirmedAppointment`, `UnpaidClaim` (staff tasks only),
+            when the treatment is booked or the plan year ends), `UnconfirmedAppointment`, `UnpaidClaim` (staff tasks only:
+            a claim sent and not paid within `LookBack`, 14 days by default, one task per claim, closed when the payment is
+            posted; an implementation that follows claims with payers says in the task how and when the claim went out and
+            the payer''s latest status in plain words (in process, processed, paid) with the day it was read, each left out
+            when unknown, and offers them as the variables `ClaimSentBy`, `ClaimDelivered`, `PayerStatus` and `PayerStatusRead`),
             `NewPatientLead` (a `comm` prospect), `GoodFaithEstimate` (a patient without insurance, or choosing not to use
             it, with treatment planned or booked who has not been given a good-faith estimate of its cost).'
           enum:
