@@ -1237,7 +1237,9 @@ components:
             For a task step: file it only for a patient the practice cannot message, meaning no email address and no
             mobile number that may be texted (none on file, no text consent in the patient's contact preferences, or the
             number opted out). For anyone else the step waits, and is filed if that changes while the sequence is open.
-            A patient whose contact preference is not to be contacted is never in a sequence.
+            A patient whose contact preference is not to be contacted is never in a sequence that reaches the patient;
+            `UnpaidClaim` (staff tasks only, a claim followed up with the payer) is exempt, and files its task whatever
+            the patient's contact preference.
         Task:
           description: A staff task to file at this step, in addition to or instead of a message.
           oneOf:
@@ -1280,7 +1282,10 @@ components:
             claim, closed when the payment is posted; an implementation that follows claims with payers says in the task
             how and when the claim went out and the payer's latest status in plain words (in process, processed, paid)
             with the day it was read, each left out when unknown, and offers them as the variables `ClaimSentBy`,
-            `ClaimDelivered`, `PayerStatus` and `PayerStatusRead`), `NewPatientLead` (a `comm` prospect), `GoodFaithEstimate` (a patient without
+            `ClaimDelivered`, `PayerStatus` and `PayerStatusRead`; its task is about the claim, so neither the patient's
+            contact preference nor an open request for a time holds it back, and its built-in task text, used when the
+            step's `Descript` is null, asks staff to follow the claim up with the payer, and to post the payment when the
+            payer reports it paid), `NewPatientLead` (a `comm` prospect), `GoodFaithEstimate` (a patient without
             insurance, or choosing not to use it, with treatment planned or booked who has not been given a
             good-faith estimate of its cost).
           enum: [UnscheduledTreatment, Recall, MissedAppointment, LateCancellation, Balance, RemainingBenefits, UnconfirmedAppointment, UnpaidClaim, NewPatientLead, GoodFaithEstimate]
