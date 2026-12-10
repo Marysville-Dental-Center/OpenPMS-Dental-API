@@ -24,8 +24,9 @@ x-tags:
       Failures that need a person, shown to staff in their own client and open until acknowledged or resolved.
   - name: Workflow predeterminations
     description: >-
-      A provider's decision, per treatment-planned procedure, whether it gets a predetermination; and each such
-      procedure's state from the decision to the payer's answer.
+      A provider's decision, per treatment-planned procedure, whether it gets a predetermination; each such
+      procedure's state from the decision to the payer's answer; and a client's report of one it could not send,
+      from which the server raises a workflow alert.
 x-events:
   - {Type: workflow.job.created, Resource: /workflow/jobs, Description: A job was configured., Permission: [WorkflowSetup]}
   - {Type: workflow.job.updated, Resource: /workflow/jobs, Description: 'A job''s settings, trigger or state changed (including pausing and resuming).', Permission: [WorkflowSetup]}
@@ -871,7 +872,8 @@ paths:
       description: >-
         Failures that need a person: a job that failed or keeps failing, an outside party an adapter can no
         longer use (a payer site that changed, a sign-in that needs a person), a reply that failed validation,
-        a provider that is down, a webhook subscription that stopped receiving. Alert text never contains
+        a provider that is down, a webhook subscription that stopped receiving, a predetermination a client reported it
+        could not send. Alert text never contains
         patient data; the related resource is linked instead. Any signed-in user may read them, so every
         client can show them.
       tags: [Workflow alerts]
@@ -1077,6 +1079,72 @@ paths:
         "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/predeterminations/ReportNotSent:
+    post:
+      operationId: reportWorkflowPredeterminationNotSent
+      summary: Report that the client could not make or send the predetermination a provider decided.
+      description: |
+        After a provider decides `Yes`, the client makes and sends the preauthorization by itself (a claim is a billing
+        write it keeps). When a check stops it, the client reports the fact here, with a reason from a closed list, and the
+        server decides the alert; a client never raises one of its own for this. The server raises a
+        `PredeterminationNotSent` alert (severity `Warning`, code `predetermination_not_sent.<PatNum>.<PlanNum>`, `0` for no
+        plan, `Resource` the patient, `ClinicNum` the procedures' clinic), one per patient and plan: a report while it is open
+        counts as another occurrence (`workflow.alert.raised`), and its `Detail` gives each procedure's latest reason. The
+        alert's text is the server's, from the reason, and never carries patient data.
+
+        | Reason | What stopped it |
+        |---|---|
+        | `NoInsurance` | The patient has no primary plan, or it is no longer attached (`PlanNum` left out) |
+        | `NoClearinghouse` | No default dental clearinghouse (nor a medical one, when the practice shows medical insurance), or the claim's clearinghouse is gone |
+        | `ClearinghouseNot837` | The clearinghouse's format is not an 837: the preauthorization waits in the client's Send Claims |
+        | `DoNotBillToInsurance` | A procedure is marked "Do not bill to ins" |
+        | `MixedClinics` | The procedures belong to different clinics |
+        | `MixedPlacesOfService` | The procedures have different places of service |
+        | `ZeroFee` | A procedure's fee is $0 and the practice blocks claims for one |
+        | `ClaimTypeMismatch` | The claim's type (dental, medical, institutional) does not match the clearinghouse's format |
+        | `NoElectronicClaims` | The carrier takes no electronic claims, or takes only primary ones electronically |
+        | `Icd9Codes` | A procedure has ICD-9 codes, which a person decides whether to leave out |
+        | `MissingInformation` | The preauthorization lacks information an 837 needs (the client's Send Claims lists it) |
+        | `PreauthorizationMissing` | The preauthorization made was deleted, or is not waiting to be sent |
+        | `SendFailed` | The clearinghouse did not take it (its export folder, its connection, the practice's sender details) |
+        | `Other` | Anything else |
+
+        The alert resolves on its own (`workflow.alert.cleared`) once none of its procedures is still waiting: each one's
+        predetermination is sent or answered, the provider decided `No`, or it is no longer treatment planned. The server
+        checks when it lists or decides the patient's predeterminations and on every `PredeterminationFollowUp` run, so a
+        client that sends the preauthorization later reports nothing more.
+
+        Every procedure must belong to `PatNum` and be treatment planned (`TP` or `TPi`), and `PlanNum` must be one of the
+        patient's plans, given unless the reason is `NoInsurance`; otherwise `422`. An unknown patient, procedure, plan or
+        claim is `404`. A procedure the provider has not decided `Yes`, or whose predetermination is `Sent` or `Answered`,
+        is `409`: there is nothing to report. Nothing is recorded on an error. A client reports under the session of
+        whoever's work triggered the attempt, not only the provider's, so the permission is the treatment plan's. An
+        attempt that fails again is reported again; a retried request with the same `Idempotency-Key` is answered once.
+      tags: [Workflow predeterminations]
+      x-since: "1.0"
+      x-permission: [TPModule]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkflowPredeterminationNotSent'}
+      responses:
+        "200":
+          description: The alert raised, or the open one counted again.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowAlert'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
         "409": {$ref: 'common.yaml#/components/responses/Conflict'}
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
@@ -1745,9 +1813,11 @@ components:
         across the practice's shared devices (code `practice_pin_failures`; another window that reaches the threshold
         while it is open counts as another occurrence). A security alert (`UnusualActivity`) never resolves itself: it
         waits for a person to acknowledge and resolve it, and files its staff task after the settings' delay like any
-        other open alert.
+        other open alert. `PredeterminationNotSent`: a client could not make or send the predetermination a provider
+        decided (`reportWorkflowPredeterminationNotSent`, code `predetermination_not_sent.<PatNum>.<PlanNum>`, one per
+        patient and plan); resolved on its own once none of its procedures is still waiting.
       enum: [JobFailed, JobFailing, ItemsFailing, AdapterBroken, NeedsPerson, ReplyValidationFailed, DeliveryFailed,
-             ProviderDown, SubscriptionFailing, SendingStopped, UnusualActivity]
+             ProviderDown, SubscriptionFailing, SendingStopped, UnusualActivity, PredeterminationNotSent]
     WorkflowAlertSeverity:
       type: string
       enum: [Info, Warning, Error]
@@ -1843,6 +1913,34 @@ components:
         PatNum: {type: integer, format: int64, minimum: 1}
         ProcNums: {type: array, items: {type: integer, format: int64, minimum: 1}, minItems: 1, maxItems: 200, uniqueItems: true}
         Decision: {$ref: '#/components/schemas/WorkflowPredeterminationDecision'}
+    WorkflowPredeterminationNotSentReason:
+      type: string
+      enum: [NoInsurance, NoClearinghouse, ClearinghouseNot837, DoNotBillToInsurance, MixedClinics, MixedPlacesOfService, ZeroFee,
+             ClaimTypeMismatch, NoElectronicClaims, Icd9Codes, MissingInformation, PreauthorizationMissing, SendFailed, Other]
+      description: What stopped a client from making or sending a predetermination (see `reportWorkflowPredeterminationNotSent`).
+    WorkflowPredeterminationNotSent:
+      type: object
+      required: [PatNum, ProcNums, Reason]
+      properties:
+        PatNum: {type: integer, format: int64, minimum: 1}
+        PlanNum:
+          type: [integer, "null"]
+          format: int64
+          minimum: 1
+          description: 'The insurance plan the preauthorization is for (the patient''s primary); left out or null with `NoInsurance`.'
+        ProcNums:
+          type: array
+          items: {type: integer, format: int64, minimum: 1}
+          minItems: 1
+          maxItems: 200
+          uniqueItems: true
+          description: The procedures decided `Yes` whose predetermination was not made or not sent.
+        Reason: {$ref: '#/components/schemas/WorkflowPredeterminationNotSentReason'}
+        ClaimNum: {type: [integer, "null"], format: int64, minimum: 1, description: 'The preauthorization the client made but could not send, when it made one.'}
+        Detail:
+          type: [string, "null"]
+          maxLength: 200
+          description: 'A short note in the client''s words: numbers and codes only, never patient data. Not logged.'
     WorkflowPredeterminationSettings:
       type: object
       description: >-

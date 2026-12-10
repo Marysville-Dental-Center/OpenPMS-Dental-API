@@ -66462,6 +66462,7 @@ components:
       - MaintenanceOverdue
       - InventoryLowStock
       - InventoryExpiring
+      - PredeterminationNotSent
       x-enum-values:
         Generic: 0
         OnlinePaymentsPending: 1
@@ -66522,6 +66523,7 @@ components:
         MaintenanceOverdue: 126
         InventoryLowStock: 119
         InventoryExpiring: 118
+        PredeterminationNotSent: 111
       description: Enum representing different alert types. Any additional entries to this enum will need to be linked to
         the AlertCategory table. Do so with by calling the helper method in ConvertDatabases8. There will be one link to this
         type's specific category and one link to AlertCategory with InternalName 'OdAllTypes'.
@@ -80895,6 +80897,7 @@ components:
       - CallRecordingListen
       - WorkflowSetup
       - AnalyticsDrillDown
+      - PredeterminationDecide
       - PatientServicesSetup
       x-enum-values:
         None: 0
@@ -81184,6 +81187,7 @@ components:
         CallRecordingListen: 10201
         WorkflowSetup: 10202
         AnalyticsDrillDown: 10203
+        PredeterminationDecide: 10205
         PatientServicesSetup: 10206
       description: A hard-coded list of permissions which may be granted to usergroups.
     EnumPopupLevel:

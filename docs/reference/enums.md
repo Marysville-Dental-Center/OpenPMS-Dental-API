@@ -129,6 +129,7 @@ Enum representing different alert types. Any additional entries to this enum wil
 | `MaintenanceOverdue` | 126 |
 | `InventoryLowStock` | 119 |
 | `InventoryExpiring` | 118 |
+| `PredeterminationNotSent` | 111 |
 
 ## AmendmentSource
 
@@ -2191,6 +2192,7 @@ A hard-coded list of permissions which may be granted to usergroups.
 | `CallRecordingListen` | 10201 |
 | `WorkflowSetup` | 10202 |
 | `AnalyticsDrillDown` | 10203 |
+| `PredeterminationDecide` | 10205 |
 | `PatientServicesSetup` | 10206 |
 
 ## EnumPopupLevel
@@ -6020,7 +6022,7 @@ Exported in HL7 RXA-18. Corresponds to CDC code set NIP002 (http://hl7v2-iz-test
 
 ## WorkflowAlertKind
 
-`JobFailed`: a run failed, or work that follows a write did (a signed form's PDF, code `form_pdf_failed.<FormNum>`). `JobFailing`: runs keep failing. `ItemsFailing`: many items of a job fail. `AdapterBroken`: an outside site or service an adapter uses can no longer be used as expected (its pages or replies changed). `NeedsPerson`: an outside party needs a person to act (a sign-in step, an expired account). `ReplyValidationFailed`: a reply the implementation built (a 271, 277 or 835) failed validation and was held back. `DeliveryFailed`: a claim, fax or message could not be delivered on any channel; for a job's texts, one whose window closed before it went (code `text_not_sent.<JobNum>`, each counted on the open alert) or one the provider took over an hour ago whose outcome is still not known (code `texts_unresolved.<JobNum>`, resolved on its own once none is left). `ProviderDown`: the phone system, messaging provider, fax or email service is unreachable. `SubscriptionFailing`: a webhook subscription stopped receiving events. `SendingStopped`: the global send switch is off. `UnusualActivity`: something that may be an attack, for example many wrong PINs across the practice's shared devices (code `practice_pin_failures`; another window that reaches the threshold while it is open counts as another occurrence). A security alert (`UnusualActivity`) never resolves itself: it waits for a person to acknowledge and resolve it, and files its staff task after the settings' delay like any other open alert.
+`JobFailed`: a run failed, or work that follows a write did (a signed form's PDF, code `form_pdf_failed.<FormNum>`). `JobFailing`: runs keep failing. `ItemsFailing`: many items of a job fail. `AdapterBroken`: an outside site or service an adapter uses can no longer be used as expected (its pages or replies changed). `NeedsPerson`: an outside party needs a person to act (a sign-in step, an expired account). `ReplyValidationFailed`: a reply the implementation built (a 271, 277 or 835) failed validation and was held back. `DeliveryFailed`: a claim, fax or message could not be delivered on any channel; for a job's texts, one whose window closed before it went (code `text_not_sent.<JobNum>`, each counted on the open alert) or one the provider took over an hour ago whose outcome is still not known (code `texts_unresolved.<JobNum>`, resolved on its own once none is left). `ProviderDown`: the phone system, messaging provider, fax or email service is unreachable. `SubscriptionFailing`: a webhook subscription stopped receiving events. `SendingStopped`: the global send switch is off. `UnusualActivity`: something that may be an attack, for example many wrong PINs across the practice's shared devices (code `practice_pin_failures`; another window that reaches the threshold while it is open counts as another occurrence). A security alert (`UnusualActivity`) never resolves itself: it waits for a person to acknowledge and resolve it, and files its staff task after the settings' delay like any other open alert. `PredeterminationNotSent`: a client could not make or send the predetermination a provider decided (`reportWorkflowPredeterminationNotSent`, code `predetermination_not_sent.<PatNum>.<PlanNum>`, one per patient and plan); resolved on its own once none of its procedures is still waiting.
 
 | Value | Stored as |
 |---|---|
@@ -6035,6 +6037,7 @@ Exported in HL7 RXA-18. Corresponds to CDC code set NIP002 (http://hl7v2-iz-test
 | `SubscriptionFailing` |  |
 | `SendingStopped` |  |
 | `UnusualActivity` |  |
+| `PredeterminationNotSent` |  |
 
 ## WorkflowAlertSeverity
 
@@ -6180,6 +6183,27 @@ The provider's decision.
 |---|---|
 | `Yes` |  |
 | `No` |  |
+
+## WorkflowPredeterminationNotSentReason
+
+What stopped a client from making or sending a predetermination (see `reportWorkflowPredeterminationNotSent`).
+
+| Value | Stored as |
+|---|---|
+| `NoInsurance` |  |
+| `NoClearinghouse` |  |
+| `ClearinghouseNot837` |  |
+| `DoNotBillToInsurance` |  |
+| `MixedClinics` |  |
+| `MixedPlacesOfService` |  |
+| `ZeroFee` |  |
+| `ClaimTypeMismatch` |  |
+| `NoElectronicClaims` |  |
+| `Icd9Codes` |  |
+| `MissingInformation` |  |
+| `PreauthorizationMissing` |  |
+| `SendFailed` |  |
+| `Other` |  |
 
 ## WorkflowPredeterminationState
 

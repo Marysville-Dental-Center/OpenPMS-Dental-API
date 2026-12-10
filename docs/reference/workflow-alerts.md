@@ -12,7 +12,7 @@ Failures that need a person, shown to staff in their own client and open until a
 
 **List alerts, open ones first.**
 
-Failures that need a person: a job that failed or keeps failing, an outside party an adapter can no longer use (a payer site that changed, a sign-in that needs a person), a reply that failed validation, a provider that is down, a webhook subscription that stopped receiving. Alert text never contains patient data; the related resource is linked instead. Any signed-in user may read them, so every client can show them.
+Failures that need a person: a job that failed or keeps failing, an outside party an adapter can no longer use (a payer site that changed, a sign-in that needs a person), a reply that failed validation, a provider that is down, a webhook subscription that stopped receiving, a predetermination a client reported it could not send. Alert text never contains patient data; the related resource is linked instead. Any signed-in user may read them, so every client can show them.
 
 Operation: `listWorkflowAlerts` · since 1.0 · permission: any signed-in user
 

@@ -2,7 +2,7 @@
 
 # Workflow predeterminations
 
-A provider's decision, per treatment-planned procedure, whether it gets a predetermination; and each such procedure's state from the decision to the payer's answer.
+A provider's decision, per treatment-planned procedure, whether it gets a predetermination; each such procedure's state from the decision to the payer's answer; and a client's report of one it could not send, from which the server raises a workflow alert.
 
 [Reference index](README.md)
 
@@ -64,7 +64,95 @@ Request body (`application/json`): [WorkflowPredeterminationDecide](#workflowpre
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /workflow/predeterminations/ReportNotSent`
+
+**Report that the client could not make or send the predetermination a provider decided.**
+
+After a provider decides `Yes`, the client makes and sends the preauthorization by itself (a claim is a billing
+write it keeps). When a check stops it, the client reports the fact here, with a reason from a closed list, and the
+server decides the alert; a client never raises one of its own for this. The server raises a
+`PredeterminationNotSent` alert (severity `Warning`, code `predetermination_not_sent.<PatNum>.<PlanNum>`, `0` for no
+plan, `Resource` the patient, `ClinicNum` the procedures' clinic), one per patient and plan: a report while it is open
+counts as another occurrence (`workflow.alert.raised`), and its `Detail` gives each procedure's latest reason. The
+alert's text is the server's, from the reason, and never carries patient data.
+
+| Reason | What stopped it |
+|---|---|
+| `NoInsurance` | The patient has no primary plan, or it is no longer attached (`PlanNum` left out) |
+| `NoClearinghouse` | No default dental clearinghouse (nor a medical one, when the practice shows medical insurance), or the claim's clearinghouse is gone |
+| `ClearinghouseNot837` | The clearinghouse's format is not an 837: the preauthorization waits in the client's Send Claims |
+| `DoNotBillToInsurance` | A procedure is marked "Do not bill to ins" |
+| `MixedClinics` | The procedures belong to different clinics |
+| `MixedPlacesOfService` | The procedures have different places of service |
+| `ZeroFee` | A procedure's fee is $0 and the practice blocks claims for one |
+| `ClaimTypeMismatch` | The claim's type (dental, medical, institutional) does not match the clearinghouse's format |
+| `NoElectronicClaims` | The carrier takes no electronic claims, or takes only primary ones electronically |
+| `Icd9Codes` | A procedure has ICD-9 codes, which a person decides whether to leave out |
+| `MissingInformation` | The preauthorization lacks information an 837 needs (the client's Send Claims lists it) |
+| `PreauthorizationMissing` | The preauthorization made was deleted, or is not waiting to be sent |
+| `SendFailed` | The clearinghouse did not take it (its export folder, its connection, the practice's sender details) |
+| `Other` | Anything else |
+
+The alert resolves on its own (`workflow.alert.cleared`) once none of its procedures is still waiting: each one's
+predetermination is sent or answered, the provider decided `No`, or it is no longer treatment planned. The server
+checks when it lists or decides the patient's predeterminations and on every `PredeterminationFollowUp` run, so a
+client that sends the preauthorization later reports nothing more.
+
+Every procedure must belong to `PatNum` and be treatment planned (`TP` or `TPi`), and `PlanNum` must be one of the
+patient's plans, given unless the reason is `NoInsurance`; otherwise `422`. An unknown patient, procedure, plan or
+claim is `404`. A procedure the provider has not decided `Yes`, or whose predetermination is `Sent` or `Answered`,
+is `409`: there is nothing to report. Nothing is recorded on an error. A client reports under the session of
+whoever's work triggered the attempt, not only the provider's, so the permission is the treatment plan's. An
+attempt that fails again is reported again; a retried request with the same `Idempotency-Key` is answered once.
+
+Operation: `reportWorkflowPredeterminationNotSent` · since 1.0 · permission: `TPModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [WorkflowPredeterminationNotSent](#workflowpredeterminationnotsent)
+
+| Response | Meaning |
+|---|---|
+| `200` | The alert raised, or the open one counted again. (application/json: [WorkflowAlert](#workflowalert)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ## Schemas
+
+### WorkflowAlert
+
+| Field | Type | Notes |
+|---|---|---|
+| `AlertNum` | integer (int64) | **required** |
+| `Kind` | [WorkflowAlertKind](enums.md#workflowalertkind) | **required** |
+| `Severity` | [WorkflowAlertSeverity](enums.md#workflowalertseverity) | **required** |
+| `State` | [WorkflowAlertState](enums.md#workflowalertstate) | **required** |
+| `Title` | string | **required** · A short summary, without patient data. |
+| `Detail` | string, or null | What happened and what to do, without patient data. |
+| `Code` | string, or null | A stable code for the condition, for example `payer_site_changed`, `sign_in_required`. |
+| `Source` | string, or null | The part or adapter that raised it, for example `clearinghouse`, `comm.texts`. |
+| `JobNum` | integer (int64), or null |  |
+| `RunNum` | integer (int64), or null |  |
+| `Resource` | string, or null | The related resource, for example `/clearinghouse/payers/7` or `/subscriptions/3`. |
+| `ClinicNum` | integer (int64), or null |  |
+| `Occurrences` | integer | **required** · How many times it has happened while open. |
+| `DateTimeRaised` | string (date-time) | **required** |
+| `DateTimeLastOccurred` | string (date-time) |  |
+| `AcknowledgedByUserNum` | integer (int64), or null |  |
+| `DateTimeAcknowledged` | string (date-time), or null |  |
+| `AcknowledgeNote` | string, or null |  |
+| `DateTimeResolved` | string (date-time), or null |  |
+| `ResolvedBy` | one of `Automatic`, `Person`, `None`, or null | Whether it resolved on its own or a person closed it. |
+| `ResolvedByUserNum` | integer (int64), or null |  |
+| `ResolveNote` | string, or null |  |
+| `TaskNum` | integer (int64), or null | The staff task filed because the alert waited unacknowledged longer than the workflow settings' `AlertTask.Delay` (one per alert); closed when it is acknowledged or resolved. |
 
 ### WorkflowPredeterminationDecide
 
@@ -108,3 +196,14 @@ The server's time when the response was produced; use it as the next `DateTStamp
 | `PatientPays` | number, money, or null | **required** |
 | `DateLapses` | string (date), or null | **required** · The date the payer's estimate lapses, when the payer gave one. |
 | `PayerNotes` | string, or null | **required** · The payer's notes on the estimate. |
+
+### WorkflowPredeterminationNotSent
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `PlanNum` | integer (int64), or null | The insurance plan the preauthorization is for (the patient's primary); left out or null with `NoInsurance`. |
+| `ProcNums` | array of integer (int64) | **required** · The procedures decided `Yes` whose predetermination was not made or not sent. |
+| `Reason` | [WorkflowPredeterminationNotSentReason](enums.md#workflowpredeterminationnotsentreason) | **required** |
+| `ClaimNum` | integer (int64), or null | The preauthorization the client made but could not send, when it made one. |
+| `Detail` | string, or null | A short note in the client's words: numbers and codes only, never patient data. Not logged. |
