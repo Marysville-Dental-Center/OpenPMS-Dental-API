@@ -347,7 +347,7 @@ Packing the day so online bookings leave no unusable gaps.
 
 ### SchedulingReleaseRules
 
-How the rule set treats scheduling releases (`/scheduling/releases`).
+How the rule set treats scheduling releases (`/scheduling/releases`). A release is served by one rule set: the enabled rule set at the planned appointment's clinic for existing patients, else the one for links, else the one for staff; its defaults, notices and tasks come from that rule set's part.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -391,14 +391,14 @@ How staff should schedule a staff-schedule release.
 
 ### SchedulingReleasePreset
 
-A provider's defaults for a release made without them.
+A provider's defaults for a release made without them, by hand or by an automatic rule: its operatories, windows and latest date. One entry per provider in each rule set; a client that edits a provider's defaults may keep one set for the provider and write it into every rule set that covers the provider (decision 2026-12-09), so a release takes the same defaults whichever rule set serves it.
 
 | Field | Type | Notes |
 |---|---|---|
 | `ProvNum` | integer (int64) | **required** |
 | `OperatoryNums` | array of integer (int64) |  |
 | `Windows` | array of [SchedulingReleaseWindowPattern](#schedulingreleasewindowpattern) |  |
-| `LatestDays` | integer, or null | Null for `DefaultLatestDays`. |
+| `LatestDays` | integer, or null | A release made without `DateLatest` ends this many days after it is made; null for `DefaultLatestDays`. |
 
 ### SchedulingReleaseWindowPattern
 

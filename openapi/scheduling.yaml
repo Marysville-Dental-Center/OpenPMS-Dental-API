@@ -1192,9 +1192,18 @@ paths:
         `patient_not_active` otherwise) with a pattern (422 `no_length`), that has no other release that is not
         closed (409 `release_open`); that the provider and operatories exist and are not hidden; that every window
         is well formed and lies inside `[DateEarliest, DateLatest]`; that `After.AptNum` is another planned or
-        scheduled appointment of the same patient. `DateLatest` defaults to today plus the rule set's
-        `Releases.DefaultLatestDays`; `ProvNum`, `OperatoryNums` and `Windows` default from the provider's preset
-        when the request leaves them out, and `ProvNum` then from the planned appointment.
+        scheduled appointment of the same patient. The defaults come from the rule set that serves the release
+        (`SchedulingReleaseRules`) and the provider's preset in it, by the same rule for a release made by hand as
+        for one an automatic rule makes (decision 2026-12-09): `DateLatest` defaults to today plus the preset's
+        `LatestDays`, else the rule set's `Releases.DefaultLatestDays`; `ProvNum`, `OperatoryNums` and `Windows`
+        default from the provider's preset when the request leaves them out, and `ProvNum` then from the planned
+        appointment.
+
+        `AnyTime` (`SelfSchedule` only; 422 `not_allowed` for `StaffSchedule`) sets the provider's preset aside for
+        this one release: it offers every free time in the provider's schedule, in any operatory the provider is
+        scheduled in, from `DateEarliest` to `DateLatest`. With it, `OperatoryNums` and `Windows` are left out,
+        null or empty (422 `not_allowed` otherwise); `DateLatest` still defaults as above. An empty `Windows`
+        without `AnyTime` gives any time too, but in the preset's operatories.
 
         The release starts `Open`, or `Waiting` with the reasons in `WaitingFor`:
         - `Signature` (`SelfSchedule` only): a procedure on the planned appointment is not on a signed treatment
@@ -1313,6 +1322,12 @@ paths:
       description: |
         Sends only the fields to change; a list sent replaces the whole list. Checked as on creation. A release
         that is `Booked`, `Expired` or `Withdrawn` cannot be changed (422 `release_closed`).
+
+        `AnyTime: true` clears the release's operatories and windows and offers any time in the provider's schedule
+        (422 `not_allowed` with `OperatoryNums` or `Windows` in the same change, or on a `StaffSchedule` release).
+        A release with `AnyTime` takes operatories or windows only in a change that also sends `AnyTime: false`
+        (422 `not_allowed` otherwise); that change takes the `OperatoryNums` and `Windows` it sends, and the
+        provider's preset for those it leaves out, as on creation.
 
         New options on an `Exhausted` release make it `Open` again (or `Waiting`, as on creation) and emit
         `scheduling.release.opened`; with `Notify` the patient is told of the new times. A change that leaves no
@@ -2467,10 +2482,17 @@ components:
         Mode: {$ref: '#/components/schemas/SchedulingReleaseMode'}
         ProvNum: {type: [integer, 'null'], format: int64, description: The provider whose schedule is offered; null for the preset's, else the planned appointment's.}
         OperatoryNums: {type: [array, 'null'], items: {type: integer, format: int64}, description: Null for the provider's preset.}
-        Windows: {type: [array, 'null'], maxItems: 50, items: {$ref: '#/components/schemas/SchedulingReleaseWindow'}, description: '`SelfSchedule` only. Null for the provider''s preset; empty for any time in the provider''s schedule.'}
+        Windows: {type: [array, 'null'], maxItems: 50, items: {$ref: '#/components/schemas/SchedulingReleaseWindow'}, description: '`SelfSchedule` only. Null for the provider''s preset; empty for any time in the provider''s schedule, in the operatories given or the preset''s.'}
+        AnyTime:
+          type: boolean
+          default: false
+          description: >-
+            `SelfSchedule` only: any time in the provider's schedule, in any operatory the provider is scheduled in, setting the provider's
+            preset aside for this release; `OperatoryNums` and `Windows` are then left out. Served where `getCapabilities` lists the feature
+            `AnyTime` for `/scheduling/releases` (decision 2026-12-09).
         Preferences: {$ref: '#/components/schemas/SchedulingReleasePreferences'}
         DateEarliest: {type: [string, 'null'], format: date, description: Null for tomorrow.}
-        DateLatest: {type: [string, 'null'], format: date, description: The last day, also when the release expires. Null for today plus `Releases.DefaultLatestDays`.}
+        DateLatest: {type: [string, 'null'], format: date, description: 'The last day, also when the release expires. Null for today plus the provider''s preset `LatestDays`, else `Releases.DefaultLatestDays`, in the rule set that serves the release.'}
         After: {oneOf: [{$ref: '#/components/schemas/SchedulingReleaseSequence'}, {type: 'null'}]}
         NotePatient: {type: [string, 'null'], maxLength: 500, description: Shown to the patient in a patient-facing application; never put in a message.}
         NoteStaff: {type: [string, 'null'], maxLength: 1000, description: Never shown to the patient.}
@@ -2482,6 +2504,7 @@ components:
         ProvNum: {type: integer, format: int64}
         OperatoryNums: {type: array, minItems: 1, items: {type: integer, format: int64}}
         Windows: {type: array, maxItems: 50, items: {$ref: '#/components/schemas/SchedulingReleaseWindow'}}
+        AnyTime: {type: boolean, description: '`true`: any time in the provider''s schedule, the operatories and windows cleared; `false`: back to operatories and windows, those sent or the provider''s preset.'}
         Preferences: {$ref: '#/components/schemas/SchedulingReleasePreferences'}
         DateEarliest: {type: string, format: date}
         DateLatest: {type: string, format: date}
@@ -2501,8 +2524,9 @@ components:
         WaitingFor: {type: array, items: {$ref: '#/components/schemas/SchedulingReleaseWaitingFor'}, description: Empty unless `State` is `Waiting`.}
         ProvNum: {type: [integer, 'null'], format: int64}
         ProviderName: {type: [string, 'null'], description: The provider's name as shown to patients.}
-        OperatoryNums: {type: array, items: {type: integer, format: int64}}
-        Windows: {type: array, items: {$ref: '#/components/schemas/SchedulingReleaseWindow'}}
+        OperatoryNums: {type: array, items: {type: integer, format: int64}, description: Empty with `AnyTime`.}
+        Windows: {type: array, items: {$ref: '#/components/schemas/SchedulingReleaseWindow'}, description: 'Empty for any time in the provider''s schedule (with `AnyTime`, in any operatory the provider is scheduled in).'}
+        AnyTime: {type: boolean, description: 'Any time in the provider''s schedule, the preset set aside: the open times are found in the provider''s schedule as it is when they are asked for. Always sent by a server that lists the feature `AnyTime` for `/scheduling/releases`.'}
         Preferences: {oneOf: [{$ref: '#/components/schemas/SchedulingReleasePreferences'}, {type: 'null'}]}
         Minutes: {type: integer, description: The visit's length, from the planned appointment's pattern.}
         VisitLabel: {type: [string, 'null'], description: 'A patient-facing summary of the planned appointment''s procedures (`ProcDescript`).'}
@@ -2543,13 +2567,16 @@ components:
         Note: {type: [string, 'null'], maxLength: 300}
     SchedulingReleasePreset:
       type: object
-      description: A provider's defaults for a release made without them.
+      description: >-
+        A provider's defaults for a release made without them, by hand or by an automatic rule: its operatories, windows and latest date.
+        One entry per provider in each rule set; a client that edits a provider's defaults may keep one set for the provider and write it into
+        every rule set that covers the provider (decision 2026-12-09), so a release takes the same defaults whichever rule set serves it.
       required: [ProvNum]
       properties:
         ProvNum: {type: integer, format: int64}
         OperatoryNums: {type: array, items: {type: integer, format: int64}}
         Windows: {type: array, items: {$ref: '#/components/schemas/SchedulingReleaseWindowPattern'}}
-        LatestDays: {type: [integer, 'null'], minimum: 1, maximum: 365, description: Null for `DefaultLatestDays`.}
+        LatestDays: {type: [integer, 'null'], minimum: 1, maximum: 365, description: 'A release made without `DateLatest` ends this many days after it is made; null for `DefaultLatestDays`.'}
     SchedulingReleaseWindowPattern:
       type: object
       description: A window without dates, for a preset or an automatic rule; it applies from the release's earliest to its latest date.
@@ -2584,7 +2611,10 @@ components:
         Preferences: {$ref: '#/components/schemas/SchedulingReleasePreferences'}
     SchedulingReleaseRules:
       type: object
-      description: How the rule set treats scheduling releases (`/scheduling/releases`).
+      description: >-
+        How the rule set treats scheduling releases (`/scheduling/releases`). A release is served by one rule set: the enabled rule set at
+        the planned appointment's clinic for existing patients, else the one for links, else the one for staff; its defaults, notices and
+        tasks come from that rule set's part.
       properties:
         Enabled: {type: boolean, default: false, description: Off until the practice turns it on; while off, releases can be made but offer no times and send nothing.}
         DefaultLatestDays: {type: integer, minimum: 1, maximum: 365, default: 45}

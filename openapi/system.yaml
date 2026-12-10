@@ -408,6 +408,13 @@ components:
               Path: {type: string, description: 'The resource''s path, for example `/patients`.'}
               Since: {type: string}
               Operations: {type: array, items: {type: string}, description: The operationIds implemented.}
+              Features:
+                type: array
+                items: {type: string}
+                description: >-
+                  Named additions to the resource made after its operations (a field or a behaviour added within `v1`), which a client checks
+                  for before relying on them; each addition's description names its feature, for example `AnyTime` on `/scheduling/releases`.
+                  Left out or empty when the implementation serves none (decision 2026-12-09).
     SystemEvent:
       type: object
       required: [EventNum, Type, ServerDateTime]

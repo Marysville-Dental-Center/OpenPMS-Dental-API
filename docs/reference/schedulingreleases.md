@@ -44,9 +44,18 @@ Validates that `PlannedAptNum` is a planned appointment (`AptStatus` Planned) of
 `patient_not_active` otherwise) with a pattern (422 `no_length`), that has no other release that is not
 closed (409 `release_open`); that the provider and operatories exist and are not hidden; that every window
 is well formed and lies inside `[DateEarliest, DateLatest]`; that `After.AptNum` is another planned or
-scheduled appointment of the same patient. `DateLatest` defaults to today plus the rule set's
-`Releases.DefaultLatestDays`; `ProvNum`, `OperatoryNums` and `Windows` default from the provider's preset
-when the request leaves them out, and `ProvNum` then from the planned appointment.
+scheduled appointment of the same patient. The defaults come from the rule set that serves the release
+(`SchedulingReleaseRules`) and the provider's preset in it, by the same rule for a release made by hand as
+for one an automatic rule makes (decision 2026-12-09): `DateLatest` defaults to today plus the preset's
+`LatestDays`, else the rule set's `Releases.DefaultLatestDays`; `ProvNum`, `OperatoryNums` and `Windows`
+default from the provider's preset when the request leaves them out, and `ProvNum` then from the planned
+appointment.
+
+`AnyTime` (`SelfSchedule` only; 422 `not_allowed` for `StaffSchedule`) sets the provider's preset aside for
+this one release: it offers every free time in the provider's schedule, in any operatory the provider is
+scheduled in, from `DateEarliest` to `DateLatest`. With it, `OperatoryNums` and `Windows` are left out,
+null or empty (422 `not_allowed` otherwise); `DateLatest` still defaults as above. An empty `Windows`
+without `AnyTime` gives any time too, but in the preset's operatories.
 
 The release starts `Open`, or `Waiting` with the reasons in `WaitingFor`:
 - `Signature` (`SelfSchedule` only): a procedure on the planned appointment is not on a signed treatment
@@ -130,6 +139,12 @@ Operation: `getSchedulingRelease` · since 1.0 · permission: `AppointmentsModul
 
 Sends only the fields to change; a list sent replaces the whole list. Checked as on creation. A release
 that is `Booked`, `Expired` or `Withdrawn` cannot be changed (422 `release_closed`).
+
+`AnyTime: true` clears the release's operatories and windows and offers any time in the provider's schedule
+(422 `not_allowed` with `OperatoryNums` or `Windows` in the same change, or on a `StaffSchedule` release).
+A release with `AnyTime` takes operatories or windows only in a change that also sends `AnyTime: false`
+(422 `not_allowed` otherwise); that change takes the `OperatoryNums` and `Windows` it sends, and the
+provider's preset for those it leaves out, as on creation.
 
 New options on an `Exhausted` release make it `Open` again (or `Waiting`, as on creation) and emit
 `scheduling.release.opened`; with `Notify` the patient is told of the new times. A change that leaves no
@@ -336,8 +351,9 @@ Request body (`application/json`): object
 | `WaitingFor` | array of [SchedulingReleaseWaitingFor](enums.md#schedulingreleasewaitingfor) | **required** · Empty unless `State` is `Waiting`. |
 | `ProvNum` | integer (int64), or null |  |
 | `ProviderName` | string, or null | The provider's name as shown to patients. |
-| `OperatoryNums` | array of integer (int64) |  |
-| `Windows` | array of [SchedulingReleaseWindow](#schedulingreleasewindow) |  |
+| `OperatoryNums` | array of integer (int64) | Empty with `AnyTime`. |
+| `Windows` | array of [SchedulingReleaseWindow](#schedulingreleasewindow) | Empty for any time in the provider's schedule (with `AnyTime`, in any operatory the provider is scheduled in). |
+| `AnyTime` | boolean | Any time in the provider's schedule, the preset set aside: the open times are found in the provider's schedule as it is when they are asked for. Always sent by a server that lists the feature `AnyTime` for `/scheduling/releases`. |
 | `Preferences` | [SchedulingReleasePreferences](#schedulingreleasepreferences) or null |  |
 | `Minutes` | integer | **required** · The visit's length |
 | `VisitLabel` | string, or null | A patient-facing summary of the planned appointment's procedures (`ProcDescript`). |
@@ -379,10 +395,11 @@ Request body (`application/json`): object
 | `Mode` | [SchedulingReleaseMode](enums.md#schedulingreleasemode) | **required** |
 | `ProvNum` | integer (int64), or null | The provider whose schedule is offered; null for the preset's |
 | `OperatoryNums` | array of integer (int64), or null | Null for the provider's preset. |
-| `Windows` | array of [SchedulingReleaseWindow](#schedulingreleasewindow), or null | `SelfSchedule` only. Null for the provider's preset; empty for any time in the provider's schedule. |
+| `Windows` | array of [SchedulingReleaseWindow](#schedulingreleasewindow), or null | `SelfSchedule` only. Null for the provider's preset; empty for any time in the provider's schedule, in the operatories given or the preset's. |
+| `AnyTime` | boolean | `SelfSchedule` only: any time in the provider's schedule, in any operatory the provider is scheduled in, setting the provider's preset aside for this release; `OperatoryNums` and `Windows` are then left out. Served where `getCapabilities` lists the feature `AnyTime` for `/scheduling/releases` (decision 2026-12-09). |
 | `Preferences` | [SchedulingReleasePreferences](#schedulingreleasepreferences) |  |
 | `DateEarliest` | string (date), or null | Null for tomorrow. |
-| `DateLatest` | string (date), or null | The last day |
+| `DateLatest` | string (date), or null | The last day, also when the release expires. Null for today plus the provider's preset `LatestDays`, else `Releases.DefaultLatestDays`, in the rule set that serves the release. |
 | `After` | [SchedulingReleaseSequence](#schedulingreleasesequence) or null |  |
 | `NotePatient` | string, or null | Shown to the patient in a patient-facing application; never put in a message. |
 | `NoteStaff` | string, or null | Never shown to the patient. |
@@ -439,6 +456,7 @@ The release's visit must fall a number of days after another visit of the same p
 | `ProvNum` | integer (int64) |  |
 | `OperatoryNums` | array of integer (int64) |  |
 | `Windows` | array of [SchedulingReleaseWindow](#schedulingreleasewindow) |  |
+| `AnyTime` | boolean | `true`: any time in the provider's schedule, the operatories and windows cleared; `false`: back to operatories and windows, those sent or the provider's preset. |
 | `Preferences` | [SchedulingReleasePreferences](#schedulingreleasepreferences) |  |
 | `DateEarliest` | string (date) |  |
 | `DateLatest` | string (date) |  |
