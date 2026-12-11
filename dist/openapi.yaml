@@ -387,9 +387,12 @@ tags:
     \ A rule ties one form definition (`eformdefs`) to a trigger and a frequency:\n\n- **Patient**: due for every patient\
     \ (within an age range) once, at each visit, or every so many days.\n- **Appointment**: due before visits (of some appointment\
     \ types, or all).\n- **Treatment**: a consent due when the patient has a treatment-planned procedure whose code falls\
-    \ in\n  one of the rule's code ranges, until a copy is signed on or after the latest of those procedures'\n  planned dates.\n\
-    - **DiscountPlan**: due when the patient has joined, or asked to join, a discount plan, until signed\n  on or after that\
-    \ day. Asking to join is the registration submission's `DiscountPlan` coverage answer\n  (`submitPatientMeRegistration`)\
+    \ in\n  one of the rule's code ranges, until a copy is signed on or after the latest of those procedures'\n  planned dates.\
+    \ A patient's client (a patient token, or a patient session on a device) and the front\n  desk schedule's `FormsDue` count\
+    \ only procedures on a treatment plan the provider saved that the patient\n  has not declined (an open or a chosen treatment\
+    \ option): before the provider saves the plan, a patient is\n  not asked to consent to it. Staff see every treatment-planned\
+    \ procedure.\n- **DiscountPlan**: due when the patient has joined, or asked to join, a discount plan, until signed\n \
+    \ on or after that day. Asking to join is the registration submission's `DiscountPlan` coverage answer\n  (`submitPatientMeRegistration`)\
     \ while it stands, whether or not they are on a plan already. With\n  `JoinedSince`, a plan joined before that day does\
     \ not count (members who joined before the agreement\n  existed are not asked unless they ask to join again); an undated\
     \ plan counts only when its\n  `DiscountSubNum` is above `UndatedSubsAfter`. When a patient who asked to join signs it,\

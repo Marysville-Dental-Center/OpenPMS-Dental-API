@@ -10,7 +10,10 @@ x-tags:
       - **Appointment**: due before visits (of some appointment types, or all).
       - **Treatment**: a consent due when the patient has a treatment-planned procedure whose code falls in
         one of the rule's code ranges, until a copy is signed on or after the latest of those procedures'
-        planned dates.
+        planned dates. A patient's client (a patient token, or a patient session on a device) and the front
+        desk schedule's `FormsDue` count only procedures on a treatment plan the provider saved that the patient
+        has not declined (an open or a chosen treatment option): before the provider saves the plan, a patient is
+        not asked to consent to it. Staff see every treatment-planned procedure.
       - **DiscountPlan**: due when the patient has joined, or asked to join, a discount plan, until signed
         on or after that day. Asking to join is the registration submission's `DiscountPlan` coverage answer
         (`submitPatientMeRegistration`) while it stands, whether or not they are on a plan already. With
