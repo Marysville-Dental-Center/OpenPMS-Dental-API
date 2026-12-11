@@ -66113,8 +66113,10 @@ paths:
     get:
       operationId: listSchedulingReleases
       summary: List scheduling releases.
-      description: Staff see every release they filter for; a patient token sees the releases of its patient and the family
-        members it reaches, without `NoteStaff`. With `State` omitted, every state is listed.
+      description: 'Staff see every release they filter for; a patient token sees the releases of its patient and the family
+        members it reaches, without `NoteStaff`, and, while a release waits for the provider to save a plan (`SavedPlan`),
+        without its procedures (`ProcNums` empty, `VisitLabel` null): a patient sees no treatment before the provider saves
+        a plan. With `State` omitted, every state is listed.'
       tags:
       - SchedulingReleases
       x-since: '1.0'
@@ -66308,7 +66310,8 @@ paths:
     get:
       operationId: getSchedulingRelease
       summary: Get one release.
-      description: A patient token gets the release without `NoteStaff`.
+      description: A patient token gets the release without `NoteStaff`, and without its procedures (`ProcNums` empty, `VisitLabel`
+        null) while it waits for the provider to save a plan (`SavedPlan`).
       tags:
       - SchedulingReleases
       x-since: '1.0'

@@ -12,7 +12,7 @@ A provider's instruction for scheduling one **planned appointment** (the next vi
 
 **List scheduling releases.**
 
-Staff see every release they filter for; a patient token sees the releases of its patient and the family members it reaches, without `NoteStaff`. With `State` omitted, every state is listed.
+Staff see every release they filter for; a patient token sees the releases of its patient and the family members it reaches, without `NoteStaff`, and, while a release waits for the provider to save a plan (`SavedPlan`), without its procedures (`ProcNums` empty, `VisitLabel` null): a patient sees no treatment before the provider saves a plan. With `State` omitted, every state is listed.
 
 Operation: `listSchedulingReleases` · since 1.0 · permission: `AppointmentsModule` · patient token: own data and family only
 
@@ -121,7 +121,7 @@ Request body (`application/json`): [SchedulingReleaseCreate](#schedulingreleasec
 
 **Get one release.**
 
-A patient token gets the release without `NoteStaff`.
+A patient token gets the release without `NoteStaff`, and without its procedures (`ProcNums` empty, `VisitLabel` null) while it waits for the provider to save a plan (`SavedPlan`).
 
 Operation: `getSchedulingRelease` · since 1.0 · permission: `AppointmentsModule` · patient token: own data and family only
 
