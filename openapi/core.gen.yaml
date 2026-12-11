@@ -103066,8 +103066,8 @@ components:
             No longer in use anywhere. Still exists in db for now
         DosageCode: &id2842
           type: string
-          description: NCI Pharmaceutical Dosage Form code. Only used with ehr. For example, C48542 is the code for �Tablet
-            dosing unit�. User enters code manually, and it's only used for Rx Send, which will be deprecated with 2014 cert.
+          description: NCI Pharmaceutical Dosage Form code. Only used with ehr. For example, C48542 is the code for “Tablet
+            dosing unit”. User enters code manually, and it's only used for Rx Send, which will be deprecated with 2014 cert.
             Guaranteed that nobody actually uses or cares about this field
         ErxGuid:
           type: string
@@ -104635,10 +104635,10 @@ components:
           type: string
           description: FieldName is used differently for different FieldTypes. For OutputText, each sheet typically has a
             main datatable type. For example statements correspond to the statment table. See SheetFieldsAvailable.GetList()
-            for available values. �����If the output field exactly matches a column from the main table this will be the &lt;ColumnName>.
-            For example, "FName" on patient Forms. �����If the output field exactly matches a column from a different table
-            this will be the &lt;tablename>.&lt;ColumnName>. For example, appt.Note on Routing Slips. �����If the output field
-            is not a database column it must start with a lowercase letter. For example, "statementReceiptInvoice" on Statements.
+            for available values. If the output field exactly matches a column from the main table this will be the &lt;ColumnName>.
+            For example, "FName" on patient Forms. If the output field exactly matches a column from a different table this
+            will be the &lt;tablename>.&lt;ColumnName>. For example, appt.Note on Routing Slips. If the output field is not
+            a database column it must start with a lowercase letter. For example, "statementReceiptInvoice" on Statements.
             For InputField, these are hardcoded to correspond to DB fields, for example "FName" corresponsds to patient.FName.
             See SheetFieldsAvailable.GetList() for available values. For Image, this file name with extention, for example
             "image1.jpg". Some image names are handled specially, for example "Patient Info.gif". Images are stored in &lt;imagefolder>\SheetImages\image1.jpg.

@@ -66181,13 +66181,15 @@ paths:
         \ are left out,\nnull or empty (422 `not_allowed` otherwise); `DateLatest` still defaults as above. An empty `Windows`\n\
         without `AnyTime` gives any time too, but in the preset's operatories.\n\nThe release starts `Open`, or `Waiting`\
         \ with the reasons in `WaitingFor`:\n- `SavedPlan` (`SelfSchedule` only): a procedure on the planned appointment is\
-        \ on no saved treatment plan\n  the patient could sign or has validly signed: the provider has not saved a plan holding\
-        \ it yet. The\n  patient is not asked to sign.\n- `Signature` (`SelfSchedule` only): a procedure on the planned appointment\
-        \ is on a saved treatment plan\n  that awaits the patient's signature, and on none signed whose signature still validates\
-        \ (a saved plan,\n  signed, whose text and amounts are unchanged since).\n- `PriorVisit`: `After` names a visit that\
-        \ is not scheduled yet.\n\nA `SelfSchedule` release that opens with no open time at all is `Exhausted` at once. Emits\n\
-        `scheduling.release.created` (and `scheduling.release.opened` when it starts `Open`). With `Notify`, the\n`SchedulingReleaseNotice`\
-        \ workflow job tells the patient; without it, nothing is sent until a later\nchange asks to notify.\n"
+        \ on no open treatment option\n  (a saved plan awaiting the patient's signature, not declined) and on no chosen one\
+        \ (validly signed, not\n  declined since): the provider has not saved a plan holding it yet, or it is on declined\
+        \ options only.\n  The patient is not asked to sign.\n- `Signature` (`SelfSchedule` only): a procedure on the planned\
+        \ appointment is on an open treatment option\n  and on no chosen one (a saved plan, signed, not declined since, whose\
+        \ text and amounts are unchanged\n  since). Only the option the patient signs counts.\n- `PriorVisit`: `After` names\
+        \ a visit that is not scheduled yet.\n\nA `SelfSchedule` release that opens with no open time at all is `Exhausted`\
+        \ at once. Emits\n`scheduling.release.created` (and `scheduling.release.opened` when it starts `Open`). With `Notify`,\
+        \ the\n`SchedulingReleaseNotice` workflow job tells the patient; without it, nothing is sent until a later\nchange\
+        \ asks to notify.\n"
       tags:
       - SchedulingReleases
       x-since: '1.0'
@@ -68603,14 +68605,20 @@ paths:
   /patient/me/treatmentplans:
     get:
       operationId: listPatientMeTreatmentPlans
-      summary: List the treatment plans the practice saved for the patient to sign.
+      summary: List the treatment options the practice saved for the patient to choose from and sign.
       description: 'Scope `read`. A patient sees only treatment plans the provider saved in the client, never the live plan:
 
-        before the provider saves one, the patient sees no treatment at all. The answer lists the patient''s saved
+        before the provider saves one, the patient sees no treatment at all. Each saved plan is a treatment
 
-        plans (`TPStatus` `Saved`) without the patient''s signature, newest first (`DateTP`, then `TreatPlanNum`),
+        option; the patient''s open options are the decision waiting for them (the to-do): their saved plans
 
-        each as it was saved: its date, heading and note, and its rows with the amounts frozen when it was saved
+        (`TPStatus` `Saved`) without the patient''s signature and not declined, newest first (`DateTP`, then
+
+        `TreatPlanNum`). The patient signs one (`signPatientMeTreatmentPlan`) and the others are then recorded
+
+        as declined, so an application shows all of them together and says so before the patient signs. Each
+
+        option is listed as it was saved: its date, heading and note, and its rows with the amounts frozen when it was saved
 
         (fee, insurance estimate, write-off, discount and patient portion), its totals, and the consents its
 
@@ -68620,7 +68628,9 @@ paths:
 
         (`/scheduling/releases`) whose procedures the plan holds, so an application can pick the plan a release
 
-        waits on. The plans the patient signed are history (`listPatientMeSignedTreatmentPlans`).
+        waits on. The options the patient signed, and those declined with them, are history
+
+        (`listPatientMeSignedTreatmentPlans`).
 
 
         A minor''s plans without staff present are refused (403 `guardian_required`), as for signing.
@@ -68649,10 +68659,13 @@ paths:
   /patient/me/treatmentplans/Signed:
     get:
       operationId: listPatientMeSignedTreatmentPlans
-      summary: List the treatment plans the patient signed, as history.
-      description: 'Scope `read`. Read-only history: the patient''s saved plans that carry the patient''s signature, the most
-        recently signed first, each as it was saved (its date, heading, note, rows with their frozen amounts and totals) with
-        when it was signed and the signer''s name as signed. A minor''s plans without staff present are refused (403 `guardian_required`).'
+      summary: List the patient's past treatment decisions, as history.
+      description: 'Scope `read`. Read-only history, one item per decision: the option the patient chose, a saved plan that
+        carries the patient''s signature, the most recently signed first, as it was saved (its date, heading, note, rows with
+        their frozen amounts and totals) with when it was signed and the signer''s name as signed, and in `Declined` the options
+        declined when it was signed (each with `DateTDeclined`). A chosen option the patient later changed (they signed another
+        option that the provider saved again) keeps its signature and has `DateTDeclined` and `TreatPlanNumChosen` set: "chosen,
+        later changed". A minor''s plans without staff present are refused (403 `guardian_required`).'
       tags:
       - PatientMe
       x-since: '1.0'
@@ -68734,45 +68747,31 @@ paths:
   /patient/me/treatmentplans/{TreatPlanNum}/Sign:
     post:
       operationId: signPatientMeTreatmentPlan
-      summary: Sign a treatment plan the practice saved, whole and as it was saved.
-      description: 'Scope `forms`. Signs one of the plans `listPatientMeTreatmentPlans` lists, as the client''s sign form
-        does:
-
-        the whole saved plan, never some of its procedures, and nothing is saved on the patient''s behalf. A plan
-
-        that is not one of the patient''s saved plans is 404; one already signed is 409 `plan_signed`; one none
-
-        of whose procedures is still treatment-planned is 409 `not_signable`. The patient portion the patient saw
-
-        (`ExpectedPatPortion`, within 0.005 of the saved rows'' total) and the plan''s `Revision`, when sent, are
-
-        checked (409 `plan_changed`). A minor needs a guardian signing, as for forms (`SignerRelationship`; the
-
-        guarantor becomes the responsible party).
-
-
-        The signature (pen strokes, scaled to the client''s treatment-plan signature box) and the signer''s name are
-
-        stored as Open PMS stores treatment-plan signatures, bound to the saved plan''s text and amounts (as
-
-        `signTreatPlan`), under the user the patient''s client acts as; with a staff member present, that staff
-
-        member becomes the plan''s presenter. When the practice keeps signed plans as PDFs, one is archived to the
-
-        patient''s documents. Emits `patient.treatmentplan.accepted`; the answer lists the consents now due for
-
-        the plan''s procedures.
-
-
-        Signing is what a self-schedule release waits for (`/scheduling/releases`): every release of the patient
-
-        waiting only on the signature opens (`scheduling.release.opened`), and the rule set''s automatic release
-
-        rules (`Releases.AutoRules`) run on the plan''s procedures. The answer lists the releases now open
-
-        (`OpenReleaseNums`), so the application can go straight to booking them.
-
-        '
+      summary: Choose a treatment option the practice saved by signing it, whole and as it was saved.
+      description: "Scope `forms`. Signs one of the open options `listPatientMeTreatmentPlans` lists, as the client's sign\
+        \ form\ndoes: the whole saved plan, never some of its procedures, and nothing is saved on the patient's behalf. A\n\
+        plan that is not one of the patient's saved plans is 404; one already signed is 409 `plan_signed`; one\ndeclined,\
+        \ or none of whose procedures is still treatment-planned, is 409 `not_signable`. The patient portion the patient saw\n\
+        (`ExpectedPatPortion`, within 0.005 of the saved rows' total) and the plan's `Revision`, when sent, are\nchecked (409\
+        \ `plan_changed`). A minor needs a guardian signing, as for forms (`SignerRelationship`; the\nguarantor becomes the\
+        \ responsible party).\n\nThe signature (pen strokes, scaled to the client's treatment-plan signature box) and the\
+        \ signer's name are\nstored as Open PMS stores treatment-plan signatures, bound to the saved plan's text and amounts\
+        \ (as\n`signTreatPlan`), under the user the patient's client acts as; with a staff member present, that staff\nmember\
+        \ becomes the plan's presenter. When the practice keeps signed plans as PDFs, one is archived to the\npatient's documents.\
+        \ Emits `patient.treatmentplan.accepted`; the answer lists the consents now due for\nthe plan's procedures.\n\nSigning\
+        \ chooses the option. Then:\n- every other open option of the patient is recorded as declined, chosen against this\
+        \ one (its\n  `DateTDeclined` and `TreatPlanNumChosen`); nothing is deleted;\n- when the patient changes their mind\
+        \ (the provider saves a declined option again as a new plan, and the\n  patient signs that one), the option chosen\
+        \ earlier in that decision is declined too, with this plan as\n  the one chosen instead, and keeps its signature:\
+        \ for every declined plan holding one of this plan's\n  procedures, the plan it was declined for, if signed and not\
+        \ declined yet;\n- the plan this option was saved from, the one active or inactive plan holding its procedures, becomes\n\
+        \  the Active plan as the client's Make Active does (the Active plan before it becomes Inactive). When no\n  single\
+        \ plan holds them, the Active plan is left as it is.\nThe answer names the plans declined (`DeclinedTreatPlanNums`),\
+        \ the earlier choices changed\n(`ChangedTreatPlanNums`) and the plan made Active (`ActiveTreatPlanNum`).\n\nSigning\
+        \ is what a self-schedule release waits for (`/scheduling/releases`), and only the chosen option\ncounts: a procedure\
+        \ on a declined option is never offered. Every release of the patient waiting only on\nthe signature opens (`scheduling.release.opened`),\
+        \ and the rule set's automatic release\nrules (`Releases.AutoRules`) run on the plan's procedures. The answer lists\
+        \ the releases now open\n(`OpenReleaseNums`), so the application can go straight to booking them.\n"
       tags:
       - PatientMe
       x-since: '1.0'
@@ -70789,12 +70788,12 @@ paths:
         \ computed in batches for the day:\n- `Details`: the registration checklist (address, phones, emergency contact, birth\
         \ date, coverage);\n- `Photo`: no headshot;\n- `HealthHistory`: `Current`, `Stale` (older than 365 days), `Never`;\n\
         - `FormsDue`: how many forms are due (due rules, consents, discount-plan agreements);\n- `TreatmentPlan`: `Unsigned`\
-        \ when a treatment plan the practice saved awaits the patient's signature (a\n  live plan no one saved is not one),\
-        \ else `Signed` when a plan was signed in the last 24 hours, else `None`;\n- `Insurance`: `Verified`, `Pending`, `None`.\n\
-        A value that could not be worked out is `null` (or `Unknown`), never a confident \"done\". On a device\nsession the\
-        \ day must be within 31 days of today, and a device with a clinic reads only that clinic's\nschedule (its clinic when\
-        \ `ClinicNum` is absent; another clinic is 403 `other_clinic`). Mark a timed refresh with `Openpms-Background`: it\n\
-        is not activity and is audited at most every 5 minutes.\n"
+        \ when the patient has open treatment options: a plan the practice saved that\n  awaits the patient's signature and\
+        \ is not declined (a live plan no one saved is not one), else `Signed` when a plan was signed in the last 24 hours,\
+        \ else `None`;\n- `Insurance`: `Verified`, `Pending`, `None`.\nA value that could not be worked out is `null` (or\
+        \ `Unknown`), never a confident \"done\". On a device\nsession the day must be within 31 days of today, and a device\
+        \ with a clinic reads only that clinic's\nschedule (its clinic when `ClinicNum` is absent; another clinic is 403 `other_clinic`).\
+        \ Mark a timed refresh with `Openpms-Background`: it\nis not activity and is audited at most every 5 minutes.\n"
       tags:
       - FrontdeskSchedule
       x-since: '1.0'
@@ -131445,6 +131444,25 @@ components:
           - 'null'
           description: The name the patient's signature was given, as signed (a guardian's with their relationship); null
             while unsigned.
+        DateTDeclined:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: 'When the option was recorded as declined: an option not chosen, or (with `DateTSigned`) a chosen option
+            the patient later changed. Null otherwise; always null in `listPatientMeTreatmentPlans`.'
+        TreatPlanNumChosen:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The option chosen instead of this declined one; null when not declined.
+        Declined:
+          type: array
+          items:
+            $ref: '#/components/schemas/PatientMeSavedTreatmentPlan'
+          description: In `listPatientMeSignedTreatmentPlans`, the options declined when this one was signed (not earlier
+            choices it changed), oldest first; empty elsewhere.
         Items:
           type: array
           items:
@@ -131764,6 +131782,27 @@ components:
             format: int64
           description: The scheduling releases (`/scheduling/releases`) open after this signature, made by it or waiting on
             it.
+        DeclinedTreatPlanNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The patient's other open options
+          now recorded as declined.: null
+        ChangedTreatPlanNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: Options the patient had chosen earlier in this decision
+          now declined for this one; they keep their signatures.: null
+        ActiveTreatPlanNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The plan this option was saved from, now the Active plan; null when no single plan holds its procedures,
+            and the Active plan was left as it was.
     PatientMeTreatmentPlanList:
       type: object
       required:
@@ -146234,8 +146273,8 @@ components:
             No longer in use anywhere. Still exists in db for now
         DosageCode:
           type: string
-          description: NCI Pharmaceutical Dosage Form code. Only used with ehr. For example, C48542 is the code for �Tablet
-            dosing unit�. User enters code manually, and it's only used for Rx Send, which will be deprecated with 2014 cert.
+          description: NCI Pharmaceutical Dosage Form code. Only used with ehr. For example, C48542 is the code for “Tablet
+            dosing unit”. User enters code manually, and it's only used for Rx Send, which will be deprecated with 2014 cert.
             Guaranteed that nobody actually uses or cares about this field
         ErxGuid:
           type: string
@@ -146345,8 +146384,8 @@ components:
             No longer in use anywhere. Still exists in db for now
         DosageCode:
           type: string
-          description: NCI Pharmaceutical Dosage Form code. Only used with ehr. For example, C48542 is the code for �Tablet
-            dosing unit�. User enters code manually, and it's only used for Rx Send, which will be deprecated with 2014 cert.
+          description: NCI Pharmaceutical Dosage Form code. Only used with ehr. For example, C48542 is the code for “Tablet
+            dosing unit”. User enters code manually, and it's only used for Rx Send, which will be deprecated with 2014 cert.
             Guaranteed that nobody actually uses or cares about this field
         IsProcRequired:
           type: boolean
@@ -146463,8 +146502,8 @@ components:
             No longer in use anywhere. Still exists in db for now
         DosageCode:
           type: string
-          description: NCI Pharmaceutical Dosage Form code. Only used with ehr. For example, C48542 is the code for �Tablet
-            dosing unit�. User enters code manually, and it's only used for Rx Send, which will be deprecated with 2014 cert.
+          description: NCI Pharmaceutical Dosage Form code. Only used with ehr. For example, C48542 is the code for “Tablet
+            dosing unit”. User enters code manually, and it's only used for Rx Send, which will be deprecated with 2014 cert.
             Guaranteed that nobody actually uses or cares about this field
         IsProcRequired:
           type: boolean
@@ -148290,9 +148329,10 @@ components:
           description: Tell the patient when the change reopens the release.
     SchedulingReleaseWaitingFor:
       type: string
-      description: '`SavedPlan`: a procedure is on no saved treatment plan the patient could sign or has validly signed (the
-        provider has not saved one yet). `Signature`: a procedure is on a saved plan awaiting the patient''s signature and
-        on none signed whose signature validates. `PriorVisit`: the visit named in `After` is not scheduled yet.'
+      description: '`SavedPlan`: a procedure is on no open treatment option (saved, awaiting the patient''s signature, not
+        declined) and on no chosen one (validly signed, not declined since): the provider has not saved one yet, or it is
+        on declined options only. `Signature`: a procedure is on an open option and on no chosen one. `PriorVisit`: the visit
+        named in `After` is not scheduled yet.'
       enum:
       - Signature
       - PriorVisit
@@ -150910,10 +150950,10 @@ components:
           type: string
           description: FieldName is used differently for different FieldTypes. For OutputText, each sheet typically has a
             main datatable type. For example statements correspond to the statment table. See SheetFieldsAvailable.GetList()
-            for available values. �����If the output field exactly matches a column from the main table this will be the &lt;ColumnName>.
-            For example, "FName" on patient Forms. �����If the output field exactly matches a column from a different table
-            this will be the &lt;tablename>.&lt;ColumnName>. For example, appt.Note on Routing Slips. �����If the output field
-            is not a database column it must start with a lowercase letter. For example, "statementReceiptInvoice" on Statements.
+            for available values. If the output field exactly matches a column from the main table this will be the &lt;ColumnName>.
+            For example, "FName" on patient Forms. If the output field exactly matches a column from a different table this
+            will be the &lt;tablename>.&lt;ColumnName>. For example, appt.Note on Routing Slips. If the output field is not
+            a database column it must start with a lowercase letter. For example, "statementReceiptInvoice" on Statements.
             For InputField, these are hardcoded to correspond to DB fields, for example "FName" corresponsds to patient.FName.
             See SheetFieldsAvailable.GetList() for available values. For Image, this file name with extention, for example
             "image1.jpg". Some image names are handled specially, for example "Patient Info.gif". Images are stored in &lt;imagefolder>\SheetImages\image1.jpg.
@@ -151053,10 +151093,10 @@ components:
           type: string
           description: FieldName is used differently for different FieldTypes. For OutputText, each sheet typically has a
             main datatable type. For example statements correspond to the statment table. See SheetFieldsAvailable.GetList()
-            for available values. �����If the output field exactly matches a column from the main table this will be the &lt;ColumnName>.
-            For example, "FName" on patient Forms. �����If the output field exactly matches a column from a different table
-            this will be the &lt;tablename>.&lt;ColumnName>. For example, appt.Note on Routing Slips. �����If the output field
-            is not a database column it must start with a lowercase letter. For example, "statementReceiptInvoice" on Statements.
+            for available values. If the output field exactly matches a column from the main table this will be the &lt;ColumnName>.
+            For example, "FName" on patient Forms. If the output field exactly matches a column from a different table this
+            will be the &lt;tablename>.&lt;ColumnName>. For example, appt.Note on Routing Slips. If the output field is not
+            a database column it must start with a lowercase letter. For example, "statementReceiptInvoice" on Statements.
             For InputField, these are hardcoded to correspond to DB fields, for example "FName" corresponsds to patient.FName.
             See SheetFieldsAvailable.GetList() for available values. For Image, this file name with extention, for example
             "image1.jpg". Some image names are handled specially, for example "Patient Info.gif". Images are stored in &lt;imagefolder>\SheetImages\image1.jpg.
@@ -151206,10 +151246,10 @@ components:
           type: string
           description: FieldName is used differently for different FieldTypes. For OutputText, each sheet typically has a
             main datatable type. For example statements correspond to the statment table. See SheetFieldsAvailable.GetList()
-            for available values. �����If the output field exactly matches a column from the main table this will be the &lt;ColumnName>.
-            For example, "FName" on patient Forms. �����If the output field exactly matches a column from a different table
-            this will be the &lt;tablename>.&lt;ColumnName>. For example, appt.Note on Routing Slips. �����If the output field
-            is not a database column it must start with a lowercase letter. For example, "statementReceiptInvoice" on Statements.
+            for available values. If the output field exactly matches a column from the main table this will be the &lt;ColumnName>.
+            For example, "FName" on patient Forms. If the output field exactly matches a column from a different table this
+            will be the &lt;tablename>.&lt;ColumnName>. For example, appt.Note on Routing Slips. If the output field is not
+            a database column it must start with a lowercase letter. For example, "statementReceiptInvoice" on Statements.
             For InputField, these are hardcoded to correspond to DB fields, for example "FName" corresponsds to patient.FName.
             See SheetFieldsAvailable.GetList() for available values. For Image, this file name with extention, for example
             "image1.jpg". Some image names are handled specially, for example "Patient Info.gif". Images are stored in &lt;imagefolder>\SheetImages\image1.jpg.

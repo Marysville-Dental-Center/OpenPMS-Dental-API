@@ -1929,7 +1929,7 @@ One Rx for one patient. Copied from rxdef rather than linked to it.
 | `DateTStamp` | string (date-time), or null | read-only · The last date and time this row was altered. Not user editable |
 | `SendStatus` | [RxSendStatus](enums.md#rxsendstatus) |  |
 | `RxCui` | integer (int64) | Deprecated. RxNorm Code identifier. Was used in FormRxSend for EHR 2011, but FormRxSend has been deleted. No longer in use anywhere. Still exists in db for now |
-| `DosageCode` | string | NCI Pharmaceutical Dosage Form code. Only used with ehr. For example, C48542 is the code for �Tablet dosing unit�. User enters code manually, and it's only used for Rx Send, which will be deprecated with 2014 cert. Guaranteed that nobody actually uses or cares about this field |
+| `DosageCode` | string | NCI Pharmaceutical Dosage Form code. Only used with ehr. For example, C48542 is the code for “Tablet dosing unit”. User enters code manually, and it's only used for Rx Send, which will be deprecated with 2014 cert. Guaranteed that nobody actually uses or cares about this field |
 | `ErxGuid` | string | read-only · eRx returns this unique identifier to use for electronic Rx. Also set for Open Dental created medications using a different format |
 | `IsErxOld` | boolean | read-only · True for historic prescriptions which existed prior to version 15.4. The purpose of this column is to keep historic reports accurate |
 | `ErxPharmacyInfo` | string | read-only · The pharmacyinfo field contains the pharmacy name as well as other information about the pharmacy, but the information is inconsistent. The purpose of this field is to give the user means to visually verify they have the correct pharmacy selected |
@@ -1975,7 +1975,7 @@ Fields for a new RxPat.
 | `IsControlled` | boolean | Is a controlled substance. This will affect the way it prints |
 | `SendStatus` | [RxSendStatus](enums.md#rxsendstatus) |  |
 | `RxCui` | integer (int64) | Deprecated. RxNorm Code identifier. Was used in FormRxSend for EHR 2011, but FormRxSend has been deleted. No longer in use anywhere. Still exists in db for now |
-| `DosageCode` | string | NCI Pharmaceutical Dosage Form code. Only used with ehr. For example, C48542 is the code for �Tablet dosing unit�. User enters code manually, and it's only used for Rx Send, which will be deprecated with 2014 cert. Guaranteed that nobody actually uses or cares about this field |
+| `DosageCode` | string | NCI Pharmaceutical Dosage Form code. Only used with ehr. For example, C48542 is the code for “Tablet dosing unit”. User enters code manually, and it's only used for Rx Send, which will be deprecated with 2014 cert. Guaranteed that nobody actually uses or cares about this field |
 | `IsProcRequired` | boolean | If true will require procedure be attached to this prescription when printed. Usually true if IsControlled is true |
 | `ProcNum` | integer (int64) | The procedure attached to this prescription when IsProcRequired is true |
 | `DaysOfSupply` | number | The number of days this prescription is intended to last. Only used when IsProcRequired is true |
@@ -2001,7 +2001,7 @@ The RxPat fields to change; fields left out keep their value.
 | `IsControlled` | boolean | Is a controlled substance. This will affect the way it prints |
 | `SendStatus` | [RxSendStatus](enums.md#rxsendstatus) |  |
 | `RxCui` | integer (int64) | Deprecated. RxNorm Code identifier. Was used in FormRxSend for EHR 2011, but FormRxSend has been deleted. No longer in use anywhere. Still exists in db for now |
-| `DosageCode` | string | NCI Pharmaceutical Dosage Form code. Only used with ehr. For example, C48542 is the code for �Tablet dosing unit�. User enters code manually, and it's only used for Rx Send, which will be deprecated with 2014 cert. Guaranteed that nobody actually uses or cares about this field |
+| `DosageCode` | string | NCI Pharmaceutical Dosage Form code. Only used with ehr. For example, C48542 is the code for “Tablet dosing unit”. User enters code manually, and it's only used for Rx Send, which will be deprecated with 2014 cert. Guaranteed that nobody actually uses or cares about this field |
 | `IsProcRequired` | boolean | If true will require procedure be attached to this prescription when printed. Usually true if IsControlled is true |
 | `ProcNum` | integer (int64) | The procedure attached to this prescription when IsProcRequired is true |
 | `DaysOfSupply` | number | The number of days this prescription is intended to last. Only used when IsProcRequired is true |

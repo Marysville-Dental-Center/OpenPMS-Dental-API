@@ -388,17 +388,21 @@ Operation: `getPatientMeHealthHistoryCatalog` · since 1.0 · permission: any si
 
 ### `GET /patient/me/treatmentplans`
 
-**List the treatment plans the practice saved for the patient to sign.**
+**List the treatment options the practice saved for the patient to choose from and sign.**
 
 Scope `read`. A patient sees only treatment plans the provider saved in the client, never the live plan:
-before the provider saves one, the patient sees no treatment at all. The answer lists the patient's saved
-plans (`TPStatus` `Saved`) without the patient's signature, newest first (`DateTP`, then `TreatPlanNum`),
-each as it was saved: its date, heading and note, and its rows with the amounts frozen when it was saved
+before the provider saves one, the patient sees no treatment at all. Each saved plan is a treatment
+option; the patient's open options are the decision waiting for them (the to-do): their saved plans
+(`TPStatus` `Saved`) without the patient's signature and not declined, newest first (`DateTP`, then
+`TreatPlanNum`). The patient signs one (`signPatientMeTreatmentPlan`) and the others are then recorded
+as declined, so an application shows all of them together and says so before the patient signs. Each
+option is listed as it was saved: its date, heading and note, and its rows with the amounts frozen when it was saved
 (fee, insurance estimate, write-off, discount and patient portion), its totals, and the consents its
 procedures require. A saved plan none of whose procedures is still treatment-planned (all completed or
 deleted since) is left out. `ReleaseNums` names the patient's waiting self-schedule releases
 (`/scheduling/releases`) whose procedures the plan holds, so an application can pick the plan a release
-waits on. The plans the patient signed are history (`listPatientMeSignedTreatmentPlans`).
+waits on. The options the patient signed, and those declined with them, are history
+(`listPatientMeSignedTreatmentPlans`).
 
 A minor's plans without staff present are refused (403 `guardian_required`), as for signing.
 
@@ -417,9 +421,9 @@ Operation: `listPatientMeTreatmentPlans` · since 1.0 · permission: any signed-
 
 ### `GET /patient/me/treatmentplans/Signed`
 
-**List the treatment plans the patient signed, as history.**
+**List the patient's past treatment decisions, as history.**
 
-Scope `read`. Read-only history: the patient's saved plans that carry the patient's signature, the most recently signed first, each as it was saved (its date, heading, note, rows with their frozen amounts and totals) with when it was signed and the signer's name as signed. A minor's plans without staff present are refused (403 `guardian_required`).
+Scope `read`. Read-only history, one item per decision: the option the patient chose, a saved plan that carries the patient's signature, the most recently signed first, as it was saved (its date, heading, note, rows with their frozen amounts and totals) with when it was signed and the signer's name as signed, and in `Declined` the options declined when it was signed (each with `DateTDeclined`). A chosen option the patient later changed (they signed another option that the provider saved again) keeps its signature and has `DateTDeclined` and `TreatPlanNumChosen` set: "chosen, later changed". A minor's plans without staff present are refused (403 `guardian_required`).
 
 Operation: `listPatientMeSignedTreatmentPlans` · since 1.0 · permission: any signed-in user · patient token: own data and family only
 
@@ -459,12 +463,12 @@ Operation: `listPatientMeCompletedProcedures` · since 1.0 · permission: any si
 
 ### `POST /patient/me/treatmentplans/{TreatPlanNum}/Sign`
 
-**Sign a treatment plan the practice saved, whole and as it was saved.**
+**Choose a treatment option the practice saved by signing it, whole and as it was saved.**
 
-Scope `forms`. Signs one of the plans `listPatientMeTreatmentPlans` lists, as the client's sign form does:
-the whole saved plan, never some of its procedures, and nothing is saved on the patient's behalf. A plan
-that is not one of the patient's saved plans is 404; one already signed is 409 `plan_signed`; one none
-of whose procedures is still treatment-planned is 409 `not_signable`. The patient portion the patient saw
+Scope `forms`. Signs one of the open options `listPatientMeTreatmentPlans` lists, as the client's sign form
+does: the whole saved plan, never some of its procedures, and nothing is saved on the patient's behalf. A
+plan that is not one of the patient's saved plans is 404; one already signed is 409 `plan_signed`; one
+declined, or none of whose procedures is still treatment-planned, is 409 `not_signable`. The patient portion the patient saw
 (`ExpectedPatPortion`, within 0.005 of the saved rows' total) and the plan's `Revision`, when sent, are
 checked (409 `plan_changed`). A minor needs a guardian signing, as for forms (`SignerRelationship`; the
 guarantor becomes the responsible party).
@@ -476,8 +480,22 @@ member becomes the plan's presenter. When the practice keeps signed plans as PDF
 patient's documents. Emits `patient.treatmentplan.accepted`; the answer lists the consents now due for
 the plan's procedures.
 
-Signing is what a self-schedule release waits for (`/scheduling/releases`): every release of the patient
-waiting only on the signature opens (`scheduling.release.opened`), and the rule set's automatic release
+Signing chooses the option. Then:
+- every other open option of the patient is recorded as declined, chosen against this one (its
+  `DateTDeclined` and `TreatPlanNumChosen`); nothing is deleted;
+- when the patient changes their mind (the provider saves a declined option again as a new plan, and the
+  patient signs that one), the option chosen earlier in that decision is declined too, with this plan as
+  the one chosen instead, and keeps its signature: for every declined plan holding one of this plan's
+  procedures, the plan it was declined for, if signed and not declined yet;
+- the plan this option was saved from, the one active or inactive plan holding its procedures, becomes
+  the Active plan as the client's Make Active does (the Active plan before it becomes Inactive). When no
+  single plan holds them, the Active plan is left as it is.
+The answer names the plans declined (`DeclinedTreatPlanNums`), the earlier choices changed
+(`ChangedTreatPlanNums`) and the plan made Active (`ActiveTreatPlanNum`).
+
+Signing is what a self-schedule release waits for (`/scheduling/releases`), and only the chosen option
+counts: a procedure on a declined option is never offered. Every release of the patient waiting only on
+the signature opens (`scheduling.release.opened`), and the rule set's automatic release
 rules (`Releases.AutoRules`) run on the plan's procedures. The answer lists the releases now open
 (`OpenReleaseNums`), so the application can go straight to booking them.
 
@@ -1213,6 +1231,9 @@ All of: [PatientMeRegistrationFields](#patientmeregistrationfields), the fields 
 | `Totals` | [PatientMePlanTotals](#patientmeplantotals) | **required** |
 | `ConsentsRequired` | array of [PatientMeConsentRequired](#patientmeconsentrequired) |  |
 | `OpenReleaseNums` | array of integer (int64) | The scheduling releases (`/scheduling/releases`) open after this signature, made by it or waiting on it. |
+| `DeclinedTreatPlanNums` | array of integer (int64) | The patient's other open options |
+| `ChangedTreatPlanNums` | array of integer (int64) | Options the patient had chosen earlier in this decision |
+| `ActiveTreatPlanNum` | integer (int64), or null | The plan this option was saved from, now the Active plan; null when no single plan holds its procedures, and the Active plan was left as it was. |
 
 ### PatientMeTreatmentPlanList
 
@@ -1233,6 +1254,9 @@ All of: [PatientMeRegistrationFields](#patientmeregistrationfields), the fields 
 | `Note` | string, or null | The plan's note as saved (the practice's treatment-plan note when the plan was saved). |
 | `DateTSigned` | string (date-time), or null | Null while it awaits the patient's signature. |
 | `SignerName` | string, or null | The name the patient's signature was given, as signed (a guardian's with their relationship); null while unsigned. |
+| `DateTDeclined` | string (date-time), or null | When the option was recorded as declined: an option not chosen, or (with `DateTSigned`) a chosen option the patient later changed. Null otherwise; always null in `listPatientMeTreatmentPlans`. |
+| `TreatPlanNumChosen` | integer (int64), or null | The option chosen instead of this declined one; null when not declined. |
+| `Declined` | array of [PatientMeSavedTreatmentPlan](#patientmesavedtreatmentplan) | In `listPatientMeSignedTreatmentPlans`, the options declined when this one was signed (not earlier choices it changed), oldest first; empty elsewhere. |
 | `Items` | array of [PatientMePlanItem](#patientmeplanitem) | **required** · The rows as saved, in the plan's order; `ProcNum` is the procedure each was saved from (0 for none), `AptNum` the appointment it is on now. |
 | `Totals` | [PatientMePlanTotals](#patientmeplantotals) | **required** |
 | `ConsentsRequired` | array of [PatientMeConsentRequired](#patientmeconsentrequired) |  |

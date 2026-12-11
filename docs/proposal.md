@@ -168,7 +168,7 @@ A patient's treatment-plan signature uses the same signature handling (`patient/
 | `patient/me/checklist` | What is outstanding before a visit: details, photo, insurance, health history, forms |
 | `patient/me/registration` | Their details and pending insurance, submitted for staff to review |
 | `patient/me/healthhistory` | Allergies, conditions and medications as one composite, read and update |
-| `patient/me/treatmentplans` | The plans the practice saved for the patient to sign, with their saved amounts and what needs consent; `Sign` one whole; the signed plans and completed procedures (`patient/me/procedures/Completed`) as history |
+| `patient/me/treatmentplans` | The treatment options the practice saved for the patient, with their saved amounts and what needs consent; `Sign` one whole to choose it (the others are recorded as declined, its source plan becomes Active); past decisions (chosen and declined options) and completed procedures (`patient/me/procedures/Completed`) as history |
 | `patient/me/visits`, `patient/me/account` | Visit summaries; balance, ledger and statements |
 | `patient/intake` | A new patient without an account (a prospective chart and a booking or request), and a referral from another office (a prospective chart, the referral, a task for staff). Never touches an existing chart |
 

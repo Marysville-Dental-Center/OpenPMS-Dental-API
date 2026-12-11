@@ -58,12 +58,13 @@ null or empty (422 `not_allowed` otherwise); `DateLatest` still defaults as abov
 without `AnyTime` gives any time too, but in the preset's operatories.
 
 The release starts `Open`, or `Waiting` with the reasons in `WaitingFor`:
-- `SavedPlan` (`SelfSchedule` only): a procedure on the planned appointment is on no saved treatment plan
-  the patient could sign or has validly signed: the provider has not saved a plan holding it yet. The
-  patient is not asked to sign.
-- `Signature` (`SelfSchedule` only): a procedure on the planned appointment is on a saved treatment plan
-  that awaits the patient's signature, and on none signed whose signature still validates (a saved plan,
-  signed, whose text and amounts are unchanged since).
+- `SavedPlan` (`SelfSchedule` only): a procedure on the planned appointment is on no open treatment option
+  (a saved plan awaiting the patient's signature, not declined) and on no chosen one (validly signed, not
+  declined since): the provider has not saved a plan holding it yet, or it is on declined options only.
+  The patient is not asked to sign.
+- `Signature` (`SelfSchedule` only): a procedure on the planned appointment is on an open treatment option
+  and on no chosen one (a saved plan, signed, not declined since, whose text and amounts are unchanged
+  since). Only the option the patient signs counts.
 - `PriorVisit`: `After` names a visit that is not scheduled yet.
 
 A `SelfSchedule` release that opens with no open time at all is `Exhausted` at once. Emits

@@ -5196,7 +5196,7 @@ For schedule timeblocks.
 
 ## SchedulingReleaseWaitingFor
 
-`SavedPlan`: a procedure is on no saved treatment plan the patient could sign or has validly signed (the provider has not saved one yet). `Signature`: a procedure is on a saved plan awaiting the patient's signature and on none signed whose signature validates. `PriorVisit`: the visit named in `After` is not scheduled yet.
+`SavedPlan`: a procedure is on no open treatment option (saved, awaiting the patient's signature, not declined) and on no chosen one (validly signed, not declined since): the provider has not saved one yet, or it is on declined options only. `Signature`: a procedure is on an open option and on no chosen one. `PriorVisit`: the visit named in `After` is not scheduled yet.
 
 | Value | Stored as |
 |---|---|
