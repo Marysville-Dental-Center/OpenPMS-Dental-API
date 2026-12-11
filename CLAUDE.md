@@ -47,6 +47,10 @@ above. Where the two differ, the repository's own rule wins.
 - **One authoritative home for each kind of data**, and one writer per table; other systems go through it.
 - **Each component has one function** (owner, 2026-11-29): keep the separation of concerns. A program, site or
   service does its own job only; a feature goes into the component whose job it is, not the one that is handy.
+- **A business area moves to the OpenPMS API whole, never piece by piece** (owner, 2026-12-10). An area (claims,
+  scheduling, the account...) is served either from the practice database or through the API, never split between
+  them: an addition to an area still on the database path stays on that path, even when it is new, and the area
+  moves to the API as a whole, in one release. This qualifies any rule that new features take the API path.
 - **Behaviour values are settings, edited in Open PMS** (owner, 2026-11-29): a value that shapes how the practice runs
   (hours, quiet hours, windows, delays, thresholds, limits staff may want to change) is never a constant in code. It
   becomes a setting, with today's value as its default, changed in the Open PMS program's setup and kept by the
