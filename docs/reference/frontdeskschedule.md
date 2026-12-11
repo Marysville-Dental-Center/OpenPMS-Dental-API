@@ -19,7 +19,8 @@ visit still needs, computed in batches for the day:
 - `Photo`: no headshot;
 - `HealthHistory`: `Current`, `Stale` (older than 365 days), `Never`;
 - `FormsDue`: how many forms are due (due rules, consents, discount-plan agreements);
-- `TreatmentPlan`: `None`, `Unsigned`, or `Signed` (a plan signed in the last 24 hours);
+- `TreatmentPlan`: `Unsigned` when a treatment plan the practice saved awaits the patient's signature (a
+  live plan no one saved is not one), else `Signed` when a plan was signed in the last 24 hours, else `None`;
 - `Insurance`: `Verified`, `Pending`, `None`.
 A value that could not be worked out is `null` (or `Unknown`), never a confident "done". On a device
 session the day must be within 31 days of today, and a device with a clinic reads only that clinic's

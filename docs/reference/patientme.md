@@ -175,7 +175,8 @@ confident "done"):
 - **HealthHistory**: `Never`, `Stale` (older than 365 days) or `Current`.
 - **Forms**: how many are due (from `/forms/due`), 0 when a guardian must sign and none is present
   (`GuardianNeeded`).
-- **TreatmentPlan**: whether a plan awaits the patient's signature.
+- **TreatmentPlan**: `Unsigned` when a treatment plan the practice saved awaits the patient's signature (one
+  `listPatientMeTreatmentPlans` lists), else `Signed` when one was signed in the last 24 hours, else `None`.
 
 Operation: `getPatientMeChecklist` · since 1.0 · permission: any signed-in user · patient token: own data and family only
 
@@ -385,11 +386,127 @@ Operation: `getPatientMeHealthHistoryCatalog` · since 1.0 · permission: any si
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `default` | An error. |
 
+### `GET /patient/me/treatmentplans`
+
+**List the treatment plans the practice saved for the patient to sign.**
+
+Scope `read`. A patient sees only treatment plans the provider saved in the client, never the live plan:
+before the provider saves one, the patient sees no treatment at all. The answer lists the patient's saved
+plans (`TPStatus` `Saved`) without the patient's signature, newest first (`DateTP`, then `TreatPlanNum`),
+each as it was saved: its date, heading and note, and its rows with the amounts frozen when it was saved
+(fee, insurance estimate, write-off, discount and patient portion), its totals, and the consents its
+procedures require. A saved plan none of whose procedures is still treatment-planned (all completed or
+deleted since) is left out. `ReleaseNums` names the patient's waiting self-schedule releases
+(`/scheduling/releases`) whose procedures the plan holds, so an application can pick the plan a release
+waits on. The plans the patient signed are history (`listPatientMeSignedTreatmentPlans`).
+
+A minor's plans without staff present are refused (403 `guardian_required`), as for signing.
+
+Operation: `listPatientMeTreatmentPlans` · since 1.0 · permission: any signed-in user · patient token: own data and family only
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | query | integer (int64) | The family member to act for; the token's patient when absent. Must be one the token reaches (403 otherwise). |
+
+| Response | Meaning |
+|---|---|
+| `200` | The saved plans. (application/json: [PatientMeTreatmentPlanList](#patientmetreatmentplanlist)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
+### `GET /patient/me/treatmentplans/Signed`
+
+**List the treatment plans the patient signed, as history.**
+
+Scope `read`. Read-only history: the patient's saved plans that carry the patient's signature, the most recently signed first, each as it was saved (its date, heading, note, rows with their frozen amounts and totals) with when it was signed and the signer's name as signed. A minor's plans without staff present are refused (403 `guardian_required`).
+
+Operation: `listPatientMeSignedTreatmentPlans` · since 1.0 · permission: any signed-in user · patient token: own data and family only
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | query | integer (int64) | The family member to act for; the token's patient when absent. Must be one the token reaches (403 otherwise). |
+| `Offset` | query | integer | Number of items to skip. |
+| `Limit` | query | integer | Maximum number of items to return. |
+
+| Response | Meaning |
+|---|---|
+| `200` | A page of signed plans. (application/json: object) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
+### `GET /patient/me/procedures/Completed`
+
+**List the patient's completed treatment, as history.**
+
+Scope `read`. Read-only history: the patient's completed procedures (`ProcStatus` `C`), the most recent first (`ProcDate`, then `ProcNum`), each with its code, description, tooth and surface, and its fee times its units. Planned, existing and deleted procedures are never listed. A minor's history without staff present is refused (403 `guardian_required`), as for the plans.
+
+Operation: `listPatientMeCompletedProcedures` · since 1.0 · permission: any signed-in user · patient token: own data and family only
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | query | integer (int64) | The family member to act for; the token's patient when absent. Must be one the token reaches (403 otherwise). |
+| `Offset` | query | integer | Number of items to skip. |
+| `Limit` | query | integer | Maximum number of items to return. |
+
+| Response | Meaning |
+|---|---|
+| `200` | A page of completed procedures. (application/json: object) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
+### `POST /patient/me/treatmentplans/{TreatPlanNum}/Sign`
+
+**Sign a treatment plan the practice saved, whole and as it was saved.**
+
+Scope `forms`. Signs one of the plans `listPatientMeTreatmentPlans` lists, as the client's sign form does:
+the whole saved plan, never some of its procedures, and nothing is saved on the patient's behalf. A plan
+that is not one of the patient's saved plans is 404; one already signed is 409 `plan_signed`; one none
+of whose procedures is still treatment-planned is 409 `not_signable`. The patient portion the patient saw
+(`ExpectedPatPortion`, within 0.005 of the saved rows' total) and the plan's `Revision`, when sent, are
+checked (409 `plan_changed`). A minor needs a guardian signing, as for forms (`SignerRelationship`; the
+guarantor becomes the responsible party).
+
+The signature (pen strokes, scaled to the client's treatment-plan signature box) and the signer's name are
+stored as Open PMS stores treatment-plan signatures, bound to the saved plan's text and amounts (as
+`signTreatPlan`), under the user the patient's client acts as; with a staff member present, that staff
+member becomes the plan's presenter. When the practice keeps signed plans as PDFs, one is archived to the
+patient's documents. Emits `patient.treatmentplan.accepted`; the answer lists the consents now due for
+the plan's procedures.
+
+Signing is what a self-schedule release waits for (`/scheduling/releases`): every release of the patient
+waiting only on the signature opens (`scheduling.release.opened`), and the rule set's automatic release
+rules (`Releases.AutoRules`) run on the plan's procedures. The answer lists the releases now open
+(`OpenReleaseNums`), so the application can go straight to booking them.
+
+Operation: `signPatientMeTreatmentPlan` · since 1.0 · permission: any signed-in user · patient token: own data and family only
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `TreatPlanNum` | path | integer (int64) | **required** ·  |
+| `PatNum` | query | integer (int64) | The family member to act for; the token's patient when absent. Must be one the token reaches (403 otherwise). |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [PatientMeTreatmentPlanSign](#patientmetreatmentplansign)
+
+| Response | Meaning |
+|---|---|
+| `201` | Signed. (application/json: [PatientMeTreatmentPlanAccepted](#patientmetreatmentplanaccepted)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `429` | Rate limited. |
+| `default` | An error. |
+
 ### `GET /patient/me/treatmentplan`
 
 **Get the treatment plan with estimates and what needs consent.**
 
-Scope `read`. The patient's treatment-planned procedures (without procedures a booking added for its own visit or cancellation fees), each with its fee (times units), insurance estimate, write-off, discount and patient portion as the client computed them (portion = fee minus insurance, write-off and discount, never below 0), the totals, whether insurance is verified, the practice's estimate disclaimer, and the consents the procedures require. `Revision` changes whenever any amount does. A minor's plan without staff present is refused (403 `guardian_required`).
+**Deprecated** (2026-12-10): a patient sees and signs only the treatment plans the practice saved (`listPatientMeTreatmentPlans`, `signPatientMeTreatmentPlan`). A server does not implement it or list it in its capabilities; it stays in `v1` because `v1` changes only by addition. Scope `read`. The patient's treatment-planned procedures (without procedures a booking added for its own visit or cancellation fees), each with its fee (times units), insurance estimate, write-off, discount and patient portion as the client computed them (portion = fee minus insurance, write-off and discount, never below 0), the totals, whether insurance is verified, the practice's estimate disclaimer, and the consents the procedures require. `Revision` changes whenever any amount does. A minor's plan without staff present is refused (403 `guardian_required`).
 
 Operation: `getPatientMeTreatmentPlan` · since 1.0 · permission: any signed-in user · patient token: own data and family only
 
@@ -407,6 +524,10 @@ Operation: `getPatientMeTreatmentPlan` · since 1.0 · permission: any signed-in
 ### `POST /patient/me/treatmentplan/Accept`
 
 **Accept and sign the treatment plan (all or chosen procedures).**
+
+**Deprecated** (2026-12-10): a patient sees and signs only the treatment plans the practice saved
+(`listPatientMeTreatmentPlans`, `signPatientMeTreatmentPlan`). A server does not implement it or list it
+in its capabilities; it stays in `v1` because `v1` changes only by addition.
 
 Scope `forms`. Checks that every procedure is still treatment-planned for the patient and that the
 patient portion the patient saw (`ExpectedPatPortion`) is within 0.005 of the current one, else 409
@@ -537,7 +658,7 @@ Operation: `listPatientMeRecalls` · since 1.0 · permission: any signed-in user
 
 **Get a simple tooth chart for the patient.**
 
-Scope `read`. Per tooth, one state from the chart's tooth initials and procedures, for display.
+Scope `read`. Per tooth, one state from the chart's tooth initials and procedures, for display. Planned work is shown only for treatment-planned procedures on a treatment plan the practice saved: before the provider saves a plan, the patient sees no planned treatment.
 
 Operation: `getPatientMeToothChart` · since 1.0 · permission: any signed-in user · patient token: own data and family only
 
@@ -1092,6 +1213,41 @@ All of: [PatientMeRegistrationFields](#patientmeregistrationfields), the fields 
 | `Totals` | [PatientMePlanTotals](#patientmeplantotals) | **required** |
 | `ConsentsRequired` | array of [PatientMeConsentRequired](#patientmeconsentrequired) |  |
 | `OpenReleaseNums` | array of integer (int64) | The scheduling releases (`/scheduling/releases`) open after this signature, made by it or waiting on it. |
+
+### PatientMeTreatmentPlanList
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `Items` | array of [PatientMeSavedTreatmentPlan](#patientmesavedtreatmentplan) | **required** · Newest first. |
+| `Insurance` | object |  |
+| `LastSigned` | string (date-time), or null | When the patient last signed a saved plan. |
+
+### PatientMeSavedTreatmentPlan
+
+| Field | Type | Notes |
+|---|---|---|
+| `TreatPlanNum` | integer (int64) | **required** |
+| `DateTP` | string (date) | **required** · The day the plan was saved. |
+| `Heading` | string, or null |  |
+| `Note` | string, or null | The plan's note as saved (the practice's treatment-plan note when the plan was saved). |
+| `DateTSigned` | string (date-time), or null | Null while it awaits the patient's signature. |
+| `SignerName` | string, or null | The name the patient's signature was given, as signed (a guardian's with their relationship); null while unsigned. |
+| `Items` | array of [PatientMePlanItem](#patientmeplanitem) | **required** · The rows as saved, in the plan's order; `ProcNum` is the procedure each was saved from (0 for none), `AptNum` the appointment it is on now. |
+| `Totals` | [PatientMePlanTotals](#patientmeplantotals) | **required** |
+| `ConsentsRequired` | array of [PatientMeConsentRequired](#patientmeconsentrequired) |  |
+| `ReleaseNums` | array of integer (int64) | The patient's waiting self-schedule releases whose procedures this plan holds. |
+| `Revision` | string | **required** · Over the plan's saved contents; send it back when signing. |
+
+### PatientMeTreatmentPlanSign
+
+| Field | Type | Notes |
+|---|---|---|
+| `SignerName` | string | **required** |
+| `SignerRelationship` | string, or null | Required for a minor. |
+| `Signature` | [Signature](#signature) | **required** |
+| `ExpectedPatPortion` | number, money, or null | The patient portion shown |
+| `Revision` | string, or null | The plan's `Revision` as shown. |
 
 ### PatientMeUpdate
 

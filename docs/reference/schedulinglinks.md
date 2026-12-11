@@ -126,8 +126,9 @@ The answer is decided at that moment:
 - `Booked`: the patient already has a scheduled appointment that covers the offer (its time is given).
 - `Pending`: an open request already covers it.
 - `Nothing`: nothing to offer (the patient is not active, the treatment is done).
-- `Sign` (a `Release` link): the release waits for the patient's signature on the treatment plan; the
-  patient signs in the patient-facing application first (a link never signs).
+- `Sign` (a `Release` link): the release waits for the patient's signature on a treatment plan the practice
+  saved; the patient signs in the patient-facing application first (a link never signs). A release that
+  waits for the provider to save the plan (`SavedPlan`) gives `Nothing`.
 - `Exhausted` (a `Release` link): every offered time was taken; the practice is finding new ones.
 
 A `Release` link gives `Book` for a self-schedule release, `Request` for a staff-schedule one, `Pending`

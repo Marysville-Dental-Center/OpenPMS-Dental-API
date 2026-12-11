@@ -5196,12 +5196,13 @@ For schedule timeblocks.
 
 ## SchedulingReleaseWaitingFor
 
-`Signature`: a procedure is not on a signed treatment plan whose signature validates. `PriorVisit`: the visit named in `After` is not scheduled yet.
+`SavedPlan`: a procedure is on no saved treatment plan the patient could sign or has validly signed (the provider has not saved one yet). `Signature`: a procedure is on a saved plan awaiting the patient's signature and on none signed whose signature validates. `PriorVisit`: the visit named in `After` is not scheduled yet.
 
 | Value | Stored as |
 |---|---|
 | `Signature` |  |
 | `PriorVisit` |  |
+| `SavedPlan` |  |
 
 ## SchedulingRequestState
 

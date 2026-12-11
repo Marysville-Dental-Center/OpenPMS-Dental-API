@@ -881,7 +881,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `patient.registration.submitted` | `/patient/me/registration` | A patient submitted their registration details. | `FamilyModule` |
 | `patient.insurance.submitted` | `/patient/me/insurance` | A patient entered insurance; it waits as pending for staff to verify. | `FamilyModule` |
 | `patient.healthhistory.updated` | `/patient/me/healthhistory` | A patient updated their health history. | `ChartModule`, `MedicalInfoViewed` |
-| `patient.treatmentplan.accepted` | `/patient/me/treatmentplan` | A patient accepted and signed a treatment plan. | `TPModule` |
+| `patient.treatmentplan.accepted` | `/patient/me/treatmentplans` | A patient signed a treatment plan the practice saved. | `TPModule` |
 | `patient.image.uploaded` | `/patient/me/images` | A patient uploaded a photo or a card image. | `ImagingModule` |
 | `patient.feedback.received` | `/patient/me/visits` | A patient rated a visit. | `FamilyModule` |
 | `patient.intake.created` | `/patient/intake` | A new patient or a referral came in; a prospective chart was created. | `FamilyModule` |

@@ -51,7 +51,9 @@ x-tags:
       the visit to staff, and the release shows as exhausted to staff.
 
       A self-schedule release is bookable only once every procedure on it is on a signed treatment plan whose
-      signature still validates; until then it waits, and it opens when the plan is signed. Automatic release rules
+      signature still validates; until then it waits, first for the provider to save a plan holding its procedures
+      in the client (a patient only ever signs a saved plan), then for the patient's signature, and it opens when
+      the plan is signed. Automatic release rules
       in the rule set (`Releases.AutoRules`) release routine work by procedure code with no one deciding each
       time.
 
@@ -1206,8 +1208,12 @@ paths:
         without `AnyTime` gives any time too, but in the preset's operatories.
 
         The release starts `Open`, or `Waiting` with the reasons in `WaitingFor`:
-        - `Signature` (`SelfSchedule` only): a procedure on the planned appointment is not on a signed treatment
-          plan whose signature still validates (a saved plan, signed, whose text and amounts are unchanged since).
+        - `SavedPlan` (`SelfSchedule` only): a procedure on the planned appointment is on no saved treatment plan
+          the patient could sign or has validly signed: the provider has not saved a plan holding it yet. The
+          patient is not asked to sign.
+        - `Signature` (`SelfSchedule` only): a procedure on the planned appointment is on a saved treatment plan
+          that awaits the patient's signature, and on none signed whose signature still validates (a saved plan,
+          signed, whose text and amounts are unchanged since).
         - `PriorVisit`: `After` names a visit that is not scheduled yet.
 
         A `SelfSchedule` release that opens with no open time at all is `Exhausted` at once. Emits
@@ -1698,8 +1704,9 @@ paths:
         - `Booked`: the patient already has a scheduled appointment that covers the offer (its time is given).
         - `Pending`: an open request already covers it.
         - `Nothing`: nothing to offer (the patient is not active, the treatment is done).
-        - `Sign` (a `Release` link): the release waits for the patient's signature on the treatment plan; the
-          patient signs in the patient-facing application first (a link never signs).
+        - `Sign` (a `Release` link): the release waits for the patient's signature on a treatment plan the practice
+          saved; the patient signs in the patient-facing application first (a link never signs). A release that
+          waits for the provider to save the plan (`SavedPlan`) gives `Nothing`.
         - `Exhausted` (a `Release` link): every offered time was taken; the practice is finding new ones.
 
         A `Release` link gives `Book` for a self-schedule release, `Request` for a staff-schedule one, `Pending`
@@ -2435,8 +2442,8 @@ components:
       enum: [Waiting, Open, Exhausted, Booked, Expired, Withdrawn]
     SchedulingReleaseWaitingFor:
       type: string
-      description: '`Signature`: a procedure is not on a signed treatment plan whose signature validates. `PriorVisit`: the visit named in `After` is not scheduled yet.'
-      enum: [Signature, PriorVisit]
+      description: '`SavedPlan`: a procedure is on no saved treatment plan the patient could sign or has validly signed (the provider has not saved one yet). `Signature`: a procedure is on a saved plan awaiting the patient''s signature and on none signed whose signature validates. `PriorVisit`: the visit named in `After` is not scheduled yet.'
+      enum: [Signature, PriorVisit, SavedPlan]
     SchedulingReleaseWindow:
       type: object
       description: >-
@@ -2591,7 +2598,7 @@ components:
         Releases work without anyone deciding each time. A rule applies:
         1. when a planned appointment is made (by any client) and every one of its procedures is covered by this
            rule: it is released with the rule's values;
-        2. when a treatment plan is signed (`POST /patient/me/treatmentplan/Accept`, or a signature saved in the
+        2. when a treatment plan is signed (`POST /patient/me/treatmentplans/{TreatPlanNum}/Sign`, or a signature saved in the
            client): the signed procedures this rule covers that are on no appointment (planned, scheduled or
            requested) are put, per provider and in the plan's order, on planned appointments of at most
            `MaxMinutes` each (the codes' own times), and each is released.
@@ -2621,7 +2628,7 @@ components:
         SoonDays: {type: integer, minimum: 1, maximum: 90, default: 14, description: 'What `Urgency: Soon` means.'}
         ReopenOnCancel: {type: boolean, default: true, description: A booked release opens again when its appointment is cancelled or broken before `DateLatest`.}
         NotifyStaffSchedule: {type: boolean, default: true, description: Tell the patient of a staff-schedule release and invite preferred times.}
-        NotifyWaitingSignature: {type: boolean, default: true, description: Tell the patient once when a self-schedule release waits for their signature.}
+        NotifyWaitingSignature: {type: boolean, default: true, description: 'Tell the patient once when a self-schedule release waits for their signature on a saved plan (not while it waits for the provider to save one, `SavedPlan`).'}
         ExpiryStaffTask: {type: boolean, default: true, description: File a task to call the patient when a self-schedule release expires unbooked.}
         ExhaustedTaskListNum: {type: [integer, 'null'], format: int64, description: 'Where the exhaustion task goes for a provider with no user of their own; null for `StaffTasks.TaskListNum`.'}
         Presets: {type: array, items: {$ref: '#/components/schemas/SchedulingReleasePreset'}}

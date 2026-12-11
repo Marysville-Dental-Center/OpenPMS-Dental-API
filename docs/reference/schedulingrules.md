@@ -356,7 +356,7 @@ How the rule set treats scheduling releases (`/scheduling/releases`). A release 
 | `SoonDays` | integer | What `Urgency: Soon` means. |
 | `ReopenOnCancel` | boolean | A booked release opens again when its appointment is cancelled or broken before `DateLatest`. |
 | `NotifyStaffSchedule` | boolean | Tell the patient of a staff-schedule release and invite preferred times. |
-| `NotifyWaitingSignature` | boolean | Tell the patient once when a self-schedule release waits for their signature. |
+| `NotifyWaitingSignature` | boolean | Tell the patient once when a self-schedule release waits for their signature on a saved plan (not while it waits for the provider to save one, `SavedPlan`). |
 | `ExpiryStaffTask` | boolean | File a task to call the patient when a self-schedule release expires unbooked. |
 | `ExhaustedTaskListNum` | integer (int64), or null | Where the exhaustion task goes for a provider with no user of their own; null for `StaffTasks.TaskListNum`. |
 | `Presets` | array of [SchedulingReleasePreset](#schedulingreleasepreset) |  |
@@ -364,7 +364,7 @@ How the rule set treats scheduling releases (`/scheduling/releases`). A release 
 
 ### SchedulingReleaseAutoRule
 
-Releases work without anyone deciding each time. A rule applies: 1. when a planned appointment is made (by any client) and every one of its procedures is covered by this    rule: it is released with the rule's values; 2. when a treatment plan is signed (`POST /patient/me/treatmentplan/Accept`, or a signature saved in the    client): the signed procedures this rule covers that are on no appointment (planned, scheduled or    requested) are put, per provider and in the plan's order, on planned appointments of at most    `MaxMinutes` each (the codes' own times), and each is released.  A procedure no rule covers, and a planned appointment that already has a release, are never touched; nothing else about which work goes together is decided by a rule. The release says `ReleasedBy: Rule`.
+Releases work without anyone deciding each time. A rule applies: 1. when a planned appointment is made (by any client) and every one of its procedures is covered by this    rule: it is released with the rule's values; 2. when a treatment plan is signed (`POST /patient/me/treatmentplans/{TreatPlanNum}/Sign`, or a signature saved in the    client): the signed procedures this rule covers that are on no appointment (planned, scheduled or    requested) are put, per provider and in the plan's order, on planned appointments of at most    `MaxMinutes` each (the codes' own times), and each is released.  A procedure no rule covers, and a planned appointment that already has a release, are never touched; nothing else about which work goes together is decided by a rule. The release says `ReleasedBy: Rule`.
 
 | Field | Type | Notes |
 |---|---|---|

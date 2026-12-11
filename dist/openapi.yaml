@@ -356,7 +356,11 @@ tags:
 
     A self-schedule release is bookable only once every procedure on it is on a signed treatment plan whose
 
-    signature still validates; until then it waits, and it opens when the plan is signed. Automatic release rules
+    signature still validates; until then it waits, first for the provider to save a plan holding its procedures
+
+    in the client (a patient only ever signs a saved plan), then for the patient''s signature, and it opens when
+
+    the plan is signed. Automatic release rules
 
     in the rule set (`Releases.AutoRules`) release routine work by procedure code with no one deciding each
 
@@ -421,7 +425,7 @@ tags:
     \  case) holds the signer's name or their relationship to the patient. It is served with `UsedAs`, and its\n  answer is\
     \ the signature's `SignerName` or `SignerRelationship` when the signing request leaves that one\n  empty; a value the\
     \ request sends is kept. A client that serves such fields does not ask for the signer\n  again. A form without them keeps\
-    \ the client's own question.\n\nTreatment-plan acceptance uses the same signature handling (`POST /patient/me/treatmentplan/Accept`).\n"
+    \ the client's own question.\n\nA patient's treatment-plan signature uses the same signature handling (`POST /patient/me/treatmentplans/{TreatPlanNum}/Sign`).\n"
 - name: PatientMe
   description: 'A patient''s own details, family, preferences, checklist, registration, health history, treatment
 
@@ -61940,7 +61944,7 @@ paths:
         the note changed meanwhile (another signer at the same time), 409 `signature_changed`, and the plan is read and signed
         again. The practice''s signature needs a practice signature box on its treatment plan sheet. Sending no `Strokes`
         clears that signature. When the practice keeps signed plans as PDFs, one is archived to the patient''s documents.
-        Patient-facing acceptance is `patient/me/treatmentplan/Accept`, which uses this.'
+        A patient signs a saved plan with `patient/me/treatmentplans/{TreatPlanNum}/Sign`, which uses this.'
       parameters:
       - name: TreatPlanNum
         in: path
@@ -66174,12 +66178,14 @@ paths:
         \ any operatory the provider is\nscheduled in, from `DateEarliest` to `DateLatest`. With it, `OperatoryNums` and `Windows`\
         \ are left out,\nnull or empty (422 `not_allowed` otherwise); `DateLatest` still defaults as above. An empty `Windows`\n\
         without `AnyTime` gives any time too, but in the preset's operatories.\n\nThe release starts `Open`, or `Waiting`\
-        \ with the reasons in `WaitingFor`:\n- `Signature` (`SelfSchedule` only): a procedure on the planned appointment is\
-        \ not on a signed treatment\n  plan whose signature still validates (a saved plan, signed, whose text and amounts\
-        \ are unchanged since).\n- `PriorVisit`: `After` names a visit that is not scheduled yet.\n\nA `SelfSchedule` release\
-        \ that opens with no open time at all is `Exhausted` at once. Emits\n`scheduling.release.created` (and `scheduling.release.opened`\
-        \ when it starts `Open`). With `Notify`, the\n`SchedulingReleaseNotice` workflow job tells the patient; without it,\
-        \ nothing is sent until a later\nchange asks to notify.\n"
+        \ with the reasons in `WaitingFor`:\n- `SavedPlan` (`SelfSchedule` only): a procedure on the planned appointment is\
+        \ on no saved treatment plan\n  the patient could sign or has validly signed: the provider has not saved a plan holding\
+        \ it yet. The\n  patient is not asked to sign.\n- `Signature` (`SelfSchedule` only): a procedure on the planned appointment\
+        \ is on a saved treatment plan\n  that awaits the patient's signature, and on none signed whose signature still validates\
+        \ (a saved plan,\n  signed, whose text and amounts are unchanged since).\n- `PriorVisit`: `After` names a visit that\
+        \ is not scheduled yet.\n\nA `SelfSchedule` release that opens with no open time at all is `Exhausted` at once. Emits\n\
+        `scheduling.release.created` (and `scheduling.release.opened` when it starts `Open`). With `Notify`, the\n`SchedulingReleaseNotice`\
+        \ workflow job tells the patient; without it, nothing is sent until a later\nchange asks to notify.\n"
       tags:
       - SchedulingReleases
       x-since: '1.0'
@@ -66865,10 +66871,11 @@ paths:
         \ the patient can ask for times.\n- `Confirm`: the appointment can be confirmed.\n- `Booked`: the patient already\
         \ has a scheduled appointment that covers the offer (its time is given).\n- `Pending`: an open request already covers\
         \ it.\n- `Nothing`: nothing to offer (the patient is not active, the treatment is done).\n- `Sign` (a `Release` link):\
-        \ the release waits for the patient's signature on the treatment plan; the\n  patient signs in the patient-facing\
-        \ application first (a link never signs).\n- `Exhausted` (a `Release` link): every offered time was taken; the practice\
-        \ is finding new ones.\n\nA `Release` link gives `Book` for a self-schedule release, `Request` for a staff-schedule\
-        \ one, `Pending`\nonce preferred times were given, and `Booked` once its planned appointment is scheduled. A `Treatment`\n\
+        \ the release waits for the patient's signature on a treatment plan the practice\n  saved; the patient signs in the\
+        \ patient-facing application first (a link never signs). A release that\n  waits for the provider to save the plan\
+        \ (`SavedPlan`) gives `Nothing`.\n- `Exhausted` (a `Release` link): every offered time was taken; the practice is\
+        \ finding new ones.\n\nA `Release` link gives `Book` for a self-schedule release, `Request` for a staff-schedule one,\
+        \ `Pending`\nonce preferred times were given, and `Booked` once its planned appointment is scheduled. A `Treatment`\n\
         link gives `Book` when the patient has exactly one open self-schedule release; the booking then goes to\nthat release.\n\
         - `Expired`: the token expired, was revoked or was spent.\n\nOnly the patient's preferred or first name is returned,\
         \ never other details. Tokens that open no\nlink are rate limited per caller (the guessing defence); a link that opens\
@@ -68251,8 +68258,9 @@ paths:
         \ date is missing, or the coverage question (insurance, discount plan or self-pay) is unanswered.\n- **Photo**: no\
         \ headshot on file.\n- **Insurance**: a pending plan staff have not verified, or a plan without a card image.\n- **HealthHistory**:\
         \ `Never`, `Stale` (older than 365 days) or `Current`.\n- **Forms**: how many are due (from `/forms/due`), 0 when\
-        \ a guardian must sign and none is present\n  (`GuardianNeeded`).\n- **TreatmentPlan**: whether a plan awaits the\
-        \ patient's signature.\n"
+        \ a guardian must sign and none is present\n  (`GuardianNeeded`).\n- **TreatmentPlan**: `Unsigned` when a treatment\
+        \ plan the practice saved awaits the patient's signature (one\n  `listPatientMeTreatmentPlans` lists), else `Signed`\
+        \ when one was signed in the last 24 hours, else `None`.\n"
       tags:
       - PatientMe
       x-since: '1.0'
@@ -68589,15 +68597,236 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         default:
           $ref: '#/components/responses/Problem'
+  /patient/me/treatmentplans:
+    get:
+      operationId: listPatientMeTreatmentPlans
+      summary: List the treatment plans the practice saved for the patient to sign.
+      description: 'Scope `read`. A patient sees only treatment plans the provider saved in the client, never the live plan:
+
+        before the provider saves one, the patient sees no treatment at all. The answer lists the patient''s saved
+
+        plans (`TPStatus` `Saved`) without the patient''s signature, newest first (`DateTP`, then `TreatPlanNum`),
+
+        each as it was saved: its date, heading and note, and its rows with the amounts frozen when it was saved
+
+        (fee, insurance estimate, write-off, discount and patient portion), its totals, and the consents its
+
+        procedures require. A saved plan none of whose procedures is still treatment-planned (all completed or
+
+        deleted since) is left out. `ReleaseNums` names the patient''s waiting self-schedule releases
+
+        (`/scheduling/releases`) whose procedures the plan holds, so an application can pick the plan a release
+
+        waits on. The plans the patient signed are history (`listPatientMeSignedTreatmentPlans`).
+
+
+        A minor''s plans without staff present are refused (403 `guardian_required`), as for signing.
+
+        '
+      tags:
+      - PatientMe
+      x-since: '1.0'
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+      - $ref: '#/components/parameters/PatientMePatNum'
+      responses:
+        '200':
+          description: The saved plans.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientMeTreatmentPlanList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
+  /patient/me/treatmentplans/Signed:
+    get:
+      operationId: listPatientMeSignedTreatmentPlans
+      summary: List the treatment plans the patient signed, as history.
+      description: 'Scope `read`. Read-only history: the patient''s saved plans that carry the patient''s signature, the most
+        recently signed first, each as it was saved (its date, heading, note, rows with their frozen amounts and totals) with
+        when it was signed and the signer''s name as signed. A minor''s plans without staff present are refused (403 `guardian_required`).'
+      tags:
+      - PatientMe
+      x-since: '1.0'
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+      - $ref: '#/components/parameters/PatientMePatNum'
+      - $ref: '#/components/parameters/Offset'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of signed plans.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - Items
+                - Next
+                - ServerDateTime
+                properties:
+                  Items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PatientMeSavedTreatmentPlan'
+                  Next:
+                    $ref: '#/components/schemas/NextLink'
+                  ServerDateTime:
+                    $ref: '#/components/schemas/ServerDateTime'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
+  /patient/me/procedures/Completed:
+    get:
+      operationId: listPatientMeCompletedProcedures
+      summary: List the patient's completed treatment, as history.
+      description: 'Scope `read`. Read-only history: the patient''s completed procedures (`ProcStatus` `C`), the most recent
+        first (`ProcDate`, then `ProcNum`), each with its code, description, tooth and surface, and its fee times its units.
+        Planned, existing and deleted procedures are never listed. A minor''s history without staff present is refused (403
+        `guardian_required`), as for the plans.'
+      tags:
+      - PatientMe
+      x-since: '1.0'
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+      - $ref: '#/components/parameters/PatientMePatNum'
+      - $ref: '#/components/parameters/Offset'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of completed procedures.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - Items
+                - Next
+                - ServerDateTime
+                properties:
+                  Items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PatientMeCompletedProcedure'
+                  Next:
+                    $ref: '#/components/schemas/NextLink'
+                  ServerDateTime:
+                    $ref: '#/components/schemas/ServerDateTime'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
+  /patient/me/treatmentplans/{TreatPlanNum}/Sign:
+    post:
+      operationId: signPatientMeTreatmentPlan
+      summary: Sign a treatment plan the practice saved, whole and as it was saved.
+      description: 'Scope `forms`. Signs one of the plans `listPatientMeTreatmentPlans` lists, as the client''s sign form
+        does:
+
+        the whole saved plan, never some of its procedures, and nothing is saved on the patient''s behalf. A plan
+
+        that is not one of the patient''s saved plans is 404; one already signed is 409 `plan_signed`; one none
+
+        of whose procedures is still treatment-planned is 409 `not_signable`. The patient portion the patient saw
+
+        (`ExpectedPatPortion`, within 0.005 of the saved rows'' total) and the plan''s `Revision`, when sent, are
+
+        checked (409 `plan_changed`). A minor needs a guardian signing, as for forms (`SignerRelationship`; the
+
+        guarantor becomes the responsible party).
+
+
+        The signature (pen strokes, scaled to the client''s treatment-plan signature box) and the signer''s name are
+
+        stored as Open PMS stores treatment-plan signatures, bound to the saved plan''s text and amounts (as
+
+        `signTreatPlan`), under the user the patient''s client acts as; with a staff member present, that staff
+
+        member becomes the plan''s presenter. When the practice keeps signed plans as PDFs, one is archived to the
+
+        patient''s documents. Emits `patient.treatmentplan.accepted`; the answer lists the consents now due for
+
+        the plan''s procedures.
+
+
+        Signing is what a self-schedule release waits for (`/scheduling/releases`): every release of the patient
+
+        waiting only on the signature opens (`scheduling.release.opened`), and the rule set''s automatic release
+
+        rules (`Releases.AutoRules`) run on the plan''s procedures. The answer lists the releases now open
+
+        (`OpenReleaseNums`), so the application can go straight to booking them.
+
+        '
+      tags:
+      - PatientMe
+      x-since: '1.0'
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+      - name: TreatPlanNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/PatientMePatNum'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatientMeTreatmentPlanSign'
+      responses:
+        '201':
+          description: Signed.
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientMeTreatmentPlanAccepted'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        default:
+          $ref: '#/components/responses/Problem'
   /patient/me/treatmentplan:
     get:
       operationId: getPatientMeTreatmentPlan
       summary: Get the treatment plan with estimates and what needs consent.
-      description: Scope `read`. The patient's treatment-planned procedures (without procedures a booking added for its own
-        visit or cancellation fees), each with its fee (times units), insurance estimate, write-off, discount and patient
-        portion as the client computed them (portion = fee minus insurance, write-off and discount, never below 0), the totals,
-        whether insurance is verified, the practice's estimate disclaimer, and the consents the procedures require. `Revision`
-        changes whenever any amount does. A minor's plan without staff present is refused (403 `guardian_required`).
+      deprecated: true
+      description: '**Deprecated** (2026-12-10): a patient sees and signs only the treatment plans the practice saved (`listPatientMeTreatmentPlans`,
+        `signPatientMeTreatmentPlan`). A server does not implement it or list it in its capabilities; it stays in `v1` because
+        `v1` changes only by addition. Scope `read`. The patient''s treatment-planned procedures (without procedures a booking
+        added for its own visit or cancellation fees), each with its fee (times units), insurance estimate, write-off, discount
+        and patient portion as the client computed them (portion = fee minus insurance, write-off and discount, never below
+        0), the totals, whether insurance is verified, the practice''s estimate disclaimer, and the consents the procedures
+        require. `Revision` changes whenever any amount does. A minor''s plan without staff present is refused (403 `guardian_required`).'
       tags:
       - PatientMe
       x-since: '1.0'
@@ -68625,7 +68854,15 @@ paths:
     post:
       operationId: acceptPatientMeTreatmentPlan
       summary: Accept and sign the treatment plan (all or chosen procedures).
-      description: 'Scope `forms`. Checks that every procedure is still treatment-planned for the patient and that the
+      deprecated: true
+      description: '**Deprecated** (2026-12-10): a patient sees and signs only the treatment plans the practice saved
+
+        (`listPatientMeTreatmentPlans`, `signPatientMeTreatmentPlan`). A server does not implement it or list it
+
+        in its capabilities; it stays in `v1` because `v1` changes only by addition.
+
+
+        Scope `forms`. Checks that every procedure is still treatment-planned for the patient and that the
 
         patient portion the patient saw (`ExpectedPatPortion`) is within 0.005 of the current one, else 409
 
@@ -68907,7 +69144,9 @@ paths:
     get:
       operationId: getPatientMeToothChart
       summary: Get a simple tooth chart for the patient.
-      description: Scope `read`. Per tooth, one state from the chart's tooth initials and procedures, for display.
+      description: 'Scope `read`. Per tooth, one state from the chart''s tooth initials and procedures, for display. Planned
+        work is shown only for treatment-planned procedures on a treatment plan the practice saved: before the provider saves
+        a plan, the patient sees no planned treatment.'
       tags:
       - PatientMe
       x-since: '1.0'
@@ -70483,10 +70722,10 @@ paths:
       description: With a staff session's token. The appointment must be from yesterday to 7 days ahead, scheduled, complete
         or ASAP, and at the device's clinic when the device has one (404 otherwise). Opens a **chairside** patient session
         (15 minutes idle, 60 in all) that records the staff member as present (so a guardian may sign for a minor and staff-only
-        signature fields are shown, and the staff member becomes the presenter of an accepted treatment plan). It does not
-        mark arrival. The staff session ends once the patient session has opened, unless `EndStaffSession` is false (if the
-        patient session cannot open, the staff member stays signed in); taking the device back needs the staff PIN again.
-        Emits `frontdesk.session.handedoff`.
+        signature fields are shown, and the staff member becomes the presenter of a treatment plan the patient signs). It
+        does not mark arrival. The staff session ends once the patient session has opened, unless `EndStaffSession` is false
+        (if the patient session cannot open, the staff member stays signed in); taking the device back needs the staff PIN
+        again. Emits `frontdesk.session.handedoff`.
       tags:
       - FrontdeskCheckins
       x-since: '1.0'
@@ -70542,34 +70781,17 @@ paths:
     get:
       operationId: getFrontdeskSchedule
       summary: Get a day's schedule with what each visit still needs.
-      description: 'Scheduled, ASAP and completed appointments of the day, by time, each with the patient''s first and
-
-        last name, provider, visit type, status, confirmation, whether the patient has arrived, and what the
-
-        visit still needs, computed in batches for the day:
-
-        - `Details`: the registration checklist (address, phones, emergency contact, birth date, coverage);
-
-        - `Photo`: no headshot;
-
-        - `HealthHistory`: `Current`, `Stale` (older than 365 days), `Never`;
-
-        - `FormsDue`: how many forms are due (due rules, consents, discount-plan agreements);
-
-        - `TreatmentPlan`: `None`, `Unsigned`, or `Signed` (a plan signed in the last 24 hours);
-
-        - `Insurance`: `Verified`, `Pending`, `None`.
-
-        A value that could not be worked out is `null` (or `Unknown`), never a confident "done". On a device
-
-        session the day must be within 31 days of today, and a device with a clinic reads only that clinic''s
-
-        schedule (its clinic when `ClinicNum` is absent; another clinic is 403 `other_clinic`). Mark a timed refresh with
-        `Openpms-Background`: it
-
-        is not activity and is audited at most every 5 minutes.
-
-        '
+      description: "Scheduled, ASAP and completed appointments of the day, by time, each with the patient's first and\nlast\
+        \ name, provider, visit type, status, confirmation, whether the patient has arrived, and what the\nvisit still needs,\
+        \ computed in batches for the day:\n- `Details`: the registration checklist (address, phones, emergency contact, birth\
+        \ date, coverage);\n- `Photo`: no headshot;\n- `HealthHistory`: `Current`, `Stale` (older than 365 days), `Never`;\n\
+        - `FormsDue`: how many forms are due (due rules, consents, discount-plan agreements);\n- `TreatmentPlan`: `Unsigned`\
+        \ when a treatment plan the practice saved awaits the patient's signature (a\n  live plan no one saved is not one),\
+        \ else `Signed` when a plan was signed in the last 24 hours, else `None`;\n- `Insurance`: `Verified`, `Pending`, `None`.\n\
+        A value that could not be worked out is `null` (or `Unknown`), never a confident \"done\". On a device\nsession the\
+        \ day must be within 31 days of today, and a device with a clinic reads only that clinic's\nschedule (its clinic when\
+        \ `ClinicNum` is absent; another clinic is 403 `other_clinic`). Mark a timed refresh with `Openpms-Background`: it\n\
+        is not activity and is audited at most every 5 minutes.\n"
       tags:
       - FrontdeskSchedule
       x-since: '1.0'
@@ -76637,10 +76859,11 @@ paths:
         | `SchedulingReleaseNotice` | Tells a patient about a scheduling release (`/scheduling/releases`) by email and, as
         the patient allows, text: when a self-schedule release opens (with a one-time `Release` link), when new options follow
         an exhausted one, when a staff-schedule release invites preferred times, and once when a release waits for the patient''s
-        signature on the treatment plan (each as the rule set''s `Releases` allows); reminders while it stays open (a number
-        of days after the first message, and a number of days before `DateLatest`); never names the procedure or the tooth
-        in a message. When a self-schedule release expires unbooked it files one staff task to call the patient, and it re-checks
-        open releases for exhaustion as a backstop |
+        signature on a treatment plan the practice saved (never while it waits for the provider to save one; each as the rule
+        set''s `Releases` allows); reminders while it stays open (a number of days after the first message, and a number of
+        days before `DateLatest`); never names the procedure or the tooth in a message. When a self-schedule release expires
+        unbooked it files one staff task to call the patient, and it re-checks open releases for exhaustion as a backstop
+        |
 
         | `RecallReminder` | Reminds patients whose recall is due or overdue and who have nothing scheduled, with a booking
         link |
@@ -129890,6 +130113,36 @@ components:
           type: string
         Label:
           type: string
+    PatientMeCompletedProcedure:
+      type: object
+      required:
+      - ProcNum
+      - ProcDate
+      - ProcCode
+      - Descript
+      properties:
+        ProcNum:
+          type: integer
+          format: int64
+        ProcDate:
+          type: string
+          format: date
+        ProcCode:
+          type: string
+        Descript:
+          type: string
+        ToothNum:
+          type:
+          - string
+          - 'null'
+        Surf:
+          type:
+          - string
+          - 'null'
+        Fee:
+          type: number
+          x-money: true
+          description: The fee times units.
     PatientMeConsentRequired:
       type: object
       required:
@@ -131152,6 +131405,64 @@ components:
             oneOf:
             - $ref: '#/components/schemas/PatientMeInsuranceInput'
             - type: 'null'
+    PatientMeSavedTreatmentPlan:
+      type: object
+      required:
+      - TreatPlanNum
+      - DateTP
+      - Items
+      - Totals
+      - Revision
+      properties:
+        TreatPlanNum:
+          type: integer
+          format: int64
+        DateTP:
+          type: string
+          format: date
+          description: The day the plan was saved.
+        Heading:
+          type:
+          - string
+          - 'null'
+        Note:
+          type:
+          - string
+          - 'null'
+          description: The plan's note as saved (the practice's treatment-plan note when the plan was saved).
+        DateTSigned:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: Null while it awaits the patient's signature.
+        SignerName:
+          type:
+          - string
+          - 'null'
+          description: The name the patient's signature was given, as signed (a guardian's with their relationship); null
+            while unsigned.
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PatientMePlanItem'
+          description: The rows as saved, in the plan's order; `ProcNum` is the procedure each was saved from (0 for none),
+            `AptNum` the appointment it is on now.
+        Totals:
+          $ref: '#/components/schemas/PatientMePlanTotals'
+        ConsentsRequired:
+          type: array
+          items:
+            $ref: '#/components/schemas/PatientMeConsentRequired'
+        ReleaseNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The patient's waiting self-schedule releases whose procedures this plan holds.
+        Revision:
+          type: string
+          description: Over the plan's saved contents; send it back when signing.
     PatientMeSettings:
       type: object
       properties:
@@ -131450,6 +131761,64 @@ components:
             format: int64
           description: The scheduling releases (`/scheduling/releases`) open after this signature, made by it or waiting on
             it.
+    PatientMeTreatmentPlanList:
+      type: object
+      required:
+      - PatNum
+      - Items
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PatientMeSavedTreatmentPlan'
+          description: Newest first.
+        Insurance:
+          type: object
+          properties:
+            HasInsurance:
+              type: boolean
+            IsVerified:
+              type: boolean
+              description: Has plans and none is pending.
+        LastSigned:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: When the patient last signed a saved plan.
+    PatientMeTreatmentPlanSign:
+      type: object
+      required:
+      - SignerName
+      - Signature
+      properties:
+        SignerName:
+          type: string
+          minLength: 2
+          maxLength: 120
+        SignerRelationship:
+          type:
+          - string
+          - 'null'
+          maxLength: 60
+          description: Required for a minor.
+        Signature:
+          $ref: '#/components/schemas/Signature'
+        ExpectedPatPortion:
+          type:
+          - number
+          - 'null'
+          x-money: true
+          description: The patient portion shown
+          to detect a different plan.: null
+        Revision:
+          type:
+          - string
+          - 'null'
+          description: The plan's `Revision` as shown.
     PatientMeUpdate:
       type: object
       minProperties: 1
@@ -147504,11 +147873,12 @@ components:
       type: object
       description: "Releases work without anyone deciding each time. A rule applies:\n1. when a planned appointment is made\
         \ (by any client) and every one of its procedures is covered by this\n   rule: it is released with the rule's values;\n\
-        2. when a treatment plan is signed (`POST /patient/me/treatmentplan/Accept`, or a signature saved in the\n   client):\
-        \ the signed procedures this rule covers that are on no appointment (planned, scheduled or\n   requested) are put,\
-        \ per provider and in the plan's order, on planned appointments of at most\n   `MaxMinutes` each (the codes' own times),\
-        \ and each is released.\n\nA procedure no rule covers, and a planned appointment that already has a release, are never\
-        \ touched; nothing\nelse about which work goes together is decided by a rule. The release says `ReleasedBy: Rule`.\n"
+        2. when a treatment plan is signed (`POST /patient/me/treatmentplans/{TreatPlanNum}/Sign`, or a signature saved in\
+        \ the\n   client): the signed procedures this rule covers that are on no appointment (planned, scheduled or\n   requested)\
+        \ are put, per provider and in the plan's order, on planned appointments of at most\n   `MaxMinutes` each (the codes'\
+        \ own times), and each is released.\n\nA procedure no rule covers, and a planned appointment that already has a release,\
+        \ are never touched; nothing\nelse about which work goes together is decided by a rule. The release says `ReleasedBy:\
+        \ Rule`.\n"
       required:
       - Name
       - ProcCodes
@@ -147809,7 +148179,8 @@ components:
         NotifyWaitingSignature:
           type: boolean
           default: true
-          description: Tell the patient once when a self-schedule release waits for their signature.
+          description: Tell the patient once when a self-schedule release waits for their signature on a saved plan (not while
+            it waits for the provider to save one, `SavedPlan`).
         ExpiryStaffTask:
           type: boolean
           default: true
@@ -147916,11 +148287,13 @@ components:
           description: Tell the patient when the change reopens the release.
     SchedulingReleaseWaitingFor:
       type: string
-      description: '`Signature`: a procedure is not on a signed treatment plan whose signature validates. `PriorVisit`: the
-        visit named in `After` is not scheduled yet.'
+      description: '`SavedPlan`: a procedure is on no saved treatment plan the patient could sign or has validly signed (the
+        provider has not saved one yet). `Signature`: a procedure is on a saved plan awaiting the patient''s signature and
+        on none signed whose signature validates. `PriorVisit`: the visit named in `After` is not scheduled yet.'
       enum:
       - Signature
       - PriorVisit
+      - SavedPlan
     SchedulingReleaseWindow:
       type: object
       description: 'A part of the calendar the provider offers: every listed weekday (all days when `Days` is empty) from
@@ -168110,8 +168483,8 @@ x-events:
   - ChartModule
   - MedicalInfoViewed
 - Type: patient.treatmentplan.accepted
-  Resource: /patient/me/treatmentplan
-  Description: A patient accepted and signed a treatment plan.
+  Resource: /patient/me/treatmentplans
+  Description: A patient signed a treatment plan the practice saved.
   Permission:
   - TPModule
 - Type: patient.image.uploaded

@@ -64,7 +64,7 @@ x-tags:
         empty; a value the request sends is kept. A client that serves such fields does not ask for the signer
         again. A form without them keeps the client's own question.
 
-      Treatment-plan acceptance uses the same signature handling (`POST /patient/me/treatmentplan/Accept`).
+      A patient's treatment-plan signature uses the same signature handling (`POST /patient/me/treatmentplans/{TreatPlanNum}/Sign`).
 x-events:
   - {Type: forms.rule.created, Resource: /forms/rules, Description: A due rule was created., Permission: []}
   - {Type: forms.rule.updated, Resource: /forms/rules, Description: A due rule changed., Permission: []}

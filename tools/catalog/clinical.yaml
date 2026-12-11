@@ -488,8 +488,8 @@ domains:
               read: when a signature, a signature text or the note changed meanwhile (another signer at the same
               time), 409 `signature_changed`, and the plan is read and signed again. The practice's signature needs a practice signature box
               on its treatment plan sheet. Sending no `Strokes` clears that signature. When the practice keeps
-              signed plans as PDFs, one is archived to the patient's documents. Patient-facing acceptance is
-              `patient/me/treatmentplan/Accept`, which uses this.
+              signed plans as PDFs, one is archived to the patient's documents. A patient signs a saved plan with
+              `patient/me/treatmentplans/{TreatPlanNum}/Sign`, which uses this.
             permission: [TreatPlanSign]
             event: treatplan.signed
             event_description: A saved treatment plan was signed or its signature cleared.

@@ -35,7 +35,7 @@ x-events:
   - {Type: patient.registration.submitted, Resource: /patient/me/registration, Description: A patient submitted their registration details., Permission: [FamilyModule]}
   - {Type: patient.insurance.submitted, Resource: /patient/me/insurance, Description: A patient entered insurance; it waits as pending for staff to verify., Permission: [FamilyModule]}
   - {Type: patient.healthhistory.updated, Resource: /patient/me/healthhistory, Description: A patient updated their health history., Permission: [ChartModule, MedicalInfoViewed]}
-  - {Type: patient.treatmentplan.accepted, Resource: /patient/me/treatmentplan, Description: A patient accepted and signed a treatment plan., Permission: [TPModule]}
+  - {Type: patient.treatmentplan.accepted, Resource: /patient/me/treatmentplans, Description: A patient signed a treatment plan the practice saved., Permission: [TPModule]}
   - {Type: patient.image.uploaded, Resource: /patient/me/images, Description: A patient uploaded a photo or a card image., Permission: [ImagingModule]}
   - {Type: patient.feedback.received, Resource: /patient/me/visits, Description: A patient rated a visit., Permission: [FamilyModule]}
   - {Type: patient.intake.created, Resource: /patient/intake, Description: 'A new patient or a referral came in; a prospective chart was created.', Permission: [FamilyModule]}
@@ -300,7 +300,8 @@ paths:
         - **HealthHistory**: `Never`, `Stale` (older than 365 days) or `Current`.
         - **Forms**: how many are due (from `/forms/due`), 0 when a guardian must sign and none is present
           (`GuardianNeeded`).
-        - **TreatmentPlan**: whether a plan awaits the patient's signature.
+        - **TreatmentPlan**: `Unsigned` when a treatment plan the practice saved awaits the patient's signature (one
+          `listPatientMeTreatmentPlans` lists), else `Signed` when one was signed in the last 24 hours, else `None`.
       tags: [PatientMe]
       x-since: "1.0"
       x-permission: []
@@ -571,11 +572,165 @@ paths:
               schema: {$ref: '#/components/schemas/PatientMeHealthCatalog'}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/treatmentplans:
+    get:
+      operationId: listPatientMeTreatmentPlans
+      summary: List the treatment plans the practice saved for the patient to sign.
+      description: |
+        Scope `read`. A patient sees only treatment plans the provider saved in the client, never the live plan:
+        before the provider saves one, the patient sees no treatment at all. The answer lists the patient's saved
+        plans (`TPStatus` `Saved`) without the patient's signature, newest first (`DateTP`, then `TreatPlanNum`),
+        each as it was saved: its date, heading and note, and its rows with the amounts frozen when it was saved
+        (fee, insurance estimate, write-off, discount and patient portion), its totals, and the consents its
+        procedures require. A saved plan none of whose procedures is still treatment-planned (all completed or
+        deleted since) is left out. `ReleaseNums` names the patient's waiting self-schedule releases
+        (`/scheduling/releases`) whose procedures the plan holds, so an application can pick the plan a release
+        waits on. The plans the patient signed are history (`listPatientMeSignedTreatmentPlans`).
+
+        A minor's plans without staff present are refused (403 `guardian_required`), as for signing.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: '#/components/parameters/PatientMePatNum'}
+      responses:
+        "200":
+          description: The saved plans.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PatientMeTreatmentPlanList'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/treatmentplans/Signed:
+    get:
+      operationId: listPatientMeSignedTreatmentPlans
+      summary: List the treatment plans the patient signed, as history.
+      description: >-
+        Scope `read`. Read-only history: the patient's saved plans that carry the patient's signature, the most
+        recently signed first, each as it was saved (its date, heading, note, rows with their frozen amounts and
+        totals) with when it was signed and the signer's name as signed. A minor's plans without staff present are
+        refused (403 `guardian_required`).
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: '#/components/parameters/PatientMePatNum'}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of signed plans.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Items, Next, ServerDateTime]
+                properties:
+                  Items: {type: array, items: {$ref: '#/components/schemas/PatientMeSavedTreatmentPlan'}}
+                  Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+                  ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/procedures/Completed:
+    get:
+      operationId: listPatientMeCompletedProcedures
+      summary: List the patient's completed treatment, as history.
+      description: >-
+        Scope `read`. Read-only history: the patient's completed procedures (`ProcStatus` `C`), the most recent
+        first (`ProcDate`, then `ProcNum`), each with its code, description, tooth and surface, and its fee times
+        its units. Planned, existing and deleted procedures are never listed. A minor's history without staff
+        present is refused (403 `guardian_required`), as for the plans.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - {$ref: '#/components/parameters/PatientMePatNum'}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of completed procedures.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [Items, Next, ServerDateTime]
+                properties:
+                  Items: {type: array, items: {$ref: '#/components/schemas/PatientMeCompletedProcedure'}}
+                  Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+                  ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /patient/me/treatmentplans/{TreatPlanNum}/Sign:
+    post:
+      operationId: signPatientMeTreatmentPlan
+      summary: Sign a treatment plan the practice saved, whole and as it was saved.
+      description: |
+        Scope `forms`. Signs one of the plans `listPatientMeTreatmentPlans` lists, as the client's sign form does:
+        the whole saved plan, never some of its procedures, and nothing is saved on the patient's behalf. A plan
+        that is not one of the patient's saved plans is 404; one already signed is 409 `plan_signed`; one none
+        of whose procedures is still treatment-planned is 409 `not_signable`. The patient portion the patient saw
+        (`ExpectedPatPortion`, within 0.005 of the saved rows' total) and the plan's `Revision`, when sent, are
+        checked (409 `plan_changed`). A minor needs a guardian signing, as for forms (`SignerRelationship`; the
+        guarantor becomes the responsible party).
+
+        The signature (pen strokes, scaled to the client's treatment-plan signature box) and the signer's name are
+        stored as Open PMS stores treatment-plan signatures, bound to the saved plan's text and amounts (as
+        `signTreatPlan`), under the user the patient's client acts as; with a staff member present, that staff
+        member becomes the plan's presenter. When the practice keeps signed plans as PDFs, one is archived to the
+        patient's documents. Emits `patient.treatmentplan.accepted`; the answer lists the consents now due for
+        the plan's procedures.
+
+        Signing is what a self-schedule release waits for (`/scheduling/releases`): every release of the patient
+        waiting only on the signature opens (`scheduling.release.opened`), and the rule set's automatic release
+        rules (`Releases.AutoRules`) run on the plan's procedures. The answer lists the releases now open
+        (`OpenReleaseNums`), so the application can go straight to booking them.
+      tags: [PatientMe]
+      x-since: "1.0"
+      x-permission: []
+      x-patient-scope: true
+      parameters:
+        - name: TreatPlanNum
+          in: path
+          required: true
+          schema: {type: integer, format: int64, minimum: 1}
+        - {$ref: '#/components/parameters/PatientMePatNum'}
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PatientMeTreatmentPlanSign'}
+      responses:
+        "201":
+          description: Signed.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PatientMeTreatmentPlanAccepted'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /patient/me/treatmentplan:
     get:
       operationId: getPatientMeTreatmentPlan
       summary: Get the treatment plan with estimates and what needs consent.
+      deprecated: true
       description: >-
+        **Deprecated** (2026-12-10): a patient sees and signs only the treatment plans the practice saved
+        (`listPatientMeTreatmentPlans`, `signPatientMeTreatmentPlan`). A server does not implement it or list it
+        in its capabilities; it stays in `v1` because `v1` changes only by addition.
         Scope `read`. The patient's treatment-planned procedures (without procedures a booking added for its
         own visit or cancellation fees), each with its fee (times units), insurance estimate, write-off,
         discount and patient portion as the client computed them (portion = fee minus insurance, write-off
@@ -603,7 +758,12 @@ paths:
     post:
       operationId: acceptPatientMeTreatmentPlan
       summary: Accept and sign the treatment plan (all or chosen procedures).
+      deprecated: true
       description: |
+        **Deprecated** (2026-12-10): a patient sees and signs only the treatment plans the practice saved
+        (`listPatientMeTreatmentPlans`, `signPatientMeTreatmentPlan`). A server does not implement it or list it
+        in its capabilities; it stays in `v1` because `v1` changes only by addition.
+
         Scope `forms`. Checks that every procedure is still treatment-planned for the patient and that the
         patient portion the patient saw (`ExpectedPatPortion`) is within 0.005 of the current one, else 409
         `plan_changed` (the client shows the plan again). A minor needs a guardian signing, as for forms
@@ -786,7 +946,10 @@ paths:
     get:
       operationId: getPatientMeToothChart
       summary: Get a simple tooth chart for the patient.
-      description: Scope `read`. Per tooth, one state from the chart's tooth initials and procedures, for display.
+      description: >-
+        Scope `read`. Per tooth, one state from the chart's tooth initials and procedures, for display. Planned work
+        is shown only for treatment-planned procedures on a treatment plan the practice saved: before the provider
+        saves a plan, the patient sees no planned treatment.
       tags: [PatientMe]
       x-since: "1.0"
       x-permission: []
@@ -1627,6 +1790,56 @@ components:
         SignerRelationship: {type: [string, 'null'], maxLength: 60, description: Required for a minor.}
         Signature: {$ref: 'common.yaml#/components/schemas/Signature'}
         ExpectedPatPortion: {type: [number, 'null'], x-money: true, description: The patient portion shown, to detect a changed plan.}
+        Revision: {type: [string, 'null'], description: The plan's `Revision` as shown.}
+    PatientMeTreatmentPlanList:
+      type: object
+      required: [PatNum, Items]
+      properties:
+        PatNum: {type: integer, format: int64}
+        Items: {type: array, items: {$ref: '#/components/schemas/PatientMeSavedTreatmentPlan'}, description: Newest first.}
+        Insurance:
+          type: object
+          properties:
+            HasInsurance: {type: boolean}
+            IsVerified: {type: boolean, description: Has plans and none is pending.}
+        LastSigned: {type: [string, 'null'], format: date-time, description: When the patient last signed a saved plan.}
+    PatientMeSavedTreatmentPlan:
+      type: object
+      required: [TreatPlanNum, DateTP, Items, Totals, Revision]
+      properties:
+        TreatPlanNum: {type: integer, format: int64}
+        DateTP: {type: string, format: date, description: The day the plan was saved.}
+        Heading: {type: [string, 'null']}
+        Note: {type: [string, 'null'], description: The plan's note as saved (the practice's treatment-plan note when the plan was saved).}
+        DateTSigned: {type: [string, 'null'], format: date-time, description: Null while it awaits the patient's signature.}
+        SignerName: {type: [string, 'null'], description: 'The name the patient''s signature was given, as signed (a guardian''s with their relationship); null while unsigned.'}
+        Items:
+          type: array
+          items: {$ref: '#/components/schemas/PatientMePlanItem'}
+          description: The rows as saved, in the plan's order; `ProcNum` is the procedure each was saved from (0 for none), `AptNum` the appointment it is on now.
+        Totals: {$ref: '#/components/schemas/PatientMePlanTotals'}
+        ConsentsRequired: {type: array, items: {$ref: '#/components/schemas/PatientMeConsentRequired'}}
+        ReleaseNums: {type: array, items: {type: integer, format: int64}, description: The patient's waiting self-schedule releases whose procedures this plan holds.}
+        Revision: {type: string, description: Over the plan's saved contents; send it back when signing.}
+    PatientMeCompletedProcedure:
+      type: object
+      required: [ProcNum, ProcDate, ProcCode, Descript]
+      properties:
+        ProcNum: {type: integer, format: int64}
+        ProcDate: {type: string, format: date}
+        ProcCode: {type: string}
+        Descript: {type: string}
+        ToothNum: {type: [string, 'null']}
+        Surf: {type: [string, 'null']}
+        Fee: {type: number, x-money: true, description: The fee times units.}
+    PatientMeTreatmentPlanSign:
+      type: object
+      required: [SignerName, Signature]
+      properties:
+        SignerName: {type: string, minLength: 2, maxLength: 120}
+        SignerRelationship: {type: [string, 'null'], maxLength: 60, description: Required for a minor.}
+        Signature: {$ref: 'common.yaml#/components/schemas/Signature'}
+        ExpectedPatPortion: {type: [number, 'null'], x-money: true, description: The patient portion shown, to detect a different plan.}
         Revision: {type: [string, 'null'], description: The plan's `Revision` as shown.}
     PatientMeTreatmentPlanAccepted:
       type: object
