@@ -591,6 +591,8 @@ Operation: `listRecalls` · since 1.0 · permission: `AppointmentsModule` or `Fa
 
 **Create a recall.**
 
+Adds a recall, as the Open PMS program's Edit Recall window does. `RecallInterval` is the type's default interval when it is not sent; the dates stay blank until the patient's recalls are next synced (`synchRecalls`), which a client asks for after adding one. Entered in the security log; emits `recall.created`.
+
 Operation: `createRecall` · since 1.0 · permission: `RecallEdit`
 
 | Parameter | In | Type | Notes |
@@ -638,13 +640,148 @@ Operation: `listRecallList` · since 1.0 · permission: `AppointmentsModule`
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
+### `POST /recalls/PatientStatus`
+
+**Apply a patient's new status to their recalls.**
+
+After a client changed the patient's `PatStatus` (it sends what the status was before; the API reads the status now). When it is now `Archived`, `Deceased`, `Inactive`, `NonPatient`, `Prospective` or `Deleted`, each of the patient's recalls that is enabled or has a due date is disabled with `DateDue` blank ("Recall disabled from the <From>."). When it became `Patient` from another status, each disabled recall is enabled again ("Recall re-enabled from the <From>.") and then the patient's recalls are synced (`synchRecalls`). Otherwise nothing changes. This is the Open PMS program's `Patients.UpdateRecalls`, and what its Family module does when it deletes a patient; the API does the same itself after its own writes of `PatStatus`. Each recall changed is entered in the security log (`RecallEdit`) and emits `recall.updated`. Feature `RecallsArea`.
+
+Operation: `applyPatientStatusToRecalls` · since 1.0 · permission: `PatientEdit` or `RecallEdit` or `AppointmentsModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The patient's recalls. (application/json: [RecallList](#recalllist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /recalls/Synch`
 
 **Recalculate a patient's recalls from their procedures.**
 
-Adds the recalls the patient's completed procedures call for, and recalculates `DatePrevious`, `DateDueCalc`, `DateDue` (unless changed by hand) and `DateScheduled`. The API does this itself after every procedure and appointment write; a client calls it only after changes it made elsewhere. Emits `recall.created` and `recall.updated` as needed.
+Adds the recalls the patient's completed procedures call for, and recalculates `DatePrevious`,
+`DateDueCalc`, `DateDue` (unless changed by hand) and `DateScheduled`. This is the one recall rule (the
+Open PMS program's `Recalls.Synch`, with its scheduled dates; feature `RecallsArea`):
+
+1. Only for a patient whose `PatStatus` is `Patient`; for another patient only step 6 is done. The
+   recall types used are the active ones: those with at least one trigger (`recalltriggers`). The
+   completed procedures are those with `ProcStatus` `C`, `EC` or `EO`.
+2. *The automatic Prophy and Perio switch*, only when the practice's setting `Recalls.SwitchProphyPerio`
+   is on (off by default). The practice's Prophy and Perio types (preferences `RecallTypeSpecialProphy`
+   and `RecallTypeSpecialPerio`) must both be set, differ, and each have a trigger; a patient with both a
+   Prophy and a Perio recall, or whose one is disabled (`IsDisabled`), is not switched. The trigger
+   procedures are the completed ones with a code that triggers either type and a date; a code that
+   triggers both counts as neither. When the newest of them is dated after the recall's `DatePrevious`
+   (or the patient has neither recall), the procedures of that newest date decide: only perio codes,
+   Perio; only prophy codes, Prophy; both, nothing. A recall of the other type is switched in place to
+   the decided one, with that type's default interval ("Recall changed from Prophy to Perio by Recall
+   Sync, automatic Prophy and Perio switch (D4341 completed on 6/1/2026)."); a patient with neither recall
+   whose decision is Perio gets a Perio recall in step 5 instead of a Prophy recall ("Perio recall added
+   instead of Prophy by Recall Sync, automatic Prophy and Perio switch (...)."). So the switch happens
+   once, on the sync after the procedure; a type chosen by hand stays until the next trigger procedure.
+3. *Prophy or perio:* the patient is a perio patient when they have a recall of the Perio type, or step 2
+   decided a Perio recall for them. Then the Prophy type is left out, else the Perio type is; the
+   left-out type's recall is not changed.
+4. *The previous date* of a type is the `ProcDate` of the patient's latest completed procedure with one
+   of its trigger codes; for the Prophy and Perio types, the latest of either type's. When the patient
+   has no completed trigger procedure of any active type, steps 5 and 6 add and change nothing but the
+   scheduled dates.
+5. *Each remaining active type.* With no recall of the type, one is added for the Prophy or Perio type
+   always, and for another type only when it has a previous date: `DatePrevious` that date (blank when
+   none), `RecallInterval` the type's default, `DateDueCalc` and `DateDue` the date plus the interval
+   (blank when there is no date). With a recall: when it is not disabled (`IsDisabled` false,
+   `DisableUntilBalance` 0, no `DisableUntilDate`) and the previous date is a date different from
+   `DatePrevious`, `RecallStatus` and `Note` are cleared and `DateDue` goes back to `DateDueCalc`. Then,
+   with no previous date, `DatePrevious` and `DateDueCalc` become blank, and `DateDue` too when it was
+   `DateDueCalc`; with one, `DatePrevious` is set, `DateDue` becomes blank for a disabled recall, or the
+   date plus `RecallInterval` when it was `DateDueCalc` or blank, and `DateDueCalc` becomes the date plus
+   `RecallInterval`. Recalls of inactive types are not changed, and no recall is deleted.
+6. *Scheduled dates*, for any patient but an archived one, as `synchRecallsScheduled` sets them.
+
+A date plus an interval adds its years, then its months (to the month's last day when the day does not
+exist), then its weeks and days, each step on the result of the one before. A second call with nothing
+new changes nothing. The API runs this itself after each of its own writes of a procedure (added,
+deleted, or its status, code or date changed), of insurance history, and of a merge of charts; a client
+calls it after such changes it made itself. Each recall added or changed is entered in the security log
+(`RecallEdit`: "Recall added by Recall Sync.", "Recall updated by Recall Sync.", and the switch's
+lines) and emits `recall.created` or `recall.updated`.
 
 Operation: `synchRecalls` · since 1.0 · permission: `RecallEdit` or `AppointmentsModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The patient's recalls. (application/json: [RecallList](#recalllist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /recalls/SynchAll`
+
+**Get the progress of the latest recall sync for all patients.**
+
+The latest run of the practice's `RecallSync` job, scheduled or started with `synchAllRecalls`: its state, how many patients it has gone through of how many, and how many recalls it added and changed so far. A client shows a sync's progress by asking for this every second or two until `State` is no longer `Queued` or `Running`. With no run yet, `State` is `None`. Feature `RecallsArea`.
+
+Operation: `getRecallSynchProgress` · since 1.0 · permission: `Setup`
+
+| Response | Meaning |
+|---|---|
+| `200` | The latest run. (application/json: [RecallSynchProgress](#recallsynchprogress)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /recalls/SynchAll`
+
+**Run the recall sync for all patients now.**
+
+Starts a run of the practice's `RecallSync` workflow job now, as `runWorkflowJob` does, for the Open PMS program's Recall Types window (its Sync button, and the sync it offers when the window closes after changes); what the job does is in `listWorkflowJobTypes`, "Recall Sync". Answers with the run's progress, as `getRecallSynchProgress` gives it. Refused with 409 `run_in_progress` while a run of the job is going (follow that one with `getRecallSynchProgress`), and with 409 `job_disabled` when the job is paused in the Workflow window. Feature `RecallsArea`.
+
+Operation: `synchAllRecalls` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The run started. (application/json: [RecallSynchProgress](#recallsynchprogress)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /recalls/SynchScheduled`
+
+**Set a patient's recalls' scheduled dates from their appointments.**
+
+Each recall of the patient gets as `DateScheduled` the date of the patient's earliest `Scheduled` appointment starting after the start of today (practice time) that holds a procedure with a trigger code of the recall's type, else none, as the Open PMS program's `Recalls.SynchScheduledApptFull` sets it. An archived patient's recalls are left alone. The API does this itself after each of its own appointment writes (and as the last step of `synchRecalls`); a client calls it after appointment changes it made itself (an appointment made, moved, broken, deleted, set complete or sent to the unscheduled list, or procedures attached or detached). Emits `recall.updated` for each recall whose date changed; not entered in the security log, as in the program. Feature `RecallsArea`.
+
+Operation: `synchRecallsScheduled` · since 1.0 · permission: `RecallEdit` or `AppointmentsModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -685,6 +822,8 @@ Operation: `getRecall` · since 1.0 · permission: `AppointmentsModule` or `Fami
 
 **Update a recall: only the fields sent change.**
 
+Only the fields sent change. A new `RecallInterval` moves `DateDueCalc` on from `DatePrevious`, and `DateDue` with it when it was the calculated date and is not sent. Entered in the security log when anything changed; emits `recall.updated`.
+
 Operation: `updateRecall` · since 1.0 · permission: `RecallEdit`
 
 | Parameter | In | Type | Notes |
@@ -709,6 +848,8 @@ Request body (`application/json`): [RecallUpdate](#recallupdate)
 
 **Delete a recall.**
 
+Deletes the recall. Entered in the security log with its type and interval; emits `recall.deleted`. A recall that has a previous date is normally disabled instead; the program asks before deleting one.
+
 Operation: `deleteRecall` · since 1.0 · permission: `RecallEdit`
 
 | Parameter | In | Type | Notes |
@@ -730,7 +871,7 @@ Operation: `deleteRecall` · since 1.0 · permission: `RecallEdit`
 
 **Set a recall's status, and log the contact.**
 
-Sets `RecallStatus` (a definition in RecallUnschedStatus, or null) and, when `CommlogMode` is sent, adds a recall commlog for the patient with `CommlogNote`. Emits `recall.updated`, and `commlog.created` for the commlog.
+Sets `RecallStatus` (a definition in RecallUnschedStatus, or null for none) and, when `CommlogMode` is sent, adds a recall commlog for the patient with `CommlogNote`. Emits `recall.updated`, and `commlog.created` for the commlog. The practice's contact statuses combine as the Open PMS program's recall list combines them (`Recalls.UpdateStatus`; the preferences `RecallStatusEmailed`, `RecallStatusTexted` and `RecallStatusEmailedTexted`): the e-mailed status sent for a recall that is texted, or the texted status for one that is e-mailed, sets the e-mailed-and-texted status; a recall that is e-mailed and texted keeps it when one of those three, or none, is sent; an e-mailed recall keeps its status when none is sent (a text that failed after the e-mail went). A status the recall already has changes nothing and emits nothing. Not entered in the security log, as in the program.
 
 Operation: `setRecallStatus` · since 1.0 · permission: `RecallEdit`
 
@@ -756,7 +897,7 @@ Request body (`application/json`): object
 
 **Switch a recall between the practice's prophy and perio recall types.**
 
-Changes the recall to `RecallTypeNum`, or, when it is left out, to the other of the practice's prophy and perio types (preferences). The interval becomes the new type's default and the due date is recalculated. Refused with 409 if the patient already has a recall of the new type. Entered in the security log.
+Changes the recall to `RecallTypeNum`, or, when it is left out, to the other of the practice's prophy and perio types (preferences), as the Set Perio and Set Prophy buttons of the Open PMS program's Recalls for Patient window do. The interval becomes the new type's default, and the patient's recalls are then synced (`synchRecalls`), which recalculates the dates. Refused with 409 if the patient already has a recall of the new type, and with 422 `recall_types_not_set_up` when the practice's prophy and perio types are not both set with at least one trigger each. A patient with neither recall gets a perio recall with `createRecall` (the perio type, its default interval). Entered in the security log.
 
 Operation: `switchRecallType` · since 1.0 · permission: `RecallEdit`
 
@@ -940,6 +1081,82 @@ Request body (`application/json`): [RecallTypeUpdate](#recalltypeupdate)
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /recalltypes/{RecallTypeNum}/ApplyInterval`
+
+**Give a recall type's new default interval to its patients' recalls.**
+
+For the question the Open PMS program asks after a type's default interval changed ("Reset all other current patient intervals of this type?"; `Recalls.UpdateDefaultIntervalForPatients`): every enabled recall of the type whose `RecallInterval` is `IntervalBefore` (the old default) gets the type's current `DefaultInterval`; `DateDueCalc` becomes `DatePrevious` plus it, and `DateDue` too when it was `DateDueCalc` (a due date set by hand is kept). Recalls with another interval were set by hand and are left alone. Each recall changed is entered in the security log ("Recall interval updated to Recall Type default interval.") and emits `recall.updated`. Feature `RecallsArea` on `/recalls`.
+
+Operation: `applyRecallTypeInterval` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `RecallTypeNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | How many recalls changed. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /recalltypes/{RecallTypeNum}/DeleteRecalls`
+
+**Delete every recall of a recall type.**
+
+Only for a type with no triggers (409 `recall_type_has_triggers`: "All triggers must first be deleted."), as the Open PMS program's Recall Type window allows it. Entered in the security log once, with no patient ("Recall type deleted with description 'Fluoride'"); emits `recall.deleted` for each recall. The type itself stays. Feature `RecallsArea` on `/recalls`.
+
+Operation: `deleteRecallTypeRecalls` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `RecallTypeNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | How many recalls were deleted. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /recalltypes/{RecallTypeNum}/Triggers`
+
+**Replace a recall type's triggers.**
+
+The type's triggers become exactly the procedure codes `CodeNums` (each in the procedure code list, 422 `not_found` otherwise; a code sent twice counts once), in one transaction, as the Open PMS program's Recall Type window saves them. An empty list makes the type inactive. Emits `recalltrigger.created` and `recalltrigger.deleted`. Recalls are not synced here: a client runs `synchAllRecalls` when they should follow (the program offers it when its Recall Types window closes after changes). Feature `RecallsArea` on `/recalls`.
+
+Operation: `setRecallTypeTriggers` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `RecallTypeNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The type's triggers. (application/json: [RecallTriggerList](#recalltriggerlist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -1807,7 +2024,7 @@ The Provider fields to change; fields left out keep their value.
 
 ### Recall
 
-When a patient is due back for one recall type (cleaning, perio maintenance...); a patient has at most one recall per type. The API keeps `DatePrevious`, `DateDueCalc` and `DateScheduled` in step with completed and scheduled procedures (as `Synch` does), so they are read-only; `DateDue` is normally the calculated date but may be changed. A recall is disabled with `IsDisabled`, or until a date or a family balance (`DisableUntilDate`, `DisableUntilBalance`). Changes are entered in the security log.
+When a patient is due back for one recall type (cleaning, perio maintenance...); a patient has at most one recall per type. The API is the one writer of the recalls area (`recall`, `recalltype`, `recalltrigger` and the automatic Prophy and Perio switch; decision 2026-12-12): it keeps the one recall rule (`synchRecalls`) and applies it itself after its own procedure, appointment and patient writes. A client that changes in the practice database what the rule reads (completes, deletes or re-dates a procedure, records insurance history, merges two charts, changes an appointment or a patient's status) asks for it with `synchRecalls`, `synchRecallsScheduled` or `applyPatientStatusToRecalls`, and writes no recall itself. `DatePrevious`, `DateDueCalc` and `DateScheduled` are read-only; `DateDue` is normally the calculated date but may be changed. A recall is disabled with `IsDisabled`, or until a date or a family balance (`DisableUntilDate`, `DisableUntilBalance`, never negative). `TimePatternOverride` holds only `/` and `X` (422 `invalid_time_pattern`). Changes are entered in the security log (`RecallEdit`). Feature `RecallsArea` on `/recalls`: the implementation does every recall write the Open PMS program does, as these operations, the recall types' `setRecallTypeTriggers`, `applyRecallTypeInterval` and `deleteRecallTypeRecalls`, the setting `Recalls.SwitchProphyPerio` and the `RecallSync` workflow job describe. A client routes its recall writes through the API only when the feature is listed; without it, a client that keeps no recall rule of its own refuses them with a message saying the API must be updated.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1903,9 +2120,26 @@ A row of the recall list.
 | `ClinicNum` | integer (int64), or null |  |
 | `DateScheduled` | string (date), or null |  |
 
+### RecallSynchProgress
+
+A run of the practice's `RecallSync` workflow job, as the Open PMS program's Recall Types window shows it. The workflow's own view of the run is `getWorkflowRun`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `JobNum` | integer (int64), or null | The practice's `RecallSync` job. |
+| `RunNum` | integer (int64), or null | The run, null when there was none. |
+| `State` | one of `None`, `Queued`, `Running`, `Succeeded`, `PartlySucceeded`, `Failed`, `Cancelled` | **required** · The run's state as the workflow's run gives it, or `None` when the job has not run. |
+| `DateTimeStart` | string (date-time), or null |  |
+| `DateTimeEnd` | string (date-time), or null |  |
+| `PatientsTotal` | integer | **required** · The patients the run goes through (status `Patient`). |
+| `PatientsDone` | integer | **required** |
+| `RecallsAdded` | integer | **required** |
+| `RecallsChanged` | integer | **required** |
+| `PatientsFailed` | integer | **required** · Patients whose recalls could not be written; each is a failed item of the run. |
+
 ### RecallTrigger
 
-A procedure code whose completion starts or resets a recall of the type.
+A procedure code whose completion starts or resets a recall of the type. `setRecallTypeTriggers` replaces a type's triggers at once; recalls follow at the next sync (`synchAllRecalls`, the `RecallSync` job).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1932,7 +2166,7 @@ Fields for a new RecallTrigger.
 
 ### RecallType
 
-A kind of recall, with its default interval, time pattern and procedures. The procedures that start a recall of the type are its `recalltriggers`; `AppendToSpecial` adds its procedures to another type's appointment.
+A kind of recall, with its default interval, time pattern and procedures. The procedures that start a recall of the type are its `recalltriggers`; a type without triggers is inactive, and no recall sync adds or changes its recalls. `AppendToSpecial` adds its procedures to another type's appointment. `Description` must not be blank and `TimePattern` holds only `/` and `X` (422 `invalid_time_pattern`). Which types are the practice's Prophy, Child Prophy and Perio types are the program's preferences (`RecallTypeSpecialProphy`, `RecallTypeSpecialChildProphy`, `RecallTypeSpecialPerio`), which the API reads. Types are never deleted: `deleteRecallTypeRecalls` empties one. Each change is entered in the security log (`RecallEdit`), as the program's Recall Types window enters it. The API is the one writer of recall types and triggers (feature `RecallsArea` on `/recalls`).
 
 | Field | Type | Notes |
 |---|---|---|

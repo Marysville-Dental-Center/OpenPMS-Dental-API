@@ -44,7 +44,7 @@ or claims dated before it, so turning a job on never sends a backlog. A job whos
 `WaitingForBillingEngine` may be saved, but only with `Enabled: false` (otherwise `409`
 `job_type_unavailable`).
 
-A job whose schedule is the practice's (`TriggerFrom` `Practice`: `InsuranceCheck`) takes its trigger from the
+A job whose schedule is the practice's (`TriggerFrom` `Practice`: `InsuranceCheck`, `RecallSync`) takes its trigger from the
 program's scheduled processes: send `Trigger` as `{"Kind": "Schedule"}`; a `Trigger` with another `Kind` or
 carrying a `Schedule` is `422` `trigger_from_practice` ("This job runs at the times set in the program's Scheduled
 Processes."; feature `PracticeSchedule`, decision 2026-12-11). Emits `workflow.job.created`.
@@ -116,7 +116,7 @@ Request body (`application/json`): [WorkflowJobUpdate](#workflowjobupdate)
 
 **Delete a job.**
 
-A job with a run in progress cannot be deleted (`409` `run_in_progress`); pause it first. Its runs, run items and templates' history are kept, so what it did stays visible in `workflow/history`. Templates that belong only to this job are deleted with it. Emits `workflow.job.deleted`.
+A job with a run in progress cannot be deleted (`409` `run_in_progress`); pause it first. Its runs, run items and templates' history are kept, so what it did stays visible in `workflow/history`. Templates that belong only to this job are deleted with it. The practice's `RecallSync` job cannot be deleted (`409` `job_required`): the recalls depend on it; pause it instead. Emits `workflow.job.deleted`.
 
 Operation: `deleteWorkflowJob` · since 1.0 · permission: `WorkflowSetup`
 
@@ -217,7 +217,7 @@ Request body (`application/json`): object
 | `ClinicNum` | integer (int64), or null | The clinic it works for; null for the whole practice. |
 | `Enabled` | boolean | **required** · False pauses the job. |
 | `Trigger` | [WorkflowTrigger](#workflowtrigger) | **required** |
-| `TriggerFrom` | one of `Job`, `Practice` | read-only · Where the job's schedule comes from. `Job`: its own `Trigger`, set through this API. `Practice`: the practice's setup in the program (for `InsuranceCheck`, the program's scheduled processes); `Trigger.Schedule` shows the schedule derived from it (`Daily` at those times, or null when none is set), and a `Trigger` sent for the job other than `{"Kind": "Schedule"}` is `422` `trigger_from_practice`. Feature `PracticeSchedule` on `/workflow/jobs` (decision 2026-12-11). |
+| `TriggerFrom` | one of `Job`, `Practice` | read-only · Where the job's schedule comes from. `Job`: its own `Trigger`, set through this API. `Practice`: the practice's setup in the program (for `InsuranceCheck` and `RecallSync`, the program's scheduled processes); `Trigger.Schedule` shows the schedule derived from it (`Daily` at those times, or null when none is set), and a `Trigger` sent for the job other than `{"Kind": "Schedule"}` is `422` `trigger_from_practice`. Feature `PracticeSchedule` on `/workflow/jobs` (decision 2026-12-11). |
 | `Settings` | object | **required** · The job's settings, valid against its job type's `SettingsSchema`. |
 | `StartAt` | string (date-time) | **required** · The job never acts on anything dated before this moment (UTC). |
 | `State` | [WorkflowJobState](enums.md#workflowjobstate) | **required** · read-only |

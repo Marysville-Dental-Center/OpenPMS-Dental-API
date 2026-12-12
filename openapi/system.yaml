@@ -480,10 +480,12 @@ components:
         ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
     SystemSettingsPart:
       type: string
-      enum: [Analytics, Comm, Forms, Frontdesk, Maintenance, PatientMe, Scheduling, Speech, Workflow]
+      enum: [Analytics, Comm, Forms, Frontdesk, Maintenance, PatientMe, Recalls, Scheduling, Speech, Workflow]
       description: >-
-        The part a setting belongs to. `Analytics` holds when and how far back the metrics are refreshed. `Scheduling` holds the constants of the booking rules; its policies are the rules themselves
-        (`/scheduling/rules`).
+        The part a setting belongs to. `Analytics` holds when and how far back the metrics are refreshed. `Recalls` holds the
+        automatic switch between the practice's Prophy and Perio recall (`Recalls.SwitchProphyPerio`, a Boolean, off until the
+        practice turns it on, changed with `Setup`), which `synchRecalls` applies (decision 2026-12-12). `Scheduling` holds the
+        constants of the booking rules; its policies are the rules themselves (`/scheduling/rules`).
     SystemSettingKind:
       type: string
       enum: [Setting, Derived, Constant]

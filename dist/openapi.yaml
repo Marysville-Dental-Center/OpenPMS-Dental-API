@@ -49028,6 +49028,9 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: Adds a recall, as the Open PMS program's Edit Recall window does. `RecallInterval` is the type's default
+        interval when it is not sent; the dates stay blank until the patient's recalls are next synced (`synchRecalls`), which
+        a client asks for after adding one. Entered in the security log; emits `recall.created`.
   /recalls/List:
     get:
       operationId: listRecallList
@@ -49118,6 +49121,71 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Problem'
+  /recalls/PatientStatus:
+    post:
+      operationId: applyPatientStatusToRecalls
+      summary: Apply a patient's new status to their recalls.
+      tags:
+      - Schedule
+      x-since: '1.0'
+      x-permission:
+      - PatientEdit
+      - RecallEdit
+      - AppointmentsModule
+      description: After a client changed the patient's `PatStatus` (it sends what the status was before; the API reads the
+        status now). When it is now `Archived`, `Deceased`, `Inactive`, `NonPatient`, `Prospective` or `Deleted`, each of
+        the patient's recalls that is enabled or has a due date is disabled with `DateDue` blank ("Recall disabled from the
+        <From>."). When it became `Patient` from another status, each disabled recall is enabled again ("Recall re-enabled
+        from the <From>.") and then the patient's recalls are synced (`synchRecalls`). Otherwise nothing changes. This is
+        the Open PMS program's `Patients.UpdateRecalls`, and what its Family module does when it deletes a patient; the API
+        does the same itself after its own writes of `PatStatus`. Each recall changed is entered in the security log (`RecallEdit`)
+        and emits `recall.updated`. Feature `RecallsArea`.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              - PatStatusBefore
+              - From
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                PatStatusBefore:
+                  $ref: '#/components/schemas/PatientStatus'
+                From:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                  description: 'Where the status was changed, in the client''s words, for the security log: `Edit Patient
+                    Window`, `Patient Status Tool`, `Family Module`.'
+      responses:
+        '200':
+          description: The patient's recalls.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecallList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /recalls/Synch:
     post:
       operationId: synchRecalls
@@ -49128,9 +49196,163 @@ paths:
       x-permission:
       - RecallEdit
       - AppointmentsModule
-      description: Adds the recalls the patient's completed procedures call for, and recalculates `DatePrevious`, `DateDueCalc`,
-        `DateDue` (unless changed by hand) and `DateScheduled`. The API does this itself after every procedure and appointment
-        write; a client calls it only after changes it made elsewhere. Emits `recall.created` and `recall.updated` as needed.
+      description: "Adds the recalls the patient's completed procedures call for, and recalculates `DatePrevious`,\n`DateDueCalc`,\
+        \ `DateDue` (unless changed by hand) and `DateScheduled`. This is the one recall rule (the\nOpen PMS program's `Recalls.Synch`,\
+        \ with its scheduled dates; feature `RecallsArea`):\n\n1. Only for a patient whose `PatStatus` is `Patient`; for another\
+        \ patient only step 6 is done. The\n   recall types used are the active ones: those with at least one trigger (`recalltriggers`).\
+        \ The\n   completed procedures are those with `ProcStatus` `C`, `EC` or `EO`.\n2. *The automatic Prophy and Perio\
+        \ switch*, only when the practice's setting `Recalls.SwitchProphyPerio`\n   is on (off by default). The practice's\
+        \ Prophy and Perio types (preferences `RecallTypeSpecialProphy`\n   and `RecallTypeSpecialPerio`) must both be set,\
+        \ differ, and each have a trigger; a patient with both a\n   Prophy and a Perio recall, or whose one is disabled (`IsDisabled`),\
+        \ is not switched. The trigger\n   procedures are the completed ones with a code that triggers either type and a date;\
+        \ a code that\n   triggers both counts as neither. When the newest of them is dated after the recall's `DatePrevious`\n\
+        \   (or the patient has neither recall), the procedures of that newest date decide: only perio codes,\n   Perio; only\
+        \ prophy codes, Prophy; both, nothing. A recall of the other type is switched in place to\n   the decided one, with\
+        \ that type's default interval (\"Recall changed from Prophy to Perio by Recall\n   Sync, automatic Prophy and Perio\
+        \ switch (D4341 completed on 6/1/2026).\"); a patient with neither recall\n   whose decision is Perio gets a Perio\
+        \ recall in step 5 instead of a Prophy recall (\"Perio recall added\n   instead of Prophy by Recall Sync, automatic\
+        \ Prophy and Perio switch (...).\"). So the switch happens\n   once, on the sync after the procedure; a type chosen\
+        \ by hand stays until the next trigger procedure.\n3. *Prophy or perio:* the patient is a perio patient when they\
+        \ have a recall of the Perio type, or step 2\n   decided a Perio recall for them. Then the Prophy type is left out,\
+        \ else the Perio type is; the\n   left-out type's recall is not changed.\n4. *The previous date* of a type is the\
+        \ `ProcDate` of the patient's latest completed procedure with one\n   of its trigger codes; for the Prophy and Perio\
+        \ types, the latest of either type's. When the patient\n   has no completed trigger procedure of any active type,\
+        \ steps 5 and 6 add and change nothing but the\n   scheduled dates.\n5. *Each remaining active type.* With no recall\
+        \ of the type, one is added for the Prophy or Perio type\n   always, and for another type only when it has a previous\
+        \ date: `DatePrevious` that date (blank when\n   none), `RecallInterval` the type's default, `DateDueCalc` and `DateDue`\
+        \ the date plus the interval\n   (blank when there is no date). With a recall: when it is not disabled (`IsDisabled`\
+        \ false,\n   `DisableUntilBalance` 0, no `DisableUntilDate`) and the previous date is a date different from\n   `DatePrevious`,\
+        \ `RecallStatus` and `Note` are cleared and `DateDue` goes back to `DateDueCalc`. Then,\n   with no previous date,\
+        \ `DatePrevious` and `DateDueCalc` become blank, and `DateDue` too when it was\n   `DateDueCalc`; with one, `DatePrevious`\
+        \ is set, `DateDue` becomes blank for a disabled recall, or the\n   date plus `RecallInterval` when it was `DateDueCalc`\
+        \ or blank, and `DateDueCalc` becomes the date plus\n   `RecallInterval`. Recalls of inactive types are not changed,\
+        \ and no recall is deleted.\n6. *Scheduled dates*, for any patient but an archived one, as `synchRecallsScheduled`\
+        \ sets them.\n\nA date plus an interval adds its years, then its months (to the month's last day when the day does\
+        \ not\nexist), then its weeks and days, each step on the result of the one before. A second call with nothing\nnew\
+        \ changes nothing. The API runs this itself after each of its own writes of a procedure (added,\ndeleted, or its status,\
+        \ code or date changed), of insurance history, and of a merge of charts; a client\ncalls it after such changes it\
+        \ made itself. Each recall added or changed is entered in the security log\n(`RecallEdit`: \"Recall added by Recall\
+        \ Sync.\", \"Recall updated by Recall Sync.\", and the switch's\nlines) and emits `recall.created` or `recall.updated`.\n"
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+      responses:
+        '200':
+          description: The patient's recalls.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecallList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /recalls/SynchAll:
+    post:
+      operationId: synchAllRecalls
+      summary: Run the recall sync for all patients now.
+      tags:
+      - Schedule
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: Starts a run of the practice's `RecallSync` workflow job now, as `runWorkflowJob` does, for the Open PMS
+        program's Recall Types window (its Sync button, and the sync it offers when the window closes after changes); what
+        the job does is in `listWorkflowJobTypes`, "Recall Sync". Answers with the run's progress, as `getRecallSynchProgress`
+        gives it. Refused with 409 `run_in_progress` while a run of the job is going (follow that one with `getRecallSynchProgress`),
+        and with 409 `job_disabled` when the job is paused in the Workflow window. Feature `RecallsArea`.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      x-no-body: true
+      responses:
+        '200':
+          description: The run started.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecallSynchProgress'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+    get:
+      operationId: getRecallSynchProgress
+      summary: Get the progress of the latest recall sync for all patients.
+      tags:
+      - Schedule
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'The latest run of the practice''s `RecallSync` job, scheduled or started with `synchAllRecalls`: its state,
+        how many patients it has gone through of how many, and how many recalls it added and changed so far. A client shows
+        a sync''s progress by asking for this every second or two until `State` is no longer `Queued` or `Running`. With no
+        run yet, `State` is `None`. Feature `RecallsArea`.'
+      responses:
+        '200':
+          description: The latest run.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecallSynchProgress'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+  /recalls/SynchScheduled:
+    post:
+      operationId: synchRecallsScheduled
+      summary: Set a patient's recalls' scheduled dates from their appointments.
+      tags:
+      - Schedule
+      x-since: '1.0'
+      x-permission:
+      - RecallEdit
+      - AppointmentsModule
+      description: Each recall of the patient gets as `DateScheduled` the date of the patient's earliest `Scheduled` appointment
+        starting after the start of today (practice time) that holds a procedure with a trigger code of the recall's type,
+        else none, as the Open PMS program's `Recalls.SynchScheduledApptFull` sets it. An archived patient's recalls are left
+        alone. The API does this itself after each of its own appointment writes (and as the last step of `synchRecalls`);
+        a client calls it after appointment changes it made itself (an appointment made, moved, broken, deleted, set complete
+        or sent to the unscheduled list, or procedures attached or detached). Emits `recall.updated` for each recall whose
+        date changed; not entered in the security log, as in the program. Feature `RecallsArea`.
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -49235,6 +49457,9 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: Only the fields sent change. A new `RecallInterval` moves `DateDueCalc` on from `DatePrevious`, and `DateDue`
+        with it when it was the calculated date and is not sent. Entered in the security log when anything changed; emits
+        `recall.updated`.
     delete:
       operationId: deleteRecall
       summary: Delete a recall.
@@ -49260,6 +49485,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: Deletes the recall. Entered in the security log with its type and interval; emits `recall.deleted`. A recall
+        that has a previous date is normally disabled instead; the program asks before deleting one.
     parameters:
     - name: RecallNum
       in: path
@@ -49277,8 +49504,14 @@ paths:
       x-since: '1.0'
       x-permission:
       - RecallEdit
-      description: Sets `RecallStatus` (a definition in RecallUnschedStatus, or null) and, when `CommlogMode` is sent, adds
-        a recall commlog for the patient with `CommlogNote`. Emits `recall.updated`, and `commlog.created` for the commlog.
+      description: 'Sets `RecallStatus` (a definition in RecallUnschedStatus, or null for none) and, when `CommlogMode` is
+        sent, adds a recall commlog for the patient with `CommlogNote`. Emits `recall.updated`, and `commlog.created` for
+        the commlog. The practice''s contact statuses combine as the Open PMS program''s recall list combines them (`Recalls.UpdateStatus`;
+        the preferences `RecallStatusEmailed`, `RecallStatusTexted` and `RecallStatusEmailedTexted`): the e-mailed status
+        sent for a recall that is texted, or the texted status for one that is e-mailed, sets the e-mailed-and-texted status;
+        a recall that is e-mailed and texted keeps it when one of those three, or none, is sent; an e-mailed recall keeps
+        its status when none is sent (a text that failed after the e-mail went). A status the recall already has changes nothing
+        and emits nothing. Not entered in the security log, as in the program.'
       parameters:
       - name: RecallNum
         in: path
@@ -49335,8 +49568,11 @@ paths:
       x-permission:
       - RecallEdit
       description: Changes the recall to `RecallTypeNum`, or, when it is left out, to the other of the practice's prophy and
-        perio types (preferences). The interval becomes the new type's default and the due date is recalculated. Refused with
-        409 if the patient already has a recall of the new type. Entered in the security log.
+        perio types (preferences), as the Set Perio and Set Prophy buttons of the Open PMS program's Recalls for Patient window
+        do. The interval becomes the new type's default, and the patient's recalls are then synced (`synchRecalls`), which
+        recalculates the dates. Refused with 409 if the patient already has a recall of the new type, and with 422 `recall_types_not_set_up`
+        when the practice's prophy and perio types are not both set with at least one trigger each. A patient with neither
+        recall gets a perio recall with `createRecall` (the perio type, its default interval). Entered in the security log.
       parameters:
       - name: RecallNum
         in: path
@@ -49656,6 +49892,178 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /recalltypes/{RecallTypeNum}/ApplyInterval:
+    post:
+      operationId: applyRecallTypeInterval
+      summary: Give a recall type's new default interval to its patients' recalls.
+      tags:
+      - Schedule
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'For the question the Open PMS program asks after a type''s default interval changed ("Reset all other
+        current patient intervals of this type?"; `Recalls.UpdateDefaultIntervalForPatients`): every enabled recall of the
+        type whose `RecallInterval` is `IntervalBefore` (the old default) gets the type''s current `DefaultInterval`; `DateDueCalc`
+        becomes `DatePrevious` plus it, and `DateDue` too when it was `DateDueCalc` (a due date set by hand is kept). Recalls
+        with another interval were set by hand and are left alone. Each recall changed is entered in the security log ("Recall
+        interval updated to Recall Type default interval.") and emits `recall.updated`. Feature `RecallsArea` on `/recalls`.'
+      parameters:
+      - name: RecallTypeNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - IntervalBefore
+              properties:
+                IntervalBefore:
+                  $ref: '#/components/schemas/Interval'
+      responses:
+        '200':
+          description: How many recalls changed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - RecallsChanged
+                properties:
+                  RecallsChanged:
+                    type: integer
+                    minimum: 0
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /recalltypes/{RecallTypeNum}/DeleteRecalls:
+    post:
+      operationId: deleteRecallTypeRecalls
+      summary: Delete every recall of a recall type.
+      tags:
+      - Schedule
+      x-since: '1.0'
+      x-permission:
+      - SecurityAdmin
+      description: 'Only for a type with no triggers (409 `recall_type_has_triggers`: "All triggers must first be deleted."),
+        as the Open PMS program''s Recall Type window allows it. Entered in the security log once, with no patient ("Recall
+        type deleted with description ''Fluoride''"); emits `recall.deleted` for each recall. The type itself stays. Feature
+        `RecallsArea` on `/recalls`.'
+      parameters:
+      - name: RecallTypeNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      x-no-body: true
+      responses:
+        '200':
+          description: How many recalls were deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - RecallsDeleted
+                properties:
+                  RecallsDeleted:
+                    type: integer
+                    minimum: 0
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /recalltypes/{RecallTypeNum}/Triggers:
+    post:
+      operationId: setRecallTypeTriggers
+      summary: Replace a recall type's triggers.
+      tags:
+      - Schedule
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'The type''s triggers become exactly the procedure codes `CodeNums` (each in the procedure code list, 422
+        `not_found` otherwise; a code sent twice counts once), in one transaction, as the Open PMS program''s Recall Type
+        window saves them. An empty list makes the type inactive. Emits `recalltrigger.created` and `recalltrigger.deleted`.
+        Recalls are not synced here: a client runs `synchAllRecalls` when they should follow (the program offers it when its
+        Recall Types window closes after changes). Feature `RecallsArea` on `/recalls`.'
+      parameters:
+      - name: RecallTypeNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - CodeNums
+              properties:
+                CodeNums:
+                  type: array
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+      responses:
+        '200':
+          description: The type's triggers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecallTriggerList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /reconciles:
     get:
       operationId: listReconciles
@@ -76924,101 +77332,137 @@ paths:
         \ batch verification settings it does what the features `InsBatchVerifyCreateAdjustments` and `InsBatchVerifyChangeInsHist`\
         \ on `/workflow/jobs` say, when listed: after a passed answer it sets the benefit year's adjustment to insurance benefits\
         \ to match the payer, and records the payer's insurance history dates, as \"The insurance check's two writes\" below\
-        \ says (decision 2026-12-12); without them it reads but does not act on those two |\n| `ClaimStatusTracking` | Asks\
-        \ for the status of sent claims (276s), and files a task for staff when a claim is denied, pended or overdue |\n|\
-        \ `PredeterminationFollowUp` | Watches the predeterminations providers decided (`workflow/predeterminations`): when\
-        \ an answer raised the patient's portion by more than a tolerance, files a staff task to tell the patient; when no\
-        \ answer is back a set number of working days before the appointment that holds the procedure (unless only treatment\
-        \ options the patient declined hold it, `DeclinedOption`), files a staff task to go ahead or move it; marks an estimate\
-        \ lapsed after its lapse date (`WorkflowPredeterminationSettings`) |\n| `ClearinghouseDelivery` | Sends claims and\
-        \ attachments to payers on the channel each payer offers (electronic, fax, mail) |\n| `ClearinghouseCollection` |\
-        \ Collects replies from payers (acknowledgements, status, remittance, and predeterminations' answers as 835s with\
-        \ `CLP02` 25, each line's estimate an `OA 101` adjustment, which the client posts to its preauthorization) into `clearinghouse/reports`;\
-        \ keeps an answer's lapse date and notes for `workflow/predeterminations` |\n| `EraPosting` | Turns 835 remittance\
-        \ into claim payments through PMS core, matching claims by `CLP01` and service lines by their line identifiers; while\
-        \ it is enabled, the client's own automatic ERA posting must be off for that clearinghouse so nothing is posted twice.\
-        \ **Waits for the billing engine** |\n| `ClaimCreation` | Creates claims for completed procedures. **Waits for the\
-        \ billing engine** |\n| `ClaimSubmission` | Marks created claims sent and submits them as 837 batches. **Waits for\
-        \ the billing engine** |\n| `Statements` | Produces billing statements on a cycle. **Waits for the billing engine**\
-        \ |\n| `Aging` | Recomputes account aging. **Waits for the billing engine** |\n\n**The insurance check's two writes**\
-        \ (decision 2026-12-12). Each is done only when the program's preference of the\nsame name is on (`preference`, read\
-        \ when the answer is settled) and its feature is listed on `/workflow/jobs`; only\nfor an answer that passed every\
-        \ check above (no processing error, benefits reported, the group number, the\npolicy's dates, and the annual maximum\
-        \ and deductible as the settings ask); once per answer, before the\nverification is marked. They concern the patient's\
-        \ plan, not the list's row, so they are made also when someone\nchanged the verification meanwhile, but not when the\
-        \ patient plan is gone or its subscriber no longer has that\nplan. Each write is one transaction. The answer read\
-        \ is the 271 the job asked for: a benefit line is an `EB`\nsegment with the segments after it up to the next `EB`;\
-        \ a line whose `EB03` repeats counts once for each service\ntype it lists, and a line counts whatever its network\
-        \ (`EB12`). A second run on the same answer and the same\nrecords writes nothing.\n\n*Create Adjustments* (`InsBatchVerifyCreateAdjustments`):\
-        \ the benefit year's Adjustments to Insurance Benefits are\nset so that the insurance used and the deductible used\
-        \ outside the practice's claims match the payer's figures.\n- *The plan's amounts:* its individual general annual\
-        \ maximum and individual general deductible, as the program\n  reads them (`Benefits.IsAnnualMax`, `IsGeneralDeductible`:\
-        \ a `benefit` of the plan, not of the patient plan,\n  with no procedure code or code group, in the general coverage\
-        \ category or none, no quantity, a calendar or\n  service year, coverage level individual; of several, the last added).\n\
-        - *The payer's remaining amounts:* for the deductible, the last line with `EB01` `C`, `EB02` `IND`, `EB03` none or\n\
-        \  `35`, `EB06` `29` and an amount (`EB07`) no greater than the plan's individual deductible; for the maximum, the\n\
-        \  same with `EB01` `F` and the plan's individual annual maximum. A line without an amount is not read.\n- *The payer's\
-        \ figures:* deductible used is the plan's deductible less the payer's deductible remaining;\n  insurance used is the\
-        \ plan's annual maximum less the payer's maximum remaining. A figure is taken only when the\n  plan has its amount\
-        \ and the payer sent its remaining amount.\n- *The benefit year:* the one holding today (the practice's date) by the\
-        \ plan's `MonthRenew` (`0`: the calendar\n  year; otherwise it starts on the first day of that month), one year long.\n\
-        - *The practice's own claims* in the benefit year: the patient's claim procedures on the plan and the subscriber\n\
-        \  (`PatNum`, `PlanNum`, `InsSubNum`) with `Status` `Received` or `Supplemental` and a `ProcDate` in the year. Their\n\
-        \  insurance used is the sum of `InsPayAmt`, leaving out procedures that a limitation of the plan or the patient\n\
-        \  plan other than the general one covers (by procedure code, coverage category or code group, for a calendar\n  year,\
-        \ a service year or a lifetime; orthodontics with its own maximum, for example), as the program's\n  insurance used\
-        \ does (`InsPlans.GetInsUsedDisplay`); their deductible used is the sum of `DedApplied`. Claims\n  not yet received\
-        \ do not count: the payer's figures do not count them yet, and the program shows them as\n  pending.\n- *The totals\
-        \ to set:* the payer's figure less the practice's own, or 0 when that is below 0; a figure not taken\n  keeps the\
-        \ year's current total.\n- *The write:* the year's adjustment rows are the claim procedures with `Status` `Adjustment`\
-        \ of that patient,\n  plan and subscriber with a `ProcDate` in the year. When their totals of `InsPayAmt` (insurance\
-        \ used) and\n  `DedApplied` (deductible used) already are the totals to set, nothing is written. Otherwise they are\
-        \ replaced\n  by one row: with both totals 0, every row of the year is deleted; else the first row (the lowest\n \
-        \ `ClaimProcNum`) is set to the totals with `ProcDate` today and the others are deleted, or, with no row, one is\n\
-        \  inserted as the program makes one (`ClaimProcs.CreateInsPlanAdjustment`: `PatNum`, `PlanNum`, `InsSubNum`,\n  `Status`\
-        \ `Adjustment`, `ProcDate` today, the two totals, every other column zero or empty). This is\n  `adjustInsuranceBenefits`\
-        \ with the payer's figures as the year's totals. Open Dental's batch added a new row\n  at each verification, which\
-        \ counted the same use again; the job replaces the year's row instead. A billing\n  write the job makes itself, so\
-        \ that it is no task for staff.\n- Events `claimproc.created`, `claimproc.updated` and `claimproc.deleted`; a security\
-        \ log entry `InsPlanEdit` for\n  the patient: \"Adjustments to Insurance Benefits set to match the payer: insurance\
-        \ used 150.00 (was 0.00),\n  deductible used 50.00 (was 0.00).\"\n\n*Change Ins History* (`InsBatchVerifyChangeInsHist`):\
-        \ the payer's dates of the latest service become the\npatient's Insurance History for the plan, as the program's eligibility\
-        \ import makes them\n(`EB271.SetInsuranceHistoryDates`).\n- *The dates:* each line with `EB01` `F`, a `DTP` with qualifier\
-        \ `304` (latest visit) and either an `MSG` or a\n  procedure code (the second part of `EB13`). The date is `DTP03`\
-        \ as `CCYYMMDD`; one that is not valid, before\n  1880 or after today is not used, and the item says so.\n- *The row:*\
-        \ the Insurance History rows are the code groups marked Show In History (`codegroup.ShowInHistory`); a\n  group marked\
-        \ Perio Four Quadrants gives four quadrant rows, which a line never matches (it names no quadrant).\n  A line goes\
-        \ to the row whose `CodeGroupFixed` is the category its first `MSG` names (the text in capitals,\n  `BENEFITCLASS=`\
-        \ removed: `BITEWING X-RAYS` bitewings, `EXAMS` exams, `FULL MOUTH/PANOREX` panoramic or full\n  series, `PROPHYLAXIS`\
-        \ prophylaxis); else to the row whose History Proc Code is the line's procedure code\n  (letter case and spaces aside);\
-        \ else, for a named category, to the row whose History Proc Code is one of the\n  codes of the code group of that\
-        \ category. A row's History Proc Code is `codegroup.HistProcCode`, or for a\n  perio scaling group the procedure code\
-        \ the program's `InsHistPerioScalingCode` setting names, when it names\n  one. No row: the line is not used, and the\
-        \ item says why. Of several lines for one row, the newest date\n  counts.\n- *The record* (the program's `InsHistCategories.InsertOrUpdateProcedure`):\
-        \ the row's latest procedure is the\n  patient's newest procedure, Existing Other (`EO`) or completed (`C`), whose\
-        \ code is one of the row's\n  (`codegroup.ProcCodes`, ranges included, or its History Proc Code); of two on one day,\
-        \ the higher `ProcNum`.\n  With none, or a completed one older than the date: a new `EO` procedure with the row's\
-        \ History Proc Code on\n  the date and an `InsHist` claim procedure for the subscriber, as `createProcedureInsuranceHistory`\
-        \ makes them\n  (when the History Proc Code is not in the procedure code list, nothing is written and the item says\
-        \ so). A\n  completed one on or after the date, or an `EO` one on the date: nothing changes. An `EO` one on another\
-        \ day:\n  its date becomes the payer's (an earlier one too: the payer's record wins), its claim procedures on the\n\
-        \  subscriber with `Status` `InsHist` or `Received` take the date and `Status` `InsHist`, and with none it gets an\n\
-        \  `InsHist` claim procedure. Not a billing write.\n- *Then the recalls:* when anything was written for the patient,\
-        \ the patient's recalls are synced as\n  `synchRecalls` describes (Insurance History dates feed a recall's previous\
-        \ date).\n- Events `procedure.created` or `procedure.updated`; a security log entry `ProcExistingEdit` for each row\
-        \ written,\n  in the program's words: \"Insurance History, Bitewings: D0274 on 6/1/2026 added\", or \"Insurance History,\n\
-        \  Bitewings: D0274 date changed from 1/5/2026 to 6/1/2026\".\n\n*What the run shows.* Each write is an item of the\
-        \ run that asked (step `Adjust` or `History`, with the patient's\n`PatNum`, so `listWorkflowHistory` shows it), recorded\
-        \ when the answer is settled: `Done` with what changed\n(amounts and dates, never a name or a note), or `Skipped`\
-        \ `NotEligible` with the reason: the plan has no\nindividual annual maximum or deductible; the payer sent no remaining\
-        \ amount; a remaining amount is more than the\nplan's; already as the payer says; the payer sent no history dates;\
-        \ a date not valid or in the future; no\nInsurance History row matches, or only quadrant rows do; the row's History\
-        \ Proc Code is not a procedure code; the\npatient plan changed since it was asked. A write that fails is `Failed`\
-        \ `InternalError` and leaves nothing\nwritten. Security log entries are written under the job's acting user (`ActsAsUserNum`),\
-        \ else under no user,\nwith the API as their source. Each feature is listed only once the job does all of the above\
-        \ for it;\n`InsBatchVerifyChangeInsHist` includes the recall sync.\n\nA job type with `Availability: WaitingForBillingEngine`\
-        \ is listed so clients can show it, but a job of\nthat type cannot be enabled until the implementation has the billing\
-        \ engine.\n"
+        \ says (decision 2026-12-12); without them it reads but does not act on those two |\n| `RecallSync` | The program's\
+        \ Recall Sync, nightly: for every patient with status `Patient`, adds the recalls their completed procedures call\
+        \ for and recalculates their dates from the current recall types, as `synchRecalls` does but without the automatic\
+        \ Prophy and Perio switch, and sets their scheduled dates. **Its schedule is the practice's** (`TriggerFrom` `Practice`):\
+        \ daily at the times of the program's scheduled processes with `ScheduledAction` `RecallSync`; with none, no schedule\
+        \ and the `NeedsPerson` alert `recall_sync_no_time`. One job per practice, made by the implementation; \"Recall Sync\"\
+        \ below (decision 2026-12-12) |\n| `ClaimStatusTracking` | Asks for the status of sent claims (276s), and files a\
+        \ task for staff when a claim is denied, pended or overdue |\n| `PredeterminationFollowUp` | Watches the predeterminations\
+        \ providers decided (`workflow/predeterminations`): when an answer raised the patient's portion by more than a tolerance,\
+        \ files a staff task to tell the patient; when no answer is back a set number of working days before the appointment\
+        \ that holds the procedure (unless only treatment options the patient declined hold it, `DeclinedOption`), files a\
+        \ staff task to go ahead or move it; marks an estimate lapsed after its lapse date (`WorkflowPredeterminationSettings`)\
+        \ |\n| `ClearinghouseDelivery` | Sends claims and attachments to payers on the channel each payer offers (electronic,\
+        \ fax, mail) |\n| `ClearinghouseCollection` | Collects replies from payers (acknowledgements, status, remittance,\
+        \ and predeterminations' answers as 835s with `CLP02` 25, each line's estimate an `OA 101` adjustment, which the client\
+        \ posts to its preauthorization) into `clearinghouse/reports`; keeps an answer's lapse date and notes for `workflow/predeterminations`\
+        \ |\n| `EraPosting` | Turns 835 remittance into claim payments through PMS core, matching claims by `CLP01` and service\
+        \ lines by their line identifiers; while it is enabled, the client's own automatic ERA posting must be off for that\
+        \ clearinghouse so nothing is posted twice. **Waits for the billing engine** |\n| `ClaimCreation` | Creates claims\
+        \ for completed procedures. **Waits for the billing engine** |\n| `ClaimSubmission` | Marks created claims sent and\
+        \ submits them as 837 batches. **Waits for the billing engine** |\n| `Statements` | Produces billing statements on\
+        \ a cycle. **Waits for the billing engine** |\n| `Aging` | Recomputes account aging. **Waits for the billing engine**\
+        \ |\n\n**The insurance check's two writes** (decision 2026-12-12). Each is done only when the program's preference\
+        \ of the\nsame name is on (`preference`, read when the answer is settled) and its feature is listed on `/workflow/jobs`;\
+        \ only\nfor an answer that passed every check above (no processing error, benefits reported, the group number, the\n\
+        policy's dates, and the annual maximum and deductible as the settings ask); once per answer, before the\nverification\
+        \ is marked. They concern the patient's plan, not the list's row, so they are made also when someone\nchanged the\
+        \ verification meanwhile, but not when the patient plan is gone or its subscriber no longer has that\nplan. Each write\
+        \ is one transaction. The answer read is the 271 the job asked for: a benefit line is an `EB`\nsegment with the segments\
+        \ after it up to the next `EB`; a line whose `EB03` repeats counts once for each service\ntype it lists, and a line\
+        \ counts whatever its network (`EB12`). A second run on the same answer and the same\nrecords writes nothing.\n\n\
+        *Create Adjustments* (`InsBatchVerifyCreateAdjustments`): the benefit year's Adjustments to Insurance Benefits are\n\
+        set so that the insurance used and the deductible used outside the practice's claims match the payer's figures.\n\
+        - *The plan's amounts:* its individual general annual maximum and individual general deductible, as the program\n\
+        \  reads them (`Benefits.IsAnnualMax`, `IsGeneralDeductible`: a `benefit` of the plan, not of the patient plan,\n\
+        \  with no procedure code or code group, in the general coverage category or none, no quantity, a calendar or\n  service\
+        \ year, coverage level individual; of several, the last added).\n- *The payer's remaining amounts:* for the deductible,\
+        \ the last line with `EB01` `C`, `EB02` `IND`, `EB03` none or\n  `35`, `EB06` `29` and an amount (`EB07`) no greater\
+        \ than the plan's individual deductible; for the maximum, the\n  same with `EB01` `F` and the plan's individual annual\
+        \ maximum. A line without an amount is not read.\n- *The payer's figures:* deductible used is the plan's deductible\
+        \ less the payer's deductible remaining;\n  insurance used is the plan's annual maximum less the payer's maximum remaining.\
+        \ A figure is taken only when the\n  plan has its amount and the payer sent its remaining amount.\n- *The benefit\
+        \ year:* the one holding today (the practice's date) by the plan's `MonthRenew` (`0`: the calendar\n  year; otherwise\
+        \ it starts on the first day of that month), one year long.\n- *The practice's own claims* in the benefit year: the\
+        \ patient's claim procedures on the plan and the subscriber\n  (`PatNum`, `PlanNum`, `InsSubNum`) with `Status` `Received`\
+        \ or `Supplemental` and a `ProcDate` in the year. Their\n  insurance used is the sum of `InsPayAmt`, leaving out procedures\
+        \ that a limitation of the plan or the patient\n  plan other than the general one covers (by procedure code, coverage\
+        \ category or code group, for a calendar\n  year, a service year or a lifetime; orthodontics with its own maximum,\
+        \ for example), as the program's\n  insurance used does (`InsPlans.GetInsUsedDisplay`); their deductible used is the\
+        \ sum of `DedApplied`. Claims\n  not yet received do not count: the payer's figures do not count them yet, and the\
+        \ program shows them as\n  pending.\n- *The totals to set:* the payer's figure less the practice's own, or 0 when\
+        \ that is below 0; a figure not taken\n  keeps the year's current total.\n- *The write:* the year's adjustment rows\
+        \ are the claim procedures with `Status` `Adjustment` of that patient,\n  plan and subscriber with a `ProcDate` in\
+        \ the year. When their totals of `InsPayAmt` (insurance used) and\n  `DedApplied` (deductible used) already are the\
+        \ totals to set, nothing is written. Otherwise they are replaced\n  by one row: with both totals 0, every row of the\
+        \ year is deleted; else the first row (the lowest\n  `ClaimProcNum`) is set to the totals with `ProcDate` today and\
+        \ the others are deleted, or, with no row, one is\n  inserted as the program makes one (`ClaimProcs.CreateInsPlanAdjustment`:\
+        \ `PatNum`, `PlanNum`, `InsSubNum`,\n  `Status` `Adjustment`, `ProcDate` today, the two totals, every other column\
+        \ zero or empty). This is\n  `adjustInsuranceBenefits` with the payer's figures as the year's totals. Open Dental's\
+        \ batch added a new row\n  at each verification, which counted the same use again; the job replaces the year's row\
+        \ instead. A billing\n  write the job makes itself, so that it is no task for staff.\n- Events `claimproc.created`,\
+        \ `claimproc.updated` and `claimproc.deleted`; a security log entry `InsPlanEdit` for\n  the patient: \"Adjustments\
+        \ to Insurance Benefits set to match the payer: insurance used 150.00 (was 0.00),\n  deductible used 50.00 (was 0.00).\"\
+        \n\n*Change Ins History* (`InsBatchVerifyChangeInsHist`): the payer's dates of the latest service become the\npatient's\
+        \ Insurance History for the plan, as the program's eligibility import makes them\n(`EB271.SetInsuranceHistoryDates`).\n\
+        - *The dates:* each line with `EB01` `F`, a `DTP` with qualifier `304` (latest visit) and either an `MSG` or a\n \
+        \ procedure code (the second part of `EB13`). The date is `DTP03` as `CCYYMMDD`; one that is not valid, before\n \
+        \ 1880 or after today is not used, and the item says so.\n- *The row:* the Insurance History rows are the code groups\
+        \ marked Show In History (`codegroup.ShowInHistory`); a\n  group marked Perio Four Quadrants gives four quadrant rows,\
+        \ which a line never matches (it names no quadrant).\n  A line goes to the row whose `CodeGroupFixed` is the category\
+        \ its first `MSG` names (the text in capitals,\n  `BENEFITCLASS=` removed: `BITEWING X-RAYS` bitewings, `EXAMS` exams,\
+        \ `FULL MOUTH/PANOREX` panoramic or full\n  series, `PROPHYLAXIS` prophylaxis); else to the row whose History Proc\
+        \ Code is the line's procedure code\n  (letter case and spaces aside); else, for a named category, to the row whose\
+        \ History Proc Code is one of the\n  codes of the code group of that category. A row's History Proc Code is `codegroup.HistProcCode`,\
+        \ or for a\n  perio scaling group the procedure code the program's `InsHistPerioScalingCode` setting names, when it\
+        \ names\n  one. No row: the line is not used, and the item says why. Of several lines for one row, the newest date\n\
+        \  counts.\n- *The record* (the program's `InsHistCategories.InsertOrUpdateProcedure`): the row's latest procedure\
+        \ is the\n  patient's newest procedure, Existing Other (`EO`) or completed (`C`), whose code is one of the row's\n\
+        \  (`codegroup.ProcCodes`, ranges included, or its History Proc Code); of two on one day, the higher `ProcNum`.\n\
+        \  With none, or a completed one older than the date: a new `EO` procedure with the row's History Proc Code on\n \
+        \ the date and an `InsHist` claim procedure for the subscriber, as `createProcedureInsuranceHistory` makes them\n\
+        \  (when the History Proc Code is not in the procedure code list, nothing is written and the item says so). A\n  completed\
+        \ one on or after the date, or an `EO` one on the date: nothing changes. An `EO` one on another day:\n  its date becomes\
+        \ the payer's (an earlier one too: the payer's record wins), its claim procedures on the\n  subscriber with `Status`\
+        \ `InsHist` or `Received` take the date and `Status` `InsHist`, and with none it gets an\n  `InsHist` claim procedure.\
+        \ Not a billing write.\n- *Then the recalls:* when anything was written for the patient, the patient's recalls are\
+        \ synced as\n  `synchRecalls` describes (Insurance History dates feed a recall's previous date).\n- Events `procedure.created`\
+        \ or `procedure.updated`; a security log entry `ProcExistingEdit` for each row written,\n  in the program's words:\
+        \ \"Insurance History, Bitewings: D0274 on 6/1/2026 added\", or \"Insurance History,\n  Bitewings: D0274 date changed\
+        \ from 1/5/2026 to 6/1/2026\".\n\n*What the run shows.* Each write is an item of the run that asked (step `Adjust`\
+        \ or `History`, with the patient's\n`PatNum`, so `listWorkflowHistory` shows it), recorded when the answer is settled:\
+        \ `Done` with what changed\n(amounts and dates, never a name or a note), or `Skipped` `NotEligible` with the reason:\
+        \ the plan has no\nindividual annual maximum or deductible; the payer sent no remaining amount; a remaining amount\
+        \ is more than the\nplan's; already as the payer says; the payer sent no history dates; a date not valid or in the\
+        \ future; no\nInsurance History row matches, or only quadrant rows do; the row's History Proc Code is not a procedure\
+        \ code; the\npatient plan changed since it was asked. A write that fails is `Failed` `InternalError` and leaves nothing\n\
+        written. Security log entries are written under the job's acting user (`ActsAsUserNum`), else under no user,\nwith\
+        \ the API as their source. Each feature is listed only once the job does all of the above for it;\n`InsBatchVerifyChangeInsHist`\
+        \ includes the recall sync, so it is listed only with the feature `RecallsArea` on\n`/recalls` (the one recall rule,\
+        \ decision 2026-12-12).\n\n**Recall Sync** (`RecallSync`, decision 2026-12-12). The program's Scheduled Processes\
+        \ action Recall Sync\n(\"Recalculate due dates for all patients based on current Recall Types\"), run by the API,\
+        \ which is the one writer\nof the recalls area (feature `RecallsArea` on `/recalls`).\n- *Which patients:* every patient\
+        \ whose `PatStatus` is `Patient`, in order of `PatNum`, in batches. A patient\n  whose recalls changed while their\
+        \ batch was read is synced from the rows as they are then.\n- *The rule:* for each, the recall rule of `synchRecalls`\
+        \ (its steps 1 and 3 to 6: the active recall types\n  only; the recalls the completed procedures call for added; `DatePrevious`,\
+        \ `DateDueCalc` and `DateDue`\n  recalculated, a due date set by hand kept; the status and note cleared when the previous\
+        \ date moved; and\n  `DateScheduled` set), **without the automatic Prophy and Perio switch** (its step 2): turning\
+        \ the setting on\n  never switches a patient for procedures completed before, and the nightly job does not either.\
+        \ The\n  program's former Sync All differed from its one-patient sync; the job keeps the one-patient rule, so a\n\
+        \  recall type without triggers is not applied, and a patient with no completed trigger procedure keeps their\n  recalls\
+        \ (only their scheduled dates follow). A second run with nothing new changes nothing.\n- *The schedule* is the practice's\
+        \ (`TriggerFrom` `Practice`, as for `InsuranceCheck`): daily, at the time of\n  day of each of the program's scheduled\
+        \ processes (`scheduledprocess`) with `ScheduledAction` `RecallSync`\n  and `FrequencyToRun` `Daily`, in practice\
+        \ time, read before each scheduling decision; it never writes\n  `scheduledprocess`. With no such row it runs on no\
+        \ schedule (`NextRunAt` null) and, while the job is\n  enabled, a `NeedsPerson` alert (code `recall_sync_no_time`)\
+        \ says the time is missing, resolved on its own\n  when a row appears. `runWorkflowJob`, and `synchAllRecalls` for\
+        \ the program's Recall Types window, run it at\n  once. One run at a time (`409` `run_in_progress`).\n- *The job:*\
+        \ one per practice (`AllowsMultiple` false, category `Scheduling`, no settings; it sends nothing).\n  The implementation\
+        \ makes it, enabled and named \"Recall Sync\", when it lists the feature and the practice has\n  none. A person may\
+        \ pause it, but not delete it (`409` `job_required`).\n- *What the run shows:* `Considered` counts the patients. Each\
+        \ recall added or changed is an item (`Done`,\n  step `Add` or `Update`, with its `PatNum` and `RecallNum`; `ReasonDetail`\
+        \ gives the dates that changed, as\n  \"DatePrevious 2026-06-01 (was 2025-12-01), DateDue 2026-12-01 (was 2026-06-01)\"\
+        , never a note), is entered in\n  the security log for the patient (`RecallEdit`: \"Recall added by Recall Sync for\
+        \ all patients.\" or \"Recall\n  updated by Recall Sync for all patients.\", under the job's acting user (`ActsAsUserNum`),\
+        \ else under no\n  user, with the API as their source), and emits `recall.created` or `recall.updated`. A patient\
+        \ whose recalls\n  cannot be written is a `Failed` `InternalError` item, with nothing written for them, and the run\
+        \ goes on\n  (`PartlySucceeded`). The run ends with an item (step `Summary`, `Done`) giving the counts: patients,\
+        \ recalls\n  added, recalls changed, and of the changes how many moved a previous date, a due date and a scheduled\
+        \ date.\n- Feature `RecallSync` on `/workflow/jobs`, listed once the job does all of the above.\n\nA job type with\
+        \ `Availability: WaitingForBillingEngine` is listed so clients can show it, but a job of\nthat type cannot be enabled\
+        \ until the implementation has the billing engine.\n"
       tags:
       - Workflow job types
       x-since: '1.0'
@@ -77108,7 +77552,8 @@ paths:
         `job_type_unavailable`).
 
 
-        A job whose schedule is the practice''s (`TriggerFrom` `Practice`: `InsuranceCheck`) takes its trigger from the
+        A job whose schedule is the practice''s (`TriggerFrom` `Practice`: `InsuranceCheck`, `RecallSync`) takes its trigger
+        from the
 
         program''s scheduled processes: send `Trigger` as `{"Kind": "Schedule"}`; a `Trigger` with another `Kind` or
 
@@ -77242,9 +77687,10 @@ paths:
     delete:
       operationId: deleteWorkflowJob
       summary: Delete a job.
-      description: A job with a run in progress cannot be deleted (`409` `run_in_progress`); pause it first. Its runs, run
-        items and templates' history are kept, so what it did stays visible in `workflow/history`. Templates that belong only
-        to this job are deleted with it. Emits `workflow.job.deleted`.
+      description: 'A job with a run in progress cannot be deleted (`409` `run_in_progress`); pause it first. Its runs, run
+        items and templates'' history are kept, so what it did stays visible in `workflow/history`. Templates that belong
+        only to this job are deleted with it. The practice''s `RecallSync` job cannot be deleted (`409` `job_required`): the
+        recalls depend on it; pause it instead. Emits `workflow.job.deleted`.'
       tags:
       - Workflow jobs
       x-since: '1.0'
@@ -144461,11 +144907,20 @@ components:
             the max attempts to contact option
     Recall:
       type: object
-      description: When a patient is due back for one recall type (cleaning, perio maintenance...); a patient has at most
-        one recall per type. The API keeps `DatePrevious`, `DateDueCalc` and `DateScheduled` in step with completed and scheduled
-        procedures (as `Synch` does), so they are read-only; `DateDue` is normally the calculated date but may be changed.
-        A recall is disabled with `IsDisabled`, or until a date or a family balance (`DisableUntilDate`, `DisableUntilBalance`).
-        Changes are entered in the security log.
+      description: 'When a patient is due back for one recall type (cleaning, perio maintenance...); a patient has at most
+        one recall per type. The API is the one writer of the recalls area (`recall`, `recalltype`, `recalltrigger` and the
+        automatic Prophy and Perio switch; decision 2026-12-12): it keeps the one recall rule (`synchRecalls`) and applies
+        it itself after its own procedure, appointment and patient writes. A client that changes in the practice database
+        what the rule reads (completes, deletes or re-dates a procedure, records insurance history, merges two charts, changes
+        an appointment or a patient''s status) asks for it with `synchRecalls`, `synchRecallsScheduled` or `applyPatientStatusToRecalls`,
+        and writes no recall itself. `DatePrevious`, `DateDueCalc` and `DateScheduled` are read-only; `DateDue` is normally
+        the calculated date but may be changed. A recall is disabled with `IsDisabled`, or until a date or a family balance
+        (`DisableUntilDate`, `DisableUntilBalance`, never negative). `TimePatternOverride` holds only `/` and `X` (422 `invalid_time_pattern`).
+        Changes are entered in the security log (`RecallEdit`). Feature `RecallsArea` on `/recalls`: the implementation does
+        every recall write the Open PMS program does, as these operations, the recall types'' `setRecallTypeTriggers`, `applyRecallTypeInterval`
+        and `deleteRecallTypeRecalls`, the setting `Recalls.SwitchProphyPerio` and the `RecallSync` workflow job describe.
+        A client routes its recall writes through the API only when the feature is listed; without it, a client that keeps
+        no recall rule of its own refuses them with a message saying the API must be updated.'
       x-table: recall
       properties:
         RecallNum:
@@ -144756,9 +145211,73 @@ components:
         Normal: 0
         ASAP: 1
       description: Scheduling priority used by Recalls.
+    RecallSynchProgress:
+      type: object
+      description: A run of the practice's `RecallSync` workflow job, as the Open PMS program's Recall Types window shows
+        it. The workflow's own view of the run is `getWorkflowRun`.
+      required:
+      - State
+      - PatientsTotal
+      - PatientsDone
+      - RecallsAdded
+      - RecallsChanged
+      - PatientsFailed
+      properties:
+        JobNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The practice's `RecallSync` job.
+        RunNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The run, null when there was none.
+        State:
+          type: string
+          enum:
+          - None
+          - Queued
+          - Running
+          - Succeeded
+          - PartlySucceeded
+          - Failed
+          - Cancelled
+          description: The run's state as the workflow's run gives it, or `None` when the job has not run.
+        DateTimeStart:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        DateTimeEnd:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        PatientsTotal:
+          type: integer
+          minimum: 0
+          description: The patients the run goes through (status `Patient`).
+        PatientsDone:
+          type: integer
+          minimum: 0
+        RecallsAdded:
+          type: integer
+          minimum: 0
+        RecallsChanged:
+          type: integer
+          minimum: 0
+        PatientsFailed:
+          type: integer
+          minimum: 0
+          description: Patients whose recalls could not be written; each is a failed item of the run.
+      x-core: true
     RecallTrigger:
       type: object
-      description: A procedure code whose completion starts or resets a recall of the type.
+      description: A procedure code whose completion starts or resets a recall of the type. `setRecallTypeTriggers` replaces
+        a type's triggers at once; recalls follow at the next sync (`synchAllRecalls`, the `RecallSync` job).
       x-table: recalltrigger
       properties:
         RecallTriggerNum:
@@ -144838,8 +145357,14 @@ components:
           description: FK to procedurecode.CodeNum
     RecallType:
       type: object
-      description: A kind of recall, with its default interval, time pattern and procedures. The procedures that start a recall
-        of the type are its `recalltriggers`; `AppendToSpecial` adds its procedures to another type's appointment.
+      description: 'A kind of recall, with its default interval, time pattern and procedures. The procedures that start a
+        recall of the type are its `recalltriggers`; a type without triggers is inactive, and no recall sync adds or changes
+        its recalls. `AppendToSpecial` adds its procedures to another type''s appointment. `Description` must not be blank
+        and `TimePattern` holds only `/` and `X` (422 `invalid_time_pattern`). Which types are the practice''s Prophy, Child
+        Prophy and Perio types are the program''s preferences (`RecallTypeSpecialProphy`, `RecallTypeSpecialChildProphy`,
+        `RecallTypeSpecialPerio`), which the API reads. Types are never deleted: `deleteRecallTypeRecalls` empties one. Each
+        change is entered in the security log (`RecallEdit`), as the program''s Recall Types window enters it. The API is
+        the one writer of recall types and triggers (feature `RecallsArea` on `/recalls`).'
       x-table: recalltype
       properties:
         RecallTypeNum:
@@ -157486,10 +158011,13 @@ components:
       - Frontdesk
       - Maintenance
       - PatientMe
+      - Recalls
       - Scheduling
       - Speech
       - Workflow
-      description: The part a setting belongs to. `Analytics` holds when and how far back the metrics are refreshed. `Scheduling`
+      description: The part a setting belongs to. `Analytics` holds when and how far back the metrics are refreshed. `Recalls`
+        holds the automatic switch between the practice's Prophy and Perio recall (`Recalls.SwitchProphyPerio`, a Boolean,
+        off until the practice turns it on, changed with `Setup`), which `synchRecalls` applies (decision 2026-12-12). `Scheduling`
         holds the constants of the booking rules; its policies are the rules themselves (`/scheduling/rules`).
     SystemSubscription:
       type: object
@@ -162987,7 +163515,7 @@ components:
 
         check with no time set in the program''s scheduled processes (code `insurance_check_no_time`, resolved on its
 
-        own when one is set).
+        own when one is set), and likewise an enabled recall sync (code `recall_sync_no_time`).
 
         '
       enum:
@@ -163249,10 +163777,10 @@ components:
           default: Job
           readOnly: true
           description: 'Where the job''s schedule comes from. `Job`: its own `Trigger`, set through this API. `Practice`:
-            the practice''s setup in the program (for `InsuranceCheck`, the program''s scheduled processes); `Trigger.Schedule`
-            shows the schedule derived from it (`Daily` at those times, or null when none is set), and a `Trigger` sent for
-            the job other than `{"Kind": "Schedule"}` is `422` `trigger_from_practice`. Feature `PracticeSchedule` on `/workflow/jobs`
-            (decision 2026-12-11).'
+            the practice''s setup in the program (for `InsuranceCheck` and `RecallSync`, the program''s scheduled processes);
+            `Trigger.Schedule` shows the schedule derived from it (`Daily` at those times, or null when none is set), and
+            a `Trigger` sent for the job other than `{"Kind": "Schedule"}` is `422` `trigger_from_practice`. Feature `PracticeSchedule`
+            on `/workflow/jobs` (decision 2026-12-11).'
         Settings:
           type: object
           description: The job's settings, valid against its job type's `SettingsSchema`.

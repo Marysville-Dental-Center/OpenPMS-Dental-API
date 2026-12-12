@@ -34,6 +34,7 @@ and lists only what it can run):
 | `ProcedureReminder` | Files a timed staff reminder around a procedure (for example, equipment care after a given procedure ends), moved if the appointment moves |
 | `MetricsDigest` | Emails a periodic summary of analytics metrics (counts only, no patient data) to a practice address |
 | `InsuranceCheck` | The program's batch insurance verification: for each patient plan its insurance verification list shows as due (an appointment soon, the last verification old enough, the program's own settings), at a carrier it trusts for real-time eligibility and a payer the clearinghouse reaches electronically, asks eligibility and benefits (a 270 through the clearinghouse, its 271 offered to no client) and checks the answer as the program does (the group number, the policy's dates, and as its settings ask the general annual maximum and deductible). A pass marks the plan verified, with its history; a problem sets the verification's status to the program's service error with the reasons as its note, so the list shows staff only what needs a person. A verification someone changed meanwhile is left alone. **Its schedule is the practice's** (`TriggerFrom` `Practice`, feature `PracticeSchedule` on `/workflow/jobs`, decision 2026-12-11): daily, at the time of day of each of the program's scheduled processes (`scheduledprocess`) with `ScheduledAction` `InsVerifyBatch` and `FrequencyToRun` `Daily`, in practice time, read from the practice database before each scheduling decision, so a change applies within a minute; it never writes `scheduledprocess`. With no such row it runs on no schedule (`NextRunAt` null; `runWorkflowJob` still runs it) and, while the job is enabled, a `NeedsPerson` alert (code `insurance_check_no_time`) says the time is missing, resolved on its own when a row appears. Of the program's batch verification settings it does what the features `InsBatchVerifyCreateAdjustments` and `InsBatchVerifyChangeInsHist` on `/workflow/jobs` say, when listed: after a passed answer it sets the benefit year's adjustment to insurance benefits to match the payer, and records the payer's insurance history dates, as "The insurance check's two writes" below says (decision 2026-12-12); without them it reads but does not act on those two |
+| `RecallSync` | The program's Recall Sync, nightly: for every patient with status `Patient`, adds the recalls their completed procedures call for and recalculates their dates from the current recall types, as `synchRecalls` does but without the automatic Prophy and Perio switch, and sets their scheduled dates. **Its schedule is the practice's** (`TriggerFrom` `Practice`): daily at the times of the program's scheduled processes with `ScheduledAction` `RecallSync`; with none, no schedule and the `NeedsPerson` alert `recall_sync_no_time`. One job per practice, made by the implementation; "Recall Sync" below (decision 2026-12-12) |
 | `ClaimStatusTracking` | Asks for the status of sent claims (276s), and files a task for staff when a claim is denied, pended or overdue |
 | `PredeterminationFollowUp` | Watches the predeterminations providers decided (`workflow/predeterminations`): when an answer raised the patient's portion by more than a tolerance, files a staff task to tell the patient; when no answer is back a set number of working days before the appointment that holds the procedure (unless only treatment options the patient declined hold it, `DeclinedOption`), files a staff task to go ahead or move it; marks an estimate lapsed after its lapse date (`WorkflowPredeterminationSettings`) |
 | `ClearinghouseDelivery` | Sends claims and attachments to payers on the channel each payer offers (electronic, fax, mail) |
@@ -134,7 +135,42 @@ Insurance History row matches, or only quadrant rows do; the row's History Proc 
 patient plan changed since it was asked. A write that fails is `Failed` `InternalError` and leaves nothing
 written. Security log entries are written under the job's acting user (`ActsAsUserNum`), else under no user,
 with the API as their source. Each feature is listed only once the job does all of the above for it;
-`InsBatchVerifyChangeInsHist` includes the recall sync.
+`InsBatchVerifyChangeInsHist` includes the recall sync, so it is listed only with the feature `RecallsArea` on
+`/recalls` (the one recall rule, decision 2026-12-12).
+
+**Recall Sync** (`RecallSync`, decision 2026-12-12). The program's Scheduled Processes action Recall Sync
+("Recalculate due dates for all patients based on current Recall Types"), run by the API, which is the one writer
+of the recalls area (feature `RecallsArea` on `/recalls`).
+- *Which patients:* every patient whose `PatStatus` is `Patient`, in order of `PatNum`, in batches. A patient
+  whose recalls changed while their batch was read is synced from the rows as they are then.
+- *The rule:* for each, the recall rule of `synchRecalls` (its steps 1 and 3 to 6: the active recall types
+  only; the recalls the completed procedures call for added; `DatePrevious`, `DateDueCalc` and `DateDue`
+  recalculated, a due date set by hand kept; the status and note cleared when the previous date moved; and
+  `DateScheduled` set), **without the automatic Prophy and Perio switch** (its step 2): turning the setting on
+  never switches a patient for procedures completed before, and the nightly job does not either. The
+  program's former Sync All differed from its one-patient sync; the job keeps the one-patient rule, so a
+  recall type without triggers is not applied, and a patient with no completed trigger procedure keeps their
+  recalls (only their scheduled dates follow). A second run with nothing new changes nothing.
+- *The schedule* is the practice's (`TriggerFrom` `Practice`, as for `InsuranceCheck`): daily, at the time of
+  day of each of the program's scheduled processes (`scheduledprocess`) with `ScheduledAction` `RecallSync`
+  and `FrequencyToRun` `Daily`, in practice time, read before each scheduling decision; it never writes
+  `scheduledprocess`. With no such row it runs on no schedule (`NextRunAt` null) and, while the job is
+  enabled, a `NeedsPerson` alert (code `recall_sync_no_time`) says the time is missing, resolved on its own
+  when a row appears. `runWorkflowJob`, and `synchAllRecalls` for the program's Recall Types window, run it at
+  once. One run at a time (`409` `run_in_progress`).
+- *The job:* one per practice (`AllowsMultiple` false, category `Scheduling`, no settings; it sends nothing).
+  The implementation makes it, enabled and named "Recall Sync", when it lists the feature and the practice has
+  none. A person may pause it, but not delete it (`409` `job_required`).
+- *What the run shows:* `Considered` counts the patients. Each recall added or changed is an item (`Done`,
+  step `Add` or `Update`, with its `PatNum` and `RecallNum`; `ReasonDetail` gives the dates that changed, as
+  "DatePrevious 2026-06-01 (was 2025-12-01), DateDue 2026-12-01 (was 2026-06-01)", never a note), is entered in
+  the security log for the patient (`RecallEdit`: "Recall added by Recall Sync for all patients." or "Recall
+  updated by Recall Sync for all patients.", under the job's acting user (`ActsAsUserNum`), else under no
+  user, with the API as their source), and emits `recall.created` or `recall.updated`. A patient whose recalls
+  cannot be written is a `Failed` `InternalError` item, with nothing written for them, and the run goes on
+  (`PartlySucceeded`). The run ends with an item (step `Summary`, `Done`) giving the counts: patients, recalls
+  added, recalls changed, and of the changes how many moved a previous date, a due date and a scheduled date.
+- Feature `RecallSync` on `/workflow/jobs`, listed once the job does all of the above.
 
 A job type with `Availability: WaitingForBillingEngine` is listed so clients can show it, but a job of
 that type cannot be enabled until the implementation has the billing engine.
