@@ -949,6 +949,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `workflow.item.failed` | `/workflow/runs` | One item of a run failed (a message the provider refused, a claim that could not be sent). The event names the run item and its patient. | `WorkflowSetup` |
 | `workflow.alert.raised` | `/workflow/alerts` | An alert was raised, or an open one happened again. | any signed-in user |
 | `workflow.alert.acknowledged` | `/workflow/alerts` | A person acknowledged an alert. | any signed-in user |
+| `workflow.alert.updated` | `/workflow/alerts` | An unresolved alert's title, detail or severity changed without its condition happening again (a renamed maintenance item, a new count). Feature `AlertRecipients` on `/workflow/alerts`. | any signed-in user |
 | `workflow.alert.cleared` | `/workflow/alerts` | An alert was resolved: its job succeeded again, or the condition went away. | any signed-in user |
 | `workflow.predetermination.updated` | `/workflow/predeterminations` | A procedure's predetermination changed: decided, sent, answered or lapsed. The event names the procedure and its patient. | `TPModule`, `AppointmentsModule` |
 | `speech.job.queued` | `/speech/jobs` | A job is waiting for the transcription service: created, retried, or its lease lapsed. Only to the job's reviewers and the transcription service; no PatNum. | `SpeechReviewers`, `SpeechTranscriber` |

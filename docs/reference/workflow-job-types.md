@@ -35,6 +35,11 @@ and lists only what it can run):
 | `MetricsDigest` | Emails a periodic summary of analytics metrics (counts only, no patient data) to a practice address |
 | `InsuranceCheck` | The program's batch insurance verification: for each patient plan its insurance verification list shows as due (an appointment soon, the last verification old enough, the program's own settings), at a carrier it trusts for real-time eligibility and a payer the clearinghouse reaches electronically, asks eligibility and benefits (a 270 through the clearinghouse, its 271 offered to no client) and checks the answer as the program does (the group number, the policy's dates, and as its settings ask the general annual maximum and deductible). A pass marks the plan verified, with its history; a problem sets the verification's status to the program's service error with the reasons as its note, so the list shows staff only what needs a person. A verification someone changed meanwhile is left alone. **Its schedule is the practice's** (`TriggerFrom` `Practice`, feature `PracticeSchedule` on `/workflow/jobs`, decision 2026-12-11): daily, at the time of day of each of the program's scheduled processes (`scheduledprocess`) with `ScheduledAction` `InsVerifyBatch` and `FrequencyToRun` `Daily`, in practice time, read from the practice database before each scheduling decision, so a change applies within a minute; it never writes `scheduledprocess`. With no such row it runs on no schedule (`NextRunAt` null; `runWorkflowJob` still runs it) and, while the job is enabled, a `NeedsPerson` alert (code `insurance_check_no_time`) says the time is missing, resolved on its own when a row appears. Of the program's batch verification settings it does what the features `InsBatchVerifyCreateAdjustments` and `InsBatchVerifyChangeInsHist` on `/workflow/jobs` say, when listed: after a passed answer it sets the benefit year's adjustment to insurance benefits to match the payer, and records the payer's insurance history dates, as "The insurance check's two writes" below says (decision 2026-12-12); without them it reads but does not act on those two |
 | `RecallSync` | The program's Recall Sync, nightly: for every patient with status `Patient`, adds the recalls their completed procedures call for and recalculates their dates from the current recall types, as `synchRecalls` does but without the automatic Prophy and Perio switch, and sets their scheduled dates. **Its schedule is the practice's** (`TriggerFrom` `Practice`): daily at the times of the program's scheduled processes with `ScheduledAction` `RecallSync`; with none, no schedule and the `NeedsPerson` alert `recall_sync_no_time`. One job per practice, made by the implementation; "Recall Sync" below (decision 2026-12-12) |
+| `MaintenanceReminders` | Keeps a `Reminder` alert for each maintenance item that is due soon or overdue, for its assignee, its assigned user group, or (nobody assigned) each user with `MaintenanceSetup`; resolved when the item is recorded, rescheduled or hidden. One job per practice, made by the implementation; "The practice's alert checks" below (decision 2026-12-12) |
+| `InventoryAlerts` | While the program's inventory tracking is on, keeps a `Stock` alert for each supply at or below its reorder level and each lot with stock that expires within the practice's lead days or has expired; resolved when it no longer applies. One job per practice; below |
+| `ClockCheck` | While the program's database server clock check is on, compares the database server's clock with the time server the practice names, and alerts when it is off by more than a set number of seconds; never sets a clock. One job per practice; below |
+| `RadiologyOrders` | While the program's radiology order alerts are on (EHR), keeps a `Reminder` alert for each provider with scheduled radiology procedures that have no order entered, for the provider's users. One job per practice; below |
+| `DatabaseConnections` | Alerts when the database server's open connections pass a share of its maximum (half by default). One job per practice; below |
 | `ClaimStatusTracking` | Asks for the status of sent claims (276s), and files a task for staff when a claim is denied, pended or overdue |
 | `PredeterminationFollowUp` | Watches the predeterminations providers decided (`workflow/predeterminations`): when an answer raised the patient's portion by more than a tolerance, files a staff task to tell the patient; when no answer is back a set number of working days before the appointment that holds the procedure (unless only treatment options the patient declined hold it, `DeclinedOption`), files a staff task to go ahead or move it; marks an estimate lapsed after its lapse date (`WorkflowPredeterminationSettings`) |
 | `ClearinghouseDelivery` | Sends claims and attachments to payers on the channel each payer offers (electronic, fax, mail) |
@@ -171,6 +176,128 @@ of the recalls area (feature `RecallsArea` on `/recalls`).
   (`PartlySucceeded`). The run ends with an item (step `Summary`, `Done`) giving the counts: patients, recalls
   added, recalls changed, and of the changes how many moved a previous date, a due date and a scheduled date.
 - Feature `RecallSync` on `/workflow/jobs`, listed once the job does all of the above.
+
+**The practice's alert checks** (decision 2026-12-12). Five job types keep workflow alerts (`/workflow/alerts`) equal to
+a condition of the practice, in place of the alerts the program raised on its own computers (and of two that Open
+Dental's own service raised, which nothing raised since). What they share:
+- *The job:* one per practice of each type (`AllowsMultiple` false, category `Practice`, it sends nothing), made by
+  the implementation, enabled, when it lists the type's feature and the practice has none. A person may pause it, change
+  its schedule and its settings, but not delete it (`409` `job_required`). Its schedule is its own (`TriggerFrom`
+  `Job`, an `Interval` trigger; the default is given for each). Whether it does anything is the program's own setting,
+  read from the practice database at every run (a change applies at the next run): it never writes that setting.
+- *Settings* (`SettingsSchema`, edited like any job's): `ClockCheck` has `MaxOffsetSeconds` (default 5, 1 to 3600),
+  `RepeatAfterHours` (24, 1 to 168) and `FailuresBeforeAlert` (6, 1 to 100); `DatabaseConnections` has
+  `PercentOfMax` (50, 1 to 100); the others have none.
+- *A pass:* each run works out the alerts the condition calls for, each by its code, and makes the open alerts of
+  the job's codes equal to them. An alert called for and not open is raised (`workflow.alert.raised`); one open whose
+  title, detail, severity or recipient differs is changed in place, keeping its state, acknowledgement and occurrences
+  (`workflow.alert.updated`); one open that is no longer called for is resolved (`ResolvedBy` `Automatic`,
+  `workflow.alert.cleared`). A pass never counts another occurrence on an open alert, except as `ClockCheck` says.
+  An acknowledged alert stays acknowledged while it is still called for. Two runs never overlap (one run at a time per
+  job), and running it again changes nothing.
+- *What a run shows:* an item for each alert raised (`Done`, step `Raise`), changed (`Update`) or resolved
+  (`Resolve`), with the alert's code in `ReasonDetail` and the related resource in `Resource`; a pass that changes
+  nothing records no item. `Considered` counts what was examined (items, supplies and lots, checks, providers). With
+  its setting off, a run resolves the job's open alerts and records one `Skipped` item saying the setting is off.
+  A failure is the run's (`JobFailed`, resolved when the job next runs well).
+- *Recipients:* an alert for one user or user group carries `RecipientUserNum` or `RecipientUserGroupNum`
+  (feature `AlertRecipients` on `/workflow/alerts`); a client shows it only to that user or the group's members, and
+  they may acknowledge it. `Reminder` and `Stock` alerts resolve only on their own: their condition goes when the
+  work is done (`resolveWorkflowAlert` is `409` `resolves_itself`).
+- *The program's own alerts it replaces:* each pass also deletes the program's alerts of the types the job replaces,
+  with their read marks (`alertitem` and `alertread`), so a computer that has not yet taken the release that stopped
+  raising them leaves no copy behind: `MaintenanceReminders` alert types 127 (Maintenance Due Soon) and 126
+  (Maintenance Overdue); `InventoryAlerts` 119 (Inventory Low Stock) and 118 (Inventory Expiring). The time check's
+  own were generic alerts a person deletes, and the radiology and connections alerts were never raised by the
+  program: none is deleted for them.
+- *Text:* titles and details carry no patient data; item, supply and lot names are the practice's own words. Dates in
+  text are `yyyy-MM-dd`.
+- *Features* on `/workflow/alerts`, each listed once its job does all that is described for it: `MaintenanceReminders`,
+  `InventoryAlerts`, `ClockCheck`, `RadiologyOrders` and `DatabaseConnections`. While one is listed a client raises
+  none of those alerts itself.
+
+*Maintenance reminders* (`MaintenanceReminders`; every 10 minutes by default; always on). The maintenance board's rule,
+as the program applies it today (`MaintAlerts`, routine maintenance's "Alerts" and work days):
+- *Today* is the database server's date (`CURDATE()`), so the alerts agree with what every computer shows.
+- *Each item* not hidden (`maintitem.IsHidden` false) gets its due date from its completions (`maintrecord`): the
+  schedule's next occurrence after the day the completions cover (`Interval`, `Weekdays`), or the latest date done
+  plus the interval (`AfterCompletion`), the first being `DateAnchor`; then moved to a work day of the work-day
+  calendar (`getMaintWorkDays` from 400 days back to 800 days ahead, and its weekdays setting): an interval's
+  occurrence to the last work day on or before it (at most 31 days back), a weekday schedule to its first checked day
+  that is a work day, an after-completion date to the last work day on or before it, or the first work day after it
+  when that is not after the date done (at most 366 days ahead); with no work day found, the date as the schedule gives
+  it. An item whose schedule gives no date gets nothing.
+- *Its status:* overdue when the due date is before today (`Reminder`, `Error`, code
+  `maint_overdue.<MaintItemNum>.<yyyy-MM-dd>.<recipient>`, title "Maintenance overdue since 2026-12-14: Autoclave
+  spore test"); due soon from `LeadDays` before the due date through the due date (`Reminder`, `Info`, code
+  `maint_due.<MaintItemNum>.<yyyy-MM-dd>.<recipient>`, title "Maintenance due 2026-12-14: Autoclave spore test");
+  otherwise none. The item's name is cut so the title is at most 200 characters; a renamed item's alert is changed in
+  place. The due date is part of the code: once a completion moves the due date on, the old alert is resolved and the
+  next one, when it is due soon, is new and unacknowledged. Overdue replaces due soon.
+- *Recipients* (`<recipient>` is `u<UserNum>` or `g<UserGroupNum>`): the assigned user (`UserNumAssigned`), when not
+  hidden (none when hidden); else the assigned user group (`UserGroupNumAssigned`), one alert for the group; else, with
+  nobody assigned, one alert for each user who is not hidden and holds `MaintenanceSetup` through one of their user
+  groups. A change of assignee resolves the old recipients' alerts and raises the new ones'.
+- `Resource` `/maintitems/<MaintItemNum>`; `ClinicNum` null (maintenance belongs to the whole practice).
+
+*Inventory* (`InventoryAlerts`; every 5 minutes by default). On while the program's setting
+`InventoryTrackingEnabled` (`forksetting`, `1`) is on. The rule of the program's inventory tracking:
+- *Low stock:* each supply not hidden whose reorder level (`supplysetting.ReorderLevel`) is above 0 and whose
+  `LevelOnHand` is at or below it, both rounded to two decimals: `Stock`, `Warning`, code `stock_low.<SupplyNum>`,
+  title "Low stock: Nitrile gloves, medium (reorder level 2)" (the level without trailing zeros).
+- *Expiring:* with the lead days of the program's setting `InventoryExpiryAlertDays` (`forksetting`; 30 when there
+  is no row; 0 or less, or not a number: no expiring alerts), each lot (`supplylot`) with stock (`QtyOnHand` above 0,
+  rounded to two decimals) and an expiry date (`DateExpiry` from 1880 on) no later than today plus the lead days, of a
+  supply not hidden: `Stock`, `Warning`, code `stock_expiring.<SupplyLotNum>`, title "Expires 2026-12-30: Composite
+  A2, lot 4471" before its date and "Expired 2026-12-30: ..." from the day after (changed in place). Today is the
+  database server's date.
+- `Resource` `/supplies/<SupplyNum>` for both (a lot's supply); `ClinicNum` null.
+- It only reads the inventory tables; the program's inventory windows stay their writer.
+
+*The database server's clock* (`ClockCheck`; every 4 hours by default). On while the program's setting `TimeSyncMode`
+(`forksetting`, `1`, Warn) is on; the time server is the program's preference `NistTimeServerUrl`. The check measures
+the clock the database writes its times with, wherever the implementation runs:
+- *One check:* one NTP (version 4, UDP port 123) request to the time server gives the implementation's clock's offset
+  from it; one `SELECT UTC_TIMESTAMP(6)`, timed on the implementation's clock, gives the database server's offset from
+  it (its reading against the implementation's clock halfway through the query); their difference is the database server's offset from the time
+  server. The check is valid when the NTP reply is (a server time, stratum 1 to 15, leap indicator not 3) and the
+  database answered within 1 second.
+- *Off:* when a valid check shows the database server more than `MaxOffsetSeconds` (5) off: a `NeedsPerson`,
+  `Warning` alert, code `clock_off`, title "The database server's clock is 7.2 seconds behind time.example.org",
+  detail: ahead or behind, the round trip and stratum, and what to do (set the database server's computer to keep its
+  clock from the time server with its own time service, for example Windows Time with `w32tm /config
+  /manualpeerlist:<server> /syncfromflags:manual /update`). It is raised at most once in `RepeatAfterHours` (24): while
+  it is open, a later check that still finds the clock off counts an occurrence (and opens it again when it was
+  acknowledged) only once that long has passed since it last occurred; after it resolved on its own, a new one is
+  raised only once that long has passed since the last one occurred. One a person resolved does not wait.
+- *Back in time:* a valid check within the limit resolves `clock_off` and `clock_check_failed`.
+- *Failing:* a check with no valid reply (no answer within 5 seconds, an invalid reply, no server set, the database
+  slow) is a `Failed` item with its reason; each `FailuresBeforeAlert` (6, about a day) failed checks in a row raise
+  `clock_check_failed` (`NeedsPerson`, `Warning`, title "The check of the database server's clock has failed for a
+  day", detail: the server, the count and the last reason, and that the implementation's computer must reach the
+  server on UDP port 123), counted as an occurrence when it is open.
+- *A kiss-o'-death reply* (stratum 0 with a code): no more requests to that server until its name changes; each run
+  records a `Skipped` item saying so.
+- It never sets a clock, the implementation's or the database server's. `Resource` null; `ClinicNum` null; no
+  recipient (everyone).
+
+*Radiology orders* (`RadiologyOrders`; every 10 minutes by default). On while the program's preference
+`IsAlertRadiologyProcsEnabled` is on (EHR; the program turns it on with the first EHR provider key). The count of
+Open Dental's service, per provider: the treatment-planned procedures (`ProcStatus` `TP`) that are not orders
+(`IsCpoe` false), whose procedure code is a radiology code (`procedurecode.IsRadiology`), on scheduled appointments
+(`AptStatus` `Scheduled`) from today on (the database server's date), of providers with a first and last name that
+match an EHR provider key (`ehrprovkey`). For each provider with a count, one alert for each user who is not hidden
+whose provider (`userod.ProvNum`) it is: `Reminder`, `Warning`, code `radiology_orders.<ProvNum>.u<UserNum>`, title
+"3 scheduled radiology procedures have no order", `Resource` `/providers/<ProvNum>` (a client opens its radiology
+order list); a new count changes it in place; a provider with no user gets none.
+
+*Database connections* (`DatabaseConnections`; every 5 minutes by default; always on). The database server's open
+connections (its status `Threads_connected`) against its `max_connections`: above `PercentOfMax` (50) of it, a
+`NeedsPerson`, `Warning` alert, code `db_connections`, title "The database server has 81 of its 151 connections
+open", detail: the most it has had open since it started (`Max_used_connections`) and that a program left open on
+many computers, or a server set too low, is the usual cause; changed in place as the count moves; resolved when a
+check finds it at or below the share. It reads the server's status and variables only, which need no privilege beyond
+a connection.
 
 A job type with `Availability: WaitingForBillingEngine` is listed so clients can show it, but a job of
 that type cannot be enabled until the implementation has the billing engine.

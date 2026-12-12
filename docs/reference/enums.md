@@ -6036,7 +6036,7 @@ Exported in HL7 RXA-18. Corresponds to CDC code set NIP002 (http://hl7v2-iz-test
 
 ## WorkflowAlertKind
 
-`JobFailed`: a run failed, or work that follows a write did (a signed form's PDF, code `form_pdf_failed.<FormNum>`). `JobFailing`: runs keep failing. `ItemsFailing`: many items of a job fail. `AdapterBroken`: an outside site or service an adapter uses can no longer be used as expected (its pages or replies changed). `NeedsPerson`: an outside party needs a person to act (a sign-in step, an expired account). `ReplyValidationFailed`: a reply the implementation built (a 271, 277 or 835) failed validation and was held back. `DeliveryFailed`: a claim, fax or message could not be delivered on any channel; for a job's texts, one whose window closed before it went (code `text_not_sent.<JobNum>`, each counted on the open alert) or one the provider took over an hour ago whose outcome is still not known (code `texts_unresolved.<JobNum>`, resolved on its own once none is left). `ProviderDown`: the phone system, messaging provider, fax or email service is unreachable. `SubscriptionFailing`: a webhook subscription stopped receiving events. `SendingStopped`: the global send switch is off. `UnusualActivity`: something that may be an attack, for example many wrong PINs across the practice's shared devices (code `practice_pin_failures`; another window that reaches the threshold while it is open counts as another occurrence). A security alert (`UnusualActivity`) never resolves itself: it waits for a person to acknowledge and resolve it, and files its staff task after the settings' delay like any other open alert. `PredeterminationNotSent`: a client could not make or send the predetermination a provider decided (`reportWorkflowPredeterminationNotSent`, code `predetermination_not_sent.<PatNum>.<PlanNum>`, one per patient and plan); resolved on its own once none of its procedures is still waiting. `NeedsPerson` is also raised for the practice's own setup: a payer's typed claims address or tax ID dropped because the payer gained carriers and the values differed from the carriers' (code `payer_values_from_carrier.<PayerNum>`, `Resource` the payer, `Detail` the dropped values; staff copy what is right into the carrier), and an enabled insurance check with no time set in the program's scheduled processes (code `insurance_check_no_time`, resolved on its own when one is set), and likewise an enabled recall sync (code `recall_sync_no_time`).
+`JobFailed`: a run failed, or work that follows a write did (a signed form's PDF, code `form_pdf_failed.<FormNum>`). `JobFailing`: runs keep failing. `ItemsFailing`: many items of a job fail. `AdapterBroken`: an outside site or service an adapter uses can no longer be used as expected (its pages or replies changed). `NeedsPerson`: an outside party needs a person to act (a sign-in step, an expired account). `ReplyValidationFailed`: a reply the implementation built (a 271, 277 or 835) failed validation and was held back. `DeliveryFailed`: a claim, fax or message could not be delivered on any channel; for a job's texts, one whose window closed before it went (code `text_not_sent.<JobNum>`, each counted on the open alert) or one the provider took over an hour ago whose outcome is still not known (code `texts_unresolved.<JobNum>`, resolved on its own once none is left). `ProviderDown`: the phone system, messaging provider, fax or email service is unreachable. `SubscriptionFailing`: a webhook subscription stopped receiving events. `SendingStopped`: the global send switch is off. `UnusualActivity`: something that may be an attack, for example many wrong PINs across the practice's shared devices (code `practice_pin_failures`; another window that reaches the threshold while it is open counts as another occurrence). A security alert (`UnusualActivity`) never resolves itself: it waits for a person to acknowledge and resolve it, and files its staff task after the settings' delay like any other open alert. `PredeterminationNotSent`: a client could not make or send the predetermination a provider decided (`reportWorkflowPredeterminationNotSent`, code `predetermination_not_sent.<PatNum>.<PlanNum>`, one per patient and plan); resolved on its own once none of its procedures is still waiting. `NeedsPerson` is also raised for the practice's own setup: a payer's typed claims address or tax ID dropped because the payer gained carriers and the values differed from the carriers' (code `payer_values_from_carrier.<PayerNum>`, `Resource` the payer, `Detail` the dropped values; staff copy what is right into the carrier), and an enabled insurance check with no time set in the program's scheduled processes (code `insurance_check_no_time`, resolved on its own when one is set), and likewise an enabled recall sync (code `recall_sync_no_time`); and by the alert checks for the practice's servers: the database server's clock off (`clock_off`) or its check failing for a day (`clock_check_failed`), and too many database connections open (`db_connections`). `Reminder`: work of the practice that is due: a maintenance item due soon or overdue (`maint_due.*`, `maint_overdue.*`), scheduled radiology procedures without an order (`radiology_orders.*`). `Stock`: a supply at or below its reorder level (`stock_low.*`) or a lot expiring or expired (`stock_expiring.*`). `Reminder` and `Stock` alerts resolve only on their own, when the work is done (decision 2026-12-12; `listWorkflowJobTypes`, "The practice's alert checks").
 
 | Value | Stored as |
 |---|---|
@@ -6052,6 +6052,8 @@ Exported in HL7 RXA-18. Corresponds to CDC code set NIP002 (http://hl7v2-iz-test
 | `SendingStopped` |  |
 | `UnusualActivity` |  |
 | `PredeterminationNotSent` |  |
+| `Reminder` |  |
+| `Stock` |  |
 
 ## WorkflowAlertSeverity
 
@@ -6157,7 +6159,7 @@ Why an item ended as it did. Skips: `NoTextConsent` (the patient has not agreed 
 
 ## WorkflowJobCategory
 
-What area a job type works in.
+What area a job type works in. `Practice`: the practice's own running (equipment maintenance, stock, its database server), the alert checks (decision 2026-12-12).
 
 | Value | Stored as |
 |---|---|
@@ -6167,6 +6169,7 @@ What area a job type works in.
 | `Claims` |  |
 | `Billing` |  |
 | `Patients` |  |
+| `Practice` |  |
 
 ## WorkflowJobState
 

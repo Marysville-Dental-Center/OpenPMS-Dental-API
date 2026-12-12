@@ -145,8 +145,10 @@ Request body (`application/json`): [WorkflowPredeterminationNotSent](#workflowpr
 | `Source` | string, or null | The part or adapter that raised it, for example `clearinghouse`, `comm.texts`. |
 | `JobNum` | integer (int64), or null |  |
 | `RunNum` | integer (int64), or null |  |
-| `Resource` | string, or null | The related resource, for example `/clearinghouse/payers/7` or `/subscriptions/3`. |
+| `Resource` | string, or null | The related resource, for example `/clearinghouse/payers/7` or `/subscriptions/3`; for the alert checks, a maintenance item (`/maintitems/12`), a supply (`/supplies/40`) or a provider (`/providers/3`), which a client opens (the maintenance board on the item, the supply in its inventory, the provider's radiology order list). |
 | `ClinicNum` | integer (int64), or null |  |
+| `RecipientUserNum` | integer (int64), or null | The one user the alert is for (`userod.UserNum`); null when it is for a user group or for everyone. A client shows it only to that user, who may acknowledge it. Feature `AlertRecipients` on `/workflow/alerts` (decision 2026-12-12). |
+| `RecipientUserGroupNum` | integer (int64), or null | The user group the alert is for (`usergroup.UserGroupNum`); null when it is for one user or for everyone. A client shows it only to the group's members, any of whom may acknowledge it for all of them. With both recipients null the alert is for everyone. Feature `AlertRecipients`. |
 | `Occurrences` | integer | **required** · How many times it has happened while open. |
 | `DateTimeRaised` | string (date-time) | **required** |
 | `DateTimeLastOccurred` | string (date-time) |  |

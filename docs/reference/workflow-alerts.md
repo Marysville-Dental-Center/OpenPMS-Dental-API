@@ -2,7 +2,7 @@
 
 # Workflow alerts
 
-Failures that need a person, shown to staff in their own client and open until acknowledged or resolved.
+Failures and conditions that need a person, shown to staff in their own client and open until acknowledged or resolved: also the practice's own reminders (maintenance due, stock low, the database server's clock), some for one user or user group.
 
 [Reference index](README.md)
 
@@ -12,13 +12,14 @@ Failures that need a person, shown to staff in their own client and open until a
 
 **List alerts, open ones first.**
 
-Failures that need a person: a job that failed or keeps failing, an outside party an adapter can no longer use (a payer site that changed, a sign-in that needs a person), a reply that failed validation, a provider that is down, a webhook subscription that stopped receiving, a predetermination a client reported it could not send. Alert text never contains patient data; the related resource is linked instead. Any signed-in user may read them, so every client can show them.
+Failures that need a person: a job that failed or keeps failing, an outside party an adapter can no longer use (a payer site that changed, a sign-in that needs a person), a reply that failed validation, a provider that is down, a webhook subscription that stopped receiving, a predetermination a client reported it could not send; and the practice's own reminders the alert checks keep (maintenance due, stock low or expiring, the database server's clock, radiology orders, database connections; `listWorkflowJobTypes`, "The practice's alert checks"). Alert text never contains patient data; the related resource is linked instead. Any signed-in user may read them, so every client can show them. An alert with a recipient (`RecipientUserNum` or `RecipientUserGroupNum`, feature `AlertRecipients`) is for that user or the group's members: a client shows a user the alerts with no recipient, those for them and those for a group they belong to, which `ForCaller` lists.
 
 Operation: `listWorkflowAlerts` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `State` | query | [WorkflowAlertState](enums.md#workflowalertstate) | Only alerts in this state. Without it, open and acknowledged alerts are listed. |
+| `ForCaller` | query | boolean | True: only the alerts the signed-in user is to see: those with no recipient, those whose `RecipientUserNum` is the user, and those whose `RecipientUserGroupNum` is a user group the user belongs to (`usergroupattach`). False or absent: every alert. Feature `AlertRecipients` (decision 2026-12-12). |
 | `Kind` | query | [WorkflowAlertKind](enums.md#workflowalertkind) |  |
 | `Severity` | query | [WorkflowAlertSeverity](enums.md#workflowalertseverity) |  |
 | `JobNum` | query | integer (int64) |  |
@@ -55,7 +56,7 @@ Operation: `getWorkflowAlert` · since 1.0 · permission: any signed-in user
 
 **Acknowledge an alert, with an optional note.**
 
-Records who acknowledged it and when. An acknowledged alert stops being shown as new but stays listed until it is resolved; if the failure happens again after acknowledgement, it is raised again (`workflow.alert.raised`). Acknowledging a resolved alert is `409`. Every signed-in user sees alerts; acknowledging one needs `WorkflowSetup`. The staff task an alert left waiting filed (`TaskNum`) is closed. Emits `workflow.alert.acknowledged`.
+Records who acknowledged it and when. An acknowledged alert stops being shown as new but stays listed until it is resolved; if the failure happens again after acknowledgement, it is raised again (`workflow.alert.raised`). Acknowledging a resolved alert is `409`. Every signed-in user sees alerts; acknowledging one needs `WorkflowSetup`, except that an alert with a recipient may also be acknowledged by its recipient: the user it names, or a member of the user group it names (feature `AlertRecipients`). The staff task an alert left waiting filed (`TaskNum`) is closed. Emits `workflow.alert.acknowledged`.
 
 Operation: `acknowledgeWorkflowAlert` · since 1.0 · permission: `WorkflowSetup`
 
@@ -79,7 +80,7 @@ Request body (`application/json`): object
 
 **Close an alert by hand, when the condition is known to be fixed.**
 
-Most alerts resolve on their own (the job succeeds again, the provider answers). This closes one that will not, for example after an adapter was replaced. If the failure recurs, a new alert is raised. A resolved alert's staff task (`TaskNum`) is closed, whoever resolved it. Emits `workflow.alert.cleared`.
+Most alerts resolve on their own (the job succeeds again, the provider answers). This closes one that will not, for example after an adapter was replaced. If the failure recurs, a new alert is raised. A resolved alert's staff task (`TaskNum`) is closed, whoever resolved it. Emits `workflow.alert.cleared`. A `Reminder` or `Stock` alert is not closed by hand (`409` `resolves_itself`): it resolves when the work is done (the maintenance recorded, the stock received or counted, the order entered).
 
 Operation: `resolveWorkflowAlert` · since 1.0 · permission: `WorkflowSetup`
 
@@ -115,8 +116,10 @@ Request body (`application/json`): object
 | `Source` | string, or null | The part or adapter that raised it, for example `clearinghouse`, `comm.texts`. |
 | `JobNum` | integer (int64), or null |  |
 | `RunNum` | integer (int64), or null |  |
-| `Resource` | string, or null | The related resource, for example `/clearinghouse/payers/7` or `/subscriptions/3`. |
+| `Resource` | string, or null | The related resource, for example `/clearinghouse/payers/7` or `/subscriptions/3`; for the alert checks, a maintenance item (`/maintitems/12`), a supply (`/supplies/40`) or a provider (`/providers/3`), which a client opens (the maintenance board on the item, the supply in its inventory, the provider's radiology order list). |
 | `ClinicNum` | integer (int64), or null |  |
+| `RecipientUserNum` | integer (int64), or null | The one user the alert is for (`userod.UserNum`); null when it is for a user group or for everyone. A client shows it only to that user, who may acknowledge it. Feature `AlertRecipients` on `/workflow/alerts` (decision 2026-12-12). |
+| `RecipientUserGroupNum` | integer (int64), or null | The user group the alert is for (`usergroup.UserGroupNum`); null when it is for one user or for everyone. A client shows it only to the group's members, any of whom may acknowledge it for all of them. With both recipients null the alert is for everyone. Feature `AlertRecipients`. |
 | `Occurrences` | integer | **required** · How many times it has happened while open. |
 | `DateTimeRaised` | string (date-time) | **required** |
 | `DateTimeLastOccurred` | string (date-time) |  |

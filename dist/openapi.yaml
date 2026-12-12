@@ -606,7 +606,9 @@ tags:
 - name: Workflow runs
   description: What each run did, and why, item by item; and everything workflow did for one patient.
 - name: Workflow alerts
-  description: Failures that need a person, shown to staff in their own client and open until acknowledged or resolved.
+  description: 'Failures and conditions that need a person, shown to staff in their own client and open until acknowledged
+    or resolved: also the practice''s own reminders (maintenance due, stock low, the database server''s clock), some for one
+    user or user group.'
 - name: Workflow predeterminations
   description: A provider's decision, per treatment-planned procedure, whether it gets a predetermination; each such procedure's
     state from the decision to the payer's answer; and a client's report of one it could not send, from which the server raises
@@ -77338,131 +77340,246 @@ paths:
         \ Prophy and Perio switch, and sets their scheduled dates. **Its schedule is the practice's** (`TriggerFrom` `Practice`):\
         \ daily at the times of the program's scheduled processes with `ScheduledAction` `RecallSync`; with none, no schedule\
         \ and the `NeedsPerson` alert `recall_sync_no_time`. One job per practice, made by the implementation; \"Recall Sync\"\
-        \ below (decision 2026-12-12) |\n| `ClaimStatusTracking` | Asks for the status of sent claims (276s), and files a\
-        \ task for staff when a claim is denied, pended or overdue |\n| `PredeterminationFollowUp` | Watches the predeterminations\
-        \ providers decided (`workflow/predeterminations`): when an answer raised the patient's portion by more than a tolerance,\
-        \ files a staff task to tell the patient; when no answer is back a set number of working days before the appointment\
-        \ that holds the procedure (unless only treatment options the patient declined hold it, `DeclinedOption`), files a\
-        \ staff task to go ahead or move it; marks an estimate lapsed after its lapse date (`WorkflowPredeterminationSettings`)\
-        \ |\n| `ClearinghouseDelivery` | Sends claims and attachments to payers on the channel each payer offers (electronic,\
-        \ fax, mail) |\n| `ClearinghouseCollection` | Collects replies from payers (acknowledgements, status, remittance,\
-        \ and predeterminations' answers as 835s with `CLP02` 25, each line's estimate an `OA 101` adjustment, which the client\
-        \ posts to its preauthorization) into `clearinghouse/reports`; keeps an answer's lapse date and notes for `workflow/predeterminations`\
-        \ |\n| `EraPosting` | Turns 835 remittance into claim payments through PMS core, matching claims by `CLP01` and service\
-        \ lines by their line identifiers; while it is enabled, the client's own automatic ERA posting must be off for that\
-        \ clearinghouse so nothing is posted twice. **Waits for the billing engine** |\n| `ClaimCreation` | Creates claims\
-        \ for completed procedures. **Waits for the billing engine** |\n| `ClaimSubmission` | Marks created claims sent and\
-        \ submits them as 837 batches. **Waits for the billing engine** |\n| `Statements` | Produces billing statements on\
-        \ a cycle. **Waits for the billing engine** |\n| `Aging` | Recomputes account aging. **Waits for the billing engine**\
-        \ |\n\n**The insurance check's two writes** (decision 2026-12-12). Each is done only when the program's preference\
-        \ of the\nsame name is on (`preference`, read when the answer is settled) and its feature is listed on `/workflow/jobs`;\
-        \ only\nfor an answer that passed every check above (no processing error, benefits reported, the group number, the\n\
-        policy's dates, and the annual maximum and deductible as the settings ask); once per answer, before the\nverification\
-        \ is marked. They concern the patient's plan, not the list's row, so they are made also when someone\nchanged the\
-        \ verification meanwhile, but not when the patient plan is gone or its subscriber no longer has that\nplan. Each write\
-        \ is one transaction. The answer read is the 271 the job asked for: a benefit line is an `EB`\nsegment with the segments\
-        \ after it up to the next `EB`; a line whose `EB03` repeats counts once for each service\ntype it lists, and a line\
-        \ counts whatever its network (`EB12`). A second run on the same answer and the same\nrecords writes nothing.\n\n\
-        *Create Adjustments* (`InsBatchVerifyCreateAdjustments`): the benefit year's Adjustments to Insurance Benefits are\n\
-        set so that the insurance used and the deductible used outside the practice's claims match the payer's figures.\n\
-        - *The plan's amounts:* its individual general annual maximum and individual general deductible, as the program\n\
-        \  reads them (`Benefits.IsAnnualMax`, `IsGeneralDeductible`: a `benefit` of the plan, not of the patient plan,\n\
-        \  with no procedure code or code group, in the general coverage category or none, no quantity, a calendar or\n  service\
-        \ year, coverage level individual; of several, the last added).\n- *The payer's remaining amounts:* for the deductible,\
-        \ the last line with `EB01` `C`, `EB02` `IND`, `EB03` none or\n  `35`, `EB06` `29` and an amount (`EB07`) no greater\
-        \ than the plan's individual deductible; for the maximum, the\n  same with `EB01` `F` and the plan's individual annual\
-        \ maximum. A line without an amount is not read.\n- *The payer's figures:* deductible used is the plan's deductible\
-        \ less the payer's deductible remaining;\n  insurance used is the plan's annual maximum less the payer's maximum remaining.\
-        \ A figure is taken only when the\n  plan has its amount and the payer sent its remaining amount.\n- *The benefit\
-        \ year:* the one holding today (the practice's date) by the plan's `MonthRenew` (`0`: the calendar\n  year; otherwise\
-        \ it starts on the first day of that month), one year long.\n- *The practice's own claims* in the benefit year: the\
-        \ patient's claim procedures on the plan and the subscriber\n  (`PatNum`, `PlanNum`, `InsSubNum`) with `Status` `Received`\
-        \ or `Supplemental` and a `ProcDate` in the year. Their\n  insurance used is the sum of `InsPayAmt`, leaving out procedures\
-        \ that a limitation of the plan or the patient\n  plan other than the general one covers (by procedure code, coverage\
-        \ category or code group, for a calendar\n  year, a service year or a lifetime; orthodontics with its own maximum,\
-        \ for example), as the program's\n  insurance used does (`InsPlans.GetInsUsedDisplay`); their deductible used is the\
-        \ sum of `DedApplied`. Claims\n  not yet received do not count: the payer's figures do not count them yet, and the\
-        \ program shows them as\n  pending.\n- *The totals to set:* the payer's figure less the practice's own, or 0 when\
-        \ that is below 0; a figure not taken\n  keeps the year's current total.\n- *The write:* the year's adjustment rows\
-        \ are the claim procedures with `Status` `Adjustment` of that patient,\n  plan and subscriber with a `ProcDate` in\
-        \ the year. When their totals of `InsPayAmt` (insurance used) and\n  `DedApplied` (deductible used) already are the\
-        \ totals to set, nothing is written. Otherwise they are replaced\n  by one row: with both totals 0, every row of the\
-        \ year is deleted; else the first row (the lowest\n  `ClaimProcNum`) is set to the totals with `ProcDate` today and\
-        \ the others are deleted, or, with no row, one is\n  inserted as the program makes one (`ClaimProcs.CreateInsPlanAdjustment`:\
-        \ `PatNum`, `PlanNum`, `InsSubNum`,\n  `Status` `Adjustment`, `ProcDate` today, the two totals, every other column\
-        \ zero or empty). This is\n  `adjustInsuranceBenefits` with the payer's figures as the year's totals. Open Dental's\
-        \ batch added a new row\n  at each verification, which counted the same use again; the job replaces the year's row\
-        \ instead. A billing\n  write the job makes itself, so that it is no task for staff.\n- Events `claimproc.created`,\
-        \ `claimproc.updated` and `claimproc.deleted`; a security log entry `InsPlanEdit` for\n  the patient: \"Adjustments\
-        \ to Insurance Benefits set to match the payer: insurance used 150.00 (was 0.00),\n  deductible used 50.00 (was 0.00).\"\
-        \n\n*Change Ins History* (`InsBatchVerifyChangeInsHist`): the payer's dates of the latest service become the\npatient's\
-        \ Insurance History for the plan, as the program's eligibility import makes them\n(`EB271.SetInsuranceHistoryDates`).\n\
-        - *The dates:* each line with `EB01` `F`, a `DTP` with qualifier `304` (latest visit) and either an `MSG` or a\n \
-        \ procedure code (the second part of `EB13`). The date is `DTP03` as `CCYYMMDD`; one that is not valid, before\n \
-        \ 1880 or after today is not used, and the item says so.\n- *The row:* the Insurance History rows are the code groups\
-        \ marked Show In History (`codegroup.ShowInHistory`); a\n  group marked Perio Four Quadrants gives four quadrant rows,\
-        \ which a line never matches (it names no quadrant).\n  A line goes to the row whose `CodeGroupFixed` is the category\
-        \ its first `MSG` names (the text in capitals,\n  `BENEFITCLASS=` removed: `BITEWING X-RAYS` bitewings, `EXAMS` exams,\
-        \ `FULL MOUTH/PANOREX` panoramic or full\n  series, `PROPHYLAXIS` prophylaxis); else to the row whose History Proc\
-        \ Code is the line's procedure code\n  (letter case and spaces aside); else, for a named category, to the row whose\
-        \ History Proc Code is one of the\n  codes of the code group of that category. A row's History Proc Code is `codegroup.HistProcCode`,\
-        \ or for a\n  perio scaling group the procedure code the program's `InsHistPerioScalingCode` setting names, when it\
-        \ names\n  one. No row: the line is not used, and the item says why. Of several lines for one row, the newest date\n\
-        \  counts.\n- *The record* (the program's `InsHistCategories.InsertOrUpdateProcedure`): the row's latest procedure\
-        \ is the\n  patient's newest procedure, Existing Other (`EO`) or completed (`C`), whose code is one of the row's\n\
-        \  (`codegroup.ProcCodes`, ranges included, or its History Proc Code); of two on one day, the higher `ProcNum`.\n\
-        \  With none, or a completed one older than the date: a new `EO` procedure with the row's History Proc Code on\n \
-        \ the date and an `InsHist` claim procedure for the subscriber, as `createProcedureInsuranceHistory` makes them\n\
-        \  (when the History Proc Code is not in the procedure code list, nothing is written and the item says so). A\n  completed\
-        \ one on or after the date, or an `EO` one on the date: nothing changes. An `EO` one on another day:\n  its date becomes\
-        \ the payer's (an earlier one too: the payer's record wins), its claim procedures on the\n  subscriber with `Status`\
-        \ `InsHist` or `Received` take the date and `Status` `InsHist`, and with none it gets an\n  `InsHist` claim procedure.\
-        \ Not a billing write.\n- *Then the recalls:* when anything was written for the patient, the patient's recalls are\
-        \ synced as\n  `synchRecalls` describes (Insurance History dates feed a recall's previous date).\n- Events `procedure.created`\
-        \ or `procedure.updated`; a security log entry `ProcExistingEdit` for each row written,\n  in the program's words:\
-        \ \"Insurance History, Bitewings: D0274 on 6/1/2026 added\", or \"Insurance History,\n  Bitewings: D0274 date changed\
-        \ from 1/5/2026 to 6/1/2026\".\n\n*What the run shows.* Each write is an item of the run that asked (step `Adjust`\
-        \ or `History`, with the patient's\n`PatNum`, so `listWorkflowHistory` shows it), recorded when the answer is settled:\
-        \ `Done` with what changed\n(amounts and dates, never a name or a note), or `Skipped` `NotEligible` with the reason:\
-        \ the plan has no\nindividual annual maximum or deductible; the payer sent no remaining amount; a remaining amount\
-        \ is more than the\nplan's; already as the payer says; the payer sent no history dates; a date not valid or in the\
-        \ future; no\nInsurance History row matches, or only quadrant rows do; the row's History Proc Code is not a procedure\
-        \ code; the\npatient plan changed since it was asked. A write that fails is `Failed` `InternalError` and leaves nothing\n\
-        written. Security log entries are written under the job's acting user (`ActsAsUserNum`), else under no user,\nwith\
-        \ the API as their source. Each feature is listed only once the job does all of the above for it;\n`InsBatchVerifyChangeInsHist`\
-        \ includes the recall sync, so it is listed only with the feature `RecallsArea` on\n`/recalls` (the one recall rule,\
-        \ decision 2026-12-12).\n\n**Recall Sync** (`RecallSync`, decision 2026-12-12). The program's Scheduled Processes\
-        \ action Recall Sync\n(\"Recalculate due dates for all patients based on current Recall Types\"), run by the API,\
-        \ which is the one writer\nof the recalls area (feature `RecallsArea` on `/recalls`).\n- *Which patients:* every patient\
-        \ whose `PatStatus` is `Patient`, in order of `PatNum`, in batches. A patient\n  whose recalls changed while their\
-        \ batch was read is synced from the rows as they are then.\n- *The rule:* for each, the recall rule of `synchRecalls`\
-        \ (its steps 1 and 3 to 6: the active recall types\n  only; the recalls the completed procedures call for added; `DatePrevious`,\
-        \ `DateDueCalc` and `DateDue`\n  recalculated, a due date set by hand kept; the status and note cleared when the previous\
-        \ date moved; and\n  `DateScheduled` set), **without the automatic Prophy and Perio switch** (its step 2): turning\
-        \ the setting on\n  never switches a patient for procedures completed before, and the nightly job does not either.\
-        \ The\n  program's former Sync All differed from its one-patient sync; the job keeps the one-patient rule, so a\n\
-        \  recall type without triggers is not applied, and a patient with no completed trigger procedure keeps their\n  recalls\
-        \ (only their scheduled dates follow). A second run with nothing new changes nothing.\n- *The schedule* is the practice's\
-        \ (`TriggerFrom` `Practice`, as for `InsuranceCheck`): daily, at the time of\n  day of each of the program's scheduled\
-        \ processes (`scheduledprocess`) with `ScheduledAction` `RecallSync`\n  and `FrequencyToRun` `Daily`, in practice\
-        \ time, read before each scheduling decision; it never writes\n  `scheduledprocess`. With no such row it runs on no\
-        \ schedule (`NextRunAt` null) and, while the job is\n  enabled, a `NeedsPerson` alert (code `recall_sync_no_time`)\
-        \ says the time is missing, resolved on its own\n  when a row appears. `runWorkflowJob`, and `synchAllRecalls` for\
-        \ the program's Recall Types window, run it at\n  once. One run at a time (`409` `run_in_progress`).\n- *The job:*\
-        \ one per practice (`AllowsMultiple` false, category `Scheduling`, no settings; it sends nothing).\n  The implementation\
-        \ makes it, enabled and named \"Recall Sync\", when it lists the feature and the practice has\n  none. A person may\
-        \ pause it, but not delete it (`409` `job_required`).\n- *What the run shows:* `Considered` counts the patients. Each\
-        \ recall added or changed is an item (`Done`,\n  step `Add` or `Update`, with its `PatNum` and `RecallNum`; `ReasonDetail`\
-        \ gives the dates that changed, as\n  \"DatePrevious 2026-06-01 (was 2025-12-01), DateDue 2026-12-01 (was 2026-06-01)\"\
-        , never a note), is entered in\n  the security log for the patient (`RecallEdit`: \"Recall added by Recall Sync for\
-        \ all patients.\" or \"Recall\n  updated by Recall Sync for all patients.\", under the job's acting user (`ActsAsUserNum`),\
-        \ else under no\n  user, with the API as their source), and emits `recall.created` or `recall.updated`. A patient\
-        \ whose recalls\n  cannot be written is a `Failed` `InternalError` item, with nothing written for them, and the run\
-        \ goes on\n  (`PartlySucceeded`). The run ends with an item (step `Summary`, `Done`) giving the counts: patients,\
-        \ recalls\n  added, recalls changed, and of the changes how many moved a previous date, a due date and a scheduled\
-        \ date.\n- Feature `RecallSync` on `/workflow/jobs`, listed once the job does all of the above.\n\nA job type with\
-        \ `Availability: WaitingForBillingEngine` is listed so clients can show it, but a job of\nthat type cannot be enabled\
-        \ until the implementation has the billing engine.\n"
+        \ below (decision 2026-12-12) |\n| `MaintenanceReminders` | Keeps a `Reminder` alert for each maintenance item that\
+        \ is due soon or overdue, for its assignee, its assigned user group, or (nobody assigned) each user with `MaintenanceSetup`;\
+        \ resolved when the item is recorded, rescheduled or hidden. One job per practice, made by the implementation; \"\
+        The practice's alert checks\" below (decision 2026-12-12) |\n| `InventoryAlerts` | While the program's inventory tracking\
+        \ is on, keeps a `Stock` alert for each supply at or below its reorder level and each lot with stock that expires\
+        \ within the practice's lead days or has expired; resolved when it no longer applies. One job per practice; below\
+        \ |\n| `ClockCheck` | While the program's database server clock check is on, compares the database server's clock\
+        \ with the time server the practice names, and alerts when it is off by more than a set number of seconds; never sets\
+        \ a clock. One job per practice; below |\n| `RadiologyOrders` | While the program's radiology order alerts are on\
+        \ (EHR), keeps a `Reminder` alert for each provider with scheduled radiology procedures that have no order entered,\
+        \ for the provider's users. One job per practice; below |\n| `DatabaseConnections` | Alerts when the database server's\
+        \ open connections pass a share of its maximum (half by default). One job per practice; below |\n| `ClaimStatusTracking`\
+        \ | Asks for the status of sent claims (276s), and files a task for staff when a claim is denied, pended or overdue\
+        \ |\n| `PredeterminationFollowUp` | Watches the predeterminations providers decided (`workflow/predeterminations`):\
+        \ when an answer raised the patient's portion by more than a tolerance, files a staff task to tell the patient; when\
+        \ no answer is back a set number of working days before the appointment that holds the procedure (unless only treatment\
+        \ options the patient declined hold it, `DeclinedOption`), files a staff task to go ahead or move it; marks an estimate\
+        \ lapsed after its lapse date (`WorkflowPredeterminationSettings`) |\n| `ClearinghouseDelivery` | Sends claims and\
+        \ attachments to payers on the channel each payer offers (electronic, fax, mail) |\n| `ClearinghouseCollection` |\
+        \ Collects replies from payers (acknowledgements, status, remittance, and predeterminations' answers as 835s with\
+        \ `CLP02` 25, each line's estimate an `OA 101` adjustment, which the client posts to its preauthorization) into `clearinghouse/reports`;\
+        \ keeps an answer's lapse date and notes for `workflow/predeterminations` |\n| `EraPosting` | Turns 835 remittance\
+        \ into claim payments through PMS core, matching claims by `CLP01` and service lines by their line identifiers; while\
+        \ it is enabled, the client's own automatic ERA posting must be off for that clearinghouse so nothing is posted twice.\
+        \ **Waits for the billing engine** |\n| `ClaimCreation` | Creates claims for completed procedures. **Waits for the\
+        \ billing engine** |\n| `ClaimSubmission` | Marks created claims sent and submits them as 837 batches. **Waits for\
+        \ the billing engine** |\n| `Statements` | Produces billing statements on a cycle. **Waits for the billing engine**\
+        \ |\n| `Aging` | Recomputes account aging. **Waits for the billing engine** |\n\n**The insurance check's two writes**\
+        \ (decision 2026-12-12). Each is done only when the program's preference of the\nsame name is on (`preference`, read\
+        \ when the answer is settled) and its feature is listed on `/workflow/jobs`; only\nfor an answer that passed every\
+        \ check above (no processing error, benefits reported, the group number, the\npolicy's dates, and the annual maximum\
+        \ and deductible as the settings ask); once per answer, before the\nverification is marked. They concern the patient's\
+        \ plan, not the list's row, so they are made also when someone\nchanged the verification meanwhile, but not when the\
+        \ patient plan is gone or its subscriber no longer has that\nplan. Each write is one transaction. The answer read\
+        \ is the 271 the job asked for: a benefit line is an `EB`\nsegment with the segments after it up to the next `EB`;\
+        \ a line whose `EB03` repeats counts once for each service\ntype it lists, and a line counts whatever its network\
+        \ (`EB12`). A second run on the same answer and the same\nrecords writes nothing.\n\n*Create Adjustments* (`InsBatchVerifyCreateAdjustments`):\
+        \ the benefit year's Adjustments to Insurance Benefits are\nset so that the insurance used and the deductible used\
+        \ outside the practice's claims match the payer's figures.\n- *The plan's amounts:* its individual general annual\
+        \ maximum and individual general deductible, as the program\n  reads them (`Benefits.IsAnnualMax`, `IsGeneralDeductible`:\
+        \ a `benefit` of the plan, not of the patient plan,\n  with no procedure code or code group, in the general coverage\
+        \ category or none, no quantity, a calendar or\n  service year, coverage level individual; of several, the last added).\n\
+        - *The payer's remaining amounts:* for the deductible, the last line with `EB01` `C`, `EB02` `IND`, `EB03` none or\n\
+        \  `35`, `EB06` `29` and an amount (`EB07`) no greater than the plan's individual deductible; for the maximum, the\n\
+        \  same with `EB01` `F` and the plan's individual annual maximum. A line without an amount is not read.\n- *The payer's\
+        \ figures:* deductible used is the plan's deductible less the payer's deductible remaining;\n  insurance used is the\
+        \ plan's annual maximum less the payer's maximum remaining. A figure is taken only when the\n  plan has its amount\
+        \ and the payer sent its remaining amount.\n- *The benefit year:* the one holding today (the practice's date) by the\
+        \ plan's `MonthRenew` (`0`: the calendar\n  year; otherwise it starts on the first day of that month), one year long.\n\
+        - *The practice's own claims* in the benefit year: the patient's claim procedures on the plan and the subscriber\n\
+        \  (`PatNum`, `PlanNum`, `InsSubNum`) with `Status` `Received` or `Supplemental` and a `ProcDate` in the year. Their\n\
+        \  insurance used is the sum of `InsPayAmt`, leaving out procedures that a limitation of the plan or the patient\n\
+        \  plan other than the general one covers (by procedure code, coverage category or code group, for a calendar\n  year,\
+        \ a service year or a lifetime; orthodontics with its own maximum, for example), as the program's\n  insurance used\
+        \ does (`InsPlans.GetInsUsedDisplay`); their deductible used is the sum of `DedApplied`. Claims\n  not yet received\
+        \ do not count: the payer's figures do not count them yet, and the program shows them as\n  pending.\n- *The totals\
+        \ to set:* the payer's figure less the practice's own, or 0 when that is below 0; a figure not taken\n  keeps the\
+        \ year's current total.\n- *The write:* the year's adjustment rows are the claim procedures with `Status` `Adjustment`\
+        \ of that patient,\n  plan and subscriber with a `ProcDate` in the year. When their totals of `InsPayAmt` (insurance\
+        \ used) and\n  `DedApplied` (deductible used) already are the totals to set, nothing is written. Otherwise they are\
+        \ replaced\n  by one row: with both totals 0, every row of the year is deleted; else the first row (the lowest\n \
+        \ `ClaimProcNum`) is set to the totals with `ProcDate` today and the others are deleted, or, with no row, one is\n\
+        \  inserted as the program makes one (`ClaimProcs.CreateInsPlanAdjustment`: `PatNum`, `PlanNum`, `InsSubNum`,\n  `Status`\
+        \ `Adjustment`, `ProcDate` today, the two totals, every other column zero or empty). This is\n  `adjustInsuranceBenefits`\
+        \ with the payer's figures as the year's totals. Open Dental's batch added a new row\n  at each verification, which\
+        \ counted the same use again; the job replaces the year's row instead. A billing\n  write the job makes itself, so\
+        \ that it is no task for staff.\n- Events `claimproc.created`, `claimproc.updated` and `claimproc.deleted`; a security\
+        \ log entry `InsPlanEdit` for\n  the patient: \"Adjustments to Insurance Benefits set to match the payer: insurance\
+        \ used 150.00 (was 0.00),\n  deductible used 50.00 (was 0.00).\"\n\n*Change Ins History* (`InsBatchVerifyChangeInsHist`):\
+        \ the payer's dates of the latest service become the\npatient's Insurance History for the plan, as the program's eligibility\
+        \ import makes them\n(`EB271.SetInsuranceHistoryDates`).\n- *The dates:* each line with `EB01` `F`, a `DTP` with qualifier\
+        \ `304` (latest visit) and either an `MSG` or a\n  procedure code (the second part of `EB13`). The date is `DTP03`\
+        \ as `CCYYMMDD`; one that is not valid, before\n  1880 or after today is not used, and the item says so.\n- *The row:*\
+        \ the Insurance History rows are the code groups marked Show In History (`codegroup.ShowInHistory`); a\n  group marked\
+        \ Perio Four Quadrants gives four quadrant rows, which a line never matches (it names no quadrant).\n  A line goes\
+        \ to the row whose `CodeGroupFixed` is the category its first `MSG` names (the text in capitals,\n  `BENEFITCLASS=`\
+        \ removed: `BITEWING X-RAYS` bitewings, `EXAMS` exams, `FULL MOUTH/PANOREX` panoramic or full\n  series, `PROPHYLAXIS`\
+        \ prophylaxis); else to the row whose History Proc Code is the line's procedure code\n  (letter case and spaces aside);\
+        \ else, for a named category, to the row whose History Proc Code is one of the\n  codes of the code group of that\
+        \ category. A row's History Proc Code is `codegroup.HistProcCode`, or for a\n  perio scaling group the procedure code\
+        \ the program's `InsHistPerioScalingCode` setting names, when it names\n  one. No row: the line is not used, and the\
+        \ item says why. Of several lines for one row, the newest date\n  counts.\n- *The record* (the program's `InsHistCategories.InsertOrUpdateProcedure`):\
+        \ the row's latest procedure is the\n  patient's newest procedure, Existing Other (`EO`) or completed (`C`), whose\
+        \ code is one of the row's\n  (`codegroup.ProcCodes`, ranges included, or its History Proc Code); of two on one day,\
+        \ the higher `ProcNum`.\n  With none, or a completed one older than the date: a new `EO` procedure with the row's\
+        \ History Proc Code on\n  the date and an `InsHist` claim procedure for the subscriber, as `createProcedureInsuranceHistory`\
+        \ makes them\n  (when the History Proc Code is not in the procedure code list, nothing is written and the item says\
+        \ so). A\n  completed one on or after the date, or an `EO` one on the date: nothing changes. An `EO` one on another\
+        \ day:\n  its date becomes the payer's (an earlier one too: the payer's record wins), its claim procedures on the\n\
+        \  subscriber with `Status` `InsHist` or `Received` take the date and `Status` `InsHist`, and with none it gets an\n\
+        \  `InsHist` claim procedure. Not a billing write.\n- *Then the recalls:* when anything was written for the patient,\
+        \ the patient's recalls are synced as\n  `synchRecalls` describes (Insurance History dates feed a recall's previous\
+        \ date).\n- Events `procedure.created` or `procedure.updated`; a security log entry `ProcExistingEdit` for each row\
+        \ written,\n  in the program's words: \"Insurance History, Bitewings: D0274 on 6/1/2026 added\", or \"Insurance History,\n\
+        \  Bitewings: D0274 date changed from 1/5/2026 to 6/1/2026\".\n\n*What the run shows.* Each write is an item of the\
+        \ run that asked (step `Adjust` or `History`, with the patient's\n`PatNum`, so `listWorkflowHistory` shows it), recorded\
+        \ when the answer is settled: `Done` with what changed\n(amounts and dates, never a name or a note), or `Skipped`\
+        \ `NotEligible` with the reason: the plan has no\nindividual annual maximum or deductible; the payer sent no remaining\
+        \ amount; a remaining amount is more than the\nplan's; already as the payer says; the payer sent no history dates;\
+        \ a date not valid or in the future; no\nInsurance History row matches, or only quadrant rows do; the row's History\
+        \ Proc Code is not a procedure code; the\npatient plan changed since it was asked. A write that fails is `Failed`\
+        \ `InternalError` and leaves nothing\nwritten. Security log entries are written under the job's acting user (`ActsAsUserNum`),\
+        \ else under no user,\nwith the API as their source. Each feature is listed only once the job does all of the above\
+        \ for it;\n`InsBatchVerifyChangeInsHist` includes the recall sync, so it is listed only with the feature `RecallsArea`\
+        \ on\n`/recalls` (the one recall rule, decision 2026-12-12).\n\n**Recall Sync** (`RecallSync`, decision 2026-12-12).\
+        \ The program's Scheduled Processes action Recall Sync\n(\"Recalculate due dates for all patients based on current\
+        \ Recall Types\"), run by the API, which is the one writer\nof the recalls area (feature `RecallsArea` on `/recalls`).\n\
+        - *Which patients:* every patient whose `PatStatus` is `Patient`, in order of `PatNum`, in batches. A patient\n  whose\
+        \ recalls changed while their batch was read is synced from the rows as they are then.\n- *The rule:* for each, the\
+        \ recall rule of `synchRecalls` (its steps 1 and 3 to 6: the active recall types\n  only; the recalls the completed\
+        \ procedures call for added; `DatePrevious`, `DateDueCalc` and `DateDue`\n  recalculated, a due date set by hand kept;\
+        \ the status and note cleared when the previous date moved; and\n  `DateScheduled` set), **without the automatic Prophy\
+        \ and Perio switch** (its step 2): turning the setting on\n  never switches a patient for procedures completed before,\
+        \ and the nightly job does not either. The\n  program's former Sync All differed from its one-patient sync; the job\
+        \ keeps the one-patient rule, so a\n  recall type without triggers is not applied, and a patient with no completed\
+        \ trigger procedure keeps their\n  recalls (only their scheduled dates follow). A second run with nothing new changes\
+        \ nothing.\n- *The schedule* is the practice's (`TriggerFrom` `Practice`, as for `InsuranceCheck`): daily, at the\
+        \ time of\n  day of each of the program's scheduled processes (`scheduledprocess`) with `ScheduledAction` `RecallSync`\n\
+        \  and `FrequencyToRun` `Daily`, in practice time, read before each scheduling decision; it never writes\n  `scheduledprocess`.\
+        \ With no such row it runs on no schedule (`NextRunAt` null) and, while the job is\n  enabled, a `NeedsPerson` alert\
+        \ (code `recall_sync_no_time`) says the time is missing, resolved on its own\n  when a row appears. `runWorkflowJob`,\
+        \ and `synchAllRecalls` for the program's Recall Types window, run it at\n  once. One run at a time (`409` `run_in_progress`).\n\
+        - *The job:* one per practice (`AllowsMultiple` false, category `Scheduling`, no settings; it sends nothing).\n  The\
+        \ implementation makes it, enabled and named \"Recall Sync\", when it lists the feature and the practice has\n  none.\
+        \ A person may pause it, but not delete it (`409` `job_required`).\n- *What the run shows:* `Considered` counts the\
+        \ patients. Each recall added or changed is an item (`Done`,\n  step `Add` or `Update`, with its `PatNum` and `RecallNum`;\
+        \ `ReasonDetail` gives the dates that changed, as\n  \"DatePrevious 2026-06-01 (was 2025-12-01), DateDue 2026-12-01\
+        \ (was 2026-06-01)\", never a note), is entered in\n  the security log for the patient (`RecallEdit`: \"Recall added\
+        \ by Recall Sync for all patients.\" or \"Recall\n  updated by Recall Sync for all patients.\", under the job's acting\
+        \ user (`ActsAsUserNum`), else under no\n  user, with the API as their source), and emits `recall.created` or `recall.updated`.\
+        \ A patient whose recalls\n  cannot be written is a `Failed` `InternalError` item, with nothing written for them,\
+        \ and the run goes on\n  (`PartlySucceeded`). The run ends with an item (step `Summary`, `Done`) giving the counts:\
+        \ patients, recalls\n  added, recalls changed, and of the changes how many moved a previous date, a due date and a\
+        \ scheduled date.\n- Feature `RecallSync` on `/workflow/jobs`, listed once the job does all of the above.\n\n**The\
+        \ practice's alert checks** (decision 2026-12-12). Five job types keep workflow alerts (`/workflow/alerts`) equal\
+        \ to\na condition of the practice, in place of the alerts the program raised on its own computers (and of two that\
+        \ Open\nDental's own service raised, which nothing raised since). What they share:\n- *The job:* one per practice\
+        \ of each type (`AllowsMultiple` false, category `Practice`, it sends nothing), made by\n  the implementation, enabled,\
+        \ when it lists the type's feature and the practice has none. A person may pause it, change\n  its schedule and its\
+        \ settings, but not delete it (`409` `job_required`). Its schedule is its own (`TriggerFrom`\n  `Job`, an `Interval`\
+        \ trigger; the default is given for each). Whether it does anything is the program's own setting,\n  read from the\
+        \ practice database at every run (a change applies at the next run): it never writes that setting.\n- *Settings* (`SettingsSchema`,\
+        \ edited like any job's): `ClockCheck` has `MaxOffsetSeconds` (default 5, 1 to 3600),\n  `RepeatAfterHours` (24, 1\
+        \ to 168) and `FailuresBeforeAlert` (6, 1 to 100); `DatabaseConnections` has\n  `PercentOfMax` (50, 1 to 100); the\
+        \ others have none.\n- *A pass:* each run works out the alerts the condition calls for, each by its code, and makes\
+        \ the open alerts of\n  the job's codes equal to them. An alert called for and not open is raised (`workflow.alert.raised`);\
+        \ one open whose\n  title, detail, severity or recipient differs is changed in place, keeping its state, acknowledgement\
+        \ and occurrences\n  (`workflow.alert.updated`); one open that is no longer called for is resolved (`ResolvedBy` `Automatic`,\n\
+        \  `workflow.alert.cleared`). A pass never counts another occurrence on an open alert, except as `ClockCheck` says.\n\
+        \  An acknowledged alert stays acknowledged while it is still called for. Two runs never overlap (one run at a time\
+        \ per\n  job), and running it again changes nothing.\n- *What a run shows:* an item for each alert raised (`Done`,\
+        \ step `Raise`), changed (`Update`) or resolved\n  (`Resolve`), with the alert's code in `ReasonDetail` and the related\
+        \ resource in `Resource`; a pass that changes\n  nothing records no item. `Considered` counts what was examined (items,\
+        \ supplies and lots, checks, providers). With\n  its setting off, a run resolves the job's open alerts and records\
+        \ one `Skipped` item saying the setting is off.\n  A failure is the run's (`JobFailed`, resolved when the job next\
+        \ runs well).\n- *Recipients:* an alert for one user or user group carries `RecipientUserNum` or `RecipientUserGroupNum`\n\
+        \  (feature `AlertRecipients` on `/workflow/alerts`); a client shows it only to that user or the group's members,\
+        \ and\n  they may acknowledge it. `Reminder` and `Stock` alerts resolve only on their own: their condition goes when\
+        \ the\n  work is done (`resolveWorkflowAlert` is `409` `resolves_itself`).\n- *The program's own alerts it replaces:*\
+        \ each pass also deletes the program's alerts of the types the job replaces,\n  with their read marks (`alertitem`\
+        \ and `alertread`), so a computer that has not yet taken the release that stopped\n  raising them leaves no copy behind:\
+        \ `MaintenanceReminders` alert types 127 (Maintenance Due Soon) and 126\n  (Maintenance Overdue); `InventoryAlerts`\
+        \ 119 (Inventory Low Stock) and 118 (Inventory Expiring). The time check's\n  own were generic alerts a person deletes,\
+        \ and the radiology and connections alerts were never raised by the\n  program: none is deleted for them.\n- *Text:*\
+        \ titles and details carry no patient data; item, supply and lot names are the practice's own words. Dates in\n  text\
+        \ are `yyyy-MM-dd`.\n- *Features* on `/workflow/alerts`, each listed once its job does all that is described for it:\
+        \ `MaintenanceReminders`,\n  `InventoryAlerts`, `ClockCheck`, `RadiologyOrders` and `DatabaseConnections`. While one\
+        \ is listed a client raises\n  none of those alerts itself.\n\n*Maintenance reminders* (`MaintenanceReminders`; every\
+        \ 10 minutes by default; always on). The maintenance board's rule,\nas the program applies it today (`MaintAlerts`,\
+        \ routine maintenance's \"Alerts\" and work days):\n- *Today* is the database server's date (`CURDATE()`), so the\
+        \ alerts agree with what every computer shows.\n- *Each item* not hidden (`maintitem.IsHidden` false) gets its due\
+        \ date from its completions (`maintrecord`): the\n  schedule's next occurrence after the day the completions cover\
+        \ (`Interval`, `Weekdays`), or the latest date done\n  plus the interval (`AfterCompletion`), the first being `DateAnchor`;\
+        \ then moved to a work day of the work-day\n  calendar (`getMaintWorkDays` from 400 days back to 800 days ahead, and\
+        \ its weekdays setting): an interval's\n  occurrence to the last work day on or before it (at most 31 days back),\
+        \ a weekday schedule to its first checked day\n  that is a work day, an after-completion date to the last work day\
+        \ on or before it, or the first work day after it\n  when that is not after the date done (at most 366 days ahead);\
+        \ with no work day found, the date as the schedule gives\n  it. An item whose schedule gives no date gets nothing.\n\
+        - *Its status:* overdue when the due date is before today (`Reminder`, `Error`, code\n  `maint_overdue.<MaintItemNum>.<yyyy-MM-dd>.<recipient>`,\
+        \ title \"Maintenance overdue since 2026-12-14: Autoclave\n  spore test\"); due soon from `LeadDays` before the due\
+        \ date through the due date (`Reminder`, `Info`, code\n  `maint_due.<MaintItemNum>.<yyyy-MM-dd>.<recipient>`, title\
+        \ \"Maintenance due 2026-12-14: Autoclave spore test\");\n  otherwise none. The item's name is cut so the title is\
+        \ at most 200 characters; a renamed item's alert is changed in\n  place. The due date is part of the code: once a\
+        \ completion moves the due date on, the old alert is resolved and the\n  next one, when it is due soon, is new and\
+        \ unacknowledged. Overdue replaces due soon.\n- *Recipients* (`<recipient>` is `u<UserNum>` or `g<UserGroupNum>`):\
+        \ the assigned user (`UserNumAssigned`), when not\n  hidden (none when hidden); else the assigned user group (`UserGroupNumAssigned`),\
+        \ one alert for the group; else, with\n  nobody assigned, one alert for each user who is not hidden and holds `MaintenanceSetup`\
+        \ through one of their user\n  groups. A change of assignee resolves the old recipients' alerts and raises the new\
+        \ ones'.\n- `Resource` `/maintitems/<MaintItemNum>`; `ClinicNum` null (maintenance belongs to the whole practice).\n\
+        \n*Inventory* (`InventoryAlerts`; every 5 minutes by default). On while the program's setting\n`InventoryTrackingEnabled`\
+        \ (`forksetting`, `1`) is on. The rule of the program's inventory tracking:\n- *Low stock:* each supply not hidden\
+        \ whose reorder level (`supplysetting.ReorderLevel`) is above 0 and whose\n  `LevelOnHand` is at or below it, both\
+        \ rounded to two decimals: `Stock`, `Warning`, code `stock_low.<SupplyNum>`,\n  title \"Low stock: Nitrile gloves,\
+        \ medium (reorder level 2)\" (the level without trailing zeros).\n- *Expiring:* with the lead days of the program's\
+        \ setting `InventoryExpiryAlertDays` (`forksetting`; 30 when there\n  is no row; 0 or less, or not a number: no expiring\
+        \ alerts), each lot (`supplylot`) with stock (`QtyOnHand` above 0,\n  rounded to two decimals) and an expiry date\
+        \ (`DateExpiry` from 1880 on) no later than today plus the lead days, of a\n  supply not hidden: `Stock`, `Warning`,\
+        \ code `stock_expiring.<SupplyLotNum>`, title \"Expires 2026-12-30: Composite\n  A2, lot 4471\" before its date and\
+        \ \"Expired 2026-12-30: ...\" from the day after (changed in place). Today is the\n  database server's date.\n- `Resource`\
+        \ `/supplies/<SupplyNum>` for both (a lot's supply); `ClinicNum` null.\n- It only reads the inventory tables; the\
+        \ program's inventory windows stay their writer.\n\n*The database server's clock* (`ClockCheck`; every 4 hours by\
+        \ default). On while the program's setting `TimeSyncMode`\n(`forksetting`, `1`, Warn) is on; the time server is the\
+        \ program's preference `NistTimeServerUrl`. The check measures\nthe clock the database writes its times with, wherever\
+        \ the implementation runs:\n- *One check:* one NTP (version 4, UDP port 123) request to the time server gives the\
+        \ implementation's clock's offset\n  from it; one `SELECT UTC_TIMESTAMP(6)`, timed on the implementation's clock,\
+        \ gives the database server's offset from\n  it (its reading against the implementation's clock halfway through the\
+        \ query); their difference is the database server's offset from the time\n  server. The check is valid when the NTP\
+        \ reply is (a server time, stratum 1 to 15, leap indicator not 3) and the\n  database answered within 1 second.\n\
+        - *Off:* when a valid check shows the database server more than `MaxOffsetSeconds` (5) off: a `NeedsPerson`,\n  `Warning`\
+        \ alert, code `clock_off`, title \"The database server's clock is 7.2 seconds behind time.example.org\",\n  detail:\
+        \ ahead or behind, the round trip and stratum, and what to do (set the database server's computer to keep its\n  clock\
+        \ from the time server with its own time service, for example Windows Time with `w32tm /config\n  /manualpeerlist:<server>\
+        \ /syncfromflags:manual /update`). It is raised at most once in `RepeatAfterHours` (24): while\n  it is open, a later\
+        \ check that still finds the clock off counts an occurrence (and opens it again when it was\n  acknowledged) only\
+        \ once that long has passed since it last occurred; after it resolved on its own, a new one is\n  raised only once\
+        \ that long has passed since the last one occurred. One a person resolved does not wait.\n- *Back in time:* a valid\
+        \ check within the limit resolves `clock_off` and `clock_check_failed`.\n- *Failing:* a check with no valid reply\
+        \ (no answer within 5 seconds, an invalid reply, no server set, the database\n  slow) is a `Failed` item with its\
+        \ reason; each `FailuresBeforeAlert` (6, about a day) failed checks in a row raise\n  `clock_check_failed` (`NeedsPerson`,\
+        \ `Warning`, title \"The check of the database server's clock has failed for a\n  day\", detail: the server, the count\
+        \ and the last reason, and that the implementation's computer must reach the\n  server on UDP port 123), counted as\
+        \ an occurrence when it is open.\n- *A kiss-o'-death reply* (stratum 0 with a code): no more requests to that server\
+        \ until its name changes; each run\n  records a `Skipped` item saying so.\n- It never sets a clock, the implementation's\
+        \ or the database server's. `Resource` null; `ClinicNum` null; no\n  recipient (everyone).\n\n*Radiology orders* (`RadiologyOrders`;\
+        \ every 10 minutes by default). On while the program's preference\n`IsAlertRadiologyProcsEnabled` is on (EHR; the\
+        \ program turns it on with the first EHR provider key). The count of\nOpen Dental's service, per provider: the treatment-planned\
+        \ procedures (`ProcStatus` `TP`) that are not orders\n(`IsCpoe` false), whose procedure code is a radiology code (`procedurecode.IsRadiology`),\
+        \ on scheduled appointments\n(`AptStatus` `Scheduled`) from today on (the database server's date), of providers with\
+        \ a first and last name that\nmatch an EHR provider key (`ehrprovkey`). For each provider with a count, one alert\
+        \ for each user who is not hidden\nwhose provider (`userod.ProvNum`) it is: `Reminder`, `Warning`, code `radiology_orders.<ProvNum>.u<UserNum>`,\
+        \ title\n\"3 scheduled radiology procedures have no order\", `Resource` `/providers/<ProvNum>` (a client opens its\
+        \ radiology\norder list); a new count changes it in place; a provider with no user gets none.\n\n*Database connections*\
+        \ (`DatabaseConnections`; every 5 minutes by default; always on). The database server's open\nconnections (its status\
+        \ `Threads_connected`) against its `max_connections`: above `PercentOfMax` (50) of it, a\n`NeedsPerson`, `Warning`\
+        \ alert, code `db_connections`, title \"The database server has 81 of its 151 connections\nopen\", detail: the most\
+        \ it has had open since it started (`Max_used_connections`) and that a program left open on\nmany computers, or a\
+        \ server set too low, is the usual cause; changed in place as the count moves; resolved when a\ncheck finds it at\
+        \ or below the share. It reads the server's status and variables only, which need no privilege beyond\na connection.\n\
+        \nA job type with `Availability: WaitingForBillingEngine` is listed so clients can show it, but a job of\nthat type\
+        \ cannot be enabled until the implementation has the billing engine.\n"
       tags:
       - Workflow job types
       x-since: '1.0'
@@ -78566,9 +78683,13 @@ paths:
       summary: List alerts, open ones first.
       description: 'Failures that need a person: a job that failed or keeps failing, an outside party an adapter can no longer
         use (a payer site that changed, a sign-in that needs a person), a reply that failed validation, a provider that is
-        down, a webhook subscription that stopped receiving, a predetermination a client reported it could not send. Alert
-        text never contains patient data; the related resource is linked instead. Any signed-in user may read them, so every
-        client can show them.'
+        down, a webhook subscription that stopped receiving, a predetermination a client reported it could not send; and the
+        practice''s own reminders the alert checks keep (maintenance due, stock low or expiring, the database server''s clock,
+        radiology orders, database connections; `listWorkflowJobTypes`, "The practice''s alert checks"). Alert text never
+        contains patient data; the related resource is linked instead. Any signed-in user may read them, so every client can
+        show them. An alert with a recipient (`RecipientUserNum` or `RecipientUserGroupNum`, feature `AlertRecipients`) is
+        for that user or the group''s members: a client shows a user the alerts with no recipient, those for them and those
+        for a group they belong to, which `ForCaller` lists.'
       tags:
       - Workflow alerts
       x-since: '1.0'
@@ -78579,6 +78700,14 @@ paths:
         description: Only alerts in this state. Without it, open and acknowledged alerts are listed.
         schema:
           $ref: '#/components/schemas/WorkflowAlertState'
+      - name: ForCaller
+        in: query
+        description: 'True: only the alerts the signed-in user is to see: those with no recipient, those whose `RecipientUserNum`
+          is the user, and those whose `RecipientUserGroupNum` is a user group the user belongs to (`usergroupattach`). False
+          or absent: every alert. Feature `AlertRecipients` (decision 2026-12-12).'
+        schema:
+          type: boolean
+          default: false
       - name: Kind
         in: query
         schema:
@@ -78654,10 +78783,12 @@ paths:
     post:
       operationId: acknowledgeWorkflowAlert
       summary: Acknowledge an alert, with an optional note.
-      description: Records who acknowledged it and when. An acknowledged alert stops being shown as new but stays listed until
-        it is resolved; if the failure happens again after acknowledgement, it is raised again (`workflow.alert.raised`).
-        Acknowledging a resolved alert is `409`. Every signed-in user sees alerts; acknowledging one needs `WorkflowSetup`.
-        The staff task an alert left waiting filed (`TaskNum`) is closed. Emits `workflow.alert.acknowledged`.
+      description: 'Records who acknowledged it and when. An acknowledged alert stops being shown as new but stays listed
+        until it is resolved; if the failure happens again after acknowledgement, it is raised again (`workflow.alert.raised`).
+        Acknowledging a resolved alert is `409`. Every signed-in user sees alerts; acknowledging one needs `WorkflowSetup`,
+        except that an alert with a recipient may also be acknowledged by its recipient: the user it names, or a member of
+        the user group it names (feature `AlertRecipients`). The staff task an alert left waiting filed (`TaskNum`) is closed.
+        Emits `workflow.alert.acknowledged`.'
       tags:
       - Workflow alerts
       x-since: '1.0'
@@ -78708,9 +78839,11 @@ paths:
     post:
       operationId: resolveWorkflowAlert
       summary: Close an alert by hand, when the condition is known to be fixed.
-      description: Most alerts resolve on their own (the job succeeds again, the provider answers). This closes one that will
-        not, for example after an adapter was replaced. If the failure recurs, a new alert is raised. A resolved alert's staff
-        task (`TaskNum`) is closed, whoever resolved it. Emits `workflow.alert.cleared`.
+      description: 'Most alerts resolve on their own (the job succeeds again, the provider answers). This closes one that
+        will not, for example after an adapter was replaced. If the failure recurs, a new alert is raised. A resolved alert''s
+        staff task (`TaskNum`) is closed, whoever resolved it. Emits `workflow.alert.cleared`. A `Reminder` or `Stock` alert
+        is not closed by hand (`409` `resolves_itself`): it resolves when the work is done (the maintenance recorded, the
+        stock received or counted, the order entered).'
       tags:
       - Workflow alerts
       x-since: '1.0'
@@ -163410,12 +163543,30 @@ components:
           type:
           - string
           - 'null'
-          description: The related resource, for example `/clearinghouse/payers/7` or `/subscriptions/3`.
+          description: The related resource, for example `/clearinghouse/payers/7` or `/subscriptions/3`; for the alert checks,
+            a maintenance item (`/maintitems/12`), a supply (`/supplies/40`) or a provider (`/providers/3`), which a client
+            opens (the maintenance board on the item, the supply in its inventory, the provider's radiology order list).
         ClinicNum:
           type:
           - integer
           - 'null'
           format: int64
+        RecipientUserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The one user the alert is for (`userod.UserNum`); null when it is for a user group or for everyone.
+            A client shows it only to that user, who may acknowledge it. Feature `AlertRecipients` on `/workflow/alerts` (decision
+            2026-12-12).
+        RecipientUserGroupNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The user group the alert is for (`usergroup.UserGroupNum`); null when it is for one user or for everyone.
+            A client shows it only to the group's members, any of whom may acknowledge it for all of them. With both recipients
+            null the alert is for everyone. Feature `AlertRecipients`.
         Occurrences:
           type: integer
           minimum: 1
@@ -163515,7 +163666,19 @@ components:
 
         check with no time set in the program''s scheduled processes (code `insurance_check_no_time`, resolved on its
 
-        own when one is set), and likewise an enabled recall sync (code `recall_sync_no_time`).
+        own when one is set), and likewise an enabled recall sync (code `recall_sync_no_time`); and by the alert checks
+
+        for the practice''s servers: the database server''s clock off (`clock_off`) or its check failing for a day
+
+        (`clock_check_failed`), and too many database connections open (`db_connections`). `Reminder`: work of the
+
+        practice that is due: a maintenance item due soon or overdue (`maint_due.*`, `maint_overdue.*`), scheduled radiology
+
+        procedures without an order (`radiology_orders.*`). `Stock`: a supply at or below its reorder level
+
+        (`stock_low.*`) or a lot expiring or expired (`stock_expiring.*`). `Reminder` and `Stock` alerts resolve only on
+
+        their own, when the work is done (decision 2026-12-12; `listWorkflowJobTypes`, "The practice''s alert checks").
 
         '
       enum:
@@ -163531,6 +163694,8 @@ components:
       - SendingStopped
       - UnusualActivity
       - PredeterminationNotSent
+      - Reminder
+      - Stock
     WorkflowAlertList:
       type: object
       required:
@@ -163853,7 +164018,8 @@ components:
             so (`NeedsPerson`). Setting it needs `SecurityAdmin` besides `WorkflowSetup`.'
     WorkflowJobCategory:
       type: string
-      description: What area a job type works in.
+      description: 'What area a job type works in. `Practice`: the practice''s own running (equipment maintenance, stock,
+        its database server), the alert checks (decision 2026-12-12).'
       enum:
       - Messaging
       - Scheduling
@@ -163861,6 +164027,7 @@ components:
       - Claims
       - Billing
       - Patients
+      - Practice
     WorkflowJobCreate:
       type: object
       required:
@@ -170335,6 +170502,11 @@ x-events:
 - Type: workflow.alert.acknowledged
   Resource: /workflow/alerts
   Description: A person acknowledged an alert.
+  Permission: []
+- Type: workflow.alert.updated
+  Resource: /workflow/alerts
+  Description: An unresolved alert's title, detail or severity changed without its condition happening again (a renamed maintenance
+    item, a new count). Feature `AlertRecipients` on `/workflow/alerts`.
   Permission: []
 - Type: workflow.alert.cleared
   Resource: /workflow/alerts
