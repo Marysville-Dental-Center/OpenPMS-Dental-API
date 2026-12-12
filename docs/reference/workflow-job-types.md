@@ -347,11 +347,15 @@ patient's Insurance History for the plan, as the program's eligibility import ma
   A line goes to the row whose `CodeGroupFixed` is the category its first `MSG` names (the text in capitals,
   `BENEFITCLASS=` removed: `BITEWING X-RAYS` bitewings, `EXAMS` exams, `FULL MOUTH/PANOREX` panoramic or full
   series, `PROPHYLAXIS` prophylaxis); else to the row whose History Proc Code is the line's procedure code
-  (letter case and spaces aside); else, for a named category, to the row whose History Proc Code is one of the
-  codes of the code group of that category. A row's History Proc Code is `codegroup.HistProcCode`, or for a
-  perio scaling group the procedure code the program's `InsHistPerioScalingCode` setting names, when it names
-  one. No row: the line is not used, and the item says why. Of several lines for one row, the newest date
-  counts.
+  (letter case and spaces aside); else to the one row whose code group holds that code (`codegroup.ProcCodes`,
+  ranges included, letter case and spaces aside; decision 2026-12-12), so a line for `D0274` counts for a
+  bitewings row whose History Proc Code is `D0272`; when the code is in more than one row's group and none of
+  them has it as History Proc Code, the line is not used and the item says it is ambiguous; else, for a named
+  category, to the row whose History Proc Code is one of the codes of the code group of that category. A row's
+  History Proc Code is `codegroup.HistProcCode`, or for a perio scaling group the procedure code the program's
+  `InsHistPerioScalingCode` setting names, when it names one. No row (the code is in no history row's group):
+  the line is not used, and the item says why. Of several lines for one row, the newest date counts. A line
+  matched by its group still writes the row's record below: a new procedure has the row's History Proc Code.
 - *The record* (the program's `InsHistCategories.InsertOrUpdateProcedure`): the row's latest procedure is the
   patient's newest procedure, Existing Other (`EO`) or completed (`C`), whose code is one of the row's
   (`codegroup.ProcCodes`, ranges included, or its History Proc Code); of two on one day, the higher `ProcNum`.
@@ -368,17 +372,17 @@ patient's Insurance History for the plan, as the program's eligibility import ma
   in the program's words: "Insurance History, Bitewings: D0274 on 6/1/2026 added", or "Insurance History,
   Bitewings: D0274 date changed from 1/5/2026 to 6/1/2026".
 
-*What the run shows.* Each write is an item of the run that asked (step `Adjust` or `History`, with the patient's
-`PatNum`, so `listWorkflowHistory` shows it), recorded when the answer is settled: `Done` with what changed
-(amounts and dates, never a name or a note), or `Skipped` `NotEligible` with the reason: the plan has no
+*What the run shows.* Each write is an item of the run that asked (step `Adjust` or `History`, with the
+patient's `PatNum`, so `listWorkflowHistory` shows it), recorded when the answer is settled: `Done` with what
+changed (amounts and dates, never a name or a note), or `Skipped` `NotEligible` with the reason: the plan has no
 individual annual maximum or deductible; the payer sent no remaining amount; a remaining amount is more than the
 plan's; already as the payer says; the payer sent no history dates; a date not valid or in the future; no
-Insurance History row matches, or only quadrant rows do; the row's History Proc Code is not a procedure code; the
-patient plan changed since it was asked. A write that fails is `Failed` `InternalError` and leaves nothing
-written. Security log entries are written under the job's acting user (`ActsAsUserNum`), else under no user,
-with the API as their source. Each feature is listed only once the job does all of the above for it;
-`InsBatchVerifyChangeInsHist` includes the recall sync, so it is listed only with the feature `RecallsArea` on
-`/recalls` (the one recall rule, decision 2026-12-12).
+Insurance History row matches, or only quadrant rows do; the code is in more than one row's group (ambiguous);
+the row's History Proc Code is not a procedure code; the patient plan changed since it was asked. A write that
+fails is `Failed` `InternalError` and leaves nothing written. Security log entries are written under the job's
+acting user (`ActsAsUserNum`), else under no user, with the API as their source. Each feature is listed only
+once the job does all of the above for it; `InsBatchVerifyChangeInsHist` includes the recall sync, so it is
+listed only with the feature `RecallsArea` on `/recalls` (the one recall rule, decision 2026-12-12).
 
 **Recall Sync** (`RecallSync`, decision 2026-12-12). The program's Scheduled Processes action Recall Sync
 ("Recalculate due dates for all patients based on current Recall Types"), run by the API, which is the one writer

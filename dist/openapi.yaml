@@ -81197,10 +81197,15 @@ paths:
         \ to the row whose `CodeGroupFixed` is the category its first `MSG` names (the text in capitals,\n  `BENEFITCLASS=`\
         \ removed: `BITEWING X-RAYS` bitewings, `EXAMS` exams, `FULL MOUTH/PANOREX` panoramic or full\n  series, `PROPHYLAXIS`\
         \ prophylaxis); else to the row whose History Proc Code is the line's procedure code\n  (letter case and spaces aside);\
-        \ else, for a named category, to the row whose History Proc Code is one of the\n  codes of the code group of that\
-        \ category. A row's History Proc Code is `codegroup.HistProcCode`, or for a\n  perio scaling group the procedure code\
-        \ the program's `InsHistPerioScalingCode` setting names, when it names\n  one. No row: the line is not used, and the\
-        \ item says why. Of several lines for one row, the newest date\n  counts.\n- *The record* (the program's `InsHistCategories.InsertOrUpdateProcedure`):\
+        \ else to the one row whose code group holds that code (`codegroup.ProcCodes`,\n  ranges included, letter case and\
+        \ spaces aside; decision 2026-12-12), so a line for `D0274` counts for a\n  bitewings row whose History Proc Code\
+        \ is `D0272`; when the code is in more than one row's group and none of\n  them has it as History Proc Code, the line\
+        \ is not used and the item says it is ambiguous; else, for a named\n  category, to the row whose History Proc Code\
+        \ is one of the codes of the code group of that category. A row's\n  History Proc Code is `codegroup.HistProcCode`,\
+        \ or for a perio scaling group the procedure code the program's\n  `InsHistPerioScalingCode` setting names, when it\
+        \ names one. No row (the code is in no history row's group):\n  the line is not used, and the item says why. Of several\
+        \ lines for one row, the newest date counts. A line\n  matched by its group still writes the row's record below: a\
+        \ new procedure has the row's History Proc Code.\n- *The record* (the program's `InsHistCategories.InsertOrUpdateProcedure`):\
         \ the row's latest procedure is the\n  patient's newest procedure, Existing Other (`EO`) or completed (`C`), whose\
         \ code is one of the row's\n  (`codegroup.ProcCodes`, ranges included, or its History Proc Code); of two on one day,\
         \ the higher `ProcNum`.\n  With none, or a completed one older than the date: a new `EO` procedure with the row's\
@@ -81214,76 +81219,76 @@ paths:
         \ date).\n- Events `procedure.created` or `procedure.updated`; a security log entry `ProcExistingEdit` for each row\
         \ written,\n  in the program's words: \"Insurance History, Bitewings: D0274 on 6/1/2026 added\", or \"Insurance History,\n\
         \  Bitewings: D0274 date changed from 1/5/2026 to 6/1/2026\".\n\n*What the run shows.* Each write is an item of the\
-        \ run that asked (step `Adjust` or `History`, with the patient's\n`PatNum`, so `listWorkflowHistory` shows it), recorded\
-        \ when the answer is settled: `Done` with what changed\n(amounts and dates, never a name or a note), or `Skipped`\
+        \ run that asked (step `Adjust` or `History`, with the\npatient's `PatNum`, so `listWorkflowHistory` shows it), recorded\
+        \ when the answer is settled: `Done` with what\nchanged (amounts and dates, never a name or a note), or `Skipped`\
         \ `NotEligible` with the reason: the plan has no\nindividual annual maximum or deductible; the payer sent no remaining\
         \ amount; a remaining amount is more than the\nplan's; already as the payer says; the payer sent no history dates;\
-        \ a date not valid or in the future; no\nInsurance History row matches, or only quadrant rows do; the row's History\
-        \ Proc Code is not a procedure code; the\npatient plan changed since it was asked. A write that fails is `Failed`\
-        \ `InternalError` and leaves nothing\nwritten. Security log entries are written under the job's acting user (`ActsAsUserNum`),\
-        \ else under no user,\nwith the API as their source. Each feature is listed only once the job does all of the above\
-        \ for it;\n`InsBatchVerifyChangeInsHist` includes the recall sync, so it is listed only with the feature `RecallsArea`\
-        \ on\n`/recalls` (the one recall rule, decision 2026-12-12).\n\n**Recall Sync** (`RecallSync`, decision 2026-12-12).\
-        \ The program's Scheduled Processes action Recall Sync\n(\"Recalculate due dates for all patients based on current\
-        \ Recall Types\"), run by the API, which is the one writer\nof the recalls area (feature `RecallsArea` on `/recalls`).\n\
-        - *Which patients:* every patient whose `PatStatus` is `Patient`, in order of `PatNum`, in batches. A patient\n  whose\
-        \ recalls changed while their batch was read is synced from the rows as they are then.\n- *The rule:* for each, the\
-        \ recall rule of `synchRecalls` (its steps 1 and 3 to 6: the active recall types\n  only; the recalls the completed\
-        \ procedures call for added; `DatePrevious`, `DateDueCalc` and `DateDue`\n  recalculated, a due date set by hand kept;\
-        \ the status and note cleared when the previous date moved; and\n  `DateScheduled` set), **without the automatic Prophy\
-        \ and Perio switch** (its step 2): turning the setting on\n  never switches a patient for procedures completed before,\
-        \ and the nightly job does not either. The\n  program's former Sync All differed from its one-patient sync; the job\
-        \ keeps the one-patient rule, so a\n  recall type without triggers is not applied, and a patient with no completed\
-        \ trigger procedure keeps their\n  recalls (only their scheduled dates follow). A second run with nothing new changes\
-        \ nothing.\n- *The schedule* is the practice's (`TriggerFrom` `Practice`, as for `InsuranceCheck`): daily, at the\
-        \ time of\n  day of each of the program's scheduled processes (`scheduledprocess`) with `ScheduledAction` `RecallSync`\n\
-        \  and `FrequencyToRun` `Daily`, in practice time, read before each scheduling decision; it never writes\n  `scheduledprocess`.\
-        \ With no such row it runs on no schedule (`NextRunAt` null) and, while the job is\n  enabled, a `NeedsPerson` alert\
-        \ (code `recall_sync_no_time`) says the time is missing, resolved on its own\n  when a row appears. `runWorkflowJob`,\
-        \ and `synchAllRecalls` for the program's Recall Types window, run it at\n  once. One run at a time (`409` `run_in_progress`).\n\
-        - *The job:* one per practice (`AllowsMultiple` false, category `Scheduling`, no settings; it sends nothing).\n  The\
-        \ implementation makes it, enabled and named \"Recall Sync\", when it lists the feature and the practice has\n  none.\
-        \ A person may pause it, but not delete it (`409` `job_required`).\n- *What the run shows:* `Considered` counts the\
-        \ patients. Each recall added or changed is an item (`Done`,\n  step `Add` or `Update`, with its `PatNum` and `RecallNum`;\
-        \ `ReasonDetail` gives the dates that changed, as\n  \"DatePrevious 2026-06-01 (was 2025-12-01), DateDue 2026-12-01\
-        \ (was 2026-06-01)\", never a note), is entered in\n  the security log for the patient (`RecallEdit`: \"Recall added\
-        \ by Recall Sync for all patients.\" or \"Recall\n  updated by Recall Sync for all patients.\", under the job's acting\
-        \ user (`ActsAsUserNum`), else under no\n  user, with the API as their source), and emits `recall.created` or `recall.updated`.\
-        \ A patient whose recalls\n  cannot be written is a `Failed` `InternalError` item, with nothing written for them,\
-        \ and the run goes on\n  (`PartlySucceeded`). The run ends with an item (step `Summary`, `Done`) giving the counts:\
-        \ patients, recalls\n  added, recalls changed, and of the changes how many moved a previous date, a due date and a\
-        \ scheduled date.\n- Feature `RecallSync` on `/workflow/jobs`, listed once the job does all of the above.\n\n**The\
-        \ email inbox** (`EmailInbox`, decision 2026-12-12). What Open Dental's service did at the Inbox Receive\nInterval,\
-        \ run by the API, which is the one writer of the email area (feature `EmailArea` on `/emailmessages`).\n- *Which addresses:*\
-        \ every address of the practice that is downloaded (`CanReceive`): a password address with a\n  user name and an incoming\
-        \ server, and a Google or Microsoft address with `DownloadInbox` whose sign-in granted\n  read access; never a web\
-        \ mail address. An address whose credential the mail service refused\n  (`CredentialState` `NeedsSignIn`) is skipped\
-        \ until it is set again.\n- *What it does for each:* what `receiveEmailMessages` does: the new messages downloaded\
-        \ and recorded, Direct\n  messages decrypted and acknowledged, then the oldest acknowledgement not yet sent sent,\
-        \ at most one a minute\n  per address. One address's failure does not stop the others.\n- *The schedule* is the practice's\
-        \ (`TriggerFrom` `Practice`): every `EmailInboxCheckInterval` minutes (the\n  program's preference, 1 to 60, edited\
-        \ in its Email Addresses window), read before each scheduling decision, so\n  a change applies at the next run; it\
-        \ never writes the preference. `Trigger.Schedule` shows it as `Interval`.\n  `runWorkflowJob` runs it at once. One\
-        \ run at a time (`409` `run_in_progress`); a run still going when the next\n  is due is not doubled.\n- *The job:*\
-        \ one per practice (`AllowsMultiple` false, category `Messaging`, no settings; it sends no message of\n  its own).\
-        \ The implementation makes it, enabled and named \"Email inbox\", when it lists the feature and the\n  practice has\
-        \ none, so a practice's inboxes are checked from the release on, as Open Dental's service checked\n  them. A person\
-        \ may pause it, but not delete it (`409` `job_required`).\n- *What the run shows:* `Considered` counts the addresses.\
-        \ Each address is an item (step `Receive`, with its\n  `EmailAddressNum` as `Resource`): `Done` with the counts received,\
-        \ not decrypted and acknowledgements sent\n  (never a subject, an address or a body), or `Failed` with the address's\
-        \ `LastReceiveError` code. An address\n  that fails on three runs in a row raises an alert, resolved on its own at\
-        \ its next success: `NeedsPerson` (code\n  `email_sign_in.<EmailAddressNum>`, `Resource` the address) when its password\
-        \ or sign-in was refused, read\n  access is missing or the practice's OAuth client is not set up, which a person must\
-        \ fix in the program's Edit\n  Email Address window; `ProviderDown` (code `email_server.<EmailAddressNum>`) when the\
-        \ mail service could not\n  be reached or failed.\n- Feature `EmailInbox` on `/workflow/jobs`, listed once the job\
-        \ does all of the above.\n\n**Claim snapshots at a set time** (`ClaimSnapshot`, decision 2026-12-12). Open Dental's\
-        \ service snapshot (the\nprogram's `ClaimSnapshots.CreateClaimSnapShotService`), taken by the API. A claim snapshot\
-        \ is a reporting copy of a\nclaim procedure's figures, not a billing write.\n- *When it runs* is the practice's setting\
-        \ (`TriggerFrom` `Practice`), read from the practice database before each\n  scheduling decision and never written:\
-        \ while the preference `ClaimSnapshotEnabled` is on and\n  `ClaimSnapshotTriggerType` is `Service`, daily at the time\
-        \ of day of `ClaimSnapshotRunTime` (kept as a date and\n  time, `1881-01-01 23:30:00` by default; its date is not\
-        \ used), in practice time; otherwise on no schedule\n  (`NextRunAt` null). A `ClaimSnapshotRunTime` that is not a\
-        \ time, while the setting chooses `Service`, gives no\n  schedule and a `NeedsPerson` alert (code `claim_snapshot_no_time`),\
+        \ a date not valid or in the future; no\nInsurance History row matches, or only quadrant rows do; the code is in more\
+        \ than one row's group (ambiguous);\nthe row's History Proc Code is not a procedure code; the patient plan changed\
+        \ since it was asked. A write that\nfails is `Failed` `InternalError` and leaves nothing written. Security log entries\
+        \ are written under the job's\nacting user (`ActsAsUserNum`), else under no user, with the API as their source. Each\
+        \ feature is listed only\nonce the job does all of the above for it; `InsBatchVerifyChangeInsHist` includes the recall\
+        \ sync, so it is\nlisted only with the feature `RecallsArea` on `/recalls` (the one recall rule, decision 2026-12-12).\n\
+        \n**Recall Sync** (`RecallSync`, decision 2026-12-12). The program's Scheduled Processes action Recall Sync\n(\"Recalculate\
+        \ due dates for all patients based on current Recall Types\"), run by the API, which is the one writer\nof the recalls\
+        \ area (feature `RecallsArea` on `/recalls`).\n- *Which patients:* every patient whose `PatStatus` is `Patient`, in\
+        \ order of `PatNum`, in batches. A patient\n  whose recalls changed while their batch was read is synced from the\
+        \ rows as they are then.\n- *The rule:* for each, the recall rule of `synchRecalls` (its steps 1 and 3 to 6: the active\
+        \ recall types\n  only; the recalls the completed procedures call for added; `DatePrevious`, `DateDueCalc` and `DateDue`\n\
+        \  recalculated, a due date set by hand kept; the status and note cleared when the previous date moved; and\n  `DateScheduled`\
+        \ set), **without the automatic Prophy and Perio switch** (its step 2): turning the setting on\n  never switches a\
+        \ patient for procedures completed before, and the nightly job does not either. The\n  program's former Sync All differed\
+        \ from its one-patient sync; the job keeps the one-patient rule, so a\n  recall type without triggers is not applied,\
+        \ and a patient with no completed trigger procedure keeps their\n  recalls (only their scheduled dates follow). A\
+        \ second run with nothing new changes nothing.\n- *The schedule* is the practice's (`TriggerFrom` `Practice`, as for\
+        \ `InsuranceCheck`): daily, at the time of\n  day of each of the program's scheduled processes (`scheduledprocess`)\
+        \ with `ScheduledAction` `RecallSync`\n  and `FrequencyToRun` `Daily`, in practice time, read before each scheduling\
+        \ decision; it never writes\n  `scheduledprocess`. With no such row it runs on no schedule (`NextRunAt` null) and,\
+        \ while the job is\n  enabled, a `NeedsPerson` alert (code `recall_sync_no_time`) says the time is missing, resolved\
+        \ on its own\n  when a row appears. `runWorkflowJob`, and `synchAllRecalls` for the program's Recall Types window,\
+        \ run it at\n  once. One run at a time (`409` `run_in_progress`).\n- *The job:* one per practice (`AllowsMultiple`\
+        \ false, category `Scheduling`, no settings; it sends nothing).\n  The implementation makes it, enabled and named\
+        \ \"Recall Sync\", when it lists the feature and the practice has\n  none. A person may pause it, but not delete it\
+        \ (`409` `job_required`).\n- *What the run shows:* `Considered` counts the patients. Each recall added or changed\
+        \ is an item (`Done`,\n  step `Add` or `Update`, with its `PatNum` and `RecallNum`; `ReasonDetail` gives the dates\
+        \ that changed, as\n  \"DatePrevious 2026-06-01 (was 2025-12-01), DateDue 2026-12-01 (was 2026-06-01)\", never a note),\
+        \ is entered in\n  the security log for the patient (`RecallEdit`: \"Recall added by Recall Sync for all patients.\"\
+        \ or \"Recall\n  updated by Recall Sync for all patients.\", under the job's acting user (`ActsAsUserNum`), else under\
+        \ no\n  user, with the API as their source), and emits `recall.created` or `recall.updated`. A patient whose recalls\n\
+        \  cannot be written is a `Failed` `InternalError` item, with nothing written for them, and the run goes on\n  (`PartlySucceeded`).\
+        \ The run ends with an item (step `Summary`, `Done`) giving the counts: patients, recalls\n  added, recalls changed,\
+        \ and of the changes how many moved a previous date, a due date and a scheduled date.\n- Feature `RecallSync` on `/workflow/jobs`,\
+        \ listed once the job does all of the above.\n\n**The email inbox** (`EmailInbox`, decision 2026-12-12). What Open\
+        \ Dental's service did at the Inbox Receive\nInterval, run by the API, which is the one writer of the email area (feature\
+        \ `EmailArea` on `/emailmessages`).\n- *Which addresses:* every address of the practice that is downloaded (`CanReceive`):\
+        \ a password address with a\n  user name and an incoming server, and a Google or Microsoft address with `DownloadInbox`\
+        \ whose sign-in granted\n  read access; never a web mail address. An address whose credential the mail service refused\n\
+        \  (`CredentialState` `NeedsSignIn`) is skipped until it is set again.\n- *What it does for each:* what `receiveEmailMessages`\
+        \ does: the new messages downloaded and recorded, Direct\n  messages decrypted and acknowledged, then the oldest acknowledgement\
+        \ not yet sent sent, at most one a minute\n  per address. One address's failure does not stop the others.\n- *The\
+        \ schedule* is the practice's (`TriggerFrom` `Practice`): every `EmailInboxCheckInterval` minutes (the\n  program's\
+        \ preference, 1 to 60, edited in its Email Addresses window), read before each scheduling decision, so\n  a change\
+        \ applies at the next run; it never writes the preference. `Trigger.Schedule` shows it as `Interval`.\n  `runWorkflowJob`\
+        \ runs it at once. One run at a time (`409` `run_in_progress`); a run still going when the next\n  is due is not doubled.\n\
+        - *The job:* one per practice (`AllowsMultiple` false, category `Messaging`, no settings; it sends no message of\n\
+        \  its own). The implementation makes it, enabled and named \"Email inbox\", when it lists the feature and the\n \
+        \ practice has none, so a practice's inboxes are checked from the release on, as Open Dental's service checked\n \
+        \ them. A person may pause it, but not delete it (`409` `job_required`).\n- *What the run shows:* `Considered` counts\
+        \ the addresses. Each address is an item (step `Receive`, with its\n  `EmailAddressNum` as `Resource`): `Done` with\
+        \ the counts received, not decrypted and acknowledgements sent\n  (never a subject, an address or a body), or `Failed`\
+        \ with the address's `LastReceiveError` code. An address\n  that fails on three runs in a row raises an alert, resolved\
+        \ on its own at its next success: `NeedsPerson` (code\n  `email_sign_in.<EmailAddressNum>`, `Resource` the address)\
+        \ when its password or sign-in was refused, read\n  access is missing or the practice's OAuth client is not set up,\
+        \ which a person must fix in the program's Edit\n  Email Address window; `ProviderDown` (code `email_server.<EmailAddressNum>`)\
+        \ when the mail service could not\n  be reached or failed.\n- Feature `EmailInbox` on `/workflow/jobs`, listed once\
+        \ the job does all of the above.\n\n**Claim snapshots at a set time** (`ClaimSnapshot`, decision 2026-12-12). Open\
+        \ Dental's service snapshot (the\nprogram's `ClaimSnapshots.CreateClaimSnapShotService`), taken by the API. A claim\
+        \ snapshot is a reporting copy of a\nclaim procedure's figures, not a billing write.\n- *When it runs* is the practice's\
+        \ setting (`TriggerFrom` `Practice`), read from the practice database before each\n  scheduling decision and never\
+        \ written: while the preference `ClaimSnapshotEnabled` is on and\n  `ClaimSnapshotTriggerType` is `Service`, daily\
+        \ at the time of day of `ClaimSnapshotRunTime` (kept as a date and\n  time, `1881-01-01 23:30:00` by default; its\
+        \ date is not used), in practice time; otherwise on no schedule\n  (`NextRunAt` null). A `ClaimSnapshotRunTime` that\
+        \ is not a time, while the setting chooses `Service`, gives no\n  schedule and a `NeedsPerson` alert (code `claim_snapshot_no_time`),\
         \ resolved on its own when it is one.\n  `runWorkflowJob` runs it at once. One run at a time (`409` `run_in_progress`).\n\
         - *One writer:* the program takes its snapshots at claim creation and when an insurance payment is received only\n\
         \  when `ClaimSnapshotTriggerType` names those, and with `Service` deletes none when a new claim is cancelled. So\n\
