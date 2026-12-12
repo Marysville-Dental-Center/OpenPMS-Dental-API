@@ -933,8 +933,16 @@ charges' failure email) all send this way, as the program's `EmailMessages.SendE
   purpose (`PreferRecallMethod` for `Recall`, `PreferConfirmMethod` for `Confirmation` and `Reminder`,
   else `PreferContactMethod`, the general one when the specific one is `None`) is Do Not Call: 409
   `do_not_contact`. The opt-out list unreadable is 503 `consent_unknown` (fail closed). A sent bulk
-  email carries the unsubscribe link (at the end of the text and HTML bodies) and the
-  `List-Unsubscribe` and `List-Unsubscribe-Post` headers, as `sendCommEmail` adds them. A list window
+  email carries its own unsubscribe link, `<page>?t=<token>`: the page is the practice's setting
+  `Comm.Email.UnsubscribePageUrl` (settings catalog, part `Comm`), served by a patient-facing
+  application, and the token is sealed by the implementation (the address, the purpose, this send and
+  when it was made) and redeemed there with `redeemEmailUnsubscribe`. The link goes at the end of the
+  text and HTML bodies and in the `List-Unsubscribe` header, with `List-Unsubscribe-Post:
+  List-Unsubscribe=One-Click`. While the setting is empty no bulk email is sent: 409
+  `unsubscribe_page_not_set` (fail closed), and a `NeedsPerson` alert (code
+  `email_unsubscribe_not_ready`) says to set it; it resolves once a bulk email goes. The chart's
+  opt-outs are the ones `getPatientCommOptOuts` reads and `updatePatientCommOptOuts` and the
+  patient's own `updatePatientMePreferences` write (feature `CommOptOutArea` on `/patients`). A list window
   asks `checkEmailRecipients` first, so staff see who is skipped and why before anything is sent.
   `Statement` (a patient's account statement) and `PaymentFailure` (the recurring charges' failure
   email) are account email, not bulk: never skipped for an unsubscribe or the contact preference and

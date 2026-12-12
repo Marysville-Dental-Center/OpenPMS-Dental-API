@@ -579,7 +579,8 @@ tags:
 - name: Comm fax
   description: Faxes sent (a PDF to a number, with delivery confirmation) and received.
 - name: Comm opt-outs
-  description: STOP and START per phone number, and unsubscribes per email address. Every send checks them.
+  description: STOP and START per phone number, and unsubscribes per email address. Every send checks them. A bulk email carries
+    a link to the practice's unsubscribe page; the page redeems it here (`redeemEmailUnsubscribe`).
 - name: Comm web messages
   description: 'Messages people send through a web form of a patient-facing application (a contact form): kept, forwarded
     to the practice''s inbox address until delivered, and an inbox item for the contact when they gave a phone number.'
@@ -25000,27 +25001,33 @@ paths:
         \ `General`): 409 `opted_out`; or when the chart's contact preference for the\n  purpose (`PreferRecallMethod` for\
         \ `Recall`, `PreferConfirmMethod` for `Confirmation` and `Reminder`,\n  else `PreferContactMethod`, the general one\
         \ when the specific one is `None`) is Do Not Call: 409\n  `do_not_contact`. The opt-out list unreadable is 503 `consent_unknown`\
-        \ (fail closed). A sent bulk\n  email carries the unsubscribe link (at the end of the text and HTML bodies) and the\n\
-        \  `List-Unsubscribe` and `List-Unsubscribe-Post` headers, as `sendCommEmail` adds them. A list window\n  asks `checkEmailRecipients`\
-        \ first, so staff see who is skipped and why before anything is sent.\n  `Statement` (a patient's account statement)\
-        \ and `PaymentFailure` (the recurring charges' failure\n  email) are account email, not bulk: never skipped for an\
-        \ unsubscribe or the contact preference and\n  with no unsubscribe link: they always go to the patient's address.\
-        \ The chart's `Statements` email\n  opt-out (`commoptout`) is ignored for every purpose (decision 2026-12-12: a statement\
-        \ cannot be opted\n  out of, and the recurring charges' failure email always goes).\n- *Through the address's account:*\
-        \ SMTP (implicit TLS on port 465, STARTTLS otherwise as `UseSSL`\n  says) with the stored password; Google and Microsoft\
-        \ through their mail APIs with the stored\n  sign-in, its access token refreshed as needed. Limits the mail service\
-        \ states are kept: a Google\n  address that reached its sending limit sends nothing until the time the service gave\
-        \ (at most 24\n  hours; 503 `sending_limit` with `Retry-After`), and a Microsoft address sends at most 30 messages\
-        \ a\n  minute (a send over it waits). A request the service may have accepted (a server error or a timeout\n  after\
-        \ the message was handed over) is never sent again by the server.\n\nThe message is recorded in `emailmessage` and\
-        \ `emailattach` whether or not it went (except a Direct\nmessage that could not be encrypted), as the program records\
-        \ it: `Sent`, `SentDirect`, or `SendFailed`\nwith `FailReason` (\"Sent failed with error: ...\"), `MsgDateTime` the\
-        \ time sent, `UserNum` the caller\n(else 0), `MsgType` as sent (`Manual` when left out). A sent message is entered\
-        \ in the security log\n(`EmailSend`, \"Email Sent\", for `PatNum`). An address that is not set up (`CredentialState`\
-        \ `None` or\n`NeedsSignIn`, or a Google or Microsoft address whose OAuth client is not set up) is 409\n`address_not_ready`\
-        \ and records nothing. The response is the recorded message (`SentOrReceived`\n`SendFailed` when the mail service\
-        \ refused it: HTTP 200, the failure is the message's). Emits\n`emailmessage.sent` for a sent message and `emailmessage.created`\
-        \ or `emailmessage.updated` for the\nrecord.\n"
+        \ (fail closed). A sent bulk\n  email carries its own unsubscribe link, `<page>?t=<token>`: the page is the practice's\
+        \ setting\n  `Comm.Email.UnsubscribePageUrl` (settings catalog, part `Comm`), served by a patient-facing\n  application,\
+        \ and the token is sealed by the implementation (the address, the purpose, this send and\n  when it was made) and\
+        \ redeemed there with `redeemEmailUnsubscribe`. The link goes at the end of the\n  text and HTML bodies and in the\
+        \ `List-Unsubscribe` header, with `List-Unsubscribe-Post:\n  List-Unsubscribe=One-Click`. While the setting is empty\
+        \ no bulk email is sent: 409\n  `unsubscribe_page_not_set` (fail closed), and a `NeedsPerson` alert (code\n  `email_unsubscribe_not_ready`)\
+        \ says to set it; it resolves once a bulk email goes. The chart's\n  opt-outs are the ones `getPatientCommOptOuts`\
+        \ reads and `updatePatientCommOptOuts` and the\n  patient's own `updatePatientMePreferences` write (feature `CommOptOutArea`\
+        \ on `/patients`). A list window\n  asks `checkEmailRecipients` first, so staff see who is skipped and why before\
+        \ anything is sent.\n  `Statement` (a patient's account statement) and `PaymentFailure` (the recurring charges' failure\n\
+        \  email) are account email, not bulk: never skipped for an unsubscribe or the contact preference and\n  with no unsubscribe\
+        \ link: they always go to the patient's address. The chart's `Statements` email\n  opt-out (`commoptout`) is ignored\
+        \ for every purpose (decision 2026-12-12: a statement cannot be opted\n  out of, and the recurring charges' failure\
+        \ email always goes).\n- *Through the address's account:* SMTP (implicit TLS on port 465, STARTTLS otherwise as `UseSSL`\n\
+        \  says) with the stored password; Google and Microsoft through their mail APIs with the stored\n  sign-in, its access\
+        \ token refreshed as needed. Limits the mail service states are kept: a Google\n  address that reached its sending\
+        \ limit sends nothing until the time the service gave (at most 24\n  hours; 503 `sending_limit` with `Retry-After`),\
+        \ and a Microsoft address sends at most 30 messages a\n  minute (a send over it waits). A request the service may\
+        \ have accepted (a server error or a timeout\n  after the message was handed over) is never sent again by the server.\n\
+        \nThe message is recorded in `emailmessage` and `emailattach` whether or not it went (except a Direct\nmessage that\
+        \ could not be encrypted), as the program records it: `Sent`, `SentDirect`, or `SendFailed`\nwith `FailReason` (\"\
+        Sent failed with error: ...\"), `MsgDateTime` the time sent, `UserNum` the caller\n(else 0), `MsgType` as sent (`Manual`\
+        \ when left out). A sent message is entered in the security log\n(`EmailSend`, \"Email Sent\", for `PatNum`). An address\
+        \ that is not set up (`CredentialState` `None` or\n`NeedsSignIn`, or a Google or Microsoft address whose OAuth client\
+        \ is not set up) is 409\n`address_not_ready` and records nothing. The response is the recorded message (`SentOrReceived`\n\
+        `SendFailed` when the mail service refused it: HTTP 200, the failure is the message's). Emits\n`emailmessage.sent`\
+        \ for a sent message and `emailmessage.created` or `emailmessage.updated` for the\nrecord.\n"
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -43222,6 +43229,111 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /patients/{PatNum}/CommOptOuts:
+    get:
+      operationId: getPatientCommOptOuts
+      summary: Get the kinds of automated texts and email the patient opted out of.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission:
+      - FamilyModule
+      - AppointmentsModule
+      - ChartModule
+      - AccountModule
+      - TPModule
+      description: 'The chart''s communication opt-outs (`commoptout`, one row per patient), as the program''s Edit Patient
+        window shows them: for texts and for email, the kinds of automated message the patient does not want. `All` means
+        every kind. Feature `CommOptOutArea` on `/patients` (decision 2026-12-12): with it listed, the API is the one writer
+        of `commoptout` (`updatePatientCommOptOuts`, and the patient''s own choices through `updatePatientMePreferences`),
+        and a client writes the table only through them. `Statements` is never listed: statements and other account email
+        cannot be opted out of, and a `Statements` flag a chart holds from before is kept as it is and ignored by every send.
+        A patient with no row answers with both lists empty. Which sends honour which kind: `sendEmailMessage`''s "The purpose"
+        for email (`Recall`: `WebSchedRecall`; `Confirmation`: `eConfirm`; `Reminder`: `eReminder`; `General`: `GeneralMessages`);
+        texts keep STOP, START and "OK to text" (`comm/optouts`, `TxtMsgOk`) as well.'
+      parameters:
+      - name: PatNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The patient's opt-outs.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientCommOptOuts'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: updatePatientCommOptOuts
+      summary: Change the kinds of automated texts and email the patient opted out of.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission:
+      - PatientEdit
+      description: 'Staff change the chart''s opt-outs, as the program''s Edit Patient window does (its "Exclude from" box,
+        with every kind or none). Each list sent replaces that mode''s kinds; a list left out is unchanged. `Statements` is
+        not a kind that can be sent: a list naming it is refused, 422 `statements_not_optional` (decision 2026-12-12: a statement
+        cannot be opted out of), and a `Statements` flag the chart already holds is kept as it is. The row is made on the
+        first change. Feature `CommOptOutArea`. Entered in the security log (`PatientEdit`, "Communication opt-outs changed",
+        the kinds only); emits `patient.updated`.'
+      parameters:
+      - name: PatNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatientCommOptOutsUpdate'
+      responses:
+        '200':
+          description: The patient's opt-outs after the change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientCommOptOuts'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
   /patients/{PatNum}/Family:
     get:
       operationId: getPatientFamily
@@ -71673,9 +71785,15 @@ paths:
     put:
       operationId: updatePatientMePreferences
       summary: Change the patient's contact preferences.
-      description: Scope `write`. Writes the chart's contact method, confirmation and recall methods, text consent and language.
-        Turning text consent off here also adds the number to the communication part's opt-out list; turning it on removes
-        a STOP only when the patient says so (`ResumeTexts`).
+      description: 'Scope `write`. Writes the chart''s contact method, confirmation and recall methods, text consent and language.
+        Turning text consent off here also adds the number to the communication part''s opt-out list; turning it on removes
+        a STOP only when the patient says so (`ResumeTexts`). `EmailOptOuts` (feature `CommOptOutArea` on `/patients`; decision
+        2026-12-12) writes the chart''s email opt-outs through the same rule as `updatePatientCommOptOuts`, the four kinds
+        only: the kinds sent change, the others are kept. All four true is stored as `All`; a kind set false while the chart
+        says `All` replaces `All` with the kinds still true. No other flag is touched, `Statements` included. A kind set false
+        also opts the patient''s email address back in when it had unsubscribed (`comm/optouts`, source `Patient`), so the
+        patient''s own choice here undoes an unsubscribe link. Entered in the security log under the client''s user; emits
+        `patient.me.updated` and `patient.updated`.'
       tags:
       - PatientMe
       x-since: '1.0'
@@ -76602,11 +76720,16 @@ paths:
 
         Refused when the address is not a single valid mailbox (`400`), has unsubscribed (`409`
 
-        `opted_out`), the patient''s chart says not to contact them (`409` `do_not_contact`), or the send
+        `opted_out`), the patient''s chart says not to contact them (`409` `do_not_contact`), the send
 
-        switch is off (`409` `sending_disabled`). The email is recorded as sent in the patient''s
+        switch is off (`409` `sending_disabled`), or the practice''s unsubscribe page is not set (`409`
 
-        communication history, and every message carries an unsubscribe link and header. A bounce reported
+        `unsubscribe_page_not_set`). The email is recorded as sent in the patient''s communication history, and
+
+        every message carries its own unsubscribe link and the `List-Unsubscribe` headers (`sendEmailMessage`,
+
+        "The purpose": a sealed token on the practice''s unsubscribe page, redeemed by `redeemEmailUnsubscribe`). A bounce
+        reported
 
         later sets `State: Bounced` and emits `comm.email.bounced`. Emits `comm.email.sent` or
 
@@ -77095,6 +77218,93 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
+  /comm/optouts/Unsubscribe:
+    post:
+      operationId: redeemEmailUnsubscribe
+      summary: Unsubscribe an email address with the link a bulk email carried.
+      description: 'Called by the patient-facing application that serves the practice''s unsubscribe page, on its own
+
+        certificate (no patient signs in to unsubscribe), when the person who received the email confirms on the
+
+        page, or when their mail program posts the one-click unsubscribe (`List-Unsubscribe-Post:
+
+        List-Unsubscribe=One-Click`, RFC 8058) to it. Never on a plain visit to the page: mail scanners follow
+
+        links.
+
+
+        Every bulk email (`sendEmailMessage` with `Purpose` `Recall`, `Confirmation`, `Reminder` or `General`, and
+
+        `sendCommEmail`) carries its own link, `<page>?t=<token>`: the page is the practice''s setting
+
+        `Comm.Email.UnsubscribePageUrl` (settings catalog, part `Comm`), and the token is sealed (encrypted and
+
+        authenticated) by the implementation with a key of its key store, so it cannot be read, changed or made
+
+        up, and it carries the address, the purpose, the send and when it was made. The same link is in the
+
+        `List-Unsubscribe` header, with `List-Unsubscribe-Post`, and at the end of the text and HTML bodies.
+
+        While the setting is empty no bulk email is sent (`409` `unsubscribe_page_not_set`, and a `NeedsPerson`
+
+        alert, code `email_unsubscribe_not_ready`, says to set it); statements and other account email carry no
+
+        link and are always sent (decision 2026-12-12).
+
+
+        Redeeming records the address as `OptedOut`, `Source` `UnsubscribeLink`, `Channel` `Email`; an address
+
+        already opted out is left as it is (the answer is the same, `AlreadyUnsubscribed` true), so a link may be
+
+        used any number of times. The address is then skipped by every bulk email, whichever chart holds it, until
+
+        the patient chooses a kind again (`updatePatientMePreferences`) or staff opt it back in
+
+        (`createCommOptOut`). Statements and other account email still go. The answer names no patient and no
+
+        address: the page says "this address". A token that cannot be opened or was altered is `422`
+
+        `unsubscribe_token_invalid`; one older than the implementation keeps them (at least a year: mail sits in
+
+        inboxes) is `422` `unsubscribe_token_expired`; without its key the implementation answers `503`
+
+        `unsubscribe_unavailable`. The token never reaches a log. Emits `comm.optout.updated` for a new opt-out.
+
+        '
+      tags:
+      - Comm opt-outs
+      x-since: '1.0'
+      x-permission:
+      - PatientPortal
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommEmailUnsubscribe'
+      responses:
+        '200':
+          description: The address is unsubscribed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommEmailUnsubscribeResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
         default:
           $ref: '#/components/responses/Problem'
   /comm/webmessages:
@@ -102368,6 +102578,39 @@ components:
       - Sent
       - Failed
       - Bounced
+    CommEmailUnsubscribe:
+      type: object
+      required:
+      - Token
+      properties:
+        Token:
+          type: string
+          minLength: 1
+          maxLength: 1024
+          description: The `t` of the link, as it came.
+    CommEmailUnsubscribeResult:
+      type: object
+      required:
+      - Unsubscribed
+      - AlreadyUnsubscribed
+      - Kinds
+      properties:
+        Unsubscribed:
+          type: boolean
+          description: Always true.
+        AlreadyUnsubscribed:
+          type: boolean
+          description: The address was opted out before this request.
+        Kinds:
+          type: array
+          description: What the address no longer gets; statements and other account email still go.
+          items:
+            type: string
+            enum:
+            - Recall
+            - Confirmation
+            - Reminder
+            - General
     CommFax:
       type: object
       required:
@@ -103117,7 +103360,10 @@ components:
           - Staff
           - Provider
           - Bounce
-          description: '`Provider`: the messaging provider reported the number as blocked.'
+          - Patient
+          description: '`Provider`: the messaging provider reported the number as blocked. `UnsubscribeLink`: an email''s
+            unsubscribe link (`redeemEmailUnsubscribe`). `Patient`: the patient''s own choice in a patient-facing application
+            (`updatePatientMePreferences`).'
         Keyword:
           type:
           - string
@@ -136227,6 +136473,64 @@ components:
       - PatNumCloneFrom
       - SecurityHash
       - TrophyFolder
+    PatientCommOptOutType:
+      type: string
+      description: A kind of automated message a patient may opt out of (the program's `CommOptOutType`, without `Statements`,
+        which cannot be opted out of). `All` is every kind.
+      enum:
+      - All
+      - eConfirm
+      - eReminder
+      - eThankYou
+      - WebSchedRecall
+      - WebSchedASAP
+      - PatientPortalInvites
+      - Verify
+      - Arrivals
+      - Birthdays
+      - GeneralMessages
+      - MsgToPay
+      x-core: true
+    PatientCommOptOuts:
+      type: object
+      x-table: commoptout
+      description: The kinds of automated texts and email a patient opted out of (`commoptout`).
+      required:
+      - PatNum
+      - Text
+      - Email
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        Text:
+          type: array
+          description: Texts (`OptOutSms`).
+          items:
+            $ref: '#/components/schemas/PatientCommOptOutType'
+        Email:
+          type: array
+          description: Email (`OptOutEmail`).
+          items:
+            $ref: '#/components/schemas/PatientCommOptOutType'
+      x-core: true
+    PatientCommOptOutsUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        Text:
+          type: array
+          maxItems: 12
+          description: The kinds of texts opted out of; empty for none.
+          items:
+            $ref: '#/components/schemas/PatientCommOptOutType'
+        Email:
+          type: array
+          maxItems: 12
+          description: The kinds of email opted out of; empty for none.
+          items:
+            $ref: '#/components/schemas/PatientCommOptOutType'
+      x-core: true
     PatientCreate:
       type: object
       description: Fields for a new Patient.
@@ -138036,6 +138340,23 @@ components:
           type: boolean
           readOnly: true
           description: The number replied STOP; texts are not sent until it resumes.
+        EmailOptOuts:
+          type: object
+          description: 'The kinds of bulk email the patient does not want (true: not sent), as the chart''s communication
+            opt-outs hold them (`getPatientCommOptOuts`): `Recall` is `WebSchedRecall`, `Confirmation` `eConfirm`, `Reminder`
+            `eReminder`, `General` `GeneralMessages`. Read: a kind is true when the chart has its flag or `All`, or when the
+            patient''s email address unsubscribed (`comm/optouts`, every kind); all four true when the list cannot be read
+            (fail closed). Statements and other account email are always sent and are not listed. Feature `CommOptOutArea`
+            on `/patients`.'
+          properties:
+            Recall:
+              type: boolean
+            Confirmation:
+              type: boolean
+            Reminder:
+              type: boolean
+            General:
+              type: boolean
     PatientMeRecall:
       type: object
       required:
@@ -169938,7 +170259,8 @@ components:
 
         `ClosedDate`, `TooLate` (past its useful time), `LimitReached` (the job''s per-patient or per-run limit),
 
-        `ChannelUnavailable`, `DoNotContact` (the chart''s contact preference says not to), `MessagedRecently`
+        `ChannelUnavailable` (no texting or mail service; or bulk email while the practice''s unsubscribe page is not set,
+        `Detail` `unsubscribe_page_not_set`), `DoNotContact` (the chart''s contact preference says not to), `MessagedRecently`
 
         (inside the minimum gap between messages), `InConversation` (already texting with the office),
 

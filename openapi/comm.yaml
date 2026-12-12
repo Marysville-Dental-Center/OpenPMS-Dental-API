@@ -21,7 +21,9 @@ x-tags:
   - name: Comm fax
     description: Faxes sent (a PDF to a number, with delivery confirmation) and received.
   - name: Comm opt-outs
-    description: STOP and START per phone number, and unsubscribes per email address. Every send checks them.
+    description: >-
+      STOP and START per phone number, and unsubscribes per email address. Every send checks them. A bulk email
+      carries a link to the practice's unsubscribe page; the page redeems it here (`redeemEmailUnsubscribe`).
   - name: Comm web messages
     description: >-
       Messages people send through a web form of a patient-facing application (a contact form): kept, forwarded to
@@ -1516,9 +1518,11 @@ paths:
         `DocNum`.
 
         Refused when the address is not a single valid mailbox (`400`), has unsubscribed (`409`
-        `opted_out`), the patient's chart says not to contact them (`409` `do_not_contact`), or the send
-        switch is off (`409` `sending_disabled`). The email is recorded as sent in the patient's
-        communication history, and every message carries an unsubscribe link and header. A bounce reported
+        `opted_out`), the patient's chart says not to contact them (`409` `do_not_contact`), the send
+        switch is off (`409` `sending_disabled`), or the practice's unsubscribe page is not set (`409`
+        `unsubscribe_page_not_set`). The email is recorded as sent in the patient's communication history, and
+        every message carries its own unsubscribe link and the `List-Unsubscribe` headers (`sendEmailMessage`,
+        "The purpose": a sealed token on the practice's unsubscribe page, redeemed by `redeemEmailUnsubscribe`). A bounce reported
         later sets `State: Bounced` and emits `comm.email.bounced`. Emits `comm.email.sent` or
         `comm.email.failed`.
 
@@ -1850,6 +1854,59 @@ paths:
         "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /comm/optouts/Unsubscribe:
+    post:
+      operationId: redeemEmailUnsubscribe
+      summary: Unsubscribe an email address with the link a bulk email carried.
+      description: |
+        Called by the patient-facing application that serves the practice's unsubscribe page, on its own
+        certificate (no patient signs in to unsubscribe), when the person who received the email confirms on the
+        page, or when their mail program posts the one-click unsubscribe (`List-Unsubscribe-Post:
+        List-Unsubscribe=One-Click`, RFC 8058) to it. Never on a plain visit to the page: mail scanners follow
+        links.
+
+        Every bulk email (`sendEmailMessage` with `Purpose` `Recall`, `Confirmation`, `Reminder` or `General`, and
+        `sendCommEmail`) carries its own link, `<page>?t=<token>`: the page is the practice's setting
+        `Comm.Email.UnsubscribePageUrl` (settings catalog, part `Comm`), and the token is sealed (encrypted and
+        authenticated) by the implementation with a key of its key store, so it cannot be read, changed or made
+        up, and it carries the address, the purpose, the send and when it was made. The same link is in the
+        `List-Unsubscribe` header, with `List-Unsubscribe-Post`, and at the end of the text and HTML bodies.
+        While the setting is empty no bulk email is sent (`409` `unsubscribe_page_not_set`, and a `NeedsPerson`
+        alert, code `email_unsubscribe_not_ready`, says to set it); statements and other account email carry no
+        link and are always sent (decision 2026-12-12).
+
+        Redeeming records the address as `OptedOut`, `Source` `UnsubscribeLink`, `Channel` `Email`; an address
+        already opted out is left as it is (the answer is the same, `AlreadyUnsubscribed` true), so a link may be
+        used any number of times. The address is then skipped by every bulk email, whichever chart holds it, until
+        the patient chooses a kind again (`updatePatientMePreferences`) or staff opt it back in
+        (`createCommOptOut`). Statements and other account email still go. The answer names no patient and no
+        address: the page says "this address". A token that cannot be opened or was altered is `422`
+        `unsubscribe_token_invalid`; one older than the implementation keeps them (at least a year: mail sits in
+        inboxes) is `422` `unsubscribe_token_expired`; without its key the implementation answers `503`
+        `unsubscribe_unavailable`. The token never reaches a log. Emits `comm.optout.updated` for a new opt-out.
+      tags: [Comm opt-outs]
+      x-since: "1.0"
+      x-permission: [PatientPortal]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CommEmailUnsubscribe'}
+      responses:
+        "200":
+          description: The address is unsubscribed.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommEmailUnsubscribeResult'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        "429": {$ref: 'common.yaml#/components/responses/TooManyRequests'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   # ------------------------------------------------------------------ web messages
   /comm/webmessages:
@@ -3271,7 +3328,7 @@ components:
         Channel: {$ref: '#/components/schemas/CommOptOutChannel'}
         Address: {type: string, description: A phone number (E.164) or an email address.}
         State: {type: string, enum: [OptedOut, OptedIn]}
-        Source: {type: string, enum: [Keyword, UnsubscribeLink, Staff, Provider, Bounce], description: '`Provider`: the messaging provider reported the number as blocked.'}
+        Source: {type: string, enum: [Keyword, UnsubscribeLink, Staff, Provider, Bounce, Patient], description: '`Provider`: the messaging provider reported the number as blocked. `UnsubscribeLink`: an email''s unsubscribe link (`redeemEmailUnsubscribe`). `Patient`: the patient''s own choice in a patient-facing application (`updatePatientMePreferences`).'}
         Keyword: {type: [string, 'null'], description: The text as received, for a keyword.}
         TextNum: {type: [integer, 'null'], format: int64}
         PatNums:
@@ -3304,6 +3361,21 @@ components:
         Items: {type: array, items: {$ref: '#/components/schemas/CommOptOut'}}
         Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
         ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    CommEmailUnsubscribe:
+      type: object
+      required: [Token]
+      properties:
+        Token: {type: string, minLength: 1, maxLength: 1024, description: 'The `t` of the link, as it came.'}
+    CommEmailUnsubscribeResult:
+      type: object
+      required: [Unsubscribed, AlreadyUnsubscribed, Kinds]
+      properties:
+        Unsubscribed: {type: boolean, description: Always true.}
+        AlreadyUnsubscribed: {type: boolean, description: The address was opted out before this request.}
+        Kinds:
+          type: array
+          description: What the address no longer gets; statements and other account email still go.
+          items: {type: string, enum: [Recall, Confirmation, Reminder, General]}
     # ---------------------------------------------------------------- inbox
     CommInboxReason:
       type: string

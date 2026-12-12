@@ -3490,7 +3490,7 @@ components:
         `AppointmentChanged` (moved, broken or confirmed since), `Booked`, `Replied`, `Paid` (a sequence's stop
         condition), `PatientInactive`, `Deceased`, `SendingDisabled` (the global switch), `NotOnTestAllowlist`,
         `ClosedDate`, `TooLate` (past its useful time), `LimitReached` (the job's per-patient or per-run limit),
-        `ChannelUnavailable`, `DoNotContact` (the chart's contact preference says not to), `MessagedRecently`
+        `ChannelUnavailable` (no texting or mail service; or bulk email while the practice's unsubscribe page is not set, `Detail` `unsubscribe_page_not_set`), `DoNotContact` (the chart's contact preference says not to), `MessagedRecently`
         (inside the minimum gap between messages), `InConversation` (already texting with the office),
         `AlreadyKnown` (a caller who is a patient, a business or already booked), `NotTextable` (a toll-free or
         landline number), `BookedOnline` (booked so recently that the reminder would repeat the booking

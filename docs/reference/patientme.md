@@ -141,7 +141,7 @@ Operation: `getPatientMePreferences` · since 1.0 · permission: any signed-in u
 
 **Change the patient's contact preferences.**
 
-Scope `write`. Writes the chart's contact method, confirmation and recall methods, text consent and language. Turning text consent off here also adds the number to the communication part's opt-out list; turning it on removes a STOP only when the patient says so (`ResumeTexts`).
+Scope `write`. Writes the chart's contact method, confirmation and recall methods, text consent and language. Turning text consent off here also adds the number to the communication part's opt-out list; turning it on removes a STOP only when the patient says so (`ResumeTexts`). `EmailOptOuts` (feature `CommOptOutArea` on `/patients`; decision 2026-12-12) writes the chart's email opt-outs through the same rule as `updatePatientCommOptOuts`, the four kinds only: the kinds sent change, the others are kept. All four true is stored as `All`; a kind set false while the chart says `All` replaces `All` with the kinds still true. No other flag is touched, `Statements` included. A kind set false also opts the patient's email address back in when it had unsubscribed (`comm/optouts`, source `Patient`), so the patient's own choice here undoes an unsubscribe link. Entered in the security log under the client's user; emits `patient.me.updated` and `patient.updated`.
 
 Operation: `updatePatientMePreferences` · since 1.0 · permission: any signed-in user · patient token: own data and family only
 
@@ -1073,6 +1073,7 @@ The questionnaire answers kept in the medical note (and on the archived PDF).
 | `Language` | string |  |
 | `Preferred` | string |  |
 | `TextsStopped` | boolean | read-only · The number replied STOP; texts are not sent until it resumes. |
+| `EmailOptOuts` | object | The kinds of bulk email the patient does not want (true: not sent), as the chart's communication opt-outs hold them (`getPatientCommOptOuts`): `Recall` is `WebSchedRecall`, `Confirmation` `eConfirm`, `Reminder` `eReminder`, `General` `GeneralMessages`. Read: a kind is true when the chart has its flag or `All`, or when the patient's email address unsubscribed (`comm/optouts`, every kind); all four true when the list cannot be read (fail closed). Statements and other account email are always sent and are not listed. Feature `CommOptOutArea` on `/patients`. |
 
 ### PatientMeRegistration
 

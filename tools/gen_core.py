@@ -441,7 +441,7 @@ def build(catalog, tables, enums):
                 resp = schema_from(a.get("response", "self"), cls, key)
                 ok = ({"description": a.get("response_description", "Done.")} if resp is None
                       else json_ok(resp, a.get("response_description", "The result."), etag=bool(a.get("etag"))))
-                errs = [("400", "BadRequest"), *STD_READ, ("404", "NotFound")] + ([("409", "Conflict"), ("422", "UnprocessableEntity")] if method == "post" else [])
+                errs = [("400", "BadRequest"), *STD_READ, ("404", "NotFound")] + ([("409", "Conflict"), ("422", "UnprocessableEntity")] if method in ("post", "put") else [])
                 if a.get("if_match"):
                     errs.append(("412", "PreconditionFailed"))
                 op["responses"] = responses("204" if resp is None else "200", ok, *errs)

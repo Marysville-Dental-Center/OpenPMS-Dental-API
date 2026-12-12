@@ -46,9 +46,11 @@ practice's layout unless `BodyHtml` is given). Documents from the patient's char
 `DocNum`.
 
 Refused when the address is not a single valid mailbox (`400`), has unsubscribed (`409`
-`opted_out`), the patient's chart says not to contact them (`409` `do_not_contact`), or the send
-switch is off (`409` `sending_disabled`). The email is recorded as sent in the patient's
-communication history, and every message carries an unsubscribe link and header. A bounce reported
+`opted_out`), the patient's chart says not to contact them (`409` `do_not_contact`), the send
+switch is off (`409` `sending_disabled`), or the practice's unsubscribe page is not set (`409`
+`unsubscribe_page_not_set`). The email is recorded as sent in the patient's communication history, and
+every message carries its own unsubscribe link and the `List-Unsubscribe` headers (`sendEmailMessage`,
+"The purpose": a sealed token on the practice's unsubscribe page, redeemed by `redeemEmailUnsubscribe`). A bounce reported
 later sets `State: Bounced` and emits `comm.email.bounced`. Emits `comm.email.sent` or
 `comm.email.failed`.
 

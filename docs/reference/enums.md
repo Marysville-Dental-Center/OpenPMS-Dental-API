@@ -3341,6 +3341,25 @@ Indicates if the patient does or does not have permission to do a screening.
 | `Behavior` | 5 |
 | `Other` | 6 |
 
+## PatientCommOptOutType
+
+A kind of automated message a patient may opt out of (the program's `CommOptOutType`, without `Statements`, which cannot be opted out of). `All` is every kind.
+
+| Value | Stored as |
+|---|---|
+| `All` |  |
+| `eConfirm` |  |
+| `eReminder` |  |
+| `eThankYou` |  |
+| `WebSchedRecall` |  |
+| `WebSchedASAP` |  |
+| `PatientPortalInvites` |  |
+| `Verify` |  |
+| `Arrivals` |  |
+| `Birthdays` |  |
+| `GeneralMessages` |  |
+| `MsgToPay` |  |
+
 ## PatientGender
 
 Known as administrativeGender (HL7 OID of 2.16.840.1.113883.5.1) Male=M, Female=F, Unknown=Undifferentiated=UN.
@@ -6153,7 +6172,7 @@ How a step reaches a person. `Task` files a staff task instead of sending anythi
 
 ## WorkflowItemReason
 
-Why an item ended as it did. Skips: `NoTextConsent` (the patient has not agreed to texts), `NoEmailConsent`, `OptedOut` (STOP or unsubscribe on that number or address), `QuietHours`, `AlreadySent` (the deduplication key was used), `NoAddress` (no usable phone number or email), `InvalidAddress`, `NotEligible` (the patient, appointment or claim no longer meets the job's conditions), `AppointmentChanged` (moved, broken or confirmed since), `Booked`, `Replied`, `Paid` (a sequence's stop condition), `PatientInactive`, `Deceased`, `SendingDisabled` (the global switch), `NotOnTestAllowlist`, `ClosedDate`, `TooLate` (past its useful time), `LimitReached` (the job's per-patient or per-run limit), `ChannelUnavailable`, `DoNotContact` (the chart's contact preference says not to), `MessagedRecently` (inside the minimum gap between messages), `InConversation` (already texting with the office), `AlreadyKnown` (a caller who is a patient, a business or already booked), `NotTextable` (a toll-free or landline number), `BookedOnline` (booked so recently that the reminder would repeat the booking confirmation), `CheckUnavailable` (consent, opt-outs or history could not be read: fail closed). Failures: `ProviderRejected`, `ProviderUnavailable`, `TemplateMissing`, `RenderFailed`, `PayerUnreachable`, `NeedsPerson` (an outside site needs a person to act, such as a sign-in step; or a write into the practice database that is entered under a user, such as a staff task, while the job acts as none: `ActsAsUserNum`), `ValidationFailed`, `InternalError`. `None` for an item that went as planned.
+Why an item ended as it did. Skips: `NoTextConsent` (the patient has not agreed to texts), `NoEmailConsent`, `OptedOut` (STOP or unsubscribe on that number or address), `QuietHours`, `AlreadySent` (the deduplication key was used), `NoAddress` (no usable phone number or email), `InvalidAddress`, `NotEligible` (the patient, appointment or claim no longer meets the job's conditions), `AppointmentChanged` (moved, broken or confirmed since), `Booked`, `Replied`, `Paid` (a sequence's stop condition), `PatientInactive`, `Deceased`, `SendingDisabled` (the global switch), `NotOnTestAllowlist`, `ClosedDate`, `TooLate` (past its useful time), `LimitReached` (the job's per-patient or per-run limit), `ChannelUnavailable` (no texting or mail service; or bulk email while the practice's unsubscribe page is not set, `Detail` `unsubscribe_page_not_set`), `DoNotContact` (the chart's contact preference says not to), `MessagedRecently` (inside the minimum gap between messages), `InConversation` (already texting with the office), `AlreadyKnown` (a caller who is a patient, a business or already booked), `NotTextable` (a toll-free or landline number), `BookedOnline` (booked so recently that the reminder would repeat the booking confirmation), `CheckUnavailable` (consent, opt-outs or history could not be read: fail closed). Failures: `ProviderRejected`, `ProviderUnavailable`, `TemplateMissing`, `RenderFailed`, `PayerUnreachable`, `NeedsPerson` (an outside site needs a person to act, such as a sign-in step; or a write into the practice database that is entered under a user, such as a staff task, while the job acts as none: `ActsAsUserNum`), `ValidationFailed`, `InternalError`. `None` for an item that went as planned.
 
 | Value | Stored as |
 |---|---|

@@ -2,7 +2,7 @@
 
 # Comm opt-outs
 
-STOP and START per phone number, and unsubscribes per email address. Every send checks them.
+STOP and START per phone number, and unsubscribes per email address. Every send checks them. A bulk email carries a link to the practice's unsubscribe page; the page redeems it here (`redeemEmailUnsubscribe`).
 
 [Reference index](README.md)
 
@@ -86,7 +86,70 @@ Operation: `getCommOptOutStatus` · since 1.0 · permission: `TextMessageView` o
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
+### `POST /comm/optouts/Unsubscribe`
+
+**Unsubscribe an email address with the link a bulk email carried.**
+
+Called by the patient-facing application that serves the practice's unsubscribe page, on its own
+certificate (no patient signs in to unsubscribe), when the person who received the email confirms on the
+page, or when their mail program posts the one-click unsubscribe (`List-Unsubscribe-Post:
+List-Unsubscribe=One-Click`, RFC 8058) to it. Never on a plain visit to the page: mail scanners follow
+links.
+
+Every bulk email (`sendEmailMessage` with `Purpose` `Recall`, `Confirmation`, `Reminder` or `General`, and
+`sendCommEmail`) carries its own link, `<page>?t=<token>`: the page is the practice's setting
+`Comm.Email.UnsubscribePageUrl` (settings catalog, part `Comm`), and the token is sealed (encrypted and
+authenticated) by the implementation with a key of its key store, so it cannot be read, changed or made
+up, and it carries the address, the purpose, the send and when it was made. The same link is in the
+`List-Unsubscribe` header, with `List-Unsubscribe-Post`, and at the end of the text and HTML bodies.
+While the setting is empty no bulk email is sent (`409` `unsubscribe_page_not_set`, and a `NeedsPerson`
+alert, code `email_unsubscribe_not_ready`, says to set it); statements and other account email carry no
+link and are always sent (decision 2026-12-12).
+
+Redeeming records the address as `OptedOut`, `Source` `UnsubscribeLink`, `Channel` `Email`; an address
+already opted out is left as it is (the answer is the same, `AlreadyUnsubscribed` true), so a link may be
+used any number of times. The address is then skipped by every bulk email, whichever chart holds it, until
+the patient chooses a kind again (`updatePatientMePreferences`) or staff opt it back in
+(`createCommOptOut`). Statements and other account email still go. The answer names no patient and no
+address: the page says "this address". A token that cannot be opened or was altered is `422`
+`unsubscribe_token_invalid`; one older than the implementation keeps them (at least a year: mail sits in
+inboxes) is `422` `unsubscribe_token_expired`; without its key the implementation answers `503`
+`unsubscribe_unavailable`. The token never reaches a log. Emits `comm.optout.updated` for a new opt-out.
+
+Operation: `redeemEmailUnsubscribe` · since 1.0 · permission: `PatientPortal`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [CommEmailUnsubscribe](#commemailunsubscribe)
+
+| Response | Meaning |
+|---|---|
+| `200` | The address is unsubscribed. (application/json: [CommEmailUnsubscribeResult](#commemailunsubscriberesult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `429` | Rate limited. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+| `default` | An error. |
+
 ## Schemas
+
+### CommEmailUnsubscribe
+
+| Field | Type | Notes |
+|---|---|---|
+| `Token` | string | **required** · The `t` of the link, as it came. |
+
+### CommEmailUnsubscribeResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `Unsubscribed` | boolean | **required** · Always true. |
+| `AlreadyUnsubscribed` | boolean | **required** · The address was opted out before this request. |
+| `Kinds` | array of one of `Recall`, `Confirmation`, `Reminder`, `General` | **required** · What the address no longer gets; statements and other account email still go. |
 
 ### CommOptOut
 
@@ -96,7 +159,7 @@ Operation: `getCommOptOutStatus` · since 1.0 · permission: `TextMessageView` o
 | `Channel` | [CommOptOutChannel](enums.md#commoptoutchannel) | **required** |
 | `Address` | string | **required** · A phone number (E.164) or an email address. |
 | `State` | one of `OptedOut`, `OptedIn` | **required** |
-| `Source` | one of `Keyword`, `UnsubscribeLink`, `Staff`, `Provider`, `Bounce` | **required** · `Provider`: the messaging provider reported the number as blocked. |
+| `Source` | one of `Keyword`, `UnsubscribeLink`, `Staff`, `Provider`, `Bounce`, `Patient` | **required** · `Provider`: the messaging provider reported the number as blocked. `UnsubscribeLink`: an email's unsubscribe link (`redeemEmailUnsubscribe`). `Patient`: the patient's own choice in a patient-facing application (`updatePatientMePreferences`). |
 | `Keyword` | string, or null | The text as received |
 | `TextNum` | integer (int64), or null |  |
 | `PatNums` | array of integer (int64) | The charts whose "OK to text" was changed with it. |

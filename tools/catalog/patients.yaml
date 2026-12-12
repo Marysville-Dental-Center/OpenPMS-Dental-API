@@ -286,7 +286,81 @@ domains:
                     merged patient's value is kept (the window's "Yes"); the kept patient's value stays for the others.
             response: self
             response_description: The patient who kept the records.
+          - name: CommOptOuts
+            scope: item
+            method: GET
+            operationId: getPatientCommOptOuts
+            summary: Get the kinds of automated texts and email the patient opted out of.
+            description: >-
+              The chart's communication opt-outs (`commoptout`, one row per patient), as the program's Edit Patient
+              window shows them: for texts and for email, the kinds of automated message the patient does not want.
+              `All` means every kind. Feature `CommOptOutArea` on `/patients` (decision 2026-12-12): with it listed,
+              the API is the one writer of `commoptout` (`updatePatientCommOptOuts`, and the patient's own choices
+              through `updatePatientMePreferences`), and a client writes the table only through them. `Statements` is
+              never listed: statements and other account email cannot be opted out of, and a `Statements` flag a chart
+              holds from before is kept as it is and ignored by every send. A patient with no row answers with both
+              lists empty. Which sends honour which kind: `sendEmailMessage`'s "The purpose" for email (`Recall`:
+              `WebSchedRecall`; `Confirmation`: `eConfirm`; `Reminder`: `eReminder`; `General`: `GeneralMessages`);
+              texts keep STOP, START and "OK to text" (`comm/optouts`, `TxtMsgOk`) as well.
+            permission: [FamilyModule, AppointmentsModule, ChartModule, AccountModule, TPModule]
+            etag: true
+            response: PatientCommOptOuts
+            response_description: The patient's opt-outs.
+          - name: CommOptOuts
+            scope: item
+            method: PUT
+            operationId: updatePatientCommOptOuts
+            summary: Change the kinds of automated texts and email the patient opted out of.
+            description: >-
+              Staff change the chart's opt-outs, as the program's Edit Patient window does (its "Exclude from" box,
+              with every kind or none). Each list sent replaces that mode's kinds; a list left out is unchanged.
+              `Statements` is not a kind that can be sent: a list naming it is refused, 422 `statements_not_optional`
+              (decision 2026-12-12: a statement cannot be opted out of), and a `Statements` flag the chart already
+              holds is kept as it is. The row is made on the first change. Feature `CommOptOutArea`. Entered in the
+              security log (`PatientEdit`, "Communication opt-outs changed", the kinds only); emits `patient.updated`.
+            permission: [PatientEdit]
+            if_match: true
+            etag: true
+            request: PatientCommOptOutsUpdate
+            response: PatientCommOptOuts
+            response_description: The patient's opt-outs after the change.
         schemas:
+          PatientCommOptOutType:
+            type: string
+            description: >-
+              A kind of automated message a patient may opt out of (the program's `CommOptOutType`, without
+              `Statements`, which cannot be opted out of). `All` is every kind.
+            enum: [All, eConfirm, eReminder, eThankYou, WebSchedRecall, WebSchedASAP, PatientPortalInvites, Verify,
+                   Arrivals, Birthdays, GeneralMessages, MsgToPay]
+          PatientCommOptOuts:
+            type: object
+            x-table: commoptout
+            description: The kinds of automated texts and email a patient opted out of (`commoptout`).
+            required: [PatNum, Text, Email]
+            properties:
+              PatNum: {type: integer, format: int64}
+              Text:
+                type: array
+                description: Texts (`OptOutSms`).
+                items: {$ref: '#/components/schemas/PatientCommOptOutType'}
+              Email:
+                type: array
+                description: Email (`OptOutEmail`).
+                items: {$ref: '#/components/schemas/PatientCommOptOutType'}
+          PatientCommOptOutsUpdate:
+            type: object
+            minProperties: 1
+            properties:
+              Text:
+                type: array
+                maxItems: 12
+                description: The kinds of texts opted out of; empty for none.
+                items: {$ref: '#/components/schemas/PatientCommOptOutType'}
+              Email:
+                type: array
+                maxItems: 12
+                description: The kinds of email opted out of; empty for none.
+                items: {$ref: '#/components/schemas/PatientCommOptOutType'}
           PatientSimple:
             type: object
             x-table: patient

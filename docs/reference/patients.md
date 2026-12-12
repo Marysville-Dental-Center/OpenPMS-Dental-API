@@ -1071,6 +1071,54 @@ Operation: `deletePatient` · since 1.0 · permission: `PatientEdit`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `GET /patients/{PatNum}/CommOptOuts`
+
+**Get the kinds of automated texts and email the patient opted out of.**
+
+The chart's communication opt-outs (`commoptout`, one row per patient), as the program's Edit Patient window shows them: for texts and for email, the kinds of automated message the patient does not want. `All` means every kind. Feature `CommOptOutArea` on `/patients` (decision 2026-12-12): with it listed, the API is the one writer of `commoptout` (`updatePatientCommOptOuts`, and the patient's own choices through `updatePatientMePreferences`), and a client writes the table only through them. `Statements` is never listed: statements and other account email cannot be opted out of, and a `Statements` flag a chart holds from before is kept as it is and ignored by every send. A patient with no row answers with both lists empty. Which sends honour which kind: `sendEmailMessage`'s "The purpose" for email (`Recall`: `WebSchedRecall`; `Confirmation`: `eConfirm`; `Reminder`: `eReminder`; `General`: `GeneralMessages`); texts keep STOP, START and "OK to text" (`comm/optouts`, `TxtMsgOk`) as well.
+
+Operation: `getPatientCommOptOuts` · since 1.0 · permission: `FamilyModule` or `AppointmentsModule` or `ChartModule` or `AccountModule` or `TPModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The patient's opt-outs. (application/json: [PatientCommOptOuts](#patientcommoptouts)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `PUT /patients/{PatNum}/CommOptOuts`
+
+**Change the kinds of automated texts and email the patient opted out of.**
+
+Staff change the chart's opt-outs, as the program's Edit Patient window does (its "Exclude from" box, with every kind or none). Each list sent replaces that mode's kinds; a list left out is unchanged. `Statements` is not a kind that can be sent: a list naming it is refused, 422 `statements_not_optional` (decision 2026-12-12: a statement cannot be opted out of), and a `Statements` flag the chart already holds is kept as it is. The row is made on the first change. Feature `CommOptOutArea`. Entered in the security log (`PatientEdit`, "Communication opt-outs changed", the kinds only); emits `patient.updated`.
+
+Operation: `updatePatientCommOptOuts` · since 1.0 · permission: `PatientEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [PatientCommOptOutsUpdate](#patientcommoptoutsupdate)
+
+| Response | Meaning |
+|---|---|
+| `200` | The patient's opt-outs after the change. (application/json: [PatientCommOptOuts](#patientcommoptouts)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
 ### `GET /patients/{PatNum}/Family`
 
 **Get the patient's family and super family.**
@@ -1636,6 +1684,23 @@ One patient, including prospective, inactive, archived and deceased ones. A pati
 | `ShortCodeOptIn` | [YN](enums.md#yn) | Indicates if the patient has opted in, out, or not yet to using Short Codes for Appointment Texts |
 
 Never returned: `DiscountPlanNum`, `EmploymentNote`, `PatNumCloneFrom`, `SecurityHash`, `TrophyFolder`.
+
+### PatientCommOptOuts
+
+The kinds of automated texts and email a patient opted out of (`commoptout`).
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `Text` | array of [PatientCommOptOutType](enums.md#patientcommoptouttype) | **required** · Texts (`OptOutSms`). |
+| `Email` | array of [PatientCommOptOutType](enums.md#patientcommoptouttype) | **required** · Email (`OptOutEmail`). |
+
+### PatientCommOptOutsUpdate
+
+| Field | Type | Notes |
+|---|---|---|
+| `Text` | array of [PatientCommOptOutType](enums.md#patientcommoptouttype) | The kinds of texts opted out of; empty for none. |
+| `Email` | array of [PatientCommOptOutType](enums.md#patientcommoptouttype) | The kinds of email opted out of; empty for none. |
 
 ### PatientCreate
 

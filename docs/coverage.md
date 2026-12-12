@@ -382,7 +382,7 @@ serves, which are left out on purpose, and which are not decided yet.
 | `childroomlog` (ChildRoomLog) | hq: Open Dental headquarters' staff daycare. |
 | `clinicerx` (ClinicErx) | credentials: per-clinic electronic prescribing account IDs and keys, issued through Open Dental's headquarters. |
 | `cloudaddress` (CloudAddress) | removed: Open Dental's cloud hosting sign-in addresses; cloud hosting is removed. |
-| `commoptout` (CommOptOut) | superseded: opt-outs are the comm part's comm/optouts (its schema name CommOptOut is taken there, so the table cannot also be a core resource). |
+| `commoptout` (CommOptOut) | not a core resource of its own: the table is read and written through getPatientCommOptOuts and updatePatientCommOptOuts on /patients (feature CommOptOutArea) and the patient's own preferences; its schema name CommOptOut is taken by the comm part's address opt-outs (comm/optouts). |
 | `confirmationrequest` (ConfirmationRequest) | removed: eServices appointment confirmation requests; confirmations are the scheduling part's bookings/Confirm. |
 | `conngroupattach` (ConnGroupAttach) | internal: the Central Manager's own grouping of database connections, not practice data. |
 | `connectiongroup` (ConnectionGroup) | internal: the Central Manager's own grouping of database connections, not practice data. |

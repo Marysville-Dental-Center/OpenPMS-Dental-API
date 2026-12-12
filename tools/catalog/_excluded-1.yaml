@@ -32,7 +32,7 @@ excluded:
   ConfirmationRequest: "removed: eServices appointment confirmation requests; confirmations are the scheduling part's bookings/Confirm."
   ConnGroupAttach: "internal: the Central Manager's own grouping of database connections, not practice data."
   ConnectionGroup: "internal: the Central Manager's own grouping of database connections, not practice data."
-  CommOptOut: "superseded: opt-outs are the comm part's comm/optouts (its schema name CommOptOut is taken there, so the table cannot also be a core resource)."
+  CommOptOut: "not a core resource of its own: the table is read and written through getPatientCommOptOuts and updatePatientCommOptOuts on /patients (feature CommOptOutArea) and the patient's own preferences; its schema name CommOptOut is taken by the comm part's address opt-outs (comm/optouts)."
   CreditCard: "superseded: saved cards hold processor tokens; a patient-facing application's saved methods and schedules are the payments part's, and the program's recurring charges on its saved cards are the RecurringCharges workflow job (listDueRecurringCharges)."
   CustRefEntry: "hq: Open Dental headquarters' customer reference tracking."
   CustReference: "hq: Open Dental headquarters' customer reference tracking (a row is made per patient but only headquarters uses it)."
