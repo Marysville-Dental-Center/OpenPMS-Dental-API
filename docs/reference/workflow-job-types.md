@@ -203,7 +203,8 @@ Dental's own service raised, which nothing raised since). What they share:
 - *Recipients:* an alert for one user or user group carries `RecipientUserNum` or `RecipientUserGroupNum`
   (feature `AlertRecipients` on `/workflow/alerts`); a client shows it only to that user or the group's members, and
   they may acknowledge it. `Reminder` and `Stock` alerts resolve only on their own: their condition goes when the
-  work is done (`resolveWorkflowAlert` is `409` `resolves_itself`).
+  work is done (`resolveWorkflowAlert` is `409` `resolves_itself`); they file no staff task (`AlertTask`). The
+  `NeedsPerson` alerts of `ClockCheck` and `DatabaseConnections` do, as any other.
 - *The program's own alerts it replaces:* each pass also deletes the program's alerts of the types the job replaces,
   with their read marks (`alertitem` and `alertread`), so a computer that has not yet taken the release that stopped
   raising them leaves no copy behind: `MaintenanceReminders` alert types 127 (Maintenance Due Soon) and 126

@@ -198,6 +198,6 @@ A quiet period on a day of the week, `HH:MM` practice time. `End` before `Start`
 
 | Field | Type | Notes |
 |---|---|---|
-| `AlertTask` | object | An alert left unacknowledged this long files one staff task in this list, so a person sees it in the program; acknowledging or resolving the alert closes the task. No task list: no task. |
+| `AlertTask` | object | An alert left unacknowledged this long files one staff task in this list, so a person sees it in the program; acknowledging or resolving the alert closes the task. No task list: no task. A `Reminder` or `Stock` alert files none: it is already a reminder to its recipients (decision 2026-12-12). |
 | `ActsAsUserNum` | integer (int64), or null | The Open PMS user the alert tasks are filed and closed under; null files none. |
 | `DateTimeModified` | string (date-time), or null | read-only |

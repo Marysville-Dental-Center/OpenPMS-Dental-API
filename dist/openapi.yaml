@@ -77498,17 +77498,18 @@ paths:
         \ runs well).\n- *Recipients:* an alert for one user or user group carries `RecipientUserNum` or `RecipientUserGroupNum`\n\
         \  (feature `AlertRecipients` on `/workflow/alerts`); a client shows it only to that user or the group's members,\
         \ and\n  they may acknowledge it. `Reminder` and `Stock` alerts resolve only on their own: their condition goes when\
-        \ the\n  work is done (`resolveWorkflowAlert` is `409` `resolves_itself`).\n- *The program's own alerts it replaces:*\
-        \ each pass also deletes the program's alerts of the types the job replaces,\n  with their read marks (`alertitem`\
-        \ and `alertread`), so a computer that has not yet taken the release that stopped\n  raising them leaves no copy behind:\
-        \ `MaintenanceReminders` alert types 127 (Maintenance Due Soon) and 126\n  (Maintenance Overdue); `InventoryAlerts`\
-        \ 119 (Inventory Low Stock) and 118 (Inventory Expiring). The time check's\n  own were generic alerts a person deletes,\
-        \ and the radiology and connections alerts were never raised by the\n  program: none is deleted for them.\n- *Text:*\
-        \ titles and details carry no patient data; item, supply and lot names are the practice's own words. Dates in\n  text\
-        \ are `yyyy-MM-dd`.\n- *Features* on `/workflow/alerts`, each listed once its job does all that is described for it:\
-        \ `MaintenanceReminders`,\n  `InventoryAlerts`, `ClockCheck`, `RadiologyOrders` and `DatabaseConnections`. While one\
-        \ is listed a client raises\n  none of those alerts itself.\n\n*Maintenance reminders* (`MaintenanceReminders`; every\
-        \ 10 minutes by default; always on). The maintenance board's rule,\nas the program applies it today (`MaintAlerts`,\
+        \ the\n  work is done (`resolveWorkflowAlert` is `409` `resolves_itself`); they file no staff task (`AlertTask`).\
+        \ The\n  `NeedsPerson` alerts of `ClockCheck` and `DatabaseConnections` do, as any other.\n- *The program's own alerts\
+        \ it replaces:* each pass also deletes the program's alerts of the types the job replaces,\n  with their read marks\
+        \ (`alertitem` and `alertread`), so a computer that has not yet taken the release that stopped\n  raising them leaves\
+        \ no copy behind: `MaintenanceReminders` alert types 127 (Maintenance Due Soon) and 126\n  (Maintenance Overdue);\
+        \ `InventoryAlerts` 119 (Inventory Low Stock) and 118 (Inventory Expiring). The time check's\n  own were generic alerts\
+        \ a person deletes, and the radiology and connections alerts were never raised by the\n  program: none is deleted\
+        \ for them.\n- *Text:* titles and details carry no patient data; item, supply and lot names are the practice's own\
+        \ words. Dates in\n  text are `yyyy-MM-dd`.\n- *Features* on `/workflow/alerts`, each listed once its job does all\
+        \ that is described for it: `MaintenanceReminders`,\n  `InventoryAlerts`, `ClockCheck`, `RadiologyOrders` and `DatabaseConnections`.\
+        \ While one is listed a client raises\n  none of those alerts itself.\n\n*Maintenance reminders* (`MaintenanceReminders`;\
+        \ every 10 minutes by default; always on). The maintenance board's rule,\nas the program applies it today (`MaintAlerts`,\
         \ routine maintenance's \"Alerts\" and work days):\n- *Today* is the database server's date (`CURDATE()`), so the\
         \ alerts agree with what every computer shows.\n- *Each item* not hidden (`maintitem.IsHidden` false) gets its due\
         \ date from its completions (`maintrecord`): the\n  schedule's next occurrence after the day the completions cover\
@@ -165168,7 +165169,8 @@ components:
         AlertTask:
           type: object
           description: 'An alert left unacknowledged this long files one staff task in this list, so a person sees it in the
-            program; acknowledging or resolving the alert closes the task. No task list: no task.'
+            program; acknowledging or resolving the alert closes the task. No task list: no task. A `Reminder` or `Stock`
+            alert files none: it is already a reminder to its recipients (decision 2026-12-12).'
           properties:
             Delay:
               type: string
