@@ -267,6 +267,10 @@ paths:
           that is a work day, an after-completion date to the last work day on or before it, or the first work day after it
           when that is not after the date done (at most 366 days ahead); with no work day found, the date as the schedule gives
           it. An item whose schedule gives no date gets nothing.
+        - *At once after a maintenance write:* besides its schedule, the job runs (unless a run of it is running or
+          queued) right after the implementation's own writes of the maintenance area (an item created, saved, hidden,
+          shown or deleted, a completion recorded or corrected, the work days changed), so a recorded check's reminder
+          goes away as soon as it is recorded, as the program's board did.
         - *Its status:* overdue when the due date is before today (`Reminder`, `Error`, code
           `maint_overdue.<MaintItemNum>.<yyyy-MM-dd>.<recipient>`, title "Maintenance overdue since 2026-12-14: Autoclave
           spore test"); due soon from `LeadDays` before the due date through the due date (`Reminder`, `Info`, code
@@ -300,8 +304,10 @@ paths:
         - *One check:* one NTP (version 4, UDP port 123) request to the time server gives the implementation's clock's offset
           from it; one `SELECT UTC_TIMESTAMP(6)`, timed on the implementation's clock, gives the database server's offset from
           it (its reading against the implementation's clock halfway through the query); their difference is the database server's offset from the time
-          server. The check is valid when the NTP reply is (a server time, stratum 1 to 15, leap indicator not 3) and the
-          database answered within 1 second.
+          server. The check is valid when the NTP reply is (RFC 5905: at least 48 bytes, version 3 or 4, mode 4, its
+          originate time the request's transmit time, stratum 1 to 15, leap indicator not 3, receive and transmit times set,
+          a round trip of at most 1 second, root delay / 2 + root dispersion below 1 second) and the database answered
+          within 1 second.
         - *Off:* when a valid check shows the database server more than `MaxOffsetSeconds` (5) off: a `NeedsPerson`,
           `Warning` alert, code `clock_off`, title "The database server's clock is 7.2 seconds behind time.example.org",
           detail: ahead or behind, the round trip and stratum, and what to do (set the database server's computer to keep its
@@ -311,7 +317,7 @@ paths:
           acknowledged) only once that long has passed since it last occurred; after it resolved on its own, a new one is
           raised only once that long has passed since the last one occurred. One a person resolved does not wait.
         - *Back in time:* a valid check within the limit resolves `clock_off` and `clock_check_failed`.
-        - *Failing:* a check with no valid reply (no answer within 5 seconds, an invalid reply, no server set, the database
+        - *Failing:* a check with no valid reply (no reply within 2 seconds, an invalid reply, no server set, the database
           slow) is a `Failed` item with its reason; each `FailuresBeforeAlert` (6, about a day) failed checks in a row raise
           `clock_check_failed` (`NeedsPerson`, `Warning`, title "The check of the database server's clock has failed for a
           day", detail: the server, the count and the last reason, and that the implementation's computer must reach the
