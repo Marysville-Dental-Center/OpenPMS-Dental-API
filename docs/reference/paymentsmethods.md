@@ -51,6 +51,50 @@ Request body (`application/json`): object
 | `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
 
+### `POST /payments/methods/Sessions`
+
+**Start the processor's card page to save a card without a charge.**
+
+As the program's Add Card with PayConnect 2 (its embedded card page) or EdgeExpress (its pay page for an alias): the answer carries the page's URL; the client shows it, then asks `getPaymentsMethodSession`, which asks the processor and, once the card is saved there, records the method (the patient's `creditcard` row). A session expires after 30 minutes. Another processor: `422` `operation_not_supported`.
+
+Operation: `createPaymentsMethodSession` · since 1.0 · permission: `CreditCardEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `201` | Started. (application/json: [PaymentsMethodSession](#paymentsmethodsession)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+| `default` | An error. |
+
+### `GET /payments/methods/Sessions/{SessionNum}`
+
+**Get a card-saving session, asking the processor while it waits.**
+
+Operation: `getPaymentsMethodSession` · since 1.0 · permission: `CreditCardEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `SessionNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The session. (application/json: [PaymentsMethodSession](#paymentsmethodsession)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+| `default` | An error. |
+
 ### `GET /payments/methods/{PaymentMethodNum}`
 
 **Get one saved payment method.**
@@ -136,3 +180,17 @@ Operation: `deletePaymentsMethod` · since 1.0 · permission: `CreditCardEdit` �
 | `ConsentText` | string |  |
 | `DateTimeConsented` | string (date-time) | **required** |
 | `UsedBySchedules` | array of integer (int64) |  |
+
+### PaymentsMethodSession
+
+| Field | Type | Notes |
+|---|---|---|
+| `SessionNum` | integer (int64) | **required** · read-only |
+| `PatNum` | integer (int64) | **required** |
+| `ProcessorNum` | integer (int64) | **required** |
+| `ClinicNum` | integer (int64), or null |  |
+| `State` | one of `Waiting`, `Saved`, `Failed`, `Expired` | **required** |
+| `HostedPageUrl` | string (uri), or null |  |
+| `PaymentMethodNum` | integer (int64), or null | Once saved. |
+| `Message` | string, or null | Why it failed, for staff (never card data). |
+| `ExpiresAt` | string (date-time) | **required** |

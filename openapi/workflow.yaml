@@ -85,6 +85,7 @@ paths:
         | `CareCreditResults` | The financing program link CareCredit's results: every minute, pulls back each pending transaction, page and QuickScreen row on its own schedule, and applies the outcome as the program does (the row, the patient's CareCredit fields, a payment for a purchase or refund the patient finished on their own device); expires rows past their lifetime. "The program links' jobs" below |
         | `CareCreditQuickScreen` | CareCredit's daily batch QuickScreen: once a day at the time set in the program's CareCredit Setup (`TriggerFrom` `Practice`), screens the patients with appointments in the next days as each clinic's mode says and records a row per patient, sent or not. "The program links' jobs" below |
         | `PaySimpleAchStatus` | The payment program link PaySimple's ACH payments: hourly while its ACH status check is on, asks PaySimple for each posted ACH payment's status (and settled ones', for late returns) and sets the payment's status, with a note line, a security log entry and, for one that failed, an alert. "The program links' jobs" below |
+        | `EdgeExpressReconcile` | The card processor program link EdgeExpress's pay page sessions: every 2 minutes while one may still be open, asks EdgeExpress for the outcome of each session whose page closed without anyone getting the answer and settles it as the program's reconcile job did (the session's row, a card saved, a charge approved after its window closed waiting to be posted, with an alert). "The program links' jobs" below (decision 2026-12-12) |
         | `TransworldSync` | The collection agency program link Transworld's account updates: at the send time and repeat interval set in the program's Transworld Setup (`TriggerFrom` `Practice`), sends the agency each change to the accounts of guarantors placed with it (charges, payments, insurance, adjustments, payment plans), one file per clinic by SFTP, records each message (`tsitranslog`) and gives a family paid in full the paid-in-full billing type. "The program links' jobs" below |
         | `StaffList` | Files one staff task a day listing what needs doing from a defined list: insurance to verify before visits, procedures not billed, claims not sent, visits with no clinical note, same-day eligibility checks, finished maintenance checks still missing the log note their reminder asks for (one list per person's task list); closes yesterday's |
         | `ProcedureReminder` | Files a timed staff reminder around a procedure (for example, equipment care after a given procedure ends), moved if the appointment moves |
@@ -114,14 +115,14 @@ paths:
         | `FamilyBalancer` | The program's Family Balancer, automated: daily at the practice's time (`TriggerFrom` `Practice`: the preference `FamilyBalancerTimeRun` while `FamilyBalancerEnabled` is on) it makes the income transfers that balance the families changed since its last run (FIFO or rigorous, as the practice set it); the program's Family Balancer window runs its four tools as runs of it (`runFamilyBalancer`). One job per practice, made by the implementation; "The billing charges" below. Until the feature `FamilyBalancer` is listed it is `WaitingForBillingEngine` |
 
         **The program links' jobs** (decision 2026-12-12). The periodic work of the Open PMS program's program links
-        Podium, CareCredit and PaySimple, which ran on one chosen program computer, and Transworld's account updates,
+        Podium, CareCredit, PaySimple and EdgeExpress, which ran on one chosen program computer, and Transworld's account updates,
         which Open Dental's background service sent, run by the API, which keeps their credentials (`/programlinks`). What they have in common:
         - *Off until the practice turns it on:* a job calls the outside party only while its program link is usable
           (`listSystemProgramLinks`: enabled in the program, its credentials set, its settings complete). While it is
           not, the schedule starts no run and `runWorkflowJob` answers `409` `program_link_not_usable`; nothing is
           called and nothing is written.
         - *One job per practice*, made by the implementation, enabled, when it lists the job's feature on
-          `/programlinks` (`Podium`, `CareCredit`, `PaySimpleAchStatus`, `TransworldSync`); a person may pause it, not delete it (`409`
+          `/programlinks` (`Podium`, `CareCredit`, `PaySimpleAchStatus`, `TransworldSync`, `EdgeExpressReconcile`); a person may pause it, not delete it (`409`
           `job_required`). `AllowsMultiple` false. The program link's own setting that chose a computer to run it (a
           computer name, Podium's "use the service" property) is no longer read.
         - *The schedule:* the program's interval as the job's own `Interval` trigger (`TriggerFrom` `Job`, all day;
@@ -252,6 +253,35 @@ paths:
         - *Items:* one per payment changed (`Step` `Status`, `Resource` `/payments/<PayNum>`, `PatNum`, `ReasonDetail`
           the two statuses), one `Failed` per problem (`ReasonDetail` without keys or account numbers), and a summary
           (`Step` `Summary`): checked, marked settled, marked failed, skipped for a clinic with no credentials.
+
+        *EdgeExpress* (`EdgeExpressReconcile`, category `Billing`; `TriggerFrom` `Job`, `Interval` 2 minutes; feature
+        `EdgeExpressReconcile`): the program's `EdgeExpressReconcileJob`. The API makes EdgeExpress's card-not-present
+        calls (the `RecurringCharges` job and `/payments`, decision 2026-12-12), each an `xwebresponse` row as the
+        program wrote it; this job settles a pay page session whose answer nobody received (the window closed, the
+        connection dropped), also one the program started before the release.
+        - *When:* a pass with no EdgeExpress row `EdgeExpressPending` whose page expiry (`HpfExpiration`) is within the
+          last 30 minutes asks nothing and records no run.
+        - *Which rows:* each EdgeExpress `xwebresponse` (`CreditSale` or `CreditAuth`) still `EdgeExpressPending`, once
+          its page expiry plus 1 minute 9 seconds has passed (the program's `ReconcileDelay`). The row is claimed by its
+          `DateTUpdate` (compare and set, as the program's `TrySettle`), so a window asking at the same moment and the
+          job never both act on one answer.
+        - *Asking:* EdgeExpress's payment query (`QUERYPAYMENT`) for the row's order, with the credentials of the row's
+          clinic (the clinic's, else the default).
+        - *Applying,* as the program's `ProcessTransaction`: approved: `EdgeExpressCompletePaymentApproved`, the card
+          saved (`creditcard`, as `CreditCards.InsertFromXWeb`) when an alias came back, and the charge recorded as an
+          approved transaction of `/payments` waiting to be posted (`payments.transaction.approved`), never a ledger
+          payment; a card saved without a charge: `EdgeExpressCompleteAliasCreated` and the card saved; expired, timed
+          out or cancelled on the page: `EdgeExpressExpired`; declined: the answer's status; no answer, or one that
+          settles nothing: left pending and asked at the next pass, then `EdgeExpressMonitoringError` 5 minutes after
+          the page expiry (the processor's error in `DebugError`). `DateTUpdate` is set each time the row is asked.
+        - *A late result* (a charge approved, or a card saved, after the window that started it closed) raises the
+          `NeedsPerson` alert `edgeexpress_late_result.<XWebResponseNum>` (`Resource` `/payments/transactions/<n>`, or
+          `/patients/<PatNum>` for a card saved; its clinic; `Detail` the program's text without the patient's name:
+          the transaction type, order ID, transaction ID, approval code, the card's last four digits, the amount and
+          the payment number the window had open), in place of the program's alert row (`alertitem`); a person
+          resolves it.
+        - *Items:* one per row settled (`Step` `Reconcile`, `PatNum`, `ReasonDetail` the status before and after), and a
+          summary: approved, cards saved, declined, expired.
 
         *Transworld* (feature `TransworldSync`): the account updates Open Dental's background service sent to the
         collection agency. Open Dental's code for them is not published; this is built from its manual, the program's
@@ -3588,7 +3618,9 @@ components:
         not a time), `repeating_charges_avatax` (repeating charges with AvaTax on), `recurring_charges_processor.<ProgramNum>`
         (cards due at a processor the API cannot use yet) and `recurring_charge_in_doubt.<RecurringChargeNum>` (a card
         charge whose outcome is not known; resolved by `resolveRecurringChargeInDoubt`), and `ProviderDown`
-        `card_processor_down.<ProgramNum>`; by automatic ERA posting, `ItemsFailing` `era_import_failed.<ReportNum>`; and by the alert checks
+        `card_processor_down.<ProgramNum>`; by the card processors' desk charges and EdgeExpress's sessions (decision
+        2026-12-12; `/payments`): `NeedsPerson` `card_charge_in_doubt.<TransactionNum>` and
+        `edgeexpress_late_result.<XWebResponseNum>`; by automatic ERA posting, `ItemsFailing` `era_import_failed.<ReportNum>`; and by the alert checks
         for the practice's servers: the database server's clock off (`clock_off`) or its check failing for a day
         (`clock_check_failed`), and too many database connections open (`db_connections`). `Reminder`: work of the
         practice that is due: a maintenance item due soon or overdue (`maint_due.*`, `maint_overdue.*`), scheduled radiology

@@ -18,6 +18,54 @@ x-tags:
       posted, because ledger writes stay in the client; once the API's billing engine exists (in workflow),
       `POST /payments/transactions/{TransactionNum}/Post` posts it. Writes that change the ledger are marked
       `x-billing-write: true`.
+      **The program links' card processors** (decision 2026-12-12). The Open PMS program's card processor program
+      links PayConnect (version 2), EdgeExpress, Xcharge (its X-Web gateway) and MeetInTheCloud (Global Payments V2)
+      are processors of this part: `ProcessorNum` is the program link's `ProgramNum`, and a processor is listed
+      enabled for a clinic while its program link is usable for it (`listSystemProgramLinks`). Their credentials are
+      kept only in the API's key store (`setSystemProgramLinkCredentials`), so every call to these processors is the
+      API's: the `RecurringCharges` workflow job, and every staff action of the program's payment, card, claim payment
+      and setup windows through this part. Each processor's part is listed as its feature on `/payments`
+      (`PayConnect`, `EdgeExpress`, `Xcharge`, `MeetInTheCloud`); the program routes that processor's desk actions and
+      its recurring charges through the API in the same release, never one without the other, and keeps no copy of
+      its credentials. PaySimple follows the same rule under its own program link's part.
+      - *What the program keeps:* the ledger, as this part's flow says: from each transaction the payment window
+        writes the payment and its splits (`MarkPosted`), the void payment for a voided charge, its security log
+        entries and the receipt it prints (`ReceiptLines`); and its list of card terminals (`payterminal`, filled from
+        `listPaymentsTerminals`).
+      - *Saved methods are the patient's cards:* for these processors a saved method is the patient's `creditcard`
+        row holding the processor's token, and `PaymentMethodNum` is its `CreditCardNum`, also for cards saved before
+        the release. Saving one (`SaveMethod`, or `createPaymentsMethodSession`) inserts the row as the program did
+        (the token in the processor's column, the masked number, the expiry, `CCSource`, the clinic), with the
+        window's consent wording; deleting one deletes the token at the processor and then the row; changing its
+        expiry changes both (EdgeExpress). The card's recurring schedule stays the program's to edit.
+      - *PayConnect 2:* `Terminal` (its cloud terminals; an answer may take up to 190 seconds, which
+        `getPaymentsIntent` waits for by asking), `HostedPage` (its embedded card page: the client shows it and asks
+        `getPaymentsIntent` when the page reports back), `SavedMethod` (a sale or `AuthOnly` on the token), refunds
+        of its transactions in full or in part, voids, the customer's signature (`addPaymentsTransactionSignature`),
+        the surcharge it adds (`Surcharge`), and adding a card on its page (`createPaymentsMethodSession`).
+      - *EdgeExpress,* card not present: `HostedPage` (its pay page, for a sale or `AuthOnly`), `SavedMethod` (the pay
+        page with the alias, as the program does), `Return`, `Force` with the approval code, voids, adding a card on
+        the pay page, changing a card's expiry and deleting a card. Each call is an `xwebresponse` row as the program
+        wrote it, settled by whoever gets the answer first: the window asking `getPaymentsIntent`, or the
+        `EdgeExpressReconcile` workflow job for a session nobody asked about.
+      - *Xcharge,* through X-Web: returns and voids of X-Web payments, and deleting a saved alias, each an
+        `xwebresponse` row as the program wrote it.
+      - *MeetInTheCloud* (Global Payments V2): `Terminal` (its cloud devices: the API sends the command and asks for
+        its result), `SavedMethod`, `Return` (an amount back to a saved card or at a terminal; it refunds by amount,
+        not by reference), voids, saving the card of an approved terminal sale (`SaveMethod`), and the terminals'
+        state (`listPaymentsTerminals` with `Refresh`).
+      - *Not API calls:* EdgeExpress's card terminal and its cards saved at the terminal (the RCM service on the
+        practice computer, which is given the account's credentials there), and the desktop X-Charge client (which
+        signs in with its own user name and password, not the X-Web credentials the API keeps). The X-Charge client's
+        sign-in stays the program's; how EdgeExpress's terminal gets its credentials is open (decision 2026-12-12).
+      - *Never charged twice:* each charge has one reference, kept by the API before the call and sent wherever the
+        processor takes one (PayConnect 2's invoice number, EdgeExpress's and X-Web's order ID, Global Payments V2's
+        idempotency key and reference). An answer not received puts the charge in doubt, and a charge in doubt is
+        never sent again: the API asks the processor once by its reference where it can be asked (PayConnect 2,
+        EdgeExpress's session, Global Payments V2) and settles it by the answer; otherwise the transaction is
+        `Failed` with `DeclineCode` `outcome_unknown`, and the `NeedsPerson` workflow alert
+        `card_charge_in_doubt.<TransactionNum>` asks a person to check the processor before the card is charged again.
+        The processor's own duplicate check stays on unless the window sends `ForceDuplicate`.
   - name: PaymentsMethods
     description: Saved payment methods, as processor tokens, kept only with the patient's consent.
   - name: PaymentsSchedules
@@ -72,6 +120,12 @@ paths:
       x-permission: [CreditCardTerminal]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/ClinicNum'}
+        - name: Refresh
+          in: query
+          description: >-
+            Asks the processor for its terminals and their state now, as the program's setup windows do (PayConnect 2's
+            terminal list, Global Payments V2's device check); a terminal the practice has not added has `TerminalNum` 0.
+          schema: {type: boolean, default: false}
       responses:
         "200":
           description: The terminals.
@@ -488,6 +542,74 @@ paths:
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /payments/transactions/ByReference:
+    post:
+      operationId: createPaymentsTransactionByReference
+      summary: Refund or void a processor transaction this part did not make, by the processor's reference.
+      description: >-
+        For a card payment taken before the processor's part was listed, as the program's windows refund and void by
+        the reference in the payment: `Void` reverses the whole transaction while the processor still allows it;
+        `Refund` gives back `Amount` (the whole amount when null) where the processor refunds by reference (PayConnect
+        2, EdgeExpress, Xcharge's X-Web); otherwise `422` `operation_not_supported` (Global Payments V2 refunds by
+        amount: an intent with `Operation` `Return`). The outcome is recorded as a transaction of this part (`Kind`
+        `Refund`, or for a void a `Charge` in state `Voided`) that waits to be posted as the program's negative or void
+        payment. Emits `payments.transaction.refunded` or `payments.transaction.voided`.
+      tags: [Payments]
+      x-since: "1.0"
+      x-permission: [PaymentEdit]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PaymentsByReference'}
+      responses:
+        "200":
+          description: The refund, or the voided transaction.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PaymentsTransaction'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /payments/transactions/{TransactionNum}/Signature:
+    parameters:
+      - {$ref: '#/components/parameters/PaymentsTransactionNum'}
+    post:
+      operationId: addPaymentsTransactionSignature
+      summary: Send the customer's signature for an approved card charge to the processor.
+      description: >-
+        PayConnect 2 only, as the program's signature pad step (`422` `operation_not_supported` for another
+        processor): the client captures the signature on the practice computer and sends the picture; the API sends it
+        to the processor with the transaction's reference and keeps nothing.
+      tags: [Payments]
+      x-since: "1.0"
+      x-permission: [PaymentCreate]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [SignaturePng]
+              properties:
+                SignaturePng: {type: string, contentEncoding: base64, contentMediaType: image/png, maxLength: 1000000, description: The signature as a PNG picture.}
+      responses:
+        "204": {description: Sent.}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /payments/transactions/{TransactionNum}/receipt:
     parameters:
       - {$ref: '#/components/parameters/PaymentsTransactionNum'}
@@ -578,6 +700,71 @@ paths:
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /payments/methods/Sessions:
+    post:
+      operationId: createPaymentsMethodSession
+      summary: Start the processor's card page to save a card without a charge.
+      description: >-
+        As the program's Add Card with PayConnect 2 (its embedded card page) or EdgeExpress (its pay page for an
+        alias): the answer carries the page's URL; the client shows it, then asks `getPaymentsMethodSession`, which asks
+        the processor and, once the card is saved there, records the method (the patient's `creditcard` row). A
+        session expires after 30 minutes. Another processor: `422` `operation_not_supported`.
+      tags: [PaymentsMethods]
+      x-since: "1.0"
+      x-permission: [CreditCardEdit]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [PatNum, ProcessorNum, ConsentText]
+              properties:
+                PatNum: {type: integer, format: int64}
+                ProcessorNum: {type: integer, format: int64}
+                ClinicNum: {type: [integer, 'null'], format: int64}
+                ConsentText: {type: string, minLength: 1, maxLength: 2000}
+                ReturnUrl: {type: [string, 'null'], format: uri, description: Where the processor's page sends the browser back.}
+      responses:
+        "201":
+          description: Started.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PaymentsMethodSession'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /payments/methods/Sessions/{SessionNum}:
+    parameters:
+      - name: SessionNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getPaymentsMethodSession
+      summary: Get a card-saving session, asking the processor while it waits.
+      tags: [PaymentsMethods]
+      x-since: "1.0"
+      x-permission: [CreditCardEdit]
+      responses:
+        "200":
+          description: The session.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PaymentsMethodSession'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /payments/methods/{PaymentMethodNum}:
     parameters:
       - name: PaymentMethodNum
@@ -622,6 +809,8 @@ paths:
               properties:
                 IsDefault: {type: boolean}
                 Label: {type: [string, 'null'], maxLength: 50}
+                ExpMonth: {type: integer, minimum: 1, maximum: 12, description: 'A new expiry month (with `ExpYear`), changed at the processor too where it keeps one (EdgeExpress).'}
+                ExpYear: {type: integer, minimum: 2000, maximum: 2099}
       responses:
         "200":
           description: The updated method.
@@ -840,6 +1029,17 @@ components:
         ReturnUrl: {type: [string, 'null'], format: uri, description: For a hosted page, where the processor sends the customer back.}
         ClinicNum: {type: [integer, 'null'], format: int64}
         Note: {type: [string, 'null'], maxLength: 255}
+        Operation:
+          type: string
+          enum: [Sale, AuthOnly, Force, Return]
+          default: Sale
+          description: >-
+            `AuthOnly`: an authorization without capture; `Force`: a sale of an authorization given by phone, with
+            `AuthCode`; `Return`: money back to a card (a saved method, or at a terminal) not tied to a transaction of
+            this part (a refund of one is `refundPaymentsTransaction`). What each processor offers is in "The program
+            links' card processors"; another is `422` `operation_not_supported`.
+        AuthCode: {type: [string, 'null'], maxLength: 20, description: 'For `Force`, the approval code.'}
+        ForceDuplicate: {type: boolean, default: false, description: 'Turns off the processor''s duplicate check for this charge, as the program''s windows allow.'}
     PaymentsIntent:
       type: object
       required: [IntentNum, PatNum, Amount, Purpose, Channel, State, DateTimeCreated, ExpiresAt]
@@ -856,6 +1056,7 @@ components:
         Channel: {type: string, enum: [HostedFields, HostedPage, Terminal, SavedMethod]}
         ProcessorNum: {type: integer, format: int64}
         TerminalNum: {type: [integer, 'null'], format: int64}
+        Operation: {type: string, enum: [Sale, AuthOnly, Force, Return]}
         State: {$ref: '#/components/schemas/PaymentsIntentState'}
         Client:
           type: [object, 'null']
@@ -927,6 +1128,9 @@ components:
         UserNum: {type: [integer, 'null'], format: int64}
         DateTime: {type: string, format: date-time}
         Reason: {type: [string, 'null'], description: For a refund or void.}
+        Operation: {type: [string, 'null'], enum: [Sale, AuthOnly, Force, Return, null], description: 'How the charge, or the money back, was made.'}
+        Surcharge: {type: [number, 'null'], x-money: true, description: 'The surcharge the processor added (PayConnect 2), recorded by the program as the payment''s merchant fee.'}
+        ReceiptLines: {type: array, items: {type: string, maxLength: 200}, description: 'The processor''s receipt data, one line each (never a full card number), from which the client prints its receipt.'}
     PaymentsTransactionList:
       type: object
       required: [Items, Next, ServerDateTime]
@@ -952,6 +1156,31 @@ components:
         ConsentText: {type: string}
         DateTimeConsented: {type: string, format: date-time}
         UsedBySchedules: {type: array, items: {type: integer, format: int64}}
+    PaymentsByReference:
+      type: object
+      required: [ProcessorNum, PatNum, Action, ProcessorReference, Reason]
+      properties:
+        ProcessorNum: {type: integer, format: int64}
+        PatNum: {type: integer, format: int64}
+        ClinicNum: {type: [integer, 'null'], format: int64, description: The clinic whose credentials the original was made with.}
+        Action: {type: string, enum: [Refund, Void]}
+        ProcessorReference: {type: string, minLength: 1, maxLength: 100, description: 'The processor''s transaction ID or reference number, as the payment holds it.'}
+        Amount: {type: [number, 'null'], x-money: true, exclusiveMinimum: 0, description: 'For `Refund`; null for the whole amount.'}
+        PayNum: {type: [integer, 'null'], format: int64, description: The ledger payment it reverses, when the client knows it.}
+        Reason: {type: string, minLength: 1, maxLength: 255}
+    PaymentsMethodSession:
+      type: object
+      required: [SessionNum, PatNum, ProcessorNum, State, ExpiresAt]
+      properties:
+        SessionNum: {type: integer, format: int64, readOnly: true}
+        PatNum: {type: integer, format: int64}
+        ProcessorNum: {type: integer, format: int64}
+        ClinicNum: {type: [integer, 'null'], format: int64}
+        State: {type: string, enum: [Waiting, Saved, Failed, Expired]}
+        HostedPageUrl: {type: [string, 'null'], format: uri}
+        PaymentMethodNum: {type: [integer, 'null'], format: int64, description: Once saved.}
+        Message: {type: [string, 'null'], maxLength: 1000, description: 'Why it failed, for staff (never card data).'}
+        ExpiresAt: {type: string, format: date-time}
     PaymentsScheduleCreate:
       type: object
       required: [PatNum, PaymentMethodNum, Kind]

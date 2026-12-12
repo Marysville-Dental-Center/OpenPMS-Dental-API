@@ -29,10 +29,10 @@ The program link's credential properties in `programproperty` are no longer read
 | `CareCredit` | `ClientId`, `ClientSecret` (practice) | The whole CareCredit area: every call to the financing vendor (hosted pages, results, batch QuickScreen) and the one writer of `carecreditwebresponse` (`/carecredit`; the `CareCreditResults` and `CareCreditQuickScreen` jobs) | `CareCredit` |
 | `PaySimple` | `ApiUserName`, `ApiKey` (practice default, and per clinic) | Every call to PaySimple: the desk's card and bank charges, voids, returns, saved accounts and webhook review (`/paysimple`), the ACH payments' status (the `PaySimpleAchStatus` job) and recurring card and bank account charges (the `RecurringCharges` job). The program keeps no copy | `PaySimple`, `PaySimpleAchStatus`, `RecurringCharges` (on `/workflow/jobs`) |
 | `Transworld` | `SftpPassword` (Headquarters, and per clinic) | Every message to the collection agency: the A/R Manager's placements, reinstatements, suspensions and cancellations and the Account module's suspension (`/transworld`), and the account updates (the `TransworldSync` job). The program keeps no copy | `Transworld`, `TransworldSync` |
-| `PayConnect` | `ApiKey` (practice), `Secret` (practice default, and per clinic) | Charges recurring charges on PayConnect 2 tokens (the `RecurringCharges` job). The program keeps its copy for its charges at the desk | `RecurringCharges` (on `/workflow/jobs`) |
-| `EdgeExpress` | `XWebID`, `AuthKey`, `TerminalID` (practice default, and per clinic) | Charges recurring charges on EdgeExpress aliases, card not present (the `RecurringCharges` job). The program keeps its copy for its charges at the desk | `RecurringCharges` (on `/workflow/jobs`) |
-| `Xcharge` | `XWebID`, `AuthKey`, `TerminalID` (practice default, and per clinic) | Charges recurring charges on X-Charge aliases through X-Web (the `RecurringCharges` job), as the program's automated mode did; the desktop X-Charge client is never used. The program keeps its copy for its charges at the desk | `RecurringCharges` (on `/workflow/jobs`) |
-| `MeetInTheCloud` | `AppId`, `AppKey` (practice default, and per clinic) | Charges recurring charges on Global Payments V2 saved cards (the `RecurringCharges` job). The program keeps its copy for its charges at the desk | `RecurringCharges` (on `/workflow/jobs`) |
+| `PayConnect` | `ApiKey` (practice), `Secret` (practice default, and per clinic) | Every call to PayConnect 2: the recurring charges on its tokens (the `RecurringCharges` job) and the staff's charges, refunds, voids, saved cards, signatures and terminals (`/payments`); the program keeps no copy (decision 2026-12-12) | `RecurringCharges` (on `/workflow/jobs`), `PayConnect` (on `/payments`) |
+| `EdgeExpress` | `XWebID`, `AuthKey`, `TerminalID` (practice default, and per clinic) | Every card-not-present call: the recurring charges on its aliases (the `RecurringCharges` job), the staff's pay pages, charges, returns, voids and saved cards (`/payments`), and the settling of pay page sessions nobody asked about (the `EdgeExpressReconcile` job). Its card terminal (the RCM service on the practice computer) is not an API call (decision 2026-12-12) | `RecurringCharges`, `EdgeExpressReconcile` (on `/workflow/jobs`), `EdgeExpress` (on `/payments`) |
+| `Xcharge` | `XWebID`, `AuthKey`, `TerminalID` (practice default, and per clinic) | Every X-Web call: the recurring charges on X-Charge aliases (the `RecurringCharges` job), as the program's automated mode made them, and the staff's X-Web returns, voids and alias deletions (`/payments`). The API never uses the desktop X-Charge client, whose own user name and password stay the program's | `RecurringCharges` (on `/workflow/jobs`), `Xcharge` (on `/payments`) |
+| `MeetInTheCloud` | `AppId`, `AppKey` (practice default, and per clinic) | Every call to Global Payments V2: the recurring charges on its saved cards (the `RecurringCharges` job) and the staff's terminal and saved-card charges, returns, voids and terminal checks (`/payments`); the program keeps no copy (decision 2026-12-12) | `RecurringCharges` (on `/workflow/jobs`), `MeetInTheCloud` (on `/payments`) |
 
 **The practice's own identifiers** (decision 2026-12-12): where a vendor identifies the integration that calls
 it, the API sends the identifier the vendor issued the practice, a property of the program link edited in the
@@ -123,7 +123,8 @@ changes a record of the practice. `Message` says what failed in words for staff,
   the server's host key is checked against the program's remembered SSH host keys (a changed key: `Passed`
   false, the message naming both fingerprints, and nothing sent).
 - `PayConnect` and `MeetInTheCloud`: the test the program's setup window makes for that processor, which
-  charges nothing (decision 2026-12-12).
+  charges nothing (decision 2026-12-12); for `MeetInTheCloud` the result lists the accounts the credentials
+  reach (`Accounts`), from which the setup window picks the account.
 - `Podium`, `EdgeExpress` and `Xcharge`: the program has no test; `409` `test_not_offered`.
 Emits `programlink.updated` when a test is recorded.
 
@@ -208,6 +209,7 @@ The server's time when the response was produced; use it as the next `DateTStamp
 | `Message` | string, or null | What failed, for staff; null when it passed. Never a credential or the outside party's raw answer. |
 | `DateTimeTested` | string (date-time) | **required** |
 | `UsedStoredCredentials` | boolean | False when the test used credentials sent with it (not recorded). |
+| `Accounts` | array of string | For `MeetInTheCloud`, the account names the credentials reach; empty otherwise. |
 
 ### SystemProgramLinkTestRequest
 

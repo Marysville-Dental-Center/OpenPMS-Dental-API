@@ -811,36 +811,59 @@ tags:
     on or off and the model, ambient recording and the appointment types it is offered on, the consent text and announcements,
     how long unreviewed jobs are kept, who may review for whom, and the transcription queue''s lease and live phrase timeout.'
 - name: Payments
-  description: 'Processor-neutral payments. **Card and bank details never reach the API:** a processor''s hosted
-
-    fields or hosted page (or a card terminal) collect them, and the API receives only the processor''s
-
-    token and reference. Which processor sits behind this part, and its account and credentials, belong
-
-    to the implementation and the practice; the processor is reached from the practice''s server, with the
-
-    practice''s own account, and the part is off until the practice turns it on. The API is never on the
-
-    internet, so it never waits for a processor to call it: it asks the processor for results.
-
-
-    The flow: a client starts an **intent** (who pays, how much, for what), shows the processor''s hosted
-
-    fields or page with what the intent returns, and confirms the intent with the processor''s token; the
-
-    API charges and records a **transaction** (approved, declined or failed). An approved transaction
-
-    **waits to be posted** to the ledger (`/payments/topost`) as a payment with its splits. In the
-
-    reference implementation the Open PMS client posts it (with the processor''s reference) and marks it
-
-    posted, because ledger writes stay in the client; once the API''s billing engine exists (in workflow),
-
-    `POST /payments/transactions/{TransactionNum}/Post` posts it. Writes that change the ledger are marked
-
-    `x-billing-write: true`.
-
-    '
+  description: "Processor-neutral payments. **Card and bank details never reach the API:** a processor's hosted\nfields or\
+    \ hosted page (or a card terminal) collect them, and the API receives only the processor's\ntoken and reference. Which\
+    \ processor sits behind this part, and its account and credentials, belong\nto the implementation and the practice; the\
+    \ processor is reached from the practice's server, with the\npractice's own account, and the part is off until the practice\
+    \ turns it on. The API is never on the\ninternet, so it never waits for a processor to call it: it asks the processor\
+    \ for results.\n\nThe flow: a client starts an **intent** (who pays, how much, for what), shows the processor's hosted\n\
+    fields or page with what the intent returns, and confirms the intent with the processor's token; the\nAPI charges and\
+    \ records a **transaction** (approved, declined or failed). An approved transaction\n**waits to be posted** to the ledger\
+    \ (`/payments/topost`) as a payment with its splits. In the\nreference implementation the Open PMS client posts it (with\
+    \ the processor's reference) and marks it\nposted, because ledger writes stay in the client; once the API's billing engine\
+    \ exists (in workflow),\n`POST /payments/transactions/{TransactionNum}/Post` posts it. Writes that change the ledger are\
+    \ marked\n`x-billing-write: true`.\n**The program links' card processors** (decision 2026-12-12). The Open PMS program's\
+    \ card processor program\nlinks PayConnect (version 2), EdgeExpress, Xcharge (its X-Web gateway) and MeetInTheCloud (Global\
+    \ Payments V2)\nare processors of this part: `ProcessorNum` is the program link's `ProgramNum`, and a processor is listed\n\
+    enabled for a clinic while its program link is usable for it (`listSystemProgramLinks`). Their credentials are\nkept only\
+    \ in the API's key store (`setSystemProgramLinkCredentials`), so every call to these processors is the\nAPI's: the `RecurringCharges`\
+    \ workflow job, and every staff action of the program's payment, card, claim payment\nand setup windows through this part.\
+    \ Each processor's part is listed as its feature on `/payments`\n(`PayConnect`, `EdgeExpress`, `Xcharge`, `MeetInTheCloud`);\
+    \ the program routes that processor's desk actions and\nits recurring charges through the API in the same release, never\
+    \ one without the other, and keeps no copy of\nits credentials. PaySimple follows the same rule under its own program\
+    \ link's part.\n- *What the program keeps:* the ledger, as this part's flow says: from each transaction the payment window\n\
+    \  writes the payment and its splits (`MarkPosted`), the void payment for a voided charge, its security log\n  entries\
+    \ and the receipt it prints (`ReceiptLines`); and its list of card terminals (`payterminal`, filled from\n  `listPaymentsTerminals`).\n\
+    - *Saved methods are the patient's cards:* for these processors a saved method is the patient's `creditcard`\n  row holding\
+    \ the processor's token, and `PaymentMethodNum` is its `CreditCardNum`, also for cards saved before\n  the release. Saving\
+    \ one (`SaveMethod`, or `createPaymentsMethodSession`) inserts the row as the program did\n  (the token in the processor's\
+    \ column, the masked number, the expiry, `CCSource`, the clinic), with the\n  window's consent wording; deleting one deletes\
+    \ the token at the processor and then the row; changing its\n  expiry changes both (EdgeExpress). The card's recurring\
+    \ schedule stays the program's to edit.\n- *PayConnect 2:* `Terminal` (its cloud terminals; an answer may take up to 190\
+    \ seconds, which\n  `getPaymentsIntent` waits for by asking), `HostedPage` (its embedded card page: the client shows it\
+    \ and asks\n  `getPaymentsIntent` when the page reports back), `SavedMethod` (a sale or `AuthOnly` on the token), refunds\n\
+    \  of its transactions in full or in part, voids, the customer's signature (`addPaymentsTransactionSignature`),\n  the\
+    \ surcharge it adds (`Surcharge`), and adding a card on its page (`createPaymentsMethodSession`).\n- *EdgeExpress,* card\
+    \ not present: `HostedPage` (its pay page, for a sale or `AuthOnly`), `SavedMethod` (the pay\n  page with the alias, as\
+    \ the program does), `Return`, `Force` with the approval code, voids, adding a card on\n  the pay page, changing a card's\
+    \ expiry and deleting a card. Each call is an `xwebresponse` row as the program\n  wrote it, settled by whoever gets the\
+    \ answer first: the window asking `getPaymentsIntent`, or the\n  `EdgeExpressReconcile` workflow job for a session nobody\
+    \ asked about.\n- *Xcharge,* through X-Web: returns and voids of X-Web payments, and deleting a saved alias, each an\n\
+    \  `xwebresponse` row as the program wrote it.\n- *MeetInTheCloud* (Global Payments V2): `Terminal` (its cloud devices:\
+    \ the API sends the command and asks for\n  its result), `SavedMethod`, `Return` (an amount back to a saved card or at\
+    \ a terminal; it refunds by amount,\n  not by reference), voids, saving the card of an approved terminal sale (`SaveMethod`),\
+    \ and the terminals'\n  state (`listPaymentsTerminals` with `Refresh`).\n- *Not API calls:* EdgeExpress's card terminal\
+    \ and its cards saved at the terminal (the RCM service on the\n  practice computer, which is given the account's credentials\
+    \ there), and the desktop X-Charge client (which\n  signs in with its own user name and password, not the X-Web credentials\
+    \ the API keeps). The X-Charge client's\n  sign-in stays the program's; how EdgeExpress's terminal gets its credentials\
+    \ is open (decision 2026-12-12).\n- *Never charged twice:* each charge has one reference, kept by the API before the call\
+    \ and sent wherever the\n  processor takes one (PayConnect 2's invoice number, EdgeExpress's and X-Web's order ID, Global\
+    \ Payments V2's\n  idempotency key and reference). An answer not received puts the charge in doubt, and a charge in doubt\
+    \ is\n  never sent again: the API asks the processor once by its reference where it can be asked (PayConnect 2,\n  EdgeExpress's\
+    \ session, Global Payments V2) and settles it by the answer; otherwise the transaction is\n  `Failed` with `DeclineCode`\
+    \ `outcome_unknown`, and the `NeedsPerson` workflow alert\n  `card_charge_in_doubt.<TransactionNum>` asks a person to\
+    \ check the processor before the card is charged again.\n  The processor's own duplicate check stays on unless the window\
+    \ sends `ForceDuplicate`.\n"
 - name: PaymentsMethods
   description: Saved payment methods, as processor tokens, kept only with the patient's consent.
 - name: PaymentsSchedules
@@ -1206,22 +1229,27 @@ paths:
         placements, reinstatements, suspensions and cancellations and the Account module''s suspension (`/transworld`), and
         the account updates (the `TransworldSync` job). The program keeps no copy | `Transworld`, `TransworldSync` |
 
-        | `PayConnect` | `ApiKey` (practice), `Secret` (practice default, and per clinic) | Charges recurring charges on PayConnect
-        2 tokens (the `RecurringCharges` job). The program keeps its copy for its charges at the desk | `RecurringCharges`
-        (on `/workflow/jobs`) |
+        | `PayConnect` | `ApiKey` (practice), `Secret` (practice default, and per clinic) | Every call to PayConnect 2: the
+        recurring charges on its tokens (the `RecurringCharges` job) and the staff''s charges, refunds, voids, saved cards,
+        signatures and terminals (`/payments`); the program keeps no copy (decision 2026-12-12) | `RecurringCharges` (on `/workflow/jobs`),
+        `PayConnect` (on `/payments`) |
 
-        | `EdgeExpress` | `XWebID`, `AuthKey`, `TerminalID` (practice default, and per clinic) | Charges recurring charges
-        on EdgeExpress aliases, card not present (the `RecurringCharges` job). The program keeps its copy for its charges
-        at the desk | `RecurringCharges` (on `/workflow/jobs`) |
+        | `EdgeExpress` | `XWebID`, `AuthKey`, `TerminalID` (practice default, and per clinic) | Every card-not-present call:
+        the recurring charges on its aliases (the `RecurringCharges` job), the staff''s pay pages, charges, returns, voids
+        and saved cards (`/payments`), and the settling of pay page sessions nobody asked about (the `EdgeExpressReconcile`
+        job). Its card terminal (the RCM service on the practice computer) is not an API call (decision 2026-12-12) | `RecurringCharges`,
+        `EdgeExpressReconcile` (on `/workflow/jobs`), `EdgeExpress` (on `/payments`) |
 
-        | `Xcharge` | `XWebID`, `AuthKey`, `TerminalID` (practice default, and per clinic) | Charges recurring charges on
-        X-Charge aliases through X-Web (the `RecurringCharges` job), as the program''s automated mode did; the desktop X-Charge
-        client is never used. The program keeps its copy for its charges at the desk | `RecurringCharges` (on `/workflow/jobs`)
+        | `Xcharge` | `XWebID`, `AuthKey`, `TerminalID` (practice default, and per clinic) | Every X-Web call: the recurring
+        charges on X-Charge aliases (the `RecurringCharges` job), as the program''s automated mode made them, and the staff''s
+        X-Web returns, voids and alias deletions (`/payments`). The API never uses the desktop X-Charge client, whose own
+        user name and password stay the program''s | `RecurringCharges` (on `/workflow/jobs`), `Xcharge` (on `/payments`)
         |
 
-        | `MeetInTheCloud` | `AppId`, `AppKey` (practice default, and per clinic) | Charges recurring charges on Global Payments
-        V2 saved cards (the `RecurringCharges` job). The program keeps its copy for its charges at the desk | `RecurringCharges`
-        (on `/workflow/jobs`) |
+        | `MeetInTheCloud` | `AppId`, `AppKey` (practice default, and per clinic) | Every call to Global Payments V2: the
+        recurring charges on its saved cards (the `RecurringCharges` job) and the staff''s terminal and saved-card charges,
+        returns, voids and terminal checks (`/payments`); the program keeps no copy (decision 2026-12-12) | `RecurringCharges`
+        (on `/workflow/jobs`), `MeetInTheCloud` (on `/payments`) |
 
 
         **The practice''s own identifiers** (decision 2026-12-12): where a vendor identifies the integration that calls
@@ -1388,8 +1416,9 @@ paths:
         \ connection, as the program's connection check does;\n  the server's host key is checked against the program's remembered\
         \ SSH host keys (a changed key: `Passed`\n  false, the message naming both fingerprints, and nothing sent).\n- `PayConnect`\
         \ and `MeetInTheCloud`: the test the program's setup window makes for that processor, which\n  charges nothing (decision\
-        \ 2026-12-12).\n- `Podium`, `EdgeExpress` and `Xcharge`: the program has no test; `409` `test_not_offered`.\nEmits\
-        \ `programlink.updated` when a test is recorded.\n"
+        \ 2026-12-12); for `MeetInTheCloud` the result lists the accounts the credentials\n  reach (`Accounts`), from which\
+        \ the setup window picks the account.\n- `Podium`, `EdgeExpress` and `Xcharge`: the program has no test; `409` `test_not_offered`.\n\
+        Emits `programlink.updated` when a test is recorded.\n"
       tags:
       - Program link credentials
       x-since: '1.0'
@@ -81065,7 +81094,11 @@ paths:
         \ per patient, sent or not. \"The program links' jobs\" below |\n| `PaySimpleAchStatus` | The payment program link\
         \ PaySimple's ACH payments: hourly while its ACH status check is on, asks PaySimple for each posted ACH payment's\
         \ status (and settled ones', for late returns) and sets the payment's status, with a note line, a security log entry\
-        \ and, for one that failed, an alert. \"The program links' jobs\" below |\n| `TransworldSync` | The collection agency\
+        \ and, for one that failed, an alert. \"The program links' jobs\" below |\n| `EdgeExpressReconcile` | The card processor\
+        \ program link EdgeExpress's pay page sessions: every 2 minutes while one may still be open, asks EdgeExpress for\
+        \ the outcome of each session whose page closed without anyone getting the answer and settles it as the program's\
+        \ reconcile job did (the session's row, a card saved, a charge approved after its window closed waiting to be posted,\
+        \ with an alert). \"The program links' jobs\" below (decision 2026-12-12) |\n| `TransworldSync` | The collection agency\
         \ program link Transworld's account updates: at the send time and repeat interval set in the program's Transworld\
         \ Setup (`TriggerFrom` `Practice`), sends the agency each change to the accounts of guarantors placed with it (charges,\
         \ payments, insurance, adjustments, payment plans), one file per clinic by SFTP, records each message (`tsitranslog`)\
@@ -81176,22 +81209,22 @@ paths:
         \ it); the program's Family Balancer window runs its four tools as runs of it (`runFamilyBalancer`). One job per practice,\
         \ made by the implementation; \"The billing charges\" below. Until the feature `FamilyBalancer` is listed it is `WaitingForBillingEngine`\
         \ |\n\n**The program links' jobs** (decision 2026-12-12). The periodic work of the Open PMS program's program links\n\
-        Podium, CareCredit and PaySimple, which ran on one chosen program computer, and Transworld's account updates,\nwhich\
-        \ Open Dental's background service sent, run by the API, which keeps their credentials (`/programlinks`). What they\
-        \ have in common:\n- *Off until the practice turns it on:* a job calls the outside party only while its program link\
-        \ is usable\n  (`listSystemProgramLinks`: enabled in the program, its credentials set, its settings complete). While\
-        \ it is\n  not, the schedule starts no run and `runWorkflowJob` answers `409` `program_link_not_usable`; nothing is\n\
-        \  called and nothing is written.\n- *One job per practice*, made by the implementation, enabled, when it lists the\
-        \ job's feature on\n  `/programlinks` (`Podium`, `CareCredit`, `PaySimpleAchStatus`, `TransworldSync`); a person may\
-        \ pause it, not delete it (`409`\n  `job_required`). `AllowsMultiple` false. The program link's own setting that chose\
-        \ a computer to run it (a\n  computer name, Podium's \"use the service\" property) is no longer read.\n- *The schedule:*\
-        \ the program's interval as the job's own `Interval` trigger (`TriggerFrom` `Job`, all day;\n  the practice may change\
-        \ it), or, where the program link has a time setting, the practice's (`TriggerFrom`\n  `Practice`, as `InsuranceCheck`:\
-        \ read from the practice database before each scheduling decision, never\n  written). One run at a time. A pass that\
-        \ finds nothing due records no run.\n- *Writes* are exactly the program's rows, named below, made by the API through\
-        \ its own grants; \"now\" is the\n  practice database server's time, as the program used. Security log entries are\
-        \ written under the job's\n  acting user (`ActsAsUserNum`), else under no user, with the API as their source.\n- *Credentials\
-        \ refused* by the outside party raise the `NeedsPerson` alert `program_link_credentials_rejected.<ProgramNum>.<ClinicNum>`\n\
+        Podium, CareCredit, PaySimple and EdgeExpress, which ran on one chosen program computer, and Transworld's account\
+        \ updates,\nwhich Open Dental's background service sent, run by the API, which keeps their credentials (`/programlinks`).\
+        \ What they have in common:\n- *Off until the practice turns it on:* a job calls the outside party only while its\
+        \ program link is usable\n  (`listSystemProgramLinks`: enabled in the program, its credentials set, its settings complete).\
+        \ While it is\n  not, the schedule starts no run and `runWorkflowJob` answers `409` `program_link_not_usable`; nothing\
+        \ is\n  called and nothing is written.\n- *One job per practice*, made by the implementation, enabled, when it lists\
+        \ the job's feature on\n  `/programlinks` (`Podium`, `CareCredit`, `PaySimpleAchStatus`, `TransworldSync`, `EdgeExpressReconcile`);\
+        \ a person may pause it, not delete it (`409`\n  `job_required`). `AllowsMultiple` false. The program link's own setting\
+        \ that chose a computer to run it (a\n  computer name, Podium's \"use the service\" property) is no longer read.\n\
+        - *The schedule:* the program's interval as the job's own `Interval` trigger (`TriggerFrom` `Job`, all day;\n  the\
+        \ practice may change it), or, where the program link has a time setting, the practice's (`TriggerFrom`\n  `Practice`,\
+        \ as `InsuranceCheck`: read from the practice database before each scheduling decision, never\n  written). One run\
+        \ at a time. A pass that finds nothing due records no run.\n- *Writes* are exactly the program's rows, named below,\
+        \ made by the API through its own grants; \"now\" is the\n  practice database server's time, as the program used.\
+        \ Security log entries are written under the job's\n  acting user (`ActsAsUserNum`), else under no user, with the\
+        \ API as their source.\n- *Credentials refused* by the outside party raise the `NeedsPerson` alert `program_link_credentials_rejected.<ProgramNum>.<ClinicNum>`\n\
         \  (`Resource` `/programlinks/<ProgramNum>`, `Source` the job type), once while open, resolved on its own when a\n\
         \  call with that clinic's credentials succeeds; the pass stops for that clinic's credentials.\n- *An outside party\
         \ unreachable or busy* (a network failure, HTTP 429 or 5xx) ends the pass; the next run tries\n  again and nothing\
@@ -81295,25 +81328,48 @@ paths:
         \ changed. Emits `payment.updated`.\n- *Items:* one per payment changed (`Step` `Status`, `Resource` `/payments/<PayNum>`,\
         \ `PatNum`, `ReasonDetail`\n  the two statuses), one `Failed` per problem (`ReasonDetail` without keys or account\
         \ numbers), and a summary\n  (`Step` `Summary`): checked, marked settled, marked failed, skipped for a clinic with\
-        \ no credentials.\n\n*Transworld* (feature `TransworldSync`): the account updates Open Dental's background service\
-        \ sent to the\ncollection agency. Open Dental's code for them is not published; this is built from its manual, the\
-        \ program's\nmessage builder and the program's `tsitranslog` rows, which record every message sent.\n- `TransworldSync`\
-        \ (category `Billing`; `TriggerFrom` `Practice`): from the time of day of the preference\n  `TransworldServiceTimeDue`\
-        \ and repeated every `TransworldServiceSendFrequency` (\"1 Days\", at most 30 days, 24\n  hours or 60 minutes; once\
-        \ a day when not set), counted from the send time on the day it was set; no time\n  set, no runs (\"If left blank,\
-        \ transaction data is not synced\"). The preferences are not clinic-specific.\n- *The accounts:* each guarantor with\
-        \ a placement (`PL`) whose latest status message (`PL`, `RI`, `SS`, `CN`,\n  `PF`, `PT`) is a placement or a reinstatement,\
-        \ or a suspension less than 50 days old; whose billing type is\n  still the collection billing type (the definition\
-        \ whose `ItemValue` is `C`; a person who changed it stops the\n  account's updates, as the manual says); and whose\
-        \ clinic's program link settings are complete (its own\n  clinic's properties when it has them, else Headquarters';\
-        \ an SFTP address, a user name, the `SftpPassword`\n  credential and at least one selected service).\n- *What changed:*\
-        \ each of the family's account entries (procedures, claim payments and write-offs, adjustments,\n  pay splits, payment\
-        \ plan credits and charges, as the program's ledger reads them, each less its insurance\n  estimates) against what\
-        \ was already reported: its amount in the placement's snapshot (`TransJson`) plus the\n  `TransAmt` of every later\
-        \ row for that entry (`FKeyType`, `FKey`). An entry that differs by a cent or more\n  has changed by the difference;\
-        \ one deleted has changed by minus what was reported. A pay split or adjustment\n  the program recorded as not reported\
-        \ (`TransType` `None`: a payment or adjustment that came from the agency)\n  is not sent: the API adds a `None` row\
-        \ for the difference. An adjustment of the clinic's excluded positive or\n  negative type (`SyncExcludePosAdjType`,\
+        \ no credentials.\n\n*EdgeExpress* (`EdgeExpressReconcile`, category `Billing`; `TriggerFrom` `Job`, `Interval` 2\
+        \ minutes; feature\n`EdgeExpressReconcile`): the program's `EdgeExpressReconcileJob`. The API makes EdgeExpress's\
+        \ card-not-present\ncalls (the `RecurringCharges` job and `/payments`, decision 2026-12-12), each an `xwebresponse`\
+        \ row as the\nprogram wrote it; this job settles a pay page session whose answer nobody received (the window closed,\
+        \ the\nconnection dropped), also one the program started before the release.\n- *When:* a pass with no EdgeExpress\
+        \ row `EdgeExpressPending` whose page expiry (`HpfExpiration`) is within the\n  last 30 minutes asks nothing and records\
+        \ no run.\n- *Which rows:* each EdgeExpress `xwebresponse` (`CreditSale` or `CreditAuth`) still `EdgeExpressPending`,\
+        \ once\n  its page expiry plus 1 minute 9 seconds has passed (the program's `ReconcileDelay`). The row is claimed\
+        \ by its\n  `DateTUpdate` (compare and set, as the program's `TrySettle`), so a window asking at the same moment and\
+        \ the\n  job never both act on one answer.\n- *Asking:* EdgeExpress's payment query (`QUERYPAYMENT`) for the row's\
+        \ order, with the credentials of the row's\n  clinic (the clinic's, else the default).\n- *Applying,* as the program's\
+        \ `ProcessTransaction`: approved: `EdgeExpressCompletePaymentApproved`, the card\n  saved (`creditcard`, as `CreditCards.InsertFromXWeb`)\
+        \ when an alias came back, and the charge recorded as an\n  approved transaction of `/payments` waiting to be posted\
+        \ (`payments.transaction.approved`), never a ledger\n  payment; a card saved without a charge: `EdgeExpressCompleteAliasCreated`\
+        \ and the card saved; expired, timed\n  out or cancelled on the page: `EdgeExpressExpired`; declined: the answer's\
+        \ status; no answer, or one that\n  settles nothing: left pending and asked at the next pass, then `EdgeExpressMonitoringError`\
+        \ 5 minutes after\n  the page expiry (the processor's error in `DebugError`). `DateTUpdate` is set each time the row\
+        \ is asked.\n- *A late result* (a charge approved, or a card saved, after the window that started it closed) raises\
+        \ the\n  `NeedsPerson` alert `edgeexpress_late_result.<XWebResponseNum>` (`Resource` `/payments/transactions/<n>`,\
+        \ or\n  `/patients/<PatNum>` for a card saved; its clinic; `Detail` the program's text without the patient's name:\n\
+        \  the transaction type, order ID, transaction ID, approval code, the card's last four digits, the amount and\n  the\
+        \ payment number the window had open), in place of the program's alert row (`alertitem`); a person\n  resolves it.\n\
+        - *Items:* one per row settled (`Step` `Reconcile`, `PatNum`, `ReasonDetail` the status before and after), and a\n\
+        \  summary: approved, cards saved, declined, expired.\n\n*Transworld* (feature `TransworldSync`): the account updates\
+        \ Open Dental's background service sent to the\ncollection agency. Open Dental's code for them is not published; this\
+        \ is built from its manual, the program's\nmessage builder and the program's `tsitranslog` rows, which record every\
+        \ message sent.\n- `TransworldSync` (category `Billing`; `TriggerFrom` `Practice`): from the time of day of the preference\n\
+        \  `TransworldServiceTimeDue` and repeated every `TransworldServiceSendFrequency` (\"1 Days\", at most 30 days, 24\n\
+        \  hours or 60 minutes; once a day when not set), counted from the send time on the day it was set; no time\n  set,\
+        \ no runs (\"If left blank, transaction data is not synced\"). The preferences are not clinic-specific.\n- *The accounts:*\
+        \ each guarantor with a placement (`PL`) whose latest status message (`PL`, `RI`, `SS`, `CN`,\n  `PF`, `PT`) is a\
+        \ placement or a reinstatement, or a suspension less than 50 days old; whose billing type is\n  still the collection\
+        \ billing type (the definition whose `ItemValue` is `C`; a person who changed it stops the\n  account's updates, as\
+        \ the manual says); and whose clinic's program link settings are complete (its own\n  clinic's properties when it\
+        \ has them, else Headquarters'; an SFTP address, a user name, the `SftpPassword`\n  credential and at least one selected\
+        \ service).\n- *What changed:* each of the family's account entries (procedures, claim payments and write-offs, adjustments,\n\
+        \  pay splits, payment plan credits and charges, as the program's ledger reads them, each less its insurance\n  estimates)\
+        \ against what was already reported: its amount in the placement's snapshot (`TransJson`) plus the\n  `TransAmt` of\
+        \ every later row for that entry (`FKeyType`, `FKey`). An entry that differs by a cent or more\n  has changed by the\
+        \ difference; one deleted has changed by minus what was reported. A pay split or adjustment\n  the program recorded\
+        \ as not reported (`TransType` `None`: a payment or adjustment that came from the agency)\n  is not sent: the API\
+        \ adds a `None` row for the difference. An adjustment of the clinic's excluded positive or\n  negative type (`SyncExcludePosAdjType`,\
         \ `SyncExcludeNegAdjType`) is not sent: an `Excluded` row for the\n  difference.\n- *The messages:* changes to a procedure\
         \ and to its claim payments are combined into one message, as are a\n  payment's pay splits (so insurance estimates\
         \ and income transfers never reach the agency on their own); a\n  combination of more than one entry gets an `Agg`\
@@ -85383,6 +85439,13 @@ paths:
       - CreditCardTerminal
       parameters:
       - $ref: '#/components/parameters/ClinicNum'
+      - name: Refresh
+        in: query
+        description: Asks the processor for its terminals and their state now, as the program's setup windows do (PayConnect
+          2's terminal list, Global Payments V2's device check); a terminal the practice has not added has `TerminalNum` 0.
+        schema:
+          type: boolean
+          default: false
       responses:
         '200':
           description: The terminals.
@@ -85977,6 +86040,99 @@ paths:
           $ref: '#/components/responses/ServiceUnavailable'
         default:
           $ref: '#/components/responses/Problem'
+  /payments/transactions/ByReference:
+    post:
+      operationId: createPaymentsTransactionByReference
+      summary: Refund or void a processor transaction this part did not make, by the processor's reference.
+      description: 'For a card payment taken before the processor''s part was listed, as the program''s windows refund and
+        void by the reference in the payment: `Void` reverses the whole transaction while the processor still allows it; `Refund`
+        gives back `Amount` (the whole amount when null) where the processor refunds by reference (PayConnect 2, EdgeExpress,
+        Xcharge''s X-Web); otherwise `422` `operation_not_supported` (Global Payments V2 refunds by amount: an intent with
+        `Operation` `Return`). The outcome is recorded as a transaction of this part (`Kind` `Refund`, or for a void a `Charge`
+        in state `Voided`) that waits to be posted as the program''s negative or void payment. Emits `payments.transaction.refunded`
+        or `payments.transaction.voided`.'
+      tags:
+      - Payments
+      x-since: '1.0'
+      x-permission:
+      - PaymentEdit
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentsByReference'
+      responses:
+        '200':
+          description: The refund, or the voided transaction.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentsTransaction'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Problem'
+  /payments/transactions/{TransactionNum}/Signature:
+    parameters:
+    - $ref: '#/components/parameters/PaymentsTransactionNum'
+    post:
+      operationId: addPaymentsTransactionSignature
+      summary: Send the customer's signature for an approved card charge to the processor.
+      description: 'PayConnect 2 only, as the program''s signature pad step (`422` `operation_not_supported` for another processor):
+        the client captures the signature on the practice computer and sends the picture; the API sends it to the processor
+        with the transaction''s reference and keeps nothing.'
+      tags:
+      - Payments
+      x-since: '1.0'
+      x-permission:
+      - PaymentCreate
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - SignaturePng
+              properties:
+                SignaturePng:
+                  type: string
+                  contentEncoding: base64
+                  contentMediaType: image/png
+                  maxLength: 1000000
+                  description: The signature as a PNG picture.
+      responses:
+        '204':
+          description: Sent.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Problem'
   /payments/transactions/{TransactionNum}/receipt:
     parameters:
     - $ref: '#/components/parameters/PaymentsTransactionNum'
@@ -86114,6 +86270,111 @@ paths:
           $ref: '#/components/responses/ServiceUnavailable'
         default:
           $ref: '#/components/responses/Problem'
+  /payments/methods/Sessions:
+    post:
+      operationId: createPaymentsMethodSession
+      summary: Start the processor's card page to save a card without a charge.
+      description: 'As the program''s Add Card with PayConnect 2 (its embedded card page) or EdgeExpress (its pay page for
+        an alias): the answer carries the page''s URL; the client shows it, then asks `getPaymentsMethodSession`, which asks
+        the processor and, once the card is saved there, records the method (the patient''s `creditcard` row). A session expires
+        after 30 minutes. Another processor: `422` `operation_not_supported`.'
+      tags:
+      - PaymentsMethods
+      x-since: '1.0'
+      x-permission:
+      - CreditCardEdit
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              - ProcessorNum
+              - ConsentText
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                ProcessorNum:
+                  type: integer
+                  format: int64
+                ClinicNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                ConsentText:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+                ReturnUrl:
+                  type:
+                  - string
+                  - 'null'
+                  format: uri
+                  description: Where the processor's page sends the browser back.
+      responses:
+        '201':
+          description: Started.
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentsMethodSession'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Problem'
+  /payments/methods/Sessions/{SessionNum}:
+    parameters:
+    - name: SessionNum
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    get:
+      operationId: getPaymentsMethodSession
+      summary: Get a card-saving session, asking the processor while it waits.
+      tags:
+      - PaymentsMethods
+      x-since: '1.0'
+      x-permission:
+      - CreditCardEdit
+      responses:
+        '200':
+          description: The session.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentsMethodSession'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Problem'
   /payments/methods/{PaymentMethodNum}:
     parameters:
     - name: PaymentMethodNum
@@ -86176,6 +86437,15 @@ paths:
                   - string
                   - 'null'
                   maxLength: 50
+                ExpMonth:
+                  type: integer
+                  minimum: 1
+                  maximum: 12
+                  description: A new expiry month (with `ExpYear`), changed at the processor too where it keeps one (EdgeExpress).
+                ExpYear:
+                  type: integer
+                  minimum: 2000
+                  maximum: 2099
       responses:
         '200':
           description: The updated method.
@@ -142186,6 +142456,55 @@ components:
             default: false
             description: Pay this patient's charges before the rest of the family's.
       x-core: true
+    PaymentsByReference:
+      type: object
+      required:
+      - ProcessorNum
+      - PatNum
+      - Action
+      - ProcessorReference
+      - Reason
+      properties:
+        ProcessorNum:
+          type: integer
+          format: int64
+        PatNum:
+          type: integer
+          format: int64
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The clinic whose credentials the original was made with.
+        Action:
+          type: string
+          enum:
+          - Refund
+          - Void
+        ProcessorReference:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: The processor's transaction ID or reference number, as the payment holds it.
+        Amount:
+          type:
+          - number
+          - 'null'
+          x-money: true
+          exclusiveMinimum: 0
+          description: For `Refund`; null for the whole amount.
+        PayNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The ledger payment it reverses
+          when the client knows it.: null
+        Reason:
+          type: string
+          minLength: 1
+          maxLength: 255
     PaymentsIntent:
       type: object
       required:
@@ -142248,6 +142567,13 @@ components:
           - integer
           - 'null'
           format: int64
+        Operation:
+          type: string
+          enum:
+          - Sale
+          - AuthOnly
+          - Force
+          - Return
         State:
           $ref: '#/components/schemas/PaymentsIntentState'
         Client:
@@ -142372,6 +142698,28 @@ components:
           - string
           - 'null'
           maxLength: 255
+        Operation:
+          type: string
+          enum:
+          - Sale
+          - AuthOnly
+          - Force
+          - Return
+          default: Sale
+          description: '`AuthOnly`: an authorization without capture; `Force`: a sale of an authorization given by phone,
+            with `AuthCode`; `Return`: money back to a card (a saved method, or at a terminal) not tied to a transaction of
+            this part (a refund of one is `refundPaymentsTransaction`). What each processor offers is in "The program links''
+            card processors"; another is `422` `operation_not_supported`.'
+        AuthCode:
+          type:
+          - string
+          - 'null'
+          maxLength: 20
+          description: For `Force`, the approval code.
+        ForceDuplicate:
+          type: boolean
+          default: false
+          description: Turns off the processor's duplicate check for this charge, as the program's windows allow.
     PaymentsIntentList:
       type: object
       required:
@@ -142460,6 +142808,57 @@ components:
           items:
             type: integer
             format: int64
+    PaymentsMethodSession:
+      type: object
+      required:
+      - SessionNum
+      - PatNum
+      - ProcessorNum
+      - State
+      - ExpiresAt
+      properties:
+        SessionNum:
+          type: integer
+          format: int64
+          readOnly: true
+        PatNum:
+          type: integer
+          format: int64
+        ProcessorNum:
+          type: integer
+          format: int64
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        State:
+          type: string
+          enum:
+          - Waiting
+          - Saved
+          - Failed
+          - Expired
+        HostedPageUrl:
+          type:
+          - string
+          - 'null'
+          format: uri
+        PaymentMethodNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: Once saved.
+        Message:
+          type:
+          - string
+          - 'null'
+          maxLength: 1000
+          description: Why it failed, for staff (never card data).
+        ExpiresAt:
+          type: string
+          format: date-time
     PaymentsProcessor:
       type: object
       required:
@@ -142890,6 +143289,31 @@ components:
           - string
           - 'null'
           description: For a refund or void.
+        Operation:
+          type:
+          - string
+          - 'null'
+          enum:
+          - Sale
+          - AuthOnly
+          - Force
+          - Return
+          - null
+          description: How the charge, or the money back, was made.
+        Surcharge:
+          type:
+          - number
+          - 'null'
+          x-money: true
+          description: The surcharge the processor added (PayConnect 2), recorded by the program as the payment's merchant
+            fee.
+        ReceiptLines:
+          type: array
+          items:
+            type: string
+            maxLength: 200
+          description: The processor's receipt data, one line each (never a full card number), from which the client prints
+            its receipt.
     PaymentsTransactionList:
       type: object
       required:
@@ -164765,6 +165189,12 @@ components:
         UsedStoredCredentials:
           type: boolean
           description: False when the test used credentials sent with it (not recorded).
+        Accounts:
+          type: array
+          items:
+            type: string
+            maxLength: 200
+          description: For `MeetInTheCloud`, the account names the credentials reach; empty otherwise.
     SystemProgramLinkTestRequest:
       type: object
       required:
@@ -170651,8 +171081,12 @@ components:
 
         charge whose outcome is not known; resolved by `resolveRecurringChargeInDoubt`), and `ProviderDown`
 
-        `card_processor_down.<ProgramNum>`; by automatic ERA posting, `ItemsFailing` `era_import_failed.<ReportNum>`; and
-        by the alert checks
+        `card_processor_down.<ProgramNum>`; by the card processors'' desk charges and EdgeExpress''s sessions (decision
+
+        2026-12-12; `/payments`): `NeedsPerson` `card_charge_in_doubt.<TransactionNum>` and
+
+        `edgeexpress_late_result.<XWebResponseNum>`; by automatic ERA posting, `ItemsFailing` `era_import_failed.<ReportNum>`;
+        and by the alert checks
 
         for the practice''s servers: the database server''s clock off (`clock_off`) or its check failing for a day
 
