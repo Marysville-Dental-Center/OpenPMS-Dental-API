@@ -81967,15 +81967,17 @@ paths:
 
         `StartAt` (default: now) is the moment the job starts to act: a job never acts on events, appointments
 
-        or claims dated before it, so turning a job on never sends a backlog. A job whose type is
+        or claims dated before it, so turning a job on never sends a backlog. A job of a type this server does not
 
-        `WaitingForBillingEngine` may be saved, but only with `Enabled: false` (otherwise `409`
+        run yet (`Availability` `WaitingForBillingEngine`, or a type this server does not list by `listWorkflowJobTypes`,
 
-        `job_type_unavailable`). A job of a type this server does not run otherwise (not listed by
+        as `Aging` and `Statements` before their features are listed) may be saved only with `Enabled: false`; it
 
-        `listWorkflowJobTypes`) is `409` `job_type_unavailable`, and a second job of a type that allows one per
+        waits, starting nothing, until the type is listed and `Available`. With `Enabled: true` it is `409`
 
-        practice (`AllowsMultiple` false) is `409` `job_exists` (decision 2026-12-12).
+        `job_type_unavailable`. A second job of a type that allows one per practice (`AllowsMultiple` false) is `409`
+
+        `job_exists` (decision 2026-12-12).
 
 
         A job whose schedule is the practice''s (`TriggerFrom` `Practice`: `InsuranceCheck`, `RecallSync`, `EmailInbox`, `Statements`,
@@ -82130,8 +82132,7 @@ paths:
         recalls depend on it; pause it instead. Nor can the `ClaimSnapshot` job, nor an `HieExport` job while its HIE setting
         exists (decision 2026-12-12), nor the `EmailInbox` job, nor the `Statements` and `Aging` jobs, nor the `RepeatingCharges`,
         `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer` and `EraPosting` jobs (decision 2026-12-12). A job whose type
-        this server does not run (not listed by `listWorkflowJobTypes`) is `409` `job_type_unavailable` (decision 2026-12-12).
-        Emits `workflow.job.deleted`.'
+        this server does not run may be deleted, so the practice can clean it up (decision 2026-12-12). Emits `workflow.job.deleted`.'
       tags:
       - Workflow jobs
       x-since: '1.0'

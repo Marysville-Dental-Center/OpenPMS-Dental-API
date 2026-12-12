@@ -40,11 +40,12 @@ Operation: `listWorkflowJobs` · since 1.0 · permission: `WorkflowSetup`
 per problem (`Settings.Steps[1].TemplateNum`). The trigger must be one the job type supports.
 
 `StartAt` (default: now) is the moment the job starts to act: a job never acts on events, appointments
-or claims dated before it, so turning a job on never sends a backlog. A job whose type is
-`WaitingForBillingEngine` may be saved, but only with `Enabled: false` (otherwise `409`
-`job_type_unavailable`). A job of a type this server does not run otherwise (not listed by
-`listWorkflowJobTypes`) is `409` `job_type_unavailable`, and a second job of a type that allows one per
-practice (`AllowsMultiple` false) is `409` `job_exists` (decision 2026-12-12).
+or claims dated before it, so turning a job on never sends a backlog. A job of a type this server does not
+run yet (`Availability` `WaitingForBillingEngine`, or a type this server does not list by `listWorkflowJobTypes`,
+as `Aging` and `Statements` before their features are listed) may be saved only with `Enabled: false`; it
+waits, starting nothing, until the type is listed and `Available`. With `Enabled: true` it is `409`
+`job_type_unavailable`. A second job of a type that allows one per practice (`AllowsMultiple` false) is `409`
+`job_exists` (decision 2026-12-12).
 
 A job whose schedule is the practice's (`TriggerFrom` `Practice`: `InsuranceCheck`, `RecallSync`, `EmailInbox`, `Statements`, `Aging`,
 `RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer`) takes its
@@ -123,7 +124,7 @@ Request body (`application/json`): [WorkflowJobUpdate](#workflowjobupdate)
 
 **Delete a job.**
 
-A job with a run in progress cannot be deleted (`409` `run_in_progress`); pause it first. Its runs, run items and templates' history are kept, so what it did stays visible in `workflow/history`. Templates that belong only to this job are deleted with it. The practice's `RecallSync` job cannot be deleted (`409` `job_required`): the recalls depend on it; pause it instead. Nor can the `ClaimSnapshot` job, nor an `HieExport` job while its HIE setting exists (decision 2026-12-12), nor the `EmailInbox` job, nor the `Statements` and `Aging` jobs, nor the `RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer` and `EraPosting` jobs (decision 2026-12-12). A job whose type this server does not run (not listed by `listWorkflowJobTypes`) is `409` `job_type_unavailable` (decision 2026-12-12). Emits `workflow.job.deleted`.
+A job with a run in progress cannot be deleted (`409` `run_in_progress`); pause it first. Its runs, run items and templates' history are kept, so what it did stays visible in `workflow/history`. Templates that belong only to this job are deleted with it. The practice's `RecallSync` job cannot be deleted (`409` `job_required`): the recalls depend on it; pause it instead. Nor can the `ClaimSnapshot` job, nor an `HieExport` job while its HIE setting exists (decision 2026-12-12), nor the `EmailInbox` job, nor the `Statements` and `Aging` jobs, nor the `RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer` and `EraPosting` jobs (decision 2026-12-12). A job whose type this server does not run may be deleted, so the practice can clean it up (decision 2026-12-12). Emits `workflow.job.deleted`.
 
 Operation: `deleteWorkflowJob` · since 1.0 · permission: `WorkflowSetup`
 
