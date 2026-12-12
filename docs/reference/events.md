@@ -517,6 +517,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `repeatcharge.created` | `/repeatcharges` | A repeating charge was created. | `AccountModule` |
 | `repeatcharge.updated` | `/repeatcharges` | A repeating charge was updated. | `AccountModule` |
 | `repeatcharge.deleted` | `/repeatcharges` | A repeating charge was deleted. | `AccountModule` |
+| `statementprod.updated` | `/statementprods` | A statement production item was updated. | `AccountModule` |
 | `procbutton.created` | `/procbuttons` | A procedure button was created. | any signed-in user |
 | `procbutton.updated` | `/procbuttons` | A procedure button was updated. | any signed-in user |
 | `procbutton.deleted` | `/procbuttons` | A procedure button was deleted. | any signed-in user |
@@ -955,6 +956,8 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `workflow.alert.updated` | `/workflow/alerts` | An unresolved alert's title, detail or severity changed without its condition happening again (a renamed maintenance item, a new count). Feature `AlertRecipients` on `/workflow/alerts`. | any signed-in user |
 | `workflow.alert.cleared` | `/workflow/alerts` | An alert was resolved: its job succeeded again, or the condition went away. | any signed-in user |
 | `workflow.predetermination.updated` | `/workflow/predeterminations` | A procedure's predetermination changed: decided, sent, answered or lapsed. The event names the procedure and its patient. | `TPModule`, `AppointmentsModule` |
+| `workflow.statementmailing.created` | `/workflow/statementmailings` | A print batch of mail statements is ready to print. | `Billing` |
+| `workflow.statementmailing.updated` | `/workflow/statementmailings` | A print batch was printed, mailed or cancelled. | `Billing` |
 | `speech.job.queued` | `/speech/jobs` | A job is waiting for the transcription service: created, retried, or its lease lapsed. Only to the job's reviewers and the transcription service; no PatNum. | `SpeechReviewers`, `SpeechTranscriber` |
 | `speech.job.claimed` | `/speech/jobs` | The transcription service claimed a job (it is transcribing). Only to the job's reviewers and the transcription service; no PatNum. | `SpeechReviewers`, `SpeechTranscriber` |
 | `speech.job.transcribed` | `/speech/jobs` | A job's transcript is in; it is ready for review. Only to the job's reviewers and the transcription service; no PatNum. | `SpeechReviewers`, `SpeechTranscriber` |

@@ -353,6 +353,56 @@ Operation: `listStatementProds` · since 1.0 · permission: `AccountModule`
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
+### `POST /statementprods/ClearLateCharge`
+
+**Clear late charges that were deleted from the statement items.**
+
+After a client deleted late charge adjustments (the Open PMS program deletes them from an adjustment's window, a payment's, the Late Charges window's undo and a family's ledger), every statement product whose `LateChargeAdjNum` is one of `AdjNums` gets 0, so the item may be charged again. An adjustment that still exists is refused with 409 `adjustment_exists`. Answers with the rows changed; emits `statementprod.updated` for each.
+
+Operation: `clearStatementProdsLateCharge` · since 1.0 · permission: `Billing` or `AdjustmentEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The statement products changed. (application/json: [StatementProdList](#statementprodlist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /statementprods/LateCharge`
+
+**Record a late charge against the statement items it was made for.**
+
+After a client made a late charge adjustment (`AdjNum`, a billing write it keeps), as the Open PMS program's Late Charges window does (`StatementProds.UpdateLateChargeAdjNumForMany`): every statement product with no late charge yet (`LateChargeAdjNum` 0), on a statement sent on or before `DateMax`, whose item is one of `ProcNums` (procedures), `AdjNums` (adjustments) or `PayPlanChargeNums` (payment plan charges), gets `LateChargeAdjNum` `AdjNum`, on whichever statement it is. The adjustment must exist (422 `not_found`). Answers with the rows changed; emits `statementprod.updated` for each.
+
+Operation: `setStatementProdsLateCharge` · since 1.0 · permission: `Billing` or `AdjustmentCreate`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The statement products changed. (application/json: [StatementProdList](#statementprodlist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /statementprods/{StatementProdNum}`
 
 **Get one statement production item.**
@@ -603,7 +653,7 @@ The server's time when the response was produced; use it as the next `DateTStamp
 
 ### StatementProd
 
-A production item (a procedure, adjustment or payment plan charge) that a statement listed, with the late-charge adjustment made for it, if any. Written by the client when it sends statements and makes late charges.
+A production item (a procedure, adjustment or payment plan charge) that a statement listed, with the late-charge adjustment made for it, if any. Written by the API, the one writer of the statements area (decision 2026-12-12): when it files a statement's document or sends statements (one row per item the statement lists, with the document; a row whose item left the statement is kept, since a late charge may name it), and when a client's late charges are made or removed (`setStatementProdsLateCharge`, `clearStatementProdsLateCharge`).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -624,7 +674,7 @@ A production item (a procedure, adjustment or payment plan charge) that a statem
 
 ### StmtLink
 
-One procedure, adjustment, payment or other item a statement was made from, so the statement can be shown again as it was. Written with the statement.
+One procedure, adjustment, payment or other item a statement was made from, so the statement can be shown again as it was. Written by the API with the statement (`createLimitedStatement`) and removed with it, as the statements area's one writer (decision 2026-12-12).
 
 | Field | Type | Notes |
 |---|---|---|

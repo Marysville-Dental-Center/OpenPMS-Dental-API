@@ -8,6 +8,73 @@ The ledger: patient payments and how they are split, adjustments, payment plans 
 
 ## Operations
 
+### `POST /accountmodules/Aging`
+
+**Recompute several families' aging and store it.**
+
+As `updateAccountAging` for the family of each patient in `PatNums` (each family once), for the Open PMS program's writes that touch several families: a payment split to patients of other families, a batch of insurance payments, an electronic remittance posted, repeating charges. Each family is one transaction; one that fails is listed with nothing stored for it, and the rest go on.
+
+Operation: `updateFamiliesAging` · since 1.0 · permission: `AccountModule` or `PaymentCreate` or `InsPayCreate` or `AdjustmentCreate`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The families updated. (application/json: [AccountModuleAgingUpdate](#accountmoduleagingupdate)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /accountmodules/RunAging`
+
+**Get the progress of the latest aging of all families.**
+
+The latest run of the practice's `Aging` job (scheduled, started with `runAging`, or the first step of a statement run): its state, how many families it has gone through of how many, and when the stored aging was last made for all families (the preference `DateLastAging`). With no run yet, `State` is `None`. Feature `StatementsArea` on `/statements`.
+
+Operation: `getAgingRunProgress` · since 1.0 · permission: `AccountModule` or `Billing` or `AgingRan`
+
+| Response | Meaning |
+|---|---|
+| `200` | The latest run. (application/json: [AccountModuleAgingRun](#accountmoduleagingrun)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /accountmodules/RunAging`
+
+**Run the practice's aging for all families now.**
+
+Starts a run of the practice's `Aging` workflow job now, as `runWorkflowJob` does, for the Open PMS program's windows that need every family's aging current first (the Billing List, Billing Options, the A/R Manager, Finance Charges, Late Charges). What the job does is in `listWorkflowJobTypes`, "Statements and aging". Without `Force`, when an aging of all families already finished today, nothing is started and the answer is that run (`AlreadyToday` true), as the program skipped aging that had run that day. While a run of the job is going, nothing new is started and the answer is that run, to follow with `getAgingRunProgress`. A client shows the progress by asking for it every second or two until `State` is no longer `Queued` or `Running`. Works also while the job is paused in the Workflow window (aging is not optional before these windows). Feature `StatementsArea` on `/statements`.
+
+Operation: `runAging` · since 1.0 · permission: `AccountModule` or `Billing` or `AgingRan`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The run started, running, or finished today. (application/json: [AccountModuleAgingRun](#accountmoduleagingrun)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /accountmodules/{PatNum}/Aging`
 
 **Get a family's aging and balances.**
@@ -28,6 +95,30 @@ Operation: `getAccountAging` · since 1.0 · permission: `AccountModule`
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /accountmodules/{PatNum}/Aging`
+
+**Recompute a family's aging and store it.**
+
+Computes the family's aging as of today (practice date) as `getAccountAging` does and stores it on the guarantor's patient row (`Bal_0_30`, `Bal_31_60`, `Bal_61_90`, `BalOver90`, `BalTotal`, `InsEst`, `PayPlanDue`; 0 on the other members), as the Open PMS program's `Ledgers.ComputeAging` does for one family when its Account module opens and after a payment, an appointment set complete or a recurring charge. The API is the one writer of the stored aging (feature `StatementsArea` on `/statements`), and does this itself after its own writes of the family's ledger. It may run while the practice's aging runs: a family's row is written with figures read in the same transaction. Emits no event (the program reads the stored aging when it shows the account). Answers with the aging stored.
+
+Operation: `updateAccountAging` · since 1.0 · permission: `AccountModule` or `PaymentCreate` or `InsPayCreate` or `AdjustmentCreate` or `AppointmentsModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The family's aging, as stored. (application/json: [AccountModuleAging](#accountmoduleaging)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /accountmodules/{PatNum}/Ledger`
@@ -1269,7 +1360,7 @@ Operation: `listStatements` · since 1.0 · permission: `AccountModule`
 
 **Create a statement.**
 
-Records a statement in the account (it appears in the ledger), with the family's balance and pending insurance taken from its aging. A statement made here does not send anything; the PDF, when one is made, is a document (`DocNum`). Running the practice's billing (choosing whom to bill, late charges) stays with the client until the billing engine.
+Records a statement, receipt or walkout statement as the Open PMS program's Account module and Statement window make one, with the fields sent (`Mode_`, `HidePayment`, `SinglePatient`, `Intermingled`, `IsReceipt`, `StatementType`, `ShowTransSinceBalZero`, `IsServiceDateView`, `DateRangeFrom`, `DateRangeTo`, `Note`, `NoteBold`, `EmailSubject`, `EmailBody`, `SuperFamily`, `IsSent`, `DateSent`). `BalTotal` and `InsEst` are the guarantor's stored aging and `IsBalValid` true, as the program sets them; `DateSent` is today when not sent. An invoice is made with `createStatementInvoice` and a limited statement with `createLimitedStatement`, which attach their items. Nothing is drawn or sent here: `createStatementDocument` draws and files the PDF, `sendStatements` sends it; the practice's billing is `createBillingStatements`. Emits `statement.created`.
 
 Operation: `createStatement` · since 1.0 · permission: `AccountModule` or `Billing`
 
@@ -1285,6 +1376,106 @@ Request body (`application/json`): [StatementCreate](#statementcreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /statements/Delete`
+
+**Delete statements, with their documents.**
+
+Deletes each statement as the Open PMS program's Billing List, Statement window and Account module do (`Statements.DeleteStatements`): its links go, and the procedures, adjustments and payment plan charges it listed get `StatementNum` 0. Its document, with `Documents` `WhenPermitted` (the default), is deleted (the row and the file) when the user may delete images dated the statement's `DateSent` (`ImageDelete`), and otherwise kept; with `Cancelled`, always deleted, for a statement the client made and the user cancelled (its Statement window or e-mail closed without saving), refused with 422 `not_just_made` for one sent before today; with `Never`, kept. A document that cannot be deleted (its file in use) leaves its statement in place, listed in `NotDeleted` with the reason. A statement already gone is left out, and one waiting in a print batch leaves it (the batch is cancelled when none is left). `From` `BillingList` enters the program's security log line (`Accounting`, "Billing: Unsent statements were deleted."). Emits `statement.deleted`.
+
+Operation: `deleteStatements` · since 1.0 · permission: `AccountModule` or `Billing`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What was deleted. (application/json: [StatementDeleteResult](#statementdeleteresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /statements/DetachDocument`
+
+**Detach a deleted document from the statements that held it.**
+
+After a client deleted a document from the patient's images (the Open PMS program's Images module and photo capture), every statement whose `DocNum` is that document gets `DocNum` 0, as the program's `Statements.DetachDocFromStatements` does. A document that still exists is refused with 409 `document_exists`. Emits `statement.updated` for each.
+
+Operation: `detachStatementDocument` · since 1.0 · permission: `AccountModule` or `ImageDelete`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /statements/Invoice`
+
+**Make an invoice of chosen procedures, adjustments and payment plan charges.**
+
+As the Open PMS program's Account module makes one (Invoice). The items must all be of the patient `PatNum`, or, with `SuperFamily`, of that super family's members; none may already be on an invoice (their `StatementNum` is not 0: 422 `already_invoiced`), and a completed procedure or an adjustment dated after today needs the practice's preference `FutureTransDatesAllowed` (422 `future_date`); at least one item (422 `no_items`). The invoice is a statement with `IsInvoice` true, `Mode_` `InPerson`, not sent, `DateSent` today, `HidePayment` and `SinglePatient` true, `Intermingled` false, `DateRangeTo` today, `Note` the invoice note of the patient's clinic (`BillingDefaultsInvoiceNote`, the clinic's own where set), `BalTotal` the guarantor's stored balance, `IsBalValid` true and `IsServiceDateView` as sent. Each item's `StatementNum` is set to the invoice (not a billing write: no amount changes), and `InsEst` becomes the invoice's adjustment total, all in one transaction. Emits `statement.created`, and `procedure.updated`, `adjustment.updated` and `payplancharge.updated` for the items.
+
+Operation: `createStatementInvoice` · since 1.0 · permission: `AccountModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The invoice. (application/json: [Statement](#statement)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /statements/Limited`
+
+**Make a limited statement of chosen account entries.**
+
+As the Open PMS program's Account module makes one (Limited, and Limited (Custom)): a statement with `StatementType` `LimitedStatement`, `Mode_` `InPerson`, not sent, `DateSent` and `DateRangeTo` today, no `DateRangeFrom`, `SinglePatient` when `PatNums` holds one patient, `Intermingled` when it holds more and the practice's preference `IntermingleFamilyDefault` is on, `ShowTransSinceBalZero` the practice's default, `BalTotal` and `InsEst` 0, `IsBalValid` true, `SuperFamily` and `LimitedCustomFamily` as sent. Then its links (`stmtlinks`): each adjustment (`Adj`), each pay split of each payment (`PaySplit`), each procedure (`Proc`), each claim's insurance payment (`ClaimPay`), and, when `LimitedCustomFamily` is not `None` or `PatNums` names anyone but `PatNum`, each patient (`PatNum`). All in one transaction. Emits `statement.created`.
+
+Operation: `createLimitedStatement` · since 1.0 · permission: `AccountModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The limited statement. (application/json: [Statement](#statement)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -1311,9 +1502,9 @@ Operation: `getStatement` · since 1.0 · permission: `AccountModule`
 
 **Update a statement: only the fields sent change.**
 
-Marks it sent (`IsSent`, `DateSent`), attaches its document, or changes its note.
+Only the fields sent change: the mode, the notes, the e-mail subject and body, the date range, the options of `createStatement`, `IsInvoiceCopy`, and `IsSent` with `DateSent` (marked sent or not sent, as the Billing List and the Statement window do). `DocNum` may only be set to 0 (a document is attached by `createStatementDocument`, removed by `deleteStatementDocument`). An invoice's `InsEst` stays its adjustment total. Marking a sent statement not sent keeps its document; the Open PMS program deletes it first with `deleteStatementDocument` when the user may. Emits `statement.updated`.
 
-Operation: `updateStatement` · since 1.0 · permission: `Billing`
+Operation: `updateStatement` · since 1.0 · permission: `AccountModule` or `Billing`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1337,9 +1528,9 @@ Request body (`application/json`): [StatementUpdate](#statementupdate)
 
 **Delete a statement.**
 
-Detaches the procedures, adjustments and payment plan charges it listed. Refused with 409 while a document is attached; delete the document first.
+Detaches the procedures, adjustments and payment plan charges it listed, and its links. Refused with 409 while a document is attached; delete the document first, or use `deleteStatements`, which the Open PMS program uses.
 
-Operation: `deleteStatement` · since 1.0 · permission: `Billing`
+Operation: `deleteStatement` · since 1.0 · permission: `AccountModule` or `Billing`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1354,6 +1545,56 @@ Operation: `deleteStatement` · since 1.0 · permission: `Billing`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /statements/{StatementNum}/DeleteDocument`
+
+**Delete a statement's document.**
+
+As the Open PMS program's Statement window does when a sent statement is marked not sent to be changed: the document (the row and the file) is deleted and the statement's `DocNum` becomes 0. Needs `ImageDelete` for the statement's `DateSent` as well (403 otherwise). Refused with 409 `no_document` when it has none, and with 409 `file_in_use` when the file cannot be deleted. Emits `statement.updated` and `document.deleted`.
+
+Operation: `deleteStatementDocument` · since 1.0 · permission: `ImageDelete`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `StatementNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The statement, without its document. (application/json: [Statement](#statement)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /statements/{StatementNum}/Document`
+
+**Draw a statement's PDF and file it in the patient's images.**
+
+Draws the statement from the practice's sheet layout for its kind, with the account as it is now (`listWorkflowJobTypes`, "Statements and aging", *Statement documents*), and files the PDF as a document of the statement's patient in the first image category used for statements (`S` in the category's usage; else the first category), described "Statement", "Receipt" or "Invoice". The statement's `DocNum` becomes the document and `DateSent` its date; its statement products are written (`statementprods`: each procedure, adjustment and payment plan charge it lists, with the document, a late charge already recorded kept). `IncludePatientLastName` and `ExcludeTransfers` are the Statement window's two boxes (not stored). Refused with 409 `has_document` when it has one (`deleteStatementDocument` first), 422 `layout_unusable` when its sheet layout cannot be drawn, and 503 `images_unavailable` when the images folder cannot be written. Emits `statement.updated` and `document.created`.
+
+Operation: `createStatementDocument` · since 1.0 · permission: `AccountModule` or `Billing`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `StatementNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The statement, with its document. (application/json: [Statement](#statement)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ## Schemas
@@ -1376,6 +1617,30 @@ Operation: `deleteStatement` · since 1.0 · permission: `Billing`
 | `PatEstBal` | number, money | **required** · This patient's balance after expected insurance and write-offs. |
 | `Unearned` | number, money | **required** · Prepayments and other unearned income held for the family. |
 | `PayPlanDue` | number, money | Payment plan amounts due now. |
+
+### AccountModuleAgingRun
+
+A run of the practice's `Aging` workflow job, as the Open PMS program's windows show it. The workflow's own view of the run is `getWorkflowRun`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `JobNum` | integer (int64), or null | The practice's `Aging` job. |
+| `RunNum` | integer (int64), or null | The run, null when there was none. |
+| `State` | one of `None`, `Queued`, `Running`, `Succeeded`, `PartlySucceeded`, `Failed`, `Cancelled` | **required** · The run's state as the workflow's run gives it, or `None` when the job has not run. |
+| `DateTimeStart` | string (date-time), or null |  |
+| `DateTimeEnd` | string (date-time), or null |  |
+| `FamiliesTotal` | integer | **required** |
+| `FamiliesDone` | integer | **required** |
+| `AlreadyToday` | boolean | **required** · True when `runAging` started nothing because an aging of all families finished today. |
+| `DateLastAging` | string (date), or null | The day the stored aging was last made for all families (the preference `DateLastAging`). |
+| `Waiting` | string, or null | While `Queued`: the run of the practice's billing it waits for, for example `Statements`. |
+
+### AccountModuleAgingUpdate
+
+| Field | Type | Notes |
+|---|---|---|
+| `Guarantors` | array of integer (int64) | **required** · The families whose aging was stored |
+| `Failed` | array of integer (int64) | **required** · Families, by guarantor, whose aging could not be stored. |
 
 ### AccountModuleLedger
 
@@ -2065,7 +2330,7 @@ The server's time when the response was produced; use it as the next `DateTStamp
 
 ### Statement
 
-Represents one statement for one family. Usually already sent, but could still be waiting to send.
+A statement, receipt, walkout statement, invoice or limited statement of a family's account; it appears in the ledger. The API is the one writer of the statements area (decision 2026-12-12): `statement`, `statementprod`, `stmtlink`, `dunning`, `ebill`, a statement's document (its PDF in the patient's images) and the stored aging (the guarantors' aging columns of `patient` and the preference `DateLastAging`). It draws statements from the practice's statement sheet layouts, makes and sends them (`createBillingStatements`, `sendStatements` and the `Statements` workflow job) and runs aging (`runAging`, `updateAccountAging` and the `Aging` job), and keeps the one rule for each. The ledger a statement reads (procedures, payments, pay splits, adjustments, claims, payment plans) stays the client's billing writes, which the API reads. Feature `StatementsArea` on `/statements`: the implementation does every write of the statements area the Open PMS program does, as these operations, those of `statementprods`, `stmtlinks`, `dunnings` and `ebills`, the aging operations of `/accountmodules`, and the workflow part's statement runs, PDFs and print batches (`listWorkflowJobTypes`, "Statements and aging") describe. A client routes these writes through the API only when the feature is listed; without it, a client that keeps no statement rule of its own refuses them with a message saying the API must be updated.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -2129,6 +2394,14 @@ Fields for a new Statement.
 | `LimitedCustomFamily` | [EnumLimitedCustomFamily](enums.md#enumlimitedcustomfamily) | Indicates the scope of a custom limited statement. Special behavior in getSuperFamAccount for Family and SuperFamily |
 | `ShowTransSinceBalZero` | boolean | Added in Open Dental 25.2: remembers the "show transactions since the balance was last zero" option for this statement. On a database that comes from 24.3, the fork migration fills existing rows once from the BillingShowTransSinceBalZero preference |
 | `IsServiceDateView` | boolean | Added in Open Dental 26.1: build the statement's main grid in service date view instead of the transaction view |
+
+### StatementDeleteResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `Deleted` | array of integer (int64) | **required** · The statements deleted. |
+| `DocumentsKept` | array of integer (int64) | Documents of deleted statements that were kept (`WhenPermitted` without `ImageDelete`, or `Never`). |
+| `NotDeleted` | array of object | **required** |
 
 ### StatementList
 

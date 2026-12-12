@@ -47,7 +47,10 @@ domains:
         label_one: dunning message
         description: >-
           A message printed (or emailed) on statements of accounts that match it: a billing type (0: any), an
-          account age, whether insurance is pending, and a clinic. The most specific matching message is used.
+          account age, whether insurance is pending, and a clinic. The most specific matching message is used. Part of
+          the statements area, whose one writer is the API (decision 2026-12-12, feature `StatementsArea` on
+          `/statements`): the Open PMS program's Dunning Setup writes them with these operations, each entered in the
+          security log (`Setup`), and the practice's billing reads them.
         ops: [list, get, create, update, delete]
         filters: [BillingType, AgeAccount]
         create_required: [DunMessage]
@@ -61,14 +64,41 @@ domains:
         label_one: electronic statement account
         description: >-
           The practice's account for sending statements electronically, for one clinic (`ClinicNum` 0: the
-          practice default), with the practice and remittance addresses to print. The sign-in name and password
-          are kept by the client and never pass through the API.
+          practice default), with the practice and remittance addresses to print. Part of the statements area, whose
+          one writer is the API (decision 2026-12-12, feature `StatementsArea` on `/statements`). The sign-in name and
+          password of an account at an outside statement service are kept in the API's key store, never in the
+          practice database and never returned: `setEbillCredentials` puts them there, and `HasCredentials` says
+          whether they are set. A clinic's row without its own credentials uses the default row's. Any write of a row
+          empties the program's former `ElectUserName` and `ElectPassword` columns, so no password stays in the
+          practice database. The outside service is not used until the practice chose it (the preference
+          `BillingUseElectronic`) and its credentials are set.
         ops: [list, get, create, update, delete]
         create_required: [ClientAcctNumber]
         exclude: [ElectUserName, ElectPassword]
+        computed:
+          HasCredentials: {type: boolean, description: 'Whether the sign-in name and password for the statement service are in the API''s key store for this row.'}
         field_descriptions:
           ClientAcctNumber: The practice's account number with the statement service.
         permissions: {read: [Billing], create: [Setup], update: [Setup], delete: [Setup]}
+        actions:
+          - name: Credentials
+            scope: item
+            operationId: setEbillCredentials
+            summary: Keep the sign-in for the statement service in the API's key store.
+            description: >-
+              Puts `UserName` and `Password` for the electronic statement service in the API's key store for this row
+              (the Open PMS program's E-Bill Setup), replacing what was there; both null removes them, and the clinic then
+              uses the default row's. Never stored in the practice database and never returned. Entered in the security
+              log without the values (`Setup`: "Electronic statement sign-in changed."). Emits `ebill.updated`.
+            permission: [Setup]
+            request:
+              type: object
+              required: [UserName, Password]
+              properties:
+                UserName: {type: [string, 'null'], maxLength: 255, writeOnly: true}
+                Password: {type: [string, 'null'], maxLength: 255, writeOnly: true}
+            response: self
+            response_description: The account, with `HasCredentials`.
 
   - tag: Equipment and Dispensary
     description: >-

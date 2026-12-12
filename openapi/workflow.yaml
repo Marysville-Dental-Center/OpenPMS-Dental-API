@@ -29,6 +29,10 @@ x-tags:
       A provider's decision, per treatment-planned procedure, whether it gets a predetermination; each such
       procedure's state from the decision to the payer's answer; and a client's report of one it could not send,
       from which the server raises a workflow alert.
+  - name: Workflow statements
+    description: >-
+      The practice's statement runs (making and sending statements, the billing engine's first part), a
+      statement's PDF, and the print batches of mail statements that staff print and mail (decision 2026-12-12).
 x-events:
   - {Type: workflow.job.created, Resource: /workflow/jobs, Description: A job was configured., Permission: [WorkflowSetup]}
   - {Type: workflow.job.updated, Resource: /workflow/jobs, Description: 'A job''s settings, trigger or state changed (including pausing and resuming).', Permission: [WorkflowSetup]}
@@ -46,6 +50,8 @@ x-events:
   - {Type: workflow.alert.updated, Resource: /workflow/alerts, Description: 'An unresolved alert''s title, detail or severity changed without its condition happening again (a renamed maintenance item, a new count). Feature `AlertRecipients` on `/workflow/alerts`.', Permission: []}
   - {Type: workflow.alert.cleared, Resource: /workflow/alerts, Description: 'An alert was resolved: its job succeeded again, or the condition went away.', Permission: []}
   - {Type: workflow.predetermination.updated, Resource: /workflow/predeterminations, Description: 'A procedure''s predetermination changed: decided, sent, answered or lapsed. The event names the procedure and its patient.', Permission: [TPModule, AppointmentsModule]}
+  - {Type: workflow.statementmailing.created, Resource: /workflow/statementmailings, Description: A print batch of mail statements is ready to print., Permission: [Billing]}
+  - {Type: workflow.statementmailing.updated, Resource: /workflow/statementmailings, Description: 'A print batch was printed, mailed or cancelled.', Permission: [Billing]}
 paths:
   /workflow/jobtypes:
     get:
@@ -90,8 +96,8 @@ paths:
         | `EraPosting` | Turns 835 remittance into claim payments through PMS core, matching claims by `CLP01` and service lines by their line identifiers; while it is enabled, the client's own automatic ERA posting must be off for that clearinghouse so nothing is posted twice. **Waits for the billing engine** |
         | `ClaimCreation` | Creates claims for completed procedures. **Waits for the billing engine** |
         | `ClaimSubmission` | Marks created claims sent and submits them as 837 batches. **Waits for the billing engine** |
-        | `Statements` | Produces billing statements on a cycle. **Waits for the billing engine** |
-        | `Aging` | Recomputes account aging. **Waits for the billing engine** |
+        | `Statements` | The practice's billing statements: at the practice's times (`TriggerFrom` `Practice`: the program's scheduled processes with `ScheduledAction` `Statements`) it runs aging, deletes the last run's unsent e-mail and electronic statements, makes statements as the program's Billing Defaults say (per clinic where set), draws each from the practice's statement sheet layouts and files it, and e-mails it, sends it to the practice's electronic statement service, or puts it in a print batch for staff to print and mail (with an alert); the program's Billing Options and Billing List make and send statements as runs of it (`createBillingStatements`, `sendStatements`). One job per practice, made by the implementation; "Statements and aging" below (decision 2026-12-12). Until the feature `Statements` is listed it is `WaitingForBillingEngine` |
+        | `Aging` | Recomputes and stores every family's aging at the practice's automated aging time (`TriggerFrom` `Practice`: the program's preference `AgingServiceTimeDue`), when a client asks (`runAging`), and as the first step of a statement run. One job per practice, made by the implementation; "Statements and aging" below (decision 2026-12-12). Until the feature `Aging` is listed it is `WaitingForBillingEngine` |
 
         **The insurance check's two writes** (decision 2026-12-12). Each is done only when the program's preference of the
         same name is on (`preference`, read when the answer is settled) and its feature is listed on `/workflow/jobs`; only
@@ -504,6 +510,151 @@ paths:
         check finds it at or below the share. It reads the server's status and variables only, which need no privilege beyond
         a connection.
 
+        **Statements and aging** (`Statements`, `Aging`, decision 2026-12-12). The program's Scheduled Processes action
+        Statements ("Generate and send electronic or emailed statements"), its automated aging, and every statement and
+        aging the program makes, done by the API, the one writer of the statements area (feature `StatementsArea` on
+        `/statements`; the area is described there). This is the first part of the billing engine: statements and aging
+        are not among the billing writes the client keeps (decision 2026-11-28); the ledger they read is.
+        - *The jobs:* one of each per practice (`AllowsMultiple` false, category `Billing`, `BillingWrite` true, no
+          settings: they follow the program's setup), made enabled by the implementation, named "Statements" and "Aging",
+          when it lists their features and the practice has none. A person may pause either (a paused `Statements` job
+          makes nothing on its schedule; the program's windows still start runs of both), but not delete it (`409`
+          `job_required`).
+        - *Their schedules* are the practice's (`TriggerFrom` `Practice`), read before each scheduling decision, never
+          written. `Statements`: daily at the time of day of each of the program's scheduled processes with
+          `ScheduledAction` `Statements` and `FrequencyToRun` `Daily`, in practice time. `Aging`: daily at the time of day
+          of the program's preference `AgingServiceTimeDue` (a date and time of which only the time counts). With none
+          set, either runs on no schedule and raises no alert: making statements by hand in the Billing List, and aging
+          when the program's windows ask for it, are the practice's choice, as in Open Dental. A preference that is not a
+          time is a `NeedsPerson` alert (code `aging_time_invalid`), resolved when it is one. A database adopted from Open
+          Dental with these times set runs them from the release on (owner, 2026-12-12, "Run at once").
+        - *The billing lane:* the practice's billing runs never overlap. A run of `Aging` or `Statements` (and of the
+          billing job types added later, which name their place) that falls due or is started while another of them runs
+          waits (`Queued`, the run it waits for in `AccountModuleAgingRun.Waiting` and `WorkflowStatementRun.Waiting`) and
+          starts when that one ends; runs due at the same time start in the lane's order: the billing charges (repeating,
+          payment plan and recurring charges, the Family Balancer, as their job types say), then `Aging`, then
+          `Statements`. So a practice's nightly billing posts its charges, ages the accounts and then bills them, as Open
+          Dental's manual asks of the times ("after the Pay Plan, Repeating and Recurring charge run times").
+        - *Aging* (the run of `Aging`, and the first step of every statement run): every family's aging as of today
+          (practice date), computed as `getAccountAging` computes one family's (the program's `Ledgers.ComputeAging`: the
+          30, 60 and 90 day balances count only what is dated on or before today, credits paid against the oldest
+          charges first; `BalTotal`, `InsEst` and `PayPlanDue` count everything), in batches of guarantors, each batch
+          read and written in one transaction. Stored on each guarantor's patient row (`Bal_0_30`, `Bal_31_60`,
+          `Bal_61_90`, `BalOver90`, `BalTotal`, `InsEst`, `PayPlanDue`), 0 on the other members and on families with
+          nothing; then the preference `DateLastAging` becomes today. The security log gets `AgingRan` "Starting Aging -
+          OpenPMS API" and "Aging complete - OpenPMS API", as the program wrote them. One aging of all families at a
+          time is the API's (the lane), so the program's lock preference `AgingBeginDateTime` is not used; the API
+          leaves it blank. `updateAccountAging` may store one family meanwhile. A run that fails stores what its
+          finished batches stored, leaves `DateLastAging` as it was, and is `Failed` with the job's `JobFailed` alert.
+          The run ends with an item (step `Summary`, `Done`): families, and how many changed.
+        - *A scheduled statement run* (the program's `BillingL.RunFromODService`, step by step):
+          1. *Last run's leftovers:* every statement not sent whose `Mode_` is `Email` or `Electronic` is deleted, as
+             `deleteStatements` with `Documents` `Never`, entered in the security log (`Billing`, "Automated Statement
+             Generator: Unsent statements were deleted."). Mail statements are kept: they are in a print batch for staff.
+          2. *Aging,* as above.
+          3. *Whom to bill,* for each clinic and the unassigned clinic 0 (one group, 0, without clinics), with that
+             clinic's billing options: the practice's Billing Defaults preferences, each replaced by the clinic's own
+             (`clinicpref`) where it has one (the program's `ClinicBillingOptions`). The accounts are those the program's
+             `Patients.GetAgingList` gives: guarantors (each patient, with `BillingDefaultsSinglePatient`) of the
+             clinic's billing types (`BillingSelectBillingTypes`, empty: all), older than `BillingAgeOfAccount` (any, 30,
+             60 or 90 days), without a statement in the month before today, leaving out bad addresses
+             (`BillingExcludeBadAddresses`), credit balances (`BillingExcludeNegative`), balances under
+             `BillingExcludeLessThan`, inactive patients (`BillingExcludeInactive`), in-person billing types
+             (`BillingIgnoreInPerson`), pending insurance (`BillingExcludeInsPending`, `BillingDaysExcludeInsPending`) and
+             unsent procedures (`BillingExcludeIfUnsentProcs`), and taking in accounts changed since their last statement
+             (`BillingIncludeChanged`). Super family statements are not made here, as in Open Dental.
+          4. *The statements,* one per account (the program's `BillingL.CreateStatementHelper`): `DateRangeFrom` today
+             less `BillingDefaultsLastDays` days (blank: the whole history), or the day the balance was last zero when
+             `BillingShowTransSinceBalZero` (kept on the statement); `DateRangeTo` today; `Intermingled`
+             `BillingDefaultsIntermingle` (always with electronic billing on); `SinglePatient`
+             `BillingDefaultsSinglePatient`; `Mode_` `Email` for a billing type whose usage is `E`, else `Electronic`
+             with electronic billing on (`BillingUseElectronic`), else `Mail`; `Note` the clinic's `BillingDefaultsNote`
+             with `[InstallmentPlanTerms]` replaced by the family's installment plan; the last matching dunning message
+             (`dunnings`: its billing type or any, the clinic, an account age at least its `AgeAccount` less
+             `DaysInAdvance`, insurance pending as it says) added to the note after an empty line, with its bold message,
+             e-mail subject and body; `BalTotal` and `InsEst` from the aging; `IsBalValid` true; not sent, `DateSent`
+             today. Each statement is an item (step `Create`, `Done`).
+          5. *Sending,* as `sendStatements` sends them (below), for the statements made in step 4: e-mail and electronic
+             statements are sent, and mail statements go into one print batch.
+        - *Sending a statement* (the program's `BillingL.SendStatements`), in batches by clinic (at most
+          `BillingElectBatchMax` statements in an electronic batch), e-mail before electronic:
+          - A statement deleted or marked sent since the run began is skipped (`NotEligible`).
+          - *Its document:* drawn and filed as `createStatementDocument` does (a document it had is replaced), except an
+            electronic statement to DentalXChange or ClaimX while `BillingElectCreatePDF` is off, whose former document
+            is detached and which gets none. A PDF that cannot be drawn skips it (`RenderFailed`).
+          - *E-mail* (`Email`): to the patient's e-mail address (none: skipped `NoAddress`), sent as the e-mail area
+            sends (`sendEmailMessage`, feature `EmailArea` on `/emailmessages`) from the address of the patient's clinic
+            (its sender address for clinical mail where set; none set, or the address not ready: skipped
+            `ChannelUnavailable`), with the statement's document attached (by its `DocNum`, under the name the program
+            gives it, `Statements.GetEmailPdfDisplayName`), `MsgType` `Statement`, the subject and body the statement's
+            own (`EmailSubject`, `EmailBody`) or else the clinic's `BillingEmailSubject` and `BillingEmailBodyText`, their
+            fields replaced as the program's `MessageTagReplacer.ReplaceTagsForStatement` does (a statement link field is
+            blank: the hosted statement page is not offered), as HTML when `BillingEmailType` or the dunning message's
+            type says so, with the clinic's autograph when `BillingEmailIncludeAutograph`. The e-mail area records it in
+            the patient's e-mail as it records every message. Marked sent (`IsSent`, `DateSent` today) once the mail
+            service took it; a message the service refused is skipped `ProviderRejected` with the service's reason.
+          - *Electronic* (`Electronic`): the guarantor's address must be complete (else skipped `InvalidAddress`), and a
+            limited statement, receipt or invoice is not sent this way (`NotEligible`). Each batch becomes one file in
+            the format of the practice's service (`BillingUseElectronic`: DentalXChange, Output to File, ClaimX
+            (ExtraDent) or EDS, as the program's `EHG_statements`, `POS_statements`, `ClaimX_Statements` and
+            `EDS_Statements` write them), with the practice's settings for it (`BillingElectVendorId`,
+            `BillingElectVendorPMSCode`, `BillingElectCreditCardChoices`, `BillingElectIncludeAdjustDescript`,
+            `BillingElectIncludeClinicNums`, `StatementsCalcDueDate`, `StatementAccountsUseChartNumber`) and the clinic's
+            account (`ebills`: its account number and which addresses print). DentalXChange is an outside service: the
+            file is uploaded with the account's credentials (`setEbillCredentials`) to the service's statement address,
+            or `BillingElectStmtUploadURL` when set, tried three times; it is not used until the practice chose it and
+            set its credentials (no credentials: the batch's statements are skipped `ChannelUnavailable` and a
+            `NeedsPerson` alert `statement_service_not_set_up` is raised). For the other three the file is written to the
+            clinic's folder from the practice's output folder setting (`BillingElectStmtOutputPathPos`, `...Eds`,
+            `...ClaimX`; a shared folder the API's host reaches, a clinic's file in the clinic's subfolder as the program
+            names it), or, with no folder set, kept with the run for a client to save (`getStatementRunFile`). The
+            batch's statements are marked sent once the service took the file, or the file was written or kept. A batch
+            the service refused or could not be reached for stays unsent, each statement an item `Failed`
+            (`ProviderRejected` with the service's message, or `ProviderUnavailable`, which also raises `ProviderDown`
+            `statement_service_down`).
+          - *Mail and in person* (`Mail`, `InPerson`): the statement goes into the run's print batch (a statement
+            mailing: one print-ready PDF of the batch's documents, in order) and stays unsent until a person marks the
+            batch printed (`markStatementMailingPrinted`, which marks its statements sent that day). A scheduled run's
+            batch raises a `NeedsPerson` alert of severity `Info` (code `statements_to_print.<MailingNum>`, "Statements are
+            ready to print and mail."), resolved when the batch is marked printed or cancelled. A statement already
+            waiting in a print batch is skipped (`AlreadySent`, the batch named).
+          - Statement products are written for each statement given a document (`statementprods`). Statements are not
+            texted: the hosted statement texts were an Open Dental service this program does not offer.
+        - *Runs a client starts.* `createBillingStatements` (the program's Billing Options) is a run with steps 2 to 4
+          and the options it sends in place of the Billing Defaults; `sendStatements` (the Billing List's Send, and the
+          program's automatic send of new e-mail statements) is a run with step 2 and the sending above for the
+          statements it names. Both run aging only when no aging of all families finished today, as the program's windows
+          did, both are runs of the practice's `Statements` job (`Trigger` `Manual`), in the billing lane, and both work
+          also while the job is paused. `getStatementRun` follows one; `cancelWorkflowRun` stops one (what was made or
+          sent stays so).
+        - *Statement documents* (one renderer for the job, `createStatementDocument`, `getStatementPdf` and print
+          batches, so a statement looks the same from the desk and from the job; owner, 2026-12-12, "Practice's
+          layouts (Recommended)"). The layout is the practice's sheet layout for the statement's kind: the preference
+          `SheetsDefaultReceipt` for a receipt, `SheetsDefaultInvoice` for an invoice, `SheetsDefaultLimited` for a
+          limited statement, else `SheetsDefaultStatement`, each naming a custom layout (`sheetdef` of type
+          `Statement`, with its `sheetfielddef` rows), or 0 for the program's internal statement layout. The account
+          shown is the program's statement data set (`AccountModules.GetStatementDataSet`, or its super family form)
+          for the statement's options (intermingled or by patient, the date range, transactions since a zero balance,
+          payments hidden, the service date view, an invoice's items, a limited statement's links). Fields are filled
+          as the program's `SheetFiller` fills a statement's (the addresses, the totals and their labels, amount due,
+          payment plan amount due, the notes, the account number, future appointments, the statement's kind and
+          copy marks), grids as its `SheetUtil` lays them out (`StatementMain`, `StatementEnclosed`, `StatementAging`,
+          `StatementPayPlan` and its kinds, `StatementInvoicePayment`), with their heights grown to their rows and the
+          fields below moved down, page breaks as the program makes them, and the PDF as its `SheetPrinting` draws it.
+          A layout that cannot be drawn (a field or grid the renderer does not know) is `RenderFailed` (`layout_unusable`
+          in a client's request) and named in the run, never drawn differently.
+        - *What a run shows:* `Considered` counts the statements. Items: one per statement made (`Create`) and one per
+          statement sent or batched (step `Email`, `Electronic` or `Mail`; `Sent` for an e-mail, `Done` for the others;
+          `Skipped` or `Failed` with the reasons above), each with the statement as its `Resource`
+          (`/statements/<StatementNum>`) and the patient's `PatNum`, `ReasonDetail` never a name or an address. The run
+          ends with an item (step `Summary`, `Done`) with the program's counts: printed (batched), e-mailed, sent
+          electronically, and skipped by reason. A run that cannot start (aging failed) is `Failed` with the job's
+          `JobFailed` alert; a run in which some statements failed is `PartlySucceeded`.
+        - Features on `/workflow/jobs`: `Aging`, listed once the `Aging` job does all of the above, and `Statements`,
+          listed once the `Statements` job does (it needs `Aging`, and `EmailArea` on `/emailmessages` for e-mail
+          statements). Both are listed only with `StatementsArea` on `/statements`, and the three together: the
+          program's release that routes the area needs all three.
+
         A job type with `Availability: WaitingForBillingEngine` is listed so clients can show it, but a job of
         that type cannot be enabled until the implementation has the billing engine.
       tags: [Workflow job types]
@@ -572,8 +723,9 @@ paths:
         `WaitingForBillingEngine` may be saved, but only with `Enabled: false` (otherwise `409`
         `job_type_unavailable`).
 
-        A job whose schedule is the practice's (`TriggerFrom` `Practice`: `InsuranceCheck`, `RecallSync`, `EmailInbox`) takes its trigger from the
-        program's scheduled processes (for `EmailInbox`, its Inbox Receive Interval): send `Trigger` as `{"Kind": "Schedule"}`; a `Trigger` with another `Kind` or
+        A job whose schedule is the practice's (`TriggerFrom` `Practice`: `InsuranceCheck`, `RecallSync`, `EmailInbox`, `Statements`, `Aging`) takes its
+        trigger from the program's scheduled processes (for `EmailInbox`, its Inbox Receive Interval; for `Aging`, its
+        automated aging time): send `Trigger` as `{"Kind": "Schedule"}`; a `Trigger` with another `Kind` or
         carrying a `Schedule` is `422` `trigger_from_practice` ("This job runs at the times set in the program's Scheduled
         Processes."; feature `PracticeSchedule`, decision 2026-12-11). So is `ClaimSnapshot`, whose time is the program's
         claim snapshot run time ("This job runs at the time set in the program's Preferences."). `HieExport` jobs are made
@@ -675,7 +827,8 @@ paths:
         run items and templates' history are kept, so what it did stays visible in `workflow/history`.
         Templates that belong only to this job are deleted with it. The practice's `RecallSync` job cannot be deleted
         (`409` `job_required`): the recalls depend on it; pause it instead. Nor can the `ClaimSnapshot` job, nor an
-        `HieExport` job while its HIE setting exists (decision 2026-12-12), nor the `EmailInbox` job. Emits `workflow.job.deleted`.
+        `HieExport` job while its HIE setting exists (decision 2026-12-12), nor the `EmailInbox` job, nor the `Statements` and
+        `Aging` jobs (decision 2026-12-12). Emits `workflow.job.deleted`.
       tags: [Workflow jobs]
       x-since: "1.0"
       x-permission: [WorkflowSetup]
@@ -1647,6 +1800,365 @@ paths:
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/statements/Create:
+    post:
+      operationId: createBillingStatements
+      summary: Make the practice's billing statements with chosen options.
+      description: >-
+        The Open PMS program's Billing Options (Create List): a run of the practice's `Statements` job that makes the
+        statements of the accounts these options choose, for each clinic in `ClinicNums` (none: all, and the unassigned
+        clinic 0; without clinics, 0), as a scheduled run's steps 2 to 4 do (`listWorkflowJobTypes`, "Statements and
+        aging"), with these options in place of the Billing Defaults; with `UseClinicDefaults`, each clinic's own
+        billing options (the Billing Defaults and its `clinicpref` rows) in place of all but `ClinicNums`. Aging runs
+        first only when no aging of all families finished today. Nothing is sent: the statements wait, unsent, in the
+        Billing List. Answers at once with the run; follow it with `getStatementRun`, which lists the statements made
+        and the counts per clinic when it ends. Works also while the job is paused. Emits `statement.created` for each
+        statement and `workflow.run.completed`. Feature `Statements` on `/workflow/jobs`.
+      tags: [Workflow statements]
+      x-since: "1.0"
+      x-permission: [Billing]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkflowStatementBillingOptions'}
+      responses:
+        "202":
+          description: The run, queued or started.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowStatementRun'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/statements/Send:
+    post:
+      operationId: sendStatements
+      summary: Send chosen statements, each by its mode.
+      description: >-
+        The Open PMS program's Billing List (Send), and its sending of new e-mail statements as the practice's statement
+        send setup asks: a run of the practice's `Statements` job that sends each of `StatementNums` as "Sending a
+        statement" in `listWorkflowJobTypes` says (e-mail, the electronic statement service, or the run's print batch for
+        mail and in-person statements, which a client then prints: `getStatementMailingDocument` and
+        `markStatementMailingPrinted`). Aging runs first only when no aging of all families finished today. Electronic
+        statements whose date range starts at the beginning of the account are sent as they are (the program asked
+        "Sending statements electronically for all account history could result in many pages. Continue?" before
+        calling; the API does not ask). Answers at once with the run; follow it with `getStatementRun`, which gives
+        the print batch and the counts. Works also while the job is paused. Emits `statement.updated` for each statement
+        sent and `workflow.run.completed`. Feature `Statements` on `/workflow/jobs`.
+      tags: [Workflow statements]
+      x-since: "1.0"
+      x-permission: [Billing]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [StatementNums]
+              properties:
+                StatementNums: {type: array, items: {type: integer, format: int64, minimum: 1}, minItems: 1, maxItems: 10000}
+      responses:
+        "202":
+          description: The run, queued or started.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowStatementRun'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/statementruns/{RunNum}:
+    parameters:
+      - name: RunNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getStatementRun
+      summary: Get a statement run's progress and results.
+      description: >-
+        A run of the practice's `Statements` job, scheduled or started with `createBillingStatements` or
+        `sendStatements`, as the Open PMS program's billing windows show it: its state, how far it is, the statements it
+        made, the counts the program reported, the statements skipped with their reasons, its print batch and its
+        electronic statement files. A client asks every second or two until `State` is no longer `Queued` or `Running`.
+        The workflow's own view of the run is `getWorkflowRun`. 404 for a run of another job.
+      tags: [Workflow statements]
+      x-since: "1.0"
+      x-permission: [Billing]
+      responses:
+        "200":
+          description: The run.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowStatementRun'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/statementruns/{RunNum}/files/{FileNum}:
+    parameters:
+      - name: RunNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+      - name: FileNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getStatementRunFile
+      summary: Fetch an electronic statement file a run kept for a client to save.
+      description: >-
+        For a service that takes files (Output to File, ClaimX, EDS) when the practice set no output folder: the file
+        of one batch, as the program wrote it, for the client to save where the user chooses (the program asked for a
+        file name). Kept for 30 days after the run; 404 after.
+      tags: [Workflow statements]
+      x-since: "1.0"
+      x-permission: [Billing]
+      responses:
+        "200":
+          description: The file.
+          content:
+            application/xml:
+              schema: {type: string}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/statements/{StatementNum}/pdf:
+    parameters:
+      - name: StatementNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getStatementPdf
+      summary: Fetch a statement's PDF, to view or print.
+      description: >-
+        The statement's document when it has one and `Fresh` is false; otherwise the statement drawn now from the
+        practice's layout as "Statement documents" in `listWorkflowJobTypes` says, without filing anything: the Open PMS
+        program's Statement window's Preview and Print, and the Account module's printed statements and receipts.
+        `IncludePatientLastName` and `ExcludeTransfers` are the Statement window's two boxes. 422 `layout_unusable` when
+        its sheet layout cannot be drawn. Nothing is written.
+      tags: [Workflow statements]
+      x-since: "1.0"
+      x-permission: [AccountModule, Billing]
+      parameters:
+        - name: Fresh
+          in: query
+          description: Draw it now even when it has a document.
+          schema: {type: boolean, default: false}
+        - name: IncludePatientLastName
+          in: query
+          schema: {type: boolean, default: false}
+        - name: ExcludeTransfers
+          in: query
+          schema: {type: boolean, default: false}
+      responses:
+        "200":
+          description: The PDF.
+          content:
+            application/pdf:
+              schema: {type: string, contentMediaType: application/pdf}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/statementmailings:
+    get:
+      operationId: listStatementMailings
+      summary: List the print batches of mail statements, newest first.
+      description: >-
+        Without `State`, the batches waiting to be printed or mailed. Each is one run's mail and in-person statements,
+        one print-ready PDF (`getStatementMailingDocument`), for staff to print, mark printed, and mail.
+      tags: [Workflow statements]
+      x-since: "1.0"
+      x-permission: [Billing]
+      parameters:
+        - name: State
+          in: query
+          schema: {$ref: '#/components/schemas/WorkflowStatementMailingState'}
+        - {$ref: 'common.yaml#/components/parameters/ClinicNum'}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of print batches.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowStatementMailingList'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/statementmailings/{MailingNum}:
+    parameters:
+      - name: MailingNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getStatementMailing
+      summary: Get one print batch.
+      tags: [Workflow statements]
+      x-since: "1.0"
+      x-permission: [Billing]
+      responses:
+        "200":
+          description: The print batch.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowStatementMailing'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/statementmailings/{MailingNum}/document:
+    parameters:
+      - name: MailingNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getStatementMailingDocument
+      summary: Fetch a print batch's PDF, ready to print.
+      description: >-
+        The documents of the batch's statements still in it, one after another, each starting on a new sheet, in the
+        batch's order (`StatementNums`), or only those of `StatementNums` given. A statement deleted since is left out.
+        Fetching does not mark anything printed.
+      tags: [Workflow statements]
+      x-since: "1.0"
+      x-permission: [Billing]
+      parameters:
+        - name: StatementNums
+          in: query
+          style: form
+          explode: false
+          schema: {type: array, items: {type: integer, format: int64}, maxItems: 1000}
+      responses:
+        "200":
+          description: The PDF.
+          content:
+            application/pdf:
+              schema: {type: string, contentMediaType: application/pdf}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/statementmailings/{MailingNum}/MarkPrinted:
+    parameters:
+      - name: MailingNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    post:
+      operationId: markStatementMailingPrinted
+      summary: Record that a print batch was printed; its statements become sent.
+      description: >-
+        Each statement still in the batch is marked sent (`IsSent`, `DateSent` today), as the program's Billing List
+        marked printed statements; the batch becomes `Printed` and its alert is resolved. A cancelled batch is refused
+        (`409`); one already printed answers as it is. Emits `workflow.statementmailing.updated` and `statement.updated`
+        for each statement.
+      tags: [Workflow statements]
+      x-since: "1.0"
+      x-permission: [Billing]
+      x-no-body: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      responses:
+        "200":
+          description: The print batch.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowStatementMailing'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/statementmailings/{MailingNum}/MarkMailed:
+    parameters:
+      - name: MailingNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    post:
+      operationId: markStatementMailingMailed
+      summary: Record that a printed batch went in the mail.
+      description: >-
+        A batch not yet printed is marked printed first, as `markStatementMailingPrinted` does. A cancelled batch is
+        refused (`409`). Emits `workflow.statementmailing.updated`.
+      tags: [Workflow statements]
+      x-since: "1.0"
+      x-permission: [Billing]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                DateMailed: {type: string, format: date, description: Defaults to today.}
+      responses:
+        "200":
+          description: The print batch.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowStatementMailing'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/statementmailings/{MailingNum}/Cancel:
+    parameters:
+      - name: MailingNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    post:
+      operationId: cancelStatementMailing
+      summary: Cancel a print batch that will not be printed.
+      description: >-
+        Its statements stay unsent in the Billing List, to be sent again or deleted; its alert is resolved. A printed
+        batch cannot be cancelled (`409`). Emits `workflow.statementmailing.updated`.
+      tags: [Workflow statements]
+      x-since: "1.0"
+      x-permission: [Billing]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                Reason: {type: string, maxLength: 255}
+      responses:
+        "200":
+          description: The print batch.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowStatementMailing'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
 components:
   schemas:
     WorkflowJobCategory:
@@ -1913,8 +2425,8 @@ components:
           readOnly: true
           description: >-
             Where the job's schedule comes from. `Job`: its own `Trigger`, set through this API. `Practice`: the practice's
-            setup in the program (for `InsuranceCheck` and `RecallSync`, the program's scheduled processes; for
-            `ClaimSnapshot`, its claim snapshot preferences; for `HieExport`, its HIE Setup; for `EmailInbox`, the preference
+            setup in the program (for `InsuranceCheck`, `RecallSync` and `Statements`, the program's scheduled processes; for
+            `Aging`, its preference `AgingServiceTimeDue`; for `ClaimSnapshot`, its claim snapshot preferences; for `HieExport`, its HIE Setup; for `EmailInbox`, the preference
             `EmailInboxCheckInterval`); `Trigger.Schedule` shows the schedule derived from it (`Daily` at those times, or
             null when none is set; `Interval` for `EmailInbox`), and a `Trigger` sent for the job
             other than `{"Kind": "Schedule"}` is `422` `trigger_from_practice`. Feature `PracticeSchedule` on
@@ -2340,7 +2852,12 @@ components:
         (code `hie_export_folder.<HieClinicNum>`, decision 2026-12-12), and an email address the `EmailInbox` job could
         not download on three runs in a row because its password or sign-in was refused (code
         `email_sign_in.<EmailAddressNum>`; `ProviderDown` `email_server.<EmailAddressNum>` when its mail service could
-        not be reached), resolved on its own at its next success; and by the alert checks
+        not be reached), resolved on its own at its next success; by the statements area (decision 2026-12-12):
+        `NeedsPerson` alerts `statements_to_print.<MailingNum>` (severity `Info`: a scheduled statement run's
+        print batch waits to be printed; resolved when it is printed or cancelled), `statement_service_not_set_up`
+        (electronic statements chosen without the service's credentials; resolved when they are set) and
+        `aging_time_invalid` (the automated aging time is not a time), and `ProviderDown` `statement_service_down`
+        (the electronic statement service could not be reached; resolved when a batch goes); and by the alert checks
         for the practice's servers: the database server's clock off (`clock_off`) or its check failing for a day
         (`clock_check_failed`), and too many database connections open (`db_connections`). `Reminder`: work of the
         practice that is due: a maintenance item due soon or overdue (`maint_due.*`, `maint_overdue.*`), scheduled radiology
@@ -2536,3 +3053,114 @@ components:
           enum: [None, NotValid, NotShared, NotFound, NotWritable]
           description: Why not, as `checkHieExportFolder` lists; `None` when it is usable.
         Message: {type: string, maxLength: 300, description: 'The reason in words for a person, without the path.'}
+    WorkflowStatementBillingOptions:
+      type: object
+      description: >-
+        The Open PMS program's Billing Options window, for `createBillingStatements`; each in place of the Billing
+        Default of the same meaning ("Statements and aging" in `listWorkflowJobTypes`, steps 3 and 4).
+      properties:
+        ClinicNums: {type: array, items: {type: integer, format: int64, minimum: 0}, maxItems: 1000, description: 'The clinics to bill (0: unassigned); empty: all and 0.'}
+        UseClinicDefaults: {type: boolean, default: false, description: 'Each clinic''s own billing options instead of the ones below (all but `ClinicNums`).'}
+        LastStatementBefore: {type: [string, 'null'], format: date, description: 'Only accounts without a statement after this day; null: today.'}
+        AgeOfAccount: {type: string, enum: [Any, Over30, Over60, Over90], default: Any}
+        BillingTypes: {type: array, items: {type: integer, format: int64}, maxItems: 1000, description: 'Billing type definitions; empty: all.'}
+        InsFilingCodes: {type: string, enum: [None, All, Chosen], default: None, description: 'Accounts left out by their insurance filing code: none, every one with a filing code, or those of `InsFilingCodeNums`.'}
+        InsFilingCodeNums: {type: array, items: {type: integer, format: int64}, maxItems: 1000}
+        ExcludeBadAddresses: {type: boolean, default: false}
+        ExcludeNegative: {type: boolean, default: false, description: Leave out credit balances.}
+        ExcludeLessThan: {type: number, x-money: true, default: 0}
+        ExcludeInactive: {type: boolean, default: false}
+        IgnoreInPerson: {type: boolean, default: false, description: Leave out in-person billing types.}
+        IncludeChanged: {type: boolean, default: false, description: Take in accounts changed since their last statement.}
+        ExcludeInsPending: {type: boolean, default: false}
+        DaysInsPendingExclude: {type: integer, minimum: 0, default: 0}
+        ExcludeIfUnsentProcs: {type: boolean, default: false}
+        SuperFamily: {type: boolean, default: false, description: 'Super family statements for super families that bill together.'}
+        SinglePatient: {type: boolean, default: false}
+        Intermingled: {type: boolean, default: false}
+        DateRangeFrom: {type: [string, 'null'], format: date, description: 'Null: the whole history.'}
+        DateRangeTo: {type: [string, 'null'], format: date, description: 'Null: today.'}
+        ShowTransSinceBalZero: {type: boolean, default: false}
+        IsServiceDateView: {type: boolean, default: false}
+        Note: {type: [string, 'null'], maxLength: 4000, description: 'The note; `[InstallmentPlanTerms]` is replaced by the family''s installment plan. Null: each clinic''s `BillingDefaultsNote`.'}
+    WorkflowStatementRun:
+      type: object
+      description: A run of the practice's `Statements` job, as the Open PMS program's billing windows show it.
+      required: [RunNum, JobNum, Kind, State, StatementsTotal, StatementsDone, Created, Printed, Emailed, SentElectronically, Skipped]
+      properties:
+        RunNum: {type: integer, format: int64}
+        JobNum: {type: integer, format: int64}
+        Kind: {type: string, enum: [Scheduled, Create, Send], description: '`Scheduled`: the job''s own run; `Create`: `createBillingStatements`; `Send`: `sendStatements`.'}
+        State: {$ref: '#/components/schemas/WorkflowRunState'}
+        Waiting: {type: [string, 'null'], description: 'While `Queued`: the billing run it waits for, for example `Aging`.'}
+        Step: {type: [string, 'null'], enum: [Aging, Create, Send, null], description: What it is doing now.}
+        DateTimeStart: {type: [string, 'null'], format: date-time}
+        DateTimeEnd: {type: [string, 'null'], format: date-time}
+        StatementsTotal: {type: integer, minimum: 0, description: 'The statements it makes or sends; known once the accounts are chosen.'}
+        StatementsDone: {type: integer, minimum: 0}
+        Created: {type: integer, minimum: 0}
+        CreatedByClinic:
+          type: array
+          items:
+            type: object
+            required: [ClinicNum, Created]
+            properties:
+              ClinicNum: {type: integer, format: int64}
+              Created: {type: integer, minimum: 0}
+        StatementNumsCreated: {type: array, items: {type: integer, format: int64}, description: 'The statements made, once it ended.'}
+        Printed: {type: integer, minimum: 0, description: Statements put in the print batch.}
+        Emailed: {type: integer, minimum: 0}
+        SentElectronically: {type: integer, minimum: 0}
+        Skipped:
+          type: array
+          description: The statements not sent, with why (the program's skipped patients).
+          items:
+            type: object
+            required: [StatementNum, PatNum, Reason]
+            properties:
+              StatementNum: {type: integer, format: int64}
+              PatNum: {type: integer, format: int64}
+              Reason: {$ref: '#/components/schemas/WorkflowItemReason'}
+              Detail: {type: [string, 'null'], maxLength: 500, description: 'More about it, never a name or an address.'}
+        MailingNum: {type: [integer, 'null'], format: int64, description: The run's print batch.}
+        Files:
+          type: array
+          description: Electronic statement files kept for a client to save (`getStatementRunFile`).
+          items:
+            type: object
+            required: [FileNum, ClinicNum, FileName, Statements]
+            properties:
+              FileNum: {type: integer, format: int64}
+              ClinicNum: {type: integer, format: int64}
+              FileName: {type: string, examples: [Statements.xml]}
+              Statements: {type: integer, minimum: 0}
+        Message: {type: [string, 'null'], description: 'Once it ended: the counts and problems in words, as the program''s results message, without patient data.'}
+    WorkflowStatementMailingState:
+      type: string
+      description: '`Waiting`: to be printed. `Printed`: printed, its statements sent. `Mailed`: in the mail. `Cancelled`: not printed; its statements stay unsent.'
+      enum: [Waiting, Printed, Mailed, Cancelled]
+    WorkflowStatementMailing:
+      type: object
+      description: A print batch of one statement run's mail and in-person statements.
+      required: [MailingNum, RunNum, State, StatementNums, Pages, DateTimeCreated]
+      properties:
+        MailingNum: {type: integer, format: int64}
+        RunNum: {type: integer, format: int64}
+        ClinicNum: {type: [integer, 'null'], format: int64, description: 'The clinic, when all its statements are of one.'}
+        State: {$ref: '#/components/schemas/WorkflowStatementMailingState'}
+        StatementNums: {type: array, items: {type: integer, format: int64}, description: 'Its statements in print order (by clinic, then as the run made them).'}
+        Pages: {type: integer, minimum: 0}
+        AlertNum: {type: [integer, 'null'], format: int64, description: 'Its alert, for a scheduled run''s batch.'}
+        DateTimeCreated: {type: string, format: date-time}
+        PrintedByUserNum: {type: [integer, 'null'], format: int64}
+        DateTimePrinted: {type: [string, 'null'], format: date-time}
+        MailedByUserNum: {type: [integer, 'null'], format: int64}
+        DateMailed: {type: [string, 'null'], format: date}
+        CancelReason: {type: [string, 'null']}
+    WorkflowStatementMailingList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/WorkflowStatementMailing'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}

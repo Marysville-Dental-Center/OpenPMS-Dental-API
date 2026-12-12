@@ -245,11 +245,56 @@ domains:
         event: statementprod
         description: >-
           A production item (a procedure, adjustment or payment plan charge) that a statement listed, with the
-          late-charge adjustment made for it, if any. Written by the client when it sends statements and makes
-          late charges.
+          late-charge adjustment made for it, if any. Written by the API, the one writer of the statements area
+          (decision 2026-12-12): when it files a statement's document or sends statements (one row per item the
+          statement lists, with the document; a row whose item left the statement is kept, since a late charge may
+          name it), and when a client's late charges are made or removed (`setStatementProdsLateCharge`,
+          `clearStatementProdsLateCharge`).
         ops: [list, get]
         filters: [StatementNum, ProdType, LateChargeAdjNum]
         permissions: {read: [AccountModule]}
+        actions:
+          - name: LateCharge
+            scope: collection
+            operationId: setStatementProdsLateCharge
+            summary: Record a late charge against the statement items it was made for.
+            description: >-
+              After a client made a late charge adjustment (`AdjNum`, a billing write it keeps), as the Open PMS
+              program's Late Charges window does (`StatementProds.UpdateLateChargeAdjNumForMany`): every statement
+              product with no late charge yet (`LateChargeAdjNum` 0), on a statement sent on or before `DateMax`, whose
+              item is one of `ProcNums` (procedures), `AdjNums` (adjustments) or `PayPlanChargeNums` (payment plan
+              charges), gets `LateChargeAdjNum` `AdjNum`, on whichever statement it is. The adjustment must exist (422
+              `not_found`). Answers with the rows changed; emits `statementprod.updated` for each.
+            permission: [Billing, AdjustmentCreate]
+            request:
+              type: object
+              required: [AdjNum, DateMax]
+              properties:
+                AdjNum: {type: integer, format: int64, minimum: 1}
+                DateMax: {type: string, format: date}
+                ProcNums: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 5000}
+                AdjNums: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 5000}
+                PayPlanChargeNums: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 5000}
+            response: list
+            response_description: The statement products changed.
+          - name: ClearLateCharge
+            scope: collection
+            operationId: clearStatementProdsLateCharge
+            summary: Clear late charges that were deleted from the statement items.
+            description: >-
+              After a client deleted late charge adjustments (the Open PMS program deletes them from an adjustment's
+              window, a payment's, the Late Charges window's undo and a family's ledger), every statement product whose
+              `LateChargeAdjNum` is one of `AdjNums` gets 0, so the item may be charged again. An adjustment that still
+              exists is refused with 409 `adjustment_exists`. Answers with the rows changed; emits
+              `statementprod.updated` for each.
+            permission: [Billing, AdjustmentEdit]
+            request:
+              type: object
+              required: [AdjNums]
+              properties:
+                AdjNums: {type: array, items: {type: integer, format: int64, minimum: 1}, minItems: 1, maxItems: 5000}
+            response: list
+            response_description: The statement products changed.
 
       - path: stmtlinks
         table: StmtLink
@@ -260,7 +305,8 @@ domains:
         event: stmtlink
         description: >-
           One procedure, adjustment, payment or other item a statement was made from, so the statement can be
-          shown again as it was. Written with the statement.
+          shown again as it was. Written by the API with the statement (`createLimitedStatement`) and removed with it,
+          as the statements area's one writer (decision 2026-12-12).
         ops: [list, get]
         filters: [StatementNum, StmtLinkType, FKey]
         permissions: {read: [AccountModule]}

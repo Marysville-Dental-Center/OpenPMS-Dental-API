@@ -50,8 +50,8 @@ and lists only what it can run):
 | `EraPosting` | Turns 835 remittance into claim payments through PMS core, matching claims by `CLP01` and service lines by their line identifiers; while it is enabled, the client's own automatic ERA posting must be off for that clearinghouse so nothing is posted twice. **Waits for the billing engine** |
 | `ClaimCreation` | Creates claims for completed procedures. **Waits for the billing engine** |
 | `ClaimSubmission` | Marks created claims sent and submits them as 837 batches. **Waits for the billing engine** |
-| `Statements` | Produces billing statements on a cycle. **Waits for the billing engine** |
-| `Aging` | Recomputes account aging. **Waits for the billing engine** |
+| `Statements` | The practice's billing statements: at the practice's times (`TriggerFrom` `Practice`: the program's scheduled processes with `ScheduledAction` `Statements`) it runs aging, deletes the last run's unsent e-mail and electronic statements, makes statements as the program's Billing Defaults say (per clinic where set), draws each from the practice's statement sheet layouts and files it, and e-mails it, sends it to the practice's electronic statement service, or puts it in a print batch for staff to print and mail (with an alert); the program's Billing Options and Billing List make and send statements as runs of it (`createBillingStatements`, `sendStatements`). One job per practice, made by the implementation; "Statements and aging" below (decision 2026-12-12). Until the feature `Statements` is listed it is `WaitingForBillingEngine` |
+| `Aging` | Recomputes and stores every family's aging at the practice's automated aging time (`TriggerFrom` `Practice`: the program's preference `AgingServiceTimeDue`), when a client asks (`runAging`), and as the first step of a statement run. One job per practice, made by the implementation; "Statements and aging" below (decision 2026-12-12). Until the feature `Aging` is listed it is `WaitingForBillingEngine` |
 
 **The insurance check's two writes** (decision 2026-12-12). Each is done only when the program's preference of the
 same name is on (`preference`, read when the answer is settled) and its feature is listed on `/workflow/jobs`; only
@@ -463,6 +463,151 @@ open", detail: the most it has had open since it started (`Max_used_connections`
 many computers, or a server set too low, is the usual cause; changed in place as the count moves; resolved when a
 check finds it at or below the share. It reads the server's status and variables only, which need no privilege beyond
 a connection.
+
+**Statements and aging** (`Statements`, `Aging`, decision 2026-12-12). The program's Scheduled Processes action
+Statements ("Generate and send electronic or emailed statements"), its automated aging, and every statement and
+aging the program makes, done by the API, the one writer of the statements area (feature `StatementsArea` on
+`/statements`; the area is described there). This is the first part of the billing engine: statements and aging
+are not among the billing writes the client keeps (decision 2026-11-28); the ledger they read is.
+- *The jobs:* one of each per practice (`AllowsMultiple` false, category `Billing`, `BillingWrite` true, no
+  settings: they follow the program's setup), made enabled by the implementation, named "Statements" and "Aging",
+  when it lists their features and the practice has none. A person may pause either (a paused `Statements` job
+  makes nothing on its schedule; the program's windows still start runs of both), but not delete it (`409`
+  `job_required`).
+- *Their schedules* are the practice's (`TriggerFrom` `Practice`), read before each scheduling decision, never
+  written. `Statements`: daily at the time of day of each of the program's scheduled processes with
+  `ScheduledAction` `Statements` and `FrequencyToRun` `Daily`, in practice time. `Aging`: daily at the time of day
+  of the program's preference `AgingServiceTimeDue` (a date and time of which only the time counts). With none
+  set, either runs on no schedule and raises no alert: making statements by hand in the Billing List, and aging
+  when the program's windows ask for it, are the practice's choice, as in Open Dental. A preference that is not a
+  time is a `NeedsPerson` alert (code `aging_time_invalid`), resolved when it is one. A database adopted from Open
+  Dental with these times set runs them from the release on (owner, 2026-12-12, "Run at once").
+- *The billing lane:* the practice's billing runs never overlap. A run of `Aging` or `Statements` (and of the
+  billing job types added later, which name their place) that falls due or is started while another of them runs
+  waits (`Queued`, the run it waits for in `AccountModuleAgingRun.Waiting` and `WorkflowStatementRun.Waiting`) and
+  starts when that one ends; runs due at the same time start in the lane's order: the billing charges (repeating,
+  payment plan and recurring charges, the Family Balancer, as their job types say), then `Aging`, then
+  `Statements`. So a practice's nightly billing posts its charges, ages the accounts and then bills them, as Open
+  Dental's manual asks of the times ("after the Pay Plan, Repeating and Recurring charge run times").
+- *Aging* (the run of `Aging`, and the first step of every statement run): every family's aging as of today
+  (practice date), computed as `getAccountAging` computes one family's (the program's `Ledgers.ComputeAging`: the
+  30, 60 and 90 day balances count only what is dated on or before today, credits paid against the oldest
+  charges first; `BalTotal`, `InsEst` and `PayPlanDue` count everything), in batches of guarantors, each batch
+  read and written in one transaction. Stored on each guarantor's patient row (`Bal_0_30`, `Bal_31_60`,
+  `Bal_61_90`, `BalOver90`, `BalTotal`, `InsEst`, `PayPlanDue`), 0 on the other members and on families with
+  nothing; then the preference `DateLastAging` becomes today. The security log gets `AgingRan` "Starting Aging -
+  OpenPMS API" and "Aging complete - OpenPMS API", as the program wrote them. One aging of all families at a
+  time is the API's (the lane), so the program's lock preference `AgingBeginDateTime` is not used; the API
+  leaves it blank. `updateAccountAging` may store one family meanwhile. A run that fails stores what its
+  finished batches stored, leaves `DateLastAging` as it was, and is `Failed` with the job's `JobFailed` alert.
+  The run ends with an item (step `Summary`, `Done`): families, and how many changed.
+- *A scheduled statement run* (the program's `BillingL.RunFromODService`, step by step):
+  1. *Last run's leftovers:* every statement not sent whose `Mode_` is `Email` or `Electronic` is deleted, as
+     `deleteStatements` with `Documents` `Never`, entered in the security log (`Billing`, "Automated Statement
+     Generator: Unsent statements were deleted."). Mail statements are kept: they are in a print batch for staff.
+  2. *Aging,* as above.
+  3. *Whom to bill,* for each clinic and the unassigned clinic 0 (one group, 0, without clinics), with that
+     clinic's billing options: the practice's Billing Defaults preferences, each replaced by the clinic's own
+     (`clinicpref`) where it has one (the program's `ClinicBillingOptions`). The accounts are those the program's
+     `Patients.GetAgingList` gives: guarantors (each patient, with `BillingDefaultsSinglePatient`) of the
+     clinic's billing types (`BillingSelectBillingTypes`, empty: all), older than `BillingAgeOfAccount` (any, 30,
+     60 or 90 days), without a statement in the month before today, leaving out bad addresses
+     (`BillingExcludeBadAddresses`), credit balances (`BillingExcludeNegative`), balances under
+     `BillingExcludeLessThan`, inactive patients (`BillingExcludeInactive`), in-person billing types
+     (`BillingIgnoreInPerson`), pending insurance (`BillingExcludeInsPending`, `BillingDaysExcludeInsPending`) and
+     unsent procedures (`BillingExcludeIfUnsentProcs`), and taking in accounts changed since their last statement
+     (`BillingIncludeChanged`). Super family statements are not made here, as in Open Dental.
+  4. *The statements,* one per account (the program's `BillingL.CreateStatementHelper`): `DateRangeFrom` today
+     less `BillingDefaultsLastDays` days (blank: the whole history), or the day the balance was last zero when
+     `BillingShowTransSinceBalZero` (kept on the statement); `DateRangeTo` today; `Intermingled`
+     `BillingDefaultsIntermingle` (always with electronic billing on); `SinglePatient`
+     `BillingDefaultsSinglePatient`; `Mode_` `Email` for a billing type whose usage is `E`, else `Electronic`
+     with electronic billing on (`BillingUseElectronic`), else `Mail`; `Note` the clinic's `BillingDefaultsNote`
+     with `[InstallmentPlanTerms]` replaced by the family's installment plan; the last matching dunning message
+     (`dunnings`: its billing type or any, the clinic, an account age at least its `AgeAccount` less
+     `DaysInAdvance`, insurance pending as it says) added to the note after an empty line, with its bold message,
+     e-mail subject and body; `BalTotal` and `InsEst` from the aging; `IsBalValid` true; not sent, `DateSent`
+     today. Each statement is an item (step `Create`, `Done`).
+  5. *Sending,* as `sendStatements` sends them (below), for the statements made in step 4: e-mail and electronic
+     statements are sent, and mail statements go into one print batch.
+- *Sending a statement* (the program's `BillingL.SendStatements`), in batches by clinic (at most
+  `BillingElectBatchMax` statements in an electronic batch), e-mail before electronic:
+  - A statement deleted or marked sent since the run began is skipped (`NotEligible`).
+  - *Its document:* drawn and filed as `createStatementDocument` does (a document it had is replaced), except an
+    electronic statement to DentalXChange or ClaimX while `BillingElectCreatePDF` is off, whose former document
+    is detached and which gets none. A PDF that cannot be drawn skips it (`RenderFailed`).
+  - *E-mail* (`Email`): to the patient's e-mail address (none: skipped `NoAddress`), sent as the e-mail area
+    sends (`sendEmailMessage`, feature `EmailArea` on `/emailmessages`) from the address of the patient's clinic
+    (its sender address for clinical mail where set; none set, or the address not ready: skipped
+    `ChannelUnavailable`), with the statement's document attached (by its `DocNum`, under the name the program
+    gives it, `Statements.GetEmailPdfDisplayName`), `MsgType` `Statement`, the subject and body the statement's
+    own (`EmailSubject`, `EmailBody`) or else the clinic's `BillingEmailSubject` and `BillingEmailBodyText`, their
+    fields replaced as the program's `MessageTagReplacer.ReplaceTagsForStatement` does (a statement link field is
+    blank: the hosted statement page is not offered), as HTML when `BillingEmailType` or the dunning message's
+    type says so, with the clinic's autograph when `BillingEmailIncludeAutograph`. The e-mail area records it in
+    the patient's e-mail as it records every message. Marked sent (`IsSent`, `DateSent` today) once the mail
+    service took it; a message the service refused is skipped `ProviderRejected` with the service's reason.
+  - *Electronic* (`Electronic`): the guarantor's address must be complete (else skipped `InvalidAddress`), and a
+    limited statement, receipt or invoice is not sent this way (`NotEligible`). Each batch becomes one file in
+    the format of the practice's service (`BillingUseElectronic`: DentalXChange, Output to File, ClaimX
+    (ExtraDent) or EDS, as the program's `EHG_statements`, `POS_statements`, `ClaimX_Statements` and
+    `EDS_Statements` write them), with the practice's settings for it (`BillingElectVendorId`,
+    `BillingElectVendorPMSCode`, `BillingElectCreditCardChoices`, `BillingElectIncludeAdjustDescript`,
+    `BillingElectIncludeClinicNums`, `StatementsCalcDueDate`, `StatementAccountsUseChartNumber`) and the clinic's
+    account (`ebills`: its account number and which addresses print). DentalXChange is an outside service: the
+    file is uploaded with the account's credentials (`setEbillCredentials`) to the service's statement address,
+    or `BillingElectStmtUploadURL` when set, tried three times; it is not used until the practice chose it and
+    set its credentials (no credentials: the batch's statements are skipped `ChannelUnavailable` and a
+    `NeedsPerson` alert `statement_service_not_set_up` is raised). For the other three the file is written to the
+    clinic's folder from the practice's output folder setting (`BillingElectStmtOutputPathPos`, `...Eds`,
+    `...ClaimX`; a shared folder the API's host reaches, a clinic's file in the clinic's subfolder as the program
+    names it), or, with no folder set, kept with the run for a client to save (`getStatementRunFile`). The
+    batch's statements are marked sent once the service took the file, or the file was written or kept. A batch
+    the service refused or could not be reached for stays unsent, each statement an item `Failed`
+    (`ProviderRejected` with the service's message, or `ProviderUnavailable`, which also raises `ProviderDown`
+    `statement_service_down`).
+  - *Mail and in person* (`Mail`, `InPerson`): the statement goes into the run's print batch (a statement
+    mailing: one print-ready PDF of the batch's documents, in order) and stays unsent until a person marks the
+    batch printed (`markStatementMailingPrinted`, which marks its statements sent that day). A scheduled run's
+    batch raises a `NeedsPerson` alert of severity `Info` (code `statements_to_print.<MailingNum>`, "Statements are
+    ready to print and mail."), resolved when the batch is marked printed or cancelled. A statement already
+    waiting in a print batch is skipped (`AlreadySent`, the batch named).
+  - Statement products are written for each statement given a document (`statementprods`). Statements are not
+    texted: the hosted statement texts were an Open Dental service this program does not offer.
+- *Runs a client starts.* `createBillingStatements` (the program's Billing Options) is a run with steps 2 to 4
+  and the options it sends in place of the Billing Defaults; `sendStatements` (the Billing List's Send, and the
+  program's automatic send of new e-mail statements) is a run with step 2 and the sending above for the
+  statements it names. Both run aging only when no aging of all families finished today, as the program's windows
+  did, both are runs of the practice's `Statements` job (`Trigger` `Manual`), in the billing lane, and both work
+  also while the job is paused. `getStatementRun` follows one; `cancelWorkflowRun` stops one (what was made or
+  sent stays so).
+- *Statement documents* (one renderer for the job, `createStatementDocument`, `getStatementPdf` and print
+  batches, so a statement looks the same from the desk and from the job; owner, 2026-12-12, "Practice's
+  layouts (Recommended)"). The layout is the practice's sheet layout for the statement's kind: the preference
+  `SheetsDefaultReceipt` for a receipt, `SheetsDefaultInvoice` for an invoice, `SheetsDefaultLimited` for a
+  limited statement, else `SheetsDefaultStatement`, each naming a custom layout (`sheetdef` of type
+  `Statement`, with its `sheetfielddef` rows), or 0 for the program's internal statement layout. The account
+  shown is the program's statement data set (`AccountModules.GetStatementDataSet`, or its super family form)
+  for the statement's options (intermingled or by patient, the date range, transactions since a zero balance,
+  payments hidden, the service date view, an invoice's items, a limited statement's links). Fields are filled
+  as the program's `SheetFiller` fills a statement's (the addresses, the totals and their labels, amount due,
+  payment plan amount due, the notes, the account number, future appointments, the statement's kind and
+  copy marks), grids as its `SheetUtil` lays them out (`StatementMain`, `StatementEnclosed`, `StatementAging`,
+  `StatementPayPlan` and its kinds, `StatementInvoicePayment`), with their heights grown to their rows and the
+  fields below moved down, page breaks as the program makes them, and the PDF as its `SheetPrinting` draws it.
+  A layout that cannot be drawn (a field or grid the renderer does not know) is `RenderFailed` (`layout_unusable`
+  in a client's request) and named in the run, never drawn differently.
+- *What a run shows:* `Considered` counts the statements. Items: one per statement made (`Create`) and one per
+  statement sent or batched (step `Email`, `Electronic` or `Mail`; `Sent` for an e-mail, `Done` for the others;
+  `Skipped` or `Failed` with the reasons above), each with the statement as its `Resource`
+  (`/statements/<StatementNum>`) and the patient's `PatNum`, `ReasonDetail` never a name or an address. The run
+  ends with an item (step `Summary`, `Done`) with the program's counts: printed (batched), e-mailed, sent
+  electronically, and skipped by reason. A run that cannot start (aging failed) is `Failed` with the job's
+  `JobFailed` alert; a run in which some statements failed is `PartlySucceeded`.
+- Features on `/workflow/jobs`: `Aging`, listed once the `Aging` job does all of the above, and `Statements`,
+  listed once the `Statements` job does (it needs `Aging`, and `EmailArea` on `/emailmessages` for e-mail
+  statements). Both are listed only with `StatementsArea` on `/statements`, and the three together: the
+  program's release that routes the area needs all three.
 
 A job type with `Availability: WaitingForBillingEngine` is listed so clients can show it, but a job of
 that type cannot be enabled until the implementation has the billing engine.

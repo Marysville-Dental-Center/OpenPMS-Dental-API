@@ -2328,6 +2328,11 @@ x-events:
   Resource: /repeatcharges
   Description: A repeating charge was deleted.
   Permission: *id169
+- Type: statementprod.updated
+  Resource: /statementprods
+  Description: A statement production item was updated.
+  Permission: &id334
+  - AccountModule
 - Type: procbutton.created
   Resource: /procbuttons
   Description: A procedure button was created.
@@ -3898,6 +3903,146 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /accountmodules/Aging:
+    post:
+      operationId: updateFamiliesAging
+      summary: Recompute several families' aging and store it.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      - PaymentCreate
+      - InsPayCreate
+      - AdjustmentCreate
+      description: 'As `updateAccountAging` for the family of each patient in `PatNums` (each family once), for the Open PMS
+        program''s writes that touch several families: a payment split to patients of other families, a batch of insurance
+        payments, an electronic remittance posted, repeating charges. Each family is one transaction; one that fails is listed
+        with nothing stored for it, and the rest go on.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNums
+              properties:
+                PatNums:
+                  type: array
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  minItems: 1
+                  maxItems: 1000
+      responses:
+        '200':
+          description: The families updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountModuleAgingUpdate'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /accountmodules/RunAging:
+    post:
+      operationId: runAging
+      summary: Run the practice's aging for all families now.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      - Billing
+      - AgingRan
+      description: Starts a run of the practice's `Aging` workflow job now, as `runWorkflowJob` does, for the Open PMS program's
+        windows that need every family's aging current first (the Billing List, Billing Options, the A/R Manager, Finance
+        Charges, Late Charges). What the job does is in `listWorkflowJobTypes`, "Statements and aging". Without `Force`, when
+        an aging of all families already finished today, nothing is started and the answer is that run (`AlreadyToday` true),
+        as the program skipped aging that had run that day. While a run of the job is going, nothing new is started and the
+        answer is that run, to follow with `getAgingRunProgress`. A client shows the progress by asking for it every second
+        or two until `State` is no longer `Queued` or `Running`. Works also while the job is paused in the Workflow window
+        (aging is not optional before these windows). Feature `StatementsArea` on `/statements`.
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                Force:
+                  type: boolean
+                  default: false
+                  description: Run even when an aging of all families finished today.
+      responses:
+        '200':
+          description: The run started, running, or finished today.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountModuleAgingRun'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+    get:
+      operationId: getAgingRunProgress
+      summary: Get the progress of the latest aging of all families.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      - Billing
+      - AgingRan
+      description: 'The latest run of the practice''s `Aging` job (scheduled, started with `runAging`, or the first step of
+        a statement run): its state, how many families it has gone through of how many, and when the stored aging was last
+        made for all families (the preference `DateLastAging`). With no run yet, `State` is `None`. Feature `StatementsArea`
+        on `/statements`.'
+      responses:
+        '200':
+          description: The latest run.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountModuleAgingRun'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /accountmodules/{PatNum}/Aging:
     get:
       operationId: getAccountAging
@@ -3940,6 +4085,56 @@ paths:
           $ref: common.yaml#/components/responses/Forbidden
         '404':
           $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+    post:
+      operationId: updateAccountAging
+      summary: Recompute a family's aging and store it.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      - PaymentCreate
+      - InsPayCreate
+      - AdjustmentCreate
+      - AppointmentsModule
+      description: 'Computes the family''s aging as of today (practice date) as `getAccountAging` does and stores it on the
+        guarantor''s patient row (`Bal_0_30`, `Bal_31_60`, `Bal_61_90`, `BalOver90`, `BalTotal`, `InsEst`, `PayPlanDue`; 0
+        on the other members), as the Open PMS program''s `Ledgers.ComputeAging` does for one family when its Account module
+        opens and after a payment, an appointment set complete or a recurring charge. The API is the one writer of the stored
+        aging (feature `StatementsArea` on `/statements`), and does this itself after its own writes of the family''s ledger.
+        It may run while the practice''s aging runs: a family''s row is written with figures read in the same transaction.
+        Emits no event (the program reads the stored aging when it shows the account). Answers with the aging stored.'
+      parameters:
+      - name: PatNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      x-no-body: true
+      responses:
+        '200':
+          description: The family's aging, as stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountModuleAging'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
   /accountmodules/{PatNum}/Ledger:
@@ -19021,6 +19216,71 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /ebills/{EbillNum}/Credentials:
+    post:
+      operationId: setEbillCredentials
+      summary: Keep the sign-in for the statement service in the API's key store.
+      tags:
+      - Billing Setup
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'Puts `UserName` and `Password` for the electronic statement service in the API''s key store for this row
+        (the Open PMS program''s E-Bill Setup), replacing what was there; both null removes them, and the clinic then uses
+        the default row''s. Never stored in the practice database and never returned. Entered in the security log without
+        the values (`Setup`: "Electronic statement sign-in changed."). Emits `ebill.updated`.'
+      parameters:
+      - name: EbillNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - UserName
+              - Password
+              properties:
+                UserName:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 255
+                  writeOnly: true
+                Password:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 255
+                  writeOnly: true
+      responses:
+        '200':
+          description: The account, with `HasCredentials`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ebill'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /eduresources:
     get:
       operationId: listEduResources
@@ -58591,8 +58851,7 @@ paths:
       tags:
       - Account Plans and Charges
       x-since: '1.0'
-      x-permission: &id334
-      - AccountModule
+      x-permission: *id334
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -58626,6 +58885,137 @@ paths:
           $ref: common.yaml#/components/responses/Forbidden
         '400':
           $ref: common.yaml#/components/responses/BadRequest
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /statementprods/ClearLateCharge:
+    post:
+      operationId: clearStatementProdsLateCharge
+      summary: Clear late charges that were deleted from the statement items.
+      tags:
+      - Account Plans and Charges
+      x-since: '1.0'
+      x-permission:
+      - Billing
+      - AdjustmentEdit
+      description: After a client deleted late charge adjustments (the Open PMS program deletes them from an adjustment's
+        window, a payment's, the Late Charges window's undo and a family's ledger), every statement product whose `LateChargeAdjNum`
+        is one of `AdjNums` gets 0, so the item may be charged again. An adjustment that still exists is refused with 409
+        `adjustment_exists`. Answers with the rows changed; emits `statementprod.updated` for each.
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - AdjNums
+              properties:
+                AdjNums:
+                  type: array
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  minItems: 1
+                  maxItems: 5000
+      responses:
+        '200':
+          description: The statement products changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatementProdList'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /statementprods/LateCharge:
+    post:
+      operationId: setStatementProdsLateCharge
+      summary: Record a late charge against the statement items it was made for.
+      tags:
+      - Account Plans and Charges
+      x-since: '1.0'
+      x-permission:
+      - Billing
+      - AdjustmentCreate
+      description: 'After a client made a late charge adjustment (`AdjNum`, a billing write it keeps), as the Open PMS program''s
+        Late Charges window does (`StatementProds.UpdateLateChargeAdjNumForMany`): every statement product with no late charge
+        yet (`LateChargeAdjNum` 0), on a statement sent on or before `DateMax`, whose item is one of `ProcNums` (procedures),
+        `AdjNums` (adjustments) or `PayPlanChargeNums` (payment plan charges), gets `LateChargeAdjNum` `AdjNum`, on whichever
+        statement it is. The adjustment must exist (422 `not_found`). Answers with the rows changed; emits `statementprod.updated`
+        for each.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - AdjNum
+              - DateMax
+              properties:
+                AdjNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                DateMax:
+                  type: string
+                  format: date
+                ProcNums:
+                  type: array
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  maxItems: 5000
+                AdjNums:
+                  type: array
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  maxItems: 5000
+                PayPlanChargeNums:
+                  type: array
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  maxItems: 5000
+      responses:
+        '200':
+          description: The statement products changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatementProdList'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
   /statementprods/{StatementProdNum}:
@@ -58776,9 +59166,316 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Records a statement in the account (it appears in the ledger), with the family's balance and pending insurance
-        taken from its aging. A statement made here does not send anything; the PDF, when one is made, is a document (`DocNum`).
-        Running the practice's billing (choosing whom to bill, late charges) stays with the client until the billing engine.
+      description: 'Records a statement, receipt or walkout statement as the Open PMS program''s Account module and Statement
+        window make one, with the fields sent (`Mode_`, `HidePayment`, `SinglePatient`, `Intermingled`, `IsReceipt`, `StatementType`,
+        `ShowTransSinceBalZero`, `IsServiceDateView`, `DateRangeFrom`, `DateRangeTo`, `Note`, `NoteBold`, `EmailSubject`,
+        `EmailBody`, `SuperFamily`, `IsSent`, `DateSent`). `BalTotal` and `InsEst` are the guarantor''s stored aging and `IsBalValid`
+        true, as the program sets them; `DateSent` is today when not sent. An invoice is made with `createStatementInvoice`
+        and a limited statement with `createLimitedStatement`, which attach their items. Nothing is drawn or sent here: `createStatementDocument`
+        draws and files the PDF, `sendStatements` sends it; the practice''s billing is `createBillingStatements`. Emits `statement.created`.'
+  /statements/Delete:
+    post:
+      operationId: deleteStatements
+      summary: Delete statements, with their documents.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      - Billing
+      description: 'Deletes each statement as the Open PMS program''s Billing List, Statement window and Account module do
+        (`Statements.DeleteStatements`): its links go, and the procedures, adjustments and payment plan charges it listed
+        get `StatementNum` 0. Its document, with `Documents` `WhenPermitted` (the default), is deleted (the row and the file)
+        when the user may delete images dated the statement''s `DateSent` (`ImageDelete`), and otherwise kept; with `Cancelled`,
+        always deleted, for a statement the client made and the user cancelled (its Statement window or e-mail closed without
+        saving), refused with 422 `not_just_made` for one sent before today; with `Never`, kept. A document that cannot be
+        deleted (its file in use) leaves its statement in place, listed in `NotDeleted` with the reason. A statement already
+        gone is left out, and one waiting in a print batch leaves it (the batch is cancelled when none is left). `From` `BillingList`
+        enters the program''s security log line (`Accounting`, "Billing: Unsent statements were deleted."). Emits `statement.deleted`.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - StatementNums
+              properties:
+                StatementNums:
+                  type: array
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  minItems: 1
+                  maxItems: 1000
+                Documents:
+                  type: string
+                  enum:
+                  - WhenPermitted
+                  - Cancelled
+                  - Never
+                  default: WhenPermitted
+                From:
+                  type: string
+                  enum:
+                  - BillingList
+                  - StatementWindow
+                  - AccountModule
+                  description: Where the client deleted them, for the security log.
+      responses:
+        '200':
+          description: What was deleted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatementDeleteResult'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /statements/DetachDocument:
+    post:
+      operationId: detachStatementDocument
+      summary: Detach a deleted document from the statements that held it.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      - ImageDelete
+      description: After a client deleted a document from the patient's images (the Open PMS program's Images module and photo
+        capture), every statement whose `DocNum` is that document gets `DocNum` 0, as the program's `Statements.DetachDocFromStatements`
+        does. A document that still exists is refused with 409 `document_exists`. Emits `statement.updated` for each.
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - DocNum
+              properties:
+                DocNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /statements/Invoice:
+    post:
+      operationId: createStatementInvoice
+      summary: Make an invoice of chosen procedures, adjustments and payment plan charges.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      description: 'As the Open PMS program''s Account module makes one (Invoice). The items must all be of the patient `PatNum`,
+        or, with `SuperFamily`, of that super family''s members; none may already be on an invoice (their `StatementNum` is
+        not 0: 422 `already_invoiced`), and a completed procedure or an adjustment dated after today needs the practice''s
+        preference `FutureTransDatesAllowed` (422 `future_date`); at least one item (422 `no_items`). The invoice is a statement
+        with `IsInvoice` true, `Mode_` `InPerson`, not sent, `DateSent` today, `HidePayment` and `SinglePatient` true, `Intermingled`
+        false, `DateRangeTo` today, `Note` the invoice note of the patient''s clinic (`BillingDefaultsInvoiceNote`, the clinic''s
+        own where set), `BalTotal` the guarantor''s stored balance, `IsBalValid` true and `IsServiceDateView` as sent. Each
+        item''s `StatementNum` is set to the invoice (not a billing write: no amount changes), and `InsEst` becomes the invoice''s
+        adjustment total, all in one transaction. Emits `statement.created`, and `procedure.updated`, `adjustment.updated`
+        and `payplancharge.updated` for the items.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                SuperFamily:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  description: The super family head, for an invoice of the super family's items.
+                ProcNums:
+                  type: array
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  maxItems: 1000
+                AdjNums:
+                  type: array
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  maxItems: 1000
+                PayPlanChargeNums:
+                  type: array
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  maxItems: 1000
+                IsServiceDateView:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: The invoice.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Statement'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /statements/Limited:
+    post:
+      operationId: createLimitedStatement
+      summary: Make a limited statement of chosen account entries.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      description: 'As the Open PMS program''s Account module makes one (Limited, and Limited (Custom)): a statement with
+        `StatementType` `LimitedStatement`, `Mode_` `InPerson`, not sent, `DateSent` and `DateRangeTo` today, no `DateRangeFrom`,
+        `SinglePatient` when `PatNums` holds one patient, `Intermingled` when it holds more and the practice''s preference
+        `IntermingleFamilyDefault` is on, `ShowTransSinceBalZero` the practice''s default, `BalTotal` and `InsEst` 0, `IsBalValid`
+        true, `SuperFamily` and `LimitedCustomFamily` as sent. Then its links (`stmtlinks`): each adjustment (`Adj`), each
+        pay split of each payment (`PaySplit`), each procedure (`Proc`), each claim''s insurance payment (`ClaimPay`), and,
+        when `LimitedCustomFamily` is not `None` or `PatNums` names anyone but `PatNum`, each patient (`PatNum`). All in one
+        transaction. Emits `statement.created`.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              - PatNums
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                  description: The patient the statement is for.
+                PatNums:
+                  type: array
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  minItems: 1
+                  maxItems: 1000
+                  description: The patients whose entries were chosen.
+                ProcNums:
+                  type: array
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  maxItems: 1000
+                AdjNums:
+                  type: array
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  maxItems: 1000
+                PayNums:
+                  type: array
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  maxItems: 1000
+                ClaimNums:
+                  type: array
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  maxItems: 1000
+                  description: Claims whose insurance payments were chosen.
+                SuperFamily:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                LimitedCustomFamily:
+                  $ref: '#/components/schemas/EnumLimitedCustomFamily'
+      responses:
+        '200':
+          description: The limited statement.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Statement'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /statements/{StatementNum}:
     get:
       operationId: getStatement
@@ -58812,6 +59509,7 @@ paths:
       - Account
       x-since: '1.0'
       x-permission:
+      - AccountModule
       - Billing
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
@@ -58845,7 +59543,12 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Marks it sent (`IsSent`, `DateSent`), attaches its document, or changes its note.
+      description: 'Only the fields sent change: the mode, the notes, the e-mail subject and body, the date range, the options
+        of `createStatement`, `IsInvoiceCopy`, and `IsSent` with `DateSent` (marked sent or not sent, as the Billing List
+        and the Statement window do). `DocNum` may only be set to 0 (a document is attached by `createStatementDocument`,
+        removed by `deleteStatementDocument`). An invoice''s `InsEst` stays its adjustment total. Marking a sent statement
+        not sent keeps its document; the Open PMS program deletes it first with `deleteStatementDocument` when the user may.
+        Emits `statement.updated`.'
     delete:
       operationId: deleteStatement
       summary: Delete a statement.
@@ -58853,6 +59556,7 @@ paths:
       - Account
       x-since: '1.0'
       x-permission:
+      - AccountModule
       - Billing
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
@@ -58871,8 +59575,8 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Detaches the procedures, adjustments and payment plan charges it listed. Refused with 409 while a document
-        is attached; delete the document first.
+      description: Detaches the procedures, adjustments and payment plan charges it listed, and its links. Refused with 409
+        while a document is attached; delete the document first, or use `deleteStatements`, which the Open PMS program uses.
     parameters:
     - name: StatementNum
       in: path
@@ -58881,6 +59585,112 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /statements/{StatementNum}/DeleteDocument:
+    post:
+      operationId: deleteStatementDocument
+      summary: Delete a statement's document.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - ImageDelete
+      description: 'As the Open PMS program''s Statement window does when a sent statement is marked not sent to be changed:
+        the document (the row and the file) is deleted and the statement''s `DocNum` becomes 0. Needs `ImageDelete` for the
+        statement''s `DateSent` as well (403 otherwise). Refused with 409 `no_document` when it has none, and with 409 `file_in_use`
+        when the file cannot be deleted. Emits `statement.updated` and `document.deleted`.'
+      parameters:
+      - name: StatementNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      x-no-body: true
+      responses:
+        '200':
+          description: The statement, without its document.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Statement'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /statements/{StatementNum}/Document:
+    post:
+      operationId: createStatementDocument
+      summary: Draw a statement's PDF and file it in the patient's images.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      - Billing
+      description: 'Draws the statement from the practice''s sheet layout for its kind, with the account as it is now (`listWorkflowJobTypes`,
+        "Statements and aging", *Statement documents*), and files the PDF as a document of the statement''s patient in the
+        first image category used for statements (`S` in the category''s usage; else the first category), described "Statement",
+        "Receipt" or "Invoice". The statement''s `DocNum` becomes the document and `DateSent` its date; its statement products
+        are written (`statementprods`: each procedure, adjustment and payment plan charge it lists, with the document, a late
+        charge already recorded kept). `IncludePatientLastName` and `ExcludeTransfers` are the Statement window''s two boxes
+        (not stored). Refused with 409 `has_document` when it has one (`deleteStatementDocument` first), 422 `layout_unusable`
+        when its sheet layout cannot be drawn, and 503 `images_unavailable` when the images folder cannot be written. Emits
+        `statement.updated` and `document.created`.'
+      parameters:
+      - name: StatementNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                IncludePatientLastName:
+                  type: boolean
+                  default: false
+                ExcludeTransfers:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: The statement, with its document.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Statement'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /stmtlinks:
     get:
       operationId: listStmtLinks
@@ -67360,6 +68170,90 @@ components:
           type: number
           x-money: true
           description: Payment plan amounts due now.
+      x-core: true
+    AccountModuleAgingRun:
+      type: object
+      description: A run of the practice's `Aging` workflow job, as the Open PMS program's windows show it. The workflow's
+        own view of the run is `getWorkflowRun`.
+      required:
+      - State
+      - FamiliesTotal
+      - FamiliesDone
+      - AlreadyToday
+      properties:
+        JobNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The practice's `Aging` job.
+        RunNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The run, null when there was none.
+        State:
+          type: string
+          enum:
+          - None
+          - Queued
+          - Running
+          - Succeeded
+          - PartlySucceeded
+          - Failed
+          - Cancelled
+          description: The run's state as the workflow's run gives it, or `None` when the job has not run.
+        DateTimeStart:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        DateTimeEnd:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        FamiliesTotal:
+          type: integer
+          minimum: 0
+        FamiliesDone:
+          type: integer
+          minimum: 0
+        AlreadyToday:
+          type: boolean
+          description: True when `runAging` started nothing because an aging of all families finished today.
+        DateLastAging:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: The day the stored aging was last made for all families (the preference `DateLastAging`).
+        Waiting:
+          type:
+          - string
+          - 'null'
+          description: 'While `Queued`: the run of the practice''s billing it waits for, for example `Statements`.'
+      x-core: true
+    AccountModuleAgingUpdate:
+      type: object
+      required:
+      - Guarantors
+      - Failed
+      properties:
+        Guarantors:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The families whose aging was stored
+          by guarantor.: null
+        Failed:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: Families, by guarantor, whose aging could not be stored.
       x-core: true
     AccountModuleEntryType:
       type: string
@@ -77506,7 +78400,10 @@ components:
     Dunning:
       type: object
       description: 'A message printed (or emailed) on statements of accounts that match it: a billing type (0: any), an account
-        age, whether insurance is pending, and a clinic. The most specific matching message is used.'
+        age, whether insurance is pending, and a clinic. The most specific matching message is used. Part of the statements
+        area, whose one writer is the API (decision 2026-12-12, feature `StatementsArea` on `/statements`): the Open PMS program''s
+        Dunning Setup writes them with these operations, each entered in the security log (`Setup`), and the practice''s billing
+        reads them.'
       x-table: dunning
       properties:
         DunningNum:
@@ -78575,8 +79472,13 @@ components:
     Ebill:
       type: object
       description: 'The practice''s account for sending statements electronically, for one clinic (`ClinicNum` 0: the practice
-        default), with the practice and remittance addresses to print. The sign-in name and password are kept by the client
-        and never pass through the API.'
+        default), with the practice and remittance addresses to print. Part of the statements area, whose one writer is the
+        API (decision 2026-12-12, feature `StatementsArea` on `/statements`). The sign-in name and password of an account
+        at an outside statement service are kept in the API''s key store, never in the practice database and never returned:
+        `setEbillCredentials` puts them there, and `HasCredentials` says whether they are set. A clinic''s row without its
+        own credentials uses the default row''s. Any write of a row empties the program''s former `ElectUserName` and `ElectPassword`
+        columns, so no password stays in the practice database. The outside service is not used until the practice chose it
+        (the preference `BillingUseElectronic`) and its credentials are set.'
       x-table: ebill
       properties:
         EbillNum:
@@ -78598,6 +79500,12 @@ components:
           $ref: '#/components/schemas/EbillAddress'
         RemitAddress: &id1161
           $ref: '#/components/schemas/EbillAddress'
+        HasCredentials:
+          type: boolean
+          description: Whether the sign-in name and password for the statement service are in the API's key store for this
+            row.
+          readOnly: true
+          x-computed: true
       x-key: EbillNum
       x-excluded-fields:
       - ElectPassword
@@ -108004,7 +108912,19 @@ components:
         MedicaidIDLength: *id3042
     Statement:
       type: object
-      description: Represents one statement for one family. Usually already sent, but could still be waiting to send.
+      description: 'A statement, receipt, walkout statement, invoice or limited statement of a family''s account; it appears
+        in the ledger. The API is the one writer of the statements area (decision 2026-12-12): `statement`, `statementprod`,
+        `stmtlink`, `dunning`, `ebill`, a statement''s document (its PDF in the patient''s images) and the stored aging (the
+        guarantors'' aging columns of `patient` and the preference `DateLastAging`). It draws statements from the practice''s
+        statement sheet layouts, makes and sends them (`createBillingStatements`, `sendStatements` and the `Statements` workflow
+        job) and runs aging (`runAging`, `updateAccountAging` and the `Aging` job), and keeps the one rule for each. The ledger
+        a statement reads (procedures, payments, pay splits, adjustments, claims, payment plans) stays the client''s billing
+        writes, which the API reads. Feature `StatementsArea` on `/statements`: the implementation does every write of the
+        statements area the Open PMS program does, as these operations, those of `statementprods`, `stmtlinks`, `dunnings`
+        and `ebills`, the aging operations of `/accountmodules`, and the workflow part''s statement runs, PDFs and print batches
+        (`listWorkflowJobTypes`, "Statements and aging") describe. A client routes these writes through the API only when
+        the feature is listed; without it, a client that keeps no statement rule of its own refuses them with a message saying
+        the API must be updated.'
       x-table: statement
       properties:
         StatementNum:
@@ -108175,6 +109095,39 @@ components:
         IsServiceDateView: *id3066
       required:
       - PatNum
+    StatementDeleteResult:
+      type: object
+      required:
+      - Deleted
+      - NotDeleted
+      properties:
+        Deleted:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The statements deleted.
+        DocumentsKept:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: Documents of deleted statements that were kept (`WhenPermitted` without `ImageDelete`, or `Never`).
+        NotDeleted:
+          type: array
+          items:
+            type: object
+            required:
+            - StatementNum
+            - Reason
+            properties:
+              StatementNum:
+                type: integer
+                format: int64
+              Reason:
+                type: string
+                description: Why it is still there, for example that its document's file is in use.
+      x-core: true
     StatementList:
       type: object
       required:
@@ -108207,8 +109160,11 @@ components:
       description: 0-Mail, 1-InPerson, 2-Email, 3-Electronic, 4-API
     StatementProd:
       type: object
-      description: A production item (a procedure, adjustment or payment plan charge) that a statement listed, with the late-charge
-        adjustment made for it, if any. Written by the client when it sends statements and makes late charges.
+      description: 'A production item (a procedure, adjustment or payment plan charge) that a statement listed, with the late-charge
+        adjustment made for it, if any. Written by the API, the one writer of the statements area (decision 2026-12-12): when
+        it files a statement''s document or sends statements (one row per item the statement lists, with the document; a row
+        whose item left the statement is kept, since a late charge may name it), and when a client''s late charges are made
+        or removed (`setStatementProdsLateCharge`, `clearStatementProdsLateCharge`).'
       x-table: statementprod
       properties:
         StatementProdNum:
@@ -108313,7 +109269,8 @@ components:
     StmtLink:
       type: object
       description: One procedure, adjustment, payment or other item a statement was made from, so the statement can be shown
-        again as it was. Written with the statement.
+        again as it was. Written by the API with the statement (`createLimitedStatement`) and removed with it, as the statements
+        area's one writer (decision 2026-12-12).
       x-table: stmtlink
       properties:
         StmtLinkNum:

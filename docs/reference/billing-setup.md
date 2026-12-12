@@ -220,11 +220,37 @@ Operation: `deleteEbill` · since 1.0 · permission: `Setup`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `POST /ebills/{EbillNum}/Credentials`
+
+**Keep the sign-in for the statement service in the API's key store.**
+
+Puts `UserName` and `Password` for the electronic statement service in the API's key store for this row (the Open PMS program's E-Bill Setup), replacing what was there; both null removes them, and the clinic then uses the default row's. Never stored in the practice database and never returned. Entered in the security log without the values (`Setup`: "Electronic statement sign-in changed."). Emits `ebill.updated`.
+
+Operation: `setEbillCredentials` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `EbillNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The account, with `HasCredentials`. (application/json: [Ebill](#ebill)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ## Schemas
 
 ### Dunning
 
-A message printed (or emailed) on statements of accounts that match it: a billing type (0: any), an account age, whether insurance is pending, and a clinic. The most specific matching message is used.
+A message printed (or emailed) on statements of accounts that match it: a billing type (0: any), an account age, whether insurance is pending, and a clinic. The most specific matching message is used. Part of the statements area, whose one writer is the API (decision 2026-12-12, feature `StatementsArea` on `/statements`): the Open PMS program's Dunning Setup writes them with these operations, each entered in the security log (`Setup`), and the practice's billing reads them.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -287,7 +313,7 @@ The Dunning fields to change; fields left out keep their value.
 
 ### Ebill
 
-The practice's account for sending statements electronically, for one clinic (`ClinicNum` 0: the practice default), with the practice and remittance addresses to print. The sign-in name and password are kept by the client and never pass through the API.
+The practice's account for sending statements electronically, for one clinic (`ClinicNum` 0: the practice default), with the practice and remittance addresses to print. Part of the statements area, whose one writer is the API (decision 2026-12-12, feature `StatementsArea` on `/statements`). The sign-in name and password of an account at an outside statement service are kept in the API's key store, never in the practice database and never returned: `setEbillCredentials` puts them there, and `HasCredentials` says whether they are set. A clinic's row without its own credentials uses the default row's. Any write of a row empties the program's former `ElectUserName` and `ElectPassword` columns, so no password stays in the practice database. The outside service is not used until the practice chose it (the preference `BillingUseElectronic`) and its credentials are set.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -296,6 +322,7 @@ The practice's account for sending statements electronically, for one clinic (`C
 | `ClientAcctNumber` | string | The practice's account number with the statement service. |
 | `PracticeAddress` | [EbillAddress](enums.md#ebilladdress) |  |
 | `RemitAddress` | [EbillAddress](enums.md#ebilladdress) |  |
+| `HasCredentials` | boolean | read-only · Whether the sign-in name and password for the statement service are in the API's key store for this row. |
 
 Never returned: `ElectPassword`, `ElectUserName`.
 
