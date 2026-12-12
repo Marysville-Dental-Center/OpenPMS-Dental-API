@@ -34,6 +34,7 @@ and lists only what it can run):
 | `CareCreditResults` | The financing program link CareCredit's results: every minute, pulls back each pending transaction, page and QuickScreen row on its own schedule, and applies the outcome as the program does (the row, the patient's CareCredit fields, a payment for a purchase or refund the patient finished on their own device); expires rows past their lifetime. "The program links' jobs" below |
 | `CareCreditQuickScreen` | CareCredit's daily batch QuickScreen: once a day at the time set in the program's CareCredit Setup (`TriggerFrom` `Practice`), screens the patients with appointments in the next days as each clinic's mode says and records a row per patient, sent or not. "The program links' jobs" below |
 | `PaySimpleAchStatus` | The payment program link PaySimple's ACH payments: hourly while its ACH status check is on, asks PaySimple for each posted ACH payment's status (and settled ones', for late returns) and sets the payment's status, with a note line, a security log entry and, for one that failed, an alert. "The program links' jobs" below |
+| `TransworldSync` | The collection agency program link Transworld's account updates: at the send time and repeat interval set in the program's Transworld Setup (`TriggerFrom` `Practice`), sends the agency each change to the accounts of guarantors placed with it (charges, payments, insurance, adjustments, payment plans), one file per clinic by SFTP, records each message (`tsitranslog`) and gives a family paid in full the paid-in-full billing type. "The program links' jobs" below |
 | `StaffList` | Files one staff task a day listing what needs doing from a defined list: insurance to verify before visits, procedures not billed, claims not sent, visits with no clinical note, same-day eligibility checks, finished maintenance checks still missing the log note their reminder asks for (one list per person's task list); closes yesterday's |
 | `ProcedureReminder` | Files a timed staff reminder around a procedure (for example, equipment care after a given procedure ends), moved if the appointment moves |
 | `MetricsDigest` | Emails a periodic summary of analytics metrics (counts only, no patient data) to a practice address |
@@ -58,14 +59,14 @@ and lists only what it can run):
 | `Aging` | Recomputes and stores every family's aging at the practice's automated aging time (`TriggerFrom` `Practice`: the program's preference `AgingServiceTimeDue`), when a client asks (`runAging`), and as the first step of a statement run. One job per practice, made by the implementation; "Statements and aging" below (decision 2026-12-12). Until the feature `Aging` is listed it is `WaitingForBillingEngine` |
 
 **The program links' jobs** (decision 2026-12-12). The periodic work of the Open PMS program's program links
-Podium, CareCredit and PaySimple, which ran on one chosen program computer, run by the API, which keeps their
-credentials (`/programlinks`). What they have in common:
+Podium, CareCredit and PaySimple, which ran on one chosen program computer, and Transworld's account updates,
+which Open Dental's background service sent, run by the API, which keeps their credentials (`/programlinks`). What they have in common:
 - *Off until the practice turns it on:* a job calls the outside party only while its program link is usable
   (`listSystemProgramLinks`: enabled in the program, its credentials set, its settings complete). While it is
   not, the schedule starts no run and `runWorkflowJob` answers `409` `program_link_not_usable`; nothing is
   called and nothing is written.
 - *One job per practice*, made by the implementation, enabled, when it lists the job's feature on
-  `/programlinks` (`Podium`, `CareCredit`, `PaySimpleAchStatus`); a person may pause it, not delete it (`409`
+  `/programlinks` (`Podium`, `CareCredit`, `PaySimpleAchStatus`, `TransworldSync`); a person may pause it, not delete it (`409`
   `job_required`). `AllowsMultiple` false. The program link's own setting that chose a computer to run it (a
   computer name, Podium's "use the service" property) is no longer read.
 - *The schedule:* the program's interval as the job's own `Interval` trigger (`TriggerFrom` `Job`, all day;
@@ -193,6 +194,60 @@ always when started by `checkPaySimpleAchPayments`.
 - *Items:* one per payment changed (`Step` `Status`, `Resource` `/payments/<PayNum>`, `PatNum`, `ReasonDetail`
   the two statuses), one `Failed` per problem (`ReasonDetail` without keys or account numbers), and a summary
   (`Step` `Summary`): checked, marked settled, marked failed, skipped for a clinic with no credentials.
+
+*Transworld* (feature `TransworldSync`): the account updates Open Dental's background service sent to the
+collection agency. Open Dental's code for them is not published; this is built from its manual, the program's
+message builder and the program's `tsitranslog` rows, which record every message sent.
+- `TransworldSync` (category `Billing`; `TriggerFrom` `Practice`): from the time of day of the preference
+  `TransworldServiceTimeDue` and repeated every `TransworldServiceSendFrequency` ("1 Days", at most 30 days, 24
+  hours or 60 minutes; once a day when not set), counted from the send time on the day it was set; no time
+  set, no runs ("If left blank, transaction data is not synced"). The preferences are not clinic-specific.
+- *The accounts:* each guarantor with a placement (`PL`) whose latest status message (`PL`, `RI`, `SS`, `CN`,
+  `PF`, `PT`) is a placement or a reinstatement, or a suspension less than 50 days old; whose billing type is
+  still the collection billing type (the definition whose `ItemValue` is `C`; a person who changed it stops the
+  account's updates, as the manual says); and whose clinic's program link settings are complete (its own
+  clinic's properties when it has them, else Headquarters'; an SFTP address, a user name, the `SftpPassword`
+  credential and at least one selected service).
+- *What changed:* each of the family's account entries (procedures, claim payments and write-offs, adjustments,
+  pay splits, payment plan credits and charges, as the program's ledger reads them, each less its insurance
+  estimates) against what was already reported: its amount in the placement's snapshot (`TransJson`) plus the
+  `TransAmt` of every later row for that entry (`FKeyType`, `FKey`). An entry that differs by a cent or more
+  has changed by the difference; one deleted has changed by minus what was reported. A pay split or adjustment
+  the program recorded as not reported (`TransType` `None`: a payment or adjustment that came from the agency)
+  is not sent: the API adds a `None` row for the difference. An adjustment of the clinic's excluded positive or
+  negative type (`SyncExcludePosAdjType`, `SyncExcludeNegAdjType`) is not sent: an `Excluded` row for the
+  difference.
+- *The messages:* changes to a procedure and to its claim payments are combined into one message, as are a
+  payment's pay splits (so insurance estimates and income transfers never reach the agency on their own); a
+  combination of more than one entry gets an `Agg` row holding the message, and each entry's row points to it
+  (`AggTransLogNum`). In the order the entries happened, a positive change is a debit (`DB`); a negative
+  adjustment or payment plan change a credit (`CR`); a negative payment or insurance change a partial payment
+  (`PP`), or, when it brings the balance reported to the agency (the placement's balance plus every later
+  message's amount) to zero or less, paid in full (`PF`, or `PT` when the clinic's thank-you letter setting
+  `IsThankYouLetterEnabled` is on), after which nothing more is sent for that account in the run. A message is
+  the program's update line (`TsiMsgConstructor.GenerateUpdate`): the client ID of the account's placement,
+  the guarantor's patient number, the type, today's date, the amount without its sign and the new balance.
+- *Sending:* one file per clinic, the program's update header and one line per message, uploaded by SFTP to
+  `/xfer/incoming` as `TsiUpdates_<yyyyMMddHHmmss>.txt`, the server's host key checked against the program's
+  remembered SSH host keys (a changed key refuses the connection before anything is sent). The rows are
+  written only for a file the server received; a file whose upload may or may not have finished is looked up
+  on the server by its name before the rows are kept or dropped, so an update is never sent twice or lost.
+- *Writes:* `tsitranslog` rows (`PatNum` the guarantor, `UserNum` the person who entered the entry, else the
+  job's acting user, `TransType`, `ClientId`, `TransAmt` with the entry's sign, `AccountBalance` the new
+  balance, `FKeyType`, `FKey`, `RawMsgText` the line, `ClinicNum` the clinic whose settings were used,
+  `AggTransLogNum`); for an account paid in full, every family member's `BillingType` set to the preference
+  `TransworldPaidInFullBillingType` with the security log `PatientBillingEdit` for each patient changed
+  ("Patient billing type changed from '<old>' to '<new>' due to a paid in full message sent to Transworld by
+  the OpenPMS API."); with no paid-in-full billing type set, the message is sent and the billing type is left,
+  with the `NeedsPerson` alert `transworld_paid_in_full_billing_type` (`Resource` `/programlinks/<ProgramNum>`).
+  Emits `patient.updated` for a billing type changed.
+- *A changed host key* raises the `NeedsPerson` alert `transworld_host_key_refused.<ClinicNum>` (`Resource`
+  `/programlinks/<ProgramNum>`, `Detail` the server and both fingerprints), resolved when a connection to that
+  server succeeds; a person accepts the new key in the program's SSH Host Keys window.
+- *Items:* one per message (`PatNum` the guarantor, `Step` the message type, `ReasonDetail` the amount and new
+  balance), one `Failed` per clinic whose file was not sent (`ProviderRejected` for a refused sign-in or host key,
+  `ProviderUnavailable` for no answer), and a summary per clinic (accounts checked, messages sent, accounts
+  paid in full, entries not reported).
 
 **The insurance check's two writes** (decision 2026-12-12). Each is done only when the program's preference of the
 same name is on (`preference`, read when the answer is settled) and its feature is listed on `/workflow/jobs`; only

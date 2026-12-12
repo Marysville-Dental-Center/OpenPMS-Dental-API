@@ -1192,6 +1192,11 @@ paths:
         the `PaySimpleAchStatus` job). The program''s own card and bank charges are not moved: the program keeps its copy
         of these credentials for them until the payments area moves | `PaySimpleAchStatus` |
 
+        | `Transworld` | `SftpPassword` (Headquarters, and per clinic) | Sends the account updates of the guarantors placed
+        with the collection agency (the `TransworldSync` job). The program''s own messages (the A/R Manager''s placements,
+        suspend, reinstate and cancel) are not moved: the program keeps its copy of the password for them until that area
+        moves | `TransworldSync` |
+
 
         A credential of scope `Clinic` is set for `ClinicNum` 0 (the practice''s default) and may be set for a clinic,
 
@@ -1339,8 +1344,11 @@ paths:
         \ secret is sent to connection settings other than those of the last passing\n  test only for a user with `ManageHighSecurityProgProperties`;\
         \ anyone else gets `403`\n  `destination_change_needs_permission` and no call is made (the program's rule that changing\
         \ where the\n  secret and patient data go needs that permission).\n- `PaySimple`: asks for the first customer (`GET\
-        \ /v4/customer?page=1&pagesize=1`) in the clinic's environment.\n- `Podium`: the program has no test; `409` `test_not_offered`.\n\
-        Emits `programlink.updated` when a test is recorded.\n"
+        \ /v4/customer?page=1&pagesize=1`) in the clinic's environment.\n- `Transworld`: signs in to the clinic's SFTP server\
+        \ (its address, port and user name from the program link,\n  Headquarters' when the clinic has none) and closes the\
+        \ connection, as the program's connection check does;\n  the server's host key is checked against the program's remembered\
+        \ SSH host keys (a changed key: `Passed`\n  false, the message naming both fingerprints, and nothing sent).\n- `Podium`:\
+        \ the program has no test; `409` `test_not_offered`.\nEmits `programlink.updated` when a test is recorded.\n"
       tags:
       - Program link credentials
       x-since: '1.0'
@@ -80313,10 +80321,14 @@ paths:
         \ per patient, sent or not. \"The program links' jobs\" below |\n| `PaySimpleAchStatus` | The payment program link\
         \ PaySimple's ACH payments: hourly while its ACH status check is on, asks PaySimple for each posted ACH payment's\
         \ status (and settled ones', for late returns) and sets the payment's status, with a note line, a security log entry\
-        \ and, for one that failed, an alert. \"The program links' jobs\" below |\n| `StaffList` | Files one staff task a\
-        \ day listing what needs doing from a defined list: insurance to verify before visits, procedures not billed, claims\
-        \ not sent, visits with no clinical note, same-day eligibility checks, finished maintenance checks still missing the\
-        \ log note their reminder asks for (one list per person's task list); closes yesterday's |\n| `ProcedureReminder`\
+        \ and, for one that failed, an alert. \"The program links' jobs\" below |\n| `TransworldSync` | The collection agency\
+        \ program link Transworld's account updates: at the send time and repeat interval set in the program's Transworld\
+        \ Setup (`TriggerFrom` `Practice`), sends the agency each change to the accounts of guarantors placed with it (charges,\
+        \ payments, insurance, adjustments, payment plans), one file per clinic by SFTP, records each message (`tsitranslog`)\
+        \ and gives a family paid in full the paid-in-full billing type. \"The program links' jobs\" below |\n| `StaffList`\
+        \ | Files one staff task a day listing what needs doing from a defined list: insurance to verify before visits, procedures\
+        \ not billed, claims not sent, visits with no clinical note, same-day eligibility checks, finished maintenance checks\
+        \ still missing the log note their reminder asks for (one list per person's task list); closes yesterday's |\n| `ProcedureReminder`\
         \ | Files a timed staff reminder around a procedure (for example, equipment care after a given procedure ends), moved\
         \ if the appointment moves |\n| `MetricsDigest` | Emails a periodic summary of analytics metrics (counts only, no\
         \ patient data) to a practice address |\n| `InsuranceCheck` | The program's batch insurance verification: for each\
@@ -80395,14 +80407,15 @@ paths:
         \ when a client asks (`runAging`), and as the first step of a statement run. One job per practice, made by the implementation;\
         \ \"Statements and aging\" below (decision 2026-12-12). Until the feature `Aging` is listed it is `WaitingForBillingEngine`\
         \ |\n\n**The program links' jobs** (decision 2026-12-12). The periodic work of the Open PMS program's program links\n\
-        Podium, CareCredit and PaySimple, which ran on one chosen program computer, run by the API, which keeps their\ncredentials\
-        \ (`/programlinks`). What they have in common:\n- *Off until the practice turns it on:* a job calls the outside party\
-        \ only while its program link is usable\n  (`listSystemProgramLinks`: enabled in the program, its credentials set,\
-        \ its settings complete). While it is\n  not, the schedule starts no run and `runWorkflowJob` answers `409` `program_link_not_usable`;\
-        \ nothing is\n  called and nothing is written.\n- *One job per practice*, made by the implementation, enabled, when\
-        \ it lists the job's feature on\n  `/programlinks` (`Podium`, `CareCredit`, `PaySimpleAchStatus`); a person may pause\
-        \ it, not delete it (`409`\n  `job_required`). `AllowsMultiple` false. The program link's own setting that chose a\
-        \ computer to run it (a\n  computer name, Podium's \"use the service\" property) is no longer read.\n- *The schedule:*\
+        Podium, CareCredit and PaySimple, which ran on one chosen program computer, and Transworld's account updates,\nwhich\
+        \ Open Dental's background service sent, run by the API, which keeps their credentials (`/programlinks`). What they\
+        \ have in common:\n- *Off until the practice turns it on:* a job calls the outside party only while its program link\
+        \ is usable\n  (`listSystemProgramLinks`: enabled in the program, its credentials set, its settings complete). While\
+        \ it is\n  not, the schedule starts no run and `runWorkflowJob` answers `409` `program_link_not_usable`; nothing is\n\
+        \  called and nothing is written.\n- *One job per practice*, made by the implementation, enabled, when it lists the\
+        \ job's feature on\n  `/programlinks` (`Podium`, `CareCredit`, `PaySimpleAchStatus`, `TransworldSync`); a person may\
+        \ pause it, not delete it (`409`\n  `job_required`). `AllowsMultiple` false. The program link's own setting that chose\
+        \ a computer to run it (a\n  computer name, Podium's \"use the service\" property) is no longer read.\n- *The schedule:*\
         \ the program's interval as the job's own `Interval` trigger (`TriggerFrom` `Job`, all day;\n  the practice may change\
         \ it), or, where the program link has a time setting, the practice's (`TriggerFrom`\n  `Practice`, as `InsuranceCheck`:\
         \ read from the practice database before each scheduling decision, never\n  written). One run at a time. A pass that\
@@ -80511,41 +80524,88 @@ paths:
         \ changed. Emits `payment.updated`.\n- *Items:* one per payment changed (`Step` `Status`, `Resource` `/payments/<PayNum>`,\
         \ `PatNum`, `ReasonDetail`\n  the two statuses), one `Failed` per problem (`ReasonDetail` without keys or account\
         \ numbers), and a summary\n  (`Step` `Summary`): checked, marked settled, marked failed, skipped for a clinic with\
-        \ no credentials.\n\n**The insurance check's two writes** (decision 2026-12-12). Each is done only when the program's\
-        \ preference of the\nsame name is on (`preference`, read when the answer is settled) and its feature is listed on\
-        \ `/workflow/jobs`; only\nfor an answer that passed every check above (no processing error, benefits reported, the\
-        \ group number, the\npolicy's dates, and the annual maximum and deductible as the settings ask); once per answer,\
-        \ before the\nverification is marked. They concern the patient's plan, not the list's row, so they are made also when\
-        \ someone\nchanged the verification meanwhile, but not when the patient plan is gone or its subscriber no longer has\
-        \ that\nplan. Each write is one transaction. The answer read is the 271 the job asked for: a benefit line is an `EB`\n\
-        segment with the segments after it up to the next `EB`; a line whose `EB03` repeats counts once for each service\n\
-        type it lists, and a line counts whatever its network (`EB12`). A second run on the same answer and the same\nrecords\
-        \ writes nothing.\n\n*Create Adjustments* (`InsBatchVerifyCreateAdjustments`): the benefit year's Adjustments to Insurance\
-        \ Benefits are\nset so that the insurance used and the deductible used outside the practice's claims match the payer's\
-        \ figures.\n- *The plan's amounts:* its individual general annual maximum and individual general deductible, as the\
-        \ program\n  reads them (`Benefits.IsAnnualMax`, `IsGeneralDeductible`: a `benefit` of the plan, not of the patient\
-        \ plan,\n  with no procedure code or code group, in the general coverage category or none, no quantity, a calendar\
-        \ or\n  service year, coverage level individual; of several, the last added).\n- *The payer's remaining amounts:*\
-        \ for the deductible, the last line with `EB01` `C`, `EB02` `IND`, `EB03` none or\n  `35`, `EB06` `29` and an amount\
-        \ (`EB07`) no greater than the plan's individual deductible; for the maximum, the\n  same with `EB01` `F` and the\
-        \ plan's individual annual maximum. A line without an amount is not read.\n- *The payer's figures:* deductible used\
-        \ is the plan's deductible less the payer's deductible remaining;\n  insurance used is the plan's annual maximum less\
-        \ the payer's maximum remaining. A figure is taken only when the\n  plan has its amount and the payer sent its remaining\
-        \ amount.\n- *The benefit year:* the one holding today (the practice's date) by the plan's `MonthRenew` (`0`: the\
-        \ calendar\n  year; otherwise it starts on the first day of that month), one year long.\n- *The practice's own claims*\
-        \ in the benefit year: the patient's claim procedures on the plan and the subscriber\n  (`PatNum`, `PlanNum`, `InsSubNum`)\
-        \ with `Status` `Received` or `Supplemental` and a `ProcDate` in the year. Their\n  insurance used is the sum of `InsPayAmt`,\
-        \ leaving out procedures that a limitation of the plan or the patient\n  plan other than the general one covers (by\
-        \ procedure code, coverage category or code group, for a calendar\n  year, a service year or a lifetime; orthodontics\
-        \ with its own maximum, for example), as the program's\n  insurance used does (`InsPlans.GetInsUsedDisplay`); their\
-        \ deductible used is the sum of `DedApplied`. Claims\n  not yet received do not count: the payer's figures do not\
-        \ count them yet, and the program shows them as\n  pending.\n- *The totals to set:* the payer's figure less the practice's\
-        \ own, or 0 when that is below 0; a figure not taken\n  keeps the year's current total.\n- *The write:* the year's\
-        \ adjustment rows are the claim procedures with `Status` `Adjustment` of that patient,\n  plan and subscriber with\
-        \ a `ProcDate` in the year. When their totals of `InsPayAmt` (insurance used) and\n  `DedApplied` (deductible used)\
-        \ already are the totals to set, nothing is written. Otherwise they are replaced\n  by one row: with both totals 0,\
-        \ every row of the year is deleted; else the first row (the lowest\n  `ClaimProcNum`) is set to the totals with `ProcDate`\
-        \ today and the others are deleted, or, with no row, one is\n  inserted as the program makes one (`ClaimProcs.CreateInsPlanAdjustment`:\
+        \ no credentials.\n\n*Transworld* (feature `TransworldSync`): the account updates Open Dental's background service\
+        \ sent to the\ncollection agency. Open Dental's code for them is not published; this is built from its manual, the\
+        \ program's\nmessage builder and the program's `tsitranslog` rows, which record every message sent.\n- `TransworldSync`\
+        \ (category `Billing`; `TriggerFrom` `Practice`): from the time of day of the preference\n  `TransworldServiceTimeDue`\
+        \ and repeated every `TransworldServiceSendFrequency` (\"1 Days\", at most 30 days, 24\n  hours or 60 minutes; once\
+        \ a day when not set), counted from the send time on the day it was set; no time\n  set, no runs (\"If left blank,\
+        \ transaction data is not synced\"). The preferences are not clinic-specific.\n- *The accounts:* each guarantor with\
+        \ a placement (`PL`) whose latest status message (`PL`, `RI`, `SS`, `CN`,\n  `PF`, `PT`) is a placement or a reinstatement,\
+        \ or a suspension less than 50 days old; whose billing type is\n  still the collection billing type (the definition\
+        \ whose `ItemValue` is `C`; a person who changed it stops the\n  account's updates, as the manual says); and whose\
+        \ clinic's program link settings are complete (its own\n  clinic's properties when it has them, else Headquarters';\
+        \ an SFTP address, a user name, the `SftpPassword`\n  credential and at least one selected service).\n- *What changed:*\
+        \ each of the family's account entries (procedures, claim payments and write-offs, adjustments,\n  pay splits, payment\
+        \ plan credits and charges, as the program's ledger reads them, each less its insurance\n  estimates) against what\
+        \ was already reported: its amount in the placement's snapshot (`TransJson`) plus the\n  `TransAmt` of every later\
+        \ row for that entry (`FKeyType`, `FKey`). An entry that differs by a cent or more\n  has changed by the difference;\
+        \ one deleted has changed by minus what was reported. A pay split or adjustment\n  the program recorded as not reported\
+        \ (`TransType` `None`: a payment or adjustment that came from the agency)\n  is not sent: the API adds a `None` row\
+        \ for the difference. An adjustment of the clinic's excluded positive or\n  negative type (`SyncExcludePosAdjType`,\
+        \ `SyncExcludeNegAdjType`) is not sent: an `Excluded` row for the\n  difference.\n- *The messages:* changes to a procedure\
+        \ and to its claim payments are combined into one message, as are a\n  payment's pay splits (so insurance estimates\
+        \ and income transfers never reach the agency on their own); a\n  combination of more than one entry gets an `Agg`\
+        \ row holding the message, and each entry's row points to it\n  (`AggTransLogNum`). In the order the entries happened,\
+        \ a positive change is a debit (`DB`); a negative\n  adjustment or payment plan change a credit (`CR`); a negative\
+        \ payment or insurance change a partial payment\n  (`PP`), or, when it brings the balance reported to the agency (the\
+        \ placement's balance plus every later\n  message's amount) to zero or less, paid in full (`PF`, or `PT` when the\
+        \ clinic's thank-you letter setting\n  `IsThankYouLetterEnabled` is on), after which nothing more is sent for that\
+        \ account in the run. A message is\n  the program's update line (`TsiMsgConstructor.GenerateUpdate`): the client ID\
+        \ of the account's placement,\n  the guarantor's patient number, the type, today's date, the amount without its sign\
+        \ and the new balance.\n- *Sending:* one file per clinic, the program's update header and one line per message, uploaded\
+        \ by SFTP to\n  `/xfer/incoming` as `TsiUpdates_<yyyyMMddHHmmss>.txt`, the server's host key checked against the program's\n\
+        \  remembered SSH host keys (a changed key refuses the connection before anything is sent). The rows are\n  written\
+        \ only for a file the server received; a file whose upload may or may not have finished is looked up\n  on the server\
+        \ by its name before the rows are kept or dropped, so an update is never sent twice or lost.\n- *Writes:* `tsitranslog`\
+        \ rows (`PatNum` the guarantor, `UserNum` the person who entered the entry, else the\n  job's acting user, `TransType`,\
+        \ `ClientId`, `TransAmt` with the entry's sign, `AccountBalance` the new\n  balance, `FKeyType`, `FKey`, `RawMsgText`\
+        \ the line, `ClinicNum` the clinic whose settings were used,\n  `AggTransLogNum`); for an account paid in full, every\
+        \ family member's `BillingType` set to the preference\n  `TransworldPaidInFullBillingType` with the security log `PatientBillingEdit`\
+        \ for each patient changed\n  (\"Patient billing type changed from '<old>' to '<new>' due to a paid in full message\
+        \ sent to Transworld by\n  the OpenPMS API.\"); with no paid-in-full billing type set, the message is sent and the\
+        \ billing type is left,\n  with the `NeedsPerson` alert `transworld_paid_in_full_billing_type` (`Resource` `/programlinks/<ProgramNum>`).\n\
+        \  Emits `patient.updated` for a billing type changed.\n- *A changed host key* raises the `NeedsPerson` alert `transworld_host_key_refused.<ClinicNum>`\
+        \ (`Resource`\n  `/programlinks/<ProgramNum>`, `Detail` the server and both fingerprints), resolved when a connection\
+        \ to that\n  server succeeds; a person accepts the new key in the program's SSH Host Keys window.\n- *Items:* one\
+        \ per message (`PatNum` the guarantor, `Step` the message type, `ReasonDetail` the amount and new\n  balance), one\
+        \ `Failed` per clinic whose file was not sent (`ProviderRejected` for a refused sign-in or host key,\n  `ProviderUnavailable`\
+        \ for no answer), and a summary per clinic (accounts checked, messages sent, accounts\n  paid in full, entries not\
+        \ reported).\n\n**The insurance check's two writes** (decision 2026-12-12). Each is done only when the program's preference\
+        \ of the\nsame name is on (`preference`, read when the answer is settled) and its feature is listed on `/workflow/jobs`;\
+        \ only\nfor an answer that passed every check above (no processing error, benefits reported, the group number, the\n\
+        policy's dates, and the annual maximum and deductible as the settings ask); once per answer, before the\nverification\
+        \ is marked. They concern the patient's plan, not the list's row, so they are made also when someone\nchanged the\
+        \ verification meanwhile, but not when the patient plan is gone or its subscriber no longer has that\nplan. Each write\
+        \ is one transaction. The answer read is the 271 the job asked for: a benefit line is an `EB`\nsegment with the segments\
+        \ after it up to the next `EB`; a line whose `EB03` repeats counts once for each service\ntype it lists, and a line\
+        \ counts whatever its network (`EB12`). A second run on the same answer and the same\nrecords writes nothing.\n\n\
+        *Create Adjustments* (`InsBatchVerifyCreateAdjustments`): the benefit year's Adjustments to Insurance Benefits are\n\
+        set so that the insurance used and the deductible used outside the practice's claims match the payer's figures.\n\
+        - *The plan's amounts:* its individual general annual maximum and individual general deductible, as the program\n\
+        \  reads them (`Benefits.IsAnnualMax`, `IsGeneralDeductible`: a `benefit` of the plan, not of the patient plan,\n\
+        \  with no procedure code or code group, in the general coverage category or none, no quantity, a calendar or\n  service\
+        \ year, coverage level individual; of several, the last added).\n- *The payer's remaining amounts:* for the deductible,\
+        \ the last line with `EB01` `C`, `EB02` `IND`, `EB03` none or\n  `35`, `EB06` `29` and an amount (`EB07`) no greater\
+        \ than the plan's individual deductible; for the maximum, the\n  same with `EB01` `F` and the plan's individual annual\
+        \ maximum. A line without an amount is not read.\n- *The payer's figures:* deductible used is the plan's deductible\
+        \ less the payer's deductible remaining;\n  insurance used is the plan's annual maximum less the payer's maximum remaining.\
+        \ A figure is taken only when the\n  plan has its amount and the payer sent its remaining amount.\n- *The benefit\
+        \ year:* the one holding today (the practice's date) by the plan's `MonthRenew` (`0`: the calendar\n  year; otherwise\
+        \ it starts on the first day of that month), one year long.\n- *The practice's own claims* in the benefit year: the\
+        \ patient's claim procedures on the plan and the subscriber\n  (`PatNum`, `PlanNum`, `InsSubNum`) with `Status` `Received`\
+        \ or `Supplemental` and a `ProcDate` in the year. Their\n  insurance used is the sum of `InsPayAmt`, leaving out procedures\
+        \ that a limitation of the plan or the patient\n  plan other than the general one covers (by procedure code, coverage\
+        \ category or code group, for a calendar\n  year, a service year or a lifetime; orthodontics with its own maximum,\
+        \ for example), as the program's\n  insurance used does (`InsPlans.GetInsUsedDisplay`); their deductible used is the\
+        \ sum of `DedApplied`. Claims\n  not yet received do not count: the payer's figures do not count them yet, and the\
+        \ program shows them as\n  pending.\n- *The totals to set:* the payer's figure less the practice's own, or 0 when\
+        \ that is below 0; a figure not taken\n  keeps the year's current total.\n- *The write:* the year's adjustment rows\
+        \ are the claim procedures with `Status` `Adjustment` of that patient,\n  plan and subscriber with a `ProcDate` in\
+        \ the year. When their totals of `InsPayAmt` (insurance used) and\n  `DedApplied` (deductible used) already are the\
+        \ totals to set, nothing is written. Otherwise they are replaced\n  by one row: with both totals 0, every row of the\
+        \ year is deleted; else the first row (the lowest\n  `ClaimProcNum`) is set to the totals with `ProcDate` today and\
+        \ the others are deleted, or, with no row, one is\n  inserted as the program makes one (`ClaimProcs.CreateInsPlanAdjustment`:\
         \ `PatNum`, `PlanNum`, `InsSubNum`,\n  `Status` `Adjustment`, `ProcDate` today, the two totals, every other column\
         \ zero or empty). This is\n  `adjustInsuranceBenefits` with the payer's figures as the year's totals. Open Dental's\
         \ batch added a new row\n  at each verification, which counted the same use again; the job replaces the year's row\

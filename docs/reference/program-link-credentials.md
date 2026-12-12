@@ -28,6 +28,7 @@ The program link's credential properties in `programproperty` are no longer read
 | `Podium` | `ApiToken` (practice) | Sends review invitations: the `PodiumInvitations` workflow job | `Podium` |
 | `CareCredit` | `ClientId`, `ClientSecret` (practice) | The whole CareCredit area: every call to the financing vendor (hosted pages, results, batch QuickScreen) and the one writer of `carecreditwebresponse` (`/carecredit`; the `CareCreditResults` and `CareCreditQuickScreen` jobs) | `CareCredit` |
 | `PaySimple` | `ApiUserName`, `ApiKey` (practice default, and per clinic) | Keeps the ACH payments' status (`/paysimple`; the `PaySimpleAchStatus` job). The program's own card and bank charges are not moved: the program keeps its copy of these credentials for them until the payments area moves | `PaySimpleAchStatus` |
+| `Transworld` | `SftpPassword` (Headquarters, and per clinic) | Sends the account updates of the guarantors placed with the collection agency (the `TransworldSync` job). The program's own messages (the A/R Manager's placements, suspend, reinstate and cancel) are not moved: the program keeps its copy of the password for them until that area moves | `TransworldSync` |
 
 A credential of scope `Clinic` is set for `ClinicNum` 0 (the practice's default) and may be set for a clinic,
 which then uses its own; the default applies to a clinic with none, as the program link's properties do. Each
@@ -106,6 +107,10 @@ changes a record of the practice. `Message` says what failed in words for staff,
   `destination_change_needs_permission` and no call is made (the program's rule that changing where the
   secret and patient data go needs that permission).
 - `PaySimple`: asks for the first customer (`GET /v4/customer?page=1&pagesize=1`) in the clinic's environment.
+- `Transworld`: signs in to the clinic's SFTP server (its address, port and user name from the program link,
+  Headquarters' when the clinic has none) and closes the connection, as the program's connection check does;
+  the server's host key is checked against the program's remembered SSH host keys (a changed key: `Passed`
+  false, the message naming both fingerprints, and nothing sent).
 - `Podium`: the program has no test; `409` `test_not_offered`.
 Emits `programlink.updated` when a test is recorded.
 
