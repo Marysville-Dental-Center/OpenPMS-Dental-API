@@ -241,6 +241,10 @@ assigned), and a client asks for a metric, a date range, a grouping and filters.
   over 90 days, credit balances, the share of the fee a payer's contract takes), the patient base (a patient's
   yearly value, new patients referred by patients, new patients who came back) and the schedule (the third next
   available opening, appointments scheduled, broken appointments rebooked).
+- Added 2026-12-11 (metrics 102 to 104): appointments booked, by the day they were made, by booking channel
+  (online by the patient, by phone, in person) and by new or existing patient.
+- **Refresh times are the practice's settings** (the part `Analytics` of the settings catalog), and a state the
+  database only shows as it is now has values from the first recording on.
 - **The schedule ahead:** a range may end after today for the metrics that describe the schedule (production
   scheduled, the goal, appointments, confirmations, fill, open hours).
 - **Targets:** a metric may carry the practice's target range, a setting kept by the implementation and shown

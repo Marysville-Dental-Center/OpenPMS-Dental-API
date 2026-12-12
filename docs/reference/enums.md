@@ -157,7 +157,7 @@ A filter a metric accepts, named as its query parameter.
 
 ## AnalyticsGrouping
 
-A way to group a metric's values. Time: `Day`, `Week` (Monday to Sunday), `Month`, `Quarter`, `Year`. Others: `Provider`, `Operatory`, `AppointmentType`, `Payer` (the insurance carrier, or self-pay), `ProcedureCategory`, `Clinic`, `AgingBucket` (0-30, 31-60, 61-90, over 90 days), `ClaimAgeBucket` (the same buckets, by days since sent), `AdjustmentType`, `PaymentSource` (patient or insurance), `ReferralSource`, `Direction` (inbound or outbound, for calls and texts), `Outcome` (for calls), `BrokenKind` (missed or cancelled), `Weekday` (Monday to Sunday, practice calendar), `HourOfDay` (`00` to `23`, practice time), `WeekdayHour` (each hour of each weekday, as `Monday 09`: when in the week something happens), `ExpenseAccount` (an account of the program's accounting), `Laboratory`, `Supplier`, `LostReason` (why a lead did not go ahead), `InboxReason` (why a follow-up inbox item was opened), `ProcedureCode` (one procedure code). `Weekday`, `HourOfDay` and `WeekdayHour` are not time groupings: one of them may go with a time grouping.
+A way to group a metric's values. Time: `Day`, `Week` (Monday to Sunday), `Month`, `Quarter`, `Year`. Others: `Provider`, `Operatory`, `AppointmentType`, `Payer` (the insurance carrier, or self-pay), `ProcedureCategory`, `Clinic`, `AgingBucket` (0-30, 31-60, 61-90, over 90 days), `ClaimAgeBucket` (the same buckets, by days since sent), `AdjustmentType`, `PaymentSource` (patient or insurance), `ReferralSource`, `Direction` (inbound or outbound, for calls and texts), `Outcome` (for calls), `BrokenKind` (missed or cancelled), `Weekday` (Monday to Sunday, practice calendar), `HourOfDay` (`00` to `23`, practice time), `WeekdayHour` (each hour of each weekday, as `Monday 09`: when in the week something happens), `ExpenseAccount` (an account of the program's accounting), `Laboratory`, `Supplier`, `LostReason` (why a lead did not go ahead), `InboxReason` (why a follow-up inbox item was opened), `ProcedureCode` (one procedure code), `BookingChannel` (how an appointment was made: `Online`, `Phone` or `InPerson`), `PatientKind` (`New` or `Existing`). `Weekday`, `HourOfDay` and `WeekdayHour` are not time groupings: one of them may go with a time grouping.
 
 | Value | Stored as |
 |---|---|
@@ -189,6 +189,8 @@ A way to group a metric's values. Time: `Day`, `Week` (Monday to Sunday), `Month
 | `LostReason` |  |
 | `InboxReason` |  |
 | `ProcedureCode` |  |
+| `BookingChannel` |  |
+| `PatientKind` |  |
 
 ## ApptFieldType
 
@@ -5594,10 +5596,11 @@ How a value is written: `Integer` a JSON integer; `Boolean`; `Duration` an `HH:M
 
 ## SystemSettingsPart
 
-The part a setting belongs to. `Scheduling` holds the constants of the booking rules; its policies are the rules themselves (`/scheduling/rules`).
+The part a setting belongs to. `Analytics` holds when and how far back the metrics are refreshed. `Scheduling` holds the constants of the booking rules; its policies are the rules themselves (`/scheduling/rules`).
 
 | Value | Stored as |
 |---|---|
+| `Analytics` |  |
 | `Comm` |  |
 | `Forms` |  |
 | `Frontdesk` |  |

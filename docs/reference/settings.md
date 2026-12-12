@@ -51,7 +51,7 @@ Operation: `getSettingValues` · since 1.0 · permission: any signed-in user
 
 Send only the keys to change, with the part's `ETag` in `If-Match` (`412` when the part changed since it was read). The caller needs the `Permission` of every key sent (`403` names none of the values). All or nothing: `422` with code `unknown_setting` for a key the catalog does not have, `not_a_setting` for a `Derived` or `Constant` entry, `invalid_setting_value` for a value of the wrong type or outside the entry's limits, or a reference to a record that does not exist; the problem's `Errors` name each key. `null` puts a nullable entry back to none; to go back to the default, send the `Default`. Emits `settings.updated` with the part and the keys changed.
 
-Operation: `updateSettingValues` · since 1.0 · permission: `Setup` or `SecurityAdmin` or `WorkflowSetup` or `MaintenanceSetup` or `PatientServicesSetup`
+Operation: `updateSettingValues` · since 1.0 · permission: `Setup` or `SecurityAdmin` or `WorkflowSetup` or `MaintenanceSetup` or `PatientServicesSetup` or `GraphicalReportSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

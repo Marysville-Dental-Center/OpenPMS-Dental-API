@@ -293,7 +293,7 @@ paths:
         and the keys changed.
       tags: [Settings]
       x-since: "1.0"
-      x-permission: [Setup, SecurityAdmin, WorkflowSetup, MaintenanceSetup, PatientServicesSetup]
+      x-permission: [Setup, SecurityAdmin, WorkflowSetup, MaintenanceSetup, PatientServicesSetup, GraphicalReportSetup]
       parameters:
         - {name: Part, in: query, required: true, schema: {$ref: '#/components/schemas/SystemSettingsPart'}}
         - {$ref: 'common.yaml#/components/parameters/IfMatch'}
@@ -480,9 +480,9 @@ components:
         ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
     SystemSettingsPart:
       type: string
-      enum: [Comm, Forms, Frontdesk, Maintenance, PatientMe, Scheduling, Speech, Workflow]
+      enum: [Analytics, Comm, Forms, Frontdesk, Maintenance, PatientMe, Scheduling, Speech, Workflow]
       description: >-
-        The part a setting belongs to. `Scheduling` holds the constants of the booking rules; its policies are the rules themselves
+        The part a setting belongs to. `Analytics` holds when and how far back the metrics are refreshed. `Scheduling` holds the constants of the booking rules; its policies are the rules themselves
         (`/scheduling/rules`).
     SystemSettingKind:
       type: string

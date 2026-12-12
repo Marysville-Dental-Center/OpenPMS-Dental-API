@@ -11,6 +11,9 @@ x-tags:
       An implementation may precompute metrics into its own tables on a schedule; each metric states how
       fresh its numbers are. Heavy computation never runs on the live database during clinic hours: a value
       outside the precomputed range is served from the last refresh, or refused with 503 and `Retry-After`.
+
+      When and how far back an implementation refreshes are settings of the part `Analytics` in the settings
+      catalog (`getSettingsCatalog`), changed with `GraphicalReportSetup`.
   - name: AnalyticsDashboards
     description: Saved sets of metrics with their layout, shared across the practice or kept by one user.
 x-events:
@@ -139,6 +142,48 @@ paths:
         | 99 | `schedule.next.available` | Days | Snapshot |
         | 100 | `appointments.scheduled` | Count | Flow |
         | 101 | `appointments.broken.rebooked.rate` | Percent | Ratio |
+        | 102 | `appointments.booked` | Count | Flow |
+        | 103 | `appointments.booked.new` | Count | Flow |
+        | 104 | `appointments.booked.existing` | Count | Flow |
+
+        What metrics 1 to 27 count (each one's `Definition` says the same in full). A fee is a procedure's
+        `ProcFee` times its quantity (`UnitQty` plus `BaseUnits`); deleted procedures never count:
+
+        | Key | What it counts | Groupings beyond time |
+        |---|---|---|
+        | `production.scheduled` | The fees of the procedures attached to appointments still scheduled (`AptStatus` Scheduled), by `AptDateTime` | `Provider`, `Operatory`, `AppointmentType`, `ProcedureCategory`, `Clinic` |
+        | `production.completed` | The fees of completed procedures (`ProcStatus` Complete), by `ProcDate`. The payer is the carrier of the procedure's first claim procedure or estimate, self-pay when it has none; the operatory and appointment type are its appointment's | `Provider`, `Operatory`, `AppointmentType`, `Payer`, `ProcedureCategory`, `ProcedureCode`, `Clinic` |
+        | `production.net` | `production.completed` less `cost.writeoffs` less `adjustments`, each on its own date | `Provider`, `Payer`, `ProcedureCategory`, `Clinic` |
+        | `collections` | Money received: patient payments (`paysplit.SplitAmt`, by `DatePay`) and insurance payments (`claimproc.InsPayAmt` of received and supplemental claim procedures, by `DateCP`) | `Provider`, `PaymentSource`, `Payer`, `Clinic` |
+        | `adjustments` | What adjustments took off production: the negative of `adjustment.AdjAmt`, by `AdjDate`, so a discount counts as a positive amount and a charge added as a negative one. An adjustment attached to a procedure takes that procedure's category and payer | `AdjustmentType`, `Provider`, `Clinic` |
+        | `ar.total` | What is owed at the period's end: the balances of the families (`patient.BalTotal` of guarantors) as the program last aged them, credit balances included. `PaymentSource` splits it into the insurance estimates pending (`InsEst`) and the rest, the patients' | `Provider` (the guarantor's), `PaymentSource`, `Clinic` |
+        | `ar.aging` | The same balances by age, as the program aged them (`Bal_0_30`, `Bal_31_60`, `Bal_61_90`, `BalOver90`) | `AgingBucket`, `Clinic` |
+        | `claims.outstanding` | The fees (`ClaimFee`) of claims sent and not yet received at the period's end; preauthorizations excluded. The age is the days since `DateSent` | `Payer`, `ClaimAgeBucket`, `Clinic` |
+        | `claims.outstanding.count` | The number of those claims | the same |
+        | `claims.outstanding.age` | The mean days since those claims were sent | `Payer`, `Clinic` |
+        | `patients.new` | Patients whose first completed procedure is in the period, on its day, for its provider. The referral source is the first referral the patient came from (`refattach`), named by the referral, a referring patient only as "Patient referral" | `Provider`, `ReferralSource`, `Clinic` |
+        | `visits.patient` | Completed appointments (`AptStatus` Complete), by `AptDateTime`; the provider is the hygienist for a hygiene appointment (`IsHygiene`), else the dentist | `Provider`, `Operatory`, `AppointmentType`, `Clinic`, `Weekday`, `HourOfDay`, `WeekdayHour` |
+        | `treatment.presented` | The fees of procedures treatment-planned in the period (by `DateTP`), still planned or since completed; diagnostic and preventive procedures (CDT D0100 to D1999) excluded, since they are done rather than proposed | `Provider`, `Clinic` |
+        | `treatment.accepted` | Of the procedures `treatment.presented` counts, dated the same way, the fees of those since completed or attached to a scheduled appointment. It grows as plans presented in a period are booked | `Provider`, `Clinic` |
+        | `treatment.acceptance.rate` | `treatment.accepted` over `treatment.presented` | `Provider`, `Clinic` |
+        | `hygiene.reappointment.rate` | Of the hygiene visits (`hygiene.visits`), those whose patient left with the next one booked: a later appointment holding a hygiene procedure that was made on or before the visit's day | `Provider`, `Clinic` |
+        | `recall.due` | Patients whose recall comes due in the period: `recall` rows not disabled, by `DateDue` as it stands | `Clinic` |
+        | `recall.overdue` | At the period's end, active patients with a recall past its `DateDue`, not disabled, and no recall visit scheduled (`DateScheduled` empty) | `Clinic` |
+        | `schedule.fill.rate` | The time providers' appointments take (scheduled or completed, by the appointment's length) over the hours providers are on the schedule (`schedule` rows of type Provider), no more than those hours counted for a provider in a day. By operatory: the appointments in the operatory over the hours a provider is scheduled in it | `Provider`, `Operatory`, `Clinic` |
+        | `appointments.broken` | Appointments broken (`AptStatus` Broken), by `AptDateTime`. `Cancelled` when the patient's broken-appointment procedure that day is the cancelled one (CDT D9987), else `Missed` | `BrokenKind`, `Provider`, `Operatory`, `Clinic` |
+        | `payer.mix` | Each payer's `production.completed` over all of it; without the grouping, 100 | `Payer` |
+        | `comm.calls` | Calls, by the practice day they began | `Direction`, `Outcome`, `Weekday`, `HourOfDay`, `WeekdayHour` |
+        | `comm.leads.new` | Contacts marked as new-patient leads, by the day of their first call, text or web message | `ReferralSource` |
+        | `comm.leads.booked` | Of the same leads, those with an appointment made | `ReferralSource` |
+        | `comm.leads.conversion.rate` | `comm.leads.booked` over `comm.leads.new` | `ReferralSource` |
+        | `collections.rate` | `collections` over `production.net` | `Provider`, `Clinic` |
+        | `appointments.broken.rate` | `appointments.broken` over the appointments scheduled for the period: those scheduled, completed or broken | `Provider`, `Clinic` |
+
+        **Where the past cannot be rebuilt.** Some states are only seen as they stand (the program's aging of
+        accounts receivable, recalls overdue, patients with nothing scheduled, treatment planned and not
+        scheduled, the next opening). An implementation records them each day; a period that ended before it
+        began recording has `Value: null`, not zero. A cohort metric (`patients.new.production`) counts, for each
+        period, what the patients new in that period produced in it.
 
         What the metrics from 28 count (cost, efficiency, leads, conversations, patient flow and the patient
         base; each one's `Definition` says the same in full):
@@ -177,7 +222,7 @@ paths:
         | `visits.overrun` | For completed appointments with seated and dismissed times, the mean minutes the visit ran beyond its scheduled length (negative when visits end early) | the same |
         | `visits.sameday` | Completed appointments made on the day they were held | `Provider`, `AppointmentType`, `Clinic` |
         | `appointments.lead.time` | For completed appointments, the mean days from the day the appointment was made to its date: how far ahead the schedule books | `Provider`, `AppointmentType`, `Clinic` |
-        | `appointments.confirmed.rate` | Appointments of the period whose confirmation status was a confirmed one when the day came, over the appointments scheduled for the period | `Provider`, `AppointmentType`, `Clinic` |
+        | `appointments.confirmed.rate` | Appointments of the period whose confirmation status was a confirmed one when the day came (which statuses count as confirmed is a setting of the practice), over the appointments scheduled for the period | `Provider`, `AppointmentType`, `Clinic` |
         | `schedule.open.hours` | Provider hours on the schedule with no appointment in them (the hours `schedule.fill.rate` counts as unfilled) | `Provider`, `Operatory`, `Clinic`, `Weekday` |
         | `patients.active` | Patients (`PatStatus` Patient) with a completed procedure in the 18 months to the period's end | `Clinic` |
         | `patients.lost` | Patients whose last completed procedure passed 18 months of age during the period and who have no scheduled appointment | `Clinic` |
@@ -224,10 +269,27 @@ paths:
         | `patients.new.returned.rate` | Of the patients `patients.new` counted in the 12 months that ended 6 months before the period's end, those with a completed appointment on a later day than their first | `Provider`, `Clinic` |
         | `schedule.next.available` | At the period's end, the days to the third open slot of at least 30 minutes on a provider's schedule (the third, so one cancellation does not hide a full book); ungrouped, the soonest provider | `Provider`, `Clinic` |
         | `appointments.scheduled` | Appointments on the schedule (scheduled or completed), by `AptDateTime` | `Provider`, `AppointmentType`, `Clinic`, `Weekday` |
-        | `appointments.broken.rebooked.rate` | Of the appointments `appointments.broken` counts, those whose patient has since had another appointment made (scheduled or completed, made after the break) | `BrokenKind`, `Provider`, `Clinic` |
+        | `appointments.broken.rebooked.rate` | Of the appointments `appointments.broken` counts, those whose patient has since had another appointment made (scheduled or completed). The moment of a break is not recorded: an appointment made after the broken one was made, and dated after it, counts | `BrokenKind`, `Provider`, `Clinic` |
+        | `appointments.booked` | Appointments made in the period, by the day each was made (`SecDateTEntry`), whatever became of them since (kept, completed, broken); planned appointments and patient notes are not bookings. `BookingChannel` says how each was made and `PatientKind` for whom (below) | `BookingChannel`, `PatientKind`, `Provider`, `AppointmentType`, `Clinic`, `Weekday`, `HourOfDay`, `WeekdayHour` |
+        | `appointments.booked.new` | The appointments `appointments.booked` counts whose patient was new when it was made (`PatientKind` `New`) | `BookingChannel`, `Provider`, `AppointmentType`, `Clinic`, `Weekday` |
+        | `appointments.booked.existing` | The appointments `appointments.booked` counts whose patient was not new (`PatientKind` `Existing`) | `BookingChannel`, `Provider`, `AppointmentType`, `Clinic`, `Weekday` |
 
         `production.completed` (2) also groups by `ProcedureCode`, and `ar.total` (6) by `PaymentSource` (who is
         expected to pay: the insurance estimates pending, or the patient).
+
+        **How an appointment was booked.** `BookingChannel` is `Online` when the patient booked the
+        appointment through online scheduling (what `scheduling.bookings.online` counts); `Phone` when the
+        practice made it during an answered call with the patient's family (a call, in or out, that the
+        phone records link to the patient or to anyone who shares their guarantor), or within the practice's
+        setting of minutes after that call ended (30 by default); `InPerson` for every other appointment the
+        practice made. The phone records say who was on a call, not what was said, so `Phone` is an
+        inference: an appointment made after a text conversation, or after a call from a number the records
+        do not link to the family, counts as `InPerson`, and so does every appointment the practice made
+        where the implementation has no phone records. `PatientKind` is `New` when the patient had no
+        completed procedure before the day the appointment was made, else `Existing`. A number may be asked
+        for by one of the two groupings at a time; `appointments.booked.new` and
+        `appointments.booked.existing`, each grouped by `BookingChannel`, give the channels of each kind of
+        patient.
 
         **The schedule ahead.** A range may end after today for the metrics that describe the schedule:
         `production.scheduled`, `production.goal`, `appointments.scheduled`, `appointments.confirmed.rate` (the
@@ -455,13 +517,18 @@ paths:
         - {$ref: '#/components/parameters/AnalyticsCarrierNum'}
         - {$ref: '#/components/parameters/AnalyticsProcCat'}
         - {$ref: '#/components/parameters/AnalyticsClinicNums'}
+        - {$ref: '#/components/parameters/AnalyticsGroupBy'}
         - name: Period
           in: query
-          description: Only the group whose time period starts on this date (with a time grouping of the values).
+          description: >-
+            Only the group whose time period starts on this date. The period is that of the time grouping
+            given in `GroupBy` (the one the values were asked with); without a time grouping, that one day.
           schema: {type: string, format: date}
         - name: Bucket
           in: query
-          description: Only this bucket, for metrics grouped by an aging, claim-age, direction or outcome bucket.
+          description: >-
+            Only this group, for values grouped by a named group rather than a numbered one (an aging or
+            claim-age bucket, a direction, an outcome, a booking channel, a kind of patient): its label.
           schema: {type: string}
         - name: Part
           in: query
@@ -803,12 +870,13 @@ components:
         `23`, practice time), `WeekdayHour` (each hour of each weekday, as `Monday 09`: when in the week something
         happens), `ExpenseAccount` (an account of the program's accounting), `Laboratory`, `Supplier`,
         `LostReason` (why a lead did not go ahead), `InboxReason` (why a follow-up inbox item was opened),
-        `ProcedureCode` (one procedure code).
+        `ProcedureCode` (one procedure code), `BookingChannel` (how an appointment was made: `Online`, `Phone`
+        or `InPerson`), `PatientKind` (`New` or `Existing`).
         `Weekday`, `HourOfDay` and `WeekdayHour` are not time groupings: one of them may go with a time grouping.
       enum: [Day, Week, Month, Quarter, Year, Provider, Operatory, AppointmentType, Payer, ProcedureCategory, Clinic,
              AgingBucket, ClaimAgeBucket, AdjustmentType, PaymentSource, ReferralSource, Direction, Outcome, BrokenKind,
              Weekday, HourOfDay, WeekdayHour, ExpenseAccount, Laboratory, Supplier, LostReason, InboxReason,
-             ProcedureCode]
+             ProcedureCode, BookingChannel, PatientKind]
     AnalyticsFilter:
       type: string
       description: A filter a metric accepts, named as its query parameter.
