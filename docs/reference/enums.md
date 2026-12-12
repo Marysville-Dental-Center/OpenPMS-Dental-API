@@ -6217,6 +6217,7 @@ Where a procedure's predetermination is (see `listWorkflowPredeterminations`).
 | `Sent` |  |
 | `Answered` |  |
 | `Lapsed` |  |
+| `DeclinedOption` |  |
 
 ## WorkflowRunState
 

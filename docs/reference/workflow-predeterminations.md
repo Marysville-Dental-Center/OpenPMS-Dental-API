@@ -24,6 +24,9 @@ which procedures are candidates (a code the carrier or the practice lists) is th
 | `Sent` | In a sent preauthorization; `DateExpected` says when the answer is expected |
 | `Answered` | The payer's estimate is in (`PlanPays`, `PatientPays`), until `DateLapses` |
 | `Lapsed` | The estimate lapsed before the procedure was completed |
+| `DeclinedOption` | Not sent, and only treatment options the patient declined hold the procedure: it is treatment planned and on at least one saved plan declined for another option, and on no saved plan that is not declined. It is no candidate, whatever the provider decided (`Decision` keeps it): a client does not make or send its preauthorization. It is `Waiting` or `Declined` again once a saved plan that is not declined holds it. A procedure on no saved plan is never `DeclinedOption` |
+
+A predetermination sent before the patient chose keeps its state (`Sent`, `Answered`, `Lapsed`).
 
 Operation: `listWorkflowPredeterminations` · since 1.0 · permission: `TPModule` or `AppointmentsModule`
 
@@ -94,14 +97,16 @@ alert's text is the server's, from the reason, and never carries patient data.
 | `Other` | Anything else |
 
 The alert resolves on its own (`workflow.alert.cleared`) once none of its procedures is still waiting: each one's
-predetermination is sent or answered, the provider decided `No`, or it is no longer treatment planned. The server
+predetermination is sent or answered, the provider decided `No`, only treatment options the patient declined hold it
+(`DeclinedOption`), or it is no longer treatment planned. The server
 checks when it lists or decides the patient's predeterminations and on every `PredeterminationFollowUp` run, so a
 client that sends the preauthorization later reports nothing more.
 
 Every procedure must belong to `PatNum` and be treatment planned (`TP` or `TPi`), and `PlanNum` must be one of the
 patient's plans, given unless the reason is `NoInsurance`; otherwise `422`. An unknown patient, procedure, plan or
 claim is `404`. A procedure the provider has not decided `Yes`, or whose predetermination is `Sent` or `Answered`,
-is `409`: there is nothing to report. Nothing is recorded on an error. A client reports under the session of
+is `409`: there is nothing to report; so is one only declined treatment options hold (`DeclinedOption`, code
+`declined_option`). Nothing is recorded on an error. A client reports under the session of
 whoever's work triggered the attempt, not only the provider's, so the permission is the treatment plan's. An
 attempt that fails again is reported again; a retried request with the same `Idempotency-Key` is answered once.
 

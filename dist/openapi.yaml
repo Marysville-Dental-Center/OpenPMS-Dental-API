@@ -76923,8 +76923,9 @@ paths:
 
         | `PredeterminationFollowUp` | Watches the predeterminations providers decided (`workflow/predeterminations`): when
         an answer raised the patient''s portion by more than a tolerance, files a staff task to tell the patient; when no
-        answer is back a set number of working days before the appointment that holds the procedure, files a staff task to
-        go ahead or move it; marks an estimate lapsed after its lapse date (`WorkflowPredeterminationSettings`) |
+        answer is back a set number of working days before the appointment that holds the procedure (unless only treatment
+        options the patient declined hold it, `DeclinedOption`), files a staff task to go ahead or move it; marks an estimate
+        lapsed after its lapse date (`WorkflowPredeterminationSettings`) |
 
         | `ClearinghouseDelivery` | Sends claims and attachments to payers on the channel each payer offers (electronic, fax,
         mail) |
@@ -78251,6 +78252,15 @@ paths:
 
         | `Lapsed` | The estimate lapsed before the procedure was completed |
 
+        | `DeclinedOption` | Not sent, and only treatment options the patient declined hold the procedure: it is treatment
+        planned and on at least one saved plan declined for another option, and on no saved plan that is not declined. It
+        is no candidate, whatever the provider decided (`Decision` keeps it): a client does not make or send its preauthorization.
+        It is `Waiting` or `Declined` again once a saved plan that is not declined holds it. A procedure on no saved plan
+        is never `DeclinedOption` |
+
+
+        A predetermination sent before the patient chose keeps its state (`Sent`, `Answered`, `Lapsed`).
+
         '
       tags:
       - Workflow predeterminations
@@ -78396,7 +78406,10 @@ paths:
 
         The alert resolves on its own (`workflow.alert.cleared`) once none of its procedures is still waiting: each one''s
 
-        predetermination is sent or answered, the provider decided `No`, or it is no longer treatment planned. The server
+        predetermination is sent or answered, the provider decided `No`, only treatment options the patient declined hold
+        it
+
+        (`DeclinedOption`), or it is no longer treatment planned. The server
 
         checks when it lists or decides the patient''s predeterminations and on every `PredeterminationFollowUp` run, so a
 
@@ -78409,7 +78422,9 @@ paths:
 
         claim is `404`. A procedure the provider has not decided `Yes`, or whose predetermination is `Sent` or `Answered`,
 
-        is `409`: there is nothing to report. Nothing is recorded on an error. A client reports under the session of
+        is `409`: there is nothing to report; so is one only declined treatment options hold (`DeclinedOption`, code
+
+        `declined_option`). Nothing is recorded on an error. A client reports under the session of
 
         whoever''s work triggered the attempt, not only the provider''s, so the permission is the treatment plan''s. An
 
@@ -162843,6 +162858,7 @@ components:
       - Sent
       - Answered
       - Lapsed
+      - DeclinedOption
       description: Where a procedure's predetermination is (see `listWorkflowPredeterminations`).
     WorkflowPreview:
       type: object
