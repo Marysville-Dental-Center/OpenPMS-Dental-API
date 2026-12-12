@@ -571,7 +571,7 @@ The ClaimCondCodeLog fields to change; fields left out keep their value.
 
 ### ClaimSnapshot
 
-The fee, write-off and expected insurance payment of a claim procedure as they were when the snapshot was taken (`SnapshotTrigger`: when the claim was created, at a set time, or when it was received), for reports that compare estimates with what was paid. Made by the program; read only.
+The fee, write-off and expected insurance payment of a claim procedure as they were when the snapshot was taken (`SnapshotTrigger`: when the claim was created, at a set time, or when it was received), for reports that compare estimates with what was paid. Made by the program at claim creation and payment, or, when the practice chose a set time, by the workflow job `ClaimSnapshot` (decision 2026-12-12); read only.
 
 | Field | Type | Notes |
 |---|---|---|

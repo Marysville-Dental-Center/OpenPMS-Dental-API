@@ -1133,7 +1133,7 @@ The EhrTrigger fields to change; fields left out keep their value.
 
 ### HieClinic
 
-For one clinic, whether summaries of care are exported automatically for a health information exchange, for patients of which carriers (`SupportedCarrierFlags`), into which folder, and in what window of the day. Patients waiting to be exported are queued by the program.
+For one clinic, whether summaries of care are exported automatically for a health information exchange, for patients of which carriers (`SupportedCarrierFlags`), into which folder, and in what window of the day. Patients waiting to be exported are queued by the program and by the implementation's own appointment and patient writes, and exported by the workflow job `HieExport` (decision 2026-12-12).
 
 | Field | Type | Notes |
 |---|---|---|

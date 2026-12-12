@@ -77351,19 +77351,31 @@ paths:
         \ a clock. One job per practice; below |\n| `RadiologyOrders` | While the program's radiology order alerts are on\
         \ (EHR), keeps a `Reminder` alert for each provider with scheduled radiology procedures that have no order entered,\
         \ for the provider's users. One job per practice; below |\n| `DatabaseConnections` | Alerts when the database server's\
-        \ open connections pass a share of its maximum (half by default). One job per practice; below |\n| `ClaimStatusTracking`\
-        \ | Asks for the status of sent claims (276s), and files a task for staff when a claim is denied, pended or overdue\
-        \ |\n| `PredeterminationFollowUp` | Watches the predeterminations providers decided (`workflow/predeterminations`):\
-        \ when an answer raised the patient's portion by more than a tolerance, files a staff task to tell the patient; when\
-        \ no answer is back a set number of working days before the appointment that holds the procedure (unless only treatment\
-        \ options the patient declined hold it, `DeclinedOption`), files a staff task to go ahead or move it; marks an estimate\
-        \ lapsed after its lapse date (`WorkflowPredeterminationSettings`) |\n| `ClearinghouseDelivery` | Sends claims and\
-        \ attachments to payers on the channel each payer offers (electronic, fax, mail) |\n| `ClearinghouseCollection` |\
-        \ Collects replies from payers (acknowledgements, status, remittance, and predeterminations' answers as 835s with\
-        \ `CLP02` 25, each line's estimate an `OA 101` adjustment, which the client posts to its preauthorization) into `clearinghouse/reports`;\
-        \ keeps an answer's lapse date and notes for `workflow/predeterminations` |\n| `EraPosting` | Turns 835 remittance\
-        \ into claim payments through PMS core, matching claims by `CLP01` and service lines by their line identifiers; while\
-        \ it is enabled, the client's own automatic ERA posting must be off for that clearinghouse so nothing is posted twice.\
+        \ open connections pass a share of its maximum (half by default). One job per practice; below |\n| `ClaimSnapshot`\
+        \ | Claim snapshots at a set time, as Open Dental's service took them: each day, for the procedures completed that\
+        \ day, the fee, write-off and expected insurance payment of their primary claim procedure as they are then (`claimsnapshot`,\
+        \ `SnapshotTrigger` `Service`), for the reports that compare estimates with what was paid. **Its schedule is the practice's**\
+        \ (`TriggerFrom` `Practice`): daily at the program's `ClaimSnapshotRunTime`, only while `ClaimSnapshotEnabled` is\
+        \ on and `ClaimSnapshotTriggerType` is `Service`, when the program takes no snapshot at claim creation or payment,\
+        \ so the table has one writer at a time. One job per practice, made by the implementation; \"Claim snapshots at a\
+        \ set time\" below (decision 2026-12-12) |\n| `HieExport` | The health information exchange export, as Open Dental's\
+        \ service did it: for one HIE setting (`/hieclinics`), every 5 minutes for an hour from its `TimeOfDayExportCCD`,\
+        \ a summary of care (a CCD) for each patient queued for it, written as a file into the setting's export folder, the\
+        \ queue rows then removed. **Its schedule is the practice's** (`TriggerFrom` `Practice`, the program's HIE Setup).\
+        \ One job per HIE setting, made by the implementation, which also queues patients after its own appointment and patient\
+        \ writes where the program does; \"HIE export\" below (decision 2026-12-12) |\n| `ClaimStatusTracking` | Asks for\
+        \ the status of sent claims (276s), and files a task for staff when a claim is denied, pended or overdue |\n| `PredeterminationFollowUp`\
+        \ | Watches the predeterminations providers decided (`workflow/predeterminations`): when an answer raised the patient's\
+        \ portion by more than a tolerance, files a staff task to tell the patient; when no answer is back a set number of\
+        \ working days before the appointment that holds the procedure (unless only treatment options the patient declined\
+        \ hold it, `DeclinedOption`), files a staff task to go ahead or move it; marks an estimate lapsed after its lapse\
+        \ date (`WorkflowPredeterminationSettings`) |\n| `ClearinghouseDelivery` | Sends claims and attachments to payers\
+        \ on the channel each payer offers (electronic, fax, mail) |\n| `ClearinghouseCollection` | Collects replies from\
+        \ payers (acknowledgements, status, remittance, and predeterminations' answers as 835s with `CLP02` 25, each line's\
+        \ estimate an `OA 101` adjustment, which the client posts to its preauthorization) into `clearinghouse/reports`; keeps\
+        \ an answer's lapse date and notes for `workflow/predeterminations` |\n| `EraPosting` | Turns 835 remittance into\
+        \ claim payments through PMS core, matching claims by `CLP01` and service lines by their line identifiers; while it\
+        \ is enabled, the client's own automatic ERA posting must be off for that clearinghouse so nothing is posted twice.\
         \ **Waits for the billing engine** |\n| `ClaimCreation` | Creates claims for completed procedures. **Waits for the\
         \ billing engine** |\n| `ClaimSubmission` | Marks created claims sent and submits them as 837 batches. **Waits for\
         \ the billing engine** |\n| `Statements` | Produces billing statements on a cycle. **Waits for the billing engine**\
@@ -77473,120 +77485,227 @@ paths:
         \ A patient whose recalls\n  cannot be written is a `Failed` `InternalError` item, with nothing written for them,\
         \ and the run goes on\n  (`PartlySucceeded`). The run ends with an item (step `Summary`, `Done`) giving the counts:\
         \ patients, recalls\n  added, recalls changed, and of the changes how many moved a previous date, a due date and a\
-        \ scheduled date.\n- Feature `RecallSync` on `/workflow/jobs`, listed once the job does all of the above.\n\n**The\
-        \ practice's alert checks** (decision 2026-12-12). Five job types keep workflow alerts (`/workflow/alerts`) equal\
-        \ to\na condition of the practice, in place of the alerts the program raised on its own computers (and of two that\
-        \ Open\nDental's own service raised, which nothing raised since). What they share:\n- *The job:* one per practice\
-        \ of each type (`AllowsMultiple` false, category `Practice`, it sends nothing), made by\n  the implementation, enabled,\
-        \ when it lists the type's feature and the practice has none. A person may pause it, change\n  its schedule and its\
-        \ settings, but not delete it (`409` `job_required`). Its schedule is its own (`TriggerFrom`\n  `Job`, an `Interval`\
-        \ trigger; the default is given for each). Whether it does anything is the program's own setting,\n  read from the\
-        \ practice database at every run (a change applies at the next run): it never writes that setting.\n- *Settings* (`SettingsSchema`,\
-        \ edited like any job's): `ClockCheck` has `MaxOffsetSeconds` (default 5, 1 to 3600),\n  `RepeatAfterHours` (24, 1\
-        \ to 168) and `FailuresBeforeAlert` (6, 1 to 100); `DatabaseConnections` has\n  `PercentOfMax` (50, 1 to 100); the\
-        \ others have none.\n- *A pass:* each run works out the alerts the condition calls for, each by its code, and makes\
-        \ the open alerts of\n  the job's codes equal to them. An alert called for and not open is raised (`workflow.alert.raised`);\
-        \ one open whose\n  title, detail, severity or recipient differs is changed in place, keeping its state, acknowledgement\
-        \ and occurrences\n  (`workflow.alert.updated`); one open that is no longer called for is resolved (`ResolvedBy` `Automatic`,\n\
-        \  `workflow.alert.cleared`). A pass never counts another occurrence on an open alert, except as `ClockCheck` says.\n\
-        \  An acknowledged alert stays acknowledged while it is still called for. Two runs never overlap (one run at a time\
-        \ per\n  job), and running it again changes nothing.\n- *What a run shows:* an item for each alert raised (`Done`,\
-        \ step `Raise`), changed (`Update`) or resolved\n  (`Resolve`), with the alert's code in `ReasonDetail` and the related\
-        \ resource in `Resource`; a pass that changes\n  nothing records no item. `Considered` counts what was examined (items,\
-        \ supplies and lots, checks, providers). With\n  its setting off, a run resolves the job's open alerts and records\
-        \ one `Skipped` item saying the setting is off.\n  A failure is the run's (`JobFailed`, resolved when the job next\
-        \ runs well).\n- *Recipients:* an alert for one user or user group carries `RecipientUserNum` or `RecipientUserGroupNum`\n\
-        \  (feature `AlertRecipients` on `/workflow/alerts`); a client shows it only to that user or the group's members,\
-        \ and\n  they may acknowledge it. `Reminder` and `Stock` alerts resolve only on their own: their condition goes when\
-        \ the\n  work is done (`resolveWorkflowAlert` is `409` `resolves_itself`); they file no staff task (`AlertTask`).\
-        \ The\n  `NeedsPerson` alerts of `ClockCheck` and `DatabaseConnections` do, as any other.\n- *The program's own alerts\
-        \ it replaces:* each pass also deletes the program's alerts of the types the job replaces,\n  with their read marks\
-        \ (`alertitem` and `alertread`), so a computer that has not yet taken the release that stopped\n  raising them leaves\
-        \ no copy behind: `MaintenanceReminders` alert types 127 (Maintenance Due Soon) and 126\n  (Maintenance Overdue);\
-        \ `InventoryAlerts` 119 (Inventory Low Stock) and 118 (Inventory Expiring). The time check's\n  own were generic alerts\
-        \ a person deletes, and the radiology and connections alerts were never raised by the\n  program: none is deleted\
-        \ for them.\n- *Text:* titles and details carry no patient data; item, supply and lot names are the practice's own\
-        \ words. Dates in\n  text are `yyyy-MM-dd`.\n- *Features* on `/workflow/alerts`, each listed once its job does all\
-        \ that is described for it: `MaintenanceReminders`,\n  `InventoryAlerts`, `ClockCheck`, `RadiologyOrders` and `DatabaseConnections`.\
-        \ While one is listed a client raises\n  none of those alerts itself.\n\n*Maintenance reminders* (`MaintenanceReminders`;\
-        \ every 10 minutes by default; always on). The maintenance board's rule,\nas the program applies it today (`MaintAlerts`,\
-        \ routine maintenance's \"Alerts\" and work days):\n- *Today* is the database server's date (`CURDATE()`), so the\
-        \ alerts agree with what every computer shows.\n- *Each item* not hidden (`maintitem.IsHidden` false) gets its due\
-        \ date from its completions (`maintrecord`): the\n  schedule's next occurrence after the day the completions cover\
-        \ (`Interval`, `Weekdays`), or the latest date done\n  plus the interval (`AfterCompletion`), the first being `DateAnchor`;\
-        \ then moved to a work day of the work-day\n  calendar (`getMaintWorkDays` from 400 days back to 800 days ahead, and\
-        \ its weekdays setting): an interval's\n  occurrence to the last work day on or before it (at most 31 days back),\
-        \ a weekday schedule to its first checked day\n  that is a work day, an after-completion date to the last work day\
-        \ on or before it, or the first work day after it\n  when that is not after the date done (at most 366 days ahead);\
-        \ with no work day found, the date as the schedule gives\n  it. An item whose schedule gives no date gets nothing.\n\
-        - *At once after a maintenance write:* besides its schedule, the job runs (unless a run of it is running or\n  queued)\
-        \ right after the implementation's own writes of the maintenance area (an item created, saved, hidden,\n  shown or\
-        \ deleted, a completion recorded or corrected, the work days changed), so a recorded check's reminder\n  goes away\
-        \ as soon as it is recorded, as the program's board did.\n- *Its status:* overdue when the due date is before today\
-        \ (`Reminder`, `Error`, code\n  `maint_overdue.<MaintItemNum>.<yyyy-MM-dd>.<recipient>`, title \"Maintenance overdue\
-        \ since 2026-12-14: Autoclave\n  spore test\"); due soon from `LeadDays` before the due date through the due date\
-        \ (`Reminder`, `Info`, code\n  `maint_due.<MaintItemNum>.<yyyy-MM-dd>.<recipient>`, title \"Maintenance due 2026-12-14:\
-        \ Autoclave spore test\");\n  otherwise none. The item's name is cut so the title is at most 200 characters; a renamed\
-        \ item's alert is changed in\n  place. The due date is part of the code: once a completion moves the due date on,\
-        \ the old alert is resolved and the\n  next one, when it is due soon, is new and unacknowledged. Overdue replaces\
-        \ due soon.\n- *Recipients* (`<recipient>` is `u<UserNum>` or `g<UserGroupNum>`): the assigned user (`UserNumAssigned`),\
-        \ when not\n  hidden (none when hidden); else the assigned user group (`UserGroupNumAssigned`), one alert for the\
-        \ group; else, with\n  nobody assigned, one alert for each user who is not hidden and holds `MaintenanceSetup` through\
-        \ one of their user\n  groups. A change of assignee resolves the old recipients' alerts and raises the new ones'.\n\
-        - `Resource` `/maintitems/<MaintItemNum>`; `ClinicNum` null (maintenance belongs to the whole practice).\n\n*Inventory*\
-        \ (`InventoryAlerts`; every 5 minutes by default). On while the program's setting\n`InventoryTrackingEnabled` (`forksetting`,\
-        \ `1`) is on. The rule of the program's inventory tracking:\n- *Low stock:* each supply not hidden whose reorder level\
-        \ (`supplysetting.ReorderLevel`) is above 0 and whose\n  `LevelOnHand` is at or below it, both rounded to two decimals:\
-        \ `Stock`, `Warning`, code `stock_low.<SupplyNum>`,\n  title \"Low stock: Nitrile gloves, medium (reorder level 2)\"\
-        \ (the level without trailing zeros).\n- *Expiring:* with the lead days of the program's setting `InventoryExpiryAlertDays`\
-        \ (`forksetting`; 30 when there\n  is no row; 0 or less, or not a number: no expiring alerts), each lot (`supplylot`)\
-        \ with stock (`QtyOnHand` above 0,\n  rounded to two decimals) and an expiry date (`DateExpiry` from 1880 on) no later\
-        \ than today plus the lead days, of a\n  supply not hidden: `Stock`, `Warning`, code `stock_expiring.<SupplyLotNum>`,\
-        \ title \"Expires 2026-12-30: Composite\n  A2, lot 4471\" before its date and \"Expired 2026-12-30: ...\" from the\
-        \ day after (changed in place). Today is the\n  database server's date.\n- `Resource` `/supplies/<SupplyNum>` for\
-        \ both (a lot's supply); `ClinicNum` null.\n- It only reads the inventory tables; the program's inventory windows\
-        \ stay their writer.\n\n*The database server's clock* (`ClockCheck`; every 4 hours by default). On while the program's\
-        \ setting `TimeSyncMode`\n(`forksetting`, `1`, Warn) is on; the time server is the program's preference `NistTimeServerUrl`.\
-        \ The check measures\nthe clock the database writes its times with, wherever the implementation runs:\n- *One check:*\
-        \ one NTP (version 4, UDP port 123) request to the time server gives the implementation's clock's offset\n  from it;\
-        \ one `SELECT UTC_TIMESTAMP(6)`, timed on the implementation's clock, gives the database server's offset from\n  it\
-        \ (its reading against the implementation's clock halfway through the query); their difference is the database server's\
-        \ offset from the time\n  server. The check is valid when the NTP reply is (RFC 5905: at least 48 bytes, version 3\
-        \ or 4, mode 4, its\n  originate time the request's transmit time, stratum 1 to 15, leap indicator not 3, receive\
-        \ and transmit times set,\n  a round trip of at most 1 second, root delay / 2 + root dispersion below 1 second) and\
-        \ the database answered\n  within 1 second.\n- *Off:* when a valid check shows the database server more than `MaxOffsetSeconds`\
-        \ (5) off: a `NeedsPerson`,\n  `Warning` alert, code `clock_off`, title \"The database server's clock is 7.2 seconds\
-        \ behind time.example.org\",\n  detail: ahead or behind, the round trip and stratum, and what to do (set the database\
-        \ server's computer to keep its\n  clock from the time server with its own time service, for example Windows Time\
-        \ with `w32tm /config\n  /manualpeerlist:<server> /syncfromflags:manual /update`). It is raised at most once in `RepeatAfterHours`\
-        \ (24): while\n  it is open, a later check that still finds the clock off counts an occurrence (and opens it again\
-        \ when it was\n  acknowledged) only once that long has passed since it last occurred; after it resolved on its own,\
-        \ a new one is\n  raised only once that long has passed since the last one occurred. One a person resolved does not\
-        \ wait.\n- *Back in time:* a valid check within the limit resolves `clock_off` and `clock_check_failed`.\n- *Failing:*\
-        \ a check with no valid reply (no reply within 2 seconds, an invalid reply, no server set, the database\n  slow) is\
-        \ a `Failed` item with its reason; each `FailuresBeforeAlert` (6, about a day) failed checks in a row raise\n  `clock_check_failed`\
-        \ (`NeedsPerson`, `Warning`, title \"The check of the database server's clock has failed for a\n  day\", detail: the\
-        \ server, the count and the last reason, and that the implementation's computer must reach the\n  server on UDP port\
-        \ 123), counted as an occurrence when it is open.\n- *A kiss-o'-death reply* (stratum 0 with a code): no more requests\
-        \ to that server until its name changes; each run\n  records a `Skipped` item saying so.\n- It never sets a clock,\
-        \ the implementation's or the database server's. `Resource` null; `ClinicNum` null; no\n  recipient (everyone).\n\n\
-        *Radiology orders* (`RadiologyOrders`; every 10 minutes by default). On while the program's preference\n`IsAlertRadiologyProcsEnabled`\
-        \ is on (EHR; the program turns it on with the first EHR provider key). The count of\nOpen Dental's service, per provider:\
-        \ the treatment-planned procedures (`ProcStatus` `TP`) that are not orders\n(`IsCpoe` false), whose procedure code\
-        \ is a radiology code (`procedurecode.IsRadiology`), on scheduled appointments\n(`AptStatus` `Scheduled`) from today\
-        \ on (the database server's date), of providers with a first and last name that\nmatch an EHR provider key (`ehrprovkey`).\
-        \ For each provider with a count, one alert for each user who is not hidden\nwhose provider (`userod.ProvNum`) it\
-        \ is: `Reminder`, `Warning`, code `radiology_orders.<ProvNum>.u<UserNum>`, title\n\"3 scheduled radiology procedures\
-        \ have no order\", `Resource` `/providers/<ProvNum>` (a client opens its radiology\norder list); a new count changes\
-        \ it in place; a provider with no user gets none.\n\n*Database connections* (`DatabaseConnections`; every 5 minutes\
-        \ by default; always on). The database server's open\nconnections (its status `Threads_connected`) against its `max_connections`:\
-        \ above `PercentOfMax` (50) of it, a\n`NeedsPerson`, `Warning` alert, code `db_connections`, title \"The database\
-        \ server has 81 of its 151 connections\nopen\", detail: the most it has had open since it started (`Max_used_connections`)\
-        \ and that a program left open on\nmany computers, or a server set too low, is the usual cause; changed in place as\
-        \ the count moves; resolved when a\ncheck finds it at or below the share. It reads the server's status and variables\
-        \ only, which need no privilege beyond\na connection.\n\nA job type with `Availability: WaitingForBillingEngine` is\
-        \ listed so clients can show it, but a job of\nthat type cannot be enabled until the implementation has the billing\
-        \ engine.\n"
+        \ scheduled date.\n- Feature `RecallSync` on `/workflow/jobs`, listed once the job does all of the above.\n\n**Claim\
+        \ snapshots at a set time** (`ClaimSnapshot`, decision 2026-12-12). Open Dental's service snapshot (the\nprogram's\
+        \ `ClaimSnapshots.CreateClaimSnapShotService`), taken by the API. A claim snapshot is a reporting copy of a\nclaim\
+        \ procedure's figures, not a billing write.\n- *When it runs* is the practice's setting (`TriggerFrom` `Practice`),\
+        \ read from the practice database before each\n  scheduling decision and never written: while the preference `ClaimSnapshotEnabled`\
+        \ is on and\n  `ClaimSnapshotTriggerType` is `Service`, daily at the time of day of `ClaimSnapshotRunTime` (kept as\
+        \ a date and\n  time, `1881-01-01 23:30:00` by default; its date is not used), in practice time; otherwise on no schedule\n\
+        \  (`NextRunAt` null). A `ClaimSnapshotRunTime` that is not a time, while the setting chooses `Service`, gives no\n\
+        \  schedule and a `NeedsPerson` alert (code `claim_snapshot_no_time`), resolved on its own when it is one.\n  `runWorkflowJob`\
+        \ runs it at once. One run at a time (`409` `run_in_progress`).\n- *One writer:* the program takes its snapshots at\
+        \ claim creation and when an insurance payment is received only\n  when `ClaimSnapshotTriggerType` names those, and\
+        \ with `Service` deletes none when a new claim is cancelled. So\n  with `Service` this job is the table's only writer,\
+        \ and with another trigger it writes nothing: a run then takes\n  no snapshot, and its summary says why.\n- *The day:*\
+        \ the practice date of the time the run was due, so a scheduled run that starts after midnight still\n  takes the\
+        \ day it was due; today for a run started by `runWorkflowJob`.\n- *Which claim procedures:* the procedures with `ProcStatus`\
+        \ `C` and that `DateComplete`; their claim procedures on\n  the patient's primary coverage (a `patplan` of the claim\
+        \ procedure's patient with `Ordinal` 1 and the claim\n  procedure's `InsSubNum`), leaving out `Preauth` and `Adjustment`;\
+        \ of several for one procedure, the one with the\n  highest `ClaimNum`, then the newest `SecDateEntry`, then the highest\
+        \ `ClaimProcNum`. When that one's `Status` is\n  `CapClaim`, `CapComplete`, `CapEstimate`, `Supplemental` or `InsHist`,\
+        \ the procedure gets no snapshot, as Open\n  Dental's service did.\n- *The snapshot:* a `claimsnapshot` row with `ProcNum`,\
+        \ `ClaimProcNum`, `ClaimType` empty, `Fee` the procedure's\n  `ProcFee`, `InsPayEst` the claim procedure's `InsEstTotal`,\
+        \ `Writeoff` its `WriteOff` when its `Status` is\n  `NotReceived` or `Received`, else its `WriteOffEstOverride` when\
+        \ that is not -1, else its `WriteOffEst`;\n  `SnapshotTrigger` `Service`; `DateTEntry` the time it is written. None\
+        \ is written when a snapshot of that\n  procedure and claim procedure already exists, whatever its trigger (the program's\
+        \ insert refuses one too), so a\n  second run of the same day writes nothing.\n- *The job:* one per practice (`AllowsMultiple`\
+        \ false, category `Claims`, no settings; it sends nothing), made by\n  the implementation, enabled and named \"Claim\
+        \ Snapshots\", when it lists the feature and the practice has none: a\n  database whose setting already chose `Service`\
+        \ is snapshotted from then on (owner, 2026-12-12: \"Run at once\").\n  A person may pause it, but not delete it (`409`\
+        \ `job_required`).\n- *What the run shows:* `Considered` counts the procedures completed that day. Each snapshot written\
+        \ is an item\n  (`Done`, step `Snapshot`, with its `PatNum` and `ClaimNum`, `Resource` `/claimsnapshots/{ClaimSnapshotNum}`);\
+        \ a\n  procedure without one is counted, not itemized. A snapshot that cannot be written is a `Failed` `InternalError`\n\
+        \  item, and the run goes on (`PartlySucceeded`). The run ends with an item (step `Summary`, `Done`) giving the\n\
+        \  counts: procedures completed that day, snapshots written, already taken, no primary claim procedure, left out by\n\
+        \  status; or, when the setting does not choose `Service`, saying so. No security log entry and no event, as Open\n\
+        \  Dental's service.\n- Feature `ClaimSnapshot` on `/workflow/jobs`, listed once the job does all of the above.\n\n\
+        **HIE export** (`HieExport`, decision 2026-12-12). Open Dental's service's health information exchange export (the\n\
+        program's `HieQueues.ProcessQueues`), run by the API: summaries of care written as files into a folder that the\n\
+        practice's exchange picks up. Nothing is sent to an outside party; the folder is the integration.\n- *The settings:*\
+        \ the program's HIE Setup keeps one HIE setting per clinic (`hieclinic`, `/hieclinics`;\n  `ClinicNum` 0 for headquarters),\
+        \ read from the practice database before each scheduling decision and each run,\n  and never written by the API. A\
+        \ setting is on when `IsEnabled` is true and `PathExportCCD` is not empty. A\n  patient's HIE setting is the one that\
+        \ is on for the patient's `ClinicNum`, else the one that is on for\n  headquarters (of two for one clinic, the lower\
+        \ `HieClinicNum`).\n- *The jobs:* one per HIE setting (`AllowsMultiple` true, category `Patients`, `ClinicNum` the\
+        \ setting's clinic,\n  null for headquarters; settings `{\"HieClinicNum\": n}`, read only; it sends nothing), made\
+        \ by the implementation,\n  enabled and named \"HIE Export\" (followed by the clinic's abbreviation, for a clinic),\
+        \ when it lists the feature\n  and the setting has no job: an HIE setting already on is exported from then on (owner,\
+        \ 2026-12-12: \"Run at\n  once\"). A job is deleted with its setting; its runs and items are kept. `createWorkflowJob`\
+        \ with this type is\n  `409` `job_made_by_implementation`; a person may pause a job, but not delete it while its setting\
+        \ exists (`409`\n  `job_required`).\n- *The schedule* (`TriggerFrom` `Practice`): while its setting is on, every 5\
+        \ minutes for an hour from the\n  setting's `TimeOfDayExportCCD` (to the minute), in practice time: at that time and\
+        \ every 5 minutes after it, up\n  to an hour after it, inclusive (13 runs a day), past midnight when the hour crosses\
+        \ it. It shows as `Interval`,\n  `Every` `00:05:00`, `WindowStart` that time and `WindowEnd` an hour later (earlier\
+        \ than `WindowStart` when the\n  hour crosses midnight). A setting that is off gives no schedule (`NextRunAt` null).\
+        \ `runWorkflowJob` runs it at\n  once, also outside its hour. One run at a time per job.\n- *Which patients:* those\
+        \ in the queue (`hiequeue`) when the run starts, each once, whose HIE setting is the job's;\n  the queue rows read\
+        \ then are the ones the run removes, so a row added during the run waits for the next run. A\n  queued patient whose\
+        \ chart does not exist, or who has no HIE setting that is on, is dropped (the queue rows\n  removed) by any `HieExport`\
+        \ run, as Open Dental's service did.\n- *The folder:* `PathExportCCD` as the implementation's host reaches it: a shared\
+        \ folder (a path on one program\n  computer's own disk cannot be reached). `checkHieExportFolder` tells HIE Setup\
+        \ whether it can be. When a run\n  cannot write there, it exports nothing and keeps every queue row of its patients,\
+        \ ends `Failed`\n  (`export_folder_unreachable`), and raises a `NeedsPerson` alert (code `hie_export_folder.<HieClinicNum>`,\n\
+        \  `Resource` `/hieclinics/<HieClinicNum>`, the job's `ClinicNum`): \"The HIE export folder cannot be reached from\n\
+        \  the OpenPMS API.\", resolved on its own once a run writes there or the setting is off or gone.\n- *Medicaid only:*\
+        \ when the setting's `SupportedCarrierFlags` has `Medicaid`, a patient is exported only when one\n  of their patient\
+        \ plans is with a carrier whose `ElectID` is a Medicaid payer (the first `electid` row with that\n  `PayorID` has\
+        \ `IsMedicaid`); other patients are dropped. Open Dental's service looked for a Medicaid carrier\n  among all the\
+        \ queued patients' plans at once; the API looks at the patient's own, as the setting says.\n- *The document* is the\
+        \ program's summary of care (`EhrCCD.GenerateSummaryOfCare` without its validation, as Open\n  Dental's service made\
+        \ it): an HL7 C-CDA Continuity of Care Document (`ClinicalDocument`, templates\n  `2.16.840.1.113883.10.20.22.1.1`\
+        \ and `2.16.840.1.113883.10.20.22.1.2`, LOINC `34133-9`, title \"Continuity of Care\n  Document\"), UTF-8, with an\
+        \ `xml-stylesheet` instruction for `ccd.xsl`. Its header: the patient (`PatNum` under\n  the practice's patient root,\
+        \ `oidinternal` `IDType` `Patient`; the SSN when it has 9 digits; address; the first\n  of the wireless, home and\
+        \ work phones; name and title; gender; birth date; marital status; race and ethnicity;\n  a three-letter language),\
+        \ the author (the patient's primary provider, with the practice's address and phone),\n  the custodian and the legal\
+        \ authenticator (the practice's default provider; with clinics, the patient's\n  clinic's name, address and phone),\
+        \ and the service event with the primary provider. Its sections, each with its\n  narrative table and its entries:\
+        \ allergies, encounters, functional status, immunizations, medications, plan of\n  care, problems, procedures, reason\
+        \ for referral (\"Transfer of care to another provider.\"), results, social\n  history (smoking status) and vital\
+        \ signs, filtered as the program filters them (for example allergies only with\n  a medication's RxNorm code or a\
+        \ UNII code, encounters with a SNOMED CT code, procedures neither deleted,\n  treatment planned nor referred out,\
+        \ lab results with an observation code, smoking assessments with a SNOMED CT\n  result). A value the document needs\
+        \ and the records lack is written empty, as the program does without\n  validation; no patient is refused for it.\
+        \ For the same records the document is the program's, except the\n  identifiers made fresh for each document (GUIDs\
+        \ and random IDs) and the times it was made, which are in practice\n  time with its offset. The reference is the program's\
+        \ generator and its recorded documents (OpenPMS-Dental\n  `OpenPmsDentalBusiness/Misc/EhrCCD.cs`, `tests/EhrTests/CdaGeneratedCcdTests.cs`\
+        \ and its golden pages). Making\n  it is entered in the security log for the patient as the program's generator enters\
+        \ it (`Copy`, \"CCD\n  generated\"), under the job's acting user (`ActsAsUserNum`), else under no user, with the API\
+        \ as its source.\n- *The file:* `ccd_<yyyyMMdd>_<PatNum>.xml` in the folder, the date the practice's; when that name\
+        \ is taken,\n  `ccd_<yyyyMMdd>_<PatNum>_<n>.xml` with the smallest free `n` from 1; a file is never overwritten. After\
+        \ it, an\n  `ehrmeasureevent` for the patient (`EventType` `SummaryOfCareProvidedToDrElectronic`, `DateTEvent` now,\n\
+        \  `MoreInfo` empty; event `ehrmeasureevent.created`) and the patient's queue rows read at the start removed. A\n\
+        \  patient whose document or file fails keeps their queue rows and is tried at the next run.\n- *What the run shows:*\
+        \ `Considered` counts the patients the run took. Each file is an item (`Done`, step\n  `Export`, the `PatNum`, `ReasonDetail`\
+        \ the file's name); each dropped patient an item (`Skipped` `NotEligible`,\n  step `Drop`: \"No chart.\", \"No HIE\
+        \ setting is on for the patient's clinic or headquarters.\" or \"No Medicaid\n  plan.\"); a document that cannot be\
+        \ made is `Failed` `RenderFailed`, a file that cannot be written `Failed`\n  `InternalError`. The run ends with an\
+        \ item (step `Summary`, `Done`) giving the counts. No name, birth date or\n  content of a document is in an item or\
+        \ a log.\n- *Queueing:* while an HIE setting is on, the implementation adds a `hiequeue` row for the patient (`PatNum`)\
+        \ in\n  the same transaction as each of its own writes after which the program queues one: an appointment made,\n\
+        \  changed, moved, scheduled from a planned one, completed, broken, sent to the Unscheduled list or deleted\n  (`createAppointment`,\
+        \ `createPlannedAppointment`, `updateAppointment`, `moveAppointment`,\n  `schedulePlannedAppointment`, `completeAppointment`,\
+        \ `breakAppointment`, `unscheduleAppointment`,\n  `deleteAppointment`, and the bookings that make, move or cancel\
+        \ one: `createSchedulingBooking`,\n  `moveSchedulingBooking`, `cancelSchedulingBooking`, `bookSchedulingRequest`,\
+        \ `bookSchedulingRelease`,\n  `bookSchedulingLink`); a chart made or a patient's information saved (`createPatient`,\
+        \ `updatePatient`,\n  `updatePatientMe`, `submitPatientMeRegistration`, `createPatientMeIntakeNewPatient`,\n  `createCommContactPatient`),\
+        \ one row for each patient. Confirming, arriving, seating, dismissing, notes,\n  merges and the other writes queue\
+        \ nothing, as in the program. The program keeps queueing after its own writes\n  until its appointments and patients\
+        \ areas move.\n- Feature `HieExport` on `/workflow/jobs`, listed once the jobs, the queueing and `checkHieExportFolder`\
+        \ do all of\n  the above.\n\n**The practice's alert checks** (decision 2026-12-12). Five job types keep workflow alerts\
+        \ (`/workflow/alerts`) equal to\na condition of the practice, in place of the alerts the program raised on its own\
+        \ computers (and of two that Open\nDental's own service raised, which nothing raised since). What they share:\n- *The\
+        \ job:* one per practice of each type (`AllowsMultiple` false, category `Practice`, it sends nothing), made by\n \
+        \ the implementation, enabled, when it lists the type's feature and the practice has none. A person may pause it,\
+        \ change\n  its schedule and its settings, but not delete it (`409` `job_required`). Its schedule is its own (`TriggerFrom`\n\
+        \  `Job`, an `Interval` trigger; the default is given for each). Whether it does anything is the program's own setting,\n\
+        \  read from the practice database at every run (a change applies at the next run): it never writes that setting.\n\
+        - *Settings* (`SettingsSchema`, edited like any job's): `ClockCheck` has `MaxOffsetSeconds` (default 5, 1 to 3600),\n\
+        \  `RepeatAfterHours` (24, 1 to 168) and `FailuresBeforeAlert` (6, 1 to 100); `DatabaseConnections` has\n  `PercentOfMax`\
+        \ (50, 1 to 100); the others have none.\n- *A pass:* each run works out the alerts the condition calls for, each by\
+        \ its code, and makes the open alerts of\n  the job's codes equal to them. An alert called for and not open is raised\
+        \ (`workflow.alert.raised`); one open whose\n  title, detail, severity or recipient differs is changed in place, keeping\
+        \ its state, acknowledgement and occurrences\n  (`workflow.alert.updated`); one open that is no longer called for\
+        \ is resolved (`ResolvedBy` `Automatic`,\n  `workflow.alert.cleared`). A pass never counts another occurrence on an\
+        \ open alert, except as `ClockCheck` says.\n  An acknowledged alert stays acknowledged while it is still called for.\
+        \ Two runs never overlap (one run at a time per\n  job), and running it again changes nothing.\n- *What a run shows:*\
+        \ an item for each alert raised (`Done`, step `Raise`), changed (`Update`) or resolved\n  (`Resolve`), with the alert's\
+        \ code in `ReasonDetail` and the related resource in `Resource`; a pass that changes\n  nothing records no item. `Considered`\
+        \ counts what was examined (items, supplies and lots, checks, providers). With\n  its setting off, a run resolves\
+        \ the job's open alerts and records one `Skipped` item saying the setting is off.\n  A failure is the run's (`JobFailed`,\
+        \ resolved when the job next runs well).\n- *Recipients:* an alert for one user or user group carries `RecipientUserNum`\
+        \ or `RecipientUserGroupNum`\n  (feature `AlertRecipients` on `/workflow/alerts`); a client shows it only to that\
+        \ user or the group's members, and\n  they may acknowledge it. `Reminder` and `Stock` alerts resolve only on their\
+        \ own: their condition goes when the\n  work is done (`resolveWorkflowAlert` is `409` `resolves_itself`); they file\
+        \ no staff task (`AlertTask`). The\n  `NeedsPerson` alerts of `ClockCheck` and `DatabaseConnections` do, as any other.\n\
+        - *The program's own alerts it replaces:* each pass also deletes the program's alerts of the types the job replaces,\n\
+        \  with their read marks (`alertitem` and `alertread`), so a computer that has not yet taken the release that stopped\n\
+        \  raising them leaves no copy behind: `MaintenanceReminders` alert types 127 (Maintenance Due Soon) and 126\n  (Maintenance\
+        \ Overdue); `InventoryAlerts` 119 (Inventory Low Stock) and 118 (Inventory Expiring). The time check's\n  own were\
+        \ generic alerts a person deletes, and the radiology and connections alerts were never raised by the\n  program: none\
+        \ is deleted for them.\n- *Text:* titles and details carry no patient data; item, supply and lot names are the practice's\
+        \ own words. Dates in\n  text are `yyyy-MM-dd`.\n- *Features* on `/workflow/alerts`, each listed once its job does\
+        \ all that is described for it: `MaintenanceReminders`,\n  `InventoryAlerts`, `ClockCheck`, `RadiologyOrders` and\
+        \ `DatabaseConnections`. While one is listed a client raises\n  none of those alerts itself.\n\n*Maintenance reminders*\
+        \ (`MaintenanceReminders`; every 10 minutes by default; always on). The maintenance board's rule,\nas the program\
+        \ applies it today (`MaintAlerts`, routine maintenance's \"Alerts\" and work days):\n- *Today* is the database server's\
+        \ date (`CURDATE()`), so the alerts agree with what every computer shows.\n- *Each item* not hidden (`maintitem.IsHidden`\
+        \ false) gets its due date from its completions (`maintrecord`): the\n  schedule's next occurrence after the day the\
+        \ completions cover (`Interval`, `Weekdays`), or the latest date done\n  plus the interval (`AfterCompletion`), the\
+        \ first being `DateAnchor`; then moved to a work day of the work-day\n  calendar (`getMaintWorkDays` from 400 days\
+        \ back to 800 days ahead, and its weekdays setting): an interval's\n  occurrence to the last work day on or before\
+        \ it (at most 31 days back), a weekday schedule to its first checked day\n  that is a work day, an after-completion\
+        \ date to the last work day on or before it, or the first work day after it\n  when that is not after the date done\
+        \ (at most 366 days ahead); with no work day found, the date as the schedule gives\n  it. An item whose schedule gives\
+        \ no date gets nothing.\n- *At once after a maintenance write:* besides its schedule, the job runs (unless a run of\
+        \ it is running or\n  queued) right after the implementation's own writes of the maintenance area (an item created,\
+        \ saved, hidden,\n  shown or deleted, a completion recorded or corrected, the work days changed), so a recorded check's\
+        \ reminder\n  goes away as soon as it is recorded, as the program's board did.\n- *Its status:* overdue when the due\
+        \ date is before today (`Reminder`, `Error`, code\n  `maint_overdue.<MaintItemNum>.<yyyy-MM-dd>.<recipient>`, title\
+        \ \"Maintenance overdue since 2026-12-14: Autoclave\n  spore test\"); due soon from `LeadDays` before the due date\
+        \ through the due date (`Reminder`, `Info`, code\n  `maint_due.<MaintItemNum>.<yyyy-MM-dd>.<recipient>`, title \"\
+        Maintenance due 2026-12-14: Autoclave spore test\");\n  otherwise none. The item's name is cut so the title is at\
+        \ most 200 characters; a renamed item's alert is changed in\n  place. The due date is part of the code: once a completion\
+        \ moves the due date on, the old alert is resolved and the\n  next one, when it is due soon, is new and unacknowledged.\
+        \ Overdue replaces due soon.\n- *Recipients* (`<recipient>` is `u<UserNum>` or `g<UserGroupNum>`): the assigned user\
+        \ (`UserNumAssigned`), when not\n  hidden (none when hidden); else the assigned user group (`UserGroupNumAssigned`),\
+        \ one alert for the group; else, with\n  nobody assigned, one alert for each user who is not hidden and holds `MaintenanceSetup`\
+        \ through one of their user\n  groups. A change of assignee resolves the old recipients' alerts and raises the new\
+        \ ones'.\n- `Resource` `/maintitems/<MaintItemNum>`; `ClinicNum` null (maintenance belongs to the whole practice).\n\
+        \n*Inventory* (`InventoryAlerts`; every 5 minutes by default). On while the program's setting\n`InventoryTrackingEnabled`\
+        \ (`forksetting`, `1`) is on. The rule of the program's inventory tracking:\n- *Low stock:* each supply not hidden\
+        \ whose reorder level (`supplysetting.ReorderLevel`) is above 0 and whose\n  `LevelOnHand` is at or below it, both\
+        \ rounded to two decimals: `Stock`, `Warning`, code `stock_low.<SupplyNum>`,\n  title \"Low stock: Nitrile gloves,\
+        \ medium (reorder level 2)\" (the level without trailing zeros).\n- *Expiring:* with the lead days of the program's\
+        \ setting `InventoryExpiryAlertDays` (`forksetting`; 30 when there\n  is no row; 0 or less, or not a number: no expiring\
+        \ alerts), each lot (`supplylot`) with stock (`QtyOnHand` above 0,\n  rounded to two decimals) and an expiry date\
+        \ (`DateExpiry` from 1880 on) no later than today plus the lead days, of a\n  supply not hidden: `Stock`, `Warning`,\
+        \ code `stock_expiring.<SupplyLotNum>`, title \"Expires 2026-12-30: Composite\n  A2, lot 4471\" before its date and\
+        \ \"Expired 2026-12-30: ...\" from the day after (changed in place). Today is the\n  database server's date.\n- `Resource`\
+        \ `/supplies/<SupplyNum>` for both (a lot's supply); `ClinicNum` null.\n- It only reads the inventory tables; the\
+        \ program's inventory windows stay their writer.\n\n*The database server's clock* (`ClockCheck`; every 4 hours by\
+        \ default). On while the program's setting `TimeSyncMode`\n(`forksetting`, `1`, Warn) is on; the time server is the\
+        \ program's preference `NistTimeServerUrl`. The check measures\nthe clock the database writes its times with, wherever\
+        \ the implementation runs:\n- *One check:* one NTP (version 4, UDP port 123) request to the time server gives the\
+        \ implementation's clock's offset\n  from it; one `SELECT UTC_TIMESTAMP(6)`, timed on the implementation's clock,\
+        \ gives the database server's offset from\n  it (its reading against the implementation's clock halfway through the\
+        \ query); their difference is the database server's offset from the time\n  server. The check is valid when the NTP\
+        \ reply is (RFC 5905: at least 48 bytes, version 3 or 4, mode 4, its\n  originate time the request's transmit time,\
+        \ stratum 1 to 15, leap indicator not 3, receive and transmit times set,\n  a round trip of at most 1 second, root\
+        \ delay / 2 + root dispersion below 1 second) and the database answered\n  within 1 second.\n- *Off:* when a valid\
+        \ check shows the database server more than `MaxOffsetSeconds` (5) off: a `NeedsPerson`,\n  `Warning` alert, code\
+        \ `clock_off`, title \"The database server's clock is 7.2 seconds behind time.example.org\",\n  detail: ahead or behind,\
+        \ the round trip and stratum, and what to do (set the database server's computer to keep its\n  clock from the time\
+        \ server with its own time service, for example Windows Time with `w32tm /config\n  /manualpeerlist:<server> /syncfromflags:manual\
+        \ /update`). It is raised at most once in `RepeatAfterHours` (24): while\n  it is open, a later check that still finds\
+        \ the clock off counts an occurrence (and opens it again when it was\n  acknowledged) only once that long has passed\
+        \ since it last occurred; after it resolved on its own, a new one is\n  raised only once that long has passed since\
+        \ the last one occurred. One a person resolved does not wait.\n- *Back in time:* a valid check within the limit resolves\
+        \ `clock_off` and `clock_check_failed`.\n- *Failing:* a check with no valid reply (no reply within 2 seconds, an invalid\
+        \ reply, no server set, the database\n  slow) is a `Failed` item with its reason; each `FailuresBeforeAlert` (6, about\
+        \ a day) failed checks in a row raise\n  `clock_check_failed` (`NeedsPerson`, `Warning`, title \"The check of the\
+        \ database server's clock has failed for a\n  day\", detail: the server, the count and the last reason, and that the\
+        \ implementation's computer must reach the\n  server on UDP port 123), counted as an occurrence when it is open.\n\
+        - *A kiss-o'-death reply* (stratum 0 with a code): no more requests to that server until its name changes; each run\n\
+        \  records a `Skipped` item saying so.\n- It never sets a clock, the implementation's or the database server's. `Resource`\
+        \ null; `ClinicNum` null; no\n  recipient (everyone).\n\n*Radiology orders* (`RadiologyOrders`; every 10 minutes by\
+        \ default). On while the program's preference\n`IsAlertRadiologyProcsEnabled` is on (EHR; the program turns it on\
+        \ with the first EHR provider key). The count of\nOpen Dental's service, per provider: the treatment-planned procedures\
+        \ (`ProcStatus` `TP`) that are not orders\n(`IsCpoe` false), whose procedure code is a radiology code (`procedurecode.IsRadiology`),\
+        \ on scheduled appointments\n(`AptStatus` `Scheduled`) from today on (the database server's date), of providers with\
+        \ a first and last name that\nmatch an EHR provider key (`ehrprovkey`). For each provider with a count, one alert\
+        \ for each user who is not hidden\nwhose provider (`userod.ProvNum`) it is: `Reminder`, `Warning`, code `radiology_orders.<ProvNum>.u<UserNum>`,\
+        \ title\n\"3 scheduled radiology procedures have no order\", `Resource` `/providers/<ProvNum>` (a client opens its\
+        \ radiology\norder list); a new count changes it in place; a provider with no user gets none.\n\n*Database connections*\
+        \ (`DatabaseConnections`; every 5 minutes by default; always on). The database server's open\nconnections (its status\
+        \ `Threads_connected`) against its `max_connections`: above `PercentOfMax` (50) of it, a\n`NeedsPerson`, `Warning`\
+        \ alert, code `db_connections`, title \"The database server has 81 of its 151 connections\nopen\", detail: the most\
+        \ it has had open since it started (`Max_used_connections`) and that a program left open on\nmany computers, or a\
+        \ server set too low, is the usual cause; changed in place as the count moves; resolved when a\ncheck finds it at\
+        \ or below the share. It reads the server's status and variables only, which need no privilege beyond\na connection.\n\
+        \nA job type with `Availability: WaitingForBillingEngine` is listed so clients can show it, but a job of\nthat type\
+        \ cannot be enabled until the implementation has the billing engine.\n"
       tags:
       - Workflow job types
       x-since: '1.0'
@@ -77683,7 +77802,13 @@ paths:
 
         carrying a `Schedule` is `422` `trigger_from_practice` ("This job runs at the times set in the program''s Scheduled
 
-        Processes."; feature `PracticeSchedule`, decision 2026-12-11). Emits `workflow.job.created`.
+        Processes."; feature `PracticeSchedule`, decision 2026-12-11). So is `ClaimSnapshot`, whose time is the program''s
+
+        claim snapshot run time ("This job runs at the time set in the program''s Preferences."). `HieExport` jobs are made
+
+        only by the implementation, one per HIE setting: `409` `job_made_by_implementation` (decision 2026-12-12).
+
+        Emits `workflow.job.created`.
 
         '
       tags:
@@ -77814,7 +77939,8 @@ paths:
       description: 'A job with a run in progress cannot be deleted (`409` `run_in_progress`); pause it first. Its runs, run
         items and templates'' history are kept, so what it did stays visible in `workflow/history`. Templates that belong
         only to this job are deleted with it. The practice''s `RecallSync` job cannot be deleted (`409` `job_required`): the
-        recalls depend on it; pause it instead. Emits `workflow.job.deleted`.'
+        recalls depend on it; pause it instead. Nor can the `ClaimSnapshot` job, nor an `HieExport` job while its HIE setting
+        exists (decision 2026-12-12). Emits `workflow.job.deleted`.'
       tags:
       - Workflow jobs
       x-since: '1.0'
@@ -79131,6 +79257,68 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /workflow/hieexport/CheckFolder:
+    post:
+      operationId: checkHieExportFolder
+      summary: Tell whether the HIE export can write into a folder.
+      description: 'For HIE Setup (decision 2026-12-12): whether the implementation''s host reaches the folder an HIE setting
+        names in
+
+        `PathExportCCD` and can write there, as the `HieExport` job would. It makes an empty file of a new name there and
+
+        removes it at once; nothing else is read, listed or kept, and the HIE setting is not changed. A folder on one
+
+        program computer''s own disk is not reachable: the export folder must be a share the implementation''s host
+
+        reaches. Answers `200` with the result whatever it is; `Reason` says why a folder is not usable.
+
+
+        | Reason | Meaning |
+
+        |---|---|
+
+        | `None` | Reachable and writable |
+
+        | `NotValid` | Not a full folder path (relative, `..`, a control character) |
+
+        | `NotShared` | Not on a share the implementation''s host reaches |
+
+        | `NotFound` | On such a share, but the folder does not exist |
+
+        | `NotWritable` | The folder exists, but a file cannot be made there |
+
+
+        Part of the feature `HieExport` on `/workflow/jobs`.
+
+        '
+      tags:
+      - Workflow jobs
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowHieExportFolderCheck'
+      responses:
+        '200':
+          description: Whether the folder can be used.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowHieExportFolder'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         default:
           $ref: '#/components/responses/Problem'
   /speech/jobs:
@@ -92890,7 +93078,8 @@ components:
       type: object
       description: 'The fee, write-off and expected insurance payment of a claim procedure as they were when the snapshot
         was taken (`SnapshotTrigger`: when the claim was created, at a set time, or when it was received), for reports that
-        compare estimates with what was paid. Made by the program; read only.'
+        compare estimates with what was paid. Made by the program at claim creation and payment, or, when the practice chose
+        a set time, by the workflow job `ClaimSnapshot` (decision 2026-12-12); read only.'
       x-table: claimsnapshot
       properties:
         ClaimSnapshotNum:
@@ -118587,7 +118776,8 @@ components:
       type: object
       description: For one clinic, whether summaries of care are exported automatically for a health information exchange,
         for patients of which carriers (`SupportedCarrierFlags`), into which folder, and in what window of the day. Patients
-        waiting to be exported are queued by the program.
+        waiting to be exported are queued by the program and by the implementation's own appointment and patient writes, and
+        exported by the workflow job `HieExport` (decision 2026-12-12).
       x-table: hieclinic
       properties:
         HieClinicNum:
@@ -163673,7 +163863,11 @@ components:
 
         check with no time set in the program''s scheduled processes (code `insurance_check_no_time`, resolved on its
 
-        own when one is set), and likewise an enabled recall sync (code `recall_sync_no_time`); and by the alert checks
+        own when one is set), and likewise an enabled recall sync (code `recall_sync_no_time`), claim snapshots at a set
+
+        time whose run time is not a time (code `claim_snapshot_no_time`), and an HIE export folder the API cannot reach
+
+        (code `hie_export_folder.<HieClinicNum>`, decision 2026-12-12); and by the alert checks
 
         for the practice''s servers: the database server''s clock off (`clock_off`) or its check failing for a day
 
@@ -163811,6 +164005,38 @@ components:
       - Thursday
       - Friday
       - Saturday
+    WorkflowHieExportFolder:
+      type: object
+      required:
+      - Usable
+      - Reason
+      properties:
+        Usable:
+          type: boolean
+          description: Whether the `HieExport` job can write its files there.
+        Reason:
+          type: string
+          enum:
+          - None
+          - NotValid
+          - NotShared
+          - NotFound
+          - NotWritable
+          description: Why not, as `checkHieExportFolder` lists; `None` when it is usable.
+        Message:
+          type: string
+          maxLength: 300
+          description: The reason in words for a person, without the path.
+    WorkflowHieExportFolderCheck:
+      type: object
+      required:
+      - PathExportCCD
+      properties:
+        PathExportCCD:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: The folder as HIE Setup names it, for example a share's path.
     WorkflowItemOutcome:
       type: string
       description: '`Sent`: a message left. `Done`: a non-message action was taken (a task filed, a request closed, a 270
@@ -163949,10 +164175,11 @@ components:
           default: Job
           readOnly: true
           description: 'Where the job''s schedule comes from. `Job`: its own `Trigger`, set through this API. `Practice`:
-            the practice''s setup in the program (for `InsuranceCheck` and `RecallSync`, the program''s scheduled processes);
-            `Trigger.Schedule` shows the schedule derived from it (`Daily` at those times, or null when none is set), and
-            a `Trigger` sent for the job other than `{"Kind": "Schedule"}` is `422` `trigger_from_practice`. Feature `PracticeSchedule`
-            on `/workflow/jobs` (decision 2026-12-11).'
+            the practice''s setup in the program (for `InsuranceCheck` and `RecallSync`, the program''s scheduled processes;
+            for `ClaimSnapshot`, its claim snapshot preferences; for `HieExport`, its HIE Setup); `Trigger.Schedule` shows
+            the schedule derived from it (`Daily` at those times, or null when none is set), and a `Trigger` sent for the
+            job other than `{"Kind": "Schedule"}` is `422` `trigger_from_practice`. Feature `PracticeSchedule` on `/workflow/jobs`
+            (decision 2026-12-11).'
         Settings:
           type: object
           description: The job's settings, valid against its job type's `SettingsSchema`.

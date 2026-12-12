@@ -47,7 +47,10 @@ or claims dated before it, so turning a job on never sends a backlog. A job whos
 A job whose schedule is the practice's (`TriggerFrom` `Practice`: `InsuranceCheck`, `RecallSync`) takes its trigger from the
 program's scheduled processes: send `Trigger` as `{"Kind": "Schedule"}`; a `Trigger` with another `Kind` or
 carrying a `Schedule` is `422` `trigger_from_practice` ("This job runs at the times set in the program's Scheduled
-Processes."; feature `PracticeSchedule`, decision 2026-12-11). Emits `workflow.job.created`.
+Processes."; feature `PracticeSchedule`, decision 2026-12-11). So is `ClaimSnapshot`, whose time is the program's
+claim snapshot run time ("This job runs at the time set in the program's Preferences."). `HieExport` jobs are made
+only by the implementation, one per HIE setting: `409` `job_made_by_implementation` (decision 2026-12-12).
+Emits `workflow.job.created`.
 
 Operation: `createWorkflowJob` · since 1.0 · permission: `WorkflowSetup`
 
@@ -116,7 +119,7 @@ Request body (`application/json`): [WorkflowJobUpdate](#workflowjobupdate)
 
 **Delete a job.**
 
-A job with a run in progress cannot be deleted (`409` `run_in_progress`); pause it first. Its runs, run items and templates' history are kept, so what it did stays visible in `workflow/history`. Templates that belong only to this job are deleted with it. The practice's `RecallSync` job cannot be deleted (`409` `job_required`): the recalls depend on it; pause it instead. Emits `workflow.job.deleted`.
+A job with a run in progress cannot be deleted (`409` `run_in_progress`); pause it first. Its runs, run items and templates' history are kept, so what it did stays visible in `workflow/history`. Templates that belong only to this job are deleted with it. The practice's `RecallSync` job cannot be deleted (`409` `job_required`): the recalls depend on it; pause it instead. Nor can the `ClaimSnapshot` job, nor an `HieExport` job while its HIE setting exists (decision 2026-12-12). Emits `workflow.job.deleted`.
 
 Operation: `deleteWorkflowJob` · since 1.0 · permission: `WorkflowSetup`
 
@@ -204,7 +207,57 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /workflow/hieexport/CheckFolder`
+
+**Tell whether the HIE export can write into a folder.**
+
+For HIE Setup (decision 2026-12-12): whether the implementation's host reaches the folder an HIE setting names in
+`PathExportCCD` and can write there, as the `HieExport` job would. It makes an empty file of a new name there and
+removes it at once; nothing else is read, listed or kept, and the HIE setting is not changed. A folder on one
+program computer's own disk is not reachable: the export folder must be a share the implementation's host
+reaches. Answers `200` with the result whatever it is; `Reason` says why a folder is not usable.
+
+| Reason | Meaning |
+|---|---|
+| `None` | Reachable and writable |
+| `NotValid` | Not a full folder path (relative, `..`, a control character) |
+| `NotShared` | Not on a share the implementation's host reaches |
+| `NotFound` | On such a share, but the folder does not exist |
+| `NotWritable` | The folder exists, but a file cannot be made there |
+
+Part of the feature `HieExport` on `/workflow/jobs`.
+
+Operation: `checkHieExportFolder` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [WorkflowHieExportFolderCheck](#workflowhieexportfoldercheck)
+
+| Response | Meaning |
+|---|---|
+| `200` | Whether the folder can be used. (application/json: [WorkflowHieExportFolder](#workflowhieexportfolder)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
 ## Schemas
+
+### WorkflowHieExportFolder
+
+| Field | Type | Notes |
+|---|---|---|
+| `Usable` | boolean | **required** · Whether the `HieExport` job can write its files there. |
+| `Reason` | one of `None`, `NotValid`, `NotShared`, `NotFound`, `NotWritable` | **required** · Why not, as `checkHieExportFolder` lists; `None` when it is usable. |
+| `Message` | string | The reason in words for a person, without the path. |
+
+### WorkflowHieExportFolderCheck
+
+| Field | Type | Notes |
+|---|---|---|
+| `PathExportCCD` | string | **required** · The folder as HIE Setup names it, for example a share's path. |
 
 ### WorkflowJob
 
@@ -217,7 +270,7 @@ Request body (`application/json`): object
 | `ClinicNum` | integer (int64), or null | The clinic it works for; null for the whole practice. |
 | `Enabled` | boolean | **required** · False pauses the job. |
 | `Trigger` | [WorkflowTrigger](#workflowtrigger) | **required** |
-| `TriggerFrom` | one of `Job`, `Practice` | read-only · Where the job's schedule comes from. `Job`: its own `Trigger`, set through this API. `Practice`: the practice's setup in the program (for `InsuranceCheck` and `RecallSync`, the program's scheduled processes); `Trigger.Schedule` shows the schedule derived from it (`Daily` at those times, or null when none is set), and a `Trigger` sent for the job other than `{"Kind": "Schedule"}` is `422` `trigger_from_practice`. Feature `PracticeSchedule` on `/workflow/jobs` (decision 2026-12-11). |
+| `TriggerFrom` | one of `Job`, `Practice` | read-only · Where the job's schedule comes from. `Job`: its own `Trigger`, set through this API. `Practice`: the practice's setup in the program (for `InsuranceCheck` and `RecallSync`, the program's scheduled processes; for `ClaimSnapshot`, its claim snapshot preferences; for `HieExport`, its HIE Setup); `Trigger.Schedule` shows the schedule derived from it (`Daily` at those times, or null when none is set), and a `Trigger` sent for the job other than `{"Kind": "Schedule"}` is `422` `trigger_from_practice`. Feature `PracticeSchedule` on `/workflow/jobs` (decision 2026-12-11). |
 | `Settings` | object | **required** · The job's settings, valid against its job type's `SettingsSchema`. |
 | `StartAt` | string (date-time) | **required** · The job never acts on anything dated before this moment (UTC). |
 | `State` | [WorkflowJobState](enums.md#workflowjobstate) | **required** · read-only |

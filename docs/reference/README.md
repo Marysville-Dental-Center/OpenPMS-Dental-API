@@ -97,7 +97,7 @@ Generated from the specification (`dist/openapi.yaml`). The guide explains how t
 | [Clearinghouse payers](clearinghouse-payers.md) | 5 | The payers the implementation can reach, by which channels and for which transactions. |
 | [Clearinghouse evidence](clearinghouse-evidence.md) | 6 | Every transaction with its raw payloads and any other evidence of what the payer returned, kept as patient data; and requests from the implementation for a person to act on a payer's site. |
 | [Workflow job types](workflow-job-types.md) | 1 | What the implementation can run. Each job type publishes a JSON Schema for its settings, so a client can draw a setup screen for a job type it has never seen. |
-| [Workflow jobs](workflow-jobs.md) | 7 | Configured jobs: a job type, a trigger (a schedule in practice time, or events), settings, a start-at time, and controls to preview, run now and pause. |
+| [Workflow jobs](workflow-jobs.md) | 8 | Configured jobs: a job type, a trigger (a schedule in practice time, or events), settings, a start-at time, and controls to preview, run now and pause. |
 | [Workflow templates](workflow-templates.md) | 6 | Message text per job, step, channel and language, with the variables it may use, and a preview. |
 | [Workflow sending](workflow-sending.md) | 6 | The practice-wide controls on outgoing messages: quiet hours, the global send switch, and the test allowlist for non-production setups. |
 | [Workflow runs](workflow-runs.md) | 5 | What each run did, and why, item by item; and everything workflow did for one patient. |

@@ -40,6 +40,8 @@ and lists only what it can run):
 | `ClockCheck` | While the program's database server clock check is on, compares the database server's clock with the time server the practice names, and alerts when it is off by more than a set number of seconds; never sets a clock. One job per practice; below |
 | `RadiologyOrders` | While the program's radiology order alerts are on (EHR), keeps a `Reminder` alert for each provider with scheduled radiology procedures that have no order entered, for the provider's users. One job per practice; below |
 | `DatabaseConnections` | Alerts when the database server's open connections pass a share of its maximum (half by default). One job per practice; below |
+| `ClaimSnapshot` | Claim snapshots at a set time, as Open Dental's service took them: each day, for the procedures completed that day, the fee, write-off and expected insurance payment of their primary claim procedure as they are then (`claimsnapshot`, `SnapshotTrigger` `Service`), for the reports that compare estimates with what was paid. **Its schedule is the practice's** (`TriggerFrom` `Practice`): daily at the program's `ClaimSnapshotRunTime`, only while `ClaimSnapshotEnabled` is on and `ClaimSnapshotTriggerType` is `Service`, when the program takes no snapshot at claim creation or payment, so the table has one writer at a time. One job per practice, made by the implementation; "Claim snapshots at a set time" below (decision 2026-12-12) |
+| `HieExport` | The health information exchange export, as Open Dental's service did it: for one HIE setting (`/hieclinics`), every 5 minutes for an hour from its `TimeOfDayExportCCD`, a summary of care (a CCD) for each patient queued for it, written as a file into the setting's export folder, the queue rows then removed. **Its schedule is the practice's** (`TriggerFrom` `Practice`, the program's HIE Setup). One job per HIE setting, made by the implementation, which also queues patients after its own appointment and patient writes where the program does; "HIE export" below (decision 2026-12-12) |
 | `ClaimStatusTracking` | Asks for the status of sent claims (276s), and files a task for staff when a claim is denied, pended or overdue |
 | `PredeterminationFollowUp` | Watches the predeterminations providers decided (`workflow/predeterminations`): when an answer raised the patient's portion by more than a tolerance, files a staff task to tell the patient; when no answer is back a set number of working days before the appointment that holds the procedure (unless only treatment options the patient declined hold it, `DeclinedOption`), files a staff task to go ahead or move it; marks an estimate lapsed after its lapse date (`WorkflowPredeterminationSettings`) |
 | `ClearinghouseDelivery` | Sends claims and attachments to payers on the channel each payer offers (electronic, fax, mail) |
@@ -176,6 +178,129 @@ of the recalls area (feature `RecallsArea` on `/recalls`).
   (`PartlySucceeded`). The run ends with an item (step `Summary`, `Done`) giving the counts: patients, recalls
   added, recalls changed, and of the changes how many moved a previous date, a due date and a scheduled date.
 - Feature `RecallSync` on `/workflow/jobs`, listed once the job does all of the above.
+
+**Claim snapshots at a set time** (`ClaimSnapshot`, decision 2026-12-12). Open Dental's service snapshot (the
+program's `ClaimSnapshots.CreateClaimSnapShotService`), taken by the API. A claim snapshot is a reporting copy of a
+claim procedure's figures, not a billing write.
+- *When it runs* is the practice's setting (`TriggerFrom` `Practice`), read from the practice database before each
+  scheduling decision and never written: while the preference `ClaimSnapshotEnabled` is on and
+  `ClaimSnapshotTriggerType` is `Service`, daily at the time of day of `ClaimSnapshotRunTime` (kept as a date and
+  time, `1881-01-01 23:30:00` by default; its date is not used), in practice time; otherwise on no schedule
+  (`NextRunAt` null). A `ClaimSnapshotRunTime` that is not a time, while the setting chooses `Service`, gives no
+  schedule and a `NeedsPerson` alert (code `claim_snapshot_no_time`), resolved on its own when it is one.
+  `runWorkflowJob` runs it at once. One run at a time (`409` `run_in_progress`).
+- *One writer:* the program takes its snapshots at claim creation and when an insurance payment is received only
+  when `ClaimSnapshotTriggerType` names those, and with `Service` deletes none when a new claim is cancelled. So
+  with `Service` this job is the table's only writer, and with another trigger it writes nothing: a run then takes
+  no snapshot, and its summary says why.
+- *The day:* the practice date of the time the run was due, so a scheduled run that starts after midnight still
+  takes the day it was due; today for a run started by `runWorkflowJob`.
+- *Which claim procedures:* the procedures with `ProcStatus` `C` and that `DateComplete`; their claim procedures on
+  the patient's primary coverage (a `patplan` of the claim procedure's patient with `Ordinal` 1 and the claim
+  procedure's `InsSubNum`), leaving out `Preauth` and `Adjustment`; of several for one procedure, the one with the
+  highest `ClaimNum`, then the newest `SecDateEntry`, then the highest `ClaimProcNum`. When that one's `Status` is
+  `CapClaim`, `CapComplete`, `CapEstimate`, `Supplemental` or `InsHist`, the procedure gets no snapshot, as Open
+  Dental's service did.
+- *The snapshot:* a `claimsnapshot` row with `ProcNum`, `ClaimProcNum`, `ClaimType` empty, `Fee` the procedure's
+  `ProcFee`, `InsPayEst` the claim procedure's `InsEstTotal`, `Writeoff` its `WriteOff` when its `Status` is
+  `NotReceived` or `Received`, else its `WriteOffEstOverride` when that is not -1, else its `WriteOffEst`;
+  `SnapshotTrigger` `Service`; `DateTEntry` the time it is written. None is written when a snapshot of that
+  procedure and claim procedure already exists, whatever its trigger (the program's insert refuses one too), so a
+  second run of the same day writes nothing.
+- *The job:* one per practice (`AllowsMultiple` false, category `Claims`, no settings; it sends nothing), made by
+  the implementation, enabled and named "Claim Snapshots", when it lists the feature and the practice has none: a
+  database whose setting already chose `Service` is snapshotted from then on (owner, 2026-12-12: "Run at once").
+  A person may pause it, but not delete it (`409` `job_required`).
+- *What the run shows:* `Considered` counts the procedures completed that day. Each snapshot written is an item
+  (`Done`, step `Snapshot`, with its `PatNum` and `ClaimNum`, `Resource` `/claimsnapshots/{ClaimSnapshotNum}`); a
+  procedure without one is counted, not itemized. A snapshot that cannot be written is a `Failed` `InternalError`
+  item, and the run goes on (`PartlySucceeded`). The run ends with an item (step `Summary`, `Done`) giving the
+  counts: procedures completed that day, snapshots written, already taken, no primary claim procedure, left out by
+  status; or, when the setting does not choose `Service`, saying so. No security log entry and no event, as Open
+  Dental's service.
+- Feature `ClaimSnapshot` on `/workflow/jobs`, listed once the job does all of the above.
+
+**HIE export** (`HieExport`, decision 2026-12-12). Open Dental's service's health information exchange export (the
+program's `HieQueues.ProcessQueues`), run by the API: summaries of care written as files into a folder that the
+practice's exchange picks up. Nothing is sent to an outside party; the folder is the integration.
+- *The settings:* the program's HIE Setup keeps one HIE setting per clinic (`hieclinic`, `/hieclinics`;
+  `ClinicNum` 0 for headquarters), read from the practice database before each scheduling decision and each run,
+  and never written by the API. A setting is on when `IsEnabled` is true and `PathExportCCD` is not empty. A
+  patient's HIE setting is the one that is on for the patient's `ClinicNum`, else the one that is on for
+  headquarters (of two for one clinic, the lower `HieClinicNum`).
+- *The jobs:* one per HIE setting (`AllowsMultiple` true, category `Patients`, `ClinicNum` the setting's clinic,
+  null for headquarters; settings `{"HieClinicNum": n}`, read only; it sends nothing), made by the implementation,
+  enabled and named "HIE Export" (followed by the clinic's abbreviation, for a clinic), when it lists the feature
+  and the setting has no job: an HIE setting already on is exported from then on (owner, 2026-12-12: "Run at
+  once"). A job is deleted with its setting; its runs and items are kept. `createWorkflowJob` with this type is
+  `409` `job_made_by_implementation`; a person may pause a job, but not delete it while its setting exists (`409`
+  `job_required`).
+- *The schedule* (`TriggerFrom` `Practice`): while its setting is on, every 5 minutes for an hour from the
+  setting's `TimeOfDayExportCCD` (to the minute), in practice time: at that time and every 5 minutes after it, up
+  to an hour after it, inclusive (13 runs a day), past midnight when the hour crosses it. It shows as `Interval`,
+  `Every` `00:05:00`, `WindowStart` that time and `WindowEnd` an hour later (earlier than `WindowStart` when the
+  hour crosses midnight). A setting that is off gives no schedule (`NextRunAt` null). `runWorkflowJob` runs it at
+  once, also outside its hour. One run at a time per job.
+- *Which patients:* those in the queue (`hiequeue`) when the run starts, each once, whose HIE setting is the job's;
+  the queue rows read then are the ones the run removes, so a row added during the run waits for the next run. A
+  queued patient whose chart does not exist, or who has no HIE setting that is on, is dropped (the queue rows
+  removed) by any `HieExport` run, as Open Dental's service did.
+- *The folder:* `PathExportCCD` as the implementation's host reaches it: a shared folder (a path on one program
+  computer's own disk cannot be reached). `checkHieExportFolder` tells HIE Setup whether it can be. When a run
+  cannot write there, it exports nothing and keeps every queue row of its patients, ends `Failed`
+  (`export_folder_unreachable`), and raises a `NeedsPerson` alert (code `hie_export_folder.<HieClinicNum>`,
+  `Resource` `/hieclinics/<HieClinicNum>`, the job's `ClinicNum`): "The HIE export folder cannot be reached from
+  the OpenPMS API.", resolved on its own once a run writes there or the setting is off or gone.
+- *Medicaid only:* when the setting's `SupportedCarrierFlags` has `Medicaid`, a patient is exported only when one
+  of their patient plans is with a carrier whose `ElectID` is a Medicaid payer (the first `electid` row with that
+  `PayorID` has `IsMedicaid`); other patients are dropped. Open Dental's service looked for a Medicaid carrier
+  among all the queued patients' plans at once; the API looks at the patient's own, as the setting says.
+- *The document* is the program's summary of care (`EhrCCD.GenerateSummaryOfCare` without its validation, as Open
+  Dental's service made it): an HL7 C-CDA Continuity of Care Document (`ClinicalDocument`, templates
+  `2.16.840.1.113883.10.20.22.1.1` and `2.16.840.1.113883.10.20.22.1.2`, LOINC `34133-9`, title "Continuity of Care
+  Document"), UTF-8, with an `xml-stylesheet` instruction for `ccd.xsl`. Its header: the patient (`PatNum` under
+  the practice's patient root, `oidinternal` `IDType` `Patient`; the SSN when it has 9 digits; address; the first
+  of the wireless, home and work phones; name and title; gender; birth date; marital status; race and ethnicity;
+  a three-letter language), the author (the patient's primary provider, with the practice's address and phone),
+  the custodian and the legal authenticator (the practice's default provider; with clinics, the patient's
+  clinic's name, address and phone), and the service event with the primary provider. Its sections, each with its
+  narrative table and its entries: allergies, encounters, functional status, immunizations, medications, plan of
+  care, problems, procedures, reason for referral ("Transfer of care to another provider."), results, social
+  history (smoking status) and vital signs, filtered as the program filters them (for example allergies only with
+  a medication's RxNorm code or a UNII code, encounters with a SNOMED CT code, procedures neither deleted,
+  treatment planned nor referred out, lab results with an observation code, smoking assessments with a SNOMED CT
+  result). A value the document needs and the records lack is written empty, as the program does without
+  validation; no patient is refused for it. For the same records the document is the program's, except the
+  identifiers made fresh for each document (GUIDs and random IDs) and the times it was made, which are in practice
+  time with its offset. The reference is the program's generator and its recorded documents (OpenPMS-Dental
+  `OpenPmsDentalBusiness/Misc/EhrCCD.cs`, `tests/EhrTests/CdaGeneratedCcdTests.cs` and its golden pages). Making
+  it is entered in the security log for the patient as the program's generator enters it (`Copy`, "CCD
+  generated"), under the job's acting user (`ActsAsUserNum`), else under no user, with the API as its source.
+- *The file:* `ccd_<yyyyMMdd>_<PatNum>.xml` in the folder, the date the practice's; when that name is taken,
+  `ccd_<yyyyMMdd>_<PatNum>_<n>.xml` with the smallest free `n` from 1; a file is never overwritten. After it, an
+  `ehrmeasureevent` for the patient (`EventType` `SummaryOfCareProvidedToDrElectronic`, `DateTEvent` now,
+  `MoreInfo` empty; event `ehrmeasureevent.created`) and the patient's queue rows read at the start removed. A
+  patient whose document or file fails keeps their queue rows and is tried at the next run.
+- *What the run shows:* `Considered` counts the patients the run took. Each file is an item (`Done`, step
+  `Export`, the `PatNum`, `ReasonDetail` the file's name); each dropped patient an item (`Skipped` `NotEligible`,
+  step `Drop`: "No chart.", "No HIE setting is on for the patient's clinic or headquarters." or "No Medicaid
+  plan."); a document that cannot be made is `Failed` `RenderFailed`, a file that cannot be written `Failed`
+  `InternalError`. The run ends with an item (step `Summary`, `Done`) giving the counts. No name, birth date or
+  content of a document is in an item or a log.
+- *Queueing:* while an HIE setting is on, the implementation adds a `hiequeue` row for the patient (`PatNum`) in
+  the same transaction as each of its own writes after which the program queues one: an appointment made,
+  changed, moved, scheduled from a planned one, completed, broken, sent to the Unscheduled list or deleted
+  (`createAppointment`, `createPlannedAppointment`, `updateAppointment`, `moveAppointment`,
+  `schedulePlannedAppointment`, `completeAppointment`, `breakAppointment`, `unscheduleAppointment`,
+  `deleteAppointment`, and the bookings that make, move or cancel one: `createSchedulingBooking`,
+  `moveSchedulingBooking`, `cancelSchedulingBooking`, `bookSchedulingRequest`, `bookSchedulingRelease`,
+  `bookSchedulingLink`); a chart made or a patient's information saved (`createPatient`, `updatePatient`,
+  `updatePatientMe`, `submitPatientMeRegistration`, `createPatientMeIntakeNewPatient`,
+  `createCommContactPatient`), one row for each patient. Confirming, arriving, seating, dismissing, notes,
+  merges and the other writes queue nothing, as in the program. The program keeps queueing after its own writes
+  until its appointments and patients areas move.
+- Feature `HieExport` on `/workflow/jobs`, listed once the jobs, the queueing and `checkHieExportFolder` do all of
+  the above.
 
 **The practice's alert checks** (decision 2026-12-12). Five job types keep workflow alerts (`/workflow/alerts`) equal to
 a condition of the practice, in place of the alerts the program raised on its own computers (and of two that Open
