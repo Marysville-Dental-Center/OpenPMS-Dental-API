@@ -2,7 +2,7 @@
 
 # Payments
 
-Processor-neutral payments. **Card and bank details never reach the API:** a processor's hosted fields or hosted page (or a card terminal) collect them, and the API receives only the processor's token and reference. Which processor sits behind this part, and its account and credentials, belong to the implementation and the practice; the processor is reached from the practice's server, with the practice's own account, and the part is off until the practice turns it on. The API is never on the internet, so it never waits for a processor to call it: it asks the processor for results.  The flow: a client starts an **intent** (who pays, how much, for what), shows the processor's hosted fields or page with what the intent returns, and confirms the intent with the processor's token; the API charges and records a **transaction** (approved, declined or failed). An approved transaction **waits to be posted** to the ledger (`/payments/topost`) as a payment with its splits. In the reference implementation the Open PMS client posts it (with the processor's reference) and marks it posted, because ledger writes stay in the client; once the API's billing engine exists (in workflow), `POST /payments/transactions/{TransactionNum}/Post` posts it. Writes that change the ledger are marked `x-billing-write: true`. **The program links' card processors** (decision 2026-12-12). The Open PMS program's card processor program links PayConnect (version 2), EdgeExpress, Xcharge (its X-Web gateway) and MeetInTheCloud (Global Payments V2) are processors of this part: `ProcessorNum` is the program link's `ProgramNum`, and a processor is listed enabled for a clinic while its program link is usable for it (`listSystemProgramLinks`). Their credentials are kept only in the API's key store (`setSystemProgramLinkCredentials`), so every call to these processors is the API's: the `RecurringCharges` workflow job, and every staff action of the program's payment, card, claim payment and setup windows through this part. Each processor's part is listed as its feature on `/payments` (`PayConnect`, `EdgeExpress`, `Xcharge`, `MeetInTheCloud`); the program routes that processor's desk actions and its recurring charges through the API in the same release, never one without the other, and keeps no copy of its credentials. PaySimple is the exception (decision 2026-12-12): its one-time desk transactions stay the program's, with the program's own encrypted copy of its credentials, and only its recurring charges, ACH status and webhook review are the API's. - *What the program keeps:* the ledger, as this part's flow says: from each transaction the payment window   writes the payment and its splits (`MarkPosted`), the void payment for a voided charge, its security log   entries and the receipt it prints (`ReceiptLines`); and its list of card terminals (`payterminal`, filled from   `listPaymentsTerminals`). - *Saved methods are the patient's cards:* for these processors a saved method is the patient's `creditcard`   row holding the processor's token, and `PaymentMethodNum` is its `CreditCardNum`, also for cards saved before   the release. Saving one (`SaveMethod`, or `createPaymentsMethodSession`) inserts the row as the program did   (the token in the processor's column, the masked number, the expiry, `CCSource`, the clinic), with the   window's consent wording; deleting one deletes the token at the processor and then the row; changing its   expiry changes both (EdgeExpress). The card's recurring schedule stays the program's to edit. - *PayConnect 2:* `Terminal` (its cloud terminals; an answer may take up to 190 seconds, which   `getPaymentsIntent` waits for by asking), `HostedPage` (its embedded card page: the client shows it and asks   `getPaymentsIntent` when the page reports back), `SavedMethod` (a sale or `AuthOnly` on the token), refunds   of its transactions in full or in part, voids, the customer's signature (`addPaymentsTransactionSignature`),   the surcharge it adds (`Surcharge`), and adding a card on its page (`createPaymentsMethodSession`). - *EdgeExpress,* card not present: `HostedPage` (its pay page, for a sale or `AuthOnly`), `SavedMethod` (the pay   page with the alias, as the program does), `Return`, `Force` with the approval code, voids, adding a card on   the pay page, changing a card's expiry and deleting a card. Each call is an `xwebresponse` row as the program   wrote it, settled by whoever gets the answer first: the window asking `getPaymentsIntent`, or the   `EdgeExpressReconcile` workflow job for a session nobody asked about. - *Xcharge,* through X-Web: returns and voids of X-Web payments, and deleting a saved alias, each an   `xwebresponse` row as the program wrote it. - *MeetInTheCloud* (Global Payments V2): `Terminal` (its cloud devices: the API sends the command and asks for   its result), `SavedMethod`, `Return` (an amount back to a saved card or at a terminal; it refunds by amount,   not by reference), voids, saving the card of an approved terminal sale (`SaveMethod`), and the terminals'   state (`listPaymentsTerminals` with `Refresh`). - *Not API calls:* EdgeExpress's card terminal and its cards saved at the terminal (the RCM service on the   practice computer, which is given the account's credentials there), and the desktop X-Charge client (which   signs in with its own user name and password, not the X-Web credentials the API keeps). The X-Charge client's   sign-in stays the program's; how EdgeExpress's terminal gets its credentials is open (decision 2026-12-12). - *Never charged twice:* each charge has one reference, kept by the API before the call and sent wherever the   processor takes one (PayConnect 2's invoice number, EdgeExpress's and X-Web's order ID, Global Payments V2's   idempotency key and reference). An answer not received puts the charge in doubt, and a charge in doubt is   never sent again: the API asks the processor once by its reference where it can be asked (PayConnect 2,   EdgeExpress's session, Global Payments V2) and settles it by the answer; otherwise the transaction is   `Failed` with `DeclineCode` `outcome_unknown`, and the `NeedsPerson` workflow alert   `card_charge_in_doubt.<TransactionNum>` asks a person to check the processor before the card is charged again.   The processor's own duplicate check stays on unless the window sends `ForceDuplicate`.
+Processor-neutral payments. **Card and bank details never reach the API:** a processor's hosted fields or hosted page (or a card terminal) collect them, and the API receives only the processor's token and reference. Which processor sits behind this part, and its account and credentials, belong to the implementation and the practice; the processor is reached from the practice's server, with the practice's own account, and the part is off until the practice turns it on. The API is never on the internet, so it never waits for a processor to call it: it asks the processor for results.  The flow: a client starts an **intent** (who pays, how much, for what), shows the processor's hosted fields or page with what the intent returns, and confirms the intent with the processor's token; the API charges and records a **transaction** (approved, declined or failed). An approved transaction **waits to be posted** to the ledger (`/payments/topost`) as a payment with its splits. In the reference implementation the Open PMS client posts it (with the processor's reference) and marks it posted, because ledger writes stay in the client; once the API's billing engine exists (in workflow), `POST /payments/transactions/{TransactionNum}/Post` posts it. Writes that change the ledger are marked `x-billing-write: true`.
 
 [Reference index](README.md)
 
@@ -36,7 +36,6 @@ Operation: `listPaymentsTerminals` · since 1.0 · permission: `CreditCardTermin
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `Refresh` | query | boolean | Asks the processor for its terminals and their state now, as the program's setup windows do (PayConnect 2's terminal list, Global Payments V2's device check); a terminal the practice has not added has `TerminalNum` 0. |
 
 | Response | Meaning |
 |---|---|
@@ -335,57 +334,6 @@ Request body (`application/json`): object
 | `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
 
-### `POST /payments/transactions/ByReference`
-
-**Refund or void a processor transaction this part did not make, by the processor's reference.**
-
-For a card payment taken before the processor's part was listed, as the program's windows refund and void by the reference in the payment: `Void` reverses the whole transaction while the processor still allows it; `Refund` gives back `Amount` (the whole amount when null) where the processor refunds by reference (PayConnect 2, EdgeExpress, Xcharge's X-Web); otherwise `422` `operation_not_supported` (Global Payments V2 refunds by amount: an intent with `Operation` `Return`). The outcome is recorded as a transaction of this part (`Kind` `Refund`, or for a void a `Charge` in state `Voided`) that waits to be posted as the program's negative or void payment. Emits `payments.transaction.refunded` or `payments.transaction.voided`.
-
-Operation: `createPaymentsTransactionByReference` · since 1.0 · permission: `PaymentEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-
-Request body (`application/json`): [PaymentsByReference](#paymentsbyreference)
-
-| Response | Meaning |
-|---|---|
-| `200` | The refund, or the voided transaction. (application/json: [PaymentsTransaction](#paymentstransaction)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `503` | A dependency is down (the database, the file store, an outside party). |
-| `default` | An error. |
-
-### `POST /payments/transactions/{TransactionNum}/Signature`
-
-**Send the customer's signature for an approved card charge to the processor.**
-
-PayConnect 2 only, as the program's signature pad step (`422` `operation_not_supported` for another processor): the client captures the signature on the practice computer and sends the picture; the API sends it to the processor with the transaction's reference and keeps nothing.
-
-Operation: `addPaymentsTransactionSignature` · since 1.0 · permission: `PaymentCreate`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `TransactionNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-
-Request body (`application/json`): object
-
-| Response | Meaning |
-|---|---|
-| `204` | Sent. |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `503` | A dependency is down (the database, the file store, an outside party). |
-| `default` | An error. |
-
 ### `GET /payments/transactions/{TransactionNum}/receipt`
 
 **Get a receipt for a transaction (PDF).**
@@ -408,19 +356,6 @@ Operation: `getPaymentsTransactionReceipt` · since 1.0 · permission: `AccountM
 
 ## Schemas
 
-### PaymentsByReference
-
-| Field | Type | Notes |
-|---|---|---|
-| `ProcessorNum` | integer (int64) | **required** |
-| `PatNum` | integer (int64) | **required** |
-| `ClinicNum` | integer (int64), or null | The clinic whose credentials the original was made with. |
-| `Action` | one of `Refund`, `Void` | **required** |
-| `ProcessorReference` | string | **required** · The processor's transaction ID or reference number, as the payment holds it. |
-| `Amount` | number, money, or null | For `Refund`; null for the whole amount. |
-| `PayNum` | integer (int64), or null | The ledger payment it reverses |
-| `Reason` | string | **required** |
-
 ### PaymentsIntent
 
 | Field | Type | Notes |
@@ -437,7 +372,6 @@ Operation: `getPaymentsTransactionReceipt` · since 1.0 · permission: `AccountM
 | `Channel` | one of `HostedFields`, `HostedPage`, `Terminal`, `SavedMethod` | **required** |
 | `ProcessorNum` | integer (int64) |  |
 | `TerminalNum` | integer (int64), or null |  |
-| `Operation` | one of `Sale`, `AuthOnly`, `Force`, `Return` |  |
 | `State` | [PaymentsIntentState](enums.md#paymentsintentstate) | **required** |
 | `Client` | object, or null | What the client needs to show the processor's step. |
 | `TransactionNum` | integer (int64), or null | Once confirmed. |
@@ -465,9 +399,6 @@ Operation: `getPaymentsTransactionReceipt` · since 1.0 · permission: `AccountM
 | `ReturnUrl` | string (uri), or null | For a hosted page |
 | `ClinicNum` | integer (int64), or null |  |
 | `Note` | string, or null |  |
-| `Operation` | one of `Sale`, `AuthOnly`, `Force`, `Return` | `AuthOnly`: an authorization without capture; `Force`: a sale of an authorization given by phone, with `AuthCode`; `Return`: money back to a card (a saved method, or at a terminal) not tied to a transaction of this part (a refund of one is `refundPaymentsTransaction`). What each processor offers is in "The program links' card processors"; another is `422` `operation_not_supported`. |
-| `AuthCode` | string, or null | For `Force`, the approval code. |
-| `ForceDuplicate` | boolean | Turns off the processor's duplicate check for this charge, as the program's windows allow. |
 
 ### PaymentsIntentList
 
@@ -510,9 +441,6 @@ The URL of the next page, or null on the last page.
 | `UserNum` | integer (int64), or null |  |
 | `DateTime` | string (date-time) | **required** |
 | `Reason` | string, or null | For a refund or void. |
-| `Operation` | one of `Sale`, `AuthOnly`, `Force`, `Return`, `None`, or null | How the charge, or the money back, was made. |
-| `Surcharge` | number, money, or null | The surcharge the processor added (PayConnect 2), recorded by the program as the payment's merchant fee. |
-| `ReceiptLines` | array of string | The processor's receipt data, one line each (never a full card number), from which the client prints its receipt. |
 
 ### PaymentsSplit
 

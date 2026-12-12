@@ -811,60 +811,36 @@ tags:
     on or off and the model, ambient recording and the appointment types it is offered on, the consent text and announcements,
     how long unreviewed jobs are kept, who may review for whom, and the transcription queue''s lease and live phrase timeout.'
 - name: Payments
-  description: "Processor-neutral payments. **Card and bank details never reach the API:** a processor's hosted\nfields or\
-    \ hosted page (or a card terminal) collect them, and the API receives only the processor's\ntoken and reference. Which\
-    \ processor sits behind this part, and its account and credentials, belong\nto the implementation and the practice; the\
-    \ processor is reached from the practice's server, with the\npractice's own account, and the part is off until the practice\
-    \ turns it on. The API is never on the\ninternet, so it never waits for a processor to call it: it asks the processor\
-    \ for results.\n\nThe flow: a client starts an **intent** (who pays, how much, for what), shows the processor's hosted\n\
-    fields or page with what the intent returns, and confirms the intent with the processor's token; the\nAPI charges and\
-    \ records a **transaction** (approved, declined or failed). An approved transaction\n**waits to be posted** to the ledger\
-    \ (`/payments/topost`) as a payment with its splits. In the\nreference implementation the Open PMS client posts it (with\
-    \ the processor's reference) and marks it\nposted, because ledger writes stay in the client; once the API's billing engine\
-    \ exists (in workflow),\n`POST /payments/transactions/{TransactionNum}/Post` posts it. Writes that change the ledger are\
-    \ marked\n`x-billing-write: true`.\n**The program links' card processors** (decision 2026-12-12). The Open PMS program's\
-    \ card processor program\nlinks PayConnect (version 2), EdgeExpress, Xcharge (its X-Web gateway) and MeetInTheCloud (Global\
-    \ Payments V2)\nare processors of this part: `ProcessorNum` is the program link's `ProgramNum`, and a processor is listed\n\
-    enabled for a clinic while its program link is usable for it (`listSystemProgramLinks`). Their credentials are\nkept only\
-    \ in the API's key store (`setSystemProgramLinkCredentials`), so every call to these processors is the\nAPI's: the `RecurringCharges`\
-    \ workflow job, and every staff action of the program's payment, card, claim payment\nand setup windows through this part.\
-    \ Each processor's part is listed as its feature on `/payments`\n(`PayConnect`, `EdgeExpress`, `Xcharge`, `MeetInTheCloud`);\
-    \ the program routes that processor's desk actions and\nits recurring charges through the API in the same release, never\
-    \ one without the other, and keeps no copy of\nits credentials. PaySimple is the exception (decision 2026-12-12): its\
-    \ one-time desk transactions stay the\nprogram's, with the program's own encrypted copy of its credentials, and only its\
-    \ recurring charges, ACH status\nand webhook review are the API's.\n- *What the program keeps:* the ledger, as this part's\
-    \ flow says: from each transaction the payment window\n  writes the payment and its splits (`MarkPosted`), the void payment\
-    \ for a voided charge, its security log\n  entries and the receipt it prints (`ReceiptLines`); and its list of card terminals\
-    \ (`payterminal`, filled from\n  `listPaymentsTerminals`).\n- *Saved methods are the patient's cards:* for these processors\
-    \ a saved method is the patient's `creditcard`\n  row holding the processor's token, and `PaymentMethodNum` is its `CreditCardNum`,\
-    \ also for cards saved before\n  the release. Saving one (`SaveMethod`, or `createPaymentsMethodSession`) inserts the\
-    \ row as the program did\n  (the token in the processor's column, the masked number, the expiry, `CCSource`, the clinic),\
-    \ with the\n  window's consent wording; deleting one deletes the token at the processor and then the row; changing its\n\
-    \  expiry changes both (EdgeExpress). The card's recurring schedule stays the program's to edit.\n- *PayConnect 2:* `Terminal`\
-    \ (its cloud terminals; an answer may take up to 190 seconds, which\n  `getPaymentsIntent` waits for by asking), `HostedPage`\
-    \ (its embedded card page: the client shows it and asks\n  `getPaymentsIntent` when the page reports back), `SavedMethod`\
-    \ (a sale or `AuthOnly` on the token), refunds\n  of its transactions in full or in part, voids, the customer's signature\
-    \ (`addPaymentsTransactionSignature`),\n  the surcharge it adds (`Surcharge`), and adding a card on its page (`createPaymentsMethodSession`).\n\
-    - *EdgeExpress,* card not present: `HostedPage` (its pay page, for a sale or `AuthOnly`), `SavedMethod` (the pay\n  page\
-    \ with the alias, as the program does), `Return`, `Force` with the approval code, voids, adding a card on\n  the pay page,\
-    \ changing a card's expiry and deleting a card. Each call is an `xwebresponse` row as the program\n  wrote it, settled\
-    \ by whoever gets the answer first: the window asking `getPaymentsIntent`, or the\n  `EdgeExpressReconcile` workflow job\
-    \ for a session nobody asked about.\n- *Xcharge,* through X-Web: returns and voids of X-Web payments, and deleting a saved\
-    \ alias, each an\n  `xwebresponse` row as the program wrote it.\n- *MeetInTheCloud* (Global Payments V2): `Terminal` (its\
-    \ cloud devices: the API sends the command and asks for\n  its result), `SavedMethod`, `Return` (an amount back to a saved\
-    \ card or at a terminal; it refunds by amount,\n  not by reference), voids, saving the card of an approved terminal sale\
-    \ (`SaveMethod`), and the terminals'\n  state (`listPaymentsTerminals` with `Refresh`).\n- *Not API calls:* EdgeExpress's\
-    \ card terminal and its cards saved at the terminal (the RCM service on the\n  practice computer, which is given the account's\
-    \ credentials there), and the desktop X-Charge client (which\n  signs in with its own user name and password, not the\
-    \ X-Web credentials the API keeps). The X-Charge client's\n  sign-in stays the program's; how EdgeExpress's terminal gets\
-    \ its credentials is open (decision 2026-12-12).\n- *Never charged twice:* each charge has one reference, kept by the\
-    \ API before the call and sent wherever the\n  processor takes one (PayConnect 2's invoice number, EdgeExpress's and X-Web's\
-    \ order ID, Global Payments V2's\n  idempotency key and reference). An answer not received puts the charge in doubt, and\
-    \ a charge in doubt is\n  never sent again: the API asks the processor once by its reference where it can be asked (PayConnect\
-    \ 2,\n  EdgeExpress's session, Global Payments V2) and settles it by the answer; otherwise the transaction is\n  `Failed`\
-    \ with `DeclineCode` `outcome_unknown`, and the `NeedsPerson` workflow alert\n  `card_charge_in_doubt.<TransactionNum>`\
-    \ asks a person to check the processor before the card is charged again.\n  The processor's own duplicate check stays\
-    \ on unless the window sends `ForceDuplicate`.\n"
+  description: 'Processor-neutral payments. **Card and bank details never reach the API:** a processor''s hosted
+
+    fields or hosted page (or a card terminal) collect them, and the API receives only the processor''s
+
+    token and reference. Which processor sits behind this part, and its account and credentials, belong
+
+    to the implementation and the practice; the processor is reached from the practice''s server, with the
+
+    practice''s own account, and the part is off until the practice turns it on. The API is never on the
+
+    internet, so it never waits for a processor to call it: it asks the processor for results.
+
+
+    The flow: a client starts an **intent** (who pays, how much, for what), shows the processor''s hosted
+
+    fields or page with what the intent returns, and confirms the intent with the processor''s token; the
+
+    API charges and records a **transaction** (approved, declined or failed). An approved transaction
+
+    **waits to be posted** to the ledger (`/payments/topost`) as a payment with its splits. In the
+
+    reference implementation the Open PMS client posts it (with the processor''s reference) and marks it
+
+    posted, because ledger writes stay in the client; once the API''s billing engine exists (in workflow),
+
+    `POST /payments/transactions/{TransactionNum}/Post` posts it. Writes that change the ledger are marked
+
+    `x-billing-write: true`.
+
+    '
 - name: PaymentsMethods
   description: Saved payment methods, as processor tokens, kept only with the patient's consent.
 - name: PaymentsSchedules
@@ -1236,27 +1212,23 @@ paths:
         placements, reinstatements, suspensions and cancellations and the Account module''s suspension (`/transworld`), and
         the account updates (the `TransworldSync` job). The program keeps no copy | `Transworld`, `TransworldSync` |
 
-        | `PayConnect` | `ApiKey` (practice), `Secret` (practice default, and per clinic) | Every call to PayConnect 2: the
-        recurring charges on its tokens (the `RecurringCharges` job) and the staff''s charges, refunds, voids, saved cards,
-        signatures and terminals (`/payments`); the program keeps no copy (decision 2026-12-12) | `RecurringCharges` (on `/workflow/jobs`),
-        `PayConnect` (on `/payments`) |
+        | `PayConnect` | `ApiKey` (practice), `Secret` (practice default, and per clinic) | Charges recurring charges on PayConnect
+        2 tokens (the `RecurringCharges` job). The program keeps its copy for its charges at the desk | `RecurringCharges`
+        (on `/workflow/jobs`) |
 
-        | `EdgeExpress` | `XWebID`, `AuthKey`, `TerminalID` (practice default, and per clinic) | Every card-not-present call:
-        the recurring charges on its aliases (the `RecurringCharges` job), the staff''s pay pages, charges, returns, voids
-        and saved cards (`/payments`), and the settling of pay page sessions nobody asked about (the `EdgeExpressReconcile`
-        job). Its card terminal (the RCM service on the practice computer) is not an API call (decision 2026-12-12) | `RecurringCharges`,
-        `EdgeExpressReconcile` (on `/workflow/jobs`), `EdgeExpress` (on `/payments`) |
+        | `EdgeExpress` | `XWebID`, `AuthKey`, `TerminalID` (practice default, and per clinic) | Charges recurring charges
+        on EdgeExpress aliases, card not present (the `RecurringCharges` job), and settles the pay page sessions whose answer
+        the program did not receive (the `EdgeExpressReconcile` job). The program keeps its copy for its charges at the desk
+        | `RecurringCharges`, `EdgeExpressReconcile` (on `/workflow/jobs`) |
 
-        | `Xcharge` | `XWebID`, `AuthKey`, `TerminalID` (practice default, and per clinic) | Every X-Web call: the recurring
-        charges on X-Charge aliases (the `RecurringCharges` job), as the program''s automated mode made them, and the staff''s
-        X-Web returns, voids and alias deletions (`/payments`). The API never uses the desktop X-Charge client, whose own
-        user name and password stay the program''s | `RecurringCharges` (on `/workflow/jobs`), `Xcharge` (on `/payments`)
+        | `Xcharge` | `XWebID`, `AuthKey`, `TerminalID` (practice default, and per clinic) | Charges recurring charges on
+        X-Charge aliases through X-Web (the `RecurringCharges` job), as the program''s automated mode did; the desktop X-Charge
+        client is never used. The program keeps its copy for its charges at the desk | `RecurringCharges` (on `/workflow/jobs`)
         |
 
-        | `MeetInTheCloud` | `AppId`, `AppKey` (practice default, and per clinic) | Every call to Global Payments V2: the
-        recurring charges on its saved cards (the `RecurringCharges` job) and the staff''s terminal and saved-card charges,
-        returns, voids and terminal checks (`/payments`); the program keeps no copy (decision 2026-12-12) | `RecurringCharges`
-        (on `/workflow/jobs`), `MeetInTheCloud` (on `/payments`) |
+        | `MeetInTheCloud` | `AppId`, `AppKey` (practice default, and per clinic) | Charges recurring charges on Global Payments
+        V2 saved cards (the `RecurringCharges` job). The program keeps its copy for its charges at the desk | `RecurringCharges`
+        (on `/workflow/jobs`) |
 
 
         **The practice''s own identifiers** (decision 2026-12-12): where a vendor identifies the integration that calls
@@ -1270,6 +1242,17 @@ paths:
         Open Dental''s `1065` refused). There is no default: until it is set the program link is not usable
 
         (`409` `program_link_not_usable`, `Problems` naming it).
+
+
+        For the card processors `PayConnect`, `EdgeExpress`, `Xcharge` and `MeetInTheCloud` both keep an encrypted copy
+
+        (decision 2026-12-12): the API''s, sealed in its key store, taken over by copying the program''s value, never
+
+        blanking it, for the periodic work only (recurring charges on saved tokens, EdgeExpress''s reconciliation); and
+
+        the program''s, for the one-time charges, refunds and voids at the desk, which stay the program''s, so card and
+
+        bank account numbers never reach the API. The program''s setup windows send a changed credential to both.
 
 
         A credential of scope `Clinic` is set for `ClinicNum` 0 (the practice''s default) and may be set for a clinic,
@@ -1423,9 +1406,8 @@ paths:
         \ connection, as the program's connection check does;\n  the server's host key is checked against the program's remembered\
         \ SSH host keys (a changed key: `Passed`\n  false, the message naming both fingerprints, and nothing sent).\n- `PayConnect`\
         \ and `MeetInTheCloud`: the test the program's setup window makes for that processor, which\n  charges nothing (decision\
-        \ 2026-12-12); for `MeetInTheCloud` the result lists the accounts the credentials\n  reach (`Accounts`), from which\
-        \ the setup window picks the account.\n- `Podium`, `EdgeExpress` and `Xcharge`: the program has no test; `409` `test_not_offered`.\n\
-        Emits `programlink.updated` when a test is recorded.\n"
+        \ 2026-12-12).\n- `Podium`, `EdgeExpress` and `Xcharge`: the program has no test; `409` `test_not_offered`.\nEmits\
+        \ `programlink.updated` when a test is recorded.\n"
       tags:
       - Program link credentials
       x-since: '1.0'
@@ -80860,68 +80842,68 @@ paths:
         \ status (and settled ones', for late returns) and sets the payment's status, with a note line, a security log entry\
         \ and, for one that failed, an alert. \"The program links' jobs\" below |\n| `EdgeExpressReconcile` | The card processor\
         \ program link EdgeExpress's pay page sessions: every 2 minutes while one may still be open, asks EdgeExpress for\
-        \ the outcome of each session whose page closed without anyone getting the answer and settles it as the program's\
-        \ reconcile job did (the session's row, a card saved, a charge approved after its window closed waiting to be posted,\
-        \ with an alert). \"The program links' jobs\" below (decision 2026-12-12) |\n| `TransworldSync` | The collection agency\
-        \ program link Transworld's account updates: at the send time and repeat interval set in the program's Transworld\
-        \ Setup (`TriggerFrom` `Practice`), sends the agency each change to the accounts of guarantors placed with it (charges,\
-        \ payments, insurance, adjustments, payment plans), one file per clinic by SFTP, records each message (`tsitranslog`)\
-        \ and gives a family paid in full the paid-in-full billing type. \"The program links' jobs\" below |\n| `StaffList`\
-        \ | Files one staff task a day listing what needs doing from a defined list: insurance to verify before visits, procedures\
-        \ not billed, claims not sent, visits with no clinical note, same-day eligibility checks, finished maintenance checks\
-        \ still missing the log note their reminder asks for (one list per person's task list); closes yesterday's |\n| `ProcedureReminder`\
-        \ | Files a timed staff reminder around a procedure (for example, equipment care after a given procedure ends), moved\
-        \ if the appointment moves |\n| `MetricsDigest` | Emails a periodic summary of analytics metrics (counts only, no\
-        \ patient data) to a practice address |\n| `InsuranceCheck` | The program's batch insurance verification: for each\
-        \ patient plan its insurance verification list shows as due (an appointment soon, the last verification old enough,\
-        \ the program's own settings), at a carrier it trusts for real-time eligibility and a payer the clearinghouse reaches\
-        \ electronically, asks eligibility and benefits (a 270 through the clearinghouse, its 271 offered to no client) and\
-        \ checks the answer as the program does (the group number, the policy's dates, and as its settings ask the general\
-        \ annual maximum and deductible). A pass marks the plan verified, with its history; a problem sets the verification's\
-        \ status to the program's service error with the reasons as its note, so the list shows staff only what needs a person.\
-        \ A verification someone changed meanwhile is left alone. **Its schedule is the practice's** (`TriggerFrom` `Practice`,\
-        \ feature `PracticeSchedule` on `/workflow/jobs`, decision 2026-12-11): daily, at the time of day of each of the program's\
-        \ scheduled processes (`scheduledprocess`) with `ScheduledAction` `InsVerifyBatch` and `FrequencyToRun` `Daily`, in\
-        \ practice time, read from the practice database before each scheduling decision, so a change applies within a minute;\
-        \ it never writes `scheduledprocess`. With no such row it runs on no schedule (`NextRunAt` null; `runWorkflowJob`\
-        \ still runs it) and, while the job is enabled, a `NeedsPerson` alert (code `insurance_check_no_time`) says the time\
-        \ is missing, resolved on its own when a row appears. Of the program's batch verification settings it does what the\
-        \ features `InsBatchVerifyCreateAdjustments` and `InsBatchVerifyChangeInsHist` on `/workflow/jobs` say, when listed:\
-        \ after a passed answer it sets the benefit year's adjustment to insurance benefits to match the payer, and records\
-        \ the payer's insurance history dates, as \"The insurance check's two writes\" below says (decision 2026-12-12); without\
-        \ them it reads but does not act on those two |\n| `RecallSync` | The program's Recall Sync, nightly: for every patient\
-        \ with status `Patient`, adds the recalls their completed procedures call for and recalculates their dates from the\
-        \ current recall types, as `synchRecalls` does but without the automatic Prophy and Perio switch, and sets their scheduled\
-        \ dates. **Its schedule is the practice's** (`TriggerFrom` `Practice`): daily at the times of the program's scheduled\
-        \ processes with `ScheduledAction` `RecallSync`; with none, no schedule and the `NeedsPerson` alert `recall_sync_no_time`.\
-        \ One job per practice, made by the implementation; \"Recall Sync\" below (decision 2026-12-12) |\n| `MaintenanceReminders`\
-        \ | Keeps a `Reminder` alert for each maintenance item that is due soon or overdue, for its assignee, its assigned\
-        \ user group, or (nobody assigned) each user with `MaintenanceSetup`; resolved when the item is recorded, rescheduled\
-        \ or hidden. One job per practice, made by the implementation; \"The practice's alert checks\" below (decision 2026-12-12)\
-        \ |\n| `InventoryAlerts` | While the program's inventory tracking is on, keeps a `Stock` alert for each supply at\
-        \ or below its reorder level and each lot with stock that expires within the practice's lead days or has expired;\
-        \ resolved when it no longer applies. One job per practice; below |\n| `ClockCheck` | While the program's database\
-        \ server clock check is on, compares the database server's clock with the time server the practice names, and alerts\
-        \ when it is off by more than a set number of seconds; never sets a clock. One job per practice; below |\n| `RadiologyOrders`\
-        \ | While the program's radiology order alerts are on (EHR), keeps a `Reminder` alert for each provider with scheduled\
-        \ radiology procedures that have no order entered, for the provider's users. One job per practice; below |\n| `DatabaseConnections`\
-        \ | Alerts when the database server's open connections pass a share of its maximum (half by default). One job per\
-        \ practice; below |\n| `ClaimSnapshot` | Claim snapshots at a set time, as Open Dental's service took them: each day,\
-        \ for the procedures completed that day, the fee, write-off and expected insurance payment of their primary claim\
-        \ procedure as they are then (`claimsnapshot`, `SnapshotTrigger` `Service`), for the reports that compare estimates\
-        \ with what was paid. **Its schedule is the practice's** (`TriggerFrom` `Practice`): daily at the program's `ClaimSnapshotRunTime`,\
-        \ only while `ClaimSnapshotEnabled` is on and `ClaimSnapshotTriggerType` is `Service`, when the program takes no snapshot\
-        \ at claim creation or payment, so the table has one writer at a time. One job per practice, made by the implementation;\
-        \ \"Claim snapshots at a set time\" below (decision 2026-12-12) |\n| `HieExport` | The health information exchange\
-        \ export, as Open Dental's service did it: for one HIE setting (`/hieclinics`), every 5 minutes for an hour from its\
-        \ `TimeOfDayExportCCD`, a summary of care (a CCD) for each patient queued for it, written as a file into the setting's\
-        \ export folder, the queue rows then removed. **Its schedule is the practice's** (`TriggerFrom` `Practice`, the program's\
-        \ HIE Setup). One job per HIE setting, made by the implementation, which also queues patients after its own appointment\
-        \ and patient writes where the program does; \"HIE export\" below (decision 2026-12-12) |\n| `EmailInbox` | Downloads\
-        \ the inbox of every practice address that is downloaded (POP3, Google, Microsoft), at the program's Inbox Receive\
-        \ Interval, and sends each address's oldest Direct acknowledgement not yet sent, as `receiveEmailMessages` does for\
-        \ one address. **Its schedule is the practice's** (`TriggerFrom` `Practice`): every `EmailInboxCheckInterval` minutes.\
-        \ One job per practice, made by the implementation; \"The email inbox\" below (decision 2026-12-12) |\n| `ClaimStatusTracking`\
+        \ the outcome of each session whose page closed without the program getting the answer and settles it as the program's\
+        \ reconcile job did (the session's row, a card saved, an alert for a charge approved after its window closed). \"\
+        The program links' jobs\" below (decision 2026-12-12) |\n| `TransworldSync` | The collection agency program link Transworld's\
+        \ account updates: at the send time and repeat interval set in the program's Transworld Setup (`TriggerFrom` `Practice`),\
+        \ sends the agency each change to the accounts of guarantors placed with it (charges, payments, insurance, adjustments,\
+        \ payment plans), one file per clinic by SFTP, records each message (`tsitranslog`) and gives a family paid in full\
+        \ the paid-in-full billing type. \"The program links' jobs\" below |\n| `StaffList` | Files one staff task a day listing\
+        \ what needs doing from a defined list: insurance to verify before visits, procedures not billed, claims not sent,\
+        \ visits with no clinical note, same-day eligibility checks, finished maintenance checks still missing the log note\
+        \ their reminder asks for (one list per person's task list); closes yesterday's |\n| `ProcedureReminder` | Files a\
+        \ timed staff reminder around a procedure (for example, equipment care after a given procedure ends), moved if the\
+        \ appointment moves |\n| `MetricsDigest` | Emails a periodic summary of analytics metrics (counts only, no patient\
+        \ data) to a practice address |\n| `InsuranceCheck` | The program's batch insurance verification: for each patient\
+        \ plan its insurance verification list shows as due (an appointment soon, the last verification old enough, the program's\
+        \ own settings), at a carrier it trusts for real-time eligibility and a payer the clearinghouse reaches electronically,\
+        \ asks eligibility and benefits (a 270 through the clearinghouse, its 271 offered to no client) and checks the answer\
+        \ as the program does (the group number, the policy's dates, and as its settings ask the general annual maximum and\
+        \ deductible). A pass marks the plan verified, with its history; a problem sets the verification's status to the program's\
+        \ service error with the reasons as its note, so the list shows staff only what needs a person. A verification someone\
+        \ changed meanwhile is left alone. **Its schedule is the practice's** (`TriggerFrom` `Practice`, feature `PracticeSchedule`\
+        \ on `/workflow/jobs`, decision 2026-12-11): daily, at the time of day of each of the program's scheduled processes\
+        \ (`scheduledprocess`) with `ScheduledAction` `InsVerifyBatch` and `FrequencyToRun` `Daily`, in practice time, read\
+        \ from the practice database before each scheduling decision, so a change applies within a minute; it never writes\
+        \ `scheduledprocess`. With no such row it runs on no schedule (`NextRunAt` null; `runWorkflowJob` still runs it) and,\
+        \ while the job is enabled, a `NeedsPerson` alert (code `insurance_check_no_time`) says the time is missing, resolved\
+        \ on its own when a row appears. Of the program's batch verification settings it does what the features `InsBatchVerifyCreateAdjustments`\
+        \ and `InsBatchVerifyChangeInsHist` on `/workflow/jobs` say, when listed: after a passed answer it sets the benefit\
+        \ year's adjustment to insurance benefits to match the payer, and records the payer's insurance history dates, as\
+        \ \"The insurance check's two writes\" below says (decision 2026-12-12); without them it reads but does not act on\
+        \ those two |\n| `RecallSync` | The program's Recall Sync, nightly: for every patient with status `Patient`, adds\
+        \ the recalls their completed procedures call for and recalculates their dates from the current recall types, as `synchRecalls`\
+        \ does but without the automatic Prophy and Perio switch, and sets their scheduled dates. **Its schedule is the practice's**\
+        \ (`TriggerFrom` `Practice`): daily at the times of the program's scheduled processes with `ScheduledAction` `RecallSync`;\
+        \ with none, no schedule and the `NeedsPerson` alert `recall_sync_no_time`. One job per practice, made by the implementation;\
+        \ \"Recall Sync\" below (decision 2026-12-12) |\n| `MaintenanceReminders` | Keeps a `Reminder` alert for each maintenance\
+        \ item that is due soon or overdue, for its assignee, its assigned user group, or (nobody assigned) each user with\
+        \ `MaintenanceSetup`; resolved when the item is recorded, rescheduled or hidden. One job per practice, made by the\
+        \ implementation; \"The practice's alert checks\" below (decision 2026-12-12) |\n| `InventoryAlerts` | While the program's\
+        \ inventory tracking is on, keeps a `Stock` alert for each supply at or below its reorder level and each lot with\
+        \ stock that expires within the practice's lead days or has expired; resolved when it no longer applies. One job per\
+        \ practice; below |\n| `ClockCheck` | While the program's database server clock check is on, compares the database\
+        \ server's clock with the time server the practice names, and alerts when it is off by more than a set number of seconds;\
+        \ never sets a clock. One job per practice; below |\n| `RadiologyOrders` | While the program's radiology order alerts\
+        \ are on (EHR), keeps a `Reminder` alert for each provider with scheduled radiology procedures that have no order\
+        \ entered, for the provider's users. One job per practice; below |\n| `DatabaseConnections` | Alerts when the database\
+        \ server's open connections pass a share of its maximum (half by default). One job per practice; below |\n| `ClaimSnapshot`\
+        \ | Claim snapshots at a set time, as Open Dental's service took them: each day, for the procedures completed that\
+        \ day, the fee, write-off and expected insurance payment of their primary claim procedure as they are then (`claimsnapshot`,\
+        \ `SnapshotTrigger` `Service`), for the reports that compare estimates with what was paid. **Its schedule is the practice's**\
+        \ (`TriggerFrom` `Practice`): daily at the program's `ClaimSnapshotRunTime`, only while `ClaimSnapshotEnabled` is\
+        \ on and `ClaimSnapshotTriggerType` is `Service`, when the program takes no snapshot at claim creation or payment,\
+        \ so the table has one writer at a time. One job per practice, made by the implementation; \"Claim snapshots at a\
+        \ set time\" below (decision 2026-12-12) |\n| `HieExport` | The health information exchange export, as Open Dental's\
+        \ service did it: for one HIE setting (`/hieclinics`), every 5 minutes for an hour from its `TimeOfDayExportCCD`,\
+        \ a summary of care (a CCD) for each patient queued for it, written as a file into the setting's export folder, the\
+        \ queue rows then removed. **Its schedule is the practice's** (`TriggerFrom` `Practice`, the program's HIE Setup).\
+        \ One job per HIE setting, made by the implementation, which also queues patients after its own appointment and patient\
+        \ writes where the program does; \"HIE export\" below (decision 2026-12-12) |\n| `EmailInbox` | Downloads the inbox\
+        \ of every practice address that is downloaded (POP3, Google, Microsoft), at the program's Inbox Receive Interval,\
+        \ and sends each address's oldest Direct acknowledgement not yet sent, as `receiveEmailMessages` does for one address.\
+        \ **Its schedule is the practice's** (`TriggerFrom` `Practice`): every `EmailInboxCheckInterval` minutes. One job\
+        \ per practice, made by the implementation; \"The email inbox\" below (decision 2026-12-12) |\n| `ClaimStatusTracking`\
         \ | Asks for the status of sent claims (276s), and files a task for staff when a claim is denied, pended or overdue\
         \ |\n| `PredeterminationFollowUp` | Watches the predeterminations providers decided (`workflow/predeterminations`):\
         \ when an answer raised the patient's portion by more than a tolerance, files a staff task to tell the patient; when\
@@ -81093,185 +81075,187 @@ paths:
         \ `PatNum`, `ReasonDetail`\n  the two statuses), one `Failed` per problem (`ReasonDetail` without keys or account\
         \ numbers), and a summary\n  (`Step` `Summary`): checked, marked settled, marked failed, skipped for a clinic with\
         \ no credentials.\n\n*EdgeExpress* (`EdgeExpressReconcile`, category `Billing`; `TriggerFrom` `Job`, `Interval` 2\
-        \ minutes; feature\n`EdgeExpressReconcile`): the program's `EdgeExpressReconcileJob`. The API makes EdgeExpress's\
-        \ card-not-present\ncalls (the `RecurringCharges` job and `/payments`, decision 2026-12-12), each an `xwebresponse`\
-        \ row as the\nprogram wrote it; this job settles a pay page session whose answer nobody received (the window closed,\
-        \ the\nconnection dropped), also one the program started before the release.\n- *When:* a pass with no EdgeExpress\
-        \ row `EdgeExpressPending` whose page expiry (`HpfExpiration`) is within the\n  last 30 minutes asks nothing and records\
-        \ no run.\n- *Which rows:* each EdgeExpress `xwebresponse` (`CreditSale` or `CreditAuth`) still `EdgeExpressPending`,\
-        \ once\n  its page expiry plus 1 minute 9 seconds has passed (the program's `ReconcileDelay`). The row is claimed\
-        \ by its\n  `DateTUpdate` (compare and set, as the program's `TrySettle`), so a window asking at the same moment and\
-        \ the\n  job never both act on one answer.\n- *Asking:* EdgeExpress's payment query (`QUERYPAYMENT`) for the row's\
-        \ order, with the credentials of the row's\n  clinic (the clinic's, else the default).\n- *Applying,* as the program's\
-        \ `ProcessTransaction`: approved: `EdgeExpressCompletePaymentApproved`, the card\n  saved (`creditcard`, as `CreditCards.InsertFromXWeb`)\
-        \ when an alias came back, and the charge recorded as an\n  approved transaction of `/payments` waiting to be posted\
-        \ (`payments.transaction.approved`), never a ledger\n  payment; a card saved without a charge: `EdgeExpressCompleteAliasCreated`\
-        \ and the card saved; expired, timed\n  out or cancelled on the page: `EdgeExpressExpired`; declined: the answer's\
-        \ status; no answer, or one that\n  settles nothing: left pending and asked at the next pass, then `EdgeExpressMonitoringError`\
-        \ 5 minutes after\n  the page expiry (the processor's error in `DebugError`). `DateTUpdate` is set each time the row\
-        \ is asked.\n- *A late result* (a charge approved, or a card saved, after the window that started it closed) raises\
-        \ the\n  `NeedsPerson` alert `edgeexpress_late_result.<XWebResponseNum>` (`Resource` `/payments/transactions/<n>`,\
-        \ or\n  `/patients/<PatNum>` for a card saved; its clinic; `Detail` the program's text without the patient's name:\n\
-        \  the transaction type, order ID, transaction ID, approval code, the card's last four digits, the amount and\n  the\
-        \ payment number the window had open), in place of the program's alert row (`alertitem`); a person\n  resolves it.\n\
-        - *Items:* one per row settled (`Step` `Reconcile`, `PatNum`, `ReasonDetail` the status before and after), and a\n\
-        \  summary: approved, cards saved, declined, expired.\n\n*Transworld* (feature `TransworldSync`): the account updates\
-        \ Open Dental's background service sent to the\ncollection agency. Open Dental's code for them is not published; this\
-        \ is built from its manual, the program's\nmessage builder and the program's `tsitranslog` rows, which record every\
-        \ message sent.\n- `TransworldSync` (category `Billing`; `TriggerFrom` `Practice`): from the time of day of the preference\n\
-        \  `TransworldServiceTimeDue` and repeated every `TransworldServiceSendFrequency` (\"1 Days\", at most 30 days, 24\n\
-        \  hours or 60 minutes; once a day when not set), counted from the send time on the day it was set; no time\n  set,\
-        \ no runs (\"If left blank, transaction data is not synced\"). The preferences are not clinic-specific.\n- *The accounts:*\
-        \ each guarantor with a placement (`PL`) whose latest status message (`PL`, `RI`, `SS`, `CN`,\n  `PF`, `PT`) is a\
-        \ placement or a reinstatement, or a suspension less than 50 days old; whose billing type is\n  still the collection\
-        \ billing type (the definition whose `ItemValue` is `C`; a person who changed it stops the\n  account's updates, as\
-        \ the manual says); and whose clinic's program link settings are complete (its own\n  clinic's properties when it\
-        \ has them, else Headquarters'; an SFTP address, a user name, the `SftpPassword`\n  credential and at least one selected\
-        \ service).\n- *What changed:* each of the family's account entries (procedures, claim payments and write-offs, adjustments,\n\
-        \  pay splits, payment plan credits and charges, as the program's ledger reads them, each less its insurance\n  estimates)\
-        \ against what was already reported: its amount in the placement's snapshot (`TransJson`) plus the\n  `TransAmt` of\
-        \ every later row for that entry (`FKeyType`, `FKey`). An entry that differs by a cent or more\n  has changed by the\
-        \ difference; one deleted has changed by minus what was reported. A pay split or adjustment\n  the program recorded\
-        \ as not reported (`TransType` `None`: a payment or adjustment that came from the agency)\n  is not sent: the API\
-        \ adds a `None` row for the difference. An adjustment of the clinic's excluded positive or\n  negative type (`SyncExcludePosAdjType`,\
-        \ `SyncExcludeNegAdjType`) is not sent: an `Excluded` row for the\n  difference.\n- *The messages:* changes to a procedure\
-        \ and to its claim payments are combined into one message, as are a\n  payment's pay splits (so insurance estimates\
-        \ and income transfers never reach the agency on their own); a\n  combination of more than one entry gets an `Agg`\
-        \ row holding the message, and each entry's row points to it\n  (`AggTransLogNum`). In the order the entries happened,\
-        \ a positive change is a debit (`DB`); a negative\n  adjustment or payment plan change a credit (`CR`); a negative\
-        \ payment or insurance change a partial payment\n  (`PP`), or, when it brings the balance reported to the agency (the\
-        \ placement's balance plus every later\n  message's amount) to zero or less, paid in full (`PF`, or `PT` when the\
-        \ clinic's thank-you letter setting\n  `IsThankYouLetterEnabled` is on), after which nothing more is sent for that\
-        \ account in the run. A message is\n  the program's update line (`TsiMsgConstructor.GenerateUpdate`): the client ID\
-        \ of the account's placement,\n  the guarantor's patient number, the type, today's date, the amount without its sign\
-        \ and the new balance.\n- *Sending:* one file per clinic, the program's update header and one line per message, uploaded\
-        \ by SFTP to\n  `/xfer/incoming` as `TsiUpdates_<yyyyMMddHHmmss>.txt`, the server's host key checked against the program's\n\
-        \  remembered SSH host keys (a changed key refuses the connection before anything is sent). The rows are\n  written\
-        \ only for a file the server received; a file whose upload may or may not have finished is looked up\n  on the server\
-        \ by its name before the rows are kept or dropped, so an update is never sent twice or lost.\n- *Writes:* `tsitranslog`\
-        \ rows (`PatNum` the guarantor, `UserNum` the person who entered the entry, else the\n  job's acting user, `TransType`,\
-        \ `ClientId`, `TransAmt` with the entry's sign, `AccountBalance` the new\n  balance, `FKeyType`, `FKey`, `RawMsgText`\
-        \ the line, `ClinicNum` the clinic whose settings were used,\n  `AggTransLogNum`); for an account paid in full, every\
-        \ family member's `BillingType` set to the preference\n  `TransworldPaidInFullBillingType` with the security log `PatientBillingEdit`\
-        \ for each patient changed\n  (\"Patient billing type changed from '<old>' to '<new>' due to a paid in full message\
-        \ sent to Transworld by\n  the OpenPMS API.\"); with no paid-in-full billing type set, the message is sent and the\
-        \ billing type is left,\n  with the `NeedsPerson` alert `transworld_paid_in_full_billing_type` (`Resource` `/programlinks/<ProgramNum>`).\n\
-        \  Emits `patient.updated` for a billing type changed.\n- *A changed host key* raises the `NeedsPerson` alert `transworld_host_key_refused.<ClinicNum>`\
-        \ (`Resource`\n  `/programlinks/<ProgramNum>`, `Detail` the server and both fingerprints), resolved when a connection\
-        \ to that\n  server succeeds; a person accepts the new key in the program's SSH Host Keys window.\n- *Items:* one\
-        \ per message (`PatNum` the guarantor, `Step` the message type, `ReasonDetail` the amount and new\n  balance), one\
-        \ `Failed` per clinic whose file was not sent (`ProviderRejected` for a refused sign-in or host key,\n  `ProviderUnavailable`\
-        \ for no answer), and a summary per clinic (accounts checked, messages sent, accounts\n  paid in full, entries not\
-        \ reported).\n\n**The insurance check's two writes** (decision 2026-12-12). Each is done only when the program's preference\
-        \ of the\nsame name is on (`preference`, read when the answer is settled) and its feature is listed on `/workflow/jobs`;\
-        \ only\nfor an answer that passed every check above (no processing error, benefits reported, the group number, the\n\
-        policy's dates, and the annual maximum and deductible as the settings ask); once per answer, before the\nverification\
-        \ is marked. They concern the patient's plan, not the list's row, so they are made also when someone\nchanged the\
-        \ verification meanwhile, but not when the patient plan is gone or its subscriber no longer has that\nplan. Each write\
-        \ is one transaction. The answer read is the 271 the job asked for: a benefit line is an `EB`\nsegment with the segments\
-        \ after it up to the next `EB`; a line whose `EB03` repeats counts once for each service\ntype it lists, and a line\
-        \ counts whatever its network (`EB12`). A second run on the same answer and the same\nrecords writes nothing.\n\n\
-        *Create Adjustments* (`InsBatchVerifyCreateAdjustments`): the benefit year's Adjustments to Insurance Benefits are\n\
-        set so that the insurance used and the deductible used outside the practice's claims match the payer's figures.\n\
-        - *The plan's amounts:* its individual general annual maximum and individual general deductible, as the program\n\
-        \  reads them (`Benefits.IsAnnualMax`, `IsGeneralDeductible`: a `benefit` of the plan, not of the patient plan,\n\
-        \  with no procedure code or code group, in the general coverage category or none, no quantity, a calendar or\n  service\
-        \ year, coverage level individual; of several, the last added).\n- *The payer's remaining amounts:* for the deductible,\
-        \ the last line with `EB01` `C`, `EB02` `IND`, `EB03` none or\n  `35`, `EB06` `29` and an amount (`EB07`) no greater\
-        \ than the plan's individual deductible; for the maximum, the\n  same with `EB01` `F` and the plan's individual annual\
-        \ maximum. A line without an amount is not read.\n- *The payer's figures:* deductible used is the plan's deductible\
-        \ less the payer's deductible remaining;\n  insurance used is the plan's annual maximum less the payer's maximum remaining.\
-        \ A figure is taken only when the\n  plan has its amount and the payer sent its remaining amount.\n- *The benefit\
-        \ year:* the one holding today (the practice's date) by the plan's `MonthRenew` (`0`: the calendar\n  year; otherwise\
-        \ it starts on the first day of that month), one year long.\n- *The practice's own claims* in the benefit year: the\
-        \ patient's claim procedures on the plan and the subscriber\n  (`PatNum`, `PlanNum`, `InsSubNum`) with `Status` `Received`\
-        \ or `Supplemental` and a `ProcDate` in the year. Their\n  insurance used is the sum of `InsPayAmt`, leaving out procedures\
-        \ that a limitation of the plan or the patient\n  plan other than the general one covers (by procedure code, coverage\
-        \ category or code group, for a calendar\n  year, a service year or a lifetime; orthodontics with its own maximum,\
-        \ for example), as the program's\n  insurance used does (`InsPlans.GetInsUsedDisplay`); their deductible used is the\
-        \ sum of `DedApplied`. Claims\n  not yet received do not count: the payer's figures do not count them yet, and the\
-        \ program shows them as\n  pending.\n- *The totals to set:* the payer's figure less the practice's own, or 0 when\
-        \ that is below 0; a figure not taken\n  keeps the year's current total.\n- *The write:* the year's adjustment rows\
-        \ are the claim procedures with `Status` `Adjustment` of that patient,\n  plan and subscriber with a `ProcDate` in\
-        \ the year. When their totals of `InsPayAmt` (insurance used) and\n  `DedApplied` (deductible used) already are the\
-        \ totals to set, nothing is written. Otherwise they are replaced\n  by one row: with both totals 0, every row of the\
-        \ year is deleted; else the first row (the lowest\n  `ClaimProcNum`) is set to the totals with `ProcDate` today and\
-        \ the others are deleted, or, with no row, one is\n  inserted as the program makes one (`ClaimProcs.CreateInsPlanAdjustment`:\
-        \ `PatNum`, `PlanNum`, `InsSubNum`,\n  `Status` `Adjustment`, `ProcDate` today, the two totals, every other column\
-        \ zero or empty). This is\n  `adjustInsuranceBenefits` with the payer's figures as the year's totals. Open Dental's\
-        \ batch added a new row\n  at each verification, which counted the same use again; the job replaces the year's row\
-        \ instead. A billing\n  write the job makes itself, so that it is no task for staff.\n- Events `claimproc.created`,\
-        \ `claimproc.updated` and `claimproc.deleted`; a security log entry `InsPlanEdit` for\n  the patient: \"Adjustments\
-        \ to Insurance Benefits set to match the payer: insurance used 150.00 (was 0.00),\n  deductible used 50.00 (was 0.00).\"\
-        \n\n*Change Ins History* (`InsBatchVerifyChangeInsHist`): the payer's dates of the latest service become the\npatient's\
-        \ Insurance History for the plan, as the program's eligibility import makes them\n(`EB271.SetInsuranceHistoryDates`).\n\
-        - *The dates:* each line with `EB01` `F`, a `DTP` with qualifier `304` (latest visit) and either an `MSG` or a\n \
-        \ procedure code (the second part of `EB13`). The date is `DTP03` as `CCYYMMDD`; one that is not valid, before\n \
-        \ 1880 or after today is not used, and the item says so.\n- *The row:* the Insurance History rows are the code groups\
-        \ marked Show In History (`codegroup.ShowInHistory`); a\n  group marked Perio Four Quadrants gives four quadrant rows,\
-        \ which a line never matches (it names no quadrant).\n  A line goes to the row whose `CodeGroupFixed` is the category\
-        \ its first `MSG` names (the text in capitals,\n  `BENEFITCLASS=` removed: `BITEWING X-RAYS` bitewings, `EXAMS` exams,\
-        \ `FULL MOUTH/PANOREX` panoramic or full\n  series, `PROPHYLAXIS` prophylaxis); else to the row whose History Proc\
-        \ Code is the line's procedure code\n  (letter case and spaces aside); else, for a named category, to the row whose\
-        \ History Proc Code is one of the\n  codes of the code group of that category. A row's History Proc Code is `codegroup.HistProcCode`,\
-        \ or for a\n  perio scaling group the procedure code the program's `InsHistPerioScalingCode` setting names, when it\
-        \ names\n  one. No row: the line is not used, and the item says why. Of several lines for one row, the newest date\n\
-        \  counts.\n- *The record* (the program's `InsHistCategories.InsertOrUpdateProcedure`): the row's latest procedure\
-        \ is the\n  patient's newest procedure, Existing Other (`EO`) or completed (`C`), whose code is one of the row's\n\
-        \  (`codegroup.ProcCodes`, ranges included, or its History Proc Code); of two on one day, the higher `ProcNum`.\n\
-        \  With none, or a completed one older than the date: a new `EO` procedure with the row's History Proc Code on\n \
-        \ the date and an `InsHist` claim procedure for the subscriber, as `createProcedureInsuranceHistory` makes them\n\
-        \  (when the History Proc Code is not in the procedure code list, nothing is written and the item says so). A\n  completed\
-        \ one on or after the date, or an `EO` one on the date: nothing changes. An `EO` one on another day:\n  its date becomes\
-        \ the payer's (an earlier one too: the payer's record wins), its claim procedures on the\n  subscriber with `Status`\
-        \ `InsHist` or `Received` take the date and `Status` `InsHist`, and with none it gets an\n  `InsHist` claim procedure.\
-        \ Not a billing write.\n- *Then the recalls:* when anything was written for the patient, the patient's recalls are\
-        \ synced as\n  `synchRecalls` describes (Insurance History dates feed a recall's previous date).\n- Events `procedure.created`\
-        \ or `procedure.updated`; a security log entry `ProcExistingEdit` for each row written,\n  in the program's words:\
-        \ \"Insurance History, Bitewings: D0274 on 6/1/2026 added\", or \"Insurance History,\n  Bitewings: D0274 date changed\
-        \ from 1/5/2026 to 6/1/2026\".\n\n*What the run shows.* Each write is an item of the run that asked (step `Adjust`\
-        \ or `History`, with the patient's\n`PatNum`, so `listWorkflowHistory` shows it), recorded when the answer is settled:\
-        \ `Done` with what changed\n(amounts and dates, never a name or a note), or `Skipped` `NotEligible` with the reason:\
-        \ the plan has no\nindividual annual maximum or deductible; the payer sent no remaining amount; a remaining amount\
-        \ is more than the\nplan's; already as the payer says; the payer sent no history dates; a date not valid or in the\
-        \ future; no\nInsurance History row matches, or only quadrant rows do; the row's History Proc Code is not a procedure\
-        \ code; the\npatient plan changed since it was asked. A write that fails is `Failed` `InternalError` and leaves nothing\n\
-        written. Security log entries are written under the job's acting user (`ActsAsUserNum`), else under no user,\nwith\
-        \ the API as their source. Each feature is listed only once the job does all of the above for it;\n`InsBatchVerifyChangeInsHist`\
-        \ includes the recall sync, so it is listed only with the feature `RecallsArea` on\n`/recalls` (the one recall rule,\
-        \ decision 2026-12-12).\n\n**Recall Sync** (`RecallSync`, decision 2026-12-12). The program's Scheduled Processes\
-        \ action Recall Sync\n(\"Recalculate due dates for all patients based on current Recall Types\"), run by the API,\
-        \ which is the one writer\nof the recalls area (feature `RecallsArea` on `/recalls`).\n- *Which patients:* every patient\
-        \ whose `PatStatus` is `Patient`, in order of `PatNum`, in batches. A patient\n  whose recalls changed while their\
-        \ batch was read is synced from the rows as they are then.\n- *The rule:* for each, the recall rule of `synchRecalls`\
-        \ (its steps 1 and 3 to 6: the active recall types\n  only; the recalls the completed procedures call for added; `DatePrevious`,\
-        \ `DateDueCalc` and `DateDue`\n  recalculated, a due date set by hand kept; the status and note cleared when the previous\
-        \ date moved; and\n  `DateScheduled` set), **without the automatic Prophy and Perio switch** (its step 2): turning\
-        \ the setting on\n  never switches a patient for procedures completed before, and the nightly job does not either.\
-        \ The\n  program's former Sync All differed from its one-patient sync; the job keeps the one-patient rule, so a\n\
-        \  recall type without triggers is not applied, and a patient with no completed trigger procedure keeps their\n  recalls\
-        \ (only their scheduled dates follow). A second run with nothing new changes nothing.\n- *The schedule* is the practice's\
-        \ (`TriggerFrom` `Practice`, as for `InsuranceCheck`): daily, at the time of\n  day of each of the program's scheduled\
-        \ processes (`scheduledprocess`) with `ScheduledAction` `RecallSync`\n  and `FrequencyToRun` `Daily`, in practice\
-        \ time, read before each scheduling decision; it never writes\n  `scheduledprocess`. With no such row it runs on no\
-        \ schedule (`NextRunAt` null) and, while the job is\n  enabled, a `NeedsPerson` alert (code `recall_sync_no_time`)\
-        \ says the time is missing, resolved on its own\n  when a row appears. `runWorkflowJob`, and `synchAllRecalls` for\
-        \ the program's Recall Types window, run it at\n  once. One run at a time (`409` `run_in_progress`).\n- *The job:*\
-        \ one per practice (`AllowsMultiple` false, category `Scheduling`, no settings; it sends nothing).\n  The implementation\
-        \ makes it, enabled and named \"Recall Sync\", when it lists the feature and the practice has\n  none. A person may\
-        \ pause it, but not delete it (`409` `job_required`).\n- *What the run shows:* `Considered` counts the patients. Each\
-        \ recall added or changed is an item (`Done`,\n  step `Add` or `Update`, with its `PatNum` and `RecallNum`; `ReasonDetail`\
-        \ gives the dates that changed, as\n  \"DatePrevious 2026-06-01 (was 2025-12-01), DateDue 2026-12-01 (was 2026-06-01)\"\
-        , never a note), is entered in\n  the security log for the patient (`RecallEdit`: \"Recall added by Recall Sync for\
-        \ all patients.\" or \"Recall\n  updated by Recall Sync for all patients.\", under the job's acting user (`ActsAsUserNum`),\
-        \ else under no\n  user, with the API as their source), and emits `recall.created` or `recall.updated`. A patient\
-        \ whose recalls\n  cannot be written is a `Failed` `InternalError` item, with nothing written for them, and the run\
-        \ goes on\n  (`PartlySucceeded`). The run ends with an item (step `Summary`, `Done`) giving the counts: patients,\
-        \ recalls\n  added, recalls changed, and of the changes how many moved a previous date, a due date and a scheduled\
-        \ date.\n- Feature `RecallSync` on `/workflow/jobs`, listed once the job does all of the above.\n\n**The email inbox**\
-        \ (`EmailInbox`, decision 2026-12-12). What Open Dental's service did at the Inbox Receive\nInterval, run by the API,\
-        \ which is the one writer of the email area (feature `EmailArea` on `/emailmessages`).\n- *Which addresses:* every\
-        \ address of the practice that is downloaded (`CanReceive`): a password address with a\n  user name and an incoming\
+        \ minutes; feature\n`EdgeExpressReconcile`): the program's `EdgeExpressReconcileJob`, which ran on one program computer.\
+        \ The\nprogram's payment window opens EdgeExpress's pay page for a one-time charge or a card to save, and records\
+        \ the\nsession as an `xwebresponse` row; one-time charges stay the program's (decision 2026-12-12). This job settles\
+        \ a\nsession whose answer the program never received (the window closed, the connection dropped).\n- *When:* a pass\
+        \ with no EdgeExpress row `EdgeExpressPending` whose page expiry (`HpfExpiration`) is within the\n  last 30 minutes\
+        \ asks nothing and records no run.\n- *Which rows:* each EdgeExpress `xwebresponse` (`CreditSale` or `CreditAuth`)\
+        \ still `EdgeExpressPending`, once\n  its page expiry plus 1 minute 9 seconds has passed (the program's `ReconcileDelay`).\
+        \ The row is claimed by its\n  `DateTUpdate` (compare and set, as the program's `TrySettle`), so the program's window\
+        \ asking at the same\n  moment and the job never both act on one answer.\n- *Asking:* EdgeExpress's payment query\
+        \ (`QUERYPAYMENT`) for the row's order, with the credentials of the row's\n  clinic (the clinic's, else the default).\
+        \ The query names the session only; no card number is sent or read.\n- *Applying,* as the program's `ProcessTransaction`:\
+        \ approved: `EdgeExpressCompletePaymentApproved`, and the card\n  saved (`creditcard`, as `CreditCards.InsertFromXWeb`:\
+        \ the alias and the masked number) when an alias came back;\n  never a payment, which a person enters or the charge\
+        \ is voided; a card saved without a charge:\n  `EdgeExpressCompleteAliasCreated` and the card saved; expired, timed\
+        \ out or cancelled on the page:\n  `EdgeExpressExpired`; declined: the answer's status; no answer, or one that settles\
+        \ nothing: left pending and\n  asked at the next pass, then `EdgeExpressMonitoringError` 5 minutes after the page\
+        \ expiry (the processor's error\n  in `DebugError`). `DateTUpdate` is set each time the row is asked.\n- *A late result*\
+        \ (a charge approved, or a card saved, after the window that started it closed) raises the\n  `NeedsPerson` alert\
+        \ `edgeexpress_late_result.<XWebResponseNum>` (`Resource` `/patients/<PatNum>`, its clinic;\n  `Detail` the program's\
+        \ text without the patient's name: for a charge, \"approved after the payment window closed\n  and was not entered\
+        \ automatically; if no payment shows it, attach it or void it\", else \"a card was saved on file\n  after the card\
+        \ entry window closed\"; the transaction type, order ID, transaction ID, approval code, the card's\n  masked number,\
+        \ the amount and the payment number the window had open), in place of the program's alert row\n  (`alertitem`); a\
+        \ person resolves it.\n- *Items:* one per row settled (`Step` `Reconcile`, `PatNum`, `ReasonDetail` the status before\
+        \ and after), and a\n  summary: approved, cards saved, declined, expired.\n\n*Transworld* (feature `TransworldSync`):\
+        \ the account updates Open Dental's background service sent to the\ncollection agency. Open Dental's code for them\
+        \ is not published; this is built from its manual, the program's\nmessage builder and the program's `tsitranslog`\
+        \ rows, which record every message sent.\n- `TransworldSync` (category `Billing`; `TriggerFrom` `Practice`): from\
+        \ the time of day of the preference\n  `TransworldServiceTimeDue` and repeated every `TransworldServiceSendFrequency`\
+        \ (\"1 Days\", at most 30 days, 24\n  hours or 60 minutes; once a day when not set), counted from the send time on\
+        \ the day it was set; no time\n  set, no runs (\"If left blank, transaction data is not synced\"). The preferences\
+        \ are not clinic-specific.\n- *The accounts:* each guarantor with a placement (`PL`) whose latest status message (`PL`,\
+        \ `RI`, `SS`, `CN`,\n  `PF`, `PT`) is a placement or a reinstatement, or a suspension less than 50 days old; whose\
+        \ billing type is\n  still the collection billing type (the definition whose `ItemValue` is `C`; a person who changed\
+        \ it stops the\n  account's updates, as the manual says); and whose clinic's program link settings are complete (its\
+        \ own\n  clinic's properties when it has them, else Headquarters'; an SFTP address, a user name, the `SftpPassword`\n\
+        \  credential and at least one selected service).\n- *What changed:* each of the family's account entries (procedures,\
+        \ claim payments and write-offs, adjustments,\n  pay splits, payment plan credits and charges, as the program's ledger\
+        \ reads them, each less its insurance\n  estimates) against what was already reported: its amount in the placement's\
+        \ snapshot (`TransJson`) plus the\n  `TransAmt` of every later row for that entry (`FKeyType`, `FKey`). An entry that\
+        \ differs by a cent or more\n  has changed by the difference; one deleted has changed by minus what was reported.\
+        \ A pay split or adjustment\n  the program recorded as not reported (`TransType` `None`: a payment or adjustment that\
+        \ came from the agency)\n  is not sent: the API adds a `None` row for the difference. An adjustment of the clinic's\
+        \ excluded positive or\n  negative type (`SyncExcludePosAdjType`, `SyncExcludeNegAdjType`) is not sent: an `Excluded`\
+        \ row for the\n  difference.\n- *The messages:* changes to a procedure and to its claim payments are combined into\
+        \ one message, as are a\n  payment's pay splits (so insurance estimates and income transfers never reach the agency\
+        \ on their own); a\n  combination of more than one entry gets an `Agg` row holding the message, and each entry's row\
+        \ points to it\n  (`AggTransLogNum`). In the order the entries happened, a positive change is a debit (`DB`); a negative\n\
+        \  adjustment or payment plan change a credit (`CR`); a negative payment or insurance change a partial payment\n \
+        \ (`PP`), or, when it brings the balance reported to the agency (the placement's balance plus every later\n  message's\
+        \ amount) to zero or less, paid in full (`PF`, or `PT` when the clinic's thank-you letter setting\n  `IsThankYouLetterEnabled`\
+        \ is on), after which nothing more is sent for that account in the run. A message is\n  the program's update line\
+        \ (`TsiMsgConstructor.GenerateUpdate`): the client ID of the account's placement,\n  the guarantor's patient number,\
+        \ the type, today's date, the amount without its sign and the new balance.\n- *Sending:* one file per clinic, the\
+        \ program's update header and one line per message, uploaded by SFTP to\n  `/xfer/incoming` as `TsiUpdates_<yyyyMMddHHmmss>.txt`,\
+        \ the server's host key checked against the program's\n  remembered SSH host keys (a changed key refuses the connection\
+        \ before anything is sent). The rows are\n  written only for a file the server received; a file whose upload may or\
+        \ may not have finished is looked up\n  on the server by its name before the rows are kept or dropped, so an update\
+        \ is never sent twice or lost.\n- *Writes:* `tsitranslog` rows (`PatNum` the guarantor, `UserNum` the person who entered\
+        \ the entry, else the\n  job's acting user, `TransType`, `ClientId`, `TransAmt` with the entry's sign, `AccountBalance`\
+        \ the new\n  balance, `FKeyType`, `FKey`, `RawMsgText` the line, `ClinicNum` the clinic whose settings were used,\n\
+        \  `AggTransLogNum`); for an account paid in full, every family member's `BillingType` set to the preference\n  `TransworldPaidInFullBillingType`\
+        \ with the security log `PatientBillingEdit` for each patient changed\n  (\"Patient billing type changed from '<old>'\
+        \ to '<new>' due to a paid in full message sent to Transworld by\n  the OpenPMS API.\"); with no paid-in-full billing\
+        \ type set, the message is sent and the billing type is left,\n  with the `NeedsPerson` alert `transworld_paid_in_full_billing_type`\
+        \ (`Resource` `/programlinks/<ProgramNum>`).\n  Emits `patient.updated` for a billing type changed.\n- *A changed\
+        \ host key* raises the `NeedsPerson` alert `transworld_host_key_refused.<ClinicNum>` (`Resource`\n  `/programlinks/<ProgramNum>`,\
+        \ `Detail` the server and both fingerprints), resolved when a connection to that\n  server succeeds; a person accepts\
+        \ the new key in the program's SSH Host Keys window.\n- *Items:* one per message (`PatNum` the guarantor, `Step` the\
+        \ message type, `ReasonDetail` the amount and new\n  balance), one `Failed` per clinic whose file was not sent (`ProviderRejected`\
+        \ for a refused sign-in or host key,\n  `ProviderUnavailable` for no answer), and a summary per clinic (accounts checked,\
+        \ messages sent, accounts\n  paid in full, entries not reported).\n\n**The insurance check's two writes** (decision\
+        \ 2026-12-12). Each is done only when the program's preference of the\nsame name is on (`preference`, read when the\
+        \ answer is settled) and its feature is listed on `/workflow/jobs`; only\nfor an answer that passed every check above\
+        \ (no processing error, benefits reported, the group number, the\npolicy's dates, and the annual maximum and deductible\
+        \ as the settings ask); once per answer, before the\nverification is marked. They concern the patient's plan, not\
+        \ the list's row, so they are made also when someone\nchanged the verification meanwhile, but not when the patient\
+        \ plan is gone or its subscriber no longer has that\nplan. Each write is one transaction. The answer read is the 271\
+        \ the job asked for: a benefit line is an `EB`\nsegment with the segments after it up to the next `EB`; a line whose\
+        \ `EB03` repeats counts once for each service\ntype it lists, and a line counts whatever its network (`EB12`). A second\
+        \ run on the same answer and the same\nrecords writes nothing.\n\n*Create Adjustments* (`InsBatchVerifyCreateAdjustments`):\
+        \ the benefit year's Adjustments to Insurance Benefits are\nset so that the insurance used and the deductible used\
+        \ outside the practice's claims match the payer's figures.\n- *The plan's amounts:* its individual general annual\
+        \ maximum and individual general deductible, as the program\n  reads them (`Benefits.IsAnnualMax`, `IsGeneralDeductible`:\
+        \ a `benefit` of the plan, not of the patient plan,\n  with no procedure code or code group, in the general coverage\
+        \ category or none, no quantity, a calendar or\n  service year, coverage level individual; of several, the last added).\n\
+        - *The payer's remaining amounts:* for the deductible, the last line with `EB01` `C`, `EB02` `IND`, `EB03` none or\n\
+        \  `35`, `EB06` `29` and an amount (`EB07`) no greater than the plan's individual deductible; for the maximum, the\n\
+        \  same with `EB01` `F` and the plan's individual annual maximum. A line without an amount is not read.\n- *The payer's\
+        \ figures:* deductible used is the plan's deductible less the payer's deductible remaining;\n  insurance used is the\
+        \ plan's annual maximum less the payer's maximum remaining. A figure is taken only when the\n  plan has its amount\
+        \ and the payer sent its remaining amount.\n- *The benefit year:* the one holding today (the practice's date) by the\
+        \ plan's `MonthRenew` (`0`: the calendar\n  year; otherwise it starts on the first day of that month), one year long.\n\
+        - *The practice's own claims* in the benefit year: the patient's claim procedures on the plan and the subscriber\n\
+        \  (`PatNum`, `PlanNum`, `InsSubNum`) with `Status` `Received` or `Supplemental` and a `ProcDate` in the year. Their\n\
+        \  insurance used is the sum of `InsPayAmt`, leaving out procedures that a limitation of the plan or the patient\n\
+        \  plan other than the general one covers (by procedure code, coverage category or code group, for a calendar\n  year,\
+        \ a service year or a lifetime; orthodontics with its own maximum, for example), as the program's\n  insurance used\
+        \ does (`InsPlans.GetInsUsedDisplay`); their deductible used is the sum of `DedApplied`. Claims\n  not yet received\
+        \ do not count: the payer's figures do not count them yet, and the program shows them as\n  pending.\n- *The totals\
+        \ to set:* the payer's figure less the practice's own, or 0 when that is below 0; a figure not taken\n  keeps the\
+        \ year's current total.\n- *The write:* the year's adjustment rows are the claim procedures with `Status` `Adjustment`\
+        \ of that patient,\n  plan and subscriber with a `ProcDate` in the year. When their totals of `InsPayAmt` (insurance\
+        \ used) and\n  `DedApplied` (deductible used) already are the totals to set, nothing is written. Otherwise they are\
+        \ replaced\n  by one row: with both totals 0, every row of the year is deleted; else the first row (the lowest\n \
+        \ `ClaimProcNum`) is set to the totals with `ProcDate` today and the others are deleted, or, with no row, one is\n\
+        \  inserted as the program makes one (`ClaimProcs.CreateInsPlanAdjustment`: `PatNum`, `PlanNum`, `InsSubNum`,\n  `Status`\
+        \ `Adjustment`, `ProcDate` today, the two totals, every other column zero or empty). This is\n  `adjustInsuranceBenefits`\
+        \ with the payer's figures as the year's totals. Open Dental's batch added a new row\n  at each verification, which\
+        \ counted the same use again; the job replaces the year's row instead. A billing\n  write the job makes itself, so\
+        \ that it is no task for staff.\n- Events `claimproc.created`, `claimproc.updated` and `claimproc.deleted`; a security\
+        \ log entry `InsPlanEdit` for\n  the patient: \"Adjustments to Insurance Benefits set to match the payer: insurance\
+        \ used 150.00 (was 0.00),\n  deductible used 50.00 (was 0.00).\"\n\n*Change Ins History* (`InsBatchVerifyChangeInsHist`):\
+        \ the payer's dates of the latest service become the\npatient's Insurance History for the plan, as the program's eligibility\
+        \ import makes them\n(`EB271.SetInsuranceHistoryDates`).\n- *The dates:* each line with `EB01` `F`, a `DTP` with qualifier\
+        \ `304` (latest visit) and either an `MSG` or a\n  procedure code (the second part of `EB13`). The date is `DTP03`\
+        \ as `CCYYMMDD`; one that is not valid, before\n  1880 or after today is not used, and the item says so.\n- *The row:*\
+        \ the Insurance History rows are the code groups marked Show In History (`codegroup.ShowInHistory`); a\n  group marked\
+        \ Perio Four Quadrants gives four quadrant rows, which a line never matches (it names no quadrant).\n  A line goes\
+        \ to the row whose `CodeGroupFixed` is the category its first `MSG` names (the text in capitals,\n  `BENEFITCLASS=`\
+        \ removed: `BITEWING X-RAYS` bitewings, `EXAMS` exams, `FULL MOUTH/PANOREX` panoramic or full\n  series, `PROPHYLAXIS`\
+        \ prophylaxis); else to the row whose History Proc Code is the line's procedure code\n  (letter case and spaces aside);\
+        \ else, for a named category, to the row whose History Proc Code is one of the\n  codes of the code group of that\
+        \ category. A row's History Proc Code is `codegroup.HistProcCode`, or for a\n  perio scaling group the procedure code\
+        \ the program's `InsHistPerioScalingCode` setting names, when it names\n  one. No row: the line is not used, and the\
+        \ item says why. Of several lines for one row, the newest date\n  counts.\n- *The record* (the program's `InsHistCategories.InsertOrUpdateProcedure`):\
+        \ the row's latest procedure is the\n  patient's newest procedure, Existing Other (`EO`) or completed (`C`), whose\
+        \ code is one of the row's\n  (`codegroup.ProcCodes`, ranges included, or its History Proc Code); of two on one day,\
+        \ the higher `ProcNum`.\n  With none, or a completed one older than the date: a new `EO` procedure with the row's\
+        \ History Proc Code on\n  the date and an `InsHist` claim procedure for the subscriber, as `createProcedureInsuranceHistory`\
+        \ makes them\n  (when the History Proc Code is not in the procedure code list, nothing is written and the item says\
+        \ so). A\n  completed one on or after the date, or an `EO` one on the date: nothing changes. An `EO` one on another\
+        \ day:\n  its date becomes the payer's (an earlier one too: the payer's record wins), its claim procedures on the\n\
+        \  subscriber with `Status` `InsHist` or `Received` take the date and `Status` `InsHist`, and with none it gets an\n\
+        \  `InsHist` claim procedure. Not a billing write.\n- *Then the recalls:* when anything was written for the patient,\
+        \ the patient's recalls are synced as\n  `synchRecalls` describes (Insurance History dates feed a recall's previous\
+        \ date).\n- Events `procedure.created` or `procedure.updated`; a security log entry `ProcExistingEdit` for each row\
+        \ written,\n  in the program's words: \"Insurance History, Bitewings: D0274 on 6/1/2026 added\", or \"Insurance History,\n\
+        \  Bitewings: D0274 date changed from 1/5/2026 to 6/1/2026\".\n\n*What the run shows.* Each write is an item of the\
+        \ run that asked (step `Adjust` or `History`, with the patient's\n`PatNum`, so `listWorkflowHistory` shows it), recorded\
+        \ when the answer is settled: `Done` with what changed\n(amounts and dates, never a name or a note), or `Skipped`\
+        \ `NotEligible` with the reason: the plan has no\nindividual annual maximum or deductible; the payer sent no remaining\
+        \ amount; a remaining amount is more than the\nplan's; already as the payer says; the payer sent no history dates;\
+        \ a date not valid or in the future; no\nInsurance History row matches, or only quadrant rows do; the row's History\
+        \ Proc Code is not a procedure code; the\npatient plan changed since it was asked. A write that fails is `Failed`\
+        \ `InternalError` and leaves nothing\nwritten. Security log entries are written under the job's acting user (`ActsAsUserNum`),\
+        \ else under no user,\nwith the API as their source. Each feature is listed only once the job does all of the above\
+        \ for it;\n`InsBatchVerifyChangeInsHist` includes the recall sync, so it is listed only with the feature `RecallsArea`\
+        \ on\n`/recalls` (the one recall rule, decision 2026-12-12).\n\n**Recall Sync** (`RecallSync`, decision 2026-12-12).\
+        \ The program's Scheduled Processes action Recall Sync\n(\"Recalculate due dates for all patients based on current\
+        \ Recall Types\"), run by the API, which is the one writer\nof the recalls area (feature `RecallsArea` on `/recalls`).\n\
+        - *Which patients:* every patient whose `PatStatus` is `Patient`, in order of `PatNum`, in batches. A patient\n  whose\
+        \ recalls changed while their batch was read is synced from the rows as they are then.\n- *The rule:* for each, the\
+        \ recall rule of `synchRecalls` (its steps 1 and 3 to 6: the active recall types\n  only; the recalls the completed\
+        \ procedures call for added; `DatePrevious`, `DateDueCalc` and `DateDue`\n  recalculated, a due date set by hand kept;\
+        \ the status and note cleared when the previous date moved; and\n  `DateScheduled` set), **without the automatic Prophy\
+        \ and Perio switch** (its step 2): turning the setting on\n  never switches a patient for procedures completed before,\
+        \ and the nightly job does not either. The\n  program's former Sync All differed from its one-patient sync; the job\
+        \ keeps the one-patient rule, so a\n  recall type without triggers is not applied, and a patient with no completed\
+        \ trigger procedure keeps their\n  recalls (only their scheduled dates follow). A second run with nothing new changes\
+        \ nothing.\n- *The schedule* is the practice's (`TriggerFrom` `Practice`, as for `InsuranceCheck`): daily, at the\
+        \ time of\n  day of each of the program's scheduled processes (`scheduledprocess`) with `ScheduledAction` `RecallSync`\n\
+        \  and `FrequencyToRun` `Daily`, in practice time, read before each scheduling decision; it never writes\n  `scheduledprocess`.\
+        \ With no such row it runs on no schedule (`NextRunAt` null) and, while the job is\n  enabled, a `NeedsPerson` alert\
+        \ (code `recall_sync_no_time`) says the time is missing, resolved on its own\n  when a row appears. `runWorkflowJob`,\
+        \ and `synchAllRecalls` for the program's Recall Types window, run it at\n  once. One run at a time (`409` `run_in_progress`).\n\
+        - *The job:* one per practice (`AllowsMultiple` false, category `Scheduling`, no settings; it sends nothing).\n  The\
+        \ implementation makes it, enabled and named \"Recall Sync\", when it lists the feature and the practice has\n  none.\
+        \ A person may pause it, but not delete it (`409` `job_required`).\n- *What the run shows:* `Considered` counts the\
+        \ patients. Each recall added or changed is an item (`Done`,\n  step `Add` or `Update`, with its `PatNum` and `RecallNum`;\
+        \ `ReasonDetail` gives the dates that changed, as\n  \"DatePrevious 2026-06-01 (was 2025-12-01), DateDue 2026-12-01\
+        \ (was 2026-06-01)\", never a note), is entered in\n  the security log for the patient (`RecallEdit`: \"Recall added\
+        \ by Recall Sync for all patients.\" or \"Recall\n  updated by Recall Sync for all patients.\", under the job's acting\
+        \ user (`ActsAsUserNum`), else under no\n  user, with the API as their source), and emits `recall.created` or `recall.updated`.\
+        \ A patient whose recalls\n  cannot be written is a `Failed` `InternalError` item, with nothing written for them,\
+        \ and the run goes on\n  (`PartlySucceeded`). The run ends with an item (step `Summary`, `Done`) giving the counts:\
+        \ patients, recalls\n  added, recalls changed, and of the changes how many moved a previous date, a due date and a\
+        \ scheduled date.\n- Feature `RecallSync` on `/workflow/jobs`, listed once the job does all of the above.\n\n**The\
+        \ email inbox** (`EmailInbox`, decision 2026-12-12). What Open Dental's service did at the Inbox Receive\nInterval,\
+        \ run by the API, which is the one writer of the email area (feature `EmailArea` on `/emailmessages`).\n- *Which addresses:*\
+        \ every address of the practice that is downloaded (`CanReceive`): a password address with a\n  user name and an incoming\
         \ server, and a Google or Microsoft address with `DownloadInbox` whose sign-in granted\n  read access; never a web\
         \ mail address. An address whose credential the mail service refused\n  (`CredentialState` `NeedsSignIn`) is skipped\
         \ until it is set again.\n- *What it does for each:* what `receiveEmailMessages` does: the new messages downloaded\
@@ -81758,24 +81742,28 @@ paths:
         \ a `recurringcharge` row (`PatNum`, `ClinicNum`\n  the card's (0 without clinics), `FamBal`, `PayPlanDue`, `TotalDue`,\
         \ `RepeatAmt`, `ChargeAmt`, `UserNum`,\n  `CreditCardNum`, `ChargeStatus` `NotYetCharged`, `DateTimeCharge` now) is\
         \ committed first, with the attempt's\n  reference (below) kept by the API; that row keeps the card out of every other\
-        \ run that day.\n- *The charge:* a sale on the card's saved token at its processor, marked recurring, as the program's\
-        \ automated\n  mode charges it: X-Web's payment with an alias (`XWebs.MakePaymentWithAlias`, source recurring charges),\n\
-        \  EdgeExpress's card-not-present payment (`EdgeExpress.CNP.ProcessPaymentDirect`), PayConnect 2's transaction by\n\
-        \  token (`PayConnect2.PostCreateTransactionByToken`, `Recurring`), PaySimple's payment by token for a card or a\n\
-        \  bank account (`PaySimple.MakePaymentByToken`), Global Payments V2's saved-card sale. The processor's own\n  duplicate\
-        \ check stays on unless the clinic's \"force recurring charge\" property of the processor says otherwise\n  (`EdgeExpressForceRecurringCharge`,\
-        \ `XChargeForceRecurringCharge`, `GlobalPaymentsV2ForceRecurringCharge`; a\n  window's run: its Force Duplicates box),\
-        \ as in the program. A card with no token, or one whose token another\n  card has, is not charged (`Failed` `ValidationFailed`,\
-        \ the program's message).\n- *Never charged twice.* (1) Each attempt has one reference, `RC<RecurringChargeNum>-<yyyyMMdd>`,\
-        \ kept by the API\n  before the call and sent wherever the processor takes one (Global Payments V2's idempotency key\
-        \ and reference,\n  PayConnect 2's invoice number, PaySimple's and EdgeExpress's order ID, X-Web's reference); a new\
-        \ attempt is only\n  ever a new `recurringcharge` row. (2) An answer not received (the connection failed after the\
-        \ request may have\n  left, a timeout, the API stopped during the call) puts the attempt *in doubt*, and an attempt\
-        \ in doubt is never\n  sent again: the API asks the processor once for the reference where the processor can be asked\
-        \ (PayConnect 2,\n  PaySimple, Global Payments V2) and settles it by the answer (charged: posted as approved; not\
-        \ charged: as a\n  failure); otherwise the row becomes `ChargeFailed` with \"Outcome not known (reference <reference>).\
-        \ Check the\n  processor before charging this card again.\" in `ErrorMsg`, the card is left out of every later run,\
-        \ the job's\n  and the windows', and the `NeedsPerson` alert `recurring_charge_in_doubt.<RecurringChargeNum>` (`Resource`\n\
+        \ run that day.\n- *Tokens only:* a recurring charge sends the processor the card's or bank account's saved token\
+        \ (its alias),\n  never a card or account number; the API reads no card number (of `CCNumberMasked` only the last\
+        \ four digits)\n  and takes none in any request, which keeps card numbers out of the API (PCI scope). One-time charges\
+        \ at the\n  desk, where a card is keyed, swiped or read by a terminal, stay the program's (decision 2026-12-12).\n\
+        - *The charge:* a sale on the card's saved token at its processor, marked recurring, as the program's automated\n\
+        \  mode charges it: X-Web's payment with an alias (`XWebs.MakePaymentWithAlias`, source recurring charges),\n  EdgeExpress's\
+        \ card-not-present payment (`EdgeExpress.CNP.ProcessPaymentDirect`), PayConnect 2's transaction by\n  token (`PayConnect2.PostCreateTransactionByToken`,\
+        \ `Recurring`), PaySimple's payment by token for a card or a\n  bank account (`PaySimple.MakePaymentByToken`), Global\
+        \ Payments V2's saved-card sale. The processor's own\n  duplicate check stays on unless the clinic's \"force recurring\
+        \ charge\" property of the processor says otherwise\n  (`EdgeExpressForceRecurringCharge`, `XChargeForceRecurringCharge`,\
+        \ `GlobalPaymentsV2ForceRecurringCharge`; a\n  window's run: its Force Duplicates box), as in the program. A card\
+        \ with no token, or one whose token another\n  card has, is not charged (`Failed` `ValidationFailed`, the program's\
+        \ message).\n- *Never charged twice.* (1) Each attempt has one reference, `RC<RecurringChargeNum>-<yyyyMMdd>`, kept\
+        \ by the API\n  before the call and sent wherever the processor takes one (Global Payments V2's idempotency key and\
+        \ reference,\n  PayConnect 2's invoice number, PaySimple's and EdgeExpress's order ID, X-Web's reference); a new attempt\
+        \ is only\n  ever a new `recurringcharge` row. (2) An answer not received (the connection failed after the request\
+        \ may have\n  left, a timeout, the API stopped during the call) puts the attempt *in doubt*, and an attempt in doubt\
+        \ is never\n  sent again: the API asks the processor once for the reference where the processor can be asked (PayConnect\
+        \ 2,\n  PaySimple, Global Payments V2) and settles it by the answer (charged: posted as approved; not charged: as\
+        \ a\n  failure); otherwise the row becomes `ChargeFailed` with \"Outcome not known (reference <reference>). Check\
+        \ the\n  processor before charging this card again.\" in `ErrorMsg`, the card is left out of every later run, the\
+        \ job's\n  and the windows', and the `NeedsPerson` alert `recurring_charge_in_doubt.<RecurringChargeNum>` (`Resource`\n\
         \  `/recurringcharges/<RecurringChargeNum>`, the clinic) asks a person to check, until\n  `resolveRecurringChargeInDoubt`\
         \ settles it (the program's rule for Global Payments V2's charges in doubt, for\n  every processor). (3) A `NotYetCharged`\
         \ row whose request never left (the run stopped first) is deleted when\n  the API finds it, as the program's window\
@@ -85203,13 +85191,6 @@ paths:
       - CreditCardTerminal
       parameters:
       - $ref: '#/components/parameters/ClinicNum'
-      - name: Refresh
-        in: query
-        description: Asks the processor for its terminals and their state now, as the program's setup windows do (PayConnect
-          2's terminal list, Global Payments V2's device check); a terminal the practice has not added has `TerminalNum` 0.
-        schema:
-          type: boolean
-          default: false
       responses:
         '200':
           description: The terminals.
@@ -85804,99 +85785,6 @@ paths:
           $ref: '#/components/responses/ServiceUnavailable'
         default:
           $ref: '#/components/responses/Problem'
-  /payments/transactions/ByReference:
-    post:
-      operationId: createPaymentsTransactionByReference
-      summary: Refund or void a processor transaction this part did not make, by the processor's reference.
-      description: 'For a card payment taken before the processor''s part was listed, as the program''s windows refund and
-        void by the reference in the payment: `Void` reverses the whole transaction while the processor still allows it; `Refund`
-        gives back `Amount` (the whole amount when null) where the processor refunds by reference (PayConnect 2, EdgeExpress,
-        Xcharge''s X-Web); otherwise `422` `operation_not_supported` (Global Payments V2 refunds by amount: an intent with
-        `Operation` `Return`). The outcome is recorded as a transaction of this part (`Kind` `Refund`, or for a void a `Charge`
-        in state `Voided`) that waits to be posted as the program''s negative or void payment. Emits `payments.transaction.refunded`
-        or `payments.transaction.voided`.'
-      tags:
-      - Payments
-      x-since: '1.0'
-      x-permission:
-      - PaymentEdit
-      parameters:
-      - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PaymentsByReference'
-      responses:
-        '200':
-          description: The refund, or the voided transaction.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PaymentsTransaction'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        '503':
-          $ref: '#/components/responses/ServiceUnavailable'
-        default:
-          $ref: '#/components/responses/Problem'
-  /payments/transactions/{TransactionNum}/Signature:
-    parameters:
-    - $ref: '#/components/parameters/PaymentsTransactionNum'
-    post:
-      operationId: addPaymentsTransactionSignature
-      summary: Send the customer's signature for an approved card charge to the processor.
-      description: 'PayConnect 2 only, as the program''s signature pad step (`422` `operation_not_supported` for another processor):
-        the client captures the signature on the practice computer and sends the picture; the API sends it to the processor
-        with the transaction''s reference and keeps nothing.'
-      tags:
-      - Payments
-      x-since: '1.0'
-      x-permission:
-      - PaymentCreate
-      parameters:
-      - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-              - SignaturePng
-              properties:
-                SignaturePng:
-                  type: string
-                  contentEncoding: base64
-                  contentMediaType: image/png
-                  maxLength: 1000000
-                  description: The signature as a PNG picture.
-      responses:
-        '204':
-          description: Sent.
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        '503':
-          $ref: '#/components/responses/ServiceUnavailable'
-        default:
-          $ref: '#/components/responses/Problem'
   /payments/transactions/{TransactionNum}/receipt:
     parameters:
     - $ref: '#/components/parameters/PaymentsTransactionNum'
@@ -86034,111 +85922,6 @@ paths:
           $ref: '#/components/responses/ServiceUnavailable'
         default:
           $ref: '#/components/responses/Problem'
-  /payments/methods/Sessions:
-    post:
-      operationId: createPaymentsMethodSession
-      summary: Start the processor's card page to save a card without a charge.
-      description: 'As the program''s Add Card with PayConnect 2 (its embedded card page) or EdgeExpress (its pay page for
-        an alias): the answer carries the page''s URL; the client shows it, then asks `getPaymentsMethodSession`, which asks
-        the processor and, once the card is saved there, records the method (the patient''s `creditcard` row). A session expires
-        after 30 minutes. Another processor: `422` `operation_not_supported`.'
-      tags:
-      - PaymentsMethods
-      x-since: '1.0'
-      x-permission:
-      - CreditCardEdit
-      parameters:
-      - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-              - PatNum
-              - ProcessorNum
-              - ConsentText
-              properties:
-                PatNum:
-                  type: integer
-                  format: int64
-                ProcessorNum:
-                  type: integer
-                  format: int64
-                ClinicNum:
-                  type:
-                  - integer
-                  - 'null'
-                  format: int64
-                ConsentText:
-                  type: string
-                  minLength: 1
-                  maxLength: 2000
-                ReturnUrl:
-                  type:
-                  - string
-                  - 'null'
-                  format: uri
-                  description: Where the processor's page sends the browser back.
-      responses:
-        '201':
-          description: Started.
-          headers:
-            Location:
-              $ref: '#/components/headers/Location'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PaymentsMethodSession'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
-        '503':
-          $ref: '#/components/responses/ServiceUnavailable'
-        default:
-          $ref: '#/components/responses/Problem'
-  /payments/methods/Sessions/{SessionNum}:
-    parameters:
-    - name: SessionNum
-      in: path
-      required: true
-      schema:
-        type: integer
-        format: int64
-        minimum: 1
-    get:
-      operationId: getPaymentsMethodSession
-      summary: Get a card-saving session, asking the processor while it waits.
-      tags:
-      - PaymentsMethods
-      x-since: '1.0'
-      x-permission:
-      - CreditCardEdit
-      responses:
-        '200':
-          description: The session.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PaymentsMethodSession'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '503':
-          $ref: '#/components/responses/ServiceUnavailable'
-        default:
-          $ref: '#/components/responses/Problem'
   /payments/methods/{PaymentMethodNum}:
     parameters:
     - name: PaymentMethodNum
@@ -86201,15 +85984,6 @@ paths:
                   - string
                   - 'null'
                   maxLength: 50
-                ExpMonth:
-                  type: integer
-                  minimum: 1
-                  maximum: 12
-                  description: A new expiry month (with `ExpYear`), changed at the processor too where it keeps one (EdgeExpress).
-                ExpYear:
-                  type: integer
-                  minimum: 2000
-                  maximum: 2099
       responses:
         '200':
           description: The updated method.
@@ -142220,55 +141994,6 @@ components:
             default: false
             description: Pay this patient's charges before the rest of the family's.
       x-core: true
-    PaymentsByReference:
-      type: object
-      required:
-      - ProcessorNum
-      - PatNum
-      - Action
-      - ProcessorReference
-      - Reason
-      properties:
-        ProcessorNum:
-          type: integer
-          format: int64
-        PatNum:
-          type: integer
-          format: int64
-        ClinicNum:
-          type:
-          - integer
-          - 'null'
-          format: int64
-          description: The clinic whose credentials the original was made with.
-        Action:
-          type: string
-          enum:
-          - Refund
-          - Void
-        ProcessorReference:
-          type: string
-          minLength: 1
-          maxLength: 100
-          description: The processor's transaction ID or reference number, as the payment holds it.
-        Amount:
-          type:
-          - number
-          - 'null'
-          x-money: true
-          exclusiveMinimum: 0
-          description: For `Refund`; null for the whole amount.
-        PayNum:
-          type:
-          - integer
-          - 'null'
-          format: int64
-          description: The ledger payment it reverses
-          when the client knows it.: null
-        Reason:
-          type: string
-          minLength: 1
-          maxLength: 255
     PaymentsIntent:
       type: object
       required:
@@ -142331,13 +142056,6 @@ components:
           - integer
           - 'null'
           format: int64
-        Operation:
-          type: string
-          enum:
-          - Sale
-          - AuthOnly
-          - Force
-          - Return
         State:
           $ref: '#/components/schemas/PaymentsIntentState'
         Client:
@@ -142462,28 +142180,6 @@ components:
           - string
           - 'null'
           maxLength: 255
-        Operation:
-          type: string
-          enum:
-          - Sale
-          - AuthOnly
-          - Force
-          - Return
-          default: Sale
-          description: '`AuthOnly`: an authorization without capture; `Force`: a sale of an authorization given by phone,
-            with `AuthCode`; `Return`: money back to a card (a saved method, or at a terminal) not tied to a transaction of
-            this part (a refund of one is `refundPaymentsTransaction`). What each processor offers is in "The program links''
-            card processors"; another is `422` `operation_not_supported`.'
-        AuthCode:
-          type:
-          - string
-          - 'null'
-          maxLength: 20
-          description: For `Force`, the approval code.
-        ForceDuplicate:
-          type: boolean
-          default: false
-          description: Turns off the processor's duplicate check for this charge, as the program's windows allow.
     PaymentsIntentList:
       type: object
       required:
@@ -142572,57 +142268,6 @@ components:
           items:
             type: integer
             format: int64
-    PaymentsMethodSession:
-      type: object
-      required:
-      - SessionNum
-      - PatNum
-      - ProcessorNum
-      - State
-      - ExpiresAt
-      properties:
-        SessionNum:
-          type: integer
-          format: int64
-          readOnly: true
-        PatNum:
-          type: integer
-          format: int64
-        ProcessorNum:
-          type: integer
-          format: int64
-        ClinicNum:
-          type:
-          - integer
-          - 'null'
-          format: int64
-        State:
-          type: string
-          enum:
-          - Waiting
-          - Saved
-          - Failed
-          - Expired
-        HostedPageUrl:
-          type:
-          - string
-          - 'null'
-          format: uri
-        PaymentMethodNum:
-          type:
-          - integer
-          - 'null'
-          format: int64
-          description: Once saved.
-        Message:
-          type:
-          - string
-          - 'null'
-          maxLength: 1000
-          description: Why it failed, for staff (never card data).
-        ExpiresAt:
-          type: string
-          format: date-time
     PaymentsProcessor:
       type: object
       required:
@@ -143053,31 +142698,6 @@ components:
           - string
           - 'null'
           description: For a refund or void.
-        Operation:
-          type:
-          - string
-          - 'null'
-          enum:
-          - Sale
-          - AuthOnly
-          - Force
-          - Return
-          - null
-          description: How the charge, or the money back, was made.
-        Surcharge:
-          type:
-          - number
-          - 'null'
-          x-money: true
-          description: The surcharge the processor added (PayConnect 2), recorded by the program as the payment's merchant
-            fee.
-        ReceiptLines:
-          type: array
-          items:
-            type: string
-            maxLength: 200
-          description: The processor's receipt data, one line each (never a full card number), from which the client prints
-            its receipt.
     PaymentsTransactionList:
       type: object
       required:
@@ -164764,12 +164384,6 @@ components:
         UsedStoredCredentials:
           type: boolean
           description: False when the test used credentials sent with it (not recorded).
-        Accounts:
-          type: array
-          items:
-            type: string
-            maxLength: 200
-          description: For `MeetInTheCloud`, the account names the credentials reach; empty otherwise.
     SystemProgramLinkTestRequest:
       type: object
       required:
@@ -170656,9 +170270,7 @@ components:
 
         charge whose outcome is not known; resolved by `resolveRecurringChargeInDoubt`), and `ProviderDown`
 
-        `card_processor_down.<ProgramNum>`; by the card processors'' desk charges and EdgeExpress''s sessions (decision
-
-        2026-12-12; `/payments`): `NeedsPerson` `card_charge_in_doubt.<TransactionNum>` and
+        `card_processor_down.<ProgramNum>`; by EdgeExpress''s reconciliation, `NeedsPerson`
 
         `edgeexpress_late_result.<XWebResponseNum>`; by automatic ERA posting, `ItemsFailing` `era_import_failed.<ReportNum>`;
         and by the alert checks

@@ -85,7 +85,7 @@ paths:
         | `CareCreditResults` | The financing program link CareCredit's results: every minute, pulls back each pending transaction, page and QuickScreen row on its own schedule, and applies the outcome as the program does (the row, the patient's CareCredit fields, a payment for a purchase or refund the patient finished on their own device); expires rows past their lifetime. "The program links' jobs" below |
         | `CareCreditQuickScreen` | CareCredit's daily batch QuickScreen: once a day at the time set in the program's CareCredit Setup (`TriggerFrom` `Practice`), screens the patients with appointments in the next days as each clinic's mode says and records a row per patient, sent or not. "The program links' jobs" below |
         | `PaySimpleAchStatus` | The payment program link PaySimple's ACH payments: hourly while its ACH status check is on, asks PaySimple for each posted ACH payment's status (and settled ones', for late returns) and sets the payment's status, with a note line, a security log entry and, for one that failed, an alert. "The program links' jobs" below |
-        | `EdgeExpressReconcile` | The card processor program link EdgeExpress's pay page sessions: every 2 minutes while one may still be open, asks EdgeExpress for the outcome of each session whose page closed without anyone getting the answer and settles it as the program's reconcile job did (the session's row, a card saved, a charge approved after its window closed waiting to be posted, with an alert). "The program links' jobs" below (decision 2026-12-12) |
+        | `EdgeExpressReconcile` | The card processor program link EdgeExpress's pay page sessions: every 2 minutes while one may still be open, asks EdgeExpress for the outcome of each session whose page closed without the program getting the answer and settles it as the program's reconcile job did (the session's row, a card saved, an alert for a charge approved after its window closed). "The program links' jobs" below (decision 2026-12-12) |
         | `TransworldSync` | The collection agency program link Transworld's account updates: at the send time and repeat interval set in the program's Transworld Setup (`TriggerFrom` `Practice`), sends the agency each change to the accounts of guarantors placed with it (charges, payments, insurance, adjustments, payment plans), one file per clinic by SFTP, records each message (`tsitranslog`) and gives a family paid in full the paid-in-full billing type. "The program links' jobs" below |
         | `StaffList` | Files one staff task a day listing what needs doing from a defined list: insurance to verify before visits, procedures not billed, claims not sent, visits with no clinical note, same-day eligibility checks, finished maintenance checks still missing the log note their reminder asks for (one list per person's task list); closes yesterday's |
         | `ProcedureReminder` | Files a timed staff reminder around a procedure (for example, equipment care after a given procedure ends), moved if the appointment moves |
@@ -255,31 +255,32 @@ paths:
           (`Step` `Summary`): checked, marked settled, marked failed, skipped for a clinic with no credentials.
 
         *EdgeExpress* (`EdgeExpressReconcile`, category `Billing`; `TriggerFrom` `Job`, `Interval` 2 minutes; feature
-        `EdgeExpressReconcile`): the program's `EdgeExpressReconcileJob`. The API makes EdgeExpress's card-not-present
-        calls (the `RecurringCharges` job and `/payments`, decision 2026-12-12), each an `xwebresponse` row as the
-        program wrote it; this job settles a pay page session whose answer nobody received (the window closed, the
-        connection dropped), also one the program started before the release.
+        `EdgeExpressReconcile`): the program's `EdgeExpressReconcileJob`, which ran on one program computer. The
+        program's payment window opens EdgeExpress's pay page for a one-time charge or a card to save, and records the
+        session as an `xwebresponse` row; one-time charges stay the program's (decision 2026-12-12). This job settles a
+        session whose answer the program never received (the window closed, the connection dropped).
         - *When:* a pass with no EdgeExpress row `EdgeExpressPending` whose page expiry (`HpfExpiration`) is within the
           last 30 minutes asks nothing and records no run.
         - *Which rows:* each EdgeExpress `xwebresponse` (`CreditSale` or `CreditAuth`) still `EdgeExpressPending`, once
           its page expiry plus 1 minute 9 seconds has passed (the program's `ReconcileDelay`). The row is claimed by its
-          `DateTUpdate` (compare and set, as the program's `TrySettle`), so a window asking at the same moment and the
-          job never both act on one answer.
+          `DateTUpdate` (compare and set, as the program's `TrySettle`), so the program's window asking at the same
+          moment and the job never both act on one answer.
         - *Asking:* EdgeExpress's payment query (`QUERYPAYMENT`) for the row's order, with the credentials of the row's
-          clinic (the clinic's, else the default).
-        - *Applying,* as the program's `ProcessTransaction`: approved: `EdgeExpressCompletePaymentApproved`, the card
-          saved (`creditcard`, as `CreditCards.InsertFromXWeb`) when an alias came back, and the charge recorded as an
-          approved transaction of `/payments` waiting to be posted (`payments.transaction.approved`), never a ledger
-          payment; a card saved without a charge: `EdgeExpressCompleteAliasCreated` and the card saved; expired, timed
-          out or cancelled on the page: `EdgeExpressExpired`; declined: the answer's status; no answer, or one that
-          settles nothing: left pending and asked at the next pass, then `EdgeExpressMonitoringError` 5 minutes after
-          the page expiry (the processor's error in `DebugError`). `DateTUpdate` is set each time the row is asked.
+          clinic (the clinic's, else the default). The query names the session only; no card number is sent or read.
+        - *Applying,* as the program's `ProcessTransaction`: approved: `EdgeExpressCompletePaymentApproved`, and the card
+          saved (`creditcard`, as `CreditCards.InsertFromXWeb`: the alias and the masked number) when an alias came back;
+          never a payment, which a person enters or the charge is voided; a card saved without a charge:
+          `EdgeExpressCompleteAliasCreated` and the card saved; expired, timed out or cancelled on the page:
+          `EdgeExpressExpired`; declined: the answer's status; no answer, or one that settles nothing: left pending and
+          asked at the next pass, then `EdgeExpressMonitoringError` 5 minutes after the page expiry (the processor's error
+          in `DebugError`). `DateTUpdate` is set each time the row is asked.
         - *A late result* (a charge approved, or a card saved, after the window that started it closed) raises the
-          `NeedsPerson` alert `edgeexpress_late_result.<XWebResponseNum>` (`Resource` `/payments/transactions/<n>`, or
-          `/patients/<PatNum>` for a card saved; its clinic; `Detail` the program's text without the patient's name:
-          the transaction type, order ID, transaction ID, approval code, the card's last four digits, the amount and
-          the payment number the window had open), in place of the program's alert row (`alertitem`); a person
-          resolves it.
+          `NeedsPerson` alert `edgeexpress_late_result.<XWebResponseNum>` (`Resource` `/patients/<PatNum>`, its clinic;
+          `Detail` the program's text without the patient's name: for a charge, "approved after the payment window closed
+          and was not entered automatically; if no payment shows it, attach it or void it", else "a card was saved on file
+          after the card entry window closed"; the transaction type, order ID, transaction ID, approval code, the card's
+          masked number, the amount and the payment number the window had open), in place of the program's alert row
+          (`alertitem`); a person resolves it.
         - *Items:* one per row settled (`Step` `Reconcile`, `PatNum`, `ReasonDetail` the status before and after), and a
           summary: approved, cards saved, declined, expired.
 
@@ -1030,6 +1031,10 @@ paths:
           the card's (0 without clinics), `FamBal`, `PayPlanDue`, `TotalDue`, `RepeatAmt`, `ChargeAmt`, `UserNum`,
           `CreditCardNum`, `ChargeStatus` `NotYetCharged`, `DateTimeCharge` now) is committed first, with the attempt's
           reference (below) kept by the API; that row keeps the card out of every other run that day.
+        - *Tokens only:* a recurring charge sends the processor the card's or bank account's saved token (its alias),
+          never a card or account number; the API reads no card number (of `CCNumberMasked` only the last four digits)
+          and takes none in any request, which keeps card numbers out of the API (PCI scope). One-time charges at the
+          desk, where a card is keyed, swiped or read by a terminal, stay the program's (decision 2026-12-12).
         - *The charge:* a sale on the card's saved token at its processor, marked recurring, as the program's automated
           mode charges it: X-Web's payment with an alias (`XWebs.MakePaymentWithAlias`, source recurring charges),
           EdgeExpress's card-not-present payment (`EdgeExpress.CNP.ProcessPaymentDirect`), PayConnect 2's transaction by
@@ -3618,8 +3623,7 @@ components:
         not a time), `repeating_charges_avatax` (repeating charges with AvaTax on), `recurring_charges_processor.<ProgramNum>`
         (cards due at a processor the API cannot use yet) and `recurring_charge_in_doubt.<RecurringChargeNum>` (a card
         charge whose outcome is not known; resolved by `resolveRecurringChargeInDoubt`), and `ProviderDown`
-        `card_processor_down.<ProgramNum>`; by the card processors' desk charges and EdgeExpress's sessions (decision
-        2026-12-12; `/payments`): `NeedsPerson` `card_charge_in_doubt.<TransactionNum>` and
+        `card_processor_down.<ProgramNum>`; by EdgeExpress's reconciliation, `NeedsPerson`
         `edgeexpress_late_result.<XWebResponseNum>`; by automatic ERA posting, `ItemsFailing` `era_import_failed.<ReportNum>`; and by the alert checks
         for the practice's servers: the database server's clock off (`clock_off`) or its check failing for a day
         (`clock_check_failed`), and too many database connections open (`db_connections`). `Reminder`: work of the
