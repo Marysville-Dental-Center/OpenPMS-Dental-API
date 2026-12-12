@@ -25054,6 +25054,76 @@ paths:
         recorded with it (each file allocated by `allocateEmailAttach` and written by the client, or a chart document copied
         by the server). To send, use `sendEmailMessage`; with `EmailArea`, `Sent`, `SentDirect`, received and acknowledgement
         values are refused here (422 `use_send`), since only the server sends and receives. Emits `emailmessage.created`.'
+  /emailmessages/CheckRecipients:
+    post:
+      operationId: checkEmailRecipients
+      summary: Say which patients a bulk email would skip, and why.
+      tags:
+      - Email
+      x-since: '1.0'
+      x-permission:
+      - EmailSend
+      description: 'For a list window about to send (the program''s Recall List and Confirmation List): for each patient (and
+        the address it would send to, else the patient''s email), whether `sendEmailMessage` with this `Purpose` would send
+        or skip it, by the rule `sendEmailMessage`''s "The purpose" states, with the reason as the workflow''s items give
+        it: `OptedOut`, `DoNotContact`, `NoAddress` (no email in the chart), `InvalidAddress`. The window shows the skipped
+        patients and sends to the others; a patient whose state changes in between is still refused by the send itself. Reads
+        only; nothing is recorded. For `Individual`, `Statement` and `PaymentFailure` only the address is checked (and `PaymentFailure`''s
+        opt-out). Feature `EmailArea`.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Purpose
+              - Recipients
+              properties:
+                Purpose:
+                  $ref: '#/components/schemas/EmailPurpose'
+                Recipients:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: object
+                    required:
+                    - PatNum
+                    properties:
+                      PatNum:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                      Address:
+                        type:
+                        - string
+                        - 'null'
+                        maxLength: 255
+                        description: The address it would send to; left out, the patient's email.
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailRecipientCheck'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /emailmessages/DeleteBefore:
     post:
       operationId: deleteEmailMessagesBefore
@@ -25284,21 +25354,37 @@ paths:
         \ be the\n  address's `EmailUsername`, the recipient's certificate is found or looked up as `trustEmailCorrespondent`\n\
         \  does (none trusted is 422 `recipient_not_trusted`, and nothing is recorded, as in the program), the\n  message\
         \ carries `Disposition-Notification-To`, and its subject on the wire is \"Encrypted Message\".\n  A message with a\
-        \ summary of care (CCD) attachment must go `Direct` (422 `ccd_needs_direct`).\n- *Through the address's account:*\
-        \ SMTP (implicit TLS on port 465, STARTTLS otherwise as `UseSSL`\n  says) with the stored password; Google and Microsoft\
-        \ through their mail APIs with the stored\n  sign-in, its access token refreshed as needed. Limits the mail service\
-        \ states are kept: a Google\n  address that reached its sending limit sends nothing until the time the service gave\
-        \ (at most 24\n  hours; 503 `sending_limit` with `Retry-After`), and a Microsoft address sends at most 30 messages\
-        \ a\n  minute (a send over it waits). A request the service may have accepted (a server error or a timeout\n  after\
-        \ the message was handed over) is never sent again by the server.\n\nThe message is recorded in `emailmessage` and\
-        \ `emailattach` whether or not it went (except a Direct\nmessage that could not be encrypted), as the program records\
-        \ it: `Sent`, `SentDirect`, or `SendFailed`\nwith `FailReason` (\"Sent failed with error: ...\"), `MsgDateTime` the\
-        \ time sent, `UserNum` the caller\n(else 0), `MsgType` as sent (`Manual` when left out). A sent message is entered\
-        \ in the security log\n(`EmailSend`, \"Email Sent\", for `PatNum`). An address that is not set up (`CredentialState`\
-        \ `None` or\n`NeedsSignIn`, or a Google or Microsoft address whose OAuth client is not set up) is 409\n`address_not_ready`\
-        \ and records nothing. The response is the recorded message (`SentOrReceived`\n`SendFailed` when the mail service\
-        \ refused it: HTTP 200, the failure is the message's). Emits\n`emailmessage.sent` for a sent message and `emailmessage.created`\
-        \ or `emailmessage.updated` for the\nrecord.\n"
+        \ summary of care (CCD) attachment must go `Direct` (422 `ccd_needs_direct`).\n- *The purpose* (`Purpose`, decision\
+        \ 2026-12-12): one rule for every email sent to patients in bulk,\n  whoever sends it. `Individual` (the default:\
+        \ a person writing to one patient or address, a reply, a\n  receipt, a form, a referral letter) is sent as asked.\
+        \ `Recall`, `Confirmation`, `Reminder` and\n  `General` (the program's Recall List and Confirmation List, `comm/emails`\
+        \ and the workflow's messages)\n  are bulk email to a patient: `PatNum` is required (422 `patient_required`), and\
+        \ the patient is\n  skipped, nothing sent or recorded, when any recipient address has unsubscribed (`comm/optouts`)\
+        \ or\n  the patient opted out of email in the chart (`commoptout`, mode `Email`, `All` or the purpose's own\n  type:\
+        \ `WebSchedRecall` for `Recall`, `eConfirm` for `Confirmation`, `eReminder` for `Reminder`,\n  `GeneralMessages` for\
+        \ `General`): 409 `opted_out`; or when the chart's contact preference for the\n  purpose (`PreferRecallMethod` for\
+        \ `Recall`, `PreferConfirmMethod` for `Confirmation` and `Reminder`,\n  else `PreferContactMethod`, the general one\
+        \ when the specific one is `None`) is Do Not Call: 409\n  `do_not_contact`. The opt-out list unreadable is 503 `consent_unknown`\
+        \ (fail closed). A sent bulk\n  email carries the unsubscribe link (at the end of the text and HTML bodies) and the\n\
+        \  `List-Unsubscribe` and `List-Unsubscribe-Post` headers, as `sendCommEmail` adds them. A list window\n  asks `checkEmailRecipients`\
+        \ first, so staff see who is skipped and why before anything is sent.\n  `Statement` (a patient's account statement)\
+        \ and `PaymentFailure` (the recurring charges' failure\n  email) are account email, not bulk: never skipped for an\
+        \ unsubscribe or the contact preference and\n  with no unsubscribe link, as the program sends them; `PaymentFailure`\
+        \ keeps the program's own check\n  (a patient opted out of `Statements` email in `commoptout` gets none: 409 `opted_out`).\n\
+        - *Through the address's account:* SMTP (implicit TLS on port 465, STARTTLS otherwise as `UseSSL`\n  says) with the\
+        \ stored password; Google and Microsoft through their mail APIs with the stored\n  sign-in, its access token refreshed\
+        \ as needed. Limits the mail service states are kept: a Google\n  address that reached its sending limit sends nothing\
+        \ until the time the service gave (at most 24\n  hours; 503 `sending_limit` with `Retry-After`), and a Microsoft address\
+        \ sends at most 30 messages a\n  minute (a send over it waits). A request the service may have accepted (a server\
+        \ error or a timeout\n  after the message was handed over) is never sent again by the server.\n\nThe message is recorded\
+        \ in `emailmessage` and `emailattach` whether or not it went (except a Direct\nmessage that could not be encrypted),\
+        \ as the program records it: `Sent`, `SentDirect`, or `SendFailed`\nwith `FailReason` (\"Sent failed with error: ...\"\
+        ), `MsgDateTime` the time sent, `UserNum` the caller\n(else 0), `MsgType` as sent (`Manual` when left out). A sent\
+        \ message is entered in the security log\n(`EmailSend`, \"Email Sent\", for `PatNum`). An address that is not set\
+        \ up (`CredentialState` `None` or\n`NeedsSignIn`, or a Google or Microsoft address whose OAuth client is not set up)\
+        \ is 409\n`address_not_ready` and records nothing. The response is the recorded message (`SentOrReceived`\n`SendFailed`\
+        \ when the mail service refused it: HTTP 200, the failure is the message's). Emits\n`emailmessage.sent` for a sent\
+        \ message and `emailmessage.created` or `emailmessage.updated` for the\nrecord.\n"
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -82250,12 +82336,11 @@ components:
           - None
           - Stored
           - NeedsSignIn
-          - Host
           description: 'Feature `EmailArea`. `None`: no password or sign-in is stored. `Stored`: the server holds the address''s
             password or sign-in. `NeedsSignIn`: it holds one the mail service refused (a changed password, a revoked or expired
             sign-in, or one made for another program''s OAuth client); the address sends and downloads nothing until it is
-            set again. `Host`: the server''s own setup on its host holds the address''s credential, not entered through this
-            API. Computed when read.'
+            set again. Every credential is entered through this API (or taken over from the program at the deploy); the implementation
+            keeps no sending account of its own (decision 2026-12-12). Computed when read.'
           readOnly: true
           x-computed: true
         SignedInAs:
@@ -82851,6 +82936,8 @@ components:
         Direct:
           type: boolean
           default: false
+        Purpose:
+          $ref: '#/components/schemas/EmailPurpose'
       x-core: true
     EmailMessageSource:
       type: string
@@ -82982,6 +83069,21 @@ components:
                 type: boolean
                 description: 'Microsoft: sign-in by device code instead of the browser.'
       x-core: true
+    EmailPurpose:
+      type: string
+      enum:
+      - Individual
+      - Recall
+      - Confirmation
+      - Reminder
+      - General
+      - Statement
+      - PaymentFailure
+      default: Individual
+      description: 'What an email is for, which decides the opt-out and contact-preference checks and the unsubscribe link
+        (`sendEmailMessage`, "The purpose"). Bulk email to patients: `Recall`, `Confirmation`, `Reminder`, `General`. Account
+        email: `Statement`, `PaymentFailure`. `Individual`: one person writing.'
+      x-core: true
     EmailReceiveResult:
       type: object
       required:
@@ -83011,6 +83113,40 @@ components:
           - string
           - 'null'
           description: 'For `Failed`: a code, as the address''s `LastReceiveError`.'
+      x-core: true
+    EmailRecipientCheck:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          items:
+            type: object
+            required:
+            - PatNum
+            - Allowed
+            - Reason
+            properties:
+              PatNum:
+                type: integer
+                format: int64
+              Address:
+                type:
+                - string
+                - 'null'
+                description: The address checked.
+              Allowed:
+                type: boolean
+              Reason:
+                type: string
+                enum:
+                - None
+                - OptedOut
+                - DoNotContact
+                - NoAddress
+                - InvalidAddress
+                description: Why it would be skipped; `None` when allowed.
       x-core: true
     EmailSentOrReceived:
       type: string

@@ -1608,6 +1608,20 @@ The different parts in the program that send an email message.
 | `MsgToPay` | 27 |
 | `EClipboardWeb` | 28 |
 
+## EmailPurpose
+
+What an email is for, which decides the opt-out and contact-preference checks and the unsubscribe link (`sendEmailMessage`, "The purpose"). Bulk email to patients: `Recall`, `Confirmation`, `Reminder`, `General`. Account email: `Statement`, `PaymentFailure`. `Individual`: one person writing.
+
+| Value | Stored as |
+|---|---|
+| `Individual` |  |
+| `Recall` |  |
+| `Confirmation` |  |
+| `Reminder` |  |
+| `General` |  |
+| `Statement` |  |
+| `PaymentFailure` |  |
+
 ## EmailSentOrReceived
 
 0=Neither, 1=Sent, 2=Received, 3=Read, 4=WebMailReceived, 5=WebMailRecdRead, 6=WebMailSent, 7=WebMailSentRead, 8=SentDirect, 9=ReceivedEncrypted, 10=ReceivedDirect, 11=ReadDirect, 12=AckDirectProcessed, 13=AckDirectNotSent

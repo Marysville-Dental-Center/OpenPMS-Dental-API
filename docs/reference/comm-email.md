@@ -58,12 +58,13 @@ patient's clinic, else the practice's default address (preference `EmailDefaultA
 address's own mail account, and it is recorded in the patient's email history (`emailmessage`, its key in
 `EmailMessageNum`, `MsgType` `GeneralMessage`) with its attachments; this record keeps the delivery state the
 email history has no column for. The workflow's own email (reminders, sequences, digests) is sent the same way.
-What this operation adds to that path is the communication part's: the template, the unsubscribe link and
-header, and the opt-out, do-not-contact and send-switch checks, which apply to the email of this part and the
-workflow only (the program's own windows and lists keep the program's rules). A bounce is a delivery report the
-sending address's inbox receives (the workflow job `EmailInbox`) that names a message sent here. An address that
-is not ready to send (`CredentialState` not `Stored` or `Host`) is `409` `address_not_ready`. Without
-`EmailArea`, the implementation sends through an account of its own setup.
+The opt-out and do-not-contact checks and the unsubscribe link are the one rule `sendEmailMessage` applies to
+every bulk email to patients, the program's Recall List and Confirmation List included (its "The purpose";
+decision 2026-12-12): this operation sends with `Purpose` `General` (the workflow with `Reminder`,
+`Confirmation` or `Recall` as its job is), and adds only its template and the send switch. A bounce is a
+delivery report the sending address's inbox receives (the workflow job `EmailInbox`) that names a message sent
+here. An address that is not ready to send (`CredentialState` not `Stored`) is `409` `address_not_ready`; the
+implementation keeps no sending account of its own (decision 2026-12-12).
 
 Operation: `sendCommEmail` · since 1.0 · permission: `EmailSend`
 

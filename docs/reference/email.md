@@ -745,6 +745,31 @@ Request body (`application/json`): [EmailMessageWithAttachments](#emailmessagewi
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /emailmessages/CheckRecipients`
+
+**Say which patients a bulk email would skip, and why.**
+
+For a list window about to send (the program's Recall List and Confirmation List): for each patient (and the address it would send to, else the patient's email), whether `sendEmailMessage` with this `Purpose` would send or skip it, by the rule `sendEmailMessage`'s "The purpose" states, with the reason as the workflow's items give it: `OptedOut`, `DoNotContact`, `NoAddress` (no email in the chart), `InvalidAddress`. The window shows the skipped patients and sends to the others; a patient whose state changes in between is still refused by the send itself. Reads only; nothing is recorded. For `Individual`, `Statement` and `PaymentFailure` only the address is checked (and `PaymentFailure`'s opt-out). Feature `EmailArea`.
+
+Operation: `checkEmailRecipients` · since 1.0 · permission: `EmailSend`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [EmailRecipientCheck](#emailrecipientcheck)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /emailmessages/DeleteBefore`
 
 **Delete every email message on or before a date.**
@@ -896,6 +921,25 @@ charges' failure email) all send this way, as the program's `EmailMessages.SendE
   does (none trusted is 422 `recipient_not_trusted`, and nothing is recorded, as in the program), the
   message carries `Disposition-Notification-To`, and its subject on the wire is "Encrypted Message".
   A message with a summary of care (CCD) attachment must go `Direct` (422 `ccd_needs_direct`).
+- *The purpose* (`Purpose`, decision 2026-12-12): one rule for every email sent to patients in bulk,
+  whoever sends it. `Individual` (the default: a person writing to one patient or address, a reply, a
+  receipt, a form, a referral letter) is sent as asked. `Recall`, `Confirmation`, `Reminder` and
+  `General` (the program's Recall List and Confirmation List, `comm/emails` and the workflow's messages)
+  are bulk email to a patient: `PatNum` is required (422 `patient_required`), and the patient is
+  skipped, nothing sent or recorded, when any recipient address has unsubscribed (`comm/optouts`) or
+  the patient opted out of email in the chart (`commoptout`, mode `Email`, `All` or the purpose's own
+  type: `WebSchedRecall` for `Recall`, `eConfirm` for `Confirmation`, `eReminder` for `Reminder`,
+  `GeneralMessages` for `General`): 409 `opted_out`; or when the chart's contact preference for the
+  purpose (`PreferRecallMethod` for `Recall`, `PreferConfirmMethod` for `Confirmation` and `Reminder`,
+  else `PreferContactMethod`, the general one when the specific one is `None`) is Do Not Call: 409
+  `do_not_contact`. The opt-out list unreadable is 503 `consent_unknown` (fail closed). A sent bulk
+  email carries the unsubscribe link (at the end of the text and HTML bodies) and the
+  `List-Unsubscribe` and `List-Unsubscribe-Post` headers, as `sendCommEmail` adds them. A list window
+  asks `checkEmailRecipients` first, so staff see who is skipped and why before anything is sent.
+  `Statement` (a patient's account statement) and `PaymentFailure` (the recurring charges' failure
+  email) are account email, not bulk: never skipped for an unsubscribe or the contact preference and
+  with no unsubscribe link, as the program sends them; `PaymentFailure` keeps the program's own check
+  (a patient opted out of `Statements` email in `commoptout` gets none: 409 `opted_out`).
 - *Through the address's account:* SMTP (implicit TLS on port 465, STARTTLS otherwise as `UseSSL`
   says) with the stored password; Google and Microsoft through their mail APIs with the stored
   sign-in, its access token refreshed as needed. Limits the mail service states are kept: a Google
@@ -1253,7 +1297,7 @@ One of the practice's email addresses with its outgoing and incoming server sett
 | `DownloadInbox` | boolean | Google and Microsoft addresses: whether the inbox is downloaded (it needs read access granted at sign-in). A password address is downloaded when it has an incoming server (`Pop3ServerIncoming`). |
 | `QueryString` | string | Google addresses: which messages of the mailbox are downloaded, in the mail service's search syntax; blank means `in:inbox newer_than:30d`. |
 | `AuthenticationType` | [OAuthType](enums.md#oauthtype) | How the address signs in to its mail service. `None`: a user name and password, sending by SMTP and downloading by POP3. `Google` or `Microsoft`: an OAuth sign-in to the practice's own OAuth client (`listEmailOAuthClients`), kept by the server (`startEmailAddressSignIn`). |
-| `CredentialState` | one of `None`, `Stored`, `NeedsSignIn`, `Host` | read-only · Feature `EmailArea`. `None`: no password or sign-in is stored. `Stored`: the server holds the address's password or sign-in. `NeedsSignIn`: it holds one the mail service refused (a changed password, a revoked or expired sign-in, or one made for another program's OAuth client); the address sends and downloads nothing until it is set again. `Host`: the server's own setup on its host holds the address's credential, not entered through this API. Computed when read. |
+| `CredentialState` | one of `None`, `Stored`, `NeedsSignIn` | read-only · Feature `EmailArea`. `None`: no password or sign-in is stored. `Stored`: the server holds the address's password or sign-in. `NeedsSignIn`: it holds one the mail service refused (a changed password, a revoked or expired sign-in, or one made for another program's OAuth client); the address sends and downloads nothing until it is set again. Every credential is entered through this API (or taken over from the program at the deploy); the implementation keeps no sending account of its own (decision 2026-12-12). Computed when read. |
 | `SignedInAs` | string, or null | read-only · Feature `EmailArea`. For a Google or Microsoft address, the mailbox the sign-in was made as; null for none or a password address. |
 | `CanReceive` | boolean | read-only · Feature `EmailArea`. Whether the address is downloaded: a password address with an incoming server and a password, or a Google or Microsoft address with `DownloadInbox` whose sign-in granted read access. |
 | `LastReceivedAt` | string (date-time), or null | read-only · Feature `EmailArea`. When the server last downloaded the address's inbox without an error. |
@@ -1472,6 +1516,7 @@ Never returned: `ProvNumWebMail`.
 | `Attachments` | array of [EmailAttachSource](#emailattachsource) |  |
 | `Sign` | boolean |  |
 | `Direct` | boolean |  |
+| `Purpose` | [EmailPurpose](enums.md#emailpurpose) |  |
 
 ### EmailAttachSource
 
@@ -1559,6 +1604,12 @@ Fields for a new EmailMessage.
 | `Encrypted` | integer | Of those, how many could not be decrypted. |
 | `AcksSent` | integer |  |
 | `Error` | string, or null | For `Failed`: a code, as the address's `LastReceiveError`. |
+
+### EmailRecipientCheck
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of object | **required** |
 
 ### EmailSignIn
 

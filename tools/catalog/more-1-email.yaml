@@ -51,13 +51,14 @@ domains:
         computed:
           CredentialState:
             type: string
-            enum: [None, Stored, NeedsSignIn, Host]
+            enum: [None, Stored, NeedsSignIn]
             description: >-
               Feature `EmailArea`. `None`: no password or sign-in is stored. `Stored`: the server holds the address's
               password or sign-in. `NeedsSignIn`: it holds one the mail service refused (a changed password, a
               revoked or expired sign-in, or one made for another program's OAuth client); the address sends and
-              downloads nothing until it is set again. `Host`: the server's own setup on its host holds the
-              address's credential, not entered through this API. Computed when read.
+              downloads nothing until it is set again. Every credential is entered through this API (or taken
+              over from the program at the deploy); the implementation keeps no sending account of its own
+              (decision 2026-12-12). Computed when read.
           SignedInAs:
             type: [string, 'null']
             description: >-
@@ -520,6 +521,25 @@ domains:
                 does (none trusted is 422 `recipient_not_trusted`, and nothing is recorded, as in the program), the
                 message carries `Disposition-Notification-To`, and its subject on the wire is "Encrypted Message".
                 A message with a summary of care (CCD) attachment must go `Direct` (422 `ccd_needs_direct`).
+              - *The purpose* (`Purpose`, decision 2026-12-12): one rule for every email sent to patients in bulk,
+                whoever sends it. `Individual` (the default: a person writing to one patient or address, a reply, a
+                receipt, a form, a referral letter) is sent as asked. `Recall`, `Confirmation`, `Reminder` and
+                `General` (the program's Recall List and Confirmation List, `comm/emails` and the workflow's messages)
+                are bulk email to a patient: `PatNum` is required (422 `patient_required`), and the patient is
+                skipped, nothing sent or recorded, when any recipient address has unsubscribed (`comm/optouts`) or
+                the patient opted out of email in the chart (`commoptout`, mode `Email`, `All` or the purpose's own
+                type: `WebSchedRecall` for `Recall`, `eConfirm` for `Confirmation`, `eReminder` for `Reminder`,
+                `GeneralMessages` for `General`): 409 `opted_out`; or when the chart's contact preference for the
+                purpose (`PreferRecallMethod` for `Recall`, `PreferConfirmMethod` for `Confirmation` and `Reminder`,
+                else `PreferContactMethod`, the general one when the specific one is `None`) is Do Not Call: 409
+                `do_not_contact`. The opt-out list unreadable is 503 `consent_unknown` (fail closed). A sent bulk
+                email carries the unsubscribe link (at the end of the text and HTML bodies) and the
+                `List-Unsubscribe` and `List-Unsubscribe-Post` headers, as `sendCommEmail` adds them. A list window
+                asks `checkEmailRecipients` first, so staff see who is skipped and why before anything is sent.
+                `Statement` (a patient's account statement) and `PaymentFailure` (the recurring charges' failure
+                email) are account email, not bulk: never skipped for an unsubscribe or the contact preference and
+                with no unsubscribe link, as the program sends them; `PaymentFailure` keeps the program's own check
+                (a patient opted out of `Statements` email in `commoptout` gets none: 409 `opted_out`).
               - *Through the address's account:* SMTP (implicit TLS on port 465, STARTTLS otherwise as `UseSSL`
                 says) with the stored password; Google and Microsoft through their mail APIs with the stored
                 sign-in, its access token refreshed as needed. Limits the mail service states are kept: a Google
@@ -543,6 +563,37 @@ domains:
             response: self
             event: emailmessage.sent
             event_description: 'An email was sent from one of the practice''s addresses; the event names the message and its patient.'
+          - name: CheckRecipients
+            scope: collection
+            method: POST
+            operationId: checkEmailRecipients
+            summary: Say which patients a bulk email would skip, and why.
+            description: >-
+              For a list window about to send (the program's Recall List and Confirmation List): for each patient
+              (and the address it would send to, else the patient's email), whether `sendEmailMessage` with this
+              `Purpose` would send or skip it, by the rule `sendEmailMessage`'s "The purpose" states, with the
+              reason as the workflow's items give it: `OptedOut`, `DoNotContact`, `NoAddress` (no email in the
+              chart), `InvalidAddress`. The window shows the skipped patients and sends to the others; a patient whose
+              state changes in between is still refused by the send itself. Reads only; nothing is recorded. For
+              `Individual`, `Statement` and `PaymentFailure` only the address is checked (and `PaymentFailure`'s
+              opt-out). Feature `EmailArea`.
+            permission: [EmailSend]
+            request:
+              type: object
+              required: [Purpose, Recipients]
+              properties:
+                Purpose: {$ref: '#/components/schemas/EmailPurpose'}
+                Recipients:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: object
+                    required: [PatNum]
+                    properties:
+                      PatNum: {type: integer, format: int64, minimum: 1}
+                      Address: {type: [string, 'null'], maxLength: 255, description: 'The address it would send to; left out, the patient''s email.'}
+            response: EmailRecipientCheck
           - name: Receive
             scope: collection
             method: POST
@@ -768,6 +819,32 @@ domains:
               Attachments: {type: array, maxItems: 100, items: {$ref: '#/components/schemas/EmailAttachSource'}}
               Sign: {type: boolean, default: false}
               Direct: {type: boolean, default: false}
+              Purpose: {$ref: '#/components/schemas/EmailPurpose'}
+          EmailPurpose:
+            type: string
+            enum: [Individual, Recall, Confirmation, Reminder, General, Statement, PaymentFailure]
+            default: Individual
+            description: >-
+              What an email is for, which decides the opt-out and contact-preference checks and the unsubscribe
+              link (`sendEmailMessage`, "The purpose"). Bulk email to patients: `Recall`, `Confirmation`,
+              `Reminder`, `General`. Account email: `Statement`, `PaymentFailure`. `Individual`: one person writing.
+          EmailRecipientCheck:
+            type: object
+            required: [Items]
+            properties:
+              Items:
+                type: array
+                items:
+                  type: object
+                  required: [PatNum, Allowed, Reason]
+                  properties:
+                    PatNum: {type: integer, format: int64}
+                    Address: {type: [string, 'null'], description: The address checked.}
+                    Allowed: {type: boolean}
+                    Reason:
+                      type: string
+                      enum: [None, OptedOut, DoNotContact, NoAddress, InvalidAddress]
+                      description: Why it would be skipped; `None` when allowed.
           EmailReceiveResult:
             type: object
             required: [EmailAddressNum, Status, Received]
