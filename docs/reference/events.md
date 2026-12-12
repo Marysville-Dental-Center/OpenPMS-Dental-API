@@ -346,7 +346,10 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `emailmessage.created` | `/emailmessages` | A email message was created. | `EmailSend`, `ChartModule` |
 | `emailmessage.updated` | `/emailmessages` | A email message was updated. | `EmailSend`, `ChartModule` |
 | `emailmessage.deleted` | `/emailmessages` | A email message was deleted. | `EmailSend`, `ChartModule` |
+| `emailmessage.sent` | `/emailmessages` | An email was sent from one of the practice's addresses; the event names the message and its patient. | `EmailSend`, `ChartModule` |
+| `emailmessage.received` | `/emailmessages` | An email was downloaded into the practice's inbox; the event names the message and the patient it was filed under. | `EmailSend`, `ChartModule` |
 | `emailattach.created` | `/emailattaches` | A email attachment was created. | `EmailSend`, `ChartModule` |
+| `emailattach.updated` | `/emailattaches` | A email attachment was updated. | `EmailSend`, `ChartModule` |
 | `emailattach.deleted` | `/emailattaches` | A email attachment was deleted. | `EmailSend`, `ChartModule` |
 | `emailautograph.created` | `/emailautographs` | A email autograph was created. | any signed-in user |
 | `emailautograph.updated` | `/emailautographs` | A email autograph was updated. | any signed-in user |

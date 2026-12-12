@@ -42,6 +42,7 @@ and lists only what it can run):
 | `DatabaseConnections` | Alerts when the database server's open connections pass a share of its maximum (half by default). One job per practice; below |
 | `ClaimSnapshot` | Claim snapshots at a set time, as Open Dental's service took them: each day, for the procedures completed that day, the fee, write-off and expected insurance payment of their primary claim procedure as they are then (`claimsnapshot`, `SnapshotTrigger` `Service`), for the reports that compare estimates with what was paid. **Its schedule is the practice's** (`TriggerFrom` `Practice`): daily at the program's `ClaimSnapshotRunTime`, only while `ClaimSnapshotEnabled` is on and `ClaimSnapshotTriggerType` is `Service`, when the program takes no snapshot at claim creation or payment, so the table has one writer at a time. One job per practice, made by the implementation; "Claim snapshots at a set time" below (decision 2026-12-12) |
 | `HieExport` | The health information exchange export, as Open Dental's service did it: for one HIE setting (`/hieclinics`), every 5 minutes for an hour from its `TimeOfDayExportCCD`, a summary of care (a CCD) for each patient queued for it, written as a file into the setting's export folder, the queue rows then removed. **Its schedule is the practice's** (`TriggerFrom` `Practice`, the program's HIE Setup). One job per HIE setting, made by the implementation, which also queues patients after its own appointment and patient writes where the program does; "HIE export" below (decision 2026-12-12) |
+| `EmailInbox` | Downloads the inbox of every practice address that is downloaded (POP3, Google, Microsoft), at the program's Inbox Receive Interval, and sends each address's oldest Direct acknowledgement not yet sent, as `receiveEmailMessages` does for one address. **Its schedule is the practice's** (`TriggerFrom` `Practice`): every `EmailInboxCheckInterval` minutes. One job per practice, made by the implementation; "The email inbox" below (decision 2026-12-12) |
 | `ClaimStatusTracking` | Asks for the status of sent claims (276s), and files a task for staff when a claim is denied, pended or overdue |
 | `PredeterminationFollowUp` | Watches the predeterminations providers decided (`workflow/predeterminations`): when an answer raised the patient's portion by more than a tolerance, files a staff task to tell the patient; when no answer is back a set number of working days before the appointment that holds the procedure (unless only treatment options the patient declined hold it, `DeclinedOption`), files a staff task to go ahead or move it; marks an estimate lapsed after its lapse date (`WorkflowPredeterminationSettings`) |
 | `ClearinghouseDelivery` | Sends claims and attachments to payers on the channel each payer offers (electronic, fax, mail) |
@@ -178,6 +179,34 @@ of the recalls area (feature `RecallsArea` on `/recalls`).
   (`PartlySucceeded`). The run ends with an item (step `Summary`, `Done`) giving the counts: patients, recalls
   added, recalls changed, and of the changes how many moved a previous date, a due date and a scheduled date.
 - Feature `RecallSync` on `/workflow/jobs`, listed once the job does all of the above.
+
+**The email inbox** (`EmailInbox`, decision 2026-12-12). What Open Dental's service did at the Inbox Receive
+Interval, run by the API, which is the one writer of the email area (feature `EmailArea` on `/emailmessages`).
+- *Which addresses:* every address of the practice that is downloaded (`CanReceive`): a password address with a
+  user name and an incoming server, and a Google or Microsoft address with `DownloadInbox` whose sign-in granted
+  read access; never a web mail address. An address whose credential the mail service refused
+  (`CredentialState` `NeedsSignIn`) is skipped until it is set again.
+- *What it does for each:* what `receiveEmailMessages` does: the new messages downloaded and recorded, Direct
+  messages decrypted and acknowledged, then the oldest acknowledgement not yet sent sent, at most one a minute
+  per address. One address's failure does not stop the others.
+- *The schedule* is the practice's (`TriggerFrom` `Practice`): every `EmailInboxCheckInterval` minutes (the
+  program's preference, 1 to 60, edited in its Email Addresses window), read before each scheduling decision, so
+  a change applies at the next run; it never writes the preference. `Trigger.Schedule` shows it as `Interval`.
+  `runWorkflowJob` runs it at once. One run at a time (`409` `run_in_progress`); a run still going when the next
+  is due is not doubled.
+- *The job:* one per practice (`AllowsMultiple` false, category `Messaging`, no settings; it sends no message of
+  its own). The implementation makes it, enabled and named "Email inbox", when it lists the feature and the
+  practice has none, so a practice's inboxes are checked from the release on, as Open Dental's service checked
+  them. A person may pause it, but not delete it (`409` `job_required`).
+- *What the run shows:* `Considered` counts the addresses. Each address is an item (step `Receive`, with its
+  `EmailAddressNum` as `Resource`): `Done` with the counts received, not decrypted and acknowledgements sent
+  (never a subject, an address or a body), or `Failed` with the address's `LastReceiveError` code. An address
+  that fails on three runs in a row raises an alert, resolved on its own at its next success: `NeedsPerson` (code
+  `email_sign_in.<EmailAddressNum>`, `Resource` the address) when its password or sign-in was refused, read
+  access is missing or the practice's OAuth client is not set up, which a person must fix in the program's Edit
+  Email Address window; `ProviderDown` (code `email_server.<EmailAddressNum>`) when the mail service could not
+  be reached or failed.
+- Feature `EmailInbox` on `/workflow/jobs`, listed once the job does all of the above.
 
 **Claim snapshots at a set time** (`ClaimSnapshot`, decision 2026-12-12). Open Dental's service snapshot (the
 program's `ClaimSnapshots.CreateClaimSnapShotService`), taken by the API. A claim snapshot is a reporting copy of a

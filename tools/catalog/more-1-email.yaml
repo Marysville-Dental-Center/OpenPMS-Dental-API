@@ -1,12 +1,20 @@
-# PMS core catalog, more tables (part 1): the client's email: addresses, messages, attachments, templates and
+# PMS core catalog, more tables (part 1): the practice's email: addresses, messages, attachments, templates and
 # autographs. See docs/style.md and tools/gen_core.py for the keys.
 domains:
   - tag: Email
     description: >-
-      The client's email: the practice's sending and receiving addresses (without their credentials), every
-      email sent, received or saved as a draft, with its attachments, and the templates and autographs used to
-      write them. The client sends and downloads email itself through the practice's mail server; email sent by
-      the API's workflows is `comm/emails`.
+      The practice's email: its sending and receiving addresses (without their credentials), every email sent,
+      received or saved as a draft, with its attachments, and the templates and autographs used to write them.
+      With the feature `EmailArea` listed on `/emailmessages`, the API is the one writer of the email area
+      (`emailaddress`, `emailmessage`, `emailattach`, `emailmessageuid`, `emailtemplate`, `emailautograph`, the
+      files of the email attachments folder it writes, and the email part of `ehrsummaryccd`; decision 2026-12-12):
+      it keeps each address's password or sign-in and its Direct certificates in its key store, sends every email
+      through the address's own mail account (`sendEmailMessage`), downloads every inbox at the practice's interval
+      (workflow job type `EmailInbox`) and on request (`receiveEmailMessages`), sends Direct acknowledgements, and
+      records what it sends and receives here. Clients read these records, and the attachment files in the
+      practice's file store, directly; they write through these operations only. Email the communication part
+      sends (`comm/emails`, the workflow's messages) goes the same way. Without the feature, the client sends and
+      downloads email itself and records it here.
     resources:
       - path: emailaddresses
         table: EmailAddress
@@ -17,20 +25,404 @@ domains:
         event: emailaddress
         description: >-
           One of the practice's email addresses with its outgoing and incoming server settings, for the practice,
-          a clinic (clinics refer to it) or one user (`UserNum`), and whether its inbox is downloaded. The
-          password and any sign-in tokens are kept by the client and the server and are never returned or
-          written through the API.
+          a clinic (clinics refer to it) or one user (`UserNum`), how it signs in (`AuthenticationType`) and whether
+          its inbox is downloaded. The password, sign-in tokens and certificates' private keys are kept by the
+          server and are never returned; they are set only through `setEmailAddressPassword`,
+          `completeEmailAddressSignIn` and `importEmailAddressCertificate` (feature `EmailArea`). Without the
+          feature the client keeps them as before.
         ops: [list, get, create, update, delete]
-        filters: [UserNum, SenderAddress, DownloadInbox]
+        filters: [UserNum, SenderAddress, DownloadInbox, AuthenticationType]
         create_required: [EmailUsername, SMTPserver]
-        exclude: [EmailPassword, AccessToken, RefreshToken, QueryString, AuthenticationType]
+        exclude: [EmailPassword, AccessToken, RefreshToken]
         field_descriptions:
-          SMTPserver: The outgoing mail server's host name.
-          Pop3ServerIncoming: The incoming mail server's host name.
+          SMTPserver: The outgoing mail server's host name (for a Google or Microsoft address, a placeholder the program shows).
+          Pop3ServerIncoming: >-
+            The incoming (POP3) mail server's host name. A password address with one is downloaded; blank for none.
+          AuthenticationType: >-
+            How the address signs in to its mail service. `None`: a user name and password, sending by SMTP and
+            downloading by POP3. `Google` or `Microsoft`: an OAuth sign-in to the practice's own OAuth client
+            (`listEmailOAuthClients`), kept by the server (`startEmailAddressSignIn`).
+          DownloadInbox: >-
+            Google and Microsoft addresses: whether the inbox is downloaded (it needs read access granted at
+            sign-in). A password address is downloaded when it has an incoming server (`Pop3ServerIncoming`).
+          QueryString: >-
+            Google addresses: which messages of the mailbox are downloaded, in the mail service's search syntax;
+            blank means `in:inbox newer_than:30d`.
+        computed:
+          CredentialState:
+            type: string
+            enum: [None, Stored, NeedsSignIn, Host]
+            description: >-
+              Feature `EmailArea`. `None`: no password or sign-in is stored. `Stored`: the server holds the address's
+              password or sign-in. `NeedsSignIn`: it holds one the mail service refused (a changed password, a
+              revoked or expired sign-in, or one made for another program's OAuth client); the address sends and
+              downloads nothing until it is set again. `Host`: the server's own setup on its host holds the
+              address's credential, not entered through this API. Computed when read.
+          SignedInAs:
+            type: [string, 'null']
+            description: >-
+              Feature `EmailArea`. For a Google or Microsoft address, the mailbox the sign-in was made as; null for
+              none or a password address.
+          CanReceive:
+            type: boolean
+            description: >-
+              Feature `EmailArea`. Whether the address is downloaded: a password address with an incoming server
+              and a password, or a Google or Microsoft address with `DownloadInbox` whose sign-in granted read access.
+          LastReceivedAt:
+            type: [string, 'null']
+            format: date-time
+            description: Feature `EmailArea`. When the server last downloaded the address's inbox without an error.
+          LastReceiveError:
+            type: [string, 'null']
+            description: >-
+              Feature `EmailArea`. Why the last download failed, as a code (`sign_in_needed`, `password_refused`,
+              `read_access_not_granted`, `server_unreachable`, `certificate_not_trusted`, `mail_service_error`);
+              null when it succeeded. Never the mail service's own text.
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
-          create: A user may add their own address (`UserNum` set to their own user) without `Setup`.
-          delete: Refused with 409 while a clinic or the practice's default uses it.
+          create: >-
+            A user may add their own address (`UserNum` set to their own user) without `Setup`. With `EmailArea`,
+            no credential is sent here: set the password with `setEmailAddressPassword`, or sign in with
+            `startEmailAddressSignIn`. Refused with 409 `address_exists` when another address has the same
+            `EmailUsername` (ignoring case), as the program's Edit Email Address window refuses it.
+          update: >-
+            Only the fields sent change; a user may change their own address without `Setup`. With `EmailArea`,
+            changing `EmailUsername` or `AuthenticationType` forgets the stored password or sign-in (the address
+            then has `CredentialState` `None`), and turning `DownloadInbox` on for an address whose sign-in did not
+            grant read access is refused with 409 `read_access_not_granted` (sign in again with `Download`).
+            Changes are entered in the security log (`Setup`) without any credential.
+          delete: >-
+            Refused with 409 while a clinic or the practice's default uses it. With `EmailArea`, the server forgets
+            the address's password or sign-in; a Google sign-in is revoked at the mail service unless another
+            address of the practice is signed in as the same mailbox. Its messages stay.
+        actions:
+          - name: Password
+            scope: item
+            method: POST
+            operationId: setEmailAddressPassword
+            summary: Set or clear a password address's password.
+            description: >-
+              For an address with `AuthenticationType` `None`. The server keeps the password in its key store,
+              never in the practice database (it blanks the address's `EmailPassword`) and never returns it; a
+              blank `Password` clears it. Nothing is checked against the mail server here: the next send or download
+              says whether it is accepted (`LastReceiveError` `password_refused`, a send's `FailReason`). Entered in
+              the security log (`Setup`: "Email password set for EmailAddressNum 12.", never the password). Refused
+              with 409 `not_a_password_address` for a Google or Microsoft address. `Setup`, or the caller's own
+              address (`UserNum`). Feature `EmailArea`.
+            permission: [Setup]
+            request:
+              type: object
+              required: [Password]
+              properties:
+                Password: {type: string, maxLength: 1000, writeOnly: true}
+            response: self
+          - name: SignIn
+            scope: item
+            method: POST
+            operationId: startEmailAddressSignIn
+            summary: Start signing a Google or Microsoft address in to its mail service.
+            description: |
+              The sign-in is completed in a browser on the computer of the person signing in, as the mailbox, and
+              the server keeps what it grants. Two ways (`Method`):
+
+              - `Browser` (the default): the server makes the authorization request to the practice's own OAuth
+                client of the address's kind (`listEmailOAuthClients`), with the scopes the address needs (sending,
+                and reading when `Download` is true), a new `State` and a PKCE challenge whose verifier it keeps, and
+                returns `AuthorizeUrl`. The client opens it in the system browser with a listener on the loopback
+                address of its own computer at `RedirectUri` (`http://127.0.0.1:<port>/<path>`, or
+                `http://localhost:<port>/<path>` when the Microsoft client is registered so; any other is 422
+                `redirect_not_loopback`), receives the browser's redirect, and passes its `code` (or `error`) and
+                `state` to `completeEmailAddressSignIn`. The redirect never reaches the server; the code alone is
+                useless without the verifier the server keeps.
+              - `DeviceCode` (Microsoft only, when the practice's Microsoft client is set for it): the server asks
+                for a device code and returns `UserCode` and `VerificationUri` for the person to enter in any browser;
+                the server waits for the sign-in itself, and the client follows it with `getEmailAddressSignIn`.
+
+              A pending sign-in lasts 10 minutes (`ExpiresAt`); starting another for the address replaces it.
+              Refused with 409 `not_an_oauth_address` for a password address, and with 409
+              `oauth_client_not_set_up` when the practice's OAuth client of that kind is not set up (the program's
+              Program Links). `Setup`, or the caller's own address. Feature `EmailArea`.
+            permission: [Setup]
+            request: EmailSignInRequest
+            response: EmailSignIn
+          - name: SignIn
+            scope: item
+            method: GET
+            operationId: getEmailAddressSignIn
+            summary: Get the state of an address's pending sign-in.
+            description: >-
+              For a client waiting on a `DeviceCode` sign-in, or one that lost track of a browser sign-in:
+              `Pending`, `SignedIn`, `Failed` (with `Error`) or `Expired`; 404 when none was started in the last
+              hour. Feature `EmailArea`.
+            permission: [Setup]
+            response: EmailSignIn
+          - name: CompleteSignIn
+            scope: item
+            method: POST
+            operationId: completeEmailAddressSignIn
+            summary: Finish a browser sign-in with what the browser's redirect carried.
+            description: |
+              The client passes the redirect's `state` and `code`, or its `error`. The server checks that `State`
+              is the address's pending sign-in (else 409 `sign_in_not_pending`), exchanges the code at the mail
+              service with the verifier it kept, and then, as the program's Edit Email Address window did:
+
+              - the mailbox signed in must be the address's `EmailUsername`, ignoring case (for Microsoft, its mail
+                or its user principal name); another mailbox is 422 `wrong_mailbox` with `SignedInAs`, and what it
+                granted is discarded (a Google grant is revoked unless another address of the practice is signed in
+                as that mailbox);
+              - when `Download` was asked but read access was not granted, the sign-in is kept for sending,
+                `DownloadInbox` is turned off and `ReadAccessGranted` is false;
+              - the refresh token (for Microsoft, the sign-in's token cache) is kept in the server's key store; the
+                address's `AccessToken` and `RefreshToken` columns are blanked (they held the program's copies), and
+                the address's `CredentialState` becomes `Stored`.
+
+              Entered in the security log (`Setup`: "Gmail authorized for EmailAddressNum 12." or "Microsoft 365
+              signed in for EmailAddressNum 12."). Emits `emailaddress.updated`. An `Error` from the browser (the
+              person cancelled or the mail service refused) ends the sign-in as `Failed` and changes nothing.
+              Feature `EmailArea`.
+            permission: [Setup]
+            request:
+              type: object
+              required: [State]
+              properties:
+                State: {type: string, maxLength: 200}
+                Code: {type: [string, 'null'], maxLength: 4000, writeOnly: true}
+                Error: {type: [string, 'null'], maxLength: 200, description: 'The redirect''s `error`, when it carried one.'}
+            response: EmailSignIn
+          - name: SignOut
+            scope: item
+            method: POST
+            operationId: signOutEmailAddress
+            summary: Sign a Google or Microsoft address out.
+            description: >-
+              The server forgets the address's sign-in (`CredentialState` `None`), and revokes a Google grant at the
+              mail service, best effort, unless another address of the practice is signed in as the same mailbox.
+              The address sends and downloads nothing until it signs in again. Entered in the security log
+              (`Setup`). Emits `emailaddress.updated`. `Setup`, or the caller's own address. Feature `EmailArea`.
+            permission: [Setup]
+            response: self
+          - name: Certificates
+            scope: item
+            method: GET
+            operationId: listEmailAddressCertificates
+            summary: List the Direct and signing certificates the server holds for an address.
+            description: >-
+              The certificates with private keys the server keeps for the address's `EmailUsername` (its Direct
+              address, or its domain for a domain-bound certificate), with what each is for, never a key. Whether the
+              address itself is trusted as a sender is `getEmailTrust`. Feature `EmailArea`.
+            permission: [Setup]
+            response: EmailCertificateList
+          - name: Certificates
+            scope: item
+            method: POST
+            operationId: importEmailAddressCertificate
+            summary: Check or import a certificate with its private key for an address (Direct, or signing).
+            description: |
+              The program's Certificate window (`FormEmailCertRegister`): a PKCS#12 file (`.pfx`, `.p12`) with its
+              password. The server opens it with the password (422 `wrong_password`, `not_pkcs12`), and checks each
+              certificate as the program's `DirectCertificateImport.CheckPrivateFile` does: it has a private key, it
+              is bound to the address or its domain (`Binding`), it is valid today, and what it may be used for
+              (`Purpose`: signing, encryption or both); none usable is 422 `no_usable_certificate`.
+
+              With `DryRun` true nothing is kept and the result says what an import would keep and replace. Otherwise
+              the usable certificates are kept in the server's key store, replacing those of the same binding and
+              purpose only when their thumbprints are in `ReplaceThumbprints` (else 409 `would_replace`, with what
+              would be replaced). The file and password are never kept or returned. Entered in the security log
+              (`Setup`, as the program writes it: the thumbprints and dates, never the file). Emits
+              `emailaddress.updated`. Feature `EmailArea`.
+            permission: [Setup]
+            request:
+              type: object
+              required: [Pkcs12, Password]
+              properties:
+                Pkcs12: {type: string, contentEncoding: base64, maxLength: 200000, writeOnly: true, description: The file's bytes.}
+                Password: {type: string, maxLength: 1000, writeOnly: true}
+                DryRun: {type: boolean, default: false}
+                ReplaceThumbprints:
+                  type: array
+                  maxItems: 20
+                  items: {type: string, pattern: '^[0-9A-Fa-f]{40}$'}
+            response: EmailCertificateImport
+          - name: OAuthClients
+            scope: collection
+            method: GET
+            operationId: listEmailOAuthClients
+            summary: Say whether the practice's own Google and Microsoft OAuth clients are set up for email.
+            description: >-
+              The practice registers its own OAuth client with each mail service (the program's Program Links
+              "Gmail API" and "Microsoft 365 email"). Their non-secret settings (client ID; for Microsoft the tenant,
+              redirect address, sign-in method, personal accounts and large messages) are the program's program
+              properties, which the server reads; a Google client's secret is kept by the server
+              (`setEmailOAuthClientSecret`). Never returns a secret. Feature `EmailArea`.
+            permission: []
+            response: EmailOAuthClientList
+          - name: OAuthClients
+            scope: collection
+            method: POST
+            operationId: setEmailOAuthClientSecret
+            summary: Set or clear the secret of the practice's Google OAuth client.
+            description: >-
+              Kept in the server's key store; never in the practice database (the server blanks the program
+              property that held it) and never returned. A blank `ClientSecret` clears it, which stops every Google
+              address's sending and downloading until it is set again. Microsoft's client is a public client with
+              no secret (422 `no_secret_for_provider`). Entered in the security log
+              (`ManageHighSecurityProgProperties`: "Gmail API client secret changed.", never the secret).
+              Feature `EmailArea`.
+            permission: [ManageHighSecurityProgProperties]
+            request:
+              type: object
+              required: [Provider, ClientSecret]
+              properties:
+                Provider: {type: string, enum: [Google, Microsoft]}
+                ClientSecret: {type: string, maxLength: 1000, writeOnly: true}
+            response: EmailOAuthClientList
+          - name: TrustAnchors
+            scope: collection
+            method: GET
+            operationId: listEmailTrustAnchors
+            summary: List the Direct trust anchors the server holds.
+            description: The certificates of the authorities whose Direct addresses the practice trusts (public certificates). Feature `EmailArea`.
+            permission: [Setup]
+            response: EmailCertificateList
+          - name: TrustAnchors
+            scope: collection
+            method: POST
+            operationId: importEmailTrustAnchor
+            summary: Check or import a Direct trust anchor.
+            description: >-
+              A public certificate (`.cer`, `.crt`, `.der`, `.pem`), checked as the program's
+              `DirectCertificateImport.CheckAnchorFile` does (a certificate authority, valid today); `DryRun` as for
+              `importEmailAddressCertificate`. Entered in the security log (`Setup`). Feature `EmailArea`.
+            permission: [Setup]
+            request:
+              type: object
+              required: [Certificate]
+              properties:
+                Certificate: {type: string, contentEncoding: base64, maxLength: 100000, description: The file's bytes (DER, or PEM text).}
+                DryRun: {type: boolean, default: false}
+            response: EmailCertificateImport
+          - name: Trust
+            scope: collection
+            method: GET
+            operationId: getEmailTrust
+            summary: Say whether addresses are trusted as Direct and encrypted-email correspondents.
+            description: >-
+              For each address, as the program's `EmailMessages.IsSenderTrusted` and `GetReceiverUntrustedCount` say,
+              from the certificates the server holds: `Trusted` when a valid public certificate of the address (or
+              its domain) chains to a trust anchor or was trusted by hand, and the count of certificates found that
+              are not. Reads only what the server holds; nothing is looked up. Feature `EmailArea`.
+            permission: [EmailSend]
+            query:
+              - name: Addresses
+                description: The addresses, comma separated (at most 100).
+                style: form
+                explode: false
+                required: true
+                schema: {type: array, maxItems: 100, items: {type: string, maxLength: 255}}
+            response: EmailTrustList
+          - name: Trust
+            scope: collection
+            method: POST
+            operationId: trustEmailCorrespondent
+            summary: Trust a correspondent's certificate, found for its address or taken from a received signature.
+            description: |
+              Two ways, as the program's email window did:
+
+              - `Address`: the server looks up the address's public certificate as a Direct address's is published
+                (DNS `CERT` records of the address, then of its domain; then the directory the record names) and
+                keeps the valid ones that chain to a trust anchor (`EmailMessages.TryAddTrustDirect`); none found is
+                422 `no_certificate_found`, with how many invalid ones were.
+              - `EmailAttachNum`: a received signature (`smime.p7s`) whose signer the person trusts: its certificate
+                is kept as trusted (`TryAddTrustForSignature`).
+
+              Entered in the security log (`EmailSend`). Feature `EmailArea`.
+            permission: [EmailSend]
+            request:
+              type: object
+              properties:
+                Address: {type: [string, 'null'], maxLength: 255}
+                EmailAttachNum: {type: [integer, 'null'], format: int64, minimum: 1}
+            response: EmailTrustList
+        schemas:
+          EmailSignInRequest:
+            type: object
+            properties:
+              Method: {type: string, enum: [Browser, DeviceCode], default: Browser}
+              RedirectUri: {type: [string, 'null'], maxLength: 200, description: 'For `Browser`: the loopback address the client listens on.'}
+              Download: {type: boolean, default: false, description: 'Ask for read access too, so the inbox can be downloaded.'}
+          EmailSignIn:
+            type: object
+            required: [EmailAddressNum, State, Status, ExpiresAt]
+            properties:
+              EmailAddressNum: {type: integer, format: int64}
+              State: {type: string, description: 'The sign-in''s state value, sent back by the browser''s redirect.'}
+              Status: {type: string, enum: [Pending, SignedIn, Failed, Expired]}
+              AuthorizeUrl: {type: [string, 'null'], description: 'For `Browser`: the page to open in the system browser.'}
+              UserCode: {type: [string, 'null'], description: 'For `DeviceCode`: the code the person enters.'}
+              VerificationUri: {type: [string, 'null'], description: 'For `DeviceCode`: where the person enters it.'}
+              ExpiresAt: {type: string, format: date-time}
+              SignedInAs: {type: [string, 'null']}
+              ReadAccessGranted: {type: [boolean, 'null']}
+              Error: {type: [string, 'null'], description: 'For `Failed`: a code (`cancelled`, `wrong_mailbox`, `consent_required`, `client_not_found`, `redirect_not_registered`, `blocked_by_policy`, `mail_service_error`).'}
+          EmailCertificate:
+            type: object
+            required: [Thumbprint, Subject, NotAfter]
+            properties:
+              Thumbprint: {type: string}
+              Subject: {type: string}
+              Issuer: {type: [string, 'null']}
+              NotBefore: {type: [string, 'null'], format: date-time}
+              NotAfter: {type: string, format: date-time}
+              Binding: {type: [string, 'null'], enum: [Address, Domain, null], description: 'Bound to the address itself or to its domain.'}
+              Purpose: {type: [string, 'null'], enum: [Signing, Encryption, Both, null]}
+              IsValidToday: {type: boolean}
+          EmailCertificateList:
+            type: object
+            required: [Items]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/EmailCertificate'}}
+          EmailCertificateImport:
+            type: object
+            required: [Kept, Replaced, Skipped]
+            properties:
+              Kept: {type: array, items: {$ref: '#/components/schemas/EmailCertificate'}, description: 'Kept, or with `DryRun` would be.'}
+              Replaced: {type: array, items: {$ref: '#/components/schemas/EmailCertificate'}}
+              Skipped:
+                type: array
+                items:
+                  type: object
+                  required: [Thumbprint, Reason]
+                  properties:
+                    Thumbprint: {type: string}
+                    Reason: {type: string, enum: [NoPrivateKey, NotBound, NotValidToday, NotUsable, NotAuthority]}
+          EmailOAuthClientList:
+            type: object
+            required: [Items]
+            properties:
+              Items:
+                type: array
+                items:
+                  type: object
+                  required: [Provider, Enabled, Configured]
+                  properties:
+                    Provider: {type: string, enum: [Google, Microsoft]}
+                    Enabled: {type: boolean, description: 'The program link is turned on.'}
+                    Configured: {type: boolean, description: 'Everything the server needs is set (a Google client''s ID and secret; a Microsoft client''s ID and tenant).'}
+                    HasSecret: {type: boolean}
+                    DeviceCode: {type: boolean, description: 'Microsoft: sign-in by device code instead of the browser.'}
+          EmailTrustList:
+            type: object
+            required: [Items]
+            properties:
+              Items:
+                type: array
+                items:
+                  type: object
+                  required: [Address, Trusted, UntrustedCount]
+                  properties:
+                    Address: {type: string}
+                    Trusted: {type: boolean}
+                    UntrustedCount: {type: integer, minimum: 0, description: 'Certificates held for it that are not trusted (expired, revoked or not chaining to an anchor).'}
 
       - path: emailmessages
         table: EmailMessage
@@ -39,7 +431,12 @@ domains:
         description: >-
           One email sent, received or being written (`SentOrReceived`), with its addresses, subject, body (plain
           or HTML, `HtmlType`), the patient it is filed under, and the appointment it is about. Received email
-          keeps its raw message (`RawEmailIn`). `HideIn` hides a message from some lists.
+          keeps its raw message (`RawEmailIn`). `HideIn` hides a message from some lists. With the feature
+          `EmailArea` (decision 2026-12-12) the API is the one writer of this table and of `emailattach`: the
+          implementation lists `EmailArea` on this resource only once it does everything this domain's operations,
+          the workflow job type `EmailInbox` and `comm/emails` describe for every kind of address, Direct included.
+          A client routes its email writes through the API only when the feature is listed; without it, a client
+          that keeps no email rule of its own refuses them with a message saying the API must be updated.
         ops: [list, get, create, update, delete]
         filters:
           - SentOrReceived
@@ -58,6 +455,7 @@ domains:
             description: Only messages whose subject, body or addresses contain this text.
             schema: {type: string, minLength: 2, maxLength: 255}
         create_required: [SentOrReceived]
+        create_request: EmailMessageWithAttachments
         read_only: [SecDateTEntry, SecDateTEdit, RawEmailIn]
         exclude: [ProvNumWebMail]
         field_descriptions:
@@ -66,10 +464,320 @@ domains:
         permissions: {read: [EmailSend, ChartModule], create: [EmailSend], update: [EmailSend], delete: [EmailSend]}
         descriptions:
           create: >-
-            Records an email: a draft, one the client sent, or one it downloaded. Recording does not send it; the
-            client sends through the address's mail server, or a workflow uses `comm/emails`. Emits
-            `emailmessage.created`.
-          delete: Deletes the message and its attachment records; the attached files stay in the file store.
+            Records an email without sending it: a draft (`Neither`), or a record a client makes of a message that
+            goes no other way (a web mail message to the patient portal, an EHR summary record). With `Attachments`,
+            they are recorded with it (each file allocated by `allocateEmailAttach` and written by the client, or a
+            chart document copied by the server). To send, use `sendEmailMessage`; with `EmailArea`, `Sent`,
+            `SentDirect`, received and acknowledgement values are refused here (422 `use_send`), since only the
+            server sends and receives. Emits `emailmessage.created`.
+          update: >-
+            Only the fields sent change (a draft's text and addresses, `HideIn`, `PatNum`); attachments are changed
+            with `setEmailMessageAttachments`. With `EmailArea`, a sent or received message's addresses, subject,
+            body and `SentOrReceived` are read only (422 `message_not_editable`; reading it is
+            `setEmailMessageRead`). Emits `emailmessage.updated`.
+          delete: >-
+            Deletes the message and its attachment records; the attached files stay in the file store, as in the
+            program. With `EmailArea`, deleting a web mail message is entered in the security log (`WebMailDelete`,
+            with the addresses, subject, the start of the body and the date, as the program's Inbox writes it).
+            A message filed under a patient is normally hidden from the Inbox instead (`HideIn`), as the program
+            does. Emits `emailmessage.deleted`.
+        actions:
+          - name: Send
+            scope: collection
+            method: POST
+            operationId: sendEmailMessage
+            summary: Send an email from one of the practice's addresses, and record it.
+            description: |
+              The one sending path for every email of the practice (feature `EmailArea`): the program's windows and
+              lists, `comm/emails`, and the server's own jobs (statements, the workflow's messages, the recurring
+              charges' failure email) all send this way, as the program's `EmailMessages.SendEmail` did.
+
+              - *The message:* a saved draft (`EmailMessageNum`, its fields first changed by those sent), or a new
+                one from the fields sent. `EmailAddressNum` is the address it goes out through; `FromAddress` is what
+                the recipients see (blank: the address's `SenderAddress`, else its `EmailUsername`). At least one of
+                `ToAddress`, `CcAddress` and `BccAddress` (comma or semicolon separated); each must be a valid
+                address (422 `invalid_address`, naming it). The subject's line breaks become spaces and every body
+                line ends with CRLF (`SubjectTidy`, `BodyTidy`).
+              - *The body:* `HtmlType` `Regular` sends `BodyText` as plain text; `Html` sends `HtmlText` (the client
+                renders the markup, as the program's email window does; a server job renders its own); `RawHtml`
+                sends `BodyText` as it is. In HTML, each `[[img:name]]` of an image in the practice's email images
+                folder (`EmailImages` in the file store) is attached inline (by content id), or, with
+                `AreImagesDownloaded`, embedded as the program does (`FindAndReplaceImageTagsWithAttachedImage`); a
+                missing image is 422 `image_missing`.
+              - *An autograph* (`EmailAutographNum`): appended as the program's Send does (`InsertAutograph`): to a
+                plain message as text, unless the autograph is HTML, which makes the message HTML, the body and
+                autograph rendered together from the program's markup (`MarkupEdit.TranslateToXhtml` for email).
+                A client that already put the autograph in the body sends none.
+              - *Attachments* (`Attachments`): files the client wrote at names `allocateEmailAttach` gave, files
+                already in the email attachments folder (a draft's, a template's), or chart documents (`DocNum`),
+                which the server copies into the folder. PDFs go base64-encoded. A file missing from the store is 422
+                `attachment_missing`.
+              - *Signed* (`Sign`): signed (S/MIME, not encrypted) with the address's signing certificate the server
+                holds (`importEmailAddressCertificate`; none is 422 `no_signing_certificate`).
+              - *Direct* (`Direct`): encrypted and signed for Direct messaging, as the program's Direct Message
+                button sends it: one recipient only (422 `direct_one_recipient`), `FromAddress` must be the
+                address's `EmailUsername`, the recipient's certificate is found or looked up as `trustEmailCorrespondent`
+                does (none trusted is 422 `recipient_not_trusted`, and nothing is recorded, as in the program), the
+                message carries `Disposition-Notification-To`, and its subject on the wire is "Encrypted Message".
+                A message with a summary of care (CCD) attachment must go `Direct` (422 `ccd_needs_direct`).
+              - *Through the address's account:* SMTP (implicit TLS on port 465, STARTTLS otherwise as `UseSSL`
+                says) with the stored password; Google and Microsoft through their mail APIs with the stored
+                sign-in, its access token refreshed as needed. Limits the mail service states are kept: a Google
+                address that reached its sending limit sends nothing until the time the service gave (at most 24
+                hours; 503 `sending_limit` with `Retry-After`), and a Microsoft address sends at most 30 messages a
+                minute (a send over it waits). A request the service may have accepted (a server error or a timeout
+                after the message was handed over) is never sent again by the server.
+
+              The message is recorded in `emailmessage` and `emailattach` whether or not it went (except a Direct
+              message that could not be encrypted), as the program records it: `Sent`, `SentDirect`, or `SendFailed`
+              with `FailReason` ("Sent failed with error: ..."), `MsgDateTime` the time sent, `UserNum` the caller
+              (else 0), `MsgType` as sent (`Manual` when left out). A sent message is entered in the security log
+              (`EmailSend`, "Email Sent", for `PatNum`). An address that is not set up (`CredentialState` `None` or
+              `NeedsSignIn`, or a Google or Microsoft address whose OAuth client is not set up) is 409
+              `address_not_ready` and records nothing. The response is the recorded message (`SentOrReceived`
+              `SendFailed` when the mail service refused it: HTTP 200, the failure is the message's). Emits
+              `emailmessage.sent` for a sent message and `emailmessage.created` or `emailmessage.updated` for the
+              record.
+            permission: [EmailSend]
+            request: EmailMessageSend
+            response: self
+            event: emailmessage.sent
+            event_description: 'An email was sent from one of the practice''s addresses; the event names the message and its patient.'
+          - name: Receive
+            scope: collection
+            method: POST
+            operationId: receiveEmailMessages
+            summary: Download an address's new mail now.
+            description: |
+              What the program's Email Inbox asks on opening and on Refresh (feature `EmailArea`); the workflow job
+              `EmailInbox` does the same for every address at the practice's interval. For an address that is
+              downloaded (`CanReceive`), the server fetches the messages not yet downloaded (POP3: every message on
+              the server whose unique ID is not in the address's downloaded list; Google: the messages the address's
+              `QueryString` finds; Microsoft: the inbox's messages), and for each, as the program's
+              `EmailMessages.ProcessRawEmailMessageIn` does:
+
+              - records it as `Received` with its addresses, subject, date, plain and HTML bodies, and the raw
+                message with the attachments' content taken out (`RawEmailIn`); `RecipientAddress` the address's
+                `EmailUsername`;
+              - writes each attachment into the email attachments folder (`In`), with a clean file name, and records
+                it; a signed message keeps its signature as `smime.p7s`;
+              - an encrypted (Direct) message is decrypted with the address's certificate: `ReceivedDirect` with its
+                content and the sender's signatures, a summary of care (CCD) recorded for the patient it names
+                (`ehrsummaryccd`), and a "processed" acknowledgement queued to the sender (`AckDirectNotSent`) and
+                sent; one that cannot be decrypted is `ReceivedEncrypted`, kept to decrypt later
+                (`decryptEmailMessage`);
+              - files it under the one patient whose email is the sender's address (none when two or more are);
+              - remembers its unique ID, so it is never downloaded twice.
+
+              Then the address's oldest unsent acknowledgement is sent, at most one a minute per address
+              (`SendOldestUnsentAck`). Waits up to `WaitSeconds` for the download and answers with what it did; a
+              download already running for the address is joined, not repeated. Emits `emailmessage.received` (and
+              `emailmessage.created`) for each new message. 409 `address_not_receiving` for an address that is not
+              downloaded.
+            permission: [EmailSend, ChartModule]
+            request:
+              type: object
+              required: [EmailAddressNum]
+              properties:
+                EmailAddressNum: {type: integer, format: int64, minimum: 1}
+                WaitSeconds: {type: integer, minimum: 0, maximum: 120, default: 60}
+            response: EmailReceiveResult
+            event: emailmessage.received
+            event_description: 'An email was downloaded into the practice''s inbox; the event names the message and the patient it was filed under.'
+          - name: Read
+            scope: item
+            method: POST
+            operationId: setEmailMessageRead
+            summary: Mark a received message read or unread.
+            description: >-
+              As the program's Inbox does on opening a message and with Mark Read and Mark Unread
+              (`UpdateSentOrReceivedRead`, `...Unread`): `Received` and `Read`, `WebMailReceived` and
+              `WebMailRecdRead`, `ReceivedDirect` and `ReadDirect`, `SecureEmailReceivedUnread` and
+              `SecureEmailReceivedRead` switch; any other value is left as it is. Only `SentOrReceived` changes.
+              Emits `emailmessage.updated` when it changed. Feature `EmailArea`.
+            permission: [EmailSend, ChartModule]
+            request:
+              type: object
+              required: [Read]
+              properties:
+                Read: {type: boolean}
+            response: self
+          - name: Patient
+            scope: item
+            method: POST
+            operationId: setEmailMessagePatient
+            summary: File a message under another patient.
+            description: >-
+              The program's Inbox "Change Patient": sets `PatNum`, and the patient of each summary of care (CCD)
+              recorded from the message's attachments (`ehrsummaryccd`), as `EmailMessages.UpdatePatNum` does.
+              `PatNum` 0 files it under none. Emits `emailmessage.updated`. Feature `EmailArea`.
+            permission: [EmailSend]
+            request:
+              type: object
+              required: [PatNum]
+              properties:
+                PatNum: {type: integer, format: int64, minimum: 0}
+            response: self
+          - name: Attachments
+            scope: item
+            method: POST
+            operationId: setEmailMessageAttachments
+            summary: Set a draft's attachments.
+            description: >-
+              Replaces the draft's attachment records with those sent (`EmailAttaches.Sync`): records not sent are
+              deleted (their files stay), new ones recorded, as for `createEmailMessage`. Only for a message not yet
+              sent or received (422 `message_not_editable`). Emits `emailmessage.updated`. Feature `EmailArea`.
+            permission: [EmailSend]
+            request:
+              type: object
+              required: [Attachments]
+              properties:
+                Attachments: {type: array, maxItems: 100, items: {$ref: '#/components/schemas/EmailAttachSource'}}
+            response: self
+          - name: Decrypt
+            scope: item
+            method: POST
+            operationId: decryptEmailMessage
+            summary: Decrypt a received encrypted (Direct) message.
+            description: >-
+              The program's Decrypt button: for a `ReceivedEncrypted` message, the server decrypts its raw message
+              with the receiving address's certificate, as on receipt; with `TrustSender` true it first trusts the
+              sender as `trustEmailCorrespondent` does by address. Decrypted, the message becomes `ReceivedDirect`
+              (its read state kept), its attachments and summary of care are recorded, and the acknowledgement is
+              queued and sent. 422 `cannot_decrypt` with the reason (`sender_not_trusted`, `no_certificate`,
+              `invalid_encryption`) when it still cannot be. Emits `emailmessage.updated`. Feature `EmailArea`.
+            permission: [EmailSend]
+            request:
+              type: object
+              properties:
+                TrustSender: {type: boolean, default: false}
+            response: self
+          - name: Reprocess
+            scope: item
+            method: POST
+            operationId: reprocessEmailMessage
+            summary: Read a received message again from its raw message.
+            description: >-
+              The program's Refresh in the email window: the message's fields are read again from `RawEmailIn` as on
+              receipt, keeping its read state, its attachments when they were already taken out, and sending no
+              acknowledgement. 409 `no_raw_message` when it has none. Emits `emailmessage.updated`. Feature
+              `EmailArea`.
+            permission: [EmailSend]
+            response: self
+          - name: DeleteBefore
+            scope: collection
+            method: POST
+            operationId: deleteEmailMessagesBefore
+            summary: Delete every email message on or before a date.
+            description: >-
+              The program's Backup window's archive step for email (`EmailMessages.DeleteBeforeDate`): deletes the
+              messages whose `MsgDateTime` is on or before `DateTime`, and returns how many. Entered in the security
+              log (`Backup`, "EmailMessages on/before ... deleted."). Feature `EmailArea`.
+            permission: [Backup]
+            request:
+              type: object
+              required: [DateTime]
+              properties:
+                DateTime: {type: string, format: date-time}
+            response:
+              type: object
+              required: [Deleted]
+              properties:
+                Deleted: {type: integer, format: int64}
+          - name: Maintenance
+            scope: collection
+            method: POST
+            operationId: runEmailMaintenance
+            summary: Run one of the program's database maintenance checks of the email tables.
+            description: |
+              The program's Database Maintenance checks and tools that change the email area, run by the server
+              (feature `EmailArea`), each as the program's method of the same name does: `Check` only counts;
+              `Fix` changes and returns what it changed, as the program's log line.
+
+              - `EmailAttachWithTemplateNumAndMessageNum`: an attachment with both a message and a template is the
+                message's.
+              - `EmailmessageInvalidCharactersInBodyText`: bodies with characters the database cannot keep are
+                read again from the raw message.
+              - `CleanUpRawEmails`: received messages' raw messages with attachment content still in them are
+                reprocessed so it is taken out.
+              - `CleanUpAttachmentsRootDirectory`: attachment files left at the folder's root are moved to `In` or
+                `Out` and their records changed.
+              - `CleanUpDuplicateEmails`: messages downloaded twice (same address, unique ID and content) are
+                deleted, with their duplicate downloaded-ID rows.
+              - `CleanUpUnattachedAttachments`: attachment records of no message and no template are deleted.
+
+              Entered in the security log (`Setup`) when something changed.
+            permission: [Setup]
+            request:
+              type: object
+              required: [Name, Mode]
+              properties:
+                Name:
+                  type: string
+                  enum: [EmailAttachWithTemplateNumAndMessageNum, EmailmessageInvalidCharactersInBodyText, CleanUpRawEmails,
+                         CleanUpAttachmentsRootDirectory, CleanUpDuplicateEmails, CleanUpUnattachedAttachments]
+                Mode: {type: string, enum: [Check, Fix]}
+            response:
+              type: object
+              required: [Count, Log]
+              properties:
+                Count: {type: integer, format: int64}
+                Log: {type: string, description: 'The line the program''s Database Maintenance shows; no message content.'}
+        schemas:
+          EmailAttachSource:
+            type: object
+            description: >-
+              One attachment to record: a file in the email attachments folder (`ActualFileName`, relative to it,
+              as `allocateEmailAttach` gave it or a draft or template holds it), or a chart document (`DocNum`), which
+              the server copies into the folder. Exactly one of the two (422 otherwise).
+            required: [DisplayedFileName]
+            properties:
+              DisplayedFileName: {type: string, maxLength: 255}
+              ActualFileName: {type: [string, 'null'], maxLength: 255}
+              DocNum: {type: [integer, 'null'], format: int64, minimum: 1}
+          EmailMessageWithAttachments:
+            description: A message to record, with its attachments.
+            allOf:
+              - {$ref: '#/components/schemas/EmailMessageCreate'}
+              - type: object
+                properties:
+                  Attachments: {type: array, maxItems: 100, items: {$ref: '#/components/schemas/EmailAttachSource'}}
+          EmailMessageSend:
+            type: object
+            required: [EmailAddressNum]
+            properties:
+              EmailMessageNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'A saved draft to send; its fields are first changed by those sent.'}
+              EmailAddressNum: {type: integer, format: int64, minimum: 1, description: The address the message goes out through.}
+              FromAddress: {type: [string, 'null'], maxLength: 255}
+              ToAddress: {type: [string, 'null']}
+              CcAddress: {type: [string, 'null']}
+              BccAddress: {type: [string, 'null']}
+              Subject: {type: [string, 'null']}
+              BodyText: {type: [string, 'null']}
+              HtmlType: {$ref: '#/components/schemas/EmailType'}
+              HtmlText: {type: [string, 'null']}
+              AreImagesDownloaded: {type: boolean, default: false}
+              EmailAutographNum: {type: [integer, 'null'], format: int64, minimum: 1}
+              PatNum: {type: [integer, 'null'], format: int64}
+              PatNumSubj: {type: [integer, 'null'], format: int64}
+              AptNum: {type: [integer, 'null'], format: int64}
+              MsgType: {$ref: '#/components/schemas/EmailMessageSource'}
+              HideIn:
+                type: array
+                items: {$ref: '#/components/schemas/HideInFlags'}
+              Attachments: {type: array, maxItems: 100, items: {$ref: '#/components/schemas/EmailAttachSource'}}
+              Sign: {type: boolean, default: false}
+              Direct: {type: boolean, default: false}
+          EmailReceiveResult:
+            type: object
+            required: [EmailAddressNum, Status, Received]
+            properties:
+              EmailAddressNum: {type: integer, format: int64}
+              Status: {type: string, enum: [Done, StillRunning, Failed]}
+              Received: {type: integer, description: New messages recorded.}
+              Encrypted: {type: integer, description: 'Of those, how many could not be decrypted.'}
+              AcksSent: {type: integer}
+              Error: {type: [string, 'null'], description: 'For `Failed`: a code, as the address''s `LastReceiveError`.'}
 
       - path: emailattaches
         table: EmailAttach
@@ -80,19 +788,53 @@ domains:
         event: emailattach
         description: >-
           One file attached to an email message or an email template: its name in the practice's file store
-          (`ActualFileName`) and the name shown (`DisplayedFileName`).
+          (`ActualFileName`, relative to the email attachments folder `EmailAttachments`) and the name shown
+          (`DisplayedFileName`). As for documents, a client writes an outgoing file itself, at the name the server
+          gives (`allocateEmailAttach`); with `EmailArea` the server writes received files and copies chart
+          documents.
         ops: [list, get, create, delete]
         filters: [EmailMessageNum, EmailTemplateNum]
         create_required: [ActualFileName, DisplayedFileName]
         permissions: {read: [EmailSend, ChartModule], create: [EmailSend], delete: [EmailSend]}
         descriptions:
-          create: Exactly one of `EmailMessageNum` and `EmailTemplateNum` is set (422 otherwise).
+          create: >-
+            Exactly one of `EmailMessageNum` and `EmailTemplateNum` is set (422 otherwise). With `EmailArea`, the
+            file must be in the folder (422 `attachment_missing`), and a sent or received message's attachments do
+            not change (422 `message_not_editable`).
+        actions:
+          - name: Allocate
+            scope: collection
+            method: POST
+            operationId: allocateEmailAttach
+            summary: Get the file name for a new outgoing attachment.
+            description: >-
+              Returns a name in the email attachments folder's `Out` folder, unique and never used, made as the
+              program makes it (`EmailAttaches.CreateAttach`: the date, the time, a random part and the cleaned
+              displayed name, keeping its extension). The client writes the file there and then names it in a
+              message's or template's `Attachments`; an unused name is simply not used. Paths are relative to the
+              file store's root (`getDocumentStore`). Feature `EmailArea`.
+            permission: [EmailSend]
+            request:
+              type: object
+              required: [DisplayedFileName]
+              properties:
+                DisplayedFileName: {type: string, maxLength: 255}
+            response: EmailAttachAllocation
+        schemas:
+          EmailAttachAllocation:
+            type: object
+            required: [ActualFileName, Path]
+            properties:
+              ActualFileName: {type: string, description: 'Relative to the email attachments folder, for example `Out/20261212_1234_ab12_Statement.pdf`.'}
+              Path: {type: string, description: 'Relative to the file store''s root, with `/` separators (`EmailAttachments/Out/...`).'}
 
       - path: emailautographs
         table: EmailAutograph
         label: email autographs
         label_one: email autograph
-        description: A signature block that can be put at the end of an outgoing email, offered for the address it names (`EmailAddress`).
+        description: >-
+          A signature block that can be put at the end of an outgoing email, offered for the address it names
+          (`EmailAddress`). Plain text, or HTML in the program's markup. With `EmailArea` the API is its one writer.
         ops: [list, get, create, update, delete]
         filters: [EmailAddress]
         create_required: [Description, AutographText]
@@ -102,7 +844,9 @@ domains:
         table: EmailTemplate
         label: email templates
         label_one: email template
-        description: A saved email (subject and body, plain or HTML) that a new email can start from. Its attachments are `emailattaches`.
+        description: >-
+          A saved email (subject and body, plain or HTML) that a new email can start from. Its attachments are
+          `emailattaches`. With `EmailArea` the API is its one writer.
         ops: [list, get, create, update, delete]
         create_required: [Description]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}

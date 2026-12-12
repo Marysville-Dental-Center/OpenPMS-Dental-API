@@ -143,9 +143,16 @@ tags:
     vaccine codes, CDC race and ethnicity codes, the measures'' value-set codes, and which version of each system is imported.
     The office imports its own licensed copies; through the API they are read only.'
 - name: Email
-  description: 'The client''s email: the practice''s sending and receiving addresses (without their credentials), every email
-    sent, received or saved as a draft, with its attachments, and the templates and autographs used to write them. The client
-    sends and downloads email itself through the practice''s mail server; email sent by the API''s workflows is `comm/emails`.'
+  description: 'The practice''s email: its sending and receiving addresses (without their credentials), every email sent,
+    received or saved as a draft, with its attachments, and the templates and autographs used to write them. With the feature
+    `EmailArea` listed on `/emailmessages`, the API is the one writer of the email area (`emailaddress`, `emailmessage`, `emailattach`,
+    `emailmessageuid`, `emailtemplate`, `emailautograph`, the files of the email attachments folder it writes, and the email
+    part of `ehrsummaryccd`; decision 2026-12-12): it keeps each address''s password or sign-in and its Direct certificates
+    in its key store, sends every email through the address''s own mail account (`sendEmailMessage`), downloads every inbox
+    at the practice''s interval (workflow job type `EmailInbox`) and on request (`receiveEmailMessages`), sends Direct acknowledgements,
+    and records what it sends and receives here. Clients read these records, and the attachment files in the practice''s file
+    store, directly; they write through these operations only. Email the communication part sends (`comm/emails`, the workflow''s
+    messages) goes the same way. Without the feature, the client sends and downloads email itself and records it here.'
 - name: Image Display
   description: 'How images are shown and annotated: drawings, text and measurements on an image or mount, the display filters
     saved for an image, the office''s adjustment presets, and the capture devices (sensors, cameras, scanners) workstations
@@ -22478,6 +22485,11 @@ paths:
         description: Only items whose DownloadInbox is this value.
         schema:
           type: boolean
+      - name: AuthenticationType
+        in: query
+        description: Only items whose AuthenticationType is this value.
+        schema:
+          $ref: '#/components/schemas/OAuthType'
       responses:
         '200':
           description: A page of items.
@@ -22533,7 +22545,272 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-      description: A user may add their own address (`UserNum` set to their own user) without `Setup`.
+      description: 'A user may add their own address (`UserNum` set to their own user) without `Setup`. With `EmailArea`,
+        no credential is sent here: set the password with `setEmailAddressPassword`, or sign in with `startEmailAddressSignIn`.
+        Refused with 409 `address_exists` when another address has the same `EmailUsername` (ignoring case), as the program''s
+        Edit Email Address window refuses it.'
+  /emailaddresses/OAuthClients:
+    get:
+      operationId: listEmailOAuthClients
+      summary: Say whether the practice's own Google and Microsoft OAuth clients are set up for email.
+      tags:
+      - Email
+      x-since: '1.0'
+      x-permission: []
+      description: The practice registers its own OAuth client with each mail service (the program's Program Links "Gmail
+        API" and "Microsoft 365 email"). Their non-secret settings (client ID; for Microsoft the tenant, redirect address,
+        sign-in method, personal accounts and large messages) are the program's program properties, which the server reads;
+        a Google client's secret is kept by the server (`setEmailOAuthClientSecret`). Never returns a secret. Feature `EmailArea`.
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailOAuthClientList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: setEmailOAuthClientSecret
+      summary: Set or clear the secret of the practice's Google OAuth client.
+      tags:
+      - Email
+      x-since: '1.0'
+      x-permission:
+      - ManageHighSecurityProgProperties
+      description: 'Kept in the server''s key store; never in the practice database (the server blanks the program property
+        that held it) and never returned. A blank `ClientSecret` clears it, which stops every Google address''s sending and
+        downloading until it is set again. Microsoft''s client is a public client with no secret (422 `no_secret_for_provider`).
+        Entered in the security log (`ManageHighSecurityProgProperties`: "Gmail API client secret changed.", never the secret).
+        Feature `EmailArea`.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Provider
+              - ClientSecret
+              properties:
+                Provider:
+                  type: string
+                  enum:
+                  - Google
+                  - Microsoft
+                ClientSecret:
+                  type: string
+                  maxLength: 1000
+                  writeOnly: true
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailOAuthClientList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /emailaddresses/Trust:
+    get:
+      operationId: getEmailTrust
+      summary: Say whether addresses are trusted as Direct and encrypted-email correspondents.
+      tags:
+      - Email
+      x-since: '1.0'
+      x-permission:
+      - EmailSend
+      description: 'For each address, as the program''s `EmailMessages.IsSenderTrusted` and `GetReceiverUntrustedCount` say,
+        from the certificates the server holds: `Trusted` when a valid public certificate of the address (or its domain) chains
+        to a trust anchor or was trusted by hand, and the count of certificates found that are not. Reads only what the server
+        holds; nothing is looked up. Feature `EmailArea`.'
+      parameters:
+      - name: Addresses
+        in: query
+        description: The addresses, comma separated (at most 100).
+        schema:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+            maxLength: 255
+        required: true
+        style: form
+        explode: false
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailTrustList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: trustEmailCorrespondent
+      summary: Trust a correspondent's certificate, found for its address or taken from a received signature.
+      tags:
+      - Email
+      x-since: '1.0'
+      x-permission:
+      - EmailSend
+      description: "Two ways, as the program's email window did:\n\n- `Address`: the server looks up the address's public\
+        \ certificate as a Direct address's is published\n  (DNS `CERT` records of the address, then of its domain; then the\
+        \ directory the record names) and\n  keeps the valid ones that chain to a trust anchor (`EmailMessages.TryAddTrustDirect`);\
+        \ none found is\n  422 `no_certificate_found`, with how many invalid ones were.\n- `EmailAttachNum`: a received signature\
+        \ (`smime.p7s`) whose signer the person trusts: its certificate\n  is kept as trusted (`TryAddTrustForSignature`).\n\
+        \nEntered in the security log (`EmailSend`). Feature `EmailArea`.\n"
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                Address:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 255
+                EmailAttachNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailTrustList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /emailaddresses/TrustAnchors:
+    get:
+      operationId: listEmailTrustAnchors
+      summary: List the Direct trust anchors the server holds.
+      tags:
+      - Email
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: The certificates of the authorities whose Direct addresses the practice trusts (public certificates). Feature
+        `EmailArea`.
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailCertificateList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: importEmailTrustAnchor
+      summary: Check or import a Direct trust anchor.
+      tags:
+      - Email
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: A public certificate (`.cer`, `.crt`, `.der`, `.pem`), checked as the program's `DirectCertificateImport.CheckAnchorFile`
+        does (a certificate authority, valid today); `DryRun` as for `importEmailAddressCertificate`. Entered in the security
+        log (`Setup`). Feature `EmailArea`.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Certificate
+              properties:
+                Certificate:
+                  type: string
+                  contentEncoding: base64
+                  maxLength: 100000
+                  description: The file's bytes (DER
+                  or PEM text).: null
+                DryRun:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailCertificateImport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /emailaddresses/{EmailAddressNum}:
     get:
       operationId: getEmailAddress
@@ -22600,6 +22877,11 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: Only the fields sent change; a user may change their own address without `Setup`. With `EmailArea`, changing
+        `EmailUsername` or `AuthenticationType` forgets the stored password or sign-in (the address then has `CredentialState`
+        `None`), and turning `DownloadInbox` on for an address whose sign-in did not grant read access is refused with 409
+        `read_access_not_granted` (sign in again with `Download`). Changes are entered in the security log (`Setup`) without
+        any credential.
     delete:
       operationId: deleteEmailAddress
       summary: Delete a email address.
@@ -22625,7 +22907,9 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Refused with 409 while a clinic or the practice's default uses it.
+      description: Refused with 409 while a clinic or the practice's default uses it. With `EmailArea`, the server forgets
+        the address's password or sign-in; a Google sign-in is revoked at the mail service unless another address of the practice
+        is signed in as the same mailbox. Its messages stay.
     parameters:
     - name: EmailAddressNum
       in: path
@@ -22634,6 +22918,406 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /emailaddresses/{EmailAddressNum}/Certificates:
+    get:
+      operationId: listEmailAddressCertificates
+      summary: List the Direct and signing certificates the server holds for an address.
+      tags:
+      - Email
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: The certificates with private keys the server keeps for the address's `EmailUsername` (its Direct address,
+        or its domain for a domain-bound certificate), with what each is for, never a key. Whether the address itself is trusted
+        as a sender is `getEmailTrust`. Feature `EmailArea`.
+      parameters:
+      - name: EmailAddressNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailCertificateList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: importEmailAddressCertificate
+      summary: Check or import a certificate with its private key for an address (Direct, or signing).
+      tags:
+      - Email
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'The program''s Certificate window (`FormEmailCertRegister`): a PKCS#12 file (`.pfx`, `.p12`) with its
+
+        password. The server opens it with the password (422 `wrong_password`, `not_pkcs12`), and checks each
+
+        certificate as the program''s `DirectCertificateImport.CheckPrivateFile` does: it has a private key, it
+
+        is bound to the address or its domain (`Binding`), it is valid today, and what it may be used for
+
+        (`Purpose`: signing, encryption or both); none usable is 422 `no_usable_certificate`.
+
+
+        With `DryRun` true nothing is kept and the result says what an import would keep and replace. Otherwise
+
+        the usable certificates are kept in the server''s key store, replacing those of the same binding and
+
+        purpose only when their thumbprints are in `ReplaceThumbprints` (else 409 `would_replace`, with what
+
+        would be replaced). The file and password are never kept or returned. Entered in the security log
+
+        (`Setup`, as the program writes it: the thumbprints and dates, never the file). Emits
+
+        `emailaddress.updated`. Feature `EmailArea`.
+
+        '
+      parameters:
+      - name: EmailAddressNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Pkcs12
+              - Password
+              properties:
+                Pkcs12:
+                  type: string
+                  contentEncoding: base64
+                  maxLength: 200000
+                  writeOnly: true
+                  description: The file's bytes.
+                Password:
+                  type: string
+                  maxLength: 1000
+                  writeOnly: true
+                DryRun:
+                  type: boolean
+                  default: false
+                ReplaceThumbprints:
+                  type: array
+                  maxItems: 20
+                  items:
+                    type: string
+                    pattern: ^[0-9A-Fa-f]{40}$
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailCertificateImport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /emailaddresses/{EmailAddressNum}/CompleteSignIn:
+    post:
+      operationId: completeEmailAddressSignIn
+      summary: Finish a browser sign-in with what the browser's redirect carried.
+      tags:
+      - Email
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: "The client passes the redirect's `state` and `code`, or its `error`. The server checks that `State`\n\
+        is the address's pending sign-in (else 409 `sign_in_not_pending`), exchanges the code at the mail\nservice with the\
+        \ verifier it kept, and then, as the program's Edit Email Address window did:\n\n- the mailbox signed in must be the\
+        \ address's `EmailUsername`, ignoring case (for Microsoft, its mail\n  or its user principal name); another mailbox\
+        \ is 422 `wrong_mailbox` with `SignedInAs`, and what it\n  granted is discarded (a Google grant is revoked unless\
+        \ another address of the practice is signed in\n  as that mailbox);\n- when `Download` was asked but read access was\
+        \ not granted, the sign-in is kept for sending,\n  `DownloadInbox` is turned off and `ReadAccessGranted` is false;\n\
+        - the refresh token (for Microsoft, the sign-in's token cache) is kept in the server's key store; the\n  address's\
+        \ `AccessToken` and `RefreshToken` columns are blanked (they held the program's copies), and\n  the address's `CredentialState`\
+        \ becomes `Stored`.\n\nEntered in the security log (`Setup`: \"Gmail authorized for EmailAddressNum 12.\" or \"Microsoft\
+        \ 365\nsigned in for EmailAddressNum 12.\"). Emits `emailaddress.updated`. An `Error` from the browser (the\nperson\
+        \ cancelled or the mail service refused) ends the sign-in as `Failed` and changes nothing.\nFeature `EmailArea`.\n"
+      parameters:
+      - name: EmailAddressNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - State
+              properties:
+                State:
+                  type: string
+                  maxLength: 200
+                Code:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 4000
+                  writeOnly: true
+                Error:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 200
+                  description: The redirect's `error`, when it carried one.
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailSignIn'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /emailaddresses/{EmailAddressNum}/Password:
+    post:
+      operationId: setEmailAddressPassword
+      summary: Set or clear a password address's password.
+      tags:
+      - Email
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'For an address with `AuthenticationType` `None`. The server keeps the password in its key store, never
+        in the practice database (it blanks the address''s `EmailPassword`) and never returns it; a blank `Password` clears
+        it. Nothing is checked against the mail server here: the next send or download says whether it is accepted (`LastReceiveError`
+        `password_refused`, a send''s `FailReason`). Entered in the security log (`Setup`: "Email password set for EmailAddressNum
+        12.", never the password). Refused with 409 `not_a_password_address` for a Google or Microsoft address. `Setup`, or
+        the caller''s own address (`UserNum`). Feature `EmailArea`.'
+      parameters:
+      - name: EmailAddressNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Password
+              properties:
+                Password:
+                  type: string
+                  maxLength: 1000
+                  writeOnly: true
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailAddress'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /emailaddresses/{EmailAddressNum}/SignIn:
+    post:
+      operationId: startEmailAddressSignIn
+      summary: Start signing a Google or Microsoft address in to its mail service.
+      tags:
+      - Email
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: "The sign-in is completed in a browser on the computer of the person signing in, as the mailbox, and\n\
+        the server keeps what it grants. Two ways (`Method`):\n\n- `Browser` (the default): the server makes the authorization\
+        \ request to the practice's own OAuth\n  client of the address's kind (`listEmailOAuthClients`), with the scopes the\
+        \ address needs (sending,\n  and reading when `Download` is true), a new `State` and a PKCE challenge whose verifier\
+        \ it keeps, and\n  returns `AuthorizeUrl`. The client opens it in the system browser with a listener on the loopback\n\
+        \  address of its own computer at `RedirectUri` (`http://127.0.0.1:<port>/<path>`, or\n  `http://localhost:<port>/<path>`\
+        \ when the Microsoft client is registered so; any other is 422\n  `redirect_not_loopback`), receives the browser's\
+        \ redirect, and passes its `code` (or `error`) and\n  `state` to `completeEmailAddressSignIn`. The redirect never\
+        \ reaches the server; the code alone is\n  useless without the verifier the server keeps.\n- `DeviceCode` (Microsoft\
+        \ only, when the practice's Microsoft client is set for it): the server asks\n  for a device code and returns `UserCode`\
+        \ and `VerificationUri` for the person to enter in any browser;\n  the server waits for the sign-in itself, and the\
+        \ client follows it with `getEmailAddressSignIn`.\n\nA pending sign-in lasts 10 minutes (`ExpiresAt`); starting another\
+        \ for the address replaces it.\nRefused with 409 `not_an_oauth_address` for a password address, and with 409\n`oauth_client_not_set_up`\
+        \ when the practice's OAuth client of that kind is not set up (the program's\nProgram Links). `Setup`, or the caller's\
+        \ own address. Feature `EmailArea`.\n"
+      parameters:
+      - name: EmailAddressNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailSignInRequest'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailSignIn'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+    get:
+      operationId: getEmailAddressSignIn
+      summary: Get the state of an address's pending sign-in.
+      tags:
+      - Email
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'For a client waiting on a `DeviceCode` sign-in, or one that lost track of a browser sign-in: `Pending`,
+        `SignedIn`, `Failed` (with `Error`) or `Expired`; 404 when none was started in the last hour. Feature `EmailArea`.'
+      parameters:
+      - name: EmailAddressNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailSignIn'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+  /emailaddresses/{EmailAddressNum}/SignOut:
+    post:
+      operationId: signOutEmailAddress
+      summary: Sign a Google or Microsoft address out.
+      tags:
+      - Email
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: The server forgets the address's sign-in (`CredentialState` `None`), and revokes a Google grant at the
+        mail service, best effort, unless another address of the practice is signed in as the same mailbox. The address sends
+        and downloads nothing until it signs in again. Entered in the security log (`Setup`). Emits `emailaddress.updated`.
+        `Setup`, or the caller's own address. Feature `EmailArea`.
+      parameters:
+      - name: EmailAddressNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      x-no-body: true
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailAddress'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /emailattaches:
     get:
       operationId: listEmailAttaches
@@ -22714,7 +23398,57 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-      description: Exactly one of `EmailMessageNum` and `EmailTemplateNum` is set (422 otherwise).
+      description: Exactly one of `EmailMessageNum` and `EmailTemplateNum` is set (422 otherwise). With `EmailArea`, the file
+        must be in the folder (422 `attachment_missing`), and a sent or received message's attachments do not change (422
+        `message_not_editable`).
+  /emailattaches/Allocate:
+    post:
+      operationId: allocateEmailAttach
+      summary: Get the file name for a new outgoing attachment.
+      tags:
+      - Email
+      x-since: '1.0'
+      x-permission:
+      - EmailSend
+      description: 'Returns a name in the email attachments folder''s `Out` folder, unique and never used, made as the program
+        makes it (`EmailAttaches.CreateAttach`: the date, the time, a random part and the cleaned displayed name, keeping
+        its extension). The client writes the file there and then names it in a message''s or template''s `Attachments`; an
+        unused name is simply not used. Paths are relative to the file store''s root (`getDocumentStore`). Feature `EmailArea`.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - DisplayedFileName
+              properties:
+                DisplayedFileName:
+                  type: string
+                  maxLength: 255
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailAttachAllocation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /emailattaches/{EmailAttachNum}:
     get:
       operationId: getEmailAttach
@@ -23041,7 +23775,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/EmailMessageCreate'
+              $ref: '#/components/schemas/EmailMessageWithAttachments'
       responses:
         '201':
           description: Created.
@@ -23066,8 +23800,285 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-      description: 'Records an email: a draft, one the client sent, or one it downloaded. Recording does not send it; the
-        client sends through the address''s mail server, or a workflow uses `comm/emails`. Emits `emailmessage.created`.'
+      description: 'Records an email without sending it: a draft (`Neither`), or a record a client makes of a message that
+        goes no other way (a web mail message to the patient portal, an EHR summary record). With `Attachments`, they are
+        recorded with it (each file allocated by `allocateEmailAttach` and written by the client, or a chart document copied
+        by the server). To send, use `sendEmailMessage`; with `EmailArea`, `Sent`, `SentDirect`, received and acknowledgement
+        values are refused here (422 `use_send`), since only the server sends and receives. Emits `emailmessage.created`.'
+  /emailmessages/DeleteBefore:
+    post:
+      operationId: deleteEmailMessagesBefore
+      summary: Delete every email message on or before a date.
+      tags:
+      - Email
+      x-since: '1.0'
+      x-permission:
+      - Backup
+      description: 'The program''s Backup window''s archive step for email (`EmailMessages.DeleteBeforeDate`): deletes the
+        messages whose `MsgDateTime` is on or before `DateTime`, and returns how many. Entered in the security log (`Backup`,
+        "EmailMessages on/before ... deleted."). Feature `EmailArea`.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - DateTime
+              properties:
+                DateTime:
+                  type: string
+                  format: date-time
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - Deleted
+                properties:
+                  Deleted:
+                    type: integer
+                    format: int64
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /emailmessages/Maintenance:
+    post:
+      operationId: runEmailMaintenance
+      summary: Run one of the program's database maintenance checks of the email tables.
+      tags:
+      - Email
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: "The program's Database Maintenance checks and tools that change the email area, run by the server\n(feature\
+        \ `EmailArea`), each as the program's method of the same name does: `Check` only counts;\n`Fix` changes and returns\
+        \ what it changed, as the program's log line.\n\n- `EmailAttachWithTemplateNumAndMessageNum`: an attachment with both\
+        \ a message and a template is the\n  message's.\n- `EmailmessageInvalidCharactersInBodyText`: bodies with characters\
+        \ the database cannot keep are\n  read again from the raw message.\n- `CleanUpRawEmails`: received messages' raw messages\
+        \ with attachment content still in them are\n  reprocessed so it is taken out.\n- `CleanUpAttachmentsRootDirectory`:\
+        \ attachment files left at the folder's root are moved to `In` or\n  `Out` and their records changed.\n- `CleanUpDuplicateEmails`:\
+        \ messages downloaded twice (same address, unique ID and content) are\n  deleted, with their duplicate downloaded-ID\
+        \ rows.\n- `CleanUpUnattachedAttachments`: attachment records of no message and no template are deleted.\n\nEntered\
+        \ in the security log (`Setup`) when something changed.\n"
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Name
+              - Mode
+              properties:
+                Name:
+                  type: string
+                  enum:
+                  - EmailAttachWithTemplateNumAndMessageNum
+                  - EmailmessageInvalidCharactersInBodyText
+                  - CleanUpRawEmails
+                  - CleanUpAttachmentsRootDirectory
+                  - CleanUpDuplicateEmails
+                  - CleanUpUnattachedAttachments
+                Mode:
+                  type: string
+                  enum:
+                  - Check
+                  - Fix
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - Count
+                - Log
+                properties:
+                  Count:
+                    type: integer
+                    format: int64
+                  Log:
+                    type: string
+                    description: The line the program's Database Maintenance shows; no message content.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /emailmessages/Receive:
+    post:
+      operationId: receiveEmailMessages
+      summary: Download an address's new mail now.
+      tags:
+      - Email
+      x-since: '1.0'
+      x-permission:
+      - EmailSend
+      - ChartModule
+      description: "What the program's Email Inbox asks on opening and on Refresh (feature `EmailArea`); the workflow job\n\
+        `EmailInbox` does the same for every address at the practice's interval. For an address that is\ndownloaded (`CanReceive`),\
+        \ the server fetches the messages not yet downloaded (POP3: every message on\nthe server whose unique ID is not in\
+        \ the address's downloaded list; Google: the messages the address's\n`QueryString` finds; Microsoft: the inbox's messages),\
+        \ and for each, as the program's\n`EmailMessages.ProcessRawEmailMessageIn` does:\n\n- records it as `Received` with\
+        \ its addresses, subject, date, plain and HTML bodies, and the raw\n  message with the attachments' content taken\
+        \ out (`RawEmailIn`); `RecipientAddress` the address's\n  `EmailUsername`;\n- writes each attachment into the email\
+        \ attachments folder (`In`), with a clean file name, and records\n  it; a signed message keeps its signature as `smime.p7s`;\n\
+        - an encrypted (Direct) message is decrypted with the address's certificate: `ReceivedDirect` with its\n  content\
+        \ and the sender's signatures, a summary of care (CCD) recorded for the patient it names\n  (`ehrsummaryccd`), and\
+        \ a \"processed\" acknowledgement queued to the sender (`AckDirectNotSent`) and\n  sent; one that cannot be decrypted\
+        \ is `ReceivedEncrypted`, kept to decrypt later\n  (`decryptEmailMessage`);\n- files it under the one patient whose\
+        \ email is the sender's address (none when two or more are);\n- remembers its unique ID, so it is never downloaded\
+        \ twice.\n\nThen the address's oldest unsent acknowledgement is sent, at most one a minute per address\n(`SendOldestUnsentAck`).\
+        \ Waits up to `WaitSeconds` for the download and answers with what it did; a\ndownload already running for the address\
+        \ is joined, not repeated. Emits `emailmessage.received` (and\n`emailmessage.created`) for each new message. 409 `address_not_receiving`\
+        \ for an address that is not\ndownloaded.\n"
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - EmailAddressNum
+              properties:
+                EmailAddressNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                WaitSeconds:
+                  type: integer
+                  minimum: 0
+                  maximum: 120
+                  default: 60
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailReceiveResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /emailmessages/Send:
+    post:
+      operationId: sendEmailMessage
+      summary: Send an email from one of the practice's addresses, and record it.
+      tags:
+      - Email
+      x-since: '1.0'
+      x-permission:
+      - EmailSend
+      description: "The one sending path for every email of the practice (feature `EmailArea`): the program's windows and\n\
+        lists, `comm/emails`, and the server's own jobs (statements, the workflow's messages, the recurring\ncharges' failure\
+        \ email) all send this way, as the program's `EmailMessages.SendEmail` did.\n\n- *The message:* a saved draft (`EmailMessageNum`,\
+        \ its fields first changed by those sent), or a new\n  one from the fields sent. `EmailAddressNum` is the address\
+        \ it goes out through; `FromAddress` is what\n  the recipients see (blank: the address's `SenderAddress`, else its\
+        \ `EmailUsername`). At least one of\n  `ToAddress`, `CcAddress` and `BccAddress` (comma or semicolon separated); each\
+        \ must be a valid\n  address (422 `invalid_address`, naming it). The subject's line breaks become spaces and every\
+        \ body\n  line ends with CRLF (`SubjectTidy`, `BodyTidy`).\n- *The body:* `HtmlType` `Regular` sends `BodyText` as\
+        \ plain text; `Html` sends `HtmlText` (the client\n  renders the markup, as the program's email window does; a server\
+        \ job renders its own); `RawHtml`\n  sends `BodyText` as it is. In HTML, each `[[img:name]]` of an image in the practice's\
+        \ email images\n  folder (`EmailImages` in the file store) is attached inline (by content id), or, with\n  `AreImagesDownloaded`,\
+        \ embedded as the program does (`FindAndReplaceImageTagsWithAttachedImage`); a\n  missing image is 422 `image_missing`.\n\
+        - *An autograph* (`EmailAutographNum`): appended as the program's Send does (`InsertAutograph`): to a\n  plain message\
+        \ as text, unless the autograph is HTML, which makes the message HTML, the body and\n  autograph rendered together\
+        \ from the program's markup (`MarkupEdit.TranslateToXhtml` for email).\n  A client that already put the autograph\
+        \ in the body sends none.\n- *Attachments* (`Attachments`): files the client wrote at names `allocateEmailAttach`\
+        \ gave, files\n  already in the email attachments folder (a draft's, a template's), or chart documents (`DocNum`),\n\
+        \  which the server copies into the folder. PDFs go base64-encoded. A file missing from the store is 422\n  `attachment_missing`.\n\
+        - *Signed* (`Sign`): signed (S/MIME, not encrypted) with the address's signing certificate the server\n  holds (`importEmailAddressCertificate`;\
+        \ none is 422 `no_signing_certificate`).\n- *Direct* (`Direct`): encrypted and signed for Direct messaging, as the\
+        \ program's Direct Message\n  button sends it: one recipient only (422 `direct_one_recipient`), `FromAddress` must\
+        \ be the\n  address's `EmailUsername`, the recipient's certificate is found or looked up as `trustEmailCorrespondent`\n\
+        \  does (none trusted is 422 `recipient_not_trusted`, and nothing is recorded, as in the program), the\n  message\
+        \ carries `Disposition-Notification-To`, and its subject on the wire is \"Encrypted Message\".\n  A message with a\
+        \ summary of care (CCD) attachment must go `Direct` (422 `ccd_needs_direct`).\n- *Through the address's account:*\
+        \ SMTP (implicit TLS on port 465, STARTTLS otherwise as `UseSSL`\n  says) with the stored password; Google and Microsoft\
+        \ through their mail APIs with the stored\n  sign-in, its access token refreshed as needed. Limits the mail service\
+        \ states are kept: a Google\n  address that reached its sending limit sends nothing until the time the service gave\
+        \ (at most 24\n  hours; 503 `sending_limit` with `Retry-After`), and a Microsoft address sends at most 30 messages\
+        \ a\n  minute (a send over it waits). A request the service may have accepted (a server error or a timeout\n  after\
+        \ the message was handed over) is never sent again by the server.\n\nThe message is recorded in `emailmessage` and\
+        \ `emailattach` whether or not it went (except a Direct\nmessage that could not be encrypted), as the program records\
+        \ it: `Sent`, `SentDirect`, or `SendFailed`\nwith `FailReason` (\"Sent failed with error: ...\"), `MsgDateTime` the\
+        \ time sent, `UserNum` the caller\n(else 0), `MsgType` as sent (`Manual` when left out). A sent message is entered\
+        \ in the security log\n(`EmailSend`, \"Email Sent\", for `PatNum`). An address that is not set up (`CredentialState`\
+        \ `None` or\n`NeedsSignIn`, or a Google or Microsoft address whose OAuth client is not set up) is 409\n`address_not_ready`\
+        \ and records nothing. The response is the recorded message (`SentOrReceived`\n`SendFailed` when the mail service\
+        \ refused it: HTTP 200, the failure is the message's). Emits\n`emailmessage.sent` for a sent message and `emailmessage.created`\
+        \ or `emailmessage.updated` for the\nrecord.\n"
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailMessageSend'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailMessage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /emailmessages/{EmailMessageNum}:
     get:
       operationId: getEmailMessage
@@ -23136,6 +24147,9 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: Only the fields sent change (a draft's text and addresses, `HideIn`, `PatNum`); attachments are changed
+        with `setEmailMessageAttachments`. With `EmailArea`, a sent or received message's addresses, subject, body and `SentOrReceived`
+        are read only (422 `message_not_editable`; reading it is `setEmailMessageRead`). Emits `emailmessage.updated`.
     delete:
       operationId: deleteEmailMessage
       summary: Delete a email message.
@@ -23161,7 +24175,10 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Deletes the message and its attachment records; the attached files stay in the file store.
+      description: Deletes the message and its attachment records; the attached files stay in the file store, as in the program.
+        With `EmailArea`, deleting a web mail message is entered in the security log (`WebMailDelete`, with the addresses,
+        subject, the start of the body and the date, as the program's Inbox writes it). A message filed under a patient is
+        normally hidden from the Inbox instead (`HideIn`), as the program does. Emits `emailmessage.deleted`.
     parameters:
     - name: EmailMessageNum
       in: path
@@ -23170,6 +24187,269 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /emailmessages/{EmailMessageNum}/Attachments:
+    post:
+      operationId: setEmailMessageAttachments
+      summary: Set a draft's attachments.
+      tags:
+      - Email
+      x-since: '1.0'
+      x-permission:
+      - EmailSend
+      description: 'Replaces the draft''s attachment records with those sent (`EmailAttaches.Sync`): records not sent are
+        deleted (their files stay), new ones recorded, as for `createEmailMessage`. Only for a message not yet sent or received
+        (422 `message_not_editable`). Emits `emailmessage.updated`. Feature `EmailArea`.'
+      parameters:
+      - name: EmailMessageNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Attachments
+              properties:
+                Attachments:
+                  type: array
+                  maxItems: 100
+                  items:
+                    $ref: '#/components/schemas/EmailAttachSource'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailMessage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /emailmessages/{EmailMessageNum}/Decrypt:
+    post:
+      operationId: decryptEmailMessage
+      summary: Decrypt a received encrypted (Direct) message.
+      tags:
+      - Email
+      x-since: '1.0'
+      x-permission:
+      - EmailSend
+      description: 'The program''s Decrypt button: for a `ReceivedEncrypted` message, the server decrypts its raw message
+        with the receiving address''s certificate, as on receipt; with `TrustSender` true it first trusts the sender as `trustEmailCorrespondent`
+        does by address. Decrypted, the message becomes `ReceivedDirect` (its read state kept), its attachments and summary
+        of care are recorded, and the acknowledgement is queued and sent. 422 `cannot_decrypt` with the reason (`sender_not_trusted`,
+        `no_certificate`, `invalid_encryption`) when it still cannot be. Emits `emailmessage.updated`. Feature `EmailArea`.'
+      parameters:
+      - name: EmailMessageNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                TrustSender:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailMessage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /emailmessages/{EmailMessageNum}/Patient:
+    post:
+      operationId: setEmailMessagePatient
+      summary: File a message under another patient.
+      tags:
+      - Email
+      x-since: '1.0'
+      x-permission:
+      - EmailSend
+      description: 'The program''s Inbox "Change Patient": sets `PatNum`, and the patient of each summary of care (CCD) recorded
+        from the message''s attachments (`ehrsummaryccd`), as `EmailMessages.UpdatePatNum` does. `PatNum` 0 files it under
+        none. Emits `emailmessage.updated`. Feature `EmailArea`.'
+      parameters:
+      - name: EmailMessageNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 0
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailMessage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /emailmessages/{EmailMessageNum}/Read:
+    post:
+      operationId: setEmailMessageRead
+      summary: Mark a received message read or unread.
+      tags:
+      - Email
+      x-since: '1.0'
+      x-permission:
+      - EmailSend
+      - ChartModule
+      description: 'As the program''s Inbox does on opening a message and with Mark Read and Mark Unread (`UpdateSentOrReceivedRead`,
+        `...Unread`): `Received` and `Read`, `WebMailReceived` and `WebMailRecdRead`, `ReceivedDirect` and `ReadDirect`, `SecureEmailReceivedUnread`
+        and `SecureEmailReceivedRead` switch; any other value is left as it is. Only `SentOrReceived` changes. Emits `emailmessage.updated`
+        when it changed. Feature `EmailArea`.'
+      parameters:
+      - name: EmailMessageNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Read
+              properties:
+                Read:
+                  type: boolean
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailMessage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /emailmessages/{EmailMessageNum}/Reprocess:
+    post:
+      operationId: reprocessEmailMessage
+      summary: Read a received message again from its raw message.
+      tags:
+      - Email
+      x-since: '1.0'
+      x-permission:
+      - EmailSend
+      description: 'The program''s Refresh in the email window: the message''s fields are read again from `RawEmailIn` as
+        on receipt, keeping its read state, its attachments when they were already taken out, and sending no acknowledgement.
+        409 `no_raw_message` when it has none. Emits `emailmessage.updated`. Feature `EmailArea`.'
+      parameters:
+      - name: EmailMessageNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      x-no-body: true
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailMessage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /emailtemplates:
     get:
       operationId: listEmailTemplates
@@ -73699,6 +74979,31 @@ paths:
 
         `comm.email.failed`.
 
+
+        **One sending path** (feature `EmailArea` on `/emailmessages`, decision 2026-12-12). The email goes out as
+
+        `sendEmailMessage` sends any email of the practice: from `EmailAddressNum`, else the email address of the
+
+        patient''s clinic, else the practice''s default address (preference `EmailDefaultAddressNum`), through that
+
+        address''s own mail account, and it is recorded in the patient''s email history (`emailmessage`, its key in
+
+        `EmailMessageNum`, `MsgType` `GeneralMessage`) with its attachments; this record keeps the delivery state the
+
+        email history has no column for. The workflow''s own email (reminders, sequences, digests) is sent the same way.
+
+        What this operation adds to that path is the communication part''s: the template, the unsubscribe link and
+
+        header, and the opt-out, do-not-contact and send-switch checks, which apply to the email of this part and the
+
+        workflow only (the program''s own windows and lists keep the program''s rules). A bounce is a delivery report the
+
+        sending address''s inbox receives (the workflow job `EmailInbox`) that names a message sent here. An address that
+
+        is not ready to send (`CredentialState` not `Stored` or `Host`) is `409` `address_not_ready`. Without
+
+        `EmailArea`, the implementation sends through an account of its own setup.
+
         '
       tags:
       - Comm email
@@ -77493,19 +78798,23 @@ paths:
         \ a summary of care (a CCD) for each patient queued for it, written as a file into the setting's export folder, the\
         \ queue rows then removed. **Its schedule is the practice's** (`TriggerFrom` `Practice`, the program's HIE Setup).\
         \ One job per HIE setting, made by the implementation, which also queues patients after its own appointment and patient\
-        \ writes where the program does; \"HIE export\" below (decision 2026-12-12) |\n| `ClaimStatusTracking` | Asks for\
-        \ the status of sent claims (276s), and files a task for staff when a claim is denied, pended or overdue |\n| `PredeterminationFollowUp`\
-        \ | Watches the predeterminations providers decided (`workflow/predeterminations`): when an answer raised the patient's\
-        \ portion by more than a tolerance, files a staff task to tell the patient; when no answer is back a set number of\
-        \ working days before the appointment that holds the procedure (unless only treatment options the patient declined\
-        \ hold it, `DeclinedOption`), files a staff task to go ahead or move it; marks an estimate lapsed after its lapse\
-        \ date (`WorkflowPredeterminationSettings`) |\n| `ClearinghouseDelivery` | Sends claims and attachments to payers\
-        \ on the channel each payer offers (electronic, fax, mail) |\n| `ClearinghouseCollection` | Collects replies from\
-        \ payers (acknowledgements, status, remittance, and predeterminations' answers as 835s with `CLP02` 25, each line's\
-        \ estimate an `OA 101` adjustment, which the client posts to its preauthorization) into `clearinghouse/reports`; keeps\
-        \ an answer's lapse date and notes for `workflow/predeterminations` |\n| `EraPosting` | Turns 835 remittance into\
-        \ claim payments through PMS core, matching claims by `CLP01` and service lines by their line identifiers; while it\
-        \ is enabled, the client's own automatic ERA posting must be off for that clearinghouse so nothing is posted twice.\
+        \ writes where the program does; \"HIE export\" below (decision 2026-12-12) |\n| `EmailInbox` | Downloads the inbox\
+        \ of every practice address that is downloaded (POP3, Google, Microsoft), at the program's Inbox Receive Interval,\
+        \ and sends each address's oldest Direct acknowledgement not yet sent, as `receiveEmailMessages` does for one address.\
+        \ **Its schedule is the practice's** (`TriggerFrom` `Practice`): every `EmailInboxCheckInterval` minutes. One job\
+        \ per practice, made by the implementation; \"The email inbox\" below (decision 2026-12-12) |\n| `ClaimStatusTracking`\
+        \ | Asks for the status of sent claims (276s), and files a task for staff when a claim is denied, pended or overdue\
+        \ |\n| `PredeterminationFollowUp` | Watches the predeterminations providers decided (`workflow/predeterminations`):\
+        \ when an answer raised the patient's portion by more than a tolerance, files a staff task to tell the patient; when\
+        \ no answer is back a set number of working days before the appointment that holds the procedure (unless only treatment\
+        \ options the patient declined hold it, `DeclinedOption`), files a staff task to go ahead or move it; marks an estimate\
+        \ lapsed after its lapse date (`WorkflowPredeterminationSettings`) |\n| `ClearinghouseDelivery` | Sends claims and\
+        \ attachments to payers on the channel each payer offers (electronic, fax, mail) |\n| `ClearinghouseCollection` |\
+        \ Collects replies from payers (acknowledgements, status, remittance, and predeterminations' answers as 835s with\
+        \ `CLP02` 25, each line's estimate an `OA 101` adjustment, which the client posts to its preauthorization) into `clearinghouse/reports`;\
+        \ keeps an answer's lapse date and notes for `workflow/predeterminations` |\n| `EraPosting` | Turns 835 remittance\
+        \ into claim payments through PMS core, matching claims by `CLP01` and service lines by their line identifiers; while\
+        \ it is enabled, the client's own automatic ERA posting must be off for that clearinghouse so nothing is posted twice.\
         \ **Waits for the billing engine** |\n| `ClaimCreation` | Creates claims for completed procedures. **Waits for the\
         \ billing engine** |\n| `ClaimSubmission` | Marks created claims sent and submits them as 837 batches. **Waits for\
         \ the billing engine** |\n| `Statements` | Produces billing statements on a cycle. **Waits for the billing engine**\
@@ -77615,37 +78924,61 @@ paths:
         \ A patient whose recalls\n  cannot be written is a `Failed` `InternalError` item, with nothing written for them,\
         \ and the run goes on\n  (`PartlySucceeded`). The run ends with an item (step `Summary`, `Done`) giving the counts:\
         \ patients, recalls\n  added, recalls changed, and of the changes how many moved a previous date, a due date and a\
-        \ scheduled date.\n- Feature `RecallSync` on `/workflow/jobs`, listed once the job does all of the above.\n\n**Claim\
-        \ snapshots at a set time** (`ClaimSnapshot`, decision 2026-12-12). Open Dental's service snapshot (the\nprogram's\
-        \ `ClaimSnapshots.CreateClaimSnapShotService`), taken by the API. A claim snapshot is a reporting copy of a\nclaim\
-        \ procedure's figures, not a billing write.\n- *When it runs* is the practice's setting (`TriggerFrom` `Practice`),\
-        \ read from the practice database before each\n  scheduling decision and never written: while the preference `ClaimSnapshotEnabled`\
-        \ is on and\n  `ClaimSnapshotTriggerType` is `Service`, daily at the time of day of `ClaimSnapshotRunTime` (kept as\
-        \ a date and\n  time, `1881-01-01 23:30:00` by default; its date is not used), in practice time; otherwise on no schedule\n\
-        \  (`NextRunAt` null). A `ClaimSnapshotRunTime` that is not a time, while the setting chooses `Service`, gives no\n\
-        \  schedule and a `NeedsPerson` alert (code `claim_snapshot_no_time`), resolved on its own when it is one.\n  `runWorkflowJob`\
-        \ runs it at once. One run at a time (`409` `run_in_progress`).\n- *One writer:* the program takes its snapshots at\
-        \ claim creation and when an insurance payment is received only\n  when `ClaimSnapshotTriggerType` names those, and\
-        \ with `Service` deletes none when a new claim is cancelled. So\n  with `Service` this job is the table's only writer,\
-        \ and with another trigger it writes nothing: a run then takes\n  no snapshot, and its summary says why.\n- *The day:*\
-        \ the practice date of the time the run was due, so a scheduled run that starts after midnight still\n  takes the\
-        \ day it was due; today for a run started by `runWorkflowJob`.\n- *Which claim procedures:* the procedures with `ProcStatus`\
-        \ `C` and that `DateComplete`; their claim procedures on\n  the patient's primary coverage (a `patplan` of the claim\
-        \ procedure's patient with `Ordinal` 1 and the claim\n  procedure's `InsSubNum`), leaving out `Preauth` and `Adjustment`;\
-        \ of several for one procedure, the one with the\n  highest `ClaimNum`, then the newest `SecDateEntry`, then the highest\
-        \ `ClaimProcNum`. When that one's `Status` is\n  `CapClaim`, `CapComplete`, `CapEstimate`, `Supplemental` or `InsHist`,\
-        \ the procedure gets no snapshot, as Open\n  Dental's service did.\n- *The snapshot:* a `claimsnapshot` row with `ProcNum`,\
-        \ `ClaimProcNum`, `ClaimType` empty, `Fee` the procedure's\n  `ProcFee`, `InsPayEst` the claim procedure's `InsEstTotal`,\
-        \ `Writeoff` its `WriteOff` when its `Status` is\n  `NotReceived` or `Received`, else its `WriteOffEstOverride` when\
-        \ that is not -1, else its `WriteOffEst`;\n  `SnapshotTrigger` `Service`; `DateTEntry` the time it is written. None\
-        \ is written when a snapshot of that\n  procedure and claim procedure already exists, whatever its trigger (the program's\
-        \ insert refuses one too), so a\n  second run of the same day writes nothing.\n- *The job:* one per practice (`AllowsMultiple`\
-        \ false, category `Claims`, no settings; it sends nothing), made by\n  the implementation, enabled and named \"Claim\
-        \ Snapshots\", when it lists the feature and the practice has none: a\n  database whose setting already chose `Service`\
-        \ is snapshotted from then on (owner, 2026-12-12: \"Run at once\").\n  A person may pause it, but not delete it (`409`\
-        \ `job_required`).\n- *What the run shows:* `Considered` counts the procedures completed that day. Each snapshot written\
-        \ is an item\n  (`Done`, step `Snapshot`, with its `PatNum` and `ClaimNum`, `Resource` `/claimsnapshots/{ClaimSnapshotNum}`);\
-        \ a\n  procedure without one is counted, not itemized. A snapshot that cannot be written is a `Failed` `InternalError`\n\
+        \ scheduled date.\n- Feature `RecallSync` on `/workflow/jobs`, listed once the job does all of the above.\n\n**The\
+        \ email inbox** (`EmailInbox`, decision 2026-12-12). What Open Dental's service did at the Inbox Receive\nInterval,\
+        \ run by the API, which is the one writer of the email area (feature `EmailArea` on `/emailmessages`).\n- *Which addresses:*\
+        \ every address of the practice that is downloaded (`CanReceive`): a password address with a\n  user name and an incoming\
+        \ server, and a Google or Microsoft address with `DownloadInbox` whose sign-in granted\n  read access; never a web\
+        \ mail address. An address whose credential the mail service refused\n  (`CredentialState` `NeedsSignIn`) is skipped\
+        \ until it is set again.\n- *What it does for each:* what `receiveEmailMessages` does: the new messages downloaded\
+        \ and recorded, Direct\n  messages decrypted and acknowledged, then the oldest acknowledgement not yet sent sent,\
+        \ at most one a minute\n  per address. One address's failure does not stop the others.\n- *The schedule* is the practice's\
+        \ (`TriggerFrom` `Practice`): every `EmailInboxCheckInterval` minutes (the\n  program's preference, 1 to 60, edited\
+        \ in its Email Addresses window), read before each scheduling decision, so\n  a change applies at the next run; it\
+        \ never writes the preference. `Trigger.Schedule` shows it as `Interval`.\n  `runWorkflowJob` runs it at once. One\
+        \ run at a time (`409` `run_in_progress`); a run still going when the next\n  is due is not doubled.\n- *The job:*\
+        \ one per practice (`AllowsMultiple` false, category `Messaging`, no settings; it sends no message of\n  its own).\
+        \ The implementation makes it, enabled and named \"Email inbox\", when it lists the feature and the\n  practice has\
+        \ none, so a practice's inboxes are checked from the release on, as Open Dental's service checked\n  them. A person\
+        \ may pause it, but not delete it (`409` `job_required`).\n- *What the run shows:* `Considered` counts the addresses.\
+        \ Each address is an item (step `Receive`, with its\n  `EmailAddressNum` as `Resource`): `Done` with the counts received,\
+        \ not decrypted and acknowledgements sent\n  (never a subject, an address or a body), or `Failed` with the address's\
+        \ `LastReceiveError` code. An address\n  that fails on three runs in a row raises an alert, resolved on its own at\
+        \ its next success: `NeedsPerson` (code\n  `email_sign_in.<EmailAddressNum>`, `Resource` the address) when its password\
+        \ or sign-in was refused, read\n  access is missing or the practice's OAuth client is not set up, which a person must\
+        \ fix in the program's Edit\n  Email Address window; `ProviderDown` (code `email_server.<EmailAddressNum>`) when the\
+        \ mail service could not\n  be reached or failed.\n- Feature `EmailInbox` on `/workflow/jobs`, listed once the job\
+        \ does all of the above.\n\n**Claim snapshots at a set time** (`ClaimSnapshot`, decision 2026-12-12). Open Dental's\
+        \ service snapshot (the\nprogram's `ClaimSnapshots.CreateClaimSnapShotService`), taken by the API. A claim snapshot\
+        \ is a reporting copy of a\nclaim procedure's figures, not a billing write.\n- *When it runs* is the practice's setting\
+        \ (`TriggerFrom` `Practice`), read from the practice database before each\n  scheduling decision and never written:\
+        \ while the preference `ClaimSnapshotEnabled` is on and\n  `ClaimSnapshotTriggerType` is `Service`, daily at the time\
+        \ of day of `ClaimSnapshotRunTime` (kept as a date and\n  time, `1881-01-01 23:30:00` by default; its date is not\
+        \ used), in practice time; otherwise on no schedule\n  (`NextRunAt` null). A `ClaimSnapshotRunTime` that is not a\
+        \ time, while the setting chooses `Service`, gives no\n  schedule and a `NeedsPerson` alert (code `claim_snapshot_no_time`),\
+        \ resolved on its own when it is one.\n  `runWorkflowJob` runs it at once. One run at a time (`409` `run_in_progress`).\n\
+        - *One writer:* the program takes its snapshots at claim creation and when an insurance payment is received only\n\
+        \  when `ClaimSnapshotTriggerType` names those, and with `Service` deletes none when a new claim is cancelled. So\n\
+        \  with `Service` this job is the table's only writer, and with another trigger it writes nothing: a run then takes\n\
+        \  no snapshot, and its summary says why.\n- *The day:* the practice date of the time the run was due, so a scheduled\
+        \ run that starts after midnight still\n  takes the day it was due; today for a run started by `runWorkflowJob`.\n\
+        - *Which claim procedures:* the procedures with `ProcStatus` `C` and that `DateComplete`; their claim procedures on\n\
+        \  the patient's primary coverage (a `patplan` of the claim procedure's patient with `Ordinal` 1 and the claim\n \
+        \ procedure's `InsSubNum`), leaving out `Preauth` and `Adjustment`; of several for one procedure, the one with the\n\
+        \  highest `ClaimNum`, then the newest `SecDateEntry`, then the highest `ClaimProcNum`. When that one's `Status` is\n\
+        \  `CapClaim`, `CapComplete`, `CapEstimate`, `Supplemental` or `InsHist`, the procedure gets no snapshot, as Open\n\
+        \  Dental's service did.\n- *The snapshot:* a `claimsnapshot` row with `ProcNum`, `ClaimProcNum`, `ClaimType` empty,\
+        \ `Fee` the procedure's\n  `ProcFee`, `InsPayEst` the claim procedure's `InsEstTotal`, `Writeoff` its `WriteOff` when\
+        \ its `Status` is\n  `NotReceived` or `Received`, else its `WriteOffEstOverride` when that is not -1, else its `WriteOffEst`;\n\
+        \  `SnapshotTrigger` `Service`; `DateTEntry` the time it is written. None is written when a snapshot of that\n  procedure\
+        \ and claim procedure already exists, whatever its trigger (the program's insert refuses one too), so a\n  second\
+        \ run of the same day writes nothing.\n- *The job:* one per practice (`AllowsMultiple` false, category `Claims`, no\
+        \ settings; it sends nothing), made by\n  the implementation, enabled and named \"Claim Snapshots\", when it lists\
+        \ the feature and the practice has none: a\n  database whose setting already chose `Service` is snapshotted from then\
+        \ on (owner, 2026-12-12: \"Run at once\").\n  A person may pause it, but not delete it (`409` `job_required`).\n-\
+        \ *What the run shows:* `Considered` counts the procedures completed that day. Each snapshot written is an item\n\
+        \  (`Done`, step `Snapshot`, with its `PatNum` and `ClaimNum`, `Resource` `/claimsnapshots/{ClaimSnapshotNum}`); a\n\
+        \  procedure without one is counted, not itemized. A snapshot that cannot be written is a `Failed` `InternalError`\n\
         \  item, and the run goes on (`PartlySucceeded`). The run ends with an item (step `Summary`, `Done`) giving the\n\
         \  counts: procedures completed that day, snapshots written, already taken, no primary claim procedure, left out by\n\
         \  status; or, when the setting does not choose `Service`, saying so. No security log entry and no event, as Open\n\
@@ -77925,10 +79258,11 @@ paths:
         `job_type_unavailable`).
 
 
-        A job whose schedule is the practice''s (`TriggerFrom` `Practice`: `InsuranceCheck`, `RecallSync`) takes its trigger
-        from the
+        A job whose schedule is the practice''s (`TriggerFrom` `Practice`: `InsuranceCheck`, `RecallSync`, `EmailInbox`) takes
+        its trigger from the
 
-        program''s scheduled processes: send `Trigger` as `{"Kind": "Schedule"}`; a `Trigger` with another `Kind` or
+        program''s scheduled processes (for `EmailInbox`, its Inbox Receive Interval): send `Trigger` as `{"Kind": "Schedule"}`;
+        a `Trigger` with another `Kind` or
 
         carrying a `Schedule` is `422` `trigger_from_practice` ("This job runs at the times set in the program''s Scheduled
 
@@ -78070,7 +79404,7 @@ paths:
         items and templates'' history are kept, so what it did stays visible in `workflow/history`. Templates that belong
         only to this job are deleted with it. The practice''s `RecallSync` job cannot be deleted (`409` `job_required`): the
         recalls depend on it; pause it instead. Nor can the `ClaimSnapshot` job, nor an `HieExport` job while its HIE setting
-        exists (decision 2026-12-12). Emits `workflow.job.deleted`.'
+        exists (decision 2026-12-12), nor the `EmailInbox` job. Emits `workflow.job.deleted`.'
       tags:
       - Workflow jobs
       x-since: '1.0'
@@ -97872,6 +99206,13 @@ components:
           - 'null'
           format: int64
           description: A template from `workflow/templates`; then `Subject` and `Body` must be absent.
+        EmailAddressNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The practice's address to send from (`/emailaddresses`); left out, the patient's clinic's, else the
+            practice's default. Feature `EmailArea`.
         Subject:
           type:
           - string
@@ -110660,8 +112001,10 @@ components:
     EmailAddress:
       type: object
       description: One of the practice's email addresses with its outgoing and incoming server settings, for the practice,
-        a clinic (clinics refer to it) or one user (`UserNum`), and whether its inbox is downloaded. The password and any
-        sign-in tokens are kept by the client and the server and are never returned or written through the API.
+        a clinic (clinics refer to it) or one user (`UserNum`), how it signs in (`AuthenticationType`) and whether its inbox
+        is downloaded. The password, sign-in tokens and certificates' private keys are kept by the server and are never returned;
+        they are set only through `setEmailAddressPassword`, `completeEmailAddressSignIn` and `importEmailAddressCertificate`
+        (feature `EmailArea`). Without the feature the client keeps them as before.
       x-table: emailaddress
       properties:
         EmailAddressNum:
@@ -110671,7 +112014,8 @@ components:
           description: Primary key
         SMTPserver:
           type: string
-          description: The outgoing mail server's host name.
+          description: The outgoing mail server's host name (for a Google or Microsoft address, a placeholder the program
+            shows).
         EmailUsername:
           type: string
         ServerPort:
@@ -110685,7 +112029,7 @@ components:
           description: The email address of the sender as it should appear to the recipient
         Pop3ServerIncoming:
           type: string
-          description: The incoming mail server's host name.
+          description: The incoming (POP3) mail server's host name. A password address with one is downloaded; blank for none.
         ServerPortIncoming:
           type: integer
           format: int32
@@ -110700,13 +112044,67 @@ components:
             associated with them. Can be 0 if no user is associated with this email address
         DownloadInbox:
           type: boolean
-          description: When true, this will allow the user to download emails to their inbox
+          description: 'Google and Microsoft addresses: whether the inbox is downloaded (it needs read access granted at sign-in).
+            A password address is downloaded when it has an incoming server (`Pop3ServerIncoming`).'
+        QueryString:
+          type: string
+          description: 'Google addresses: which messages of the mailbox are downloaded, in the mail service''s search syntax;
+            blank means `in:inbox newer_than:30d`.'
+        AuthenticationType:
+          allOf:
+          - $ref: '#/components/schemas/OAuthType'
+          description: 'How the address signs in to its mail service. `None`: a user name and password, sending by SMTP and
+            downloading by POP3. `Google` or `Microsoft`: an OAuth sign-in to the practice''s own OAuth client (`listEmailOAuthClients`),
+            kept by the server (`startEmailAddressSignIn`).'
+        CredentialState:
+          type: string
+          enum:
+          - None
+          - Stored
+          - NeedsSignIn
+          - Host
+          description: 'Feature `EmailArea`. `None`: no password or sign-in is stored. `Stored`: the server holds the address''s
+            password or sign-in. `NeedsSignIn`: it holds one the mail service refused (a changed password, a revoked or expired
+            sign-in, or one made for another program''s OAuth client); the address sends and downloads nothing until it is
+            set again. `Host`: the server''s own setup on its host holds the address''s credential, not entered through this
+            API. Computed when read.'
+          readOnly: true
+          x-computed: true
+        SignedInAs:
+          type:
+          - string
+          - 'null'
+          description: Feature `EmailArea`. For a Google or Microsoft address, the mailbox the sign-in was made as; null for
+            none or a password address.
+          readOnly: true
+          x-computed: true
+        CanReceive:
+          type: boolean
+          description: 'Feature `EmailArea`. Whether the address is downloaded: a password address with an incoming server
+            and a password, or a Google or Microsoft address with `DownloadInbox` whose sign-in granted read access.'
+          readOnly: true
+          x-computed: true
+        LastReceivedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: Feature `EmailArea`. When the server last downloaded the address's inbox without an error.
+          readOnly: true
+          x-computed: true
+        LastReceiveError:
+          type:
+          - string
+          - 'null'
+          description: Feature `EmailArea`. Why the last download failed, as a code (`sign_in_needed`, `password_refused`,
+            `read_access_not_granted`, `server_unreachable`, `certificate_not_trusted`, `mail_service_error`); null when it
+            succeeded. Never the mail service's own text.
+          readOnly: true
+          x-computed: true
       x-key: EmailAddressNum
       x-excluded-fields:
       - AccessToken
-      - AuthenticationType
       - EmailPassword
-      - QueryString
       - RefreshToken
     EmailAddressCreate:
       type: object
@@ -110714,7 +112112,8 @@ components:
       properties:
         SMTPserver:
           type: string
-          description: The outgoing mail server's host name.
+          description: The outgoing mail server's host name (for a Google or Microsoft address, a placeholder the program
+            shows).
         EmailUsername:
           type: string
         ServerPort:
@@ -110728,7 +112127,7 @@ components:
           description: The email address of the sender as it should appear to the recipient
         Pop3ServerIncoming:
           type: string
-          description: The incoming mail server's host name.
+          description: The incoming (POP3) mail server's host name. A password address with one is downloaded; blank for none.
         ServerPortIncoming:
           type: integer
           format: int32
@@ -110743,7 +112142,18 @@ components:
             associated with them. Can be 0 if no user is associated with this email address
         DownloadInbox:
           type: boolean
-          description: When true, this will allow the user to download emails to their inbox
+          description: 'Google and Microsoft addresses: whether the inbox is downloaded (it needs read access granted at sign-in).
+            A password address is downloaded when it has an incoming server (`Pop3ServerIncoming`).'
+        QueryString:
+          type: string
+          description: 'Google addresses: which messages of the mailbox are downloaded, in the mail service''s search syntax;
+            blank means `in:inbox newer_than:30d`.'
+        AuthenticationType:
+          allOf:
+          - $ref: '#/components/schemas/OAuthType'
+          description: 'How the address signs in to its mail service. `None`: a user name and password, sending by SMTP and
+            downloading by POP3. `Google` or `Microsoft`: an OAuth sign-in to the practice''s own OAuth client (`listEmailOAuthClients`),
+            kept by the server (`startEmailAddressSignIn`).'
       required:
       - EmailUsername
       - SMTPserver
@@ -110769,7 +112179,8 @@ components:
       properties:
         SMTPserver:
           type: string
-          description: The outgoing mail server's host name.
+          description: The outgoing mail server's host name (for a Google or Microsoft address, a placeholder the program
+            shows).
         EmailUsername:
           type: string
         ServerPort:
@@ -110783,7 +112194,7 @@ components:
           description: The email address of the sender as it should appear to the recipient
         Pop3ServerIncoming:
           type: string
-          description: The incoming mail server's host name.
+          description: The incoming (POP3) mail server's host name. A password address with one is downloaded; blank for none.
         ServerPortIncoming:
           type: integer
           format: int32
@@ -110798,11 +112209,24 @@ components:
             associated with them. Can be 0 if no user is associated with this email address
         DownloadInbox:
           type: boolean
-          description: When true, this will allow the user to download emails to their inbox
+          description: 'Google and Microsoft addresses: whether the inbox is downloaded (it needs read access granted at sign-in).
+            A password address is downloaded when it has an incoming server (`Pop3ServerIncoming`).'
+        QueryString:
+          type: string
+          description: 'Google addresses: which messages of the mailbox are downloaded, in the mail service''s search syntax;
+            blank means `in:inbox newer_than:30d`.'
+        AuthenticationType:
+          allOf:
+          - $ref: '#/components/schemas/OAuthType'
+          description: 'How the address signs in to its mail service. `None`: a user name and password, sending by SMTP and
+            downloading by POP3. `Google` or `Microsoft`: an OAuth sign-in to the practice''s own OAuth client (`listEmailOAuthClients`),
+            kept by the server (`startEmailAddressSignIn`).'
     EmailAttach:
       type: object
-      description: 'One file attached to an email message or an email template: its name in the practice''s file store (`ActualFileName`)
-        and the name shown (`DisplayedFileName`).'
+      description: 'One file attached to an email message or an email template: its name in the practice''s file store (`ActualFileName`,
+        relative to the email attachments folder `EmailAttachments`) and the name shown (`DisplayedFileName`). As for documents,
+        a client writes an outgoing file itself, at the name the server gives (`allocateEmailAttach`); with `EmailArea` the
+        server writes received files and copies chart documents.'
       x-table: emailattach
       properties:
         EmailAttachNum:
@@ -110833,6 +112257,19 @@ components:
           x-references: emailtemplate.EmailTemplateNum
           description: FK to emailtemplate.EmailTemplateNum. 0 if EmailMessageNum is set, otherwise must have a value
       x-key: EmailAttachNum
+    EmailAttachAllocation:
+      type: object
+      required:
+      - ActualFileName
+      - Path
+      properties:
+        ActualFileName:
+          type: string
+          description: Relative to the email attachments folder, for example `Out/20261212_1234_ab12_Statement.pdf`.
+        Path:
+          type: string
+          description: Relative to the file store's root, with `/` separators (`EmailAttachments/Out/...`).
+      x-core: true
     EmailAttachCreate:
       type: object
       description: Fields for a new EmailAttach.
@@ -110877,6 +112314,29 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    EmailAttachSource:
+      type: object
+      description: 'One attachment to record: a file in the email attachments folder (`ActualFileName`, relative to it, as
+        `allocateEmailAttach` gave it or a draft or template holds it), or a chart document (`DocNum`), which the server copies
+        into the folder. Exactly one of the two (422 otherwise).'
+      required:
+      - DisplayedFileName
+      properties:
+        DisplayedFileName:
+          type: string
+          maxLength: 255
+        ActualFileName:
+          type:
+          - string
+          - 'null'
+          maxLength: 255
+        DocNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+      x-core: true
     EmailAttachUpdate:
       type: object
       description: The EmailAttach fields to change; fields left out keep their value.
@@ -110907,6 +112367,7 @@ components:
     EmailAutograph:
       type: object
       description: A signature block that can be put at the end of an outgoing email, offered for the address it names (`EmailAddress`).
+        Plain text, or HTML in the program's markup. With `EmailArea` the API is its one writer.
       x-table: emailautograph
       properties:
         EmailAutographNum:
@@ -110972,11 +112433,105 @@ components:
         AutographText:
           type: string
           description: The actual text of the autograph
+    EmailCertificate:
+      type: object
+      required:
+      - Thumbprint
+      - Subject
+      - NotAfter
+      properties:
+        Thumbprint:
+          type: string
+        Subject:
+          type: string
+        Issuer:
+          type:
+          - string
+          - 'null'
+        NotBefore:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        NotAfter:
+          type: string
+          format: date-time
+        Binding:
+          type:
+          - string
+          - 'null'
+          enum:
+          - Address
+          - Domain
+          - null
+          description: Bound to the address itself or to its domain.
+        Purpose:
+          type:
+          - string
+          - 'null'
+          enum:
+          - Signing
+          - Encryption
+          - Both
+          - null
+        IsValidToday:
+          type: boolean
+      x-core: true
+    EmailCertificateImport:
+      type: object
+      required:
+      - Kept
+      - Replaced
+      - Skipped
+      properties:
+        Kept:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmailCertificate'
+          description: Kept, or with `DryRun` would be.
+        Replaced:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmailCertificate'
+        Skipped:
+          type: array
+          items:
+            type: object
+            required:
+            - Thumbprint
+            - Reason
+            properties:
+              Thumbprint:
+                type: string
+              Reason:
+                type: string
+                enum:
+                - NoPrivateKey
+                - NotBound
+                - NotValidToday
+                - NotUsable
+                - NotAuthority
+      x-core: true
+    EmailCertificateList:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmailCertificate'
+      x-core: true
     EmailMessage:
       type: object
-      description: One email sent, received or being written (`SentOrReceived`), with its addresses, subject, body (plain
+      description: 'One email sent, received or being written (`SentOrReceived`), with its addresses, subject, body (plain
         or HTML, `HtmlType`), the patient it is filed under, and the appointment it is about. Received email keeps its raw
-        message (`RawEmailIn`). `HideIn` hides a message from some lists.
+        message (`RawEmailIn`). `HideIn` hides a message from some lists. With the feature `EmailArea` (decision 2026-12-12)
+        the API is the one writer of this table and of `emailattach`: the implementation lists `EmailArea` on this resource
+        only once it does everything this domain''s operations, the workflow job type `EmailInbox` and `comm/emails` describe
+        for every kind of address, Direct included. A client routes its email writes through the API only when the feature
+        is listed; without it, a client that keeps no email rule of its own refuses them with a message saying the API must
+        be updated.'
       x-table: emailmessage
       properties:
         EmailMessageNum:
@@ -111203,6 +112758,96 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    EmailMessageSend:
+      type: object
+      required:
+      - EmailAddressNum
+      properties:
+        EmailMessageNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: A saved draft to send; its fields are first changed by those sent.
+        EmailAddressNum:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The address the message goes out through.
+        FromAddress:
+          type:
+          - string
+          - 'null'
+          maxLength: 255
+        ToAddress:
+          type:
+          - string
+          - 'null'
+        CcAddress:
+          type:
+          - string
+          - 'null'
+        BccAddress:
+          type:
+          - string
+          - 'null'
+        Subject:
+          type:
+          - string
+          - 'null'
+        BodyText:
+          type:
+          - string
+          - 'null'
+        HtmlType:
+          $ref: '#/components/schemas/EmailType'
+        HtmlText:
+          type:
+          - string
+          - 'null'
+        AreImagesDownloaded:
+          type: boolean
+          default: false
+        EmailAutographNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        PatNumSubj:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        AptNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        MsgType:
+          $ref: '#/components/schemas/EmailMessageSource'
+        HideIn:
+          type: array
+          items:
+            $ref: '#/components/schemas/HideInFlags'
+        Attachments:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/EmailAttachSource'
+        Sign:
+          type: boolean
+          default: false
+        Direct:
+          type: boolean
+          default: false
+      x-core: true
     EmailMessageSource:
       type: string
       enum:
@@ -111357,6 +113002,80 @@ components:
         IsAutomated:
           type: boolean
           description: Returns true if message was automated
+    EmailMessageWithAttachments:
+      description: A message to record, with its attachments.
+      allOf:
+      - $ref: '#/components/schemas/EmailMessageCreate'
+      - type: object
+        properties:
+          Attachments:
+            type: array
+            maxItems: 100
+            items:
+              $ref: '#/components/schemas/EmailAttachSource'
+      x-core: true
+    EmailOAuthClientList:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          items:
+            type: object
+            required:
+            - Provider
+            - Enabled
+            - Configured
+            properties:
+              Provider:
+                type: string
+                enum:
+                - Google
+                - Microsoft
+              Enabled:
+                type: boolean
+                description: The program link is turned on.
+              Configured:
+                type: boolean
+                description: Everything the server needs is set (a Google client's ID and secret; a Microsoft client's ID
+                  and tenant).
+              HasSecret:
+                type: boolean
+              DeviceCode:
+                type: boolean
+                description: 'Microsoft: sign-in by device code instead of the browser.'
+      x-core: true
+    EmailReceiveResult:
+      type: object
+      required:
+      - EmailAddressNum
+      - Status
+      - Received
+      properties:
+        EmailAddressNum:
+          type: integer
+          format: int64
+        Status:
+          type: string
+          enum:
+          - Done
+          - StillRunning
+          - Failed
+        Received:
+          type: integer
+          description: New messages recorded.
+        Encrypted:
+          type: integer
+          description: Of those, how many could not be decrypted.
+        AcksSent:
+          type: integer
+        Error:
+          type:
+          - string
+          - 'null'
+          description: 'For `Failed`: a code, as the address''s `LastReceiveError`.'
+      x-core: true
     EmailSentOrReceived:
       type: string
       enum:
@@ -111399,9 +113118,84 @@ components:
         SendFailed: 17
       description: 0=Neither, 1=Sent, 2=Received, 3=Read, 4=WebMailReceived, 5=WebMailRecdRead, 6=WebMailSent, 7=WebMailSentRead,
         8=SentDirect, 9=ReceivedEncrypted, 10=ReceivedDirect, 11=ReadDirect, 12=AckDirectProcessed, 13=AckDirectNotSent
+    EmailSignIn:
+      type: object
+      required:
+      - EmailAddressNum
+      - State
+      - Status
+      - ExpiresAt
+      properties:
+        EmailAddressNum:
+          type: integer
+          format: int64
+        State:
+          type: string
+          description: The sign-in's state value, sent back by the browser's redirect.
+        Status:
+          type: string
+          enum:
+          - Pending
+          - SignedIn
+          - Failed
+          - Expired
+        AuthorizeUrl:
+          type:
+          - string
+          - 'null'
+          description: 'For `Browser`: the page to open in the system browser.'
+        UserCode:
+          type:
+          - string
+          - 'null'
+          description: 'For `DeviceCode`: the code the person enters.'
+        VerificationUri:
+          type:
+          - string
+          - 'null'
+          description: 'For `DeviceCode`: where the person enters it.'
+        ExpiresAt:
+          type: string
+          format: date-time
+        SignedInAs:
+          type:
+          - string
+          - 'null'
+        ReadAccessGranted:
+          type:
+          - boolean
+          - 'null'
+        Error:
+          type:
+          - string
+          - 'null'
+          description: 'For `Failed`: a code (`cancelled`, `wrong_mailbox`, `consent_required`, `client_not_found`, `redirect_not_registered`,
+            `blocked_by_policy`, `mail_service_error`).'
+      x-core: true
+    EmailSignInRequest:
+      type: object
+      properties:
+        Method:
+          type: string
+          enum:
+          - Browser
+          - DeviceCode
+          default: Browser
+        RedirectUri:
+          type:
+          - string
+          - 'null'
+          maxLength: 200
+          description: 'For `Browser`: the loopback address the client listens on.'
+        Download:
+          type: boolean
+          default: false
+          description: Ask for read access too, so the inbox can be downloaded.
+      x-core: true
     EmailTemplate:
       type: object
       description: A saved email (subject and body, plain or HTML) that a new email can start from. Its attachments are `emailattaches`.
+        With `EmailArea` the API is its one writer.
       x-table: emailtemplate
       properties:
         EmailTemplateNum:
@@ -111469,6 +113263,29 @@ components:
           description: Different than Subject. The description of the email template. This is what the user sees in the list
         TemplateType:
           $ref: '#/components/schemas/EmailType'
+    EmailTrustList:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          items:
+            type: object
+            required:
+            - Address
+            - Trusted
+            - UntrustedCount
+            properties:
+              Address:
+                type: string
+              Trusted:
+                type: boolean
+              UntrustedCount:
+                type: integer
+                minimum: 0
+                description: Certificates held for it that are not trusted (expired, revoked or not chaining to an anchor).
+      x-core: true
     EmailType:
       type: string
       enum:
@@ -128427,6 +130244,16 @@ components:
         SendElect: 0
         NoSendElect: 1
         NoSendSecondaryElect: 2
+    OAuthType:
+      type: string
+      enum:
+      - None
+      - Google
+      - Microsoft
+      x-enum-values:
+        None: 0
+        Google: 1
+        Microsoft: 2
     OIDInternal:
       type: object
       description: The object identifier (OID) root the practice uses for one kind of record (patients, providers, procedures
@@ -163998,7 +165825,13 @@ components:
 
         time whose run time is not a time (code `claim_snapshot_no_time`), and an HIE export folder the API cannot reach
 
-        (code `hie_export_folder.<HieClinicNum>`, decision 2026-12-12); and by the alert checks
+        (code `hie_export_folder.<HieClinicNum>`, decision 2026-12-12), and an email address the `EmailInbox` job could
+
+        not download on three runs in a row because its password or sign-in was refused (code
+
+        `email_sign_in.<EmailAddressNum>`; `ProviderDown` `email_server.<EmailAddressNum>` when its mail service could
+
+        not be reached), resolved on its own at its next success; and by the alert checks
 
         for the practice''s servers: the database server''s clock off (`clock_off`) or its check failing for a day
 
@@ -164307,10 +166140,10 @@ components:
           readOnly: true
           description: 'Where the job''s schedule comes from. `Job`: its own `Trigger`, set through this API. `Practice`:
             the practice''s setup in the program (for `InsuranceCheck` and `RecallSync`, the program''s scheduled processes;
-            for `ClaimSnapshot`, its claim snapshot preferences; for `HieExport`, its HIE Setup); `Trigger.Schedule` shows
-            the schedule derived from it (`Daily` at those times, or null when none is set), and a `Trigger` sent for the
-            job other than `{"Kind": "Schedule"}` is `422` `trigger_from_practice`. Feature `PracticeSchedule` on `/workflow/jobs`
-            (decision 2026-12-11).'
+            for `ClaimSnapshot`, its claim snapshot preferences; for `HieExport`, its HIE Setup; for `EmailInbox`, the preference
+            `EmailInboxCheckInterval`); `Trigger.Schedule` shows the schedule derived from it (`Daily` at those times, or
+            null when none is set; `Interval` for `EmailInbox`), and a `Trigger` sent for the job other than `{"Kind": "Schedule"}`
+            is `422` `trigger_from_practice`. Feature `PracticeSchedule` on `/workflow/jobs` (decision 2026-12-11).'
         Settings:
           type: object
           description: The job's settings, valid against its job type's `SettingsSchema`.
@@ -168141,9 +169974,28 @@ x-events:
   Permission:
   - EmailSend
   - ChartModule
+- Type: emailmessage.sent
+  Resource: /emailmessages
+  Description: An email was sent from one of the practice's addresses; the event names the message and its patient.
+  Permission:
+  - EmailSend
+  - ChartModule
+- Type: emailmessage.received
+  Resource: /emailmessages
+  Description: An email was downloaded into the practice's inbox; the event names the message and the patient it was filed
+    under.
+  Permission:
+  - EmailSend
+  - ChartModule
 - Type: emailattach.created
   Resource: /emailattaches
   Description: A email attachment was created.
+  Permission:
+  - EmailSend
+  - ChartModule
+- Type: emailattach.updated
+  Resource: /emailattaches
+  Description: A email attachment was updated.
   Permission:
   - EmailSend
   - ChartModule

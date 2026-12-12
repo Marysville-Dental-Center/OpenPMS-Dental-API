@@ -52,6 +52,19 @@ communication history, and every message carries an unsubscribe link and header.
 later sets `State: Bounced` and emits `comm.email.bounced`. Emits `comm.email.sent` or
 `comm.email.failed`.
 
+**One sending path** (feature `EmailArea` on `/emailmessages`, decision 2026-12-12). The email goes out as
+`sendEmailMessage` sends any email of the practice: from `EmailAddressNum`, else the email address of the
+patient's clinic, else the practice's default address (preference `EmailDefaultAddressNum`), through that
+address's own mail account, and it is recorded in the patient's email history (`emailmessage`, its key in
+`EmailMessageNum`, `MsgType` `GeneralMessage`) with its attachments; this record keeps the delivery state the
+email history has no column for. The workflow's own email (reminders, sequences, digests) is sent the same way.
+What this operation adds to that path is the communication part's: the template, the unsubscribe link and
+header, and the opt-out, do-not-contact and send-switch checks, which apply to the email of this part and the
+workflow only (the program's own windows and lists keep the program's rules). A bounce is a delivery report the
+sending address's inbox receives (the workflow job `EmailInbox`) that names a message sent here. An address that
+is not ready to send (`CredentialState` not `Stored` or `Host`) is `409` `address_not_ready`. Without
+`EmailArea`, the implementation sends through an account of its own setup.
+
 Operation: `sendCommEmail` · since 1.0 · permission: `EmailSend`
 
 | Parameter | In | Type | Notes |
@@ -136,6 +149,7 @@ Operation: `getCommEmail` · since 1.0 · permission: `EmailSend`
 | `ToAddress` | string (email), or null |  |
 | `AptNum` | integer (int64), or null | The appointment a template's variables come from. |
 | `TemplateNum` | integer (int64), or null | A template from `workflow/templates`; then `Subject` and `Body` must be absent. |
+| `EmailAddressNum` | integer (int64), or null | The practice's address to send from (`/emailaddresses`); left out, the patient's clinic's, else the practice's default. Feature `EmailArea`. |
 | `Subject` | string, or null |  |
 | `Body` | string, or null |  |
 | `BodyHtml` | string, or null |  |

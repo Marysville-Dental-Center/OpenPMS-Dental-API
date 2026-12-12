@@ -2,7 +2,7 @@
 
 # Email
 
-The client's email: the practice's sending and receiving addresses (without their credentials), every email sent, received or saved as a draft, with its attachments, and the templates and autographs used to write them. The client sends and downloads email itself through the practice's mail server; email sent by the API's workflows is `comm/emails`.
+The practice's email: its sending and receiving addresses (without their credentials), every email sent, received or saved as a draft, with its attachments, and the templates and autographs used to write them. With the feature `EmailArea` listed on `/emailmessages`, the API is the one writer of the email area (`emailaddress`, `emailmessage`, `emailattach`, `emailmessageuid`, `emailtemplate`, `emailautograph`, the files of the email attachments folder it writes, and the email part of `ehrsummaryccd`; decision 2026-12-12): it keeps each address's password or sign-in and its Direct certificates in its key store, sends every email through the address's own mail account (`sendEmailMessage`), downloads every inbox at the practice's interval (workflow job type `EmailInbox`) and on request (`receiveEmailMessages`), sends Direct acknowledgements, and records what it sends and receives here. Clients read these records, and the attachment files in the practice's file store, directly; they write through these operations only. Email the communication part sends (`comm/emails`, the workflow's messages) goes the same way. Without the feature, the client sends and downloads email itself and records it here.
 
 [Reference index](README.md)
 
@@ -21,6 +21,7 @@ Operation: `listEmailAddresses` · since 1.0 · permission: any signed-in user
 | `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
 | `SenderAddress` | query | string | Only items whose SenderAddress is this value. |
 | `DownloadInbox` | query | boolean | Only items whose DownloadInbox is this value. |
+| `AuthenticationType` | query | [OAuthType](enums.md#oauthtype) | Only items whose AuthenticationType is this value. |
 
 | Response | Meaning |
 |---|---|
@@ -34,7 +35,7 @@ Operation: `listEmailAddresses` · since 1.0 · permission: any signed-in user
 
 **Create a email address.**
 
-A user may add their own address (`UserNum` set to their own user) without `Setup`.
+A user may add their own address (`UserNum` set to their own user) without `Setup`. With `EmailArea`, no credential is sent here: set the password with `setEmailAddressPassword`, or sign in with `startEmailAddressSignIn`. Refused with 409 `address_exists` when another address has the same `EmailUsername` (ignoring case), as the program's Edit Email Address window refuses it.
 
 Operation: `createEmailAddress` · since 1.0 · permission: `Setup`
 
@@ -50,6 +51,145 @@ Request body (`application/json`): [EmailAddressCreate](#emailaddresscreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /emailaddresses/OAuthClients`
+
+**Say whether the practice's own Google and Microsoft OAuth clients are set up for email.**
+
+The practice registers its own OAuth client with each mail service (the program's Program Links "Gmail API" and "Microsoft 365 email"). Their non-secret settings (client ID; for Microsoft the tenant, redirect address, sign-in method, personal accounts and large messages) are the program's program properties, which the server reads; a Google client's secret is kept by the server (`setEmailOAuthClientSecret`). Never returns a secret. Feature `EmailArea`.
+
+Operation: `listEmailOAuthClients` · since 1.0 · permission: any signed-in user
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [EmailOAuthClientList](#emailoauthclientlist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /emailaddresses/OAuthClients`
+
+**Set or clear the secret of the practice's Google OAuth client.**
+
+Kept in the server's key store; never in the practice database (the server blanks the program property that held it) and never returned. A blank `ClientSecret` clears it, which stops every Google address's sending and downloading until it is set again. Microsoft's client is a public client with no secret (422 `no_secret_for_provider`). Entered in the security log (`ManageHighSecurityProgProperties`: "Gmail API client secret changed.", never the secret). Feature `EmailArea`.
+
+Operation: `setEmailOAuthClientSecret` · since 1.0 · permission: `ManageHighSecurityProgProperties`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [EmailOAuthClientList](#emailoauthclientlist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /emailaddresses/Trust`
+
+**Say whether addresses are trusted as Direct and encrypted-email correspondents.**
+
+For each address, as the program's `EmailMessages.IsSenderTrusted` and `GetReceiverUntrustedCount` say, from the certificates the server holds: `Trusted` when a valid public certificate of the address (or its domain) chains to a trust anchor or was trusted by hand, and the count of certificates found that are not. Reads only what the server holds; nothing is looked up. Feature `EmailArea`.
+
+Operation: `getEmailTrust` · since 1.0 · permission: `EmailSend`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Addresses` | query | array of string | **required** · The addresses, comma separated (at most 100). |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [EmailTrustList](#emailtrustlist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /emailaddresses/Trust`
+
+**Trust a correspondent's certificate, found for its address or taken from a received signature.**
+
+Two ways, as the program's email window did:
+
+- `Address`: the server looks up the address's public certificate as a Direct address's is published
+  (DNS `CERT` records of the address, then of its domain; then the directory the record names) and
+  keeps the valid ones that chain to a trust anchor (`EmailMessages.TryAddTrustDirect`); none found is
+  422 `no_certificate_found`, with how many invalid ones were.
+- `EmailAttachNum`: a received signature (`smime.p7s`) whose signer the person trusts: its certificate
+  is kept as trusted (`TryAddTrustForSignature`).
+
+Entered in the security log (`EmailSend`). Feature `EmailArea`.
+
+Operation: `trustEmailCorrespondent` · since 1.0 · permission: `EmailSend`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [EmailTrustList](#emailtrustlist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /emailaddresses/TrustAnchors`
+
+**List the Direct trust anchors the server holds.**
+
+The certificates of the authorities whose Direct addresses the practice trusts (public certificates). Feature `EmailArea`.
+
+Operation: `listEmailTrustAnchors` · since 1.0 · permission: `Setup`
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [EmailCertificateList](#emailcertificatelist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /emailaddresses/TrustAnchors`
+
+**Check or import a Direct trust anchor.**
+
+A public certificate (`.cer`, `.crt`, `.der`, `.pem`), checked as the program's `DirectCertificateImport.CheckAnchorFile` does (a certificate authority, valid today); `DryRun` as for `importEmailAddressCertificate`. Entered in the security log (`Setup`). Feature `EmailArea`.
+
+Operation: `importEmailTrustAnchor` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [EmailCertificateImport](#emailcertificateimport)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -76,6 +216,8 @@ Operation: `getEmailAddress` · since 1.0 · permission: any signed-in user
 
 **Update a email address: only the fields sent change.**
 
+Only the fields sent change; a user may change their own address without `Setup`. With `EmailArea`, changing `EmailUsername` or `AuthenticationType` forgets the stored password or sign-in (the address then has `CredentialState` `None`), and turning `DownloadInbox` on for an address whose sign-in did not grant read access is refused with 409 `read_access_not_granted` (sign in again with `Download`). Changes are entered in the security log (`Setup`) without any credential.
+
 Operation: `updateEmailAddress` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -100,7 +242,7 @@ Request body (`application/json`): [EmailAddressUpdate](#emailaddressupdate)
 
 **Delete a email address.**
 
-Refused with 409 while a clinic or the practice's default uses it.
+Refused with 409 while a clinic or the practice's default uses it. With `EmailArea`, the server forgets the address's password or sign-in; a Google sign-in is revoked at the mail service unless another address of the practice is signed in as the same mailbox. Its messages stay.
 
 Operation: `deleteEmailAddress` · since 1.0 · permission: `Setup`
 
@@ -117,6 +259,223 @@ Operation: `deleteEmailAddress` · since 1.0 · permission: `Setup`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /emailaddresses/{EmailAddressNum}/Certificates`
+
+**List the Direct and signing certificates the server holds for an address.**
+
+The certificates with private keys the server keeps for the address's `EmailUsername` (its Direct address, or its domain for a domain-bound certificate), with what each is for, never a key. Whether the address itself is trusted as a sender is `getEmailTrust`. Feature `EmailArea`.
+
+Operation: `listEmailAddressCertificates` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `EmailAddressNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [EmailCertificateList](#emailcertificatelist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /emailaddresses/{EmailAddressNum}/Certificates`
+
+**Check or import a certificate with its private key for an address (Direct, or signing).**
+
+The program's Certificate window (`FormEmailCertRegister`): a PKCS#12 file (`.pfx`, `.p12`) with its
+password. The server opens it with the password (422 `wrong_password`, `not_pkcs12`), and checks each
+certificate as the program's `DirectCertificateImport.CheckPrivateFile` does: it has a private key, it
+is bound to the address or its domain (`Binding`), it is valid today, and what it may be used for
+(`Purpose`: signing, encryption or both); none usable is 422 `no_usable_certificate`.
+
+With `DryRun` true nothing is kept and the result says what an import would keep and replace. Otherwise
+the usable certificates are kept in the server's key store, replacing those of the same binding and
+purpose only when their thumbprints are in `ReplaceThumbprints` (else 409 `would_replace`, with what
+would be replaced). The file and password are never kept or returned. Entered in the security log
+(`Setup`, as the program writes it: the thumbprints and dates, never the file). Emits
+`emailaddress.updated`. Feature `EmailArea`.
+
+Operation: `importEmailAddressCertificate` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `EmailAddressNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [EmailCertificateImport](#emailcertificateimport)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /emailaddresses/{EmailAddressNum}/CompleteSignIn`
+
+**Finish a browser sign-in with what the browser's redirect carried.**
+
+The client passes the redirect's `state` and `code`, or its `error`. The server checks that `State`
+is the address's pending sign-in (else 409 `sign_in_not_pending`), exchanges the code at the mail
+service with the verifier it kept, and then, as the program's Edit Email Address window did:
+
+- the mailbox signed in must be the address's `EmailUsername`, ignoring case (for Microsoft, its mail
+  or its user principal name); another mailbox is 422 `wrong_mailbox` with `SignedInAs`, and what it
+  granted is discarded (a Google grant is revoked unless another address of the practice is signed in
+  as that mailbox);
+- when `Download` was asked but read access was not granted, the sign-in is kept for sending,
+  `DownloadInbox` is turned off and `ReadAccessGranted` is false;
+- the refresh token (for Microsoft, the sign-in's token cache) is kept in the server's key store; the
+  address's `AccessToken` and `RefreshToken` columns are blanked (they held the program's copies), and
+  the address's `CredentialState` becomes `Stored`.
+
+Entered in the security log (`Setup`: "Gmail authorized for EmailAddressNum 12." or "Microsoft 365
+signed in for EmailAddressNum 12."). Emits `emailaddress.updated`. An `Error` from the browser (the
+person cancelled or the mail service refused) ends the sign-in as `Failed` and changes nothing.
+Feature `EmailArea`.
+
+Operation: `completeEmailAddressSignIn` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `EmailAddressNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [EmailSignIn](#emailsignin)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /emailaddresses/{EmailAddressNum}/Password`
+
+**Set or clear a password address's password.**
+
+For an address with `AuthenticationType` `None`. The server keeps the password in its key store, never in the practice database (it blanks the address's `EmailPassword`) and never returns it; a blank `Password` clears it. Nothing is checked against the mail server here: the next send or download says whether it is accepted (`LastReceiveError` `password_refused`, a send's `FailReason`). Entered in the security log (`Setup`: "Email password set for EmailAddressNum 12.", never the password). Refused with 409 `not_a_password_address` for a Google or Microsoft address. `Setup`, or the caller's own address (`UserNum`). Feature `EmailArea`.
+
+Operation: `setEmailAddressPassword` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `EmailAddressNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [EmailAddress](#emailaddress)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /emailaddresses/{EmailAddressNum}/SignIn`
+
+**Get the state of an address's pending sign-in.**
+
+For a client waiting on a `DeviceCode` sign-in, or one that lost track of a browser sign-in: `Pending`, `SignedIn`, `Failed` (with `Error`) or `Expired`; 404 when none was started in the last hour. Feature `EmailArea`.
+
+Operation: `getEmailAddressSignIn` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `EmailAddressNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [EmailSignIn](#emailsignin)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /emailaddresses/{EmailAddressNum}/SignIn`
+
+**Start signing a Google or Microsoft address in to its mail service.**
+
+The sign-in is completed in a browser on the computer of the person signing in, as the mailbox, and
+the server keeps what it grants. Two ways (`Method`):
+
+- `Browser` (the default): the server makes the authorization request to the practice's own OAuth
+  client of the address's kind (`listEmailOAuthClients`), with the scopes the address needs (sending,
+  and reading when `Download` is true), a new `State` and a PKCE challenge whose verifier it keeps, and
+  returns `AuthorizeUrl`. The client opens it in the system browser with a listener on the loopback
+  address of its own computer at `RedirectUri` (`http://127.0.0.1:<port>/<path>`, or
+  `http://localhost:<port>/<path>` when the Microsoft client is registered so; any other is 422
+  `redirect_not_loopback`), receives the browser's redirect, and passes its `code` (or `error`) and
+  `state` to `completeEmailAddressSignIn`. The redirect never reaches the server; the code alone is
+  useless without the verifier the server keeps.
+- `DeviceCode` (Microsoft only, when the practice's Microsoft client is set for it): the server asks
+  for a device code and returns `UserCode` and `VerificationUri` for the person to enter in any browser;
+  the server waits for the sign-in itself, and the client follows it with `getEmailAddressSignIn`.
+
+A pending sign-in lasts 10 minutes (`ExpiresAt`); starting another for the address replaces it.
+Refused with 409 `not_an_oauth_address` for a password address, and with 409
+`oauth_client_not_set_up` when the practice's OAuth client of that kind is not set up (the program's
+Program Links). `Setup`, or the caller's own address. Feature `EmailArea`.
+
+Operation: `startEmailAddressSignIn` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `EmailAddressNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [EmailSignInRequest](#emailsigninrequest)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [EmailSignIn](#emailsignin)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /emailaddresses/{EmailAddressNum}/SignOut`
+
+**Sign a Google or Microsoft address out.**
+
+The server forgets the address's sign-in (`CredentialState` `None`), and revokes a Google grant at the mail service, best effort, unless another address of the practice is signed in as the same mailbox. The address sends and downloads nothing until it signs in again. Entered in the security log (`Setup`). Emits `emailaddress.updated`. `Setup`, or the caller's own address. Feature `EmailArea`.
+
+Operation: `signOutEmailAddress` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `EmailAddressNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [EmailAddress](#emailaddress)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /emailattaches`
@@ -144,7 +503,7 @@ Operation: `listEmailAttaches` · since 1.0 · permission: `EmailSend` or `Chart
 
 **Create a email attachment.**
 
-Exactly one of `EmailMessageNum` and `EmailTemplateNum` is set (422 otherwise).
+Exactly one of `EmailMessageNum` and `EmailTemplateNum` is set (422 otherwise). With `EmailArea`, the file must be in the folder (422 `attachment_missing`), and a sent or received message's attachments do not change (422 `message_not_editable`).
 
 Operation: `createEmailAttach` · since 1.0 · permission: `EmailSend`
 
@@ -160,6 +519,31 @@ Request body (`application/json`): [EmailAttachCreate](#emailattachcreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /emailattaches/Allocate`
+
+**Get the file name for a new outgoing attachment.**
+
+Returns a name in the email attachments folder's `Out` folder, unique and never used, made as the program makes it (`EmailAttaches.CreateAttach`: the date, the time, a random part and the cleaned displayed name, keeping its extension). The client writes the file there and then names it in a message's or template's `Attachments`; an unused name is simply not used. Paths are relative to the file store's root (`getDocumentStore`). Feature `EmailArea`.
+
+Operation: `allocateEmailAttach` · since 1.0 · permission: `EmailSend`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [EmailAttachAllocation](#emailattachallocation)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -341,7 +725,7 @@ Operation: `listEmailMessages` · since 1.0 · permission: `EmailSend` or `Chart
 
 **Create a email message.**
 
-Records an email: a draft, one the client sent, or one it downloaded. Recording does not send it; the client sends through the address's mail server, or a workflow uses `comm/emails`. Emits `emailmessage.created`.
+Records an email without sending it: a draft (`Neither`), or a record a client makes of a message that goes no other way (a web mail message to the patient portal, an EHR summary record). With `Attachments`, they are recorded with it (each file allocated by `allocateEmailAttach` and written by the client, or a chart document copied by the server). To send, use `sendEmailMessage`; with `EmailArea`, `Sent`, `SentDirect`, received and acknowledgement values are refused here (422 `use_send`), since only the server sends and receives. Emits `emailmessage.created`.
 
 Operation: `createEmailMessage` · since 1.0 · permission: `EmailSend`
 
@@ -349,7 +733,7 @@ Operation: `createEmailMessage` · since 1.0 · permission: `EmailSend`
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): [EmailMessageCreate](#emailmessagecreate)
+Request body (`application/json`): [EmailMessageWithAttachments](#emailmessagewithattachments)
 
 | Response | Meaning |
 |---|---|
@@ -357,6 +741,195 @@ Request body (`application/json`): [EmailMessageCreate](#emailmessagecreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /emailmessages/DeleteBefore`
+
+**Delete every email message on or before a date.**
+
+The program's Backup window's archive step for email (`EmailMessages.DeleteBeforeDate`): deletes the messages whose `MsgDateTime` is on or before `DateTime`, and returns how many. Entered in the security log (`Backup`, "EmailMessages on/before ... deleted."). Feature `EmailArea`.
+
+Operation: `deleteEmailMessagesBefore` · since 1.0 · permission: `Backup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /emailmessages/Maintenance`
+
+**Run one of the program's database maintenance checks of the email tables.**
+
+The program's Database Maintenance checks and tools that change the email area, run by the server
+(feature `EmailArea`), each as the program's method of the same name does: `Check` only counts;
+`Fix` changes and returns what it changed, as the program's log line.
+
+- `EmailAttachWithTemplateNumAndMessageNum`: an attachment with both a message and a template is the
+  message's.
+- `EmailmessageInvalidCharactersInBodyText`: bodies with characters the database cannot keep are
+  read again from the raw message.
+- `CleanUpRawEmails`: received messages' raw messages with attachment content still in them are
+  reprocessed so it is taken out.
+- `CleanUpAttachmentsRootDirectory`: attachment files left at the folder's root are moved to `In` or
+  `Out` and their records changed.
+- `CleanUpDuplicateEmails`: messages downloaded twice (same address, unique ID and content) are
+  deleted, with their duplicate downloaded-ID rows.
+- `CleanUpUnattachedAttachments`: attachment records of no message and no template are deleted.
+
+Entered in the security log (`Setup`) when something changed.
+
+Operation: `runEmailMaintenance` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /emailmessages/Receive`
+
+**Download an address's new mail now.**
+
+What the program's Email Inbox asks on opening and on Refresh (feature `EmailArea`); the workflow job
+`EmailInbox` does the same for every address at the practice's interval. For an address that is
+downloaded (`CanReceive`), the server fetches the messages not yet downloaded (POP3: every message on
+the server whose unique ID is not in the address's downloaded list; Google: the messages the address's
+`QueryString` finds; Microsoft: the inbox's messages), and for each, as the program's
+`EmailMessages.ProcessRawEmailMessageIn` does:
+
+- records it as `Received` with its addresses, subject, date, plain and HTML bodies, and the raw
+  message with the attachments' content taken out (`RawEmailIn`); `RecipientAddress` the address's
+  `EmailUsername`;
+- writes each attachment into the email attachments folder (`In`), with a clean file name, and records
+  it; a signed message keeps its signature as `smime.p7s`;
+- an encrypted (Direct) message is decrypted with the address's certificate: `ReceivedDirect` with its
+  content and the sender's signatures, a summary of care (CCD) recorded for the patient it names
+  (`ehrsummaryccd`), and a "processed" acknowledgement queued to the sender (`AckDirectNotSent`) and
+  sent; one that cannot be decrypted is `ReceivedEncrypted`, kept to decrypt later
+  (`decryptEmailMessage`);
+- files it under the one patient whose email is the sender's address (none when two or more are);
+- remembers its unique ID, so it is never downloaded twice.
+
+Then the address's oldest unsent acknowledgement is sent, at most one a minute per address
+(`SendOldestUnsentAck`). Waits up to `WaitSeconds` for the download and answers with what it did; a
+download already running for the address is joined, not repeated. Emits `emailmessage.received` (and
+`emailmessage.created`) for each new message. 409 `address_not_receiving` for an address that is not
+downloaded.
+
+Operation: `receiveEmailMessages` · since 1.0 · permission: `EmailSend` or `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [EmailReceiveResult](#emailreceiveresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /emailmessages/Send`
+
+**Send an email from one of the practice's addresses, and record it.**
+
+The one sending path for every email of the practice (feature `EmailArea`): the program's windows and
+lists, `comm/emails`, and the server's own jobs (statements, the workflow's messages, the recurring
+charges' failure email) all send this way, as the program's `EmailMessages.SendEmail` did.
+
+- *The message:* a saved draft (`EmailMessageNum`, its fields first changed by those sent), or a new
+  one from the fields sent. `EmailAddressNum` is the address it goes out through; `FromAddress` is what
+  the recipients see (blank: the address's `SenderAddress`, else its `EmailUsername`). At least one of
+  `ToAddress`, `CcAddress` and `BccAddress` (comma or semicolon separated); each must be a valid
+  address (422 `invalid_address`, naming it). The subject's line breaks become spaces and every body
+  line ends with CRLF (`SubjectTidy`, `BodyTidy`).
+- *The body:* `HtmlType` `Regular` sends `BodyText` as plain text; `Html` sends `HtmlText` (the client
+  renders the markup, as the program's email window does; a server job renders its own); `RawHtml`
+  sends `BodyText` as it is. In HTML, each `[[img:name]]` of an image in the practice's email images
+  folder (`EmailImages` in the file store) is attached inline (by content id), or, with
+  `AreImagesDownloaded`, embedded as the program does (`FindAndReplaceImageTagsWithAttachedImage`); a
+  missing image is 422 `image_missing`.
+- *An autograph* (`EmailAutographNum`): appended as the program's Send does (`InsertAutograph`): to a
+  plain message as text, unless the autograph is HTML, which makes the message HTML, the body and
+  autograph rendered together from the program's markup (`MarkupEdit.TranslateToXhtml` for email).
+  A client that already put the autograph in the body sends none.
+- *Attachments* (`Attachments`): files the client wrote at names `allocateEmailAttach` gave, files
+  already in the email attachments folder (a draft's, a template's), or chart documents (`DocNum`),
+  which the server copies into the folder. PDFs go base64-encoded. A file missing from the store is 422
+  `attachment_missing`.
+- *Signed* (`Sign`): signed (S/MIME, not encrypted) with the address's signing certificate the server
+  holds (`importEmailAddressCertificate`; none is 422 `no_signing_certificate`).
+- *Direct* (`Direct`): encrypted and signed for Direct messaging, as the program's Direct Message
+  button sends it: one recipient only (422 `direct_one_recipient`), `FromAddress` must be the
+  address's `EmailUsername`, the recipient's certificate is found or looked up as `trustEmailCorrespondent`
+  does (none trusted is 422 `recipient_not_trusted`, and nothing is recorded, as in the program), the
+  message carries `Disposition-Notification-To`, and its subject on the wire is "Encrypted Message".
+  A message with a summary of care (CCD) attachment must go `Direct` (422 `ccd_needs_direct`).
+- *Through the address's account:* SMTP (implicit TLS on port 465, STARTTLS otherwise as `UseSSL`
+  says) with the stored password; Google and Microsoft through their mail APIs with the stored
+  sign-in, its access token refreshed as needed. Limits the mail service states are kept: a Google
+  address that reached its sending limit sends nothing until the time the service gave (at most 24
+  hours; 503 `sending_limit` with `Retry-After`), and a Microsoft address sends at most 30 messages a
+  minute (a send over it waits). A request the service may have accepted (a server error or a timeout
+  after the message was handed over) is never sent again by the server.
+
+The message is recorded in `emailmessage` and `emailattach` whether or not it went (except a Direct
+message that could not be encrypted), as the program records it: `Sent`, `SentDirect`, or `SendFailed`
+with `FailReason` ("Sent failed with error: ..."), `MsgDateTime` the time sent, `UserNum` the caller
+(else 0), `MsgType` as sent (`Manual` when left out). A sent message is entered in the security log
+(`EmailSend`, "Email Sent", for `PatNum`). An address that is not set up (`CredentialState` `None` or
+`NeedsSignIn`, or a Google or Microsoft address whose OAuth client is not set up) is 409
+`address_not_ready` and records nothing. The response is the recorded message (`SentOrReceived`
+`SendFailed` when the mail service refused it: HTTP 200, the failure is the message's). Emits
+`emailmessage.sent` for a sent message and `emailmessage.created` or `emailmessage.updated` for the
+record.
+
+Operation: `sendEmailMessage` · since 1.0 · permission: `EmailSend`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [EmailMessageSend](#emailmessagesend)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [EmailMessage](#emailmessage)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -383,6 +956,8 @@ Operation: `getEmailMessage` · since 1.0 · permission: `EmailSend` or `ChartMo
 
 **Update a email message: only the fields sent change.**
 
+Only the fields sent change (a draft's text and addresses, `HideIn`, `PatNum`); attachments are changed with `setEmailMessageAttachments`. With `EmailArea`, a sent or received message's addresses, subject, body and `SentOrReceived` are read only (422 `message_not_editable`; reading it is `setEmailMessageRead`). Emits `emailmessage.updated`.
+
 Operation: `updateEmailMessage` · since 1.0 · permission: `EmailSend`
 
 | Parameter | In | Type | Notes |
@@ -407,7 +982,7 @@ Request body (`application/json`): [EmailMessageUpdate](#emailmessageupdate)
 
 **Delete a email message.**
 
-Deletes the message and its attachment records; the attached files stay in the file store.
+Deletes the message and its attachment records; the attached files stay in the file store, as in the program. With `EmailArea`, deleting a web mail message is entered in the security log (`WebMailDelete`, with the addresses, subject, the start of the body and the date, as the program's Inbox writes it). A message filed under a patient is normally hidden from the Inbox instead (`HideIn`), as the program does. Emits `emailmessage.deleted`.
 
 Operation: `deleteEmailMessage` · since 1.0 · permission: `EmailSend`
 
@@ -424,6 +999,134 @@ Operation: `deleteEmailMessage` · since 1.0 · permission: `EmailSend`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /emailmessages/{EmailMessageNum}/Attachments`
+
+**Set a draft's attachments.**
+
+Replaces the draft's attachment records with those sent (`EmailAttaches.Sync`): records not sent are deleted (their files stay), new ones recorded, as for `createEmailMessage`. Only for a message not yet sent or received (422 `message_not_editable`). Emits `emailmessage.updated`. Feature `EmailArea`.
+
+Operation: `setEmailMessageAttachments` · since 1.0 · permission: `EmailSend`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `EmailMessageNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [EmailMessage](#emailmessage)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /emailmessages/{EmailMessageNum}/Decrypt`
+
+**Decrypt a received encrypted (Direct) message.**
+
+The program's Decrypt button: for a `ReceivedEncrypted` message, the server decrypts its raw message with the receiving address's certificate, as on receipt; with `TrustSender` true it first trusts the sender as `trustEmailCorrespondent` does by address. Decrypted, the message becomes `ReceivedDirect` (its read state kept), its attachments and summary of care are recorded, and the acknowledgement is queued and sent. 422 `cannot_decrypt` with the reason (`sender_not_trusted`, `no_certificate`, `invalid_encryption`) when it still cannot be. Emits `emailmessage.updated`. Feature `EmailArea`.
+
+Operation: `decryptEmailMessage` · since 1.0 · permission: `EmailSend`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `EmailMessageNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [EmailMessage](#emailmessage)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /emailmessages/{EmailMessageNum}/Patient`
+
+**File a message under another patient.**
+
+The program's Inbox "Change Patient": sets `PatNum`, and the patient of each summary of care (CCD) recorded from the message's attachments (`ehrsummaryccd`), as `EmailMessages.UpdatePatNum` does. `PatNum` 0 files it under none. Emits `emailmessage.updated`. Feature `EmailArea`.
+
+Operation: `setEmailMessagePatient` · since 1.0 · permission: `EmailSend`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `EmailMessageNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [EmailMessage](#emailmessage)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /emailmessages/{EmailMessageNum}/Read`
+
+**Mark a received message read or unread.**
+
+As the program's Inbox does on opening a message and with Mark Read and Mark Unread (`UpdateSentOrReceivedRead`, `...Unread`): `Received` and `Read`, `WebMailReceived` and `WebMailRecdRead`, `ReceivedDirect` and `ReadDirect`, `SecureEmailReceivedUnread` and `SecureEmailReceivedRead` switch; any other value is left as it is. Only `SentOrReceived` changes. Emits `emailmessage.updated` when it changed. Feature `EmailArea`.
+
+Operation: `setEmailMessageRead` · since 1.0 · permission: `EmailSend` or `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `EmailMessageNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [EmailMessage](#emailmessage)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /emailmessages/{EmailMessageNum}/Reprocess`
+
+**Read a received message again from its raw message.**
+
+The program's Refresh in the email window: the message's fields are read again from `RawEmailIn` as on receipt, keeping its read state, its attachments when they were already taken out, and sending no acknowledgement. 409 `no_raw_message` when it has none. Emits `emailmessage.updated`. Feature `EmailArea`.
+
+Operation: `reprocessEmailMessage` · since 1.0 · permission: `EmailSend`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `EmailMessageNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [EmailMessage](#emailmessage)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /emailtemplates`
@@ -534,22 +1237,29 @@ Operation: `deleteEmailTemplate` · since 1.0 · permission: `Setup`
 
 ### EmailAddress
 
-One of the practice's email addresses with its outgoing and incoming server settings, for the practice, a clinic (clinics refer to it) or one user (`UserNum`), and whether its inbox is downloaded. The password and any sign-in tokens are kept by the client and the server and are never returned or written through the API.
+One of the practice's email addresses with its outgoing and incoming server settings, for the practice, a clinic (clinics refer to it) or one user (`UserNum`), how it signs in (`AuthenticationType`) and whether its inbox is downloaded. The password, sign-in tokens and certificates' private keys are kept by the server and are never returned; they are set only through `setEmailAddressPassword`, `completeEmailAddressSignIn` and `importEmailAddressCertificate` (feature `EmailArea`). Without the feature the client keeps them as before.
 
 | Field | Type | Notes |
 |---|---|---|
 | `EmailAddressNum` | integer (int64) | read-only · Primary key |
-| `SMTPserver` | string | The outgoing mail server's host name. |
+| `SMTPserver` | string | The outgoing mail server's host name (for a Google or Microsoft address, a placeholder the program shows). |
 | `EmailUsername` | string |  |
 | `ServerPort` | integer (int32) | Usually 587, sometimes 25 or 465 |
 | `UseSSL` | boolean |  |
 | `SenderAddress` | string | The email address of the sender as it should appear to the recipient |
-| `Pop3ServerIncoming` | string | The incoming mail server's host name. |
+| `Pop3ServerIncoming` | string | The incoming (POP3) mail server's host name. A password address with one is downloaded; blank for none. |
 | `ServerPortIncoming` | integer (int32) | Usually 110, sometimes 995 |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. Associates a user with this email address. A user may only have one email address associated with them. Can be 0 if no user is associated with this email address |
-| `DownloadInbox` | boolean | When true, this will allow the user to download emails to their inbox |
+| `DownloadInbox` | boolean | Google and Microsoft addresses: whether the inbox is downloaded (it needs read access granted at sign-in). A password address is downloaded when it has an incoming server (`Pop3ServerIncoming`). |
+| `QueryString` | string | Google addresses: which messages of the mailbox are downloaded, in the mail service's search syntax; blank means `in:inbox newer_than:30d`. |
+| `AuthenticationType` | [OAuthType](enums.md#oauthtype) | How the address signs in to its mail service. `None`: a user name and password, sending by SMTP and downloading by POP3. `Google` or `Microsoft`: an OAuth sign-in to the practice's own OAuth client (`listEmailOAuthClients`), kept by the server (`startEmailAddressSignIn`). |
+| `CredentialState` | one of `None`, `Stored`, `NeedsSignIn`, `Host` | read-only · Feature `EmailArea`. `None`: no password or sign-in is stored. `Stored`: the server holds the address's password or sign-in. `NeedsSignIn`: it holds one the mail service refused (a changed password, a revoked or expired sign-in, or one made for another program's OAuth client); the address sends and downloads nothing until it is set again. `Host`: the server's own setup on its host holds the address's credential, not entered through this API. Computed when read. |
+| `SignedInAs` | string, or null | read-only · Feature `EmailArea`. For a Google or Microsoft address, the mailbox the sign-in was made as; null for none or a password address. |
+| `CanReceive` | boolean | read-only · Feature `EmailArea`. Whether the address is downloaded: a password address with an incoming server and a password, or a Google or Microsoft address with `DownloadInbox` whose sign-in granted read access. |
+| `LastReceivedAt` | string (date-time), or null | read-only · Feature `EmailArea`. When the server last downloaded the address's inbox without an error. |
+| `LastReceiveError` | string, or null | read-only · Feature `EmailArea`. Why the last download failed, as a code (`sign_in_needed`, `password_refused`, `read_access_not_granted`, `server_unreachable`, `certificate_not_trusted`, `mail_service_error`); null when it succeeded. Never the mail service's own text. |
 
-Never returned: `AccessToken`, `AuthenticationType`, `EmailPassword`, `QueryString`, `RefreshToken`.
+Never returned: `AccessToken`, `EmailPassword`, `RefreshToken`.
 
 ### EmailAddressCreate
 
@@ -557,15 +1267,17 @@ Fields for a new EmailAddress.
 
 | Field | Type | Notes |
 |---|---|---|
-| `SMTPserver` | string | **required** · The outgoing mail server's host name. |
+| `SMTPserver` | string | **required** · The outgoing mail server's host name (for a Google or Microsoft address, a placeholder the program shows). |
 | `EmailUsername` | string | **required** |
 | `ServerPort` | integer (int32) | Usually 587, sometimes 25 or 465 |
 | `UseSSL` | boolean |  |
 | `SenderAddress` | string | The email address of the sender as it should appear to the recipient |
-| `Pop3ServerIncoming` | string | The incoming mail server's host name. |
+| `Pop3ServerIncoming` | string | The incoming (POP3) mail server's host name. A password address with one is downloaded; blank for none. |
 | `ServerPortIncoming` | integer (int32) | Usually 110, sometimes 995 |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. Associates a user with this email address. A user may only have one email address associated with them. Can be 0 if no user is associated with this email address |
-| `DownloadInbox` | boolean | When true, this will allow the user to download emails to their inbox |
+| `DownloadInbox` | boolean | Google and Microsoft addresses: whether the inbox is downloaded (it needs read access granted at sign-in). A password address is downloaded when it has an incoming server (`Pop3ServerIncoming`). |
+| `QueryString` | string | Google addresses: which messages of the mailbox are downloaded, in the mail service's search syntax; blank means `in:inbox newer_than:30d`. |
+| `AuthenticationType` | [OAuthType](enums.md#oauthtype) | How the address signs in to its mail service. `None`: a user name and password, sending by SMTP and downloading by POP3. `Google` or `Microsoft`: an OAuth sign-in to the practice's own OAuth client (`listEmailOAuthClients`), kept by the server (`startEmailAddressSignIn`). |
 
 ### EmailAddressList
 
@@ -581,19 +1293,21 @@ The EmailAddress fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `SMTPserver` | string | The outgoing mail server's host name. |
+| `SMTPserver` | string | The outgoing mail server's host name (for a Google or Microsoft address, a placeholder the program shows). |
 | `EmailUsername` | string |  |
 | `ServerPort` | integer (int32) | Usually 587, sometimes 25 or 465 |
 | `UseSSL` | boolean |  |
 | `SenderAddress` | string | The email address of the sender as it should appear to the recipient |
-| `Pop3ServerIncoming` | string | The incoming mail server's host name. |
+| `Pop3ServerIncoming` | string | The incoming (POP3) mail server's host name. A password address with one is downloaded; blank for none. |
 | `ServerPortIncoming` | integer (int32) | Usually 110, sometimes 995 |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. Associates a user with this email address. A user may only have one email address associated with them. Can be 0 if no user is associated with this email address |
-| `DownloadInbox` | boolean | When true, this will allow the user to download emails to their inbox |
+| `DownloadInbox` | boolean | Google and Microsoft addresses: whether the inbox is downloaded (it needs read access granted at sign-in). A password address is downloaded when it has an incoming server (`Pop3ServerIncoming`). |
+| `QueryString` | string | Google addresses: which messages of the mailbox are downloaded, in the mail service's search syntax; blank means `in:inbox newer_than:30d`. |
+| `AuthenticationType` | [OAuthType](enums.md#oauthtype) | How the address signs in to its mail service. `None`: a user name and password, sending by SMTP and downloading by POP3. `Google` or `Microsoft`: an OAuth sign-in to the practice's own OAuth client (`listEmailOAuthClients`), kept by the server (`startEmailAddressSignIn`). |
 
 ### EmailAttach
 
-One file attached to an email message or an email template: its name in the practice's file store (`ActualFileName`) and the name shown (`DisplayedFileName`).
+One file attached to an email message or an email template: its name in the practice's file store (`ActualFileName`, relative to the email attachments folder `EmailAttachments`) and the name shown (`DisplayedFileName`). As for documents, a client writes an outgoing file itself, at the name the server gives (`allocateEmailAttach`); with `EmailArea` the server writes received files and copies chart documents.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -602,6 +1316,13 @@ One file attached to an email message or an email template: its name in the prac
 | `DisplayedFileName` | string | The name of the file that shows on the email. For example: tooth2.jpg |
 | `ActualFileName` | string | The actual file is stored in the A-Z folder in EmailAttachments. This field stores the sub directories and name of the file. The files are named automatically based on Date/time along with a random number. This ensures that they will be sequential as well as unique |
 | `EmailTemplateNum` | integer (int64), or null | refers to `emailtemplate.EmailTemplateNum` · FK to emailtemplate.EmailTemplateNum. 0 if EmailMessageNum is set, otherwise must have a value |
+
+### EmailAttachAllocation
+
+| Field | Type | Notes |
+|---|---|---|
+| `ActualFileName` | string | **required** · Relative to the email attachments folder, for example `Out/20261212_1234_ab12_Statement.pdf`. |
+| `Path` | string | **required** · Relative to the file store's root, with `/` separators (`EmailAttachments/Out/...`). |
 
 ### EmailAttachCreate
 
@@ -624,7 +1345,7 @@ Fields for a new EmailAttach.
 
 ### EmailAutograph
 
-A signature block that can be put at the end of an outgoing email, offered for the address it names (`EmailAddress`).
+A signature block that can be put at the end of an outgoing email, offered for the address it names (`EmailAddress`). Plain text, or HTML in the program's markup. With `EmailArea` the API is its one writer.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -661,9 +1382,36 @@ The EmailAutograph fields to change; fields left out keep their value.
 | `EmailAddress` | string | Email address(es) that this autograph is associated with. An autograph can be associated with multiple addresses |
 | `AutographText` | string | The actual text of the autograph |
 
+### EmailCertificateImport
+
+| Field | Type | Notes |
+|---|---|---|
+| `Kept` | array of [EmailCertificate](#emailcertificate) | **required** · Kept, or with `DryRun` would be. |
+| `Replaced` | array of [EmailCertificate](#emailcertificate) | **required** |
+| `Skipped` | array of object | **required** |
+
+### EmailCertificate
+
+| Field | Type | Notes |
+|---|---|---|
+| `Thumbprint` | string | **required** |
+| `Subject` | string | **required** |
+| `Issuer` | string, or null |  |
+| `NotBefore` | string (date-time), or null |  |
+| `NotAfter` | string (date-time) | **required** |
+| `Binding` | one of `Address`, `Domain`, `None`, or null | Bound to the address itself or to its domain. |
+| `Purpose` | one of `Signing`, `Encryption`, `Both`, `None`, or null |  |
+| `IsValidToday` | boolean |  |
+
+### EmailCertificateList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [EmailCertificate](#emailcertificate) | **required** |
+
 ### EmailMessage
 
-One email sent, received or being written (`SentOrReceived`), with its addresses, subject, body (plain or HTML, `HtmlType`), the patient it is filed under, and the appointment it is about. Received email keeps its raw message (`RawEmailIn`). `HideIn` hides a message from some lists.
+One email sent, received or being written (`SentOrReceived`), with its addresses, subject, body (plain or HTML, `HtmlType`), the patient it is filed under, and the appointment it is about. Received email keeps its raw message (`RawEmailIn`). `HideIn` hides a message from some lists. With the feature `EmailArea` (decision 2026-12-12) the API is the one writer of this table and of `emailattach`: the implementation lists `EmailArea` on this resource only once it does everything this domain's operations, the workflow job type `EmailInbox` and `comm/emails` describe for every kind of address, Direct included. A client routes its email writes through the API only when the feature is listed; without it, a client that keeps no email rule of its own refuses them with a message saying the API must be updated.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -692,31 +1440,6 @@ One email sent, received or being written (`SentOrReceived`), with its addresses
 
 Never returned: `ProvNumWebMail`.
 
-### EmailMessageCreate
-
-Fields for a new EmailMessage.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. The patient whom is sending this message. May be sent by a guarantor on behalf of a dependent |
-| `ToAddress` | string | Either a single email address or a comma-delimited list of addresses. For web mail messages, this will not be an email address. Instead, it will be the name of the corresponding patient or provider |
-| `FromAddress` | string | Valid email address. For web mail messages, this will not be an email address. Instead, it will be the name of the corresponding patient or provider |
-| `Subject` | string | Subject line |
-| `BodyText` | string |  |
-| `MsgDateTime` | string (date-time), or null | Date and time the message was sent. Automated at the UI level |
-| `SentOrReceived` | [EmailSentOrReceived](enums.md#emailsentorreceived) | **required** · Neither, Received, Read, WebMailReceived, WebMailRecdRead, WebMailSent, WebMailSentRead, SentDirect, ReceivedEncrypted, ReceivedDirect, ReadDirect, AckDirectProcessed, AckDirectNotSent |
-| `RecipientAddress` | string | Copied from the EmailAddress.EmailUsername field when a message is received into the inbox. Similar to the ToAddress, except the ToAddress could contain multiple recipient addresses or group email address instead. The recipient address helps match the an email to a particular EmailAddress |
-| `PatNumSubj` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. Represents the patient to whom this email message is addressed, or from whom it is being sent on behalf of. If guarantor is sending on behalf of self then this field will match PatNum field |
-| `CcAddress` | string | Single address or comma-delimited list of addresses. User may enter multiple email addresses for visible carbon copies |
-| `BccAddress` | string | Single email address or comma-delimited list of addresses. User may enter multiple email addresses for blind carbon copies |
-| `HideIn` | array of [HideInFlags](enums.md#hideinflags) | None=0,EmailInbox=1,ApptEdit=2,ContrChartProgNotes=4,ContrAccountGridProg. Indicates which places in the program that should not show this email message, bitwise. 0 means don't hide anywhere |
-| `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · The appointment the email is about (`AptNum`), for example a reminder or confirmation; 0 for none. |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. Optional. 0 if unknown (ex recieved emails) |
-| `HtmlType` | [EmailType](enums.md#emailtype) |  |
-| `MsgType` | [EmailMessageSource](enums.md#emailmessagesource) | This is used to identify where in the program this message originated from. This is used for sent email messages |
-| `FailReason` | string | Why the message could not be sent; empty when it was sent. |
-| `IsAutomated` | boolean | Returns true if message was automated |
-
 ### EmailMessageList
 
 | Field | Type | Notes |
@@ -724,6 +1447,41 @@ Fields for a new EmailMessage.
 | `Items` | array of [EmailMessage](#emailmessage) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### EmailMessageSend
+
+| Field | Type | Notes |
+|---|---|---|
+| `EmailMessageNum` | integer (int64), or null | A saved draft to send; its fields are first changed by those sent. |
+| `EmailAddressNum` | integer (int64) | **required** · The address the message goes out through. |
+| `FromAddress` | string, or null |  |
+| `ToAddress` | string, or null |  |
+| `CcAddress` | string, or null |  |
+| `BccAddress` | string, or null |  |
+| `Subject` | string, or null |  |
+| `BodyText` | string, or null |  |
+| `HtmlType` | [EmailType](enums.md#emailtype) |  |
+| `HtmlText` | string, or null |  |
+| `AreImagesDownloaded` | boolean |  |
+| `EmailAutographNum` | integer (int64), or null |  |
+| `PatNum` | integer (int64), or null |  |
+| `PatNumSubj` | integer (int64), or null |  |
+| `AptNum` | integer (int64), or null |  |
+| `MsgType` | [EmailMessageSource](enums.md#emailmessagesource) |  |
+| `HideIn` | array of [HideInFlags](enums.md#hideinflags) |  |
+| `Attachments` | array of [EmailAttachSource](#emailattachsource) |  |
+| `Sign` | boolean |  |
+| `Direct` | boolean |  |
+
+### EmailAttachSource
+
+One attachment to record: a file in the email attachments folder (`ActualFileName`, relative to it, as `allocateEmailAttach` gave it or a draft or template holds it), or a chart document (`DocNum`), which the server copies into the folder. Exactly one of the two (422 otherwise).
+
+| Field | Type | Notes |
+|---|---|---|
+| `DisplayedFileName` | string | **required** |
+| `ActualFileName` | string, or null |  |
+| `DocNum` | integer (int64), or null |  |
 
 ### EmailMessageUpdate
 
@@ -750,9 +1508,84 @@ The EmailMessage fields to change; fields left out keep their value.
 | `FailReason` | string | Why the message could not be sent; empty when it was sent. |
 | `IsAutomated` | boolean | Returns true if message was automated |
 
+### EmailMessageWithAttachments
+
+A message to record, with its attachments.
+
+All of: [EmailMessageCreate](#emailmessagecreate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Attachments` | array of [EmailAttachSource](#emailattachsource) |  |
+
+### EmailMessageCreate
+
+Fields for a new EmailMessage.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. The patient whom is sending this message. May be sent by a guarantor on behalf of a dependent |
+| `ToAddress` | string | Either a single email address or a comma-delimited list of addresses. For web mail messages, this will not be an email address. Instead, it will be the name of the corresponding patient or provider |
+| `FromAddress` | string | Valid email address. For web mail messages, this will not be an email address. Instead, it will be the name of the corresponding patient or provider |
+| `Subject` | string | Subject line |
+| `BodyText` | string |  |
+| `MsgDateTime` | string (date-time), or null | Date and time the message was sent. Automated at the UI level |
+| `SentOrReceived` | [EmailSentOrReceived](enums.md#emailsentorreceived) | **required** · Neither, Received, Read, WebMailReceived, WebMailRecdRead, WebMailSent, WebMailSentRead, SentDirect, ReceivedEncrypted, ReceivedDirect, ReadDirect, AckDirectProcessed, AckDirectNotSent |
+| `RecipientAddress` | string | Copied from the EmailAddress.EmailUsername field when a message is received into the inbox. Similar to the ToAddress, except the ToAddress could contain multiple recipient addresses or group email address instead. The recipient address helps match the an email to a particular EmailAddress |
+| `PatNumSubj` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. Represents the patient to whom this email message is addressed, or from whom it is being sent on behalf of. If guarantor is sending on behalf of self then this field will match PatNum field |
+| `CcAddress` | string | Single address or comma-delimited list of addresses. User may enter multiple email addresses for visible carbon copies |
+| `BccAddress` | string | Single email address or comma-delimited list of addresses. User may enter multiple email addresses for blind carbon copies |
+| `HideIn` | array of [HideInFlags](enums.md#hideinflags) | None=0,EmailInbox=1,ApptEdit=2,ContrChartProgNotes=4,ContrAccountGridProg. Indicates which places in the program that should not show this email message, bitwise. 0 means don't hide anywhere |
+| `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · The appointment the email is about (`AptNum`), for example a reminder or confirmation; 0 for none. |
+| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. Optional. 0 if unknown (ex recieved emails) |
+| `HtmlType` | [EmailType](enums.md#emailtype) |  |
+| `MsgType` | [EmailMessageSource](enums.md#emailmessagesource) | This is used to identify where in the program this message originated from. This is used for sent email messages |
+| `FailReason` | string | Why the message could not be sent; empty when it was sent. |
+| `IsAutomated` | boolean | Returns true if message was automated |
+
+### EmailOAuthClientList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of object | **required** |
+
+### EmailReceiveResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `EmailAddressNum` | integer (int64) | **required** |
+| `Status` | one of `Done`, `StillRunning`, `Failed` | **required** |
+| `Received` | integer | **required** · New messages recorded. |
+| `Encrypted` | integer | Of those, how many could not be decrypted. |
+| `AcksSent` | integer |  |
+| `Error` | string, or null | For `Failed`: a code, as the address's `LastReceiveError`. |
+
+### EmailSignIn
+
+| Field | Type | Notes |
+|---|---|---|
+| `EmailAddressNum` | integer (int64) | **required** |
+| `State` | string | **required** · The sign-in's state value, sent back by the browser's redirect. |
+| `Status` | one of `Pending`, `SignedIn`, `Failed`, `Expired` | **required** |
+| `AuthorizeUrl` | string, or null | For `Browser`: the page to open in the system browser. |
+| `UserCode` | string, or null | For `DeviceCode`: the code the person enters. |
+| `VerificationUri` | string, or null | For `DeviceCode`: where the person enters it. |
+| `ExpiresAt` | string (date-time) | **required** |
+| `SignedInAs` | string, or null |  |
+| `ReadAccessGranted` | boolean, or null |  |
+| `Error` | string, or null | For `Failed`: a code (`cancelled`, `wrong_mailbox`, `consent_required`, `client_not_found`, `redirect_not_registered`, `blocked_by_policy`, `mail_service_error`). |
+
+### EmailSignInRequest
+
+| Field | Type | Notes |
+|---|---|---|
+| `Method` | one of `Browser`, `DeviceCode` |  |
+| `RedirectUri` | string, or null | For `Browser`: the loopback address the client listens on. |
+| `Download` | boolean | Ask for read access too, so the inbox can be downloaded. |
+
 ### EmailTemplate
 
-A saved email (subject and body, plain or HTML) that a new email can start from. Its attachments are `emailattaches`.
+A saved email (subject and body, plain or HTML) that a new email can start from. Its attachments are `emailattaches`. With `EmailArea` the API is its one writer.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -791,6 +1624,12 @@ The EmailTemplate fields to change; fields left out keep their value.
 | `BodyText` | string | Body of the email |
 | `Description` | string | Different than Subject. The description of the email template. This is what the user sees in the list |
 | `TemplateType` | [EmailType](enums.md#emailtype) |  |
+
+### EmailTrustList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of object | **required** |
 
 ### NextLink
 
