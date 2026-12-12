@@ -70,7 +70,7 @@ paths:
         | `StaffList` | Files one staff task a day listing what needs doing from a defined list: insurance to verify before visits, procedures not billed, claims not sent, visits with no clinical note, same-day eligibility checks, finished maintenance checks still missing the log note their reminder asks for (one list per person's task list); closes yesterday's |
         | `ProcedureReminder` | Files a timed staff reminder around a procedure (for example, equipment care after a given procedure ends), moved if the appointment moves |
         | `MetricsDigest` | Emails a periodic summary of analytics metrics (counts only, no patient data) to a practice address |
-        | `InsuranceCheck` | The program's batch insurance verification: for each patient plan its insurance verification list shows as due (an appointment soon, the last verification old enough, the program's own settings), at a carrier it trusts for real-time eligibility and a payer the clearinghouse reaches electronically, asks eligibility and benefits (a 270 through the clearinghouse, its 271 offered to no client) and checks the answer as the program does (the group number, the policy's dates, and as its settings ask the general annual maximum and deductible). A pass marks the plan verified, with its history; a problem sets the verification's status to the program's service error with the reasons as its note, so the list shows staff only what needs a person. A verification someone changed meanwhile is left alone |
+        | `InsuranceCheck` | The program's batch insurance verification: for each patient plan its insurance verification list shows as due (an appointment soon, the last verification old enough, the program's own settings), at a carrier it trusts for real-time eligibility and a payer the clearinghouse reaches electronically, asks eligibility and benefits (a 270 through the clearinghouse, its 271 offered to no client) and checks the answer as the program does (the group number, the policy's dates, and as its settings ask the general annual maximum and deductible). A pass marks the plan verified, with its history; a problem sets the verification's status to the program's service error with the reasons as its note, so the list shows staff only what needs a person. A verification someone changed meanwhile is left alone. **Its schedule is the practice's** (`TriggerFrom` `Practice`, feature `PracticeSchedule` on `/workflow/jobs`, decision 2026-12-11): daily, at the time of day of each of the program's scheduled processes (`scheduledprocess`) with `ScheduledAction` `InsVerifyBatch` and `FrequencyToRun` `Daily`, in practice time, read from the practice database before each scheduling decision, so a change applies within a minute; it never writes `scheduledprocess`. With no such row it runs on no schedule (`NextRunAt` null; `runWorkflowJob` still runs it) and, while the job is enabled, a `NeedsPerson` alert (code `insurance_check_no_time`) says the time is missing, resolved on its own when a row appears. Of the program's batch verification settings it does what the features `InsBatchVerifyCreateAdjustments` and `InsBatchVerifyChangeInsHist` on `/workflow/jobs` say, when listed (creating adjustments, changing the insurance history); without them it reads but does not act on those two |
         | `ClaimStatusTracking` | Asks for the status of sent claims (276s), and files a task for staff when a claim is denied, pended or overdue |
         | `PredeterminationFollowUp` | Watches the predeterminations providers decided (`workflow/predeterminations`): when an answer raised the patient's portion by more than a tolerance, files a staff task to tell the patient; when no answer is back a set number of working days before the appointment that holds the procedure (unless only treatment options the patient declined hold it, `DeclinedOption`), files a staff task to go ahead or move it; marks an estimate lapsed after its lapse date (`WorkflowPredeterminationSettings`) |
         | `ClearinghouseDelivery` | Sends claims and attachments to payers on the channel each payer offers (electronic, fax, mail) |
@@ -147,7 +147,12 @@ paths:
         `StartAt` (default: now) is the moment the job starts to act: a job never acts on events, appointments
         or claims dated before it, so turning a job on never sends a backlog. A job whose type is
         `WaitingForBillingEngine` may be saved, but only with `Enabled: false` (otherwise `409`
-        `job_type_unavailable`). Emits `workflow.job.created`.
+        `job_type_unavailable`).
+
+        A job whose schedule is the practice's (`TriggerFrom` `Practice`: `InsuranceCheck`) takes its trigger from the
+        program's scheduled processes: send `Trigger` as `{"Kind": "Schedule"}`; a `Trigger` with another `Kind` or
+        carrying a `Schedule` is `422` `trigger_from_practice` ("This job runs at the times set in the program's Scheduled
+        Processes."; feature `PracticeSchedule`, decision 2026-12-11). Emits `workflow.job.created`.
       tags: [Workflow jobs]
       x-since: "1.0"
       x-permission: [WorkflowSetup]
@@ -206,8 +211,10 @@ paths:
         unless `StartAt` is moved back on purpose. `Settings` are replaced as a whole and validated as on
         create. A job acting as a user (`ActsAsUserNum`) files its tasks under that user, so changing its `Settings`
         (the task lists, the tasks' words) needs `SecurityAdmin` as choosing the user does (403 otherwise), unless the
-        same request clears `ActsAsUserNum`. Changing a job does not change runs already made. Emits
-        `workflow.job.updated`.
+        same request clears `ActsAsUserNum`. Changing a job does not change runs already made. A job whose schedule is
+        the practice's (`TriggerFrom` `Practice`) takes no `Trigger` but `{"Kind": "Schedule"}`; one with another `Kind`
+        or carrying a `Schedule` is `422` `trigger_from_practice` (feature `PracticeSchedule`, decision 2026-12-11).
+        Emits `workflow.job.updated`.
       tags: [Workflow jobs]
       x-since: "1.0"
       x-permission: [WorkflowSetup]
@@ -232,6 +239,7 @@ paths:
         "404": {$ref: 'common.yaml#/components/responses/NotFound'}
         "409": {$ref: 'common.yaml#/components/responses/Conflict'}
         "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
     delete:
       operationId: deleteWorkflowJob
@@ -1410,6 +1418,17 @@ components:
         ClinicNum: {type: [integer, 'null'], format: int64, description: 'The clinic it works for; null for the whole practice.'}
         Enabled: {type: boolean, description: False pauses the job.}
         Trigger: {$ref: '#/components/schemas/WorkflowTrigger'}
+        TriggerFrom:
+          type: string
+          enum: [Job, Practice]
+          default: Job
+          readOnly: true
+          description: >-
+            Where the job's schedule comes from. `Job`: its own `Trigger`, set through this API. `Practice`: the practice's
+            setup in the program (for `InsuranceCheck`, the program's scheduled processes); `Trigger.Schedule` shows the
+            schedule derived from it (`Daily` at those times, or null when none is set), and a `Trigger` sent for the job
+            other than `{"Kind": "Schedule"}` is `422` `trigger_from_practice`. Feature `PracticeSchedule` on
+            `/workflow/jobs` (decision 2026-12-11).
         Settings:
           type: object
           description: The job's settings, valid against its job type's `SettingsSchema`.
@@ -1820,7 +1839,12 @@ components:
         waits for a person to acknowledge and resolve it, and files its staff task after the settings' delay like any
         other open alert. `PredeterminationNotSent`: a client could not make or send the predetermination a provider
         decided (`reportWorkflowPredeterminationNotSent`, code `predetermination_not_sent.<PatNum>.<PlanNum>`, one per
-        patient and plan); resolved on its own once none of its procedures is still waiting.
+        patient and plan); resolved on its own once none of its procedures is still waiting. `NeedsPerson` is also
+        raised for the practice's own setup: a payer's typed claims address or tax ID dropped because the payer gained
+        carriers and the values differed from the carriers' (code `payer_values_from_carrier.<PayerNum>`, `Resource`
+        the payer, `Detail` the dropped values; staff copy what is right into the carrier), and an enabled insurance
+        check with no time set in the program's scheduled processes (code `insurance_check_no_time`, resolved on its
+        own when one is set).
       enum: [JobFailed, JobFailing, ItemsFailing, AdapterBroken, NeedsPerson, ReplyValidationFailed, DeliveryFailed,
              ProviderDown, SubscriptionFailing, SendingStopped, UnusualActivity, PredeterminationNotSent]
     WorkflowAlertSeverity:

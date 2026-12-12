@@ -443,7 +443,7 @@ serves, which are left out on purpose, and which are not decided yet.
 | `replicationserver` (ReplicationServer) | internal: database replication settings. |
 | `reseller` (Reseller) | hq: headquarters' reseller accounts, with reseller portal credentials. |
 | `resellerservice` (ResellerService) | hq: headquarters' price list for resellers. |
-| `scheduledprocess` (ScheduledProcess) | superseded: background jobs run on a schedule are the workflow part's jobs and calendar. |
+| `scheduledprocess` (ScheduledProcess) | superseded: background jobs run on a schedule are the workflow part's jobs and calendar. Read (never written) by the `InsuranceCheck` job for its times: the program's `InsVerifyBatch` rows (decision 2026-12-11). |
 | `schoolapproval` (SchoolApproval) | removed: newer dental school instructor sign-offs, excluded by the owner (schema compatibility only). |
 | `schoolcoursedef` (SchoolCourseDef) | removed: newer dental school course definitions, excluded by the owner (schema compatibility only). |
 | `schoolcourseenrollee` (SchoolCourseEnrollee) | removed: newer dental school enrollment and grades, excluded by the owner (schema compatibility only). |

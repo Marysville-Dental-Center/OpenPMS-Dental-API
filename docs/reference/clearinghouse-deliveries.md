@@ -22,6 +22,7 @@ Operation: `listClearinghouseDeliveries` · since 1.0 · permission: `ClaimSend`
 | `PayerNum` | query | integer (int64) |  |
 | `Channel` | query | [ClearinghouseChannel](enums.md#clearinghousechannel) |  |
 | `State` | query | [ClearinghouseDeliveryState](enums.md#clearinghousedeliverystate) |  |
+| `Latest` | query | boolean | `true`: only each claim's newest delivery, and of those only the ones the other filters match, so a claim sent again since drops out of an older delivery's list (`State=Failed&Latest=true` gives the claims whose newest delivery failed). A claim is its `ClaimNum`, or its `ClaimIdentifier` for a delivery whose claim was not matched. `false` or absent: every delivery. Feature `Latest` on `/clearinghouse/deliveries` (decision 2026-12-11). |
 | `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
@@ -303,6 +304,8 @@ Request body (`application/json`): object
 | `DateTimeConfirmed` | string (date-time), or null |  |
 
 ### ClearinghouseMailing
+
+A packet to print and mail. Its `Address` is where it goes: for a payer with carriers, the claim's own carrier's claims address when it is complete, else the first of the payer's carriers (by `CarrierNum`) with a complete one; for a payer with no carriers, the address the practice set on the payer (decision 2026-12-11).
 
 | Field | Type | Notes |
 |---|---|---|

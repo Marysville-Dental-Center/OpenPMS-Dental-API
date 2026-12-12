@@ -37,7 +37,7 @@ Operation: `listClearinghousePayers` · since 1.0 · permission: `ClaimSend` or 
 
 **Add a payer the practice reaches by fax or mail.**
 
-For a payer the implementation does not know (one with no electronic channel), give its payer ID or carriers, its claims fax number and its claims mailing address, so its claims can still be routed. Emits `clearinghouse.payer.updated`.
+For a payer the implementation does not know (one with no electronic channel), give its payer ID or carriers, its claims fax number and, for a payer with no carriers, its claims mailing address and tax ID, so its claims can still be routed. A payer with carriers takes its claims address and tax ID from them (the carriers in the practice database are the one record of both): a non-null `Address` or `TaxId` for a payer that has carriers is `422` `from_carrier` (feature `CarrierValues` on `/clearinghouse/payers`, decision 2026-12-11). Emits `clearinghouse.payer.updated`.
 
 Operation: `createClearinghousePayer` · since 1.0 · permission: `CarrierEdit`
 
@@ -79,7 +79,7 @@ Operation: `getClearinghousePayer` · since 1.0 · permission: `ClaimSend` or `C
 
 **Change the practice's settings for a payer (fax number, mailing address, channel order, carriers).**
 
-The channels the implementation offers, and their state, are its own; the practice sets the fax number and mailing address it uses for the payer, the order it prefers among the offered channels, whether radiographs may be faxed (never by default), and which carriers the payer serves. Emits `clearinghouse.payer.updated`.
+The channels the implementation offers, and their state, are its own; the practice sets the fax number it uses for the payer, the order it prefers among the offered channels, whether radiographs may be faxed (never by default), and which carriers the payer serves. The claims mailing address and tax ID are set here only for a payer with no carriers: a non-null `Address` or `TaxId` for a payer that has carriers once the request is applied (the carriers sent, or those it has) is `422` `from_carrier`; `null` is always taken. When a payer gains carriers (by this request or by the implementation's own assignment from the carriers' electronic IDs), its own `Address` and `TaxId` are cleared; when a cleared value differed from the carriers', the implementation raises a `NeedsPerson` workflow alert (code `payer_values_from_carrier.<PayerNum>`) whose `Detail` gives the dropped values, so staff copy what is right into the carrier. Feature `CarrierValues` on `/clearinghouse/payers` (decision 2026-12-11). Emits `clearinghouse.payer.updated`.
 
 Operation: `updateClearinghousePayer` · since 1.0 · permission: `CarrierEdit`
 
@@ -97,7 +97,9 @@ Request body (`application/json`): [ClearinghousePayerUpdate](#clearinghousepaye
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /clearinghouse/payers/{PayerNum}/AttachmentRequirements`
@@ -135,7 +137,10 @@ Operation: `getClearinghousePayerAttachmentRequirements` · since 1.0 · permiss
 | `Channels` | array of [ClearinghousePayerChannel](#clearinghousepayerchannel) | **required** · In the order the implementation tries them for claims. |
 | `ChannelOrder` | array of [ClearinghouseChannel](enums.md#clearinghousechannel) | The practice's preferred order among the offered channels; default electronic, fax, mail. |
 | `FaxRadiographs` | boolean | Not used: radiographs and other images never go by fax, whatever this says. A claim whose form is faxed sends its images in a separate mailing behind a cover letter. Kept for compatibility; it is stored and returned only. |
-| `TaxId` | string, or null | The payer's federal tax ID, nine digits, when the practice set it here. A remittance the implementation builds from the payer's own records (its website's payments and estimates) names the payer by its tax ID: the one on the payer's carriers in the practice database when they hold it, else this one, and waits until one is known. |
+| `TaxId` | string, or null | The payer's federal tax ID, nine digits, as the practice set it on the payer: only a payer with no carriers has one (null for a payer with carriers, whose tax ID is its carriers', `TaxIdInUse`). |
+| `TaxIdInUse` | string, or null | read-only · The tax ID in use, nine digits: for a payer with carriers, the first of its carriers (by `CarrierNum`) whose tax ID in the practice database is nine digits; for a payer with no carriers, `TaxId`. A remittance the implementation builds from the payer's own records (its website's payments and estimates) names the payer by it, and waits until one is known. Null: none is known. Feature `CarrierValues` (decision 2026-12-11). |
+| `AddressFrom` | one of `Carrier`, `Payer`, `None` | read-only · Where the claims mailing address in use (the `Mail` channel's) comes from: `Carrier` for a payer with carriers, one of which has a complete address; `Payer` for a payer with no carriers whose address the practice set here; `None` when there is none (for a payer with carriers, the `Mail` channel is then `Down`). Feature `CarrierValues` (decision 2026-12-11). |
+| `TaxIdFrom` | one of `Carrier`, `Payer`, `None` | read-only · Where `TaxIdInUse` comes from, as `AddressFrom`. Feature `CarrierValues` (decision 2026-12-11). |
 | `ElectronicClaims` | one of `Held`, `Automatic` | How a claim the electronic channel carries goes: `Held` waits on its delivery for a person to send it (`sendClearinghouseDelivery`), one claim at a time; `Automatic` goes at once. A practice changes it to `Automatic` once it trusts how the implementation reaches this payer. |
 | `Notes` | string, or null |  |
 | `IsPracticeAdded` | boolean | Added by the practice (fax or mail only). |
@@ -147,11 +152,11 @@ Operation: `getClearinghousePayerAttachmentRequirements` · since 1.0 · permiss
 |---|---|---|
 | `Channel` | [ClearinghouseChannel](enums.md#clearinghousechannel) | **required** |
 | `Transactions` | array of [ClearinghouseTransactionKind](enums.md#clearinghousetransactionkind) | **required** · What this channel can do for this payer. |
-| `State` | one of `Ok`, `Degraded`, `Down`, `NeedsPerson`, `Disabled` | **required** · `Degraded`: part of what the channel carries is paused, because the payer's side changed where it is done; `Transactions` leaves those out until they work again, and a `WorkflowAlert` of kind `AdapterBroken` says which. `Down`: nothing on the channel can be used until it works again. `NeedsPerson`: waiting on an intervention. `StateDetail` says why. |
+| `State` | one of `Ok`, `Degraded`, `Down`, `NeedsPerson`, `Disabled` | **required** · `Degraded`: part of what the channel carries is paused, because the payer's side changed where it is done; `Transactions` leaves those out until they work again, and a `WorkflowAlert` of kind `AdapterBroken` says which. `Down`: nothing on the channel can be used until it works again (for `Mail`, a payer with carriers none of which has a complete claims address). `NeedsPerson`: waiting on an intervention. `StateDetail` says why. |
 | `StateDetail` | string, or null |  |
 | `AttachmentLimits` | [ClearinghouseAttachmentLimits](#clearinghouseattachmentlimits) |  |
 | `FaxNumber` | string, or null | For `Fax` |
-| `Address` | [ClearinghouseAddress](#clearinghouseaddress) or null | For `Mail`. |
+| `Address` | [ClearinghouseAddress](#clearinghouseaddress) or null | For `Mail`, the address in use (`AddressFrom` on the payer says where it comes from): for a payer with carriers, the first of its carriers (by `CarrierNum`) with a complete claims address, each claim's mailing going to the claim's own carrier's when that is complete (`ClearinghouseMailing.Address`); for a payer with no carriers, the one the practice set on the payer. |
 | `TypicalReplyTime` | string (duration-hms), or null | How long inquiries usually take, so a client knows when to expect `202`. |
 | `RequestsPerHour` | integer, or null | The pace the implementation keeps with this payer. |
 
@@ -187,8 +192,8 @@ A payer's limits on attachments, where known.
 | `PayerIds` | array of string |  |
 | `CarrierNums` | array of integer (int64) |  |
 | `FaxNumber` | string, or null |  |
-| `Address` | [ClearinghouseAddress](#clearinghouseaddress) or null |  |
-| `TaxId` | string, or null | Nine digits; a hyphen after the second is dropped. |
+| `Address` | [ClearinghouseAddress](#clearinghouseaddress) or null | Only for a payer with no carriers (`422` `from_carrier` otherwise). |
+| `TaxId` | string, or null | Nine digits; a hyphen after the second is dropped. Only for a payer with no carriers (`422` `from_carrier` otherwise). |
 | `Notes` | string, or null |  |
 
 ### ClearinghousePayerList
@@ -206,10 +211,10 @@ A payer's limits on attachments, where known.
 | `PayerIds` | array of string | For a payer the practice added. |
 | `CarrierNums` | array of integer (int64) |  |
 | `FaxNumber` | string, or null |  |
-| `Address` | [ClearinghouseAddress](#clearinghouseaddress) or null |  |
+| `Address` | [ClearinghouseAddress](#clearinghouseaddress) or null | Only for a payer with no carriers once the change is applied (`422` `from_carrier` otherwise); `null` is always taken. |
 | `ChannelOrder` | array of [ClearinghouseChannel](enums.md#clearinghousechannel) |  |
 | `FaxRadiographs` | boolean |  |
-| `TaxId` | string, or null | Nine digits; a hyphen after the second is dropped. |
+| `TaxId` | string, or null | Nine digits; a hyphen after the second is dropped. Only for a payer with no carriers once the change is applied (`422` `from_carrier` otherwise); `null` is always taken. |
 | `ElectronicClaims` | one of `Held`, `Automatic` |  |
 | `Notes` | string, or null |  |
 

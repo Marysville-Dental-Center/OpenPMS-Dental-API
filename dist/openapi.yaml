@@ -75827,6 +75827,15 @@ paths:
         in: query
         schema:
           $ref: '#/components/schemas/ClearinghouseDeliveryState'
+      - name: Latest
+        in: query
+        description: '`true`: only each claim''s newest delivery, and of those only the ones the other filters match, so a
+          claim sent again since drops out of an older delivery''s list (`State=Failed&Latest=true` gives the claims whose
+          newest delivery failed). A claim is its `ClaimNum`, or its `ClaimIdentifier` for a delivery whose claim was not
+          matched. `false` or absent: every delivery. Feature `Latest` on `/clearinghouse/deliveries` (decision 2026-12-11).'
+        schema:
+          type: boolean
+          default: false
       - $ref: '#/components/parameters/DateTStamp'
       - $ref: '#/components/parameters/Offset'
       - $ref: '#/components/parameters/Limit'
@@ -76351,8 +76360,11 @@ paths:
     post:
       operationId: createClearinghousePayer
       summary: Add a payer the practice reaches by fax or mail.
-      description: For a payer the implementation does not know (one with no electronic channel), give its payer ID or carriers,
-        its claims fax number and its claims mailing address, so its claims can still be routed. Emits `clearinghouse.payer.updated`.
+      description: 'For a payer the implementation does not know (one with no electronic channel), give its payer ID or carriers,
+        its claims fax number and, for a payer with no carriers, its claims mailing address and tax ID, so its claims can
+        still be routed. A payer with carriers takes its claims address and tax ID from them (the carriers in the practice
+        database are the one record of both): a non-null `Address` or `TaxId` for a payer that has carriers is `422` `from_carrier`
+        (feature `CarrierValues` on `/clearinghouse/payers`, decision 2026-12-11). Emits `clearinghouse.payer.updated`.'
       tags:
       - Clearinghouse payers
       x-since: '1.0'
@@ -76430,9 +76442,15 @@ paths:
     put:
       operationId: updateClearinghousePayer
       summary: Change the practice's settings for a payer (fax number, mailing address, channel order, carriers).
-      description: The channels the implementation offers, and their state, are its own; the practice sets the fax number
-        and mailing address it uses for the payer, the order it prefers among the offered channels, whether radiographs may
-        be faxed (never by default), and which carriers the payer serves. Emits `clearinghouse.payer.updated`.
+      description: 'The channels the implementation offers, and their state, are its own; the practice sets the fax number
+        it uses for the payer, the order it prefers among the offered channels, whether radiographs may be faxed (never by
+        default), and which carriers the payer serves. The claims mailing address and tax ID are set here only for a payer
+        with no carriers: a non-null `Address` or `TaxId` for a payer that has carriers once the request is applied (the carriers
+        sent, or those it has) is `422` `from_carrier`; `null` is always taken. When a payer gains carriers (by this request
+        or by the implementation''s own assignment from the carriers'' electronic IDs), its own `Address` and `TaxId` are
+        cleared; when a cleared value differed from the carriers'', the implementation raises a `NeedsPerson` workflow alert
+        (code `payer_values_from_carrier.<PayerNum>`) whose `Detail` gives the dropped values, so staff copy what is right
+        into the carrier. Feature `CarrierValues` on `/clearinghouse/payers` (decision 2026-12-11). Emits `clearinghouse.payer.updated`.'
       tags:
       - Clearinghouse payers
       x-since: '1.0'
@@ -76464,8 +76482,12 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
   /clearinghouse/payers/{PayerNum}/AttachmentRequirements:
@@ -76916,7 +76938,15 @@ paths:
         number, the policy''s dates, and as its settings ask the general annual maximum and deductible). A pass marks the
         plan verified, with its history; a problem sets the verification''s status to the program''s service error with the
         reasons as its note, so the list shows staff only what needs a person. A verification someone changed meanwhile is
-        left alone |
+        left alone. **Its schedule is the practice''s** (`TriggerFrom` `Practice`, feature `PracticeSchedule` on `/workflow/jobs`,
+        decision 2026-12-11): daily, at the time of day of each of the program''s scheduled processes (`scheduledprocess`)
+        with `ScheduledAction` `InsVerifyBatch` and `FrequencyToRun` `Daily`, in practice time, read from the practice database
+        before each scheduling decision, so a change applies within a minute; it never writes `scheduledprocess`. With no
+        such row it runs on no schedule (`NextRunAt` null; `runWorkflowJob` still runs it) and, while the job is enabled,
+        a `NeedsPerson` alert (code `insurance_check_no_time`) says the time is missing, resolved on its own when a row appears.
+        Of the program''s batch verification settings it does what the features `InsBatchVerifyCreateAdjustments` and `InsBatchVerifyChangeInsHist`
+        on `/workflow/jobs` say, when listed (creating adjustments, changing the insurance history); without them it reads
+        but does not act on those two |
 
         | `ClaimStatusTracking` | Asks for the status of sent claims (276s), and files a task for staff when a claim is denied,
         pended or overdue |
@@ -77039,7 +77069,16 @@ paths:
 
         `WaitingForBillingEngine` may be saved, but only with `Enabled: false` (otherwise `409`
 
-        `job_type_unavailable`). Emits `workflow.job.created`.
+        `job_type_unavailable`).
+
+
+        A job whose schedule is the practice''s (`TriggerFrom` `Practice`: `InsuranceCheck`) takes its trigger from the
+
+        program''s scheduled processes: send `Trigger` as `{"Kind": "Schedule"}`; a `Trigger` with another `Kind` or
+
+        carrying a `Schedule` is `422` `trigger_from_practice` ("This job runs at the times set in the program''s Scheduled
+
+        Processes."; feature `PracticeSchedule`, decision 2026-12-11). Emits `workflow.job.created`.
 
         '
       tags:
@@ -77122,7 +77161,9 @@ paths:
         back on purpose. `Settings` are replaced as a whole and validated as on create. A job acting as a user (`ActsAsUserNum`)
         files its tasks under that user, so changing its `Settings` (the task lists, the tasks'' words) needs `SecurityAdmin`
         as choosing the user does (403 otherwise), unless the same request clears `ActsAsUserNum`. Changing a job does not
-        change runs already made. Emits `workflow.job.updated`.'
+        change runs already made. A job whose schedule is the practice''s (`TriggerFrom` `Practice`) takes no `Trigger` but
+        `{"Kind": "Schedule"}`; one with another `Kind` or carrying a `Schedule` is `422` `trigger_from_practice` (feature
+        `PracticeSchedule`, decision 2026-12-11). Emits `workflow.job.updated`.'
       tags:
       - Workflow jobs
       x-since: '1.0'
@@ -77158,6 +77199,8 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
     delete:
@@ -93917,6 +93960,9 @@ components:
           $ref: '#/components/schemas/ServerDateTime'
     ClearinghouseMailing:
       type: object
+      description: 'A packet to print and mail. Its `Address` is where it goes: for a payer with carriers, the claim''s own
+        carrier''s claims address when it is complete, else the first of the payer''s carriers (by `CarrierNum`) with a complete
+        one; for a payer with no carriers, the address the practice set on the payer (decision 2026-12-11).'
       required:
       - MailingNum
       - DeliveryNum
@@ -94072,10 +94118,37 @@ components:
           - string
           - 'null'
           pattern: ^[0-9]{9}$
-          description: 'The payer''s federal tax ID, nine digits, when the practice set it here. A remittance the implementation
-            builds from the payer''s own records (its website''s payments and estimates) names the payer by its tax ID: the
-            one on the payer''s carriers in the practice database when they hold it, else this one, and waits until one is
-            known.'
+          description: 'The payer''s federal tax ID, nine digits, as the practice set it on the payer: only a payer with no
+            carriers has one (null for a payer with carriers, whose tax ID is its carriers'', `TaxIdInUse`).'
+        TaxIdInUse:
+          type:
+          - string
+          - 'null'
+          pattern: ^[0-9]{9}$
+          readOnly: true
+          description: 'The tax ID in use, nine digits: for a payer with carriers, the first of its carriers (by `CarrierNum`)
+            whose tax ID in the practice database is nine digits; for a payer with no carriers, `TaxId`. A remittance the
+            implementation builds from the payer''s own records (its website''s payments and estimates) names the payer by
+            it, and waits until one is known. Null: none is known. Feature `CarrierValues` (decision 2026-12-11).'
+        AddressFrom:
+          type: string
+          enum:
+          - Carrier
+          - Payer
+          - None
+          readOnly: true
+          description: 'Where the claims mailing address in use (the `Mail` channel''s) comes from: `Carrier` for a payer
+            with carriers, one of which has a complete address; `Payer` for a payer with no carriers whose address the practice
+            set here; `None` when there is none (for a payer with carriers, the `Mail` channel is then `Down`). Feature `CarrierValues`
+            (decision 2026-12-11).'
+        TaxIdFrom:
+          type: string
+          enum:
+          - Carrier
+          - Payer
+          - None
+          readOnly: true
+          description: Where `TaxIdInUse` comes from, as `AddressFrom`. Feature `CarrierValues` (decision 2026-12-11).
         ElectronicClaims:
           type: string
           enum:
@@ -94120,8 +94193,8 @@ components:
           - Disabled
           description: '`Degraded`: part of what the channel carries is paused, because the payer''s side changed where it
             is done; `Transactions` leaves those out until they work again, and a `WorkflowAlert` of kind `AdapterBroken`
-            says which. `Down`: nothing on the channel can be used until it works again. `NeedsPerson`: waiting on an intervention.
-            `StateDetail` says why.'
+            says which. `Down`: nothing on the channel can be used until it works again (for `Mail`, a payer with carriers
+            none of which has a complete claims address). `NeedsPerson`: waiting on an intervention. `StateDetail` says why.'
         StateDetail:
           type:
           - string
@@ -94135,7 +94208,10 @@ components:
           description: For `Fax`
           E.164.: null
         Address:
-          description: For `Mail`.
+          description: 'For `Mail`, the address in use (`AddressFrom` on the payer says where it comes from): for a payer
+            with carriers, the first of its carriers (by `CarrierNum`) with a complete claims address, each claim''s mailing
+            going to the claim''s own carrier''s when that is complete (`ClearinghouseMailing.Address`); for a payer with
+            no carriers, the one the practice set on the payer.'
           oneOf:
           - $ref: '#/components/schemas/ClearinghouseAddress'
           - type: 'null'
@@ -94172,6 +94248,7 @@ components:
           - string
           - 'null'
         Address:
+          description: Only for a payer with no carriers (`422` `from_carrier` otherwise).
           oneOf:
           - $ref: '#/components/schemas/ClearinghouseAddress'
           - type: 'null'
@@ -94179,7 +94256,8 @@ components:
           type:
           - string
           - 'null'
-          description: Nine digits; a hyphen after the second is dropped.
+          description: Nine digits; a hyphen after the second is dropped. Only for a payer with no carriers (`422` `from_carrier`
+            otherwise).
         Notes:
           type:
           - string
@@ -94219,6 +94297,8 @@ components:
           - string
           - 'null'
         Address:
+          description: Only for a payer with no carriers once the change is applied (`422` `from_carrier` otherwise); `null`
+            is always taken.
           oneOf:
           - $ref: '#/components/schemas/ClearinghouseAddress'
           - type: 'null'
@@ -94232,7 +94312,8 @@ components:
           type:
           - string
           - 'null'
-          description: Nine digits; a hyphen after the second is dropped.
+          description: Nine digits; a hyphen after the second is dropped. Only for a payer with no carriers once the change
+            is applied (`422` `from_carrier` otherwise); `null` is always taken.
         ElectronicClaims:
           type: string
           enum:
@@ -162658,7 +162739,17 @@ components:
 
         decided (`reportWorkflowPredeterminationNotSent`, code `predetermination_not_sent.<PatNum>.<PlanNum>`, one per
 
-        patient and plan); resolved on its own once none of its procedures is still waiting.
+        patient and plan); resolved on its own once none of its procedures is still waiting. `NeedsPerson` is also
+
+        raised for the practice''s own setup: a payer''s typed claims address or tax ID dropped because the payer gained
+
+        carriers and the values differed from the carriers'' (code `payer_values_from_carrier.<PayerNum>`, `Resource`
+
+        the payer, `Detail` the dropped values; staff copy what is right into the carrier), and an enabled insurance
+
+        check with no time set in the program''s scheduled processes (code `insurance_check_no_time`, resolved on its
+
+        own when one is set).
 
         '
       enum:
@@ -162912,6 +163003,18 @@ components:
           description: False pauses the job.
         Trigger:
           $ref: '#/components/schemas/WorkflowTrigger'
+        TriggerFrom:
+          type: string
+          enum:
+          - Job
+          - Practice
+          default: Job
+          readOnly: true
+          description: 'Where the job''s schedule comes from. `Job`: its own `Trigger`, set through this API. `Practice`:
+            the practice''s setup in the program (for `InsuranceCheck`, the program''s scheduled processes); `Trigger.Schedule`
+            shows the schedule derived from it (`Daily` at those times, or null when none is set), and a `Trigger` sent for
+            the job other than `{"Kind": "Schedule"}` is `422` `trigger_from_practice`. Feature `PracticeSchedule` on `/workflow/jobs`
+            (decision 2026-12-11).'
         Settings:
           type: object
           description: The job's settings, valid against its job type's `SettingsSchema`.

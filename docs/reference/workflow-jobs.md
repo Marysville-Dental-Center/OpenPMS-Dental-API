@@ -42,7 +42,12 @@ per problem (`Settings.Steps[1].TemplateNum`). The trigger must be one the job t
 `StartAt` (default: now) is the moment the job starts to act: a job never acts on events, appointments
 or claims dated before it, so turning a job on never sends a backlog. A job whose type is
 `WaitingForBillingEngine` may be saved, but only with `Enabled: false` (otherwise `409`
-`job_type_unavailable`). Emits `workflow.job.created`.
+`job_type_unavailable`).
+
+A job whose schedule is the practice's (`TriggerFrom` `Practice`: `InsuranceCheck`) takes its trigger from the
+program's scheduled processes: send `Trigger` as `{"Kind": "Schedule"}`; a `Trigger` with another `Kind` or
+carrying a `Schedule` is `422` `trigger_from_practice` ("This job runs at the times set in the program's Scheduled
+Processes."; feature `PracticeSchedule`, decision 2026-12-11). Emits `workflow.job.created`.
 
 Operation: `createWorkflowJob` · since 1.0 · permission: `WorkflowSetup`
 
@@ -84,7 +89,7 @@ Operation: `getWorkflowJob` · since 1.0 · permission: `WorkflowSetup`
 
 **Change a job's settings, trigger or start-at time, or pause and resume it.**
 
-Send only the fields to change. `Enabled: false` pauses the job: no new run starts, and a run in progress finishes the item it is on and stops. Resuming does not send what was missed while paused unless `StartAt` is moved back on purpose. `Settings` are replaced as a whole and validated as on create. A job acting as a user (`ActsAsUserNum`) files its tasks under that user, so changing its `Settings` (the task lists, the tasks' words) needs `SecurityAdmin` as choosing the user does (403 otherwise), unless the same request clears `ActsAsUserNum`. Changing a job does not change runs already made. Emits `workflow.job.updated`.
+Send only the fields to change. `Enabled: false` pauses the job: no new run starts, and a run in progress finishes the item it is on and stops. Resuming does not send what was missed while paused unless `StartAt` is moved back on purpose. `Settings` are replaced as a whole and validated as on create. A job acting as a user (`ActsAsUserNum`) files its tasks under that user, so changing its `Settings` (the task lists, the tasks' words) needs `SecurityAdmin` as choosing the user does (403 otherwise), unless the same request clears `ActsAsUserNum`. Changing a job does not change runs already made. A job whose schedule is the practice's (`TriggerFrom` `Practice`) takes no `Trigger` but `{"Kind": "Schedule"}`; one with another `Kind` or carrying a `Schedule` is `422` `trigger_from_practice` (feature `PracticeSchedule`, decision 2026-12-11). Emits `workflow.job.updated`.
 
 Operation: `updateWorkflowJob` · since 1.0 · permission: `WorkflowSetup`
 
@@ -104,6 +109,7 @@ Request body (`application/json`): [WorkflowJobUpdate](#workflowjobupdate)
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `DELETE /workflow/jobs/{JobNum}`
@@ -211,6 +217,7 @@ Request body (`application/json`): object
 | `ClinicNum` | integer (int64), or null | The clinic it works for; null for the whole practice. |
 | `Enabled` | boolean | **required** · False pauses the job. |
 | `Trigger` | [WorkflowTrigger](#workflowtrigger) | **required** |
+| `TriggerFrom` | one of `Job`, `Practice` | read-only · Where the job's schedule comes from. `Job`: its own `Trigger`, set through this API. `Practice`: the practice's setup in the program (for `InsuranceCheck`, the program's scheduled processes); `Trigger.Schedule` shows the schedule derived from it (`Daily` at those times, or null when none is set), and a `Trigger` sent for the job other than `{"Kind": "Schedule"}` is `422` `trigger_from_practice`. Feature `PracticeSchedule` on `/workflow/jobs` (decision 2026-12-11). |
 | `Settings` | object | **required** · The job's settings, valid against its job type's `SettingsSchema`. |
 | `StartAt` | string (date-time) | **required** · The job never acts on anything dated before this moment (UTC). |
 | `State` | [WorkflowJobState](enums.md#workflowjobstate) | **required** · read-only |

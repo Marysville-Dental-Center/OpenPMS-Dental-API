@@ -29,7 +29,7 @@ excluded:
   ReplicationServer: "internal: database replication settings."
   Reseller: "hq: headquarters' reseller accounts, with reseller portal credentials."
   ResellerService: "hq: headquarters' price list for resellers."
-  ScheduledProcess: "superseded: background jobs run on a schedule are the workflow part's jobs and calendar."
+  ScheduledProcess: "superseded: background jobs run on a schedule are the workflow part's jobs and calendar. Read (never written) by the `InsuranceCheck` job for its times: the program's `InsVerifyBatch` rows (decision 2026-12-11)."
   SchoolApproval: "removed: newer dental school instructor sign-offs, excluded by the owner (schema compatibility only)."
   SchoolCourseDef: "removed: newer dental school course definitions, excluded by the owner (schema compatibility only)."
   SchoolCourseEnrollee: "removed: newer dental school enrollment and grades, excluded by the owner (schema compatibility only)."

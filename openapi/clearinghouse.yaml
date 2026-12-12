@@ -976,6 +976,15 @@ paths:
         - name: State
           in: query
           schema: {$ref: '#/components/schemas/ClearinghouseDeliveryState'}
+        - name: Latest
+          in: query
+          description: >-
+            `true`: only each claim's newest delivery, and of those only the ones the other filters match, so a claim
+            sent again since drops out of an older delivery's list (`State=Failed&Latest=true` gives the claims whose
+            newest delivery failed). A claim is its `ClaimNum`, or its `ClaimIdentifier` for a delivery whose claim
+            was not matched. `false` or absent: every delivery. Feature `Latest` on `/clearinghouse/deliveries`
+            (decision 2026-12-11).
+          schema: {type: boolean, default: false}
         - {$ref: 'common.yaml#/components/parameters/DateTStamp'}
         - {$ref: 'common.yaml#/components/parameters/Offset'}
         - {$ref: 'common.yaml#/components/parameters/Limit'}
@@ -1350,8 +1359,11 @@ paths:
       summary: Add a payer the practice reaches by fax or mail.
       description: >-
         For a payer the implementation does not know (one with no electronic channel), give its payer ID or
-        carriers, its claims fax number and its claims mailing address, so its claims can still be routed.
-        Emits `clearinghouse.payer.updated`.
+        carriers, its claims fax number and, for a payer with no carriers, its claims mailing address and tax ID, so
+        its claims can still be routed. A payer with carriers takes its claims address and tax ID from them (the
+        carriers in the practice database are the one record of both): a non-null `Address` or `TaxId` for a payer
+        that has carriers is `422` `from_carrier` (feature `CarrierValues` on `/clearinghouse/payers`, decision
+        2026-12-11). Emits `clearinghouse.payer.updated`.
       tags: [Clearinghouse payers]
       x-since: "1.0"
       x-permission: [CarrierEdit]
@@ -1406,9 +1418,15 @@ paths:
       summary: Change the practice's settings for a payer (fax number, mailing address, channel order, carriers).
       description: >-
         The channels the implementation offers, and their state, are its own; the practice sets the fax number
-        and mailing address it uses for the payer, the order it prefers among the offered channels, whether
-        radiographs may be faxed (never by default), and which carriers the payer serves. Emits
-        `clearinghouse.payer.updated`.
+        it uses for the payer, the order it prefers among the offered channels, whether radiographs may be faxed
+        (never by default), and which carriers the payer serves. The claims mailing address and tax ID are set here
+        only for a payer with no carriers: a non-null `Address` or `TaxId` for a payer that has carriers once the
+        request is applied (the carriers sent, or those it has) is `422` `from_carrier`; `null` is always taken. When
+        a payer gains carriers (by this request or by the implementation's own assignment from the carriers'
+        electronic IDs), its own `Address` and `TaxId` are cleared; when a cleared value differed from the carriers',
+        the implementation raises a `NeedsPerson` workflow alert (code `payer_values_from_carrier.<PayerNum>`) whose
+        `Detail` gives the dropped values, so staff copy what is right into the carrier. Feature `CarrierValues` on
+        `/clearinghouse/payers` (decision 2026-12-11). Emits `clearinghouse.payer.updated`.
       tags: [Clearinghouse payers]
       x-since: "1.0"
       x-permission: [CarrierEdit]
@@ -1431,7 +1449,9 @@ paths:
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
         "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /clearinghouse/payers/{PayerNum}/AttachmentRequirements:
     parameters:
@@ -2015,6 +2035,10 @@ components:
       enum: [Waiting, Printed, Mailed, Cancelled]
     ClearinghouseMailing:
       type: object
+      description: >-
+        A packet to print and mail. Its `Address` is where it goes: for a payer with carriers, the claim's own carrier's
+        claims address when it is complete, else the first of the payer's carriers (by `CarrierNum`) with a complete
+        one; for a payer with no carriers, the address the practice set on the payer (decision 2026-12-11).
       required: [MailingNum, DeliveryNum, State, Address, Contents]
       properties:
         MailingNum: {type: integer, format: int64}
@@ -2066,12 +2090,16 @@ components:
           type: array
           description: What this channel can do for this payer.
           items: {$ref: '#/components/schemas/ClearinghouseTransactionKind'}
-        State: {type: string, enum: [Ok, Degraded, Down, NeedsPerson, Disabled], description: "`Degraded`: part of what the channel carries is paused, because the payer's side changed where it is done; `Transactions` leaves those out until they work again, and a `WorkflowAlert` of kind `AdapterBroken` says which. `Down`: nothing on the channel can be used until it works again. `NeedsPerson`: waiting on an intervention. `StateDetail` says why."}
+        State: {type: string, enum: [Ok, Degraded, Down, NeedsPerson, Disabled], description: "`Degraded`: part of what the channel carries is paused, because the payer's side changed where it is done; `Transactions` leaves those out until they work again, and a `WorkflowAlert` of kind `AdapterBroken` says which. `Down`: nothing on the channel can be used until it works again (for `Mail`, a payer with carriers none of which has a complete claims address). `NeedsPerson`: waiting on an intervention. `StateDetail` says why."}
         StateDetail: {type: [string, 'null']}
         AttachmentLimits: {$ref: '#/components/schemas/ClearinghouseAttachmentLimits'}
         FaxNumber: {type: [string, 'null'], description: For `Fax`, E.164.}
         Address:
-          description: For `Mail`.
+          description: >-
+            For `Mail`, the address in use (`AddressFrom` on the payer says where it comes from): for a payer with
+            carriers, the first of its carriers (by `CarrierNum`) with a complete claims address, each claim's mailing
+            going to the claim's own carrier's when that is complete (`ClearinghouseMailing.Address`); for a payer with
+            no carriers, the one the practice set on the payer.
           oneOf:
             - {$ref: '#/components/schemas/ClearinghouseAddress'}
             - {type: 'null'}
@@ -2107,7 +2135,30 @@ components:
           description: >-
             Not used: radiographs and other images never go by fax, whatever this says. A claim whose form is faxed sends
             its images in a separate mailing behind a cover letter. Kept for compatibility; it is stored and returned only.
-        TaxId: {type: [string, 'null'], pattern: '^[0-9]{9}$', description: "The payer's federal tax ID, nine digits, when the practice set it here. A remittance the implementation builds from the payer's own records (its website's payments and estimates) names the payer by its tax ID: the one on the payer's carriers in the practice database when they hold it, else this one, and waits until one is known."}
+        TaxId: {type: [string, 'null'], pattern: '^[0-9]{9}$', description: "The payer's federal tax ID, nine digits, as the practice set it on the payer: only a payer with no carriers has one (null for a payer with carriers, whose tax ID is its carriers', `TaxIdInUse`)."}
+        TaxIdInUse:
+          type: [string, 'null']
+          pattern: '^[0-9]{9}$'
+          readOnly: true
+          description: >-
+            The tax ID in use, nine digits: for a payer with carriers, the first of its carriers (by `CarrierNum`)
+            whose tax ID in the practice database is nine digits; for a payer with no carriers, `TaxId`. A remittance
+            the implementation builds from the payer's own records (its website's payments and estimates) names the
+            payer by it, and waits until one is known. Null: none is known. Feature `CarrierValues` (decision 2026-12-11).
+        AddressFrom:
+          type: string
+          enum: [Carrier, Payer, None]
+          readOnly: true
+          description: >-
+            Where the claims mailing address in use (the `Mail` channel's) comes from: `Carrier` for a payer with
+            carriers, one of which has a complete address; `Payer` for a payer with no carriers whose address the
+            practice set here; `None` when there is none (for a payer with carriers, the `Mail` channel is then
+            `Down`). Feature `CarrierValues` (decision 2026-12-11).
+        TaxIdFrom:
+          type: string
+          enum: [Carrier, Payer, None]
+          readOnly: true
+          description: Where `TaxIdInUse` comes from, as `AddressFrom`. Feature `CarrierValues` (decision 2026-12-11).
         ElectronicClaims:
           type: string
           enum: [Held, Automatic]
@@ -2128,10 +2179,11 @@ components:
         CarrierNums: {type: array, items: {type: integer, format: int64}}
         FaxNumber: {type: [string, 'null']}
         Address:
+          description: 'Only for a payer with no carriers (`422` `from_carrier` otherwise).'
           oneOf:
             - {$ref: '#/components/schemas/ClearinghouseAddress'}
             - {type: 'null'}
-        TaxId: {type: [string, 'null'], description: 'Nine digits; a hyphen after the second is dropped.'}
+        TaxId: {type: [string, 'null'], description: 'Nine digits; a hyphen after the second is dropped. Only for a payer with no carriers (`422` `from_carrier` otherwise).'}
         Notes: {type: [string, 'null'], maxLength: 1000}
     ClearinghousePayerUpdate:
       type: object
@@ -2141,12 +2193,13 @@ components:
         CarrierNums: {type: array, items: {type: integer, format: int64}}
         FaxNumber: {type: [string, 'null']}
         Address:
+          description: 'Only for a payer with no carriers once the change is applied (`422` `from_carrier` otherwise); `null` is always taken.'
           oneOf:
             - {$ref: '#/components/schemas/ClearinghouseAddress'}
             - {type: 'null'}
         ChannelOrder: {type: array, items: {$ref: '#/components/schemas/ClearinghouseChannel'}}
         FaxRadiographs: {type: boolean}
-        TaxId: {type: [string, 'null'], description: 'Nine digits; a hyphen after the second is dropped.'}
+        TaxId: {type: [string, 'null'], description: 'Nine digits; a hyphen after the second is dropped. Only for a payer with no carriers once the change is applied (`422` `from_carrier` otherwise); `null` is always taken.'}
         ElectronicClaims: {type: string, enum: [Held, Automatic]}
         Notes: {type: [string, 'null'], maxLength: 1000}
     ClearinghousePayerList:
