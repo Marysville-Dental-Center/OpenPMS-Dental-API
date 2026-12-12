@@ -749,7 +749,7 @@ Request body (`application/json`): [EmailMessageWithAttachments](#emailmessagewi
 
 **Say which patients a bulk email would skip, and why.**
 
-For a list window about to send (the program's Recall List and Confirmation List): for each patient (and the address it would send to, else the patient's email), whether `sendEmailMessage` with this `Purpose` would send or skip it, by the rule `sendEmailMessage`'s "The purpose" states, with the reason as the workflow's items give it: `OptedOut`, `DoNotContact`, `NoAddress` (no email in the chart), `InvalidAddress`. The window shows the skipped patients and sends to the others; a patient whose state changes in between is still refused by the send itself. Reads only; nothing is recorded. For `Individual`, `Statement` and `PaymentFailure` only the address is checked (and `PaymentFailure`'s opt-out). Feature `EmailArea`.
+For a list window about to send (the program's Recall List and Confirmation List): for each patient (and the address it would send to, else the patient's email), whether `sendEmailMessage` with this `Purpose` would send or skip it, by the rule `sendEmailMessage`'s "The purpose" states, with the reason as the workflow's items give it: `OptedOut`, `DoNotContact`, `NoAddress` (no email in the chart), `InvalidAddress`. The window shows the skipped patients and sends to the others; a patient whose state changes in between is still refused by the send itself. Reads only; nothing is recorded. For `Individual`, `Statement` and `PaymentFailure` only the address is checked. Feature `EmailArea`.
 
 Operation: `checkEmailRecipients` · since 1.0 · permission: `EmailSend`
 
@@ -938,8 +938,9 @@ charges' failure email) all send this way, as the program's `EmailMessages.SendE
   asks `checkEmailRecipients` first, so staff see who is skipped and why before anything is sent.
   `Statement` (a patient's account statement) and `PaymentFailure` (the recurring charges' failure
   email) are account email, not bulk: never skipped for an unsubscribe or the contact preference and
-  with no unsubscribe link, as the program sends them; `PaymentFailure` keeps the program's own check
-  (a patient opted out of `Statements` email in `commoptout` gets none: 409 `opted_out`).
+  with no unsubscribe link: they always go to the patient's address. The chart's `Statements` email
+  opt-out (`commoptout`) is ignored for every purpose (decision 2026-12-12: a statement cannot be opted
+  out of, and the recurring charges' failure email always goes).
 - *Through the address's account:* SMTP (implicit TLS on port 465, STARTTLS otherwise as `UseSSL`
   says) with the stored password; Google and Microsoft through their mail APIs with the stored
   sign-in, its access token refreshed as needed. Limits the mail service states are kept: a Google

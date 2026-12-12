@@ -24671,8 +24671,8 @@ paths:
         or skip it, by the rule `sendEmailMessage`''s "The purpose" states, with the reason as the workflow''s items give
         it: `OptedOut`, `DoNotContact`, `NoAddress` (no email in the chart), `InvalidAddress`. The window shows the skipped
         patients and sends to the others; a patient whose state changes in between is still refused by the send itself. Reads
-        only; nothing is recorded. For `Individual`, `Statement` and `PaymentFailure` only the address is checked (and `PaymentFailure`''s
-        opt-out). Feature `EmailArea`.'
+        only; nothing is recorded. For `Individual`, `Statement` and `PaymentFailure` only the address is checked. Feature
+        `EmailArea`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -24972,22 +24972,23 @@ paths:
         \  `List-Unsubscribe` and `List-Unsubscribe-Post` headers, as `sendCommEmail` adds them. A list window\n  asks `checkEmailRecipients`\
         \ first, so staff see who is skipped and why before anything is sent.\n  `Statement` (a patient's account statement)\
         \ and `PaymentFailure` (the recurring charges' failure\n  email) are account email, not bulk: never skipped for an\
-        \ unsubscribe or the contact preference and\n  with no unsubscribe link, as the program sends them; `PaymentFailure`\
-        \ keeps the program's own check\n  (a patient opted out of `Statements` email in `commoptout` gets none: 409 `opted_out`).\n\
-        - *Through the address's account:* SMTP (implicit TLS on port 465, STARTTLS otherwise as `UseSSL`\n  says) with the\
-        \ stored password; Google and Microsoft through their mail APIs with the stored\n  sign-in, its access token refreshed\
-        \ as needed. Limits the mail service states are kept: a Google\n  address that reached its sending limit sends nothing\
-        \ until the time the service gave (at most 24\n  hours; 503 `sending_limit` with `Retry-After`), and a Microsoft address\
-        \ sends at most 30 messages a\n  minute (a send over it waits). A request the service may have accepted (a server\
-        \ error or a timeout\n  after the message was handed over) is never sent again by the server.\n\nThe message is recorded\
-        \ in `emailmessage` and `emailattach` whether or not it went (except a Direct\nmessage that could not be encrypted),\
-        \ as the program records it: `Sent`, `SentDirect`, or `SendFailed`\nwith `FailReason` (\"Sent failed with error: ...\"\
-        ), `MsgDateTime` the time sent, `UserNum` the caller\n(else 0), `MsgType` as sent (`Manual` when left out). A sent\
-        \ message is entered in the security log\n(`EmailSend`, \"Email Sent\", for `PatNum`). An address that is not set\
-        \ up (`CredentialState` `None` or\n`NeedsSignIn`, or a Google or Microsoft address whose OAuth client is not set up)\
-        \ is 409\n`address_not_ready` and records nothing. The response is the recorded message (`SentOrReceived`\n`SendFailed`\
-        \ when the mail service refused it: HTTP 200, the failure is the message's). Emits\n`emailmessage.sent` for a sent\
-        \ message and `emailmessage.created` or `emailmessage.updated` for the\nrecord.\n"
+        \ unsubscribe or the contact preference and\n  with no unsubscribe link: they always go to the patient's address.\
+        \ The chart's `Statements` email\n  opt-out (`commoptout`) is ignored for every purpose (decision 2026-12-12: a statement\
+        \ cannot be opted\n  out of, and the recurring charges' failure email always goes).\n- *Through the address's account:*\
+        \ SMTP (implicit TLS on port 465, STARTTLS otherwise as `UseSSL`\n  says) with the stored password; Google and Microsoft\
+        \ through their mail APIs with the stored\n  sign-in, its access token refreshed as needed. Limits the mail service\
+        \ states are kept: a Google\n  address that reached its sending limit sends nothing until the time the service gave\
+        \ (at most 24\n  hours; 503 `sending_limit` with `Retry-After`), and a Microsoft address sends at most 30 messages\
+        \ a\n  minute (a send over it waits). A request the service may have accepted (a server error or a timeout\n  after\
+        \ the message was handed over) is never sent again by the server.\n\nThe message is recorded in `emailmessage` and\
+        \ `emailattach` whether or not it went (except a Direct\nmessage that could not be encrypted), as the program records\
+        \ it: `Sent`, `SentDirect`, or `SendFailed`\nwith `FailReason` (\"Sent failed with error: ...\"), `MsgDateTime` the\
+        \ time sent, `UserNum` the caller\n(else 0), `MsgType` as sent (`Manual` when left out). A sent message is entered\
+        \ in the security log\n(`EmailSend`, \"Email Sent\", for `PatNum`). An address that is not set up (`CredentialState`\
+        \ `None` or\n`NeedsSignIn`, or a Google or Microsoft address whose OAuth client is not set up) is 409\n`address_not_ready`\
+        \ and records nothing. The response is the recorded message (`SentOrReceived`\n`SendFailed` when the mail service\
+        \ refused it: HTTP 200, the failure is the message's). Emits\n`emailmessage.sent` for a sent message and `emailmessage.created`\
+        \ or `emailmessage.updated` for the\nrecord.\n"
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
