@@ -232,6 +232,20 @@ assigned), and a client asks for a metric, a date range, a grouping and filters.
   response time), patient flow (wait, chair time, late starts, overruns, same-day visits, booking lead time,
   confirmations, open provider hours), the patient base (active, lost, reactivated, retained, unscheduled), online
   bookings and visit ratings.
+- Added 2026-12-11, from what practice-management publications say an owner tracks (metrics 73 to 101): the
+  hygiene department (its production and share of the practice's, visits, production per visit and per hour, the
+  share of visits with periodontal care and with fluoride), diagnosis and treatment (evaluations, the share that
+  led to planned treatment, treatment added and done the same day, case acceptance by patient, procedures by
+  code, production per day worked, problem visits), the revenue cycle (claims sent, denied, paid on the first
+  submission, days to submit, insurance not yet billed, the patient portion collected at the visit, receivables
+  over 90 days, credit balances, the share of the fee a payer's contract takes), the patient base (a patient's
+  yearly value, new patients referred by patients, new patients who came back) and the schedule (the third next
+  available opening, appointments scheduled, broken appointments rebooked).
+- **The schedule ahead:** a range may end after today for the metrics that describe the schedule (production
+  scheduled, the goal, appointments, confirmations, fill, open hours).
+- **Targets:** a metric may carry the practice's target range, a setting kept by the implementation and shown
+  by every client (`setAnalyticsMetricTarget`). Ten metrics start with a default from common published guidance;
+  rates that describe diagnosis and care have none.
 - **Aggregates only** by default: a metric returns counts and amounts, never patients. A drill-down to the
   patients behind a number is a separate permission and is audited.
 - An implementation may precompute metrics into its own tables on a schedule and states each metric's

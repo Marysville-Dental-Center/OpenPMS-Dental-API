@@ -96,6 +96,35 @@ Defined metrics (each one's full definition is in its `Definition`):
 | 70 | `feedback.ratings` | Count | Flow |
 | 71 | `feedback.rating.average` | Number | Ratio |
 | 72 | `feedback.positive.rate` | Percent | Ratio |
+| 73 | `hygiene.production` | Money | Flow |
+| 74 | `hygiene.production.share` | Percent | Ratio |
+| 75 | `hygiene.visits` | Count | Flow |
+| 76 | `hygiene.production.per.visit` | Money | Ratio |
+| 77 | `hygiene.production.per.hour` | Money | Ratio |
+| 78 | `hygiene.perio.rate` | Percent | Ratio |
+| 79 | `hygiene.fluoride.rate` | Percent | Ratio |
+| 80 | `visits.exams` | Count | Flow |
+| 81 | `treatment.diagnostic.rate` | Percent | Ratio |
+| 82 | `treatment.sameday` | Money | Flow |
+| 83 | `treatment.acceptance.patients.rate` | Percent | Ratio |
+| 84 | `procedures.completed` | Count | Flow |
+| 85 | `production.per.day` | Money | Ratio |
+| 86 | `visits.emergency` | Count | Flow |
+| 87 | `claims.submitted` | Count | Flow |
+| 88 | `claims.denied.rate` | Percent | Ratio |
+| 89 | `claims.clean.rate` | Percent | Ratio |
+| 90 | `claims.days.to.submit` | Days | Ratio |
+| 91 | `claims.unsent` | Money | Snapshot |
+| 92 | `collections.timeofservice.rate` | Percent | Ratio |
+| 93 | `ar.over90.rate` | Percent | Ratio |
+| 94 | `cost.writeoffs.rate` | Percent | Ratio |
+| 95 | `ar.credits` | Money | Snapshot |
+| 96 | `patients.value.annual` | Money | Ratio |
+| 97 | `patients.new.referred.rate` | Percent | Ratio |
+| 98 | `patients.new.returned.rate` | Percent | Ratio |
+| 99 | `schedule.next.available` | Days | Snapshot |
+| 100 | `appointments.scheduled` | Count | Flow |
+| 101 | `appointments.broken.rebooked.rate` | Percent | Ratio |
 
 What the metrics from 28 count (cost, efficiency, leads, conversations, patient flow and the patient
 base; each one's `Definition` says the same in full):
@@ -148,6 +177,73 @@ base; each one's `Definition` says the same in full):
 | `feedback.rating.average` | The mean of those ratings (1 to 5) | `Provider` |
 | `feedback.positive.rate` | Ratings at or above the practice's positive threshold over all ratings | `Provider` |
 
+What the metrics from 73 count (the hygiene department, diagnosis, the revenue cycle, the patient
+base and the schedule ahead):
+
+| Key | What it counts | Groupings beyond time |
+|---|---|---|
+| `hygiene.production` | `production.completed` for hygiene procedures: completed procedures whose code is marked as hygiene (`procedurecode.IsHygiene`) | `Provider`, `Clinic` |
+| `hygiene.production.share` | `hygiene.production` over `production.completed` | `Clinic` |
+| `hygiene.visits` | Completed appointments with at least one hygiene procedure, by the appointment's date | `Provider`, `Clinic`, `Weekday` |
+| `hygiene.production.per.visit` | `hygiene.production` over `hygiene.visits` | `Provider`, `Clinic` |
+| `hygiene.production.per.hour` | `hygiene.production` over the scheduled hours (as in `production.goal`) of the providers marked as hygienists (`provider.IsSecondary`) | `Provider`, `Clinic` |
+| `hygiene.perio.rate` | Of the hygiene visits of patients aged 18 or over, those with scaling and root planing or periodontal maintenance (CDT D4341, D4342, D4910). A description of the patients seen, not a goal: an implementation gives it no default target | `Provider`, `Clinic` |
+| `hygiene.fluoride.rate` | Of the hygiene visits, those with a topical fluoride (CDT D1206, D1208). No default target | `Provider`, `Clinic` |
+| `visits.exams` | Evaluations completed: completed procedures with CDT D0120, D0140, D0150, D0160, D0170 or D0180, each patient once a day | `Provider`, `Clinic` |
+| `treatment.diagnostic.rate` | Of the patients `visits.exams` counts, those for whom a procedure other than a diagnostic or preventive one was treatment-planned (`DateTP`) the same day. No default target | `Provider`, `Clinic` |
+| `treatment.sameday` | The fees of procedures treatment-planned and completed the same day, diagnostic and preventive procedures excluded: treatment added to a visit | `Provider`, `ProcedureCategory`, `Clinic` |
+| `treatment.acceptance.patients.rate` | Of the patients presented treatment in the period (as `treatment.presented`), those who accepted any of it (as `treatment.accepted`): case acceptance by patient, beside the rate by fees | `Provider`, `Clinic` |
+| `procedures.completed` | The number of procedures completed (the procedures `production.completed` sums) | `Provider`, `ProcedureCategory`, `ProcedureCode`, `Clinic` |
+| `production.per.day` | `production.completed` over the days with at least one completed appointment (for a provider, the days that provider had one) | `Provider`, `Clinic` |
+| `visits.emergency` | Completed appointments with a problem-focused evaluation (CDT D0140): patients who came in with a problem | `Provider`, `Clinic`, `Weekday` |
+| `claims.submitted` | Claims sent, by `DateSent`; preauthorizations excluded. `Count` only | `Payer`, `Clinic` |
+| `claims.denied.rate` | Of the claims received in the period (by `DateReceived`), those that paid nothing: `InsPayAmt` zero with no write-off | `Payer`, `Clinic` |
+| `claims.clean.rate` | Of the claims received in the period, those paid on the first submission: never resent (`DateResent` empty), with no supplemental payment, and not counted by `claims.denied.rate` | `Payer`, `Clinic` |
+| `claims.days.to.submit` | For claims sent in the period, the mean days from the date of service to `DateSent` | `Payer`, `Clinic` |
+| `claims.unsent` | Insurance not yet billed at the period's end: the fees of completed procedures with an insurance estimate on no claim, and of claims made and not sent | `Payer`, `ClaimAgeBucket` (by days since the procedure), `Clinic` |
+| `collections.timeofservice.rate` | Patient payments dated the day of a completed appointment of that patient's family, over the patient portion of that day's completed production (fee less insurance estimate and estimated write-off) | `Provider`, `Clinic` |
+| `ar.over90.rate` | The `90+` bucket of `ar.aging` over `ar.total`, at the period's end | `Clinic` |
+| `cost.writeoffs.rate` | `cost.writeoffs` over the fees of the procedures those claim procedures belong to: what share of the office fee a payer's contract takes | `Payer`, `Provider`, `Clinic` |
+| `ar.credits` | Credit balances at the period's end: the families `ar.total` counts whose balance is below zero, as a positive amount the practice owes back | `Clinic` |
+| `patients.value.annual` | `production.net` of the 12 months to the period's end over `patients.active` then: what an active patient is worth a year | `Clinic` |
+| `patients.new.referred.rate` | Of the patients `patients.new` counts, those whose referral source is another patient (`refattach` from a `referral` with a `PatNum`): word of mouth | `Clinic` |
+| `patients.new.returned.rate` | Of the patients `patients.new` counted in the 12 months that ended 6 months before the period's end, those with a completed appointment on a later day than their first | `Provider`, `Clinic` |
+| `schedule.next.available` | At the period's end, the days to the third open slot of at least 30 minutes on a provider's schedule (the third, so one cancellation does not hide a full book); ungrouped, the soonest provider | `Provider`, `Clinic` |
+| `appointments.scheduled` | Appointments on the schedule (scheduled or completed), by `AptDateTime` | `Provider`, `AppointmentType`, `Clinic`, `Weekday` |
+| `appointments.broken.rebooked.rate` | Of the appointments `appointments.broken` counts, those whose patient has since had another appointment made (scheduled or completed, made after the break) | `BrokenKind`, `Provider`, `Clinic` |
+
+`production.completed` (2) also groups by `ProcedureCode`, and `ar.total` (6) by `PaymentSource` (who is
+expected to pay: the insurance estimates pending, or the patient).
+
+**The schedule ahead.** A range may end after today for the metrics that describe the schedule:
+`production.scheduled`, `production.goal`, `appointments.scheduled`, `appointments.confirmed.rate` (the
+confirmation status as it stands), `schedule.fill.rate` and `schedule.open.hours`. Every other metric
+has nothing after today: its rows stop there.
+
+**Targets.** A metric may carry the practice's target (`Target`): a range its value is meant to stay
+in. Targets are settings of the implementation, changed with `setAnalyticsMetricTarget`; a client
+shows them and never keeps its own. An implementation starts these metrics with the defaults below,
+which are common published guidance for a general practice (dental associations' and practice
+management publications' ranges, which differ from one another), a starting point for the practice
+to replace with its own; every other metric starts with none:
+
+| Key | Default target |
+|---|---|
+| `collections.rate` | 98 or more |
+| `cost.overhead.rate` | 65 or less |
+| `hygiene.production.share` | 25 to 35 |
+| `hygiene.reappointment.rate` | 85 or more |
+| `schedule.fill.rate` | 90 or more |
+| `ar.days` | 45 or less |
+| `ar.over90.rate` | 20 or less |
+| `claims.clean.rate` | 95 or more |
+| `claims.denied.rate` | 5 or less |
+| `claims.days.to.submit` | 2 or less |
+
+Rates that describe diagnosis and care (`hygiene.perio.rate`, `hygiene.fluoride.rate`,
+`treatment.diagnostic.rate`) have no default target: what a patient needs is a clinical judgment, not
+a number to reach.
+
 `comm.calls` (22) and `visits.patient` (12) also group by `Weekday`, `HourOfDay` and `WeekdayHour`
 (a visit by its scheduled start). Metrics computed from the
 program's accounting need `Accounting`, and `labor.hours` and the metric over it need `TimecardsEditAll`,
@@ -175,7 +271,7 @@ Operation: `getAnalyticsMetricsValues` · since 1.0 · permission: `Reports` or 
 |---|---|---|---|
 | `MetricNums` | query | array of integer (int64) | **required** · The metrics, at most 50. |
 | `From` | query | string (date) | **required** · First day of the range (practice calendar). |
-| `To` | query | string (date) | **required** · Last day of the range, inclusive. A range is at most 5 years. |
+| `To` | query | string (date) | **required** · Last day of the range, inclusive. A range is at most 5 years. It may be after today, at most a year ahead: the metrics that describe the schedule have values there, the others have none. |
 | `GroupBy` | query | array of [AnalyticsGrouping](enums.md#analyticsgrouping) | Up to two groupings: at most one time grouping (`Day`, `Week`, `Month`, `Quarter`, `Year`) and at most one other. Without it, one row for the whole range. |
 | `ProvNum` | query | array of integer (int64) | Only these providers. |
 | `OperatoryNum` | query | array of integer (int64) | Only these operatories. |
@@ -240,7 +336,7 @@ Operation: `getAnalyticsMetricValues` · since 1.0 · permission: `Reports` or `
 |---|---|---|---|
 | `MetricNum` | path | integer (int64) | **required** · The metric's number (1 to 999 are defined by this specification). |
 | `From` | query | string (date) | **required** · First day of the range (practice calendar). |
-| `To` | query | string (date) | **required** · Last day of the range, inclusive. A range is at most 5 years. |
+| `To` | query | string (date) | **required** · Last day of the range, inclusive. A range is at most 5 years. It may be after today, at most a year ahead: the metrics that describe the schedule have values there, the others have none. |
 | `GroupBy` | query | array of [AnalyticsGrouping](enums.md#analyticsgrouping) | Up to two groupings: at most one time grouping (`Day`, `Week`, `Month`, `Quarter`, `Year`) and at most one other. Without it, one row for the whole range. |
 | `ProvNum` | query | array of integer (int64) | Only these providers. |
 | `OperatoryNum` | query | array of integer (int64) | Only these operatories. |
@@ -280,7 +376,7 @@ Operation: `listAnalyticsMetricPatients` · since 1.0 · permission: `AnalyticsD
 |---|---|---|---|
 | `MetricNum` | path | integer (int64) | **required** · The metric's number (1 to 999 are defined by this specification). |
 | `From` | query | string (date) | **required** · First day of the range (practice calendar). |
-| `To` | query | string (date) | **required** · Last day of the range, inclusive. A range is at most 5 years. |
+| `To` | query | string (date) | **required** · Last day of the range, inclusive. A range is at most 5 years. It may be after today, at most a year ahead: the metrics that describe the schedule have values there, the others have none. |
 | `ProvNum` | query | array of integer (int64) | Only these providers. |
 | `OperatoryNum` | query | array of integer (int64) | Only these operatories. |
 | `AppointmentTypeNum` | query | array of integer (int64) | Only these appointment types. |
@@ -322,6 +418,30 @@ Request body (`application/json`): object
 | Response | Meaning |
 |---|---|
 | `202` | Queued; the metric's freshness shows the refresh. (application/json: [AnalyticsFreshness](#analyticsfreshness)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /analytics/metrics/{MetricNum}/Target`
+
+**Set the practice's target for a metric.**
+
+Sets the range the metric's value is meant to stay in (`Low`, `High`, in the metric's unit; one of them may be null), or removes the target (both null). The target is a setting of the practice, kept by the implementation and shown by every client in the catalog's `Target`; it changes no value. `Low` above `High` is 422.
+
+Operation: `setAnalyticsMetricTarget` · since 1.0 · permission: `GraphicalReportSetup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `MetricNum` | path | integer (int64) | **required** · The metric's number (1 to 999 are defined by this specification). |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The metric, with its target. (application/json: [AnalyticsMetric](#analyticsmetric)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
@@ -373,6 +493,7 @@ Operation: `listAnalyticsFreshness` · since 1.0 · permission: `Reports` or `Gr
 | `Filters` | array of [AnalyticsFilter](enums.md#analyticsfilter) | **required** · The filters it supports. |
 | `Permission` | array of string | **required** · The permissions (any one) needed to read its values, as `EnumPermType` names. |
 | `DrillDown` | boolean | **required** · Whether the patients behind its values can be listed (with the drill-down permission). |
+| `Target` | [AnalyticsTarget](#analyticstarget) or null | The practice's target for the metric; null or absent when it has none. |
 | `Freshness` | [AnalyticsFreshness](#analyticsfreshness) | **required** |
 
 ### AnalyticsDefinition
@@ -419,6 +540,16 @@ What the metric counts, written so two implementations compute the same number.
 | `Date` | string (date), or null | The date that put the record in the range. |
 | `Records` | array of object | The records behind the patient's share. |
 
+### AnalyticsTarget
+
+The range a metric's value is meant to stay in, in the metric's unit: at or above `Low`, at or below `High`. One of them may be null (98 or more; 65 or less).
+
+| Field | Type | Notes |
+|---|---|---|
+| `Low` | number, or null | **required** |
+| `High` | number, or null | **required** |
+| `Source` | one of `Default`, `Practice` | **required** · read-only · `Default` is the starting value this specification gives; `Practice` was set by the practice. |
+
 ### AnalyticsValues
 
 | Field | Type | Notes |
@@ -463,6 +594,7 @@ The keys of one group; only the requested groupings are present.
 | `AccountNum` | integer (int64), or null | For `ExpenseAccount`: the accounting account. |
 | `LaboratoryNum` | integer (int64), or null | Null for lab cases without a laboratory. |
 | `SupplierNum` | integer (int64), or null |  |
+| `CodeNum` | integer (int64), or null | For `ProcedureCode`: the procedure code; `Label` is the code and its description. |
 | `Bucket` | string, or null | For bucket groupings: `0-30`, `31-60`, `61-90`, `90+`; `Patient` or `Insurance`; `Inbound` or `Outbound`; a call outcome; `Missed` or `Cancelled`; a referral source's name; a weekday (`Monday`), an hour (`09`) or both (`Monday 09`); a lost reason; an inbox reason. |
 | `Label` | string, or null | A display label for the non-time key (a provider's abbreviation |
 

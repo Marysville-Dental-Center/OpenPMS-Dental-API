@@ -973,6 +973,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `payments.schedule.updated` | `/payments/schedules` | A recurring charge was created or changed. | `AccountModule` |
 | `analytics.metric.refreshed` | `/analytics/metrics` | A metric's precomputed values were refreshed; clients showing it may re-read. | `Reports`, `GraphicalReports`, `ReportProdInc` |
 | `analytics.metric.refreshfailed` | `/analytics/metrics` | A metric's scheduled refresh failed; its values stay at the previous refresh. A workflow alert is raised as well. | `GraphicalReportSetup` |
+| `analytics.metric.targetchanged` | `/analytics/metrics` | The practice's target for a metric was set or removed. | `Reports`, `GraphicalReports`, `ReportProdInc`, `DashboardWidget` |
 | `analytics.dashboard.created` | `/analytics/dashboards` | A dashboard was saved. | `Reports`, `GraphicalReports`, `DashboardWidget` |
 | `analytics.dashboard.updated` | `/analytics/dashboards` | A dashboard's metrics or layout changed. | `Reports`, `GraphicalReports`, `DashboardWidget` |
 | `analytics.dashboard.deleted` | `/analytics/dashboards` | A dashboard was deleted. | `Reports`, `GraphicalReports`, `DashboardWidget` |
