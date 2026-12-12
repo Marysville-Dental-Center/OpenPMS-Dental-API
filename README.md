@@ -22,34 +22,35 @@ each is off until the practice turns it on.
 ## Status
 
 **Version 1.0, first complete draft** (2026-11-28). The design was accepted on 2026-11-28
-([proposal](docs/proposal.md), [decisions](docs/decisions.md)); the files validate as OpenAPI 3.1.
+([proposal](docs/proposal.md), [decisions](docs/decisions.md)); the files validate as OpenAPI 3.1. It has grown
+since by additions only; the counts below are as of 2026-12-12.
 
 | | |
 |---|---|
-| Paths / operations | 1,090 / 1,984 |
-| Schemas | 2,098 |
-| Event types | 970 |
-| Open PMS - Dental tables | all 459 decided: 342 served by PMS core, 117 left out with a reason ([coverage](docs/coverage.md)) |
+| Paths / operations | 1,166 / 2,069 |
+| Schemas | 2,157 |
+| Event types | 980 |
+| Open PMS - Dental tables | 462: 342 served by PMS core, 117 left out with a reason, 3 not yet decided ([coverage](docs/coverage.md)) |
 
 ## What it covers
 
 | Part | Paths | Operations | Serves |
 |---|---:|---:|---|
-| PMS core | 797 | 1,604 | The practice management data in Open Dental's shape: patients and families, appointments and schedules, insurance and claims, the ledger, procedures and treatment plans, clinical records, documents and sheets, tasks and notes, users and security, setup, EHR, and the rest of the program's tables |
+| PMS core | 837 | 1,653 | The practice management data in Open Dental's shape: patients and families, appointments and schedules, insurance and claims, the ledger, procedures and treatment plans, clinical records, documents and sheets, tasks and notes, users and security, setup, EHR, and the rest of the program's tables |
 | Scheduling | 37 | 50 | Booking rules as data, open times, bookings, requests staff confirm, the waitlist, one-time booking links |
 | Forms | 10 | 17 | Which forms and consents are due, filling and signing them, archived signed PDFs |
 | Patient | 32 | 39 | A patient's own self-service (under a patient token), and intake of new patients and referrals |
 | Front desk | 24 | 27 | Shared devices and their short sessions, check-in, the day's schedule, the time clock |
-| Communication | 52 | 68 | Contacts and prospects, notes, the follow-up inbox, calls, recordings and voicemail, texts, email, fax, opt-outs, softphone settings |
+| Communication | 53 | 69 | Contacts and prospects, notes, the follow-up inbox, calls, recordings and voicemail, texts, email, fax, opt-outs, softphone settings |
 | Clearinghouse | 40 | 49 | Claims and replies as X12, eligibility, claim status, attachments, routing electronic → fax → mail, payers, evidence |
-| Workflow | 23 | 32 | Reminders, recalls, follow-ups and other scheduled work, configured from the client; runs with reasons; alerts staff see |
+| Workflow | 41 | 50 | Reminders, recalls, follow-ups and other scheduled work, configured from the client; runs with reasons; alerts staff see |
 | Speech | 18 | 22 | Dictation jobs and the transcription queue, live phrases, structured drafts from transcripts (off until turned on), consent to record a conversation |
 | Identity and audit | 22 | 27 | Certificate-bound sessions and tokens, permissions, who viewed or changed what |
 | Payments | 18 | 25 | Processor-neutral payments: hosted card fields, tokens only |
-| Analytics | 9 | 12 | Business metrics as defined measures, with groupings and filters, never SQL |
-| System | 8 | 12 | Health, capabilities, the event stream, webhooks |
+| Analytics | 10 | 13 | Business metrics as defined measures (104 so far), with groupings and filters, the practice's target for a metric, and the patients behind a number as a separate, audited permission; never SQL |
+| System | 24 | 28 | Health, capabilities, the event stream, webhooks, the settings catalog |
 
-61 operations are **billing writes** (they change the ledger or insurance); see the proposal, section 8.
+67 operations are **billing writes** (they change the ledger or insurance); see the proposal, section 8.
 
 ## The design in brief
 
