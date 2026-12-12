@@ -40,6 +40,11 @@ claim; a claim that did not go through the implementation is named by the payer'
 `TRN02` and `REF*1K`, and the client matches it by the patient, the member number, the service dates and
 the charge.
 
+With the feature `EraPosting` on `/workflow/jobs` listed, the implementation imports `Remittance835` reports
+into the practice's ERA records itself, posts those the practice set to post automatically (the `EraPosting`
+workflow job, decision 2026-12-12), and acknowledges each with the `EtransNum` of its import; a client then
+imports none of them and picks up only the other types.
+
 Operation: `listClearinghouseReports` · since 1.0 · permission: `ClaimSend` or `ClaimView`
 
 | Parameter | In | Type | Notes |

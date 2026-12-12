@@ -386,7 +386,7 @@ serves, which are left out on purpose, and which are not decided yet.
 | `confirmationrequest` (ConfirmationRequest) | removed: eServices appointment confirmation requests; confirmations are the scheduling part's bookings/Confirm. |
 | `conngroupattach` (ConnGroupAttach) | internal: the Central Manager's own grouping of database connections, not practice data. |
 | `connectiongroup` (ConnectionGroup) | internal: the Central Manager's own grouping of database connections, not practice data. |
-| `creditcard` (CreditCard) | superseded: saved cards (processor tokens) and recurring charges are the payments part's saved methods and schedules. |
+| `creditcard` (CreditCard) | superseded: saved cards hold processor tokens; a patient-facing application's saved methods and schedules are the payments part's, and the program's recurring charges on its saved cards are the RecurringCharges workflow job (listDueRecurringCharges). |
 | `custrefentry` (CustRefEntry) | hq: Open Dental headquarters' customer reference tracking. |
 | `custreference` (CustReference) | hq: Open Dental headquarters' customer reference tracking (a row is made per patient but only headquarters uses it). |
 | `dashboardar` (DashboardAR) | internal: a cache of monthly receivables totals for the dashboard, refilled when cleared. |
@@ -438,7 +438,7 @@ serves, which are left out on purpose, and which are not decided yet.
 | `promotion` (Promotion) | removed: campaigns of the removed hosted mass e-mail service. |
 | `promotionlog` (PromotionLog) | removed: sends of the removed hosted mass e-mail service. |
 | `queryfilter` (QueryFilter) | internal: filters of the Query Monitor, a database tool that shows running SQL. |
-| `recurringcharge` (RecurringCharge) | superseded: recurring card charges and their outcomes are payments/schedules. |
+| `recurringcharge` (RecurringCharge) | superseded: the RecurringCharges workflow job writes them, and its runs and attempts show them (getBillingChargeRun, resolveRecurringChargeInDoubt); a patient-facing application's schedules are payments/schedules. |
 | `registrationkey` (RegistrationKey) | removed: registration keys and license checks were removed. |
 | `replicationserver` (ReplicationServer) | internal: database replication settings. |
 | `reseller` (Reseller) | hq: headquarters' reseller accounts, with reseller portal credentials. |

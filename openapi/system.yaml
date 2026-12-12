@@ -265,8 +265,12 @@ paths:
         |---|---|---|---|
         | `Podium` | `ApiToken` (practice) | Sends review invitations: the `PodiumInvitations` workflow job | `Podium` |
         | `CareCredit` | `ClientId`, `ClientSecret` (practice) | The whole CareCredit area: every call to the financing vendor (hosted pages, results, batch QuickScreen) and the one writer of `carecreditwebresponse` (`/carecredit`; the `CareCreditResults` and `CareCreditQuickScreen` jobs) | `CareCredit` |
-        | `PaySimple` | `ApiUserName`, `ApiKey` (practice default, and per clinic) | Keeps the ACH payments' status (`/paysimple`; the `PaySimpleAchStatus` job). The program's own card and bank charges are not moved: the program keeps its copy of these credentials for them until the payments area moves | `PaySimpleAchStatus` |
+        | `PaySimple` | `ApiUserName`, `ApiKey` (practice default, and per clinic) | Keeps the ACH payments' status (`/paysimple`; the `PaySimpleAchStatus` job), and charges recurring card and bank account charges (the `RecurringCharges` job). The program's own charges at the desk are not moved: the program keeps its copy of these credentials for them until the payments area moves | `PaySimpleAchStatus`, `RecurringCharges` (on `/workflow/jobs`) |
         | `Transworld` | `SftpPassword` (Headquarters, and per clinic) | Sends the account updates of the guarantors placed with the collection agency (the `TransworldSync` job). The program's own messages (the A/R Manager's placements, suspend, reinstate and cancel) are not moved: the program keeps its copy of the password for them until that area moves | `TransworldSync` |
+        | `PayConnect` | `ApiKey` (practice), `Secret` (practice default, and per clinic) | Charges recurring charges on PayConnect 2 tokens (the `RecurringCharges` job). The program keeps its copy for its charges at the desk, as for PaySimple | `RecurringCharges` (on `/workflow/jobs`) |
+        | `EdgeExpress` | `XWebID`, `AuthKey`, `TerminalID` (practice default, and per clinic) | Charges recurring charges on EdgeExpress aliases, card not present (the `RecurringCharges` job). The program keeps its copy for its charges at the desk | `RecurringCharges` (on `/workflow/jobs`) |
+        | `Xcharge` | `XWebID`, `AuthKey`, `TerminalID` (practice default, and per clinic) | Charges recurring charges on X-Charge aliases through X-Web (the `RecurringCharges` job), as the program's automated mode did; the desktop X-Charge client is never used. The program keeps its copy for its charges at the desk | `RecurringCharges` (on `/workflow/jobs`) |
+        | `MeetInTheCloud` | `AppId`, `AppKey` (practice default, and per clinic) | Charges recurring charges on Global Payments V2 saved cards (the `RecurringCharges` job). The program keeps its copy for its charges at the desk | `RecurringCharges` (on `/workflow/jobs`) |
 
         A credential of scope `Clinic` is set for `ClinicNum` 0 (the practice's default) and may be set for a clinic,
         which then uses its own; the default applies to a clinic with none, as the program link's properties do. Each
@@ -383,7 +387,9 @@ paths:
           Headquarters' when the clinic has none) and closes the connection, as the program's connection check does;
           the server's host key is checked against the program's remembered SSH host keys (a changed key: `Passed`
           false, the message naming both fingerprints, and nothing sent).
-        - `Podium`: the program has no test; `409` `test_not_offered`.
+        - `PayConnect` and `MeetInTheCloud`: the test the program's setup window makes for that processor, which
+          charges nothing (decision 2026-12-12).
+        - `Podium`, `EdgeExpress` and `Xcharge`: the program has no test; `409` `test_not_offered`.
         Emits `programlink.updated` when a test is recorded.
       tags: [Program link credentials]
       x-since: "1.0"

@@ -24,7 +24,7 @@ excluded:
   Promotion: "removed: campaigns of the removed hosted mass e-mail service."
   PromotionLog: "removed: sends of the removed hosted mass e-mail service."
   QueryFilter: "internal: filters of the Query Monitor, a database tool that shows running SQL."
-  RecurringCharge: "superseded: recurring card charges and their outcomes are payments/schedules."
+  RecurringCharge: "superseded: the RecurringCharges workflow job writes them, and its runs and attempts show them (getBillingChargeRun, resolveRecurringChargeInDoubt); a patient-facing application's schedules are payments/schedules."
   RegistrationKey: "removed: registration keys and license checks were removed."
   ReplicationServer: "internal: database replication settings."
   Reseller: "hq: headquarters' reseller accounts, with reseller portal credentials."

@@ -33,7 +33,7 @@ excluded:
   ConnGroupAttach: "internal: the Central Manager's own grouping of database connections, not practice data."
   ConnectionGroup: "internal: the Central Manager's own grouping of database connections, not practice data."
   CommOptOut: "superseded: opt-outs are the comm part's comm/optouts (its schema name CommOptOut is taken there, so the table cannot also be a core resource)."
-  CreditCard: "superseded: saved cards (processor tokens) and recurring charges are the payments part's saved methods and schedules."
+  CreditCard: "superseded: saved cards hold processor tokens; a patient-facing application's saved methods and schedules are the payments part's, and the program's recurring charges on its saved cards are the RecurringCharges workflow job (listDueRecurringCharges)."
   CustRefEntry: "hq: Open Dental headquarters' customer reference tracking."
   CustReference: "hq: Open Dental headquarters' customer reference tracking (a row is made per patient but only headquarters uses it)."
   DashboardAR: "internal: a cache of monthly receivables totals for the dashboard, refilled when cleared."

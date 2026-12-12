@@ -1112,7 +1112,7 @@ Operation: `listPayPlans` · since 1.0 · permission: `AccountModule`
 
 **Create a payment plan.**
 
-Creates a dynamic payment plan over the procedures and adjustments given, with either an amount per charge (`PayAmt`) or a number of payments, from which the amount is worked out (the number itself is not kept). Terms text (date, total, rate and cost of the plan) is written into `Note` ahead of any note given. A plan with interest (`APR` above 0) must be locked. `ChargeFrequency` defaults to monthly and `DatePayPlanStart` to a month after `PayPlanDate`. Charges fall due on schedule as production is completed (`DynamicPayPlanTPOption` decides how planned treatment counts); they are issued by the daily job the client's service runs, which moves to the API with the billing engine. Older patient plans and insurance payment plans are made in the client.
+Creates a dynamic payment plan over the procedures and adjustments given, with either an amount per charge (`PayAmt`) or a number of payments, from which the amount is worked out (the number itself is not kept). Terms text (date, total, rate and cost of the plan) is written into `Note` ahead of any note given. A plan with interest (`APR` above 0) must be locked. `ChargeFrequency` defaults to monthly and `DatePayPlanStart` to a month after `PayPlanDate`. Charges fall due on schedule as production is completed (`DynamicPayPlanTPOption` decides how planned treatment counts); they are issued by the `PayPlanCharges` workflow job at the practice's payment plan run time, and for one plan by `issueDynamicPayPlanCharges` (decision 2026-12-12). Older patient plans and insurance payment plans are made in the client.
 
 Operation: `createPayPlan` · since 1.0 · permission: `PayPlanEdit` · billing write (see the proposal, section 8)
 
@@ -1215,6 +1215,30 @@ Operation: `closePayPlan` · since 1.0 · permission: `PayPlanEdit` · billing w
 | Response | Meaning |
 |---|---|
 | `200` | The result. (application/json: [PayPlan](#payplan)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /payplans/{PayPlanNum}/IssueCharges`
+
+**Issue a dynamic payment plan's charges due up to today.**
+
+What the Open PMS program does when a dynamic payment plan's window opens, and the `PayPlanCharges` workflow job does for every open dynamic plan each day: every charge due up to today that is not issued yet, and the plan's prepayments moved onto them by an income transfer, as `listWorkflowJobTypes`, "The billing charges", says. One rule for both (decision 2026-12-12). A plan that is not dynamic or is closed: 409 `not_open_dynamic`. Nothing due: nothing written. It waits for no billing run; a run of the job issuing the same plan meanwhile issues nothing twice (the plan's charges are read and written in one transaction). Emits `payplancharge.created` for each charge and `payment.created` for a transfer. Feature `PayPlanCharges` on `/workflow/jobs`.
+
+Operation: `issueDynamicPayPlanCharges` · since 1.0 · permission: `AccountModule` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PayPlanNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The plan, after its charges were issued. (application/json: [PayPlan](#payplan)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |

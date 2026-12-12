@@ -33,6 +33,11 @@ x-tags:
     description: >-
       The practice's statement runs (making and sending statements, the billing engine's first part), a
       statement's PDF, and the print batches of mail statements that staff print and mail (decision 2026-12-12).
+  - name: Workflow billing charges
+    description: >-
+      The runs of the practice's billing charge jobs that the Open PMS program's windows start (Repeating Charges,
+      Recurring Charges, the Family Balancer), the recurring charges due, and settling a card charge whose outcome was
+      not known (decision 2026-12-12).
 x-events:
   - {Type: workflow.job.created, Resource: /workflow/jobs, Description: A job was configured., Permission: [WorkflowSetup]}
   - {Type: workflow.job.updated, Resource: /workflow/jobs, Description: 'A job''s settings, trigger or state changed (including pausing and resuming).', Permission: [WorkflowSetup]}
@@ -98,11 +103,15 @@ paths:
         | `PredeterminationFollowUp` | Watches the predeterminations providers decided (`workflow/predeterminations`): when an answer raised the patient's portion by more than a tolerance, files a staff task to tell the patient; when no answer is back a set number of working days before the appointment that holds the procedure (unless only treatment options the patient declined hold it, `DeclinedOption`), files a staff task to go ahead or move it; marks an estimate lapsed after its lapse date (`WorkflowPredeterminationSettings`) |
         | `ClearinghouseDelivery` | Sends claims and attachments to payers on the channel each payer offers (electronic, fax, mail) |
         | `ClearinghouseCollection` | Collects replies from payers (acknowledgements, status, remittance, and predeterminations' answers as 835s with `CLP02` 25, each line's estimate an `OA 101` adjustment, which the client posts to its preauthorization) into `clearinghouse/reports`; keeps an answer's lapse date and notes for `workflow/predeterminations` |
-        | `EraPosting` | Turns 835 remittance into claim payments through PMS core, matching claims by `CLP01` and service lines by their line identifiers; while it is enabled, the client's own automatic ERA posting must be off for that clearinghouse so nothing is posted twice. **Waits for the billing engine** |
+        | `EraPosting` | The ERAs (835s) the API's own clearinghouse collects: imported into the practice's ERA records as the Open PMS program imports a report, and, for payers the practice set to post fully automatically, posted as claim payments as the program's fully automatic ERA posting posts them; what cannot be posted waits in the program's ERA list for staff, as before. Runs when a remittance is collected, and every 15 minutes for any left. The client no longer picks up 835s of this clearinghouse (`listClearinghouseReports`) once the feature is listed, so nothing is imported or posted twice; the other clearinghouses' reports and their posting stay the client's. One job per practice, made by the implementation; "Automatic ERA posting" below (decision 2026-12-12). Until the feature `EraPosting` is listed it is `WaitingForBillingEngine` |
         | `ClaimCreation` | Creates claims for completed procedures. **Waits for the billing engine** |
         | `ClaimSubmission` | Marks created claims sent and submits them as 837 batches. **Waits for the billing engine** |
         | `Statements` | The practice's billing statements: at the practice's times (`TriggerFrom` `Practice`: the program's scheduled processes with `ScheduledAction` `Statements`) it runs aging, deletes the last run's unsent e-mail and electronic statements, makes statements as the program's Billing Defaults say (per clinic where set), draws each from the practice's statement sheet layouts and files it, and e-mails it, sends it to the practice's electronic statement service, or puts it in a print batch for staff to print and mail (with an alert); the program's Billing Options and Billing List make and send statements as runs of it (`createBillingStatements`, `sendStatements`). One job per practice, made by the implementation; "Statements and aging" below (decision 2026-12-12). Until the feature `Statements` is listed it is `WaitingForBillingEngine` |
         | `Aging` | Recomputes and stores every family's aging at the practice's automated aging time (`TriggerFrom` `Practice`: the program's preference `AgingServiceTimeDue`), when a client asks (`runAging`), and as the first step of a statement run. One job per practice, made by the implementation; "Statements and aging" below (decision 2026-12-12). Until the feature `Aging` is listed it is `WaitingForBillingEngine` |
+        | `RepeatingCharges` | The program's Tools > Repeating Charges, automated: daily at the practice's time (`TriggerFrom` `Practice`: the preference `RepeatingChargesAutomatedTime` while `RepeatingChargesAutomated` is on) it posts each repeating charge's due billing dates as completed procedures, makes their claims and allocates prepayments, as the program's tool does; the program's window runs it (`runRepeatingCharges`). One job per practice, made by the implementation; "The billing charges" below (decision 2026-12-12). Until the feature `RepeatingCharges` is listed it is `WaitingForBillingEngine` |
+        | `PayPlanCharges` | Dynamic payment plans' charges: daily at the practice's time (`TriggerFrom` `Practice`: the preference `DynamicPayPlanRunTime`) it issues every charge due up to today on every open dynamic plan and moves the plan's prepayments into them, as Open Dental's service did; a plan's window issues one plan's (`issueDynamicPayPlanCharges`). One job per practice, made by the implementation; "The billing charges" below. Until the feature `PayPlanCharges` is listed it is `WaitingForBillingEngine` |
+        | `RecurringCharges` | The program's Recurring Charges list, automated: daily at the practice's time (`TriggerFrom` `Practice`: the preference `RecurringChargesAutomatedTime` while `RecurringChargesAutomatedEnabled` is on) it charges each due card or bank account at its processor through the program link the API holds the credentials of, posts approved charges as payments, inactivates declined cards when the practice says so and sends the failure e-mail; never charges twice; the program's window charges the cards it chooses (`runRecurringCharges`). One job per practice, made by the implementation; "The billing charges" below. Until the feature `RecurringCharges` is listed it is `WaitingForBillingEngine` |
+        | `FamilyBalancer` | The program's Family Balancer, automated: daily at the practice's time (`TriggerFrom` `Practice`: the preference `FamilyBalancerTimeRun` while `FamilyBalancerEnabled` is on) it makes the income transfers that balance the families changed since its last run (FIFO or rigorous, as the practice set it); the program's Family Balancer window runs its four tools as runs of it (`runFamilyBalancer`). One job per practice, made by the implementation; "The billing charges" below. Until the feature `FamilyBalancer` is listed it is `WaitingForBillingEngine` |
 
         **The program links' jobs** (decision 2026-12-12). The periodic work of the Open PMS program's program links
         Podium, CareCredit and PaySimple, which ran on one chosen program computer, and Transworld's account updates,
@@ -725,10 +734,10 @@ paths:
           time is a `NeedsPerson` alert (code `aging_time_invalid`), resolved when it is one. A database adopted from Open
           Dental with these times set runs them from the release on (owner, 2026-12-12, "Run at once").
         - *The billing lane:* the practice's billing runs never overlap. A run of `Aging` or `Statements` (and of the
-          billing job types added later, which name their place) that falls due or is started while another of them runs
+          billing charge jobs, "The billing charges" below) that falls due or is started while another of them runs
           waits (`Queued`, the run it waits for in `AccountModuleAgingRun.Waiting` and `WorkflowStatementRun.Waiting`) and
-          starts when that one ends; runs due at the same time start in the lane's order: the billing charges (repeating,
-          payment plan and recurring charges, the Family Balancer, as their job types say), then `Aging`, then
+          starts when that one ends; runs due at the same time start in the lane's order: the billing charges (`RepeatingCharges`,
+          `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer`, in that order), then `Aging`, then
           `Statements`. So a practice's nightly billing posts its charges, ages the accounts and then bills them, as Open
           Dental's manual asks of the times ("after the Pay Plan, Repeating and Recurring charge run times").
         - *Aging* (the run of `Aging`, and the first step of every statement run): every family's aging as of today
@@ -851,6 +860,296 @@ paths:
           statements). Both are listed only with `StatementsArea` on `/statements`, and the three together: the
           program's release that routes the area needs all three.
 
+        **The billing charges** (`RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer`; decision
+        2026-12-12). The automation of the Open PMS program's Repeating Charges tool, its dynamic payment plans' charges,
+        its Recurring Charges list and its Family Balancer, which Open Dental's background service ran at times set in the
+        program, done by the API. Each job writes exactly the billing rows its program tool writes (owner, 2026-12-12, of
+        these jobs: "Move each now (Recommended)": the API writes the rows a job writes; the tables keep the client as
+        their writer for everything else until their areas move with the billing engine). The program's windows for them
+        start runs of the same jobs, so each rule has one home.
+        - *The jobs:* one of each per practice (`AllowsMultiple` false, category `Billing`, `BillingWrite` true, no
+          settings: they follow the program's setup), made enabled by the implementation, named "Repeating charges",
+          "Payment plan charges", "Recurring charges" and "Family Balancer", when it lists their features and the
+          practice has none. A person may pause one but not delete it (`409` `job_required`); a paused job starts no
+          scheduled run, and the program's windows still start runs of it.
+        - *Their schedules are the practice's* (`TriggerFrom` `Practice`, read before each scheduling decision, never
+          written): daily, in practice time, at the time of day of a preference: `RepeatingChargesAutomatedTime` while
+          `RepeatingChargesAutomated` is on; `DynamicPayPlanRunTime` always (Open Dental's service issued dynamic plans'
+          charges every day; 09:00 when not set); `RecurringChargesAutomatedTime` while `RecurringChargesAutomatedEnabled`
+          is on; `FamilyBalancerTimeRun` while `FamilyBalancerEnabled` is on. A switch that is off schedules nothing and
+          raises nothing; one that is on with a time that is not a time raises the `NeedsPerson` alert
+          `billing_time_invalid.<JobType>` ("The run time of <job> in the program's Preferences is not a time."), resolved
+          when it is one. A job that already ran on its schedule that practice day does not run on its schedule again
+          that day (Open Dental's last-run rule), so a time moved later in the day does not charge twice. A database
+          adopted from Open Dental with these switches on runs them from the release on, catching up as each says below
+          (owner, 2026-12-12, "Run at once").
+        - *The billing lane* ("Statements and aging"): these runs never overlap one another, `Aging` or `Statements`, and
+          runs due at the same minute start in Open Dental's order: `RepeatingCharges`, `PayPlanCharges`,
+          `RecurringCharges`, `FamilyBalancer`, then `Aging`, then `Statements`. A run that waits is `Queued`, the run it
+          waits for in `WorkflowBillingChargeRun.Waiting`. So the charges repeating charges and payment plans post are in
+          the balances recurring charges charge, and statements bill all of it.
+        - *Open Dental's locks and last-run preferences:* one run at a time is the API's, so the program's lock
+          preferences `RepeatingChargesBeginDateTime`, `RecurringChargesBeginDateTime` and `DynamicPayPlanStartDateTime`
+          are not used and are left blank (written once when they are not). A scheduled run's end sets the last-run
+          preference as Open Dental's service did: `RepeatingChargesLastDateTime`, `DynamicPayPlanLastDateTime`,
+          `RecurringChargesAutomatedLastDateTime`, `FamilyBalancerDateLastRun` (the last also for the Family Balancer's
+          rule below).
+        - *Writes* go into the practice database through the API's own grants, exactly as the program's code named below
+          makes them; "now" and "today" are the practice database server's, as the program used. Rows that record a user
+          (`SecUserNumEntry`, `UserNum`) and security log entries take the user who started the run from a window, else
+          the job's acting user (`ActsAsUserNum`), else 0, with the API as the log's source. Each emits its record's
+          event (`procedure.created`, `claim.created`, `payment.created`, `payplancharge.created` and so on).
+        - *A run* shows its progress and results in `getBillingChargeRun`, and its items in `listWorkflowRunItems` (the
+          patient's `PatNum`, the record as `Resource`, `ReasonDetail` never a name, an address or card data).
+          `cancelWorkflowRun` stops it between families or cards; what was written stays. A run that cannot start (the
+          practice database cannot be read) is `Failed` with the job's `JobFailed` alert; one in which some items failed
+          is `PartlySucceeded`. A window's run of a job with a run already queued or running is `409`
+          `run_in_progress`, the problem naming that run (`RunNum`), as the program's tools refused to run twice.
+        - Features on `/workflow/jobs`: `RepeatingCharges`, `PayPlanCharges`, `RecurringCharges` and `FamilyBalancer`,
+          each listed once its job and operations do all that is described here, and only with `Aging` (the lane). The
+          Open PMS program routes a tool to the API, and stops running it itself, with the release that needs its
+          feature (decision 2026-12-05).
+
+        *Repeating charges* (`RepeatingCharges`; the program's `RepeatCharges.RunRepeatingCharges`; also
+        `runRepeatingCharges`):
+        - *Billing dates:* for each enabled `repeatcharge`, the dates the program's `GetBillingDatesHelper` gives for the
+          run's date: the first of each period from the month of `DateStart` to the end of the run's month (every month;
+          every 4 months for `Quarterly` and 12 for `Annually`, as the program counts them), the last three, each on the
+          day of `DateStart` (the patient's `BillingCycleDay` with the preference `BillingUseBillingCycleDay`) or the
+          month's last day when shorter; none before `DateStart`, none more than one month and 20 days before the run
+          date, none after it; with the preference `RepeatingChargesAllowBackdating` off, none before it; for a monthly
+          charge none after `DateStop` (a month later in the program's five partial-month cases with billing cycle
+          days). A date already posted is left: a completed procedure of this `RepeatChargeNum` in its period (the
+          program's `IsRepeatDateHelper`), or, for a procedure dated before the database's update to 16.1, one of the same
+          patient, code, period and fee; each procedure matches one date only.
+        - *Each date is a completed procedure* (`AddProcForRepeatCharge`): `ProcCode`'s code (one in a hidden category,
+          unless a Z code, is not posted: item `Skipped` `NotEligible`, and the run's message lists the code), `PatNum`,
+          `ProcDate` and `DateTP` the billing date, `DateEntryC` now, `ProcFee` `ChargeAmt`, `ProcStatus` `C`, `ProvNum`
+          the code's default provider else the patient's primary provider, `ClinicNum` and (unless public health is
+          hidden) `SiteNum` the patient's, `MedicalCode`, `BaseUnits` and the default diagnostic codes from the code,
+          `PlaceService` the clinic's, `RepeatChargeNum`, and, with `CopyNoteToProc`, `BillingNote` as the program writes
+          it; inserted as `Procedures.Insert` with `isRepeatCharge` inserts it (the discount plan adjustment, the sales tax
+          adjustment), linked to the patient's active ortho case as `OrthoCaseProcedureLinker` links it (no discount plan
+          adjustment then). Sales tax through AvaTax, an outside service the API does not call, is not computed: with
+          AvaTax enabled in the program the job does not run (`NeedsPerson` alert `repeating_charges_avatax`).
+        - *Claims,* when the charge `CreatesClaim` and the code is billed to the patient's plan (not
+          `InsPlanPreferences.NoBillIns` for the single medical plan, else the primary): the estimates
+          (`Procedures.ComputeEstimates`), a primary claim (`P`; `Med` when the one plan is medical) and, outside Canada
+          with a secondary plan, a secondary claim on hold (`H`), as `Claims.CreateClaimForRepeatCharge` and
+          `Claims.CalculateAndUpdate` make them. No insurance, no claim.
+        - *Prepayments,* when the charge `UsePrepay`: the family's unearned pay splits (only of `UnearnedTypes` when set;
+          hidden unearned never) allocated to the new procedure and its sales tax adjustment up to their amount, as
+          `RepeatCharges.AllocateUnearned`: an income transfer (`payment`: `PayType` 0, `PayAmt` 0, `IsSplit`, `PayDate`
+          and `DateEntry` the billing date, the procedure's clinic, `PayNote` "Allocated <amounts> prepayments to repeating
+          charge.") with its splits.
+        - *Aging* of the families given procedures, when the preference `RepeatingChargesRunAging` is on (for a window's
+          run, its "Run aging" box), as `updateFamiliesAging`.
+        - *Security log:* `RepeatChargeTool` "Repeat Charge Tool ran." with "<n> procedures added." and "<n> claims
+          added.", and "Repeat Charge Tool Error: " with the run's problems, as the program's window wrote them.
+        - *Items:* one per procedure (`Step` `Procedure`, `Done`, `/procedures/<ProcNum>`), per claim (`Step` `Claim`,
+          `ClaimNum`), per allocation (`Step` `Prepayment`, `/payments/<PayNum>`), the skips above, and a summary (`Step`
+          `Summary`): procedures added, claims added.
+
+        *Payment plan charges* (`PayPlanCharges`; the program's `PayPlanEdit.IssueChargesDueForDynamicPaymentPlans`;
+        also `issueDynamicPayPlanCharges` for one plan):
+        - *Which plans:* every dynamic plan not closed (`IsDynamic`, not `IsClosed`).
+        - *Charges,* per plan, as the program: its terms (`PayPlanEdit.GetPayPlanTerms`) and the next expected period
+          from the first payment date and the frequency; when today's period already has its charge, only the
+          prepayments below are applied to it; when the next period is after today, nothing; otherwise each expected
+          charge (`PayPlanEdit.GetListExpectedCharges`), period after period up to today, while the principal charged is
+          less than the plan's completed production, at most 100 periods, each inserted as a `payplancharge`. So charges
+          missed while nothing ran are issued at the next run.
+        - *Prepayments:* the plan's prepayments held in hidden unearned (its pay splits of the unearned type the preference
+          `DynamicPayPlanPrepaymentUnearnedType` names) applied to the new charges, interest before principal, as
+          `PayPlanEdit.ApplyPrepaymentToDynamicPaymentPlan`: one income transfer for the plan's guarantor (`payment`:
+          today, `PayType` 0, `PayAmt` 0, `PaymentSource` `None`, `ProcessStatus` `OfficeProcessed`) whose splits move the
+          amount out of hidden unearned onto the charges (a transfer that does not sum to 0 is not saved: item `Failed`
+          `InternalError`), with the security log `PaymentCreate` in the program's words ending ", from the payment plan
+          prepayment processing service.".
+        - *Items:* one per plan given charges (`Step` `Charges`, `Done`, `/payplans/<PayPlanNum>`, `PatNum` the guarantor,
+          `ReasonDetail` the number of charges), one per transfer (`Step` `Prepayment`), and a summary: plans, charges
+          issued, transfers.
+
+        *Recurring charges* (`RecurringCharges`; the program's `RecurringChargerator` in its automated mode; the
+        Recurring Charges list's Send is `runRecurringCharges`):
+        - *Off until set up:* a card is charged only through the API's program link for its processor (`/programlinks`:
+          `PayConnect` (version 2), `PaySimple` (cards and bank accounts), `EdgeExpress`, `Xcharge` (through X-Web, never
+          the desktop X-Charge client) and `MeetInTheCloud` (Global Payments V2)), enabled in the program and with its
+          credentials set in the API for the card's clinic or the default. A card whose processor is not usable gets no
+          row and no call: item `Skipped` `ChannelUnavailable` naming the processor, and while the job is enabled the
+          `NeedsPerson` alert `recurring_charges_processor.<ProgramNum>`, resolved when it is usable. PayConnect version 1
+          is refused as the program refuses it.
+        - *What is due* (the program's `CreditCards.GetRecurringChargeList` and `RecurringChargerator.FillCharges`): cards
+          with a recurring schedule, `DateStart` set and not after today, `DateStop` unset or not before today,
+          `IsRecurringActive`, not saved through the payment portal (`CCSource` `XWeb` or `XWebPortalLogin`), with no
+          `recurringcharge` row `NotYetCharged` dated today and none in doubt (below). A card is due when a date of its
+          `ChargeFrequency` (days of the month, every or every other weekday, the nth weekday) falls on or before today,
+          on or after `DateStart` and after the date of its last recurring payment with an amount (`RecurringChargeDate`,
+          else `PayDate`), within the program's look-back; the amount is `ChargeAmt` for each date missed (with
+          `Procedures`, the completed procedures and adjustments of those codes since the billing cycle began, at most
+          `ChargeAmt`); a payment plan's card (`PayPlanNum`) charges what the plan has due; then no more than the family's
+          balance (`BalTotal` less `InsEst`, payment plan due added with `PayPlansVersion` 1), drawn down across the
+          family's cards, or the whole amount when the preference `RecurringChargesAllowedWhenNoPatBal` and the card's
+          `CanChargeWhenNoBal` allow; nothing under a cent. A charge dated before a payment lock date (`PaymentCreate`:
+          the global lock for the job, the user's for a window's run) is `Skipped` `NotEligible`. The job charges every
+          clinic's cards; a window's run, those it names.
+        - *The attempt is recorded before the call,* one card at a time: a `recurringcharge` row (`PatNum`, `ClinicNum`
+          the card's (0 without clinics), `FamBal`, `PayPlanDue`, `TotalDue`, `RepeatAmt`, `ChargeAmt`, `UserNum`,
+          `CreditCardNum`, `ChargeStatus` `NotYetCharged`, `DateTimeCharge` now) is committed first, with the attempt's
+          reference (below) kept by the API; that row keeps the card out of every other run that day.
+        - *The charge:* a sale on the card's saved token at its processor, marked recurring, as the program's automated
+          mode charges it: X-Web's payment with an alias (`XWebs.MakePaymentWithAlias`, source recurring charges),
+          EdgeExpress's card-not-present payment (`EdgeExpress.CNP.ProcessPaymentDirect`), PayConnect 2's transaction by
+          token (`PayConnect2.PostCreateTransactionByToken`, `Recurring`), PaySimple's payment by token for a card or a
+          bank account (`PaySimple.MakePaymentByToken`), Global Payments V2's saved-card sale. The processor's own
+          duplicate check stays on unless the clinic's "force recurring charge" property of the processor says otherwise
+          (`EdgeExpressForceRecurringCharge`, `XChargeForceRecurringCharge`, `GlobalPaymentsV2ForceRecurringCharge`; a
+          window's run: its Force Duplicates box), as in the program. A card with no token, or one whose token another
+          card has, is not charged (`Failed` `ValidationFailed`, the program's message).
+        - *Never charged twice.* (1) Each attempt has one reference, `RC<RecurringChargeNum>-<yyyyMMdd>`, kept by the API
+          before the call and sent wherever the processor takes one (Global Payments V2's idempotency key and reference,
+          PayConnect 2's invoice number, PaySimple's and EdgeExpress's order ID, X-Web's reference); a new attempt is only
+          ever a new `recurringcharge` row. (2) An answer not received (the connection failed after the request may have
+          left, a timeout, the API stopped during the call) puts the attempt *in doubt*, and an attempt in doubt is never
+          sent again: the API asks the processor once for the reference where the processor can be asked (PayConnect 2,
+          PaySimple, Global Payments V2) and settles it by the answer (charged: posted as approved; not charged: as a
+          failure); otherwise the row becomes `ChargeFailed` with "Outcome not known (reference <reference>). Check the
+          processor before charging this card again." in `ErrorMsg`, the card is left out of every later run, the job's
+          and the windows', and the `NeedsPerson` alert `recurring_charge_in_doubt.<RecurringChargeNum>` (`Resource`
+          `/recurringcharges/<RecurringChargeNum>`, the clinic) asks a person to check, until
+          `resolveRecurringChargeInDoubt` settles it (the program's rule for Global Payments V2's charges in doubt, for
+          every processor). (3) A `NotYetCharged` row whose request never left (the run stopped first) is deleted when
+          the API finds it, as the program's window deletes them when stopped. (4) One billing run at a time (the lane).
+          (5) A decline or error the processor answered is final for that attempt: the card is due again at the next run
+          (for the job, the next day), until charged, inactivated, or its date passes the look-back, as Open Dental's
+          manual says ("failed charges will continue to run daily until successful, or manually stopped").
+        - *Approved:* a payment as the program's `CreatePayment` makes it: `PayAmt` the amount; `PayDate` now with the
+          preference `RecurringChargesUseTransDate`, else the charge date; `RecurringChargeDate` the charge date; `PayType`
+          the preference `RecurringChargesPayTypeCC` (not for a bank account), else the processor's payment type property
+          for the clinic, else the card's own, else the program's credit card type; `IsRecurringCC`, `IsCcCompleted`,
+          `PaymentSource` the processor, `Receipt`, `MerchantFee` (PayConnect's surcharge), for a bank account
+          `ExternalId` and `PaymentStatus` `PaySimpleAchPosted` (followed by `PaySimpleAchStatus`), `ClinicNum` the
+          card's, the program's note ("Made from automated recurring charge" for the job, the window's own words for a
+          window's run); pay splits as the program's: with `RigorousAccounting` the automatic split
+          (`PaymentEdit.AutoSplitForPayment`, a plan's charges first), else the plan's split, else one split to the
+          provider the family owes most (the patient's primary provider with `RecurringChargesUsePriProv`), and what is
+          left to unearned (`PrepaymentUnearnedType`); the security log `PaymentCreate` as the program words it ("...,
+          created from the Recurring Charges List"); the row `ChargeSuccessful` with its `PayNum`; a token the processor
+          replaced is saved to the card. Then the family's aging (`updateAccountAging`).
+        - *Declined:* a payment of 0 with the processor's answer in its note, as the program's; the row `ChargeDeclined`
+          and the card's `IsRecurringActive` off when the preference `RecurringChargesInactivateDeclinedCards` is on, else
+          `ChargeFailed`; the processor's lines in `ErrorMsg`. A failure before any call (no token, version 1) has no
+          payment.
+        - *The failure e-mail* (preference `RecurringChargesFailEmailEnabled`; the program's `RecurringChargeFailEmails`):
+          for a charge the processor declined, unless this card had one in the last 7 days; to the patient, else the
+          guarantor, with a valid address (account e-mail, `Purpose` `PaymentFailure`: no opt-out skips it, owner
+          2026-12-12, "Remove it; failures always go (Recommended)"); from the address of the card's clinic with its
+          sender name; the subject and body of the preferences `RecurringChargesFailEmailSubject`
+          and `RecurringChargesFailEmailBody` (blank: the program's default text) with `[NameF]`, `[NamePref]`,
+          `[Amount]`, `[CardLast4]`, `[DateCharge]`, `[OfficeName]`, `[OfficePhone]`, `[ClinicName]` replaced; sent
+          through the e-mail area (`sendEmailMessage`, feature `EmailArea` on `/emailmessages`; `MsgType`
+          `PaymentReceipt`, `Purpose` `PaymentFailure`); a commlog (type `FIN`, mode e-mail) when sent; the outcome's line in the row's `ErrorMsg`, as
+          the program writes it.
+        - *Items:* one per card (`Step` `Charge`, `/recurringcharges/<RecurringChargeNum>`, `PatNum`): `Done` approved,
+          `Failed` `ProviderRejected` declined (`ReasonDetail` the processor's code), `Failed` `ProviderUnavailable`
+          (unreachable; an unreachable processor also raises `ProviderDown` `card_processor_down.<ProgramNum>`, resolved
+          at its next answer; credentials refused raise `program_link_credentials_rejected.<ProgramNum>.<ClinicNum>`),
+          `Failed` `NeedsPerson` in doubt, the skips above; one per failure e-mail (`Step` `FailEmail`, `Sent` or
+          `Skipped` with why); and a summary: charged and their total, declined, failed, in doubt, e-mails sent.
+        - The processor's full answer is kept with the attempt by the API (`getBillingChargeRun`'s items, never card
+          data), in place of the answer files the program's window wrote into the A to Z folder.
+
+        *Family Balancer* (`FamilyBalancer`; the program's `Misc/FamilyBalancer.cs`):
+        - *A scheduled run* is the income transfer tool for the families whose financial data changed since a date
+          (`Patients.GetGuarantorsWithFinancialDataChangedAfterDate`): `FamilyBalancerDateLastRun` with
+          `FamilyBalancerChangedSinceUseLastDayRun` (never run: every family), else today less
+          `FamilyBalancerChangedSinceNumDays` days; FIFO with `FamilyBalancerUseFIFO`, else rigorous; the family's income
+          transfers deleted first with `FamilyBalancerDeleteAllTransfers`; the income transfer date and the as-of date
+          today. Its end sets `FamilyBalancerDateLastRun` to today.
+        - *Per family* (`ThreadWorkerIncomeTransfer`): the transfers deleted when asked (`PaymentEdit.DeleteTransfersForFamily`);
+          claims paid by total transferred to their procedures (`PaymentEdit.TransferClaimsPayAsTotal`, "Automatic
+          transfer of claims pay as total from family balancer."); then the transfer's splits (FIFO:
+          `PaymentEdit.GetIncomeTransferDataFIFO`; rigorous: `ConstructAndLinkChargeCredits` and `TryCreateIncomeTransfer`,
+          whose warnings and errors leave the family as it was) saved as a payment of 0 (`PayType` 0, `PayDate` the
+          income transfer date, `DateEntry` today, `PaymentSource` `None`, `ProcessStatus` `OfficeProcessed`, `ClinicNum`
+          0 without clinics, else by the preference `PaymentClinicSetting` with the window's clinic, the job using the
+          patient's clinic), the security log `PaymentCreate` "Income transfer created by the Family Balancer tool using
+          FIFO logic." (or "Rigorous logic."), and the aging of every family its splits touch
+          (`Ledgers.ComputeAgingForPaysplitsAllocatedToDiffPats`).
+        - *A window's run* (`runFamilyBalancer`) is one of the program's four tools: the FIFO or rigorous income transfer
+          with the window's dates and options; Recreate (transfers deleted when asked, pay type ignored, then every
+          payment of the family split again, `PaymentEdit.ReAutoSplitAllPaymentsForFamily`); or insurance overpayments
+          (`PaymentEdit.TransferInsuranceOverpaymentsForFamily` and `InsertInsOverpayResult` with the pay date and pay
+          type, "Created via Insurance Overpayments within the Family Balancer tool."); for every family, the families
+          changed since a date, or one family (`PatNum`, the window's single family mode).
+        - *Output:* the program's output lines (the settings, each guarantor's steps, warnings and errors) are kept with
+          the run (`getBillingChargeRun`, `Output`; guarantors by number, never a name), which the window shows and may
+          save to a file. *Items:* one per family given a payment (`Step` `Transfer`, `Recreate` or `Overpayment`,
+          `/payments/<PayNum>`), one per family that failed (`Failed`, the program's message), and a summary: families
+          processed, payments made.
+
+        **Automatic ERA posting** (`EraPosting`, decision 2026-12-12). The ERAs (835 remittance) the API's own
+        clearinghouse collects (`ClearinghouseCollection`), which today wait until the one Open PMS program computer set
+        to receive claim reports picks them up and posts them, imported and posted by the API. The other clearinghouses'
+        reports and their automatic posting stay the program's (owner, 2026-12-12: "Skip making changes to the built-in
+        clearinghouse"). Claims stay on the practice database's path: the program keeps every other claim write (claims
+        to send, the claim window, the ERA window's posting by hand and its semi-automatic button); this job writes
+        only the rows below, the rows the program's fully automatic posting writes, because the owner chose that each
+        billing job moves whole now and writes its own billing rows (2026-12-12, "Move each now (Recommended)"), as the
+        insurance check writes its adjustments.
+        - *The job:* one per practice (category `Claims`, `BillingWrite` true, no settings), made enabled by the
+          implementation when it lists the feature `EraPosting`; not deletable (`409` `job_required`). It runs when the
+          collection made a `Remittance835` report available (`Event`, `clearinghouse.report.available`) and every 15
+          minutes for any not yet imported (a paused job imports nothing; the reports wait). Not in the billing lane.
+        - *The import,* one report at a time, as the program's `Etranss.ProcessIncomingReport` imports an 835: the whole
+          report parsed and its claims matched first (`X835`, `Claims.GetClaimFromX12`, the preference
+          `EraStrictClaimMatching`); one `etransmessagetext` row; one `etrans` per transaction set (`DateTimeTrans` now,
+          the clearinghouse's `ClearingHouseNum` (its `HqClearinghouseNum`), `Etype` `ERA_835`, `TranSetId835`,
+          `CarrierNameRaw`, `PatientNameRaw`, `UserNum` 0); an `etrans835attach` for each matched claim, with the claim's
+          payer claim number (`CLP07`, as the program's `PayerClaimNumbers.Take`) and its claim procedures' links; the
+          acknowledgement of the claims' sent 837s (`AckCode` `A`, `AckEtransNum`) as the program sets it; and, unlike
+          the program, the `etrans835` row at once (the program makes it when its ERA list first opens), so the duplicate
+          payment check below always has it. All of a report's rows in one transaction, with the report's number kept
+          by the API, then the report acknowledged (`acknowledgeClearinghouseReport`): a report is imported once, even
+          when its acknowledgement failed.
+        - *Which ERAs post:* those the program's `IsEtransAutomatable` finds fully automatic: a matched claim's carrier
+          set to `FullyAutomatic` (`EraAutomationOverride`, or the preference `EraAutomationBehavior` when the carrier
+          uses the global setting), or with no matched claim, a carrier named exactly as the payer, else the preference;
+          and an ERA not already finalized. Each claim then as `TryAutoProcessEraEob` with `isFullyAutomatic`: not one
+          detached, unmatched or already processed; none with a CARC listed in `EraNoAutoProcessCarcCodes` (unless the
+          split below removed it), more than one insurance payment plan, the same check or EFT number from the same payer
+          already posted from another ERA, an initial payment on claim procedures already paid, a supplemental payment on
+          procedures still estimates, a procedure line without its claim procedure or the reverse, or a total payment
+          (by total) to post. Such claims are left, as the program leaves them.
+        - *Posting* (`TryAutoProcessEraEob`, `TryImportEraClaimData`, `ReceiveEraPayment`, `TryFinalizeBatchPayment`):
+          the claims split by CARC when the preference `EraAutoProcessSplitByCarcCodes` is on (`EraAutoSplit`: a new claim
+          `U` for the split-off procedures, its attach, the ERA's note, the `ClaimEdit` security log); supplemental claim
+          procedures inserted; each claim procedure's deductible, insurance paid (estimate for a preauthorization),
+          write-off where `EraAutoPostWriteOff` allows it, adjustment reason codes, remarks, status (`Received`,
+          `Supplemental`, `Preauth`), payment plan, `DateEntry`, `DateCP`, `AllowedOverride` and its ERA link; the claim's
+          totals, and `ClaimStatus` `R` with `DateReceived` once all are received; the security log `InsPayCreate`; the
+          program's follow-ups (supplemental transfers removed, blue book data, secondary claims recalculated with
+          `ClaimPrimaryReceivedRecalcSecondary`, the income transfer on receipt when its preference is on, the override
+          audit entries, a claim snapshot when `ClaimSnapshotEnabled` with the insurance payment trigger); the next
+          insurance's claims not received set to `W` (waiting to send; nothing is sent); and, once every claim of the ERA
+          is received and the amounts equal the ERA's, the finalize: an automatic deposit with `ShowAutoDeposit`, one
+          `claimpayment` (`CheckDate` today, `CheckNum` `TRN02`, `CheckAmt`, `CarrierName` the payer, `ClinicNum` the
+          first patient's, `PayType` from the ERA's payment method as `X835.GetInsurancePaymentTypeDefNum`,
+          `SecUserNumEntry` 0, `DepositNum`), the security log `InsPayCreate`, the claim procedures' `ClaimPaymentNum`
+          and `DateCP`, and their date finalized. Then `etrans835` (`AutoProcessed`, `Status`, the amounts and names) and
+          the `etrans` note ("Automatically received on <date>" or "Automatic processing attempted on <date>", with the
+          program's name mismatch lines) and `AckCode`, and the aging of the families paid (`updateFamiliesAging`).
+        - What is not posted waits in the program's ERA list (`etrans835.AutoProcessed` `FullAutoIncomplete`, `Status`
+          partial or unprocessed) and its report of automatically processed ERAs, for staff, as now; the API also keeps
+          each claim's reason as an item, which the program did not keep.
+        - *Items:* one per ERA imported (`Step` `Import`, `/etranss/<EtransNum>`), one per claim (`Step` `Post`,
+          `ClaimNum`, `Done`, or `Skipped` `NotEligible` with the reason in the program's words), one per finalized
+          payment (`Step` `Finalize`, `/claimpayments/<ClaimPayNum>`). A report that cannot be read is `Failed`
+          `ValidationFailed` and left unacknowledged, and raises `ItemsFailing` `era_import_failed.<ReportNum>` (it was
+          validated when collected, so this needs a person).
+        - Feature `EraPosting` on `/workflow/jobs`, listed once the job does all of the above. From the release that
+          needs it the Open PMS program no longer picks up `Remittance835` reports of this clearinghouse.
+
         A job type with `Availability: WaitingForBillingEngine` is listed so clients can show it, but a job of
         that type cannot be enabled until the implementation has the billing engine.
       tags: [Workflow job types]
@@ -919,9 +1218,10 @@ paths:
         `WaitingForBillingEngine` may be saved, but only with `Enabled: false` (otherwise `409`
         `job_type_unavailable`).
 
-        A job whose schedule is the practice's (`TriggerFrom` `Practice`: `InsuranceCheck`, `RecallSync`, `EmailInbox`, `Statements`, `Aging`) takes its
+        A job whose schedule is the practice's (`TriggerFrom` `Practice`: `InsuranceCheck`, `RecallSync`, `EmailInbox`, `Statements`, `Aging`,
+        `RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer`) takes its
         trigger from the program's scheduled processes (for `EmailInbox`, its Inbox Receive Interval; for `Aging`, its
-        automated aging time): send `Trigger` as `{"Kind": "Schedule"}`; a `Trigger` with another `Kind` or
+        automated aging time; for the billing charge jobs, their run time preferences): send `Trigger` as `{"Kind": "Schedule"}`; a `Trigger` with another `Kind` or
         carrying a `Schedule` is `422` `trigger_from_practice` ("This job runs at the times set in the program's Scheduled
         Processes."; feature `PracticeSchedule`, decision 2026-12-11). So is `ClaimSnapshot`, whose time is the program's
         claim snapshot run time ("This job runs at the time set in the program's Preferences."). `HieExport` jobs are made
@@ -1024,7 +1324,8 @@ paths:
         Templates that belong only to this job are deleted with it. The practice's `RecallSync` job cannot be deleted
         (`409` `job_required`): the recalls depend on it; pause it instead. Nor can the `ClaimSnapshot` job, nor an
         `HieExport` job while its HIE setting exists (decision 2026-12-12), nor the `EmailInbox` job, nor the `Statements` and
-        `Aging` jobs (decision 2026-12-12). Emits `workflow.job.deleted`.
+        `Aging` jobs, nor the `RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer` and `EraPosting`
+        jobs (decision 2026-12-12). Emits `workflow.job.deleted`.
       tags: [Workflow jobs]
       x-since: "1.0"
       x-permission: [WorkflowSetup]
@@ -1996,6 +2297,231 @@ paths:
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/billingcharges/RepeatingCharges:
+    post:
+      operationId: runRepeatingCharges
+      summary: Run the practice's repeating charges now.
+      description: >-
+        The Open PMS program's Tools > Repeating Charges (OK): a run of the practice's `RepeatingCharges` job for today,
+        as "The billing charges" in `listWorkflowJobTypes` describes it, with aging afterwards as `RunAging` says (the
+        window's "Run aging" box, which starts from the preference `RepeatingChargesRunAging`). It waits in the billing
+        lane, so it never runs beside aging or another billing run (the program asked the user to wait instead). Works
+        also while the job is paused. `409` `run_in_progress` while a run of the job is queued or running. Answers at once
+        with the run; `getBillingChargeRun` gives the procedures and claims added and the problems, which the window
+        shows as the program did. Emits `workflow.run.completed` when it ends. Feature `RepeatingCharges` on
+        `/workflow/jobs`.
+      tags: [Workflow billing charges]
+      x-since: "1.0"
+      x-permission: [RepeatChargeTool]
+      x-billing-write: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [RunAging]
+              properties:
+                RunAging: {type: boolean, description: 'Update the aging of the families given procedures afterwards.'}
+      responses:
+        "202":
+          description: The run, queued or started.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowBillingChargeRun'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/billingcharges/DueRecurringCharges:
+    get:
+      operationId: listDueRecurringCharges
+      summary: List the recurring charges due now, as the Recurring Charges list shows them.
+      description: >-
+        The Open PMS program's Recurring Charges list (its grid, Refresh and Print): every card or bank account due now
+        and the amount the `RecurringCharges` job would charge, computed as "The billing charges" in
+        `listWorkflowJobTypes` says, for the clinics asked (none: all the user may see), nothing written. A card in doubt
+        is listed with `InDoubtRecurringChargeNum` and is not charged until `resolveRecurringChargeInDoubt` settles it.
+        A card whose processor the API cannot use is listed with `Processor` usable false. Feature `RecurringCharges` on
+        `/workflow/jobs`.
+      tags: [Workflow billing charges]
+      x-since: "1.0"
+      x-permission: [AccountModule]
+      parameters:
+        - name: ClinicNums
+          in: query
+          description: The clinics (0 for the unassigned clinic); none for all the user may see.
+          style: form
+          explode: false
+          schema: {type: array, items: {type: integer, format: int64, minimum: 0}, maxItems: 500}
+        - name: IncludeInactive
+          in: query
+          description: Also list cards whose recurring charges are inactive (the window's "Show inactive"); they are never charged.
+          schema: {type: boolean, default: false}
+      responses:
+        "200":
+          description: The charges due.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowRecurringChargeDueList'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/billingcharges/RecurringCharges:
+    post:
+      operationId: runRecurringCharges
+      summary: Charge chosen recurring charges now.
+      description: >-
+        The Open PMS program's Recurring Charges list (Send): a run of the practice's `RecurringCharges` job that
+        charges the cards in `CreditCardNums` that are still due when it reaches them, as "The billing charges" in
+        `listWorkflowJobTypes` says (an inactive card is left, as the window unchecked it), with the window's Force
+        Duplicates choice for the processors that have one. The payment lock date is the user's. Each charge is entered
+        under the user. It waits in the billing lane. Works also while the job is paused. `409` `run_in_progress` while a
+        run of the job is queued or running. Answers at once with the run; `getBillingChargeRun` gives the progress the
+        window shows (charged, failed, the failure e-mails) and `cancelWorkflowRun` is its Stop. Emits
+        `workflow.run.completed` when it ends. Feature `RecurringCharges` on `/workflow/jobs`.
+      tags: [Workflow billing charges]
+      x-since: "1.0"
+      x-permission: [PaymentCreate]
+      x-billing-write: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [CreditCardNums]
+              properties:
+                CreditCardNums: {type: array, items: {type: integer, format: int64, minimum: 1}, minItems: 1, maxItems: 10000, description: 'The cards chosen in the list (`WorkflowRecurringChargeDue.CreditCardNum`).'}
+                ForceDuplicates: {type: [boolean, 'null'], description: 'The window''s Force Duplicates box; null: each clinic''s processor property, as the job.'}
+      responses:
+        "202":
+          description: The run, queued or started.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowBillingChargeRun'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/billingcharges/recurringcharges/{RecurringChargeNum}/Resolve:
+    parameters:
+      - name: RecurringChargeNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    post:
+      operationId: resolveRecurringChargeInDoubt
+      summary: Settle a recurring charge whose outcome was not known.
+      description: >-
+        After a person checked the processor (its portal) for the attempt's reference: `Charged` posts the payment as an
+        approved charge is posted, with the processor's `TransactionId`, and the row becomes `ChargeSuccessful`;
+        `NotCharged` leaves the row `ChargeFailed` and the card due again at the next run (the program's question for
+        Global Payments V2's charges in doubt, answered Yes). The alert `recurring_charge_in_doubt.<RecurringChargeNum>`
+        is resolved. `409` `not_in_doubt` for a row that is not in doubt. Entered in the security log (`PaymentCreate`,
+        "Recurring charge in doubt settled as <outcome>, reference <reference>."). Feature `RecurringCharges` on
+        `/workflow/jobs`.
+      tags: [Workflow billing charges]
+      x-since: "1.0"
+      x-permission: [PaymentCreate]
+      x-billing-write: true
+      x-billing-write-when: when settled as charged
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [Outcome]
+              properties:
+                Outcome: {type: string, enum: [Charged, NotCharged]}
+                TransactionId: {type: [string, 'null'], maxLength: 100, description: 'The processor''s transaction number, for `Charged` (required then).'}
+      responses:
+        "200":
+          description: The attempt, settled.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowRecurringChargeAttempt'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/billingcharges/FamilyBalancer:
+    post:
+      operationId: runFamilyBalancer
+      summary: Run one of the Family Balancer's tools.
+      description: >-
+        The Open PMS program's Family Balancer window (Database Maintenance's Tools): a run of the practice's
+        `FamilyBalancer` job with one tool (`Tool`) and the window's options, for every family, the families changed since
+        `DateChangedSince`, or one family (`PatNum`, single family mode), as "The billing charges" in
+        `listWorkflowJobTypes` says. The income transfer tools also need `PaymentCreate` for `DateIncomeTransfer` (`403`
+        otherwise), as the window checked. It waits in the billing lane. Works also while the job is paused. `409`
+        `run_in_progress` while a run of the job is queued or running (the window ran one tool at a time). Answers at
+        once with the run; `getBillingChargeRun` gives its progress, the payments made and the output the window shows;
+        `cancelWorkflowRun` stops it between families. Emits `workflow.run.completed` when it ends. Feature
+        `FamilyBalancer` on `/workflow/jobs`.
+      tags: [Workflow billing charges]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin]
+      x-billing-write: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkflowFamilyBalancerRequest'}
+      responses:
+        "202":
+          description: The run, queued or started.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowBillingChargeRun'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/billingchargeruns/{RunNum}:
+    parameters:
+      - name: RunNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getBillingChargeRun
+      summary: Get a billing charge run's progress and results.
+      description: >-
+        A run of the `RepeatingCharges`, `PayPlanCharges`, `RecurringCharges` or `FamilyBalancer` job, scheduled or
+        started by a window, as the program's windows show it: its state, what it waits for in the billing lane, how far
+        it is, its counts, and for the Family Balancer its output. `404` for a run of another job type.
+      tags: [Workflow billing charges]
+      x-since: "1.0"
+      x-permission: [RepeatChargeTool, PaymentCreate, SecurityAdmin, WorkflowSetup]
+      responses:
+        "200":
+          description: The run.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowBillingChargeRun'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /workflow/statements/Create:
     post:
       operationId: createBillingStatements
@@ -2623,7 +3149,8 @@ components:
             Where the job's schedule comes from. `Job`: its own `Trigger`, set through this API. `Practice`: the practice's
             setup in the program (for `InsuranceCheck`, `RecallSync` and `Statements`, the program's scheduled processes; for
             `Aging`, its preference `AgingServiceTimeDue`; for `ClaimSnapshot`, its claim snapshot preferences; for `HieExport`, its HIE Setup; for `EmailInbox`, the preference
-            `EmailInboxCheckInterval`); `Trigger.Schedule` shows the schedule derived from it (`Daily` at those times, or
+            `EmailInboxCheckInterval`; for `RepeatingCharges`, `PayPlanCharges`, `RecurringCharges` and `FamilyBalancer`,
+            their run time preferences); `Trigger.Schedule` shows the schedule derived from it (`Daily` at those times, or
             null when none is set; `Interval` for `EmailInbox`), and a `Trigger` sent for the job
             other than `{"Kind": "Schedule"}` is `422` `trigger_from_practice`. Feature `PracticeSchedule` on
             `/workflow/jobs` (decision 2026-12-11).
@@ -3053,7 +3580,12 @@ components:
         print batch waits to be printed; resolved when it is printed or cancelled), `statement_service_not_set_up`
         (electronic statements chosen without the service's credentials; resolved when they are set) and
         `aging_time_invalid` (the automated aging time is not a time), and `ProviderDown` `statement_service_down`
-        (the electronic statement service could not be reached; resolved when a batch goes); and by the alert checks
+        (the electronic statement service could not be reached; resolved when a batch goes); by the billing charges
+        (decision 2026-12-12; "The billing charges"): `NeedsPerson` `billing_time_invalid.<JobType>` (a run time that is
+        not a time), `repeating_charges_avatax` (repeating charges with AvaTax on), `recurring_charges_processor.<ProgramNum>`
+        (cards due at a processor the API cannot use yet) and `recurring_charge_in_doubt.<RecurringChargeNum>` (a card
+        charge whose outcome is not known; resolved by `resolveRecurringChargeInDoubt`), and `ProviderDown`
+        `card_processor_down.<ProgramNum>`; by automatic ERA posting, `ItemsFailing` `era_import_failed.<ReportNum>`; and by the alert checks
         for the practice's servers: the database server's clock off (`clock_off`) or its check failing for a day
         (`clock_check_failed`), and too many database connections open (`db_connections`). `Reminder`: work of the
         practice that is due: a maintenance item due soon or overdue (`maint_due.*`, `maint_overdue.*`), scheduled radiology
@@ -3279,6 +3811,97 @@ components:
         ShowTransSinceBalZero: {type: boolean, default: false}
         IsServiceDateView: {type: boolean, default: false}
         Note: {type: [string, 'null'], maxLength: 4000, description: 'The note; `[InstallmentPlanTerms]` is replaced by the family''s installment plan. Null: each clinic''s `BillingDefaultsNote`.'}
+    WorkflowBillingChargeRun:
+      type: object
+      description: A run of a billing charge job (`RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer`), as the Open PMS program's windows show it.
+      required: [RunNum, JobNum, JobType, State, Total, Done]
+      properties:
+        RunNum: {type: integer, format: int64}
+        JobNum: {type: integer, format: int64}
+        JobType: {type: string, enum: [RepeatingCharges, PayPlanCharges, RecurringCharges, FamilyBalancer]}
+        Trigger: {type: string, enum: [Schedule, Manual], description: '`Manual`: started by a window.'}
+        Tool: {type: [string, 'null'], enum: [IncomeTransferFifo, IncomeTransferRigorous, RecreateSplits, InsuranceOverpayments, null], description: For the Family Balancer.}
+        State: {$ref: '#/components/schemas/WorkflowRunState'}
+        Waiting: {type: [string, 'null'], description: 'While `Queued`: the billing run it waits for, for example `Aging`.'}
+        DateTimeStart: {type: [string, 'null'], format: date-time}
+        DateTimeEnd: {type: [string, 'null'], format: date-time}
+        Total: {type: integer, minimum: 0, description: 'The repeating charges, plans, cards or families it works through; known once chosen.'}
+        Done: {type: integer, minimum: 0}
+        ProceduresAdded: {type: integer, minimum: 0}
+        ClaimsAdded: {type: integer, minimum: 0}
+        PlansCharged: {type: integer, minimum: 0}
+        ChargesIssued: {type: integer, minimum: 0}
+        Charged: {type: integer, minimum: 0, description: Recurring charges approved.}
+        AmountCharged: {type: number, x-money: true}
+        Declined: {type: integer, minimum: 0}
+        Failed: {type: integer, minimum: 0}
+        InDoubt: {type: integer, minimum: 0}
+        FailEmailsSent: {type: integer, minimum: 0}
+        FailEmailsNotSent: {type: integer, minimum: 0}
+        PaymentsMade: {type: integer, minimum: 0, description: 'Payments made: prepayment allocations, transfers, the Family Balancer''s payments.'}
+        Output:
+          type: array
+          description: The Family Balancer's output lines, as its window shows them; guarantors by number, never a name.
+          items: {type: string, maxLength: 2000}
+        Message: {type: [string, 'null'], description: 'Once it ended: the counts and problems in words, as the program''s message, without patient data.'}
+    WorkflowRecurringChargeDue:
+      type: object
+      required: [CreditCardNum, PatNum, Guarantor, ClinicNum, ChargeAmt, ChargeDate, ProgramNum, ProcessorUsable]
+      properties:
+        CreditCardNum: {type: integer, format: int64}
+        PatNum: {type: integer, format: int64}
+        Guarantor: {type: integer, format: int64}
+        ClinicNum: {type: integer, format: int64}
+        PayPlanNum: {type: integer, format: int64, description: The payment plan the card pays; 0 for none.}
+        FamBal: {type: number, x-money: true}
+        PayPlanDue: {type: number, x-money: true}
+        TotalDue: {type: number, x-money: true}
+        RepeatAmt: {type: number, x-money: true}
+        ChargeAmt: {type: number, x-money: true, description: What would be charged now.}
+        ChargeDate: {type: string, format: date, description: The latest date due.}
+        DateLastCharged: {type: [string, 'null'], format: date}
+        CardLast4: {type: [string, 'null'], maxLength: 4, description: 'The last four digits, as the list shows them; never more.'}
+        IsAch: {type: boolean}
+        IsRecurringActive: {type: boolean}
+        ProgramNum: {type: integer, format: int64, description: The processor's program link.}
+        ProcessorUsable: {type: boolean, description: Whether the API can charge through that program link now.}
+        InDoubtRecurringChargeNum: {type: [integer, 'null'], format: int64, description: An earlier attempt whose outcome is not known; the card is not charged until it is settled.}
+    WorkflowRecurringChargeDueList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/WorkflowRecurringChargeDue'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    WorkflowRecurringChargeAttempt:
+      type: object
+      required: [RecurringChargeNum, CreditCardNum, PatNum, Reference, ChargeStatus]
+      properties:
+        RecurringChargeNum: {type: integer, format: int64}
+        CreditCardNum: {type: integer, format: int64}
+        PatNum: {type: integer, format: int64}
+        Reference: {type: string, examples: [RC1042-20261212], description: 'The attempt''s reference sent to the processor.'}
+        ChargeStatus: {type: string, enum: [NotYetCharged, ChargeSuccessful, ChargeFailed, ChargeDeclined]}
+        InDoubt: {type: boolean}
+        PayNum: {type: integer, format: int64, description: The payment; 0 for none.}
+        ChargeAmt: {type: number, x-money: true}
+        DateTimeCharge: {type: string, format: date-time}
+    WorkflowFamilyBalancerRequest:
+      type: object
+      required: [Tool]
+      properties:
+        Tool:
+          type: string
+          description: '`IncomeTransferFifo` and `IncomeTransferRigorous`: the income transfer. `RecreateSplits`: Recreate. `InsuranceOverpayments`: the insurance overpayments transfer.'
+          enum: [IncomeTransferFifo, IncomeTransferRigorous, RecreateSplits, InsuranceOverpayments]
+        PatNum: {type: [integer, 'null'], format: int64, description: 'One family only (the window''s single family mode); null for the families chosen below.'}
+        DateChangedSince: {type: [string, 'null'], format: date, description: 'Only families with financial data changed since this date; null for every family. Income transfer tools only.'}
+        DateIncomeTransfer: {type: [string, 'null'], format: date, description: 'The date of the transfers (not after today); income transfer tools only, required for them.'}
+        DateAsOf: {type: [string, 'null'], format: date, description: 'Entries after this date are left out; income transfer and Recreate tools, required for them.'}
+        DeleteTransfers: {type: boolean, default: false, description: 'Delete the family''s income transfers first (income transfer and Recreate tools).'}
+        DatePay: {type: [string, 'null'], format: date, description: The pay date of the insurance overpayment transfers; required for that tool.}
+        PayTypeDefNum: {type: [integer, 'null'], format: int64, description: The payment type of the insurance overpayment transfers; required for that tool.}
+        ClinicNum: {type: [integer, 'null'], format: int64, description: 'The clinic selected in the program, for `PaymentClinicSetting`; null without clinics.'}
     WorkflowStatementRun:
       type: object
       description: A run of the practice's `Statements` job, as the Open PMS program's billing windows show it.

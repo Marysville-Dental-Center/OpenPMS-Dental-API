@@ -45240,8 +45240,9 @@ paths:
         (date, total, rate and cost of the plan) is written into `Note` ahead of any note given. A plan with interest (`APR`
         above 0) must be locked. `ChargeFrequency` defaults to monthly and `DatePayPlanStart` to a month after `PayPlanDate`.
         Charges fall due on schedule as production is completed (`DynamicPayPlanTPOption` decides how planned treatment counts);
-        they are issued by the daily job the client's service runs, which moves to the API with the billing engine. Older
-        patient plans and insurance payment plans are made in the client.
+        they are issued by the `PayPlanCharges` workflow job at the practice's payment plan run time, and for one plan by
+        `issueDynamicPayPlanCharges` (decision 2026-12-12). Older patient plans and insurance payment plans are made in the
+        client.
       x-billing-write: true
   /payplans/{PayPlanNum}:
     get:
@@ -45374,6 +45375,54 @@ paths:
       responses:
         '200':
           description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayPlan'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /payplans/{PayPlanNum}/IssueCharges:
+    post:
+      operationId: issueDynamicPayPlanCharges
+      summary: Issue a dynamic payment plan's charges due up to today.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      description: 'What the Open PMS program does when a dynamic payment plan''s window opens, and the `PayPlanCharges` workflow
+        job does for every open dynamic plan each day: every charge due up to today that is not issued yet, and the plan''s
+        prepayments moved onto them by an income transfer, as `listWorkflowJobTypes`, "The billing charges", says. One rule
+        for both (decision 2026-12-12). A plan that is not dynamic or is closed: 409 `not_open_dynamic`. Nothing due: nothing
+        written. It waits for no billing run; a run of the job issuing the same plan meanwhile issues nothing twice (the plan''s
+        charges are read and written in one transaction). Emits `payplancharge.created` for each charge and `payment.created`
+        for a transfer. Feature `PayPlanCharges` on `/workflow/jobs`.'
+      x-billing-write: true
+      parameters:
+      - name: PayPlanNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      x-no-body: true
+      responses:
+        '200':
+          description: The plan, after its charges were issued.
           content:
             application/json:
               schema:
