@@ -79078,8 +79078,9 @@ paths:
         \ counts what was examined (items, supplies and lots, checks, providers). With\n  its setting off, a run resolves\
         \ the job's open alerts and records one `Skipped` item saying the setting is off.\n  A failure is the run's (`JobFailed`,\
         \ resolved when the job next runs well).\n- *Recipients:* an alert for one user or user group carries `RecipientUserNum`\
-        \ or `RecipientUserGroupNum`\n  (feature `AlertRecipients` on `/workflow/alerts`); a client shows it only to that\
-        \ user or the group's members, and\n  they may acknowledge it. `Reminder` and `Stock` alerts resolve only on their\
+        \ or `RecipientUserGroupNum`\n  (feature `AlertRecipients` on `/workflow/alerts`), and one for the holders of a permission\
+        \ `RecipientPermission`\n  (feature `PermissionRecipients`); a client shows it only to that user, the group's members\
+        \ or the permission's\n  holders, and they may acknowledge it. `Reminder` and `Stock` alerts resolve only on their\
         \ own: their condition goes when the\n  work is done (`resolveWorkflowAlert` is `409` `resolves_itself`); they file\
         \ no staff task (`AlertTask`). The\n  `NeedsPerson` alerts of `ClockCheck` and `DatabaseConnections` do, as any other.\n\
         - *The program's own alerts it replaces:* each pass also deletes the program's alerts of the types the job replaces,\n\
@@ -79126,12 +79127,14 @@ paths:
         \ (`DateExpiry` from 1880 on) no later than today plus the lead days, of a\n  supply not hidden: `Stock`, `Warning`,\
         \ code `stock_expiring.<SupplyLotNum>`, title \"Expires 2026-12-30: Composite\n  A2, lot 4471\" before its date and\
         \ \"Expired 2026-12-30: ...\" from the day after (changed in place). Today is the\n  database server's date.\n- `Resource`\
-        \ `/supplies/<SupplyNum>` for both (a lot's supply); `ClinicNum` null.\n- It only reads the inventory tables; the\
-        \ program's inventory windows stay their writer.\n\n*The database server's clock* (`ClockCheck`; every 4 hours by\
-        \ default). On while the program's setting `TimeSyncMode`\n(`forksetting`, `1`, Warn) is on; the time server is the\
-        \ program's preference `NistTimeServerUrl`. The check measures\nthe clock the database writes its times with, wherever\
-        \ the implementation runs:\n- *One check:* one NTP (version 4, UDP port 123) request to the time server gives the\
-        \ implementation's clock's offset\n  from it; one `SELECT UTC_TIMESTAMP(6)`, timed on the implementation's clock,\
+        \ `/supplies/<SupplyNum>` for both (a lot's supply); `ClinicNum` null.\n- *Recipients:* the holders of `InventoryAdjust`\
+        \ (`RecipientPermission` `InventoryAdjust`, one shared alert;\n  decision 2026-12-12, \"Inventory users only\"); the\
+        \ feature `InventoryAlerts` is listed only with\n  `PermissionRecipients`.\n- It only reads the inventory tables;\
+        \ the program's inventory windows stay their writer.\n\n*The database server's clock* (`ClockCheck`; every 4 hours\
+        \ by default). On while the program's setting `TimeSyncMode`\n(`forksetting`, `1`, Warn) is on; the time server is\
+        \ the program's preference `NistTimeServerUrl`. The check measures\nthe clock the database writes its times with,\
+        \ wherever the implementation runs:\n- *One check:* one NTP (version 4, UDP port 123) request to the time server gives\
+        \ the implementation's clock's offset\n  from it; one `SELECT UTC_TIMESTAMP(6)`, timed on the implementation's clock,\
         \ gives the database server's offset from\n  it (its reading against the implementation's clock halfway through the\
         \ query); their difference is the database server's offset from the time\n  server. The check is valid when the NTP\
         \ reply is (RFC 5905: at least 48 bytes, version 3 or 4, mode 4, its\n  originate time the request's transmit time,\
@@ -80284,9 +80287,10 @@ paths:
         practice''s own reminders the alert checks keep (maintenance due, stock low or expiring, the database server''s clock,
         radiology orders, database connections; `listWorkflowJobTypes`, "The practice''s alert checks"). Alert text never
         contains patient data; the related resource is linked instead. Any signed-in user may read them, so every client can
-        show them. An alert with a recipient (`RecipientUserNum` or `RecipientUserGroupNum`, feature `AlertRecipients`) is
-        for that user or the group''s members: a client shows a user the alerts with no recipient, those for them and those
-        for a group they belong to, which `ForCaller` lists.'
+        show them. An alert with a recipient (`RecipientUserNum` or `RecipientUserGroupNum`, feature `AlertRecipients`; `RecipientPermission`,
+        feature `PermissionRecipients`) is for that user, the group''s members or the permission''s holders: a client shows
+        a user the alerts with no recipient, those for them, those for a group they belong to and those for a permission they
+        hold, which `ForCaller` lists.'
       tags:
       - Workflow alerts
       x-since: '1.0'
@@ -80300,8 +80304,9 @@ paths:
       - name: ForCaller
         in: query
         description: 'True: only the alerts the signed-in user is to see: those with no recipient, those whose `RecipientUserNum`
-          is the user, and those whose `RecipientUserGroupNum` is a user group the user belongs to (`usergroupattach`). False
-          or absent: every alert. Feature `AlertRecipients` (decision 2026-12-12).'
+          is the user, those whose `RecipientUserGroupNum` is a user group the user belongs to (`usergroupattach`), and (feature
+          `PermissionRecipients`) those whose `RecipientPermission` the user holds, as the API checks a permission on a request.
+          False or absent: every alert. Feature `AlertRecipients` (decision 2026-12-12).'
         schema:
           type: boolean
           default: false
@@ -80383,9 +80388,10 @@ paths:
       description: 'Records who acknowledged it and when. An acknowledged alert stops being shown as new but stays listed
         until it is resolved; if the failure happens again after acknowledgement, it is raised again (`workflow.alert.raised`).
         Acknowledging a resolved alert is `409`. Every signed-in user sees alerts; acknowledging one needs `WorkflowSetup`,
-        except that an alert with a recipient may also be acknowledged by its recipient: the user it names, or a member of
-        the user group it names (feature `AlertRecipients`). The staff task an alert left waiting filed (`TaskNum`) is closed.
-        Emits `workflow.alert.acknowledged`.'
+        except that an alert with a recipient may also be acknowledged by its recipient: the user it names, a member of the
+        user group it names (feature `AlertRecipients`), or a holder of the permission it names (feature `PermissionRecipients`);
+        for a group or a permission the alert is one, shared, and the first to acknowledge it acknowledges it for all. The
+        staff task an alert left waiting filed (`TaskNum`) is closed. Emits `workflow.alert.acknowledged`.'
       tags:
       - Workflow alerts
       x-since: '1.0'
@@ -165720,8 +165726,18 @@ components:
           - 'null'
           format: int64
           description: The user group the alert is for (`usergroup.UserGroupNum`); null when it is for one user or for everyone.
-            A client shows it only to the group's members, any of whom may acknowledge it for all of them. With both recipients
-            null the alert is for everyone. Feature `AlertRecipients`.
+            A client shows it only to the group's members, any of whom may acknowledge it for all of them. With all three
+            recipients null the alert is for everyone. Feature `AlertRecipients`.
+        RecipientPermission:
+          type:
+          - string
+          - 'null'
+          maxLength: 80
+          description: 'The permission whose holders the alert is for (an `EnumPermType` name, for example `InventoryAdjust`):
+            the users who hold it through one of their user groups, as the API checks it on a request (Open PMS''s own permissions,
+            `grouppermission` and `usergroupattach`); null when the alert is for one user, a user group or everyone. At most
+            one of the three recipients is set. One shared alert: a client shows it only to the holders, any of whom may acknowledge
+            it for all of them. Feature `PermissionRecipients` on `/workflow/alerts` (decision 2026-12-12).'
         Occurrences:
           type: integer
           minimum: 1

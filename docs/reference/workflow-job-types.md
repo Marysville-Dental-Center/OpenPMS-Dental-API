@@ -355,8 +355,9 @@ Dental's own service raised, which nothing raised since). What they share:
   its setting off, a run resolves the job's open alerts and records one `Skipped` item saying the setting is off.
   A failure is the run's (`JobFailed`, resolved when the job next runs well).
 - *Recipients:* an alert for one user or user group carries `RecipientUserNum` or `RecipientUserGroupNum`
-  (feature `AlertRecipients` on `/workflow/alerts`); a client shows it only to that user or the group's members, and
-  they may acknowledge it. `Reminder` and `Stock` alerts resolve only on their own: their condition goes when the
+  (feature `AlertRecipients` on `/workflow/alerts`), and one for the holders of a permission `RecipientPermission`
+  (feature `PermissionRecipients`); a client shows it only to that user, the group's members or the permission's
+  holders, and they may acknowledge it. `Reminder` and `Stock` alerts resolve only on their own: their condition goes when the
   work is done (`resolveWorkflowAlert` is `409` `resolves_itself`); they file no staff task (`AlertTask`). The
   `NeedsPerson` alerts of `ClockCheck` and `DatabaseConnections` do, as any other.
 - *The program's own alerts it replaces:* each pass also deletes the program's alerts of the types the job replaces,
@@ -411,6 +412,9 @@ as the program applies it today (`MaintAlerts`, routine maintenance's "Alerts" a
   A2, lot 4471" before its date and "Expired 2026-12-30: ..." from the day after (changed in place). Today is the
   database server's date.
 - `Resource` `/supplies/<SupplyNum>` for both (a lot's supply); `ClinicNum` null.
+- *Recipients:* the holders of `InventoryAdjust` (`RecipientPermission` `InventoryAdjust`, one shared alert;
+  decision 2026-12-12, "Inventory users only"); the feature `InventoryAlerts` is listed only with
+  `PermissionRecipients`.
 - It only reads the inventory tables; the program's inventory windows stay their writer.
 
 *The database server's clock* (`ClockCheck`; every 4 hours by default). On while the program's setting `TimeSyncMode`
