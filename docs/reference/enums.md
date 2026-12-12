@@ -157,7 +157,7 @@ A filter a metric accepts, named as its query parameter.
 
 ## AnalyticsGrouping
 
-A way to group a metric's values. Time: `Day`, `Week` (Monday to Sunday), `Month`, `Quarter`, `Year`. Others: `Provider`, `Operatory`, `AppointmentType`, `Payer` (the insurance carrier, or self-pay), `ProcedureCategory`, `Clinic`, `AgingBucket` (0-30, 31-60, 61-90, over 90 days), `ClaimAgeBucket` (the same buckets, by days since sent), `AdjustmentType`, `PaymentSource` (patient or insurance), `ReferralSource`, `Direction` (inbound or outbound, for calls), `Outcome` (for calls), `BrokenKind` (missed or cancelled).
+A way to group a metric's values. Time: `Day`, `Week` (Monday to Sunday), `Month`, `Quarter`, `Year`. Others: `Provider`, `Operatory`, `AppointmentType`, `Payer` (the insurance carrier, or self-pay), `ProcedureCategory`, `Clinic`, `AgingBucket` (0-30, 31-60, 61-90, over 90 days), `ClaimAgeBucket` (the same buckets, by days since sent), `AdjustmentType`, `PaymentSource` (patient or insurance), `ReferralSource`, `Direction` (inbound or outbound, for calls and texts), `Outcome` (for calls), `BrokenKind` (missed or cancelled), `Weekday` (Monday to Sunday, practice calendar), `HourOfDay` (`00` to `23`, practice time), `WeekdayHour` (each hour of each weekday, as `Monday 09`: when in the week something happens), `ExpenseAccount` (an account of the program's accounting), `Laboratory`, `Supplier`, `LostReason` (why a lead did not go ahead), `InboxReason` (why a follow-up inbox item was opened). `Weekday`, `HourOfDay` and `WeekdayHour` are not time groupings: one of them may go with a time grouping.
 
 | Value | Stored as |
 |---|---|
@@ -180,6 +180,14 @@ A way to group a metric's values. Time: `Day`, `Week` (Monday to Sunday), `Month
 | `Direction` |  |
 | `Outcome` |  |
 | `BrokenKind` |  |
+| `Weekday` |  |
+| `HourOfDay` |  |
+| `WeekdayHour` |  |
+| `ExpenseAccount` |  |
+| `Laboratory` |  |
+| `Supplier` |  |
+| `LostReason` |  |
+| `InboxReason` |  |
 
 ## ApptFieldType
 

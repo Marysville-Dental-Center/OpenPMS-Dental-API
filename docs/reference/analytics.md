@@ -51,6 +51,108 @@ Defined metrics (each one's full definition is in its `Definition`):
 | 25 | `comm.leads.conversion.rate` | Percent | Ratio |
 | 26 | `collections.rate` | Percent | Ratio |
 | 27 | `appointments.broken.rate` | Percent | Ratio |
+| 28 | `cost.writeoffs` | Money | Flow |
+| 29 | `cost.lab` | Money | Flow |
+| 30 | `cost.supplies` | Money | Flow |
+| 31 | `cost.expenses` | Money | Flow |
+| 32 | `cost.overhead.rate` | Percent | Ratio |
+| 33 | `cost.broken.production` | Money | Flow |
+| 34 | `labor.hours` | Hours | Flow |
+| 35 | `production.goal` | Money | Flow |
+| 36 | `production.per.provider.hour` | Money | Ratio |
+| 37 | `production.per.visit` | Money | Ratio |
+| 38 | `production.per.labor.hour` | Money | Ratio |
+| 39 | `ar.days` | Days | Snapshot |
+| 40 | `claims.days.to.payment` | Days | Ratio |
+| 41 | `treatment.unscheduled` | Money | Snapshot |
+| 42 | `patients.new.wait` | Days | Ratio |
+| 43 | `comm.leads.reached` | Count | Flow |
+| 44 | `comm.leads.firstvisit` | Count | Flow |
+| 45 | `comm.leads.lost` | Count | Flow |
+| 46 | `comm.leads.response.time` | Hours | Ratio |
+| 47 | `comm.leads.production` | Money | Flow |
+| 48 | `comm.calls.missed.rate` | Percent | Ratio |
+| 49 | `comm.calls.talk.time` | Hours | Flow |
+| 50 | `comm.texts` | Count | Flow |
+| 51 | `comm.conversations` | Count | Flow |
+| 52 | `comm.inbox.open` | Count | Snapshot |
+| 53 | `comm.inbox.response.time` | Hours | Ratio |
+| 54 | `visits.wait.time` | Minutes | Ratio |
+| 55 | `visits.chair.time` | Minutes | Ratio |
+| 56 | `visits.late.start.rate` | Percent | Ratio |
+| 57 | `visits.overrun` | Minutes | Ratio |
+| 58 | `visits.sameday` | Count | Flow |
+| 59 | `appointments.lead.time` | Days | Ratio |
+| 60 | `appointments.confirmed.rate` | Percent | Ratio |
+| 61 | `schedule.open.hours` | Hours | Flow |
+| 62 | `patients.active` | Count | Snapshot |
+| 63 | `patients.lost` | Count | Flow |
+| 64 | `patients.reactivated` | Count | Flow |
+| 65 | `patients.retention.rate` | Percent | Ratio |
+| 66 | `patients.unscheduled` | Count | Snapshot |
+| 67 | `patients.new.production` | Money | Flow |
+| 68 | `scheduling.bookings.online` | Count | Flow |
+| 69 | `scheduling.bookings.online.rate` | Percent | Ratio |
+| 70 | `feedback.ratings` | Count | Flow |
+| 71 | `feedback.rating.average` | Number | Ratio |
+| 72 | `feedback.positive.rate` | Percent | Ratio |
+
+What the metrics from 28 count (cost, efficiency, leads, conversations, patient flow and the patient
+base; each one's `Definition` says the same in full):
+
+| Key | What it counts | Groupings beyond time |
+|---|---|---|
+| `cost.writeoffs` | Insurance write-offs: `claimproc.WriteOff` of received and supplemental claim procedures, by `DateCP`. What contracted fees cost against the office fee | `Payer`, `Provider`, `Clinic` |
+| `cost.lab` | Lab fees: `labcase.LabFee`, by the day the case was sent (the day it was created when it was never sent) | `Laboratory`, `Provider` |
+| `cost.supplies` | Supply orders: `supplyorder.AmountTotal` plus `ShippingCharge`, by `DatePlaced` | `Supplier` |
+| `cost.expenses` | Expenses in the program's accounting: debits less credits of `journalentry` rows on accounts of type Expense, by `DateDisplayed` | `ExpenseAccount` |
+| `cost.overhead.rate` | `cost.expenses` over `collections` | none |
+| `cost.broken.production` | Production that was scheduled and did not happen: the fees of the procedures attached to the appointments `appointments.broken` counts | `BrokenKind`, `Provider`, `Operatory`, `Clinic` |
+| `labor.hours` | Hours staff were clocked in: `clockevent` rows other than breaks, `TimeDisplayed2` less `TimeDisplayed1`, by the day of `TimeDisplayed1`; an event still open counts nothing. Never by employee | `Clinic`, `Weekday` |
+| `production.goal` | The production goal the schedule implies: each provider's scheduled hours (`schedule` rows of type Provider) times their `HourlyProdGoalAmt`, by `SchedDate` | `Provider`, `Clinic` |
+| `production.per.provider.hour` | `production.completed` over the providers' scheduled hours (as in `production.goal`) | `Provider`, `Clinic` |
+| `production.per.visit` | `production.completed` over `visits.patient` | `Provider`, `Clinic` |
+| `production.per.labor.hour` | `production.completed` over `labor.hours` | `Clinic` |
+| `ar.days` | Days of production waiting to be collected: `ar.total` at the period's end over the average daily `production.net` of the 90 days ending then | `Clinic` |
+| `claims.days.to.payment` | For claims received in the period, the mean days from `DateSent` to `DateReceived` | `Payer`, `Clinic` |
+| `treatment.unscheduled` | Treatment planned and not on the schedule: the fees of treatment-planned procedures (`ProcStatus` TP) of active patients that are attached to no scheduled appointment | `Provider`, `ProcedureCategory`, `Clinic` |
+| `patients.new.wait` | For the first completed appointment of each patient `patients.new` counts, the mean days from the day the appointment was made to its date | `Provider`, `Clinic` |
+| `comm.leads.reached` | Of the leads `comm.leads.new` counts (dated the same way), those staff reached | `ReferralSource` |
+| `comm.leads.firstvisit` | Of the same leads, those whose first visit is complete | `ReferralSource` |
+| `comm.leads.lost` | Of the same leads, those marked as not going ahead | `ReferralSource`, `LostReason` |
+| `comm.leads.response.time` | For the same leads once reached, the mean hours from their first call or text to the moment staff first reached them | `ReferralSource`, `Weekday` |
+| `comm.leads.production` | `production.completed` for charts linked to a contact that came as a lead, by the procedure's date | `ReferralSource`, `Provider` |
+| `comm.calls.missed.rate` | Inbound calls nobody answered (outcomes `RingHangup` and the four voicemail outcomes) over all inbound calls | `Weekday`, `HourOfDay`, `WeekdayHour` |
+| `comm.calls.talk.time` | The total duration of answered calls | `Direction`, `Weekday`, `HourOfDay` |
+| `comm.texts` | Texts sent and received | `Direction`, `Weekday`, `HourOfDay` |
+| `comm.conversations` | The contacts with at least one call or text in the period, each counted once; spam and business contacts excluded | none |
+| `comm.inbox.open` | Follow-up inbox items open at the period's end | `InboxReason` |
+| `comm.inbox.response.time` | For inbox items resolved in the period, the mean hours from `DateTimeOpened` to `DateTimeResolved` | `InboxReason`, `Weekday` |
+| `visits.wait.time` | For completed appointments with both times, the mean minutes from arrival (`DateTimeArrived`) to the chair (`DateTimeSeated`) | `Provider`, `Operatory`, `AppointmentType`, `Clinic`, `Weekday`, `HourOfDay`, `WeekdayHour` |
+| `visits.chair.time` | For completed appointments with both times, the mean minutes from seated to dismissed (`DateTimeDismissed`) | the same |
+| `visits.late.start.rate` | Completed appointments seated after their scheduled start (`AptDateTime`) over those with a seated time | the same |
+| `visits.overrun` | For completed appointments with seated and dismissed times, the mean minutes the visit ran beyond its scheduled length (negative when visits end early) | the same |
+| `visits.sameday` | Completed appointments made on the day they were held | `Provider`, `AppointmentType`, `Clinic` |
+| `appointments.lead.time` | For completed appointments, the mean days from the day the appointment was made to its date: how far ahead the schedule books | `Provider`, `AppointmentType`, `Clinic` |
+| `appointments.confirmed.rate` | Appointments of the period whose confirmation status was a confirmed one when the day came, over the appointments scheduled for the period | `Provider`, `AppointmentType`, `Clinic` |
+| `schedule.open.hours` | Provider hours on the schedule with no appointment in them (the hours `schedule.fill.rate` counts as unfilled) | `Provider`, `Operatory`, `Clinic`, `Weekday` |
+| `patients.active` | Patients (`PatStatus` Patient) with a completed procedure in the 18 months to the period's end | `Clinic` |
+| `patients.lost` | Patients whose last completed procedure passed 18 months of age during the period and who have no scheduled appointment | `Clinic` |
+| `patients.reactivated` | Patients with a completed procedure in the period whose completed procedure before it was more than 18 months earlier | `Provider`, `Clinic` |
+| `patients.retention.rate` | Of the patients with a completed procedure in the 12 months that ended a year before the period's end, those with one in the 12 months to the period's end | `Clinic` |
+| `patients.unscheduled` | Active patients (as `patients.active`) with no scheduled appointment at the period's end | `Clinic` |
+| `patients.new.production` | `production.completed` for the patients `patients.new` counts in the period | `Provider`, `ReferralSource`, `Clinic` |
+| `scheduling.bookings.online` | Appointments booked by patients through online scheduling, by the day they were booked | `AppointmentType`, `Weekday`, `HourOfDay`, `WeekdayHour` |
+| `scheduling.bookings.online.rate` | `scheduling.bookings.online` over all appointments made in the period | `AppointmentType` |
+| `feedback.ratings` | Visit ratings patients gave, by the day given | `Provider` |
+| `feedback.rating.average` | The mean of those ratings (1 to 5) | `Provider` |
+| `feedback.positive.rate` | Ratings at or above the practice's positive threshold over all ratings | `Provider` |
+
+`comm.calls` (22) and `visits.patient` (12) also group by `Weekday`, `HourOfDay` and `WeekdayHour`
+(a visit by its scheduled start). Metrics computed from the
+program's accounting need `Accounting`, and `labor.hours` and the metric over it need `TimecardsEditAll`,
+instead of the reporting permissions. A metric whose records a practice does not keep (no accounting
+entries, no lab fees) is served with zeros, not left out.
 
 Operation: `listAnalyticsMetrics` · since 1.0 · permission: `Reports` or `GraphicalReports` or `ReportProdInc` or `DashboardWidget`
 
@@ -265,7 +367,7 @@ Operation: `listAnalyticsFreshness` · since 1.0 · permission: `Reports` or `Gr
 | `Key` | string | **required** · Stable key, for example `production.completed`. |
 | `Name` | string | **required** · A short display name. |
 | `Definition` | [AnalyticsDefinition](#analyticsdefinition) | **required** |
-| `Unit` | one of `Money`, `Count`, `Percent`, `Days`, `Hours` | **required** · `Money` in the practice currency (two decimals), `Percent` from 0 to 100 with one decimal. |
+| `Unit` | one of `Money`, `Count`, `Percent`, `Days`, `Hours`, `Minutes`, `Number` | **required** · `Money` in the practice currency (two decimals), `Percent` from 0 to 100 with one decimal, `Number` a plain number (a mean rating). |
 | `Kind` | one of `Flow`, `Snapshot`, `Ratio` | **required** · `Flow` sums what happened in each period; `Snapshot` is the state at the end of each period; `Ratio` is a numerator over a denominator. |
 | `GroupBy` | array of [AnalyticsGrouping](enums.md#analyticsgrouping) | **required** · The groupings it supports. |
 | `Filters` | array of [AnalyticsFilter](enums.md#analyticsfilter) | **required** · The filters it supports. |
@@ -323,7 +425,7 @@ What the metric counts, written so two implementations compute the same number.
 |---|---|---|
 | `MetricNum` | integer (int64) | **required** |
 | `Key` | string | **required** |
-| `Unit` | one of `Money`, `Count`, `Percent`, `Days`, `Hours` | **required** |
+| `Unit` | one of `Money`, `Count`, `Percent`, `Days`, `Hours`, `Minutes`, `Number` | **required** |
 | `From` | string (date) | **required** |
 | `To` | string (date) | **required** |
 | `GroupBy` | array of [AnalyticsGrouping](enums.md#analyticsgrouping) | **required** |
@@ -358,7 +460,10 @@ The keys of one group; only the requested groupings are present.
 | `ProcCat` | integer (int64), or null |  |
 | `ClinicNum` | integer (int64), or null |  |
 | `AdjType` | integer (int64), or null | The adjustment type's definition number. |
-| `Bucket` | string, or null | For bucket groupings: `0-30`, `31-60`, `61-90`, `90+`; `Patient` or `Insurance`; `Inbound` or `Outbound`; a call outcome; `Missed` or `Cancelled`; a referral source's name. |
+| `AccountNum` | integer (int64), or null | For `ExpenseAccount`: the accounting account. |
+| `LaboratoryNum` | integer (int64), or null | Null for lab cases without a laboratory. |
+| `SupplierNum` | integer (int64), or null |  |
+| `Bucket` | string, or null | For bucket groupings: `0-30`, `31-60`, `61-90`, `90+`; `Patient` or `Insurance`; `Inbound` or `Outbound`; a call outcome; `Missed` or `Cancelled`; a referral source's name; a weekday (`Monday`), an hour (`09`) or both (`Monday 09`); a lost reason; an inbox reason. |
 | `Label` | string, or null | A display label for the non-time key (a provider's abbreviation |
 
 ### AnalyticsValue

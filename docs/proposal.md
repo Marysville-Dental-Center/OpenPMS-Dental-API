@@ -221,6 +221,17 @@ assigned), and a client asks for a metric, a date range, a grouping and filters.
   and its aging, insurance claims outstanding and their age, new patients, patient visits, treatment
   presented and accepted, hygiene reappointment, recall due and overdue, schedule fill and broken
   appointments, payer mix, and from communication: calls, new-patient leads and how many booked.
+- Added 2026-12-11, for an analytics client's cost, efficiency, lead and conversation pages (metrics 28 to 72 in
+  `openapi/analytics.yaml`): what the practice gives up and spends (insurance write-offs, lab fees, supply orders,
+  the expenses in the program's accounting and their share of collections, production lost to broken
+  appointments), how hard the hours work (the production goal the schedule implies, production per provider
+  hour, per visit and per clocked hour, days of production in accounts receivable, days from a claim to its
+  payment, treatment planned and not scheduled, a new patient's wait), the lead funnel (reached, first visit
+  done, lost and why, time to first response, production by lead source), and conversations (the share of calls
+  nobody answered, by hour of the week; talk time; texts; contacts talked to; the follow-up inbox's backlog and
+  response time), patient flow (wait, chair time, late starts, overruns, same-day visits, booking lead time,
+  confirmations, open provider hours), the patient base (active, lost, reactivated, retained, unscheduled), online
+  bookings and visit ratings.
 - **Aggregates only** by default: a metric returns counts and amounts, never patients. A drill-down to the
   patients behind a number is a separate permission and is audited.
 - An implementation may precompute metrics into its own tables on a schedule and states each metric's
