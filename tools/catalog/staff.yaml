@@ -321,7 +321,7 @@ domains:
             required: [Date, Worked, Breaks, Regular, Overtime, Rate2, Rate3, Pto]
             properties:
               Date: {type: [string, 'null'], format: date}
-              Worked: {type: string, format: duration-hms, description: Time clocked in, breaks taken out.}
+              Worked: {type: string, format: duration-hms, description: 'Time clocked in, breaks taken out.'}
               Breaks: {type: string, format: duration-hms}
               Regular: {type: string, format: duration-hms}
               Overtime: {type: string, format: duration-hms}

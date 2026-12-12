@@ -244,7 +244,7 @@ A `carecreditwebresponse` row (the program's CareCredit Transactions window list
 | `DateTimeExpired` | string (date-time), or null |  |
 | `DateTimeLastError` | string (date-time), or null |  |
 | `PaymentNote` | string | The payment note the row gives, as the program's `CareCredit.GetFormattedNote` ("CareCredit Purchase - Ref ID: ... - Promotion: ... - Amount: ..."). |
-| `MerchantFee` | number, money | The merchant fee from the stored response |
+| `MerchantFee` | number, money | The merchant fee from the stored response, as a positive number. |
 | `ErrorDescription` | string, or null | For an error row, the reason (the vendor's or the batch's own). |
 | `PulledBack` | boolean | `pullbackCareCreditResponse` only: whether the vendor was asked. |
 

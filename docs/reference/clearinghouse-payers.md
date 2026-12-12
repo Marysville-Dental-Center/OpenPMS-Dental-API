@@ -172,7 +172,7 @@ Operation: `getClearinghousePayerAttachmentRequirements` · since 1.0 · permiss
 | `State` | one of `Ok`, `Degraded`, `Down`, `NeedsPerson`, `Disabled` | **required** · `Degraded`: part of what the channel carries is paused, because the payer's side changed where it is done; `Transactions` leaves those out until they work again, and a `WorkflowAlert` of kind `AdapterBroken` says which. `Down`: nothing on the channel can be used until it works again (for `Mail`, a payer with carriers none of which has a complete claims address). `NeedsPerson`: waiting on an intervention. `StateDetail` says why. |
 | `StateDetail` | string, or null |  |
 | `AttachmentLimits` | [ClearinghouseAttachmentLimits](#clearinghouseattachmentlimits) |  |
-| `FaxNumber` | string, or null | For `Fax` |
+| `FaxNumber` | string, or null | For `Fax`, E.164. |
 | `Address` | [ClearinghouseAddress](#clearinghouseaddress) or null | For `Mail`, the address in use (`AddressFrom` on the payer says where it comes from): for a payer with carriers, the first of its carriers (by `CarrierNum`) with a complete claims address, each claim's mailing going to the claim's own carrier's when that is complete (`ClearinghouseMailing.Address`); for a payer with no carriers, the one the practice set on the payer. |
 | `TypicalReplyTime` | string (duration-hms), or null | How long inquiries usually take, so a client knows when to expect `202`. |
 | `RequestsPerHour` | integer, or null | The pace the implementation keeps with this payer. |

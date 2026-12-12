@@ -107,7 +107,7 @@ x-events:
   - {Type: speech.job.failed, Resource: /speech/jobs, Description: A job could not be transcribed. Only to the job's reviewers and the transcription service; no PatNum., Permission: [SpeechReviewers, SpeechTranscriber]}
   - {Type: speech.job.drafted, Resource: /speech/jobs, Description: A draft was made on a job. Only to the job's reviewers; no PatNum., Permission: [SpeechReviewers]}
   - {Type: speech.job.closed, Resource: /speech/jobs, Description: 'A job was accepted, discarded or expired: its audio is to be deleted. Only to the job''s reviewers and the transcription service; no PatNum.', Permission: [SpeechReviewers, SpeechTranscriber]}
-  - {Type: speech.phrase.queued, Resource: /speech/phrases, Description: A live phrase is waiting for the transcription service. Sent only to clients registered with TranscribesSpeech, acting with no user., Permission: [SpeechTranscriber]}
+  - {Type: speech.phrase.queued, Resource: /speech/phrases, Description: 'A live phrase is waiting for the transcription service. Sent only to clients registered with TranscribesSpeech, acting with no user.', Permission: [SpeechTranscriber]}
   - {Type: speech.consent.recorded, Resource: /speech/consents, Description: A patient's answer on recording a conversation was recorded., Permission: [SpeechDictate]}
   - {Type: speech.settings.updated, Resource: /speech/settings, Description: The speech settings changed., Permission: []}
 paths:

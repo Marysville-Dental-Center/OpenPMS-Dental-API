@@ -137,7 +137,7 @@ Request body (`application/json`): object
 | `Type` | [ClearinghouseReportType](enums.md#clearinghousereporttype) | **required** |
 | `State` | [ClearinghouseReportState](enums.md#clearinghousereportstate) | **required** |
 | `IsSolicited` | boolean | False for a status change the implementation reported on its own. |
-| `IsBuilt` | boolean | True when the implementation built the X12 from what the payer gave it |
+| `IsBuilt` | boolean | True when the implementation built the X12 from what the payer gave it, rather than forwarding the payer's own. |
 | `ImplementationGuide` | string, or null |  |
 | `BatchNum` | integer (int64), or null |  |
 | `InquiryNum` | integer (int64), or null |  |

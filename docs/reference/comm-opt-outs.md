@@ -160,7 +160,7 @@ Request body (`application/json`): [CommEmailUnsubscribe](#commemailunsubscribe)
 | `Address` | string | **required** · A phone number (E.164) or an email address. |
 | `State` | one of `OptedOut`, `OptedIn` | **required** |
 | `Source` | one of `Keyword`, `UnsubscribeLink`, `Staff`, `Provider`, `Bounce`, `Patient` | **required** · `Provider`: the messaging provider reported the number as blocked. `UnsubscribeLink`: an email's unsubscribe link (`redeemEmailUnsubscribe`). `Patient`: the patient's own choice in a patient-facing application (`updatePatientMePreferences`). |
-| `Keyword` | string, or null | The text as received |
+| `Keyword` | string, or null | The text as received, for a keyword. |
 | `TextNum` | integer (int64), or null |  |
 | `PatNums` | array of integer (int64) | The charts whose "OK to text" was changed with it. |
 | `UserNum` | integer (int64), or null |  |

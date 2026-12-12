@@ -157,7 +157,7 @@ paths:
               properties:
                 Method: {type: string, enum: [Client], description: 'The client signed the user in itself. The only method: staff never sign in to the API.'}
                 UserName: {type: [string, 'null'], maxLength: 255, description: The Open PMS user name; this or `UserNum`.}
-                UserNum: {type: [integer, 'null'], format: int64, description: The Open PMS user, instead of `UserName`.}
+                UserNum: {type: [integer, 'null'], format: int64, description: 'The Open PMS user, instead of `UserName`.'}
                 AuthMethod:
                   type: string
                   description: How the client authenticated the user, for the audit log.
@@ -772,7 +772,7 @@ components:
         DisplayName: {type: string, description: 'The employee''s first and last name, else the user name.'}
         IsLockedOut: {type: boolean}
         FailedAttempts: {type: integer, minimum: 0, maximum: 255, description: Failed sign-ins counting toward the lockout.}
-        LockedUntil: {type: [string, 'null'], format: date-time, description: When the lockout ends, while it holds.}
+        LockedUntil: {type: [string, 'null'], format: date-time, description: 'When the lockout ends, while it holds.'}
         MayUse: {type: [boolean, 'null'], description: 'Whether the user holds `RequiresPermission`; null when the request named none.'}
     AuthDirectoryUsers:
       type: object
@@ -806,11 +806,11 @@ components:
       properties:
         SessionNum: {type: integer, format: int64, readOnly: true}
         Kind: {$ref: '#/components/schemas/AuthSessionKind'}
-        UserNum: {type: [integer, 'null'], format: int64, description: The staff user, for staff and device-staff sessions and for services.}
-        EmployeeNum: {type: [integer, 'null'], format: int64, description: The employee, for time-clock sessions.}
-        PatNum: {type: [integer, 'null'], format: int64, description: The patient, for patient sessions.}
+        UserNum: {type: [integer, 'null'], format: int64, description: 'The staff user, for staff and device-staff sessions and for services.'}
+        EmployeeNum: {type: [integer, 'null'], format: int64, description: 'The employee, for time-clock sessions.'}
+        PatNum: {type: [integer, 'null'], format: int64, description: 'The patient, for patient sessions.'}
         ClientNum: {type: integer, format: int64, description: The client the session's tokens are bound to.}
-        DeviceNum: {type: [integer, 'null'], format: int64, description: The shared device, for device sessions.}
+        DeviceNum: {type: [integer, 'null'], format: int64, description: 'The shared device, for device sessions.'}
         ClinicNum: {type: [integer, 'null'], format: int64, description: The clinic the session works in.}
         SessionName: {type: [string, 'null']}
         DateTimeStart: {type: string, format: date-time}
@@ -897,7 +897,7 @@ components:
             type: object
             required: [Sha256]
             properties:
-              Sha256: {type: string, pattern: '^[0-9a-f]{64}$', description: The certificate's SHA-256 fingerprint (RFC 8705 `x5t#S256`, hex).}
+              Sha256: {type: string, pattern: '^[0-9a-f]{64}$', description: 'The certificate''s SHA-256 fingerprint (RFC 8705 `x5t#S256`, hex).'}
               Subject: {type: [string, 'null']}
               NotAfter: {type: [string, 'null'], format: date-time}
               State: {type: string, enum: [Current, Next], description: '`Next`: named by the client for its renewal (`addAuthClientMeCertificate`), not used yet.'}

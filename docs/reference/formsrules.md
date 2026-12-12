@@ -187,7 +187,7 @@ Request body (`application/json`): [FormsSettings](#formssettings)
 | Field | Type | Notes |
 |---|---|---|
 | `From` | string | **required** · First procedure code, inclusive (`D2330`). |
-| `To` | string | **required** · Last procedure code |
+| `To` | string | **required** · Last procedure code, inclusive, of the same length. |
 
 ### FormsOnSigned
 

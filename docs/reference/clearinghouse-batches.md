@@ -173,7 +173,7 @@ Operation: `getClearinghouseBatchX12` · since 1.0 · permission: `ClaimSend` or
 | Field | Type | Notes |
 |---|---|---|
 | `AckCode` | [ClearinghouseAckCode](enums.md#clearinghouseackcode) | **required** |
-| `Acknowledgement` | string | **required** · The 999 a submission would get |
+| `Acknowledgement` | string | **required** · The 999 a submission would get, as X12 text. |
 | `Findings` | array of object | **required** |
 
 ### ClearinghouseX12

@@ -1589,7 +1589,7 @@ components:
           type: [object, 'null']
           properties:
             Needed: {type: boolean}
-            Missing: {type: array, items: {type: string}, description: Field names, and `Coverage` when unanswered.}
+            Missing: {type: array, items: {type: string}, description: 'Field names, and `Coverage` when unanswered.'}
         Photo: {type: [boolean, 'null'], description: True when a headshot is needed.}
         Insurance: {type: [string, 'null'], enum: [Ok, Pending, CardNeeded, None, null]}
         HealthHistory: {type: [string, 'null'], enum: [Current, Stale, Never, null]}
@@ -1614,7 +1614,7 @@ components:
             InsurancePending: {type: boolean}
             DiscountPlanMember: {type: boolean}
             DiscountPlanRequested: {type: boolean}
-        CarrierNames: {type: array, items: {type: string}, description: Visible payer names, for a type-ahead.}
+        CarrierNames: {type: array, items: {type: string}, description: 'Visible payer names, for a type-ahead.'}
     PatientMeRegistrationFields:
       type: object
       properties:
@@ -1695,7 +1695,7 @@ components:
       type: object
       required: [Key, Label]
       properties:
-        Key: {type: string, description: The catalog key (stable, English), or the chart's own name for an item outside the catalog.}
+        Key: {type: string, description: 'The catalog key (stable, English), or the chart''s own name for an item outside the catalog.'}
         Label: {type: string}
         IsActive: {type: boolean}
         StaffNote: {type: [string, 'null'], description: A clinician's annotation; such rows are never retired by the patient.}
@@ -1831,7 +1831,7 @@ components:
         SignerName: {type: string, minLength: 2, maxLength: 120}
         SignerRelationship: {type: [string, 'null'], maxLength: 60, description: Required for a minor.}
         Signature: {$ref: 'common.yaml#/components/schemas/Signature'}
-        ExpectedPatPortion: {type: [number, 'null'], x-money: true, description: The patient portion shown, to detect a changed plan.}
+        ExpectedPatPortion: {type: [number, 'null'], x-money: true, description: 'The patient portion shown, to detect a changed plan.'}
         Revision: {type: [string, 'null'], description: The plan's `Revision` as shown.}
     PatientMeTreatmentPlanList:
       type: object
@@ -1887,7 +1887,7 @@ components:
         SignerName: {type: string, minLength: 2, maxLength: 120}
         SignerRelationship: {type: [string, 'null'], maxLength: 60, description: Required for a minor.}
         Signature: {$ref: 'common.yaml#/components/schemas/Signature'}
-        ExpectedPatPortion: {type: [number, 'null'], x-money: true, description: The patient portion shown, to detect a different plan.}
+        ExpectedPatPortion: {type: [number, 'null'], x-money: true, description: 'The patient portion shown, to detect a different plan.'}
         Revision: {type: [string, 'null'], description: The plan's `Revision` as shown.}
     PatientMeTreatmentPlanAccepted:
       type: object
@@ -1900,8 +1900,8 @@ components:
         Totals: {$ref: '#/components/schemas/PatientMePlanTotals'}
         ConsentsRequired: {type: array, items: {$ref: '#/components/schemas/PatientMeConsentRequired'}}
         OpenReleaseNums: {type: array, items: {type: integer, format: int64}, description: 'The scheduling releases (`/scheduling/releases`) open after this signature, made by it or waiting on it.'}
-        DeclinedTreatPlanNums: {type: array, items: {type: integer, format: int64}, description: The patient's other open options, now recorded as declined.}
-        ChangedTreatPlanNums: {type: array, items: {type: integer, format: int64}, description: Options the patient had chosen earlier in this decision, now declined for this one; they keep their signatures.}
+        DeclinedTreatPlanNums: {type: array, items: {type: integer, format: int64}, description: 'The patient''s other open options, now recorded as declined.'}
+        ChangedTreatPlanNums: {type: array, items: {type: integer, format: int64}, description: 'Options the patient had chosen earlier in this decision, now declined for this one; they keep their signatures.'}
         ActiveTreatPlanNum: {type: [integer, 'null'], format: int64, description: 'The plan this option was saved from, now the Active plan; null when no single plan holds its procedures, and the Active plan was left as it was.'}
     PatientMeVisit:
       type: object
@@ -1933,10 +1933,10 @@ components:
               ProcCode: {type: string}
               Descript: {type: string}
               ToothNum: {type: [string, 'null']}
-              Surf: {type: [string, 'null'], description: The surfaces or the area (quadrant, sextant, arch).}
+              Surf: {type: [string, 'null'], description: 'The surfaces or the area (quadrant, sextant, arch).'}
               IsComplete: {type: boolean, description: Completed; otherwise still treatment-planned on this visit.}
               Fee: {type: number, x-money: true, description: The fee times units.}
-              Discount: {type: number, x-money: true, description: The procedure's discount, a discount plan's amount included.}
+              Discount: {type: number, x-money: true, description: 'The procedure''s discount, a discount plan''s amount included.'}
               WriteOff: {type: number, x-money: true, description: 'The write-off: taken on a received claim, else estimated.'}
               InsEst: {type: [number, 'null'], x-money: true, description: What insurance is estimated to pay and has not paid yet.}
               InsPaid: {type: [number, 'null'], x-money: true, description: What insurance paid (received and supplemental payments).}
@@ -1991,9 +1991,9 @@ components:
         Kind: {type: string, enum: [Procedure, Payment, Adjustment, InsurancePayment, WriteOff, PayPlanCharge]}
         Description: {type: string}
         PatNum: {type: integer, format: int64}
-        Amount: {type: number, x-money: true, description: Positive for a charge, negative for a credit.}
+        Amount: {type: number, x-money: true, description: 'Positive for a charge, negative for a credit.'}
         Balance: {type: [number, 'null'], x-money: true, description: Running balance after the entry.}
-        Key: {type: integer, format: int64, description: The record's key (ProcNum, PayNum...).}
+        Key: {type: integer, format: int64, description: 'The record''s key (ProcNum, PayNum...).'}
         ProvNum: {type: [integer, 'null'], format: int64, description: 'The entry''s provider, as the Account module shows it (a procedure''s, an adjustment''s, a payment split''s).'}
         ProviderAbbr: {type: [string, 'null'], description: The provider's abbreviation.}
         PayType: {type: [string, 'null'], description: 'For a payment, the name of its payment type (a definition), as the Account module shows it.'}
@@ -2037,7 +2037,7 @@ components:
             The limits on intakes from applications without an account (a behaviour value: a setting, today's values
             the defaults).
           properties:
-            PerCallerPerHour: {type: integer, minimum: 1, maximum: 1000, default: 20, description: New-patient intakes one caller (an intake session, else the application) may send in an hour.}
+            PerCallerPerHour: {type: integer, minimum: 1, maximum: 1000, default: 20, description: 'New-patient intakes one caller (an intake session, else the application) may send in an hour.'}
             ChartsPerClientPerHour: {type: integer, minimum: 1, maximum: 1000, default: 30, description: 'New charts all of one application''s new-patient intakes may make in an hour (a retry reusing its chart counts none).'}
             ChartsPerClientPerDay: {type: integer, minimum: 1, maximum: 10000, default: 100, description: The same in the last 24 hours.}
             ReferralsPerDay: {type: integer, minimum: 1, maximum: 1000, default: 20, description: Referral intakes in a day (`createPatientMeIntakeReferral`).}
@@ -2181,6 +2181,6 @@ components:
         ReferralAdded: {type: [boolean, 'null']}
         RefAttachNum: {type: [integer, 'null'], format: int64}
         TaskNum: {type: [integer, 'null'], format: int64}
-        PossibleDuplicates: {type: integer, description: How many existing charts may be the same person (named in the task, not here).}
+        PossibleDuplicates: {type: integer, description: 'How many existing charts may be the same person (named in the task, not here).'}
         BookingError: {type: [string, 'null'], description: 'Why the booking failed (`slot_taken`...), with `CreatedNotBooked`.'}
         ExpiresAt: {type: string, format: date-time, description: Until when this result can be read and images added.}

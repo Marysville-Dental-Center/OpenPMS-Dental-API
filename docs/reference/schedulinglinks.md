@@ -284,8 +284,8 @@ Request body (`application/json`): [SchedulingLinkToken](#schedulinglinktoken)
 | `DateTimeBooked` | string (date-time), or null | When it was booked at its current time (from the appointment history). |
 | `CancelDeadline` | string (date-time), or null | Cancelling after this is late. |
 | `CancelWouldBeLate` | boolean |  |
-| `NoticeApplies` | boolean | Booked at least the cancellation window ahead |
-| `MayCancel` | boolean | For the caller |
+| `NoticeApplies` | boolean | Booked at least the cancellation window ahead, so the notice policy applies. |
+| `MayCancel` | boolean | For the caller, now. |
 | `MayMove` | boolean |  |
 | `MayConfirm` | boolean |  |
 
@@ -322,7 +322,7 @@ Request body (`application/json`): [SchedulingLinkToken](#schedulinglinktoken)
 | `OfferedSlot` | [SchedulingSlot](#schedulingslot) or null | For `WaitlistOffer`. |
 | `ReleaseNum` | integer (int64), or null | For `Release`. |
 | `ExpiresAt` | string (date-time), or null | Defaults from the rule set. |
-| `JobNum` | integer (int64), or null | The workflow job that issued it |
+| `JobNum` | integer (int64), or null | The workflow job that issued it, for its history. |
 
 ### SchedulingLinkList
 
@@ -342,7 +342,7 @@ The URL of the next page, or null on the last page.
 |---|---|---|
 | `Mode` | one of `Book`, `Request`, `Confirm`, `Booked`, `Pending`, `Nothing`, `Expired`, `Register`, `Sign`, `Exhausted` | **required** |
 | `Purpose` | [SchedulingLinkPurpose](enums.md#schedulinglinkpurpose) or null |  |
-| `FirstName` | string, or null | The preferred name |
+| `FirstName` | string, or null | The preferred name, else the first name. Nothing else about the patient. |
 | `PatNum` | integer (int64), or null | The patient the link reaches, for a caller that may read patients (`FamilyModule`), so it can tie the visit to the patient it already knows; null for any other caller, and for `Expired`. |
 | `VisitType` | [SchedulingVisitType](#schedulingvisittype) or null |  |
 | `WindowFrom` | string (date), or null |  |

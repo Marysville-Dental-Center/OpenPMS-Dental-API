@@ -83,12 +83,12 @@ x-events:
   - {Type: scheduling.waitlist.left, Resource: /scheduling/waitlist, Description: A patient left the waitlist or was booked earlier., Permission: [AppointmentsModule]}
   - {Type: scheduling.link.created, Resource: /scheduling/links, Description: A one-time booking link was issued., Permission: [AppointmentsModule]}
   - {Type: scheduling.release.created, Resource: /scheduling/releases, Description: 'A planned appointment was released for scheduling, by a user or an automatic rule.', Permission: [AppointmentsModule]}
-  - {Type: scheduling.release.updated, Resource: /scheduling/releases, Description: A release's options, dates, notes or preferences changed., Permission: [AppointmentsModule]}
+  - {Type: scheduling.release.updated, Resource: /scheduling/releases, Description: 'A release''s options, dates, notes or preferences changed.', Permission: [AppointmentsModule]}
   - {Type: scheduling.release.opened, Resource: /scheduling/releases, Description: 'A release became bookable: released, its plan signed, its prior visit scheduled, new options after exhaustion, or its booking cancelled.', Permission: [AppointmentsModule]}
   - {Type: scheduling.release.exhausted, Resource: /scheduling/releases, Description: Every open time inside a self-schedule release's options was taken., Permission: [AppointmentsModule]}
   - {Type: scheduling.release.booked, Resource: /scheduling/releases, Description: A release's planned appointment was scheduled., Permission: [AppointmentsModule]}
   - {Type: scheduling.release.closed, Resource: /scheduling/releases, Description: 'A release expired or was withdrawn.', Permission: [AppointmentsModule]}
-  - {Type: scheduling.link.used, Resource: /scheduling/links, Description: A one-time booking link was used to book, request or confirm., Permission: [AppointmentsModule]}
+  - {Type: scheduling.link.used, Resource: /scheduling/links, Description: 'A one-time booking link was used to book, request or confirm.', Permission: [AppointmentsModule]}
 paths:
   /scheduling/rules:
     get:
@@ -1956,7 +1956,7 @@ components:
         Label: {type: [string, 'null'], maxLength: 100, description: 'The name shown to patients; the appointment type''s name when null.'}
         Description: {type: [string, 'null'], maxLength: 500}
         Audiences: {type: array, minItems: 1, items: {$ref: '#/components/schemas/SchedulingAudience'}}
-        Mode: {type: string, enum: [Book, Request, Both], description: Whether the type can be booked directly, only requested, or both.}
+        Mode: {type: string, enum: [Book, Request, Both], description: 'Whether the type can be booked directly, only requested, or both.'}
         OperatoryNums: {type: [array, 'null'], items: {type: integer, format: int64}, description: Narrows the rule set's operatories for this type.}
         ProvNums: {type: [array, 'null'], items: {type: integer, format: int64}, description: Only these providers; null for any provider scheduled in an allowed operatory.}
         IsDefault: {type: boolean, description: Offered first.}
@@ -2002,7 +2002,7 @@ components:
         Days: {type: array, items: {$ref: '#/components/schemas/SchedulingDayRule'}, description: The days online booking is open and their hours; other days are closed.}
         SlotStep: {type: string, format: duration-hms, description: 'Times are offered every this long, aligned to the hour (`00:30:00`).'}
         LeadTime: {type: string, format: duration-hms, description: 'Least notice for a booking (`01:00:00`).'}
-        MaxDaysAhead: {type: integer, minimum: 1, maximum: 730, description: Last bookable day, counted from today.}
+        MaxDaysAhead: {type: integer, minimum: 1, maximum: 730, description: 'Last bookable day, counted from today.'}
         MaxFutureAppointments: {type: [integer, 'null'], minimum: 1, description: 'A patient may hold at most this many scheduled appointments from now on. Never refuses a booking from a scheduling release.'}
         Packing: {$ref: '#/components/schemas/SchedulingPacking'}
         Confirmation: {$ref: '#/components/schemas/SchedulingConfirmation'}
@@ -2020,7 +2020,7 @@ components:
         Enabled: {type: boolean}
         MaxDeadAir: {type: string, format: duration-hms, description: 'A gap at least this long but shorter than `MinUsableGap` is not allowed (`00:30:00`).'}
         MinUsableGap: {type: string, format: duration-hms, description: '`01:00:00`.'}
-        EmptyDayWallsOnly: {type: boolean, description: On a day with no appointments, offer only times next to the day's start, a break or the day's end.}
+        EmptyDayWallsOnly: {type: boolean, description: 'On a day with no appointments, offer only times next to the day''s start, a break or the day''s end.'}
     SchedulingConfirmation:
       type: object
       description: The confirmation status (definition) written on bookings, by audience.
@@ -2039,7 +2039,7 @@ components:
         MoveInsideWindowIsLate: {type: boolean, default: true}
         FeeProcCode: {type: [string, 'null'], maxLength: 15, description: 'The procedure code posted (treatment-planned) for a late cancellation, for example `D9987`; null for no fee.'}
         FeeMode: {type: string, enum: [PerHourOfVisit, Flat], default: PerHourOfVisit, description: '`PerHourOfVisit`: the code''s fee times the visit''s length in hours; `Flat`: the code''s fee.'}
-        RecordOnTimeCancellation: {type: boolean, default: true, description: Post the code at no charge for an on-time cancellation, for the record.}
+        RecordOnTimeCancellation: {type: boolean, default: true, description: 'Post the code at no charge for an on-time cancellation, for the record.'}
     SchedulingRequestRules:
       type: object
       properties:
@@ -2165,7 +2165,7 @@ components:
         DateTo: {type: string, format: date, description: Inclusive.}
         Description: {type: [string, 'null'], maxLength: 255, description: 'Shown to patients, for example "Closed for the holiday".'}
         Hours: {oneOf: [{$ref: '#/components/schemas/SchedulingTimeRange'}, {type: 'null'}], description: Open only these hours on those days (special hours) instead of closed.}
-        AffectedAptNums: {type: array, readOnly: true, items: {type: integer, format: int64}, description: Scheduled appointments inside the closure, for staff to move.}
+        AffectedAptNums: {type: array, readOnly: true, items: {type: integer, format: int64}, description: 'Scheduled appointments inside the closure, for staff to move.'}
         DateTStamp: {type: string, format: date-time, readOnly: true}
     SchedulingClosureCreate:
       type: object
@@ -2235,8 +2235,8 @@ components:
         DateTimeBooked: {type: [string, 'null'], format: date-time, description: When it was booked at its current time (from the appointment history).}
         CancelDeadline: {type: [string, 'null'], format: date-time, description: Cancelling after this is late.}
         CancelWouldBeLate: {type: boolean}
-        NoticeApplies: {type: boolean, description: Booked at least the cancellation window ahead, so the notice policy applies.}
-        MayCancel: {type: boolean, description: For the caller, now.}
+        NoticeApplies: {type: boolean, description: 'Booked at least the cancellation window ahead, so the notice policy applies.'}
+        MayCancel: {type: boolean, description: 'For the caller, now.'}
         MayMove: {type: boolean}
         MayConfirm: {type: boolean}
     SchedulingBookingList:
@@ -2253,7 +2253,7 @@ components:
         AptNum: {type: integer, format: int64}
         Late: {type: boolean}
         NoticeHours: {type: number, description: How many hours before the start it was cancelled.}
-        FeeProcNum: {type: [integer, 'null'], format: int64, description: The treatment-planned fee procedure, when one was posted.}
+        FeeProcNum: {type: [integer, 'null'], format: int64, description: 'The treatment-planned fee procedure, when one was posted.'}
         FeeAmount: {type: [number, 'null'], x-money: true}
     SchedulingRequestState:
       type: string
@@ -2328,7 +2328,7 @@ components:
         WaitlistNum: {type: integer, format: int64, readOnly: true}
         PatNum: {type: integer, format: int64}
         AptNum: {type: [integer, 'null'], format: int64, description: The appointment flagged ASAP.}
-        RequestNum: {type: [integer, 'null'], format: int64, description: The open request, when there is no appointment to move up.}
+        RequestNum: {type: [integer, 'null'], format: int64, description: 'The open request, when there is no appointment to move up.'}
         Availability: {type: array, items: {$ref: '#/components/schemas/SchedulingAvailability'}}
         Note: {type: [string, 'null']}
         State: {type: string, enum: [Open, Left, Booked]}
@@ -2357,7 +2357,7 @@ components:
         OfferedSlot: {oneOf: [{$ref: '#/components/schemas/SchedulingSlot'}, {type: 'null'}], description: For `WaitlistOffer`.}
         ReleaseNum: {type: [integer, 'null'], format: int64, description: For `Release`.}
         ExpiresAt: {type: [string, 'null'], format: date-time, description: Defaults from the rule set.}
-        JobNum: {type: [integer, 'null'], format: int64, description: The workflow job that issued it, for its history.}
+        JobNum: {type: [integer, 'null'], format: int64, description: 'The workflow job that issued it, for its history.'}
     SchedulingLink:
       type: object
       required: [LinkNum, PatNum, Purpose, State, ExpiresAt, DateTimeCreated]
@@ -2396,7 +2396,7 @@ components:
       properties:
         Mode: {type: string, enum: [Book, Request, Confirm, Booked, Pending, Nothing, Expired, Register, Sign, Exhausted]}
         Purpose: {oneOf: [{$ref: '#/components/schemas/SchedulingLinkPurpose'}, {type: 'null'}]}
-        FirstName: {type: [string, 'null'], description: The preferred name, else the first name. Nothing else about the patient.}
+        FirstName: {type: [string, 'null'], description: 'The preferred name, else the first name. Nothing else about the patient.'}
         PatNum: {type: [integer, 'null'], format: int64, description: 'The patient the link reaches, for a caller that may read patients (`FamilyModule`), so it can tie the visit to the patient it already knows; null for any other caller, and for `Expired`.'}
         VisitType: {oneOf: [{$ref: '#/components/schemas/SchedulingVisitType'}, {type: 'null'}]}
         WindowFrom: {type: [string, 'null'], format: date}
@@ -2429,7 +2429,7 @@ components:
       type: object
       required: [Items, Count, From, To, WaitingFor, ServerDateTime]
       properties:
-        Items: {type: array, maxItems: 500, items: {$ref: '#/components/schemas/SchedulingSlot'}, description: The first open times, earliest first.}
+        Items: {type: array, maxItems: 500, items: {$ref: '#/components/schemas/SchedulingSlot'}, description: 'The first open times, earliest first.'}
         Count: {type: integer, description: 'Every open time from `From` to `To`, also past the first 500.'}
         From: {type: string, format: date}
         To: {type: string, format: date}
@@ -2465,7 +2465,7 @@ components:
       description: The release's visit must fall a number of days after another visit of the same patient (a preparation before a seat, an extraction before an implant).
       required: [AptNum, MinDays]
       properties:
-        AptNum: {type: integer, format: int64, description: Another planned or scheduled appointment of the patient. While it is planned, the release waits; once scheduled, its date counts.}
+        AptNum: {type: integer, format: int64, description: 'Another planned or scheduled appointment of the patient. While it is planned, the release waits; once scheduled, its date counts.'}
         MinDays: {type: integer, minimum: 0, maximum: 365}
         MaxDays: {type: [integer, 'null'], minimum: 0, maximum: 730, description: Null for no upper limit.}
     SchedulingReleasePreferences:
@@ -2490,7 +2490,7 @@ components:
       properties:
         PlannedAptNum: {type: integer, format: int64}
         Mode: {$ref: '#/components/schemas/SchedulingReleaseMode'}
-        ProvNum: {type: [integer, 'null'], format: int64, description: The provider whose schedule is offered; null for the preset's, else the planned appointment's.}
+        ProvNum: {type: [integer, 'null'], format: int64, description: 'The provider whose schedule is offered; null for the preset''s, else the planned appointment''s.'}
         OperatoryNums: {type: [array, 'null'], items: {type: integer, format: int64}, description: Null for the provider's preset.}
         Windows: {type: [array, 'null'], maxItems: 50, items: {$ref: '#/components/schemas/SchedulingReleaseWindow'}, description: '`SelfSchedule` only. Null for the provider''s preset; empty for any time in the provider''s schedule, in the operatories given or the preset''s.'}
         AnyTime:
@@ -2538,7 +2538,7 @@ components:
         Windows: {type: array, items: {$ref: '#/components/schemas/SchedulingReleaseWindow'}, description: 'Empty for any time in the provider''s schedule (with `AnyTime`, in any operatory the provider is scheduled in).'}
         AnyTime: {type: boolean, description: 'Any time in the provider''s schedule, the preset set aside: the open times are found in the provider''s schedule as it is when they are asked for. Always sent by a server that lists the feature `AnyTime` for `/scheduling/releases`.'}
         Preferences: {oneOf: [{$ref: '#/components/schemas/SchedulingReleasePreferences'}, {type: 'null'}]}
-        Minutes: {type: integer, description: The visit's length, from the planned appointment's pattern.}
+        Minutes: {type: integer, description: 'The visit''s length, from the planned appointment''s pattern.'}
         VisitLabel: {type: [string, 'null'], description: 'A patient-facing summary of the planned appointment''s procedures (`ProcDescript`).'}
         ProcNums: {type: array, items: {type: integer, format: int64}, description: The planned appointment's procedures.}
         DateEarliest: {type: string, format: date}
@@ -2616,7 +2616,7 @@ components:
         Mode: {$ref: '#/components/schemas/SchedulingReleaseMode'}
         UseProviderPreset: {type: boolean, default: true, description: The provider's preset supplies operatories and windows.}
         Windows: {type: array, items: {$ref: '#/components/schemas/SchedulingReleaseWindowPattern'}, description: 'When not using the preset; empty for any time in the provider''s schedule.'}
-        LatestDays: {type: [integer, 'null'], minimum: 1, maximum: 365, description: Null for the preset's, else `DefaultLatestDays`.}
+        LatestDays: {type: [integer, 'null'], minimum: 1, maximum: 365, description: 'Null for the preset''s, else `DefaultLatestDays`.'}
         MaxMinutes: {type: integer, minimum: 10, maximum: 600, default: 90, description: The longest planned appointment the rule makes.}
         Preferences: {$ref: '#/components/schemas/SchedulingReleasePreferences'}
     SchedulingReleaseRules:
@@ -2626,7 +2626,7 @@ components:
         the planned appointment's clinic for existing patients, else the one for links, else the one for staff; its defaults, notices and
         tasks come from that rule set's part.
       properties:
-        Enabled: {type: boolean, default: false, description: Off until the practice turns it on; while off, releases can be made but offer no times and send nothing.}
+        Enabled: {type: boolean, default: false, description: 'Off until the practice turns it on; while off, releases can be made but offer no times and send nothing.'}
         DefaultLatestDays: {type: integer, minimum: 1, maximum: 365, default: 45}
         SoonDays: {type: integer, minimum: 1, maximum: 90, default: 14, description: 'What `Urgency: Soon` means.'}
         ReopenOnCancel: {type: boolean, default: true, description: A booked release opens again when its appointment is cancelled or broken before `DateLatest`.}

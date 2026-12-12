@@ -41,7 +41,7 @@ x-events:
   - {Type: clearinghouse.payer.updated, Resource: /clearinghouse/payers, Description: 'A payer''s channels, settings or state changed (for example, a channel went down or came back).', Permission: [ClaimView]}
   - {Type: clearinghouse.reply.held, Resource: /clearinghouse/transactions, Description: 'A reply the implementation built (271, 277 or 835) failed validation and was held back; a workflow alert is raised too.', Permission: [ClaimSend]}
   - {Type: clearinghouse.intervention.requested, Resource: /clearinghouse/interventions, Description: 'A payer''s site needs a person (a one-time code, a terms page, a changed sign-in).', Permission: [ClaimSend]}
-  - {Type: clearinghouse.intervention.updated, Resource: /clearinghouse/interventions, Description: An intervention was answered, dismissed or expired., Permission: [ClaimSend]}
+  - {Type: clearinghouse.intervention.updated, Resource: /clearinghouse/interventions, Description: 'An intervention was answered, dismissed or expired.', Permission: [ClaimSend]}
 paths:
   # ------------------------------------------------------------------ batches
   /clearinghouse/batches:
@@ -1800,7 +1800,7 @@ components:
       required: [AckCode, Acknowledgement, Findings]
       properties:
         AckCode: {$ref: '#/components/schemas/ClearinghouseAckCode'}
-        Acknowledgement: {type: string, description: The 999 a submission would get, as X12 text.}
+        Acknowledgement: {type: string, description: 'The 999 a submission would get, as X12 text.'}
         Findings:
           type: array
           items:
@@ -1827,7 +1827,7 @@ components:
         Type: {$ref: '#/components/schemas/ClearinghouseReportType'}
         State: {$ref: '#/components/schemas/ClearinghouseReportState'}
         IsSolicited: {type: boolean, description: False for a status change the implementation reported on its own.}
-        IsBuilt: {type: boolean, description: True when the implementation built the X12 from what the payer gave it, rather than forwarding the payer's own.}
+        IsBuilt: {type: boolean, description: 'True when the implementation built the X12 from what the payer gave it, rather than forwarding the payer''s own.'}
         ImplementationGuide: {type: [string, 'null'], examples: [005010X221A1]}
         BatchNum: {type: [integer, 'null'], format: int64}
         InquiryNum: {type: [integer, 'null'], format: int64}
@@ -1871,7 +1871,7 @@ components:
         PayerId: {type: [string, 'null']}
         PatNum: {type: [integer, 'null'], format: int64, description: The patient it was matched to.}
         ClaimIdentifiers: {type: array, items: {type: string}}
-        ReportNum: {type: [integer, 'null'], format: int64, description: The reply in `reports`, once complete.}
+        ReportNum: {type: [integer, 'null'], format: int64, description: 'The reply in `reports`, once complete.'}
         HasSummary: {type: boolean, description: A readable benefits summary is available.}
         FailReason: {type: [string, 'null'], description: '`payer_unreachable`, `timed_out`, `needs_person`...'}
         RequestedByUserNum: {type: [integer, 'null'], format: int64}
@@ -2098,7 +2098,7 @@ components:
         State: {type: string, enum: [Ok, Degraded, Down, NeedsPerson, Disabled], description: "`Degraded`: part of what the channel carries is paused, because the payer's side changed where it is done; `Transactions` leaves those out until they work again, and a `WorkflowAlert` of kind `AdapterBroken` says which. `Down`: nothing on the channel can be used until it works again (for `Mail`, a payer with carriers none of which has a complete claims address). `NeedsPerson`: waiting on an intervention. `StateDetail` says why."}
         StateDetail: {type: [string, 'null']}
         AttachmentLimits: {$ref: '#/components/schemas/ClearinghouseAttachmentLimits'}
-        FaxNumber: {type: [string, 'null'], description: For `Fax`, E.164.}
+        FaxNumber: {type: [string, 'null'], description: 'For `Fax`, E.164.'}
         Address:
           description: >-
             For `Mail`, the address in use (`AddressFrom` on the payer says where it comes from): for a payer with
@@ -2276,7 +2276,7 @@ components:
           enum: [ClientRequest, PayerRequest, PayerResponse, BuiltReply, PageCapture, Document]
         ContentType: {type: string, examples: [application/edi-x12]}
         Bytes: {type: integer}
-        Sha256: {type: string, description: Hex digest, so the evidence can be shown unaltered.}
+        Sha256: {type: string, description: 'Hex digest, so the evidence can be shown unaltered.'}
         DateTimeCaptured: {type: string, format: date-time}
     ClearinghouseTransaction:
       type: object

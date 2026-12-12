@@ -203,11 +203,11 @@ Operation: `getAuditExportFile` · since 1.0 · permission: `AuditTrail`
 | `Resource` | string, or null | The resource family, for example `/patients`. |
 | `Key` | integer (int64), or null | The record's key. |
 | `PatNums` | array of integer (int64) | Every patient whose data was viewed or changed. |
-| `Fields` | array of string | For an update |
+| `Fields` | array of string | For an update, the names of the fields that changed (never their values). |
 | `Actor` | one of `Staff`, `Service`, `Patient`, `DeviceStaff`, `DevicePatient`, `DeviceEmployee`, `Client`, `None`, or null |  |
 | `UserNum` | integer (int64), or null |  |
 | `UserName` | string, or null |  |
-| `PatientActor` | integer (int64), or null | For a patient token |
+| `PatientActor` | integer (int64), or null | For a patient token, the patient who acted (who may differ from the patient whose record it was). |
 | `EmployeeNum` | integer (int64), or null |  |
 | `ClientNum` | integer (int64), or null |  |
 | `ClientName` | string, or null |  |
@@ -218,7 +218,7 @@ Operation: `getAuditExportFile` · since 1.0 · permission: `AuditTrail`
 | `PermType` | string, or null | The permission checked (an `EnumPermType` name). |
 | `Reason` | string, or null | Why it was refused (`not_granted`, `date_limit`, `patient_scope`...), or the reason given for an export. |
 | `ClinicNum` | integer (int64), or null |  |
-| `SecurityLogNum` | integer (int64), or null | For an API write |
+| `SecurityLogNum` | integer (int64), or null | For an API write, the security log row it also wrote. |
 | `SecurityLog` | object, or null | For a security log row, its own fields. |
 | `HashValid` | boolean, or null | Whether the row's hash matches (null when it has none). |
 

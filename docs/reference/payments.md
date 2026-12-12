@@ -396,7 +396,7 @@ Operation: `getPaymentsTransactionReceipt` · since 1.0 · permission: `AccountM
 | `TerminalNum` | integer (int64), or null |  |
 | `PaymentMethodNum` | integer (int64), or null |  |
 | `SaveMethod` | boolean |  |
-| `ReturnUrl` | string (uri), or null | For a hosted page |
+| `ReturnUrl` | string (uri), or null | For a hosted page, where the processor sends the customer back. |
 | `ClinicNum` | integer (int64), or null |  |
 | `Note` | string, or null |  |
 
@@ -423,11 +423,11 @@ The URL of the next page, or null on the last page.
 | `OriginalTransactionNum` | integer (int64), or null | For a refund. |
 | `PatNum` | integer (int64) | **required** |
 | `Guarantor` | integer (int64) |  |
-| `Amount` | number, money | **required** · Positive for a charge |
+| `Amount` | number, money | **required** · Positive for a charge, negative for a refund. |
 | `AmountRefunded` | number, money |  |
 | `State` | [PaymentsTransactionState](enums.md#paymentstransactionstate) | **required** |
 | `ProcessorNum` | integer (int64) | **required** |
-| `ProcessorReference` | string | The processor's transaction ID |
+| `ProcessorReference` | string | The processor's transaction ID, for posting and reconciliation. |
 | `AuthCode` | string, or null |  |
 | `DeclineCode` | string, or null | The processor's reason code. |
 | `DeclineMessage` | string, or null | A plain message for the customer. |
@@ -435,7 +435,7 @@ The URL of the next page, or null on the last page.
 | `PaymentMethodNum` | integer (int64), or null |  |
 | `ProposedSplits` | array of [PaymentsSplit](#paymentssplit) | How posting should split it. |
 | `IsPosted` | boolean |  |
-| `PayNum` | integer (int64), or null | The ledger payment |
+| `PayNum` | integer (int64), or null | The ledger payment, once posted. |
 | `DateTimePosted` | string (date-time), or null |  |
 | `ClinicNum` | integer (int64), or null |  |
 | `UserNum` | integer (int64), or null |  |

@@ -920,13 +920,13 @@ components:
       required: [Summary, Counts, Source, DateAssignment, ProviderAssignment]
       properties:
         Summary: {type: string, description: One sentence.}
-        Counts: {type: string, description: Exactly what is counted or summed, and what is excluded.}
+        Counts: {type: string, description: 'Exactly what is counted or summed, and what is excluded.'}
         Source: {type: array, items: {type: string}, description: 'The records it is computed from, as table names (`procedurelog`, `claimproc`, `comm/calls`).'}
         DateAssignment: {type: string, description: Which date puts a record in a period.}
         ProviderAssignment: {type: string, description: Which provider a record counts for.}
         ClinicAssignment: {type: string, description: Which clinic a record counts for.}
-        Numerator: {type: [string, 'null'], description: For a ratio, what is counted above the line.}
-        Denominator: {type: [string, 'null'], description: For a ratio, what is counted below the line.}
+        Numerator: {type: [string, 'null'], description: 'For a ratio, what is counted above the line.'}
+        Denominator: {type: [string, 'null'], description: 'For a ratio, what is counted below the line.'}
         Notes: {type: [string, 'null'], description: Anything else a reader needs (how it relates to the client's reports).}
     AnalyticsFreshness:
       type: object
@@ -940,7 +940,7 @@ components:
         NextRefresh: {type: [string, 'null'], format: date-time, description: When the next refresh is scheduled (UTC).}
         Schedule: {type: [string, 'null'], description: 'The refresh schedule in words, for example "nightly at 02:00, and hourly outside clinic hours".'}
         State: {type: string, enum: [Current, Refreshing, Stale, Failed], description: '`Stale` when the last refresh is older than the schedule says it should be; `Failed` when the last refresh failed.'}
-        LastError: {type: [string, 'null'], description: Why the last refresh failed, without patient data.}
+        LastError: {type: [string, 'null'], description: 'Why the last refresh failed, without patient data.'}
     AnalyticsMetricList:
       type: object
       required: [Items, Next, ServerDateTime]
@@ -965,7 +965,7 @@ components:
         SupplierNum: {type: [integer, 'null'], format: int64}
         CodeNum: {type: [integer, 'null'], format: int64, description: 'For `ProcedureCode`: the procedure code; `Label` is the code and its description.'}
         Bucket: {type: [string, 'null'], description: 'For bucket groupings: `0-30`, `31-60`, `61-90`, `90+`; `Patient` or `Insurance`; `Inbound` or `Outbound`; a call outcome; `Missed` or `Cancelled`; a referral source''s name; a weekday (`Monday`), an hour (`09`) or both (`Monday 09`); a lost reason; an inbox reason.'}
-        Label: {type: [string, 'null'], description: A display label for the non-time key (a provider's abbreviation, a carrier's name, an account's description).}
+        Label: {type: [string, 'null'], description: 'A display label for the non-time key (a provider''s abbreviation, a carrier''s name, an account''s description).'}
     AnalyticsValue:
       type: object
       required: [Value]
@@ -973,7 +973,7 @@ components:
         Value: {type: [number, 'null'], description: 'The value in the metric''s unit; null for a ratio with a zero denominator.'}
         Numerator: {type: [number, 'null'], description: For a ratio.}
         Denominator: {type: [number, 'null'], description: For a ratio.}
-        Count: {type: [integer, 'null'], description: The number of records summed, where meaningful (claims, procedures).}
+        Count: {type: [integer, 'null'], description: 'The number of records summed, where meaningful (claims, procedures).'}
     AnalyticsRow:
       allOf:
         - {$ref: '#/components/schemas/AnalyticsValue'}
@@ -1007,7 +1007,7 @@ components:
         LName: {type: string}
         FName: {type: string}
         Preferred: {type: string}
-        Value: {type: number, description: The patient's share of the value, in the metric's unit (1 for a count).}
+        Value: {type: number, description: 'The patient''s share of the value, in the metric''s unit (1 for a count).'}
         Date: {type: [string, 'null'], format: date, description: The date that put the record in the range.}
         Records:
           type: array
@@ -1053,7 +1053,7 @@ components:
             ProcCat: {type: array, items: {type: integer, format: int64}}
             ClinicNum: {type: array, items: {type: integer, format: int64}}
         Compare: {type: string, enum: [None, PreviousPeriod, PreviousYear], default: None}
-        Target: {type: [number, 'null'], description: A goal line, in the metric's unit.}
+        Target: {type: [number, 'null'], description: 'A goal line, in the metric''s unit.'}
         Layout:
           type: object
           description: Position on a 12-column grid.
@@ -1070,9 +1070,9 @@ components:
         DashboardNum: {type: integer, format: int64, readOnly: true}
         Name: {type: string, maxLength: 100}
         Description: {type: [string, 'null'], maxLength: 1000}
-        IsShared: {type: boolean, description: Shared with everyone who may read analytics, or kept by its owner.}
+        IsShared: {type: boolean, description: 'Shared with everyone who may read analytics, or kept by its owner.'}
         UserNum: {type: integer, format: int64, readOnly: true, description: The owner.}
-        ClinicNum: {type: [integer, 'null'], format: int64, description: The clinic it is meant for, if any (its widgets default to it).}
+        ClinicNum: {type: [integer, 'null'], format: int64, description: 'The clinic it is meant for, if any (its widgets default to it).'}
         Widgets: {type: array, maxItems: 50, items: {$ref: '#/components/schemas/AnalyticsWidget'}}
         DateTimeCreated: {type: string, format: date-time, readOnly: true}
         DateTimeEdited: {type: string, format: date-time, readOnly: true}

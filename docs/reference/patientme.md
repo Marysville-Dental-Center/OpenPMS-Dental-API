@@ -1085,7 +1085,7 @@ The questionnaire answers kept in the medical note (and on the archived PDF).
 | `Editable` | array of string | **required** · The field names the patient may change. |
 | `EmailEditable` | boolean |  |
 | `Coverage` | object | **required** |
-| `CarrierNames` | array of string | Visible payer names |
+| `CarrierNames` | array of string | Visible payer names, for a type-ahead. |
 
 ### PatientMeRegistrationFields
 
@@ -1218,7 +1218,7 @@ All of: [PatientMeRegistrationFields](#patientmeregistrationfields), the fields 
 | `SignerName` | string | **required** |
 | `SignerRelationship` | string, or null | Required for a minor. |
 | `Signature` | [Signature](#signature) | **required** |
-| `ExpectedPatPortion` | number, money, or null | The patient portion shown |
+| `ExpectedPatPortion` | number, money, or null | The patient portion shown, to detect a changed plan. |
 | `Revision` | string, or null | The plan's `Revision` as shown. |
 
 ### PatientMeTreatmentPlanAccepted
@@ -1232,8 +1232,8 @@ All of: [PatientMeRegistrationFields](#patientmeregistrationfields), the fields 
 | `Totals` | [PatientMePlanTotals](#patientmeplantotals) | **required** |
 | `ConsentsRequired` | array of [PatientMeConsentRequired](#patientmeconsentrequired) |  |
 | `OpenReleaseNums` | array of integer (int64) | The scheduling releases (`/scheduling/releases`) open after this signature, made by it or waiting on it. |
-| `DeclinedTreatPlanNums` | array of integer (int64) | The patient's other open options |
-| `ChangedTreatPlanNums` | array of integer (int64) | Options the patient had chosen earlier in this decision |
+| `DeclinedTreatPlanNums` | array of integer (int64) | The patient's other open options, now recorded as declined. |
+| `ChangedTreatPlanNums` | array of integer (int64) | Options the patient had chosen earlier in this decision, now declined for this one; they keep their signatures. |
 | `ActiveTreatPlanNum` | integer (int64), or null | The plan this option was saved from, now the Active plan; null when no single plan holds its procedures, and the Active plan was left as it was. |
 
 ### PatientMeTreatmentPlanList
@@ -1271,7 +1271,7 @@ All of: [PatientMeRegistrationFields](#patientmeregistrationfields), the fields 
 | `SignerName` | string | **required** |
 | `SignerRelationship` | string, or null | Required for a minor. |
 | `Signature` | [Signature](#signature) | **required** |
-| `ExpectedPatPortion` | number, money, or null | The patient portion shown |
+| `ExpectedPatPortion` | number, money, or null | The patient portion shown, to detect a different plan. |
 | `Revision` | string, or null | The plan's `Revision` as shown. |
 
 ### PatientMeUpdate

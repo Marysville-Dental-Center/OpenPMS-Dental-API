@@ -189,7 +189,7 @@ Request body (`multipart/form-data`): object
 | `ReferralAdded` | boolean, or null |  |
 | `RefAttachNum` | integer (int64), or null |  |
 | `TaskNum` | integer (int64), or null |  |
-| `PossibleDuplicates` | integer | How many existing charts may be the same person (named in the task |
+| `PossibleDuplicates` | integer | How many existing charts may be the same person (named in the task, not here). |
 | `BookingError` | string, or null | Why the booking failed (`slot_taken`...), with `CreatedNotBooked`. |
 | `ExpiresAt` | string (date-time) | Until when this result can be read and images added. |
 

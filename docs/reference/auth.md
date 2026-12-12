@@ -386,7 +386,7 @@ Request body (`application/json`): [AuthDirectoryAccount](#authdirectoryaccount)
 | `DisplayName` | string | **required** · The employee's first and last name, else the user name. |
 | `IsLockedOut` | boolean | **required** |
 | `FailedAttempts` | integer | **required** · Failed sign-ins counting toward the lockout. |
-| `LockedUntil` | string (date-time), or null | When the lockout ends |
+| `LockedUntil` | string (date-time), or null | When the lockout ends, while it holds. |
 | `MayUse` | boolean, or null | Whether the user holds `RequiresPermission`; null when the request named none. |
 
 ### AuthDirectoryUsers
@@ -427,11 +427,11 @@ Request body (`application/json`): [AuthDirectoryAccount](#authdirectoryaccount)
 |---|---|---|
 | `SessionNum` | integer (int64) | **required** · read-only |
 | `Kind` | [AuthSessionKind](enums.md#authsessionkind) | **required** |
-| `UserNum` | integer (int64), or null | The staff user |
-| `EmployeeNum` | integer (int64), or null | The employee |
-| `PatNum` | integer (int64), or null | The patient |
+| `UserNum` | integer (int64), or null | The staff user, for staff and device-staff sessions and for services. |
+| `EmployeeNum` | integer (int64), or null | The employee, for time-clock sessions. |
+| `PatNum` | integer (int64), or null | The patient, for patient sessions. |
 | `ClientNum` | integer (int64) | **required** · The client the session's tokens are bound to. |
-| `DeviceNum` | integer (int64), or null | The shared device |
+| `DeviceNum` | integer (int64), or null | The shared device, for device sessions. |
 | `ClinicNum` | integer (int64), or null | The clinic the session works in. |
 | `SessionName` | string, or null |  |
 | `DateTimeStart` | string (date-time) | **required** |

@@ -344,7 +344,7 @@ Never returned: `ChartLetterHash`, `ExternalSource`, `RawBase64`, `Thumbnail`.
 | `Value` | string, or null | The prefilled or saved value: text, a date (`YYYY-MM-DD`), `X` or empty for a check box, an option's `Stored` value. |
 | `ValueSource` | one of `Chart`, `LastSigned`, `PlannedTreatment`, `Draft`, `Today`, `None`, or null |  |
 | `IsSigningDate` | boolean | A date field that records the signing date. |
-| `IsStaffOnly` | boolean | A staff signature (dentist |
+| `IsStaffOnly` | boolean | A staff signature (dentist, witness); accepted only with staff present. |
 | `IsReadOnly` | boolean | Filled by the server: a consent's planned teeth or surfaces (a text field whose `ReportableName` matches `FormsSettings.PlannedTeethFields` or `PlannedSurfacesFields`); a value sent for it is ignored. |
 | `ConditionalParent` | string, or null | The label of the field this one depends on. Never `{PatientIsMinor}`: the server resolves that condition and serves such a field, for a minor only, with null here. |
 | `ConditionalValue` | string, or null | Shown only when the parent has this value. |
@@ -365,7 +365,7 @@ Never returned: `ChartLetterHash`, `ExternalSource`, `RawBase64`, `Thumbnail`.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Display` | string | **required** · Shown |
+| `Display` | string | **required** · Shown, in the form's language. |
 | `Stored` | string | **required** · Sent back as the value. |
 
 ### FormsSignRequest

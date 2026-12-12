@@ -72,7 +72,7 @@ domains:
               type: object
               required: [Quantity, Reason]
               properties:
-                SupplyLotNum: {type: [integer, 'null'], format: int64, minimum: 1, description: The lot, for a supply tracked by lot.}
+                SupplyLotNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The lot, for a supply tracked by lot.'}
                 Quantity: {type: number, description: The change in stock; negative removes stock. Not zero.}
                 Reason: {type: string, minLength: 1, maxLength: 255}
             response: self

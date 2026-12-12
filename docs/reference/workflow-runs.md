@@ -140,15 +140,15 @@ Operation: `listWorkflowHistory` · since 1.0 · permission: `WorkflowSetup` or 
 | `ClinicNum` | integer (int64), or null |  |
 | `State` | [WorkflowRunState](enums.md#workflowrunstate) | **required** |
 | `Trigger` | one of `Schedule`, `Event`, `Manual`, `Retry` | **required** · What started it. |
-| `TriggerEventNum` | integer (int64), or null | The event that started it |
-| `StartedByUserNum` | integer (int64), or null | Who started it |
+| `TriggerEventNum` | integer (int64), or null | The event that started it, for an `Event` trigger. |
+| `StartedByUserNum` | integer (int64), or null | Who started it, for a manual run. |
 | `Note` | string, or null |  |
 | `DateTimeQueued` | string (date-time) |  |
 | `DateTimeStart` | string (date-time), or null |  |
 | `DateTimeEnd` | string (date-time), or null |  |
 | `Counts` | [WorkflowRunCounts](#workflowruncounts) | **required** |
 | `Errors` | array of [WorkflowRunError](#workflowrunerror) |  |
-| `AlertNum` | integer (int64), or null | The alert raised by this run |
+| `AlertNum` | integer (int64), or null | The alert raised by this run, if any. |
 
 ### WorkflowRunCounts
 

@@ -207,7 +207,7 @@ Request body (`application/json`): object
 | `Role` | one of `ClientRequest`, `PayerRequest`, `PayerResponse`, `BuiltReply`, `PageCapture`, `Document` | **required** · `ClientRequest` (what the client sent), `PayerRequest` (what went to the payer), `PayerResponse` (what the payer returned, as it came), `BuiltReply` (the X12 the implementation built), `PageCapture` (an image or saved copy of a page the payer showed), `Document` (a file the payer provided, such as a payment voucher or a benefits summary). |
 | `ContentType` | string | **required** |
 | `Bytes` | integer | **required** |
-| `Sha256` | string | Hex digest |
+| `Sha256` | string | Hex digest, so the evidence can be shown unaltered. |
 | `DateTimeCaptured` | string (date-time) |  |
 
 ### ClearinghouseTransactionList

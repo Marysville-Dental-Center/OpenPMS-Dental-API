@@ -87,8 +87,8 @@ components:
         type: {type: string, format: uri-reference, description: A URI identifying the kind of problem.}
         title: {type: string, description: A short summary of the kind of problem.}
         status: {type: integer, description: The HTTP status code.}
-        detail: {type: string, description: What went wrong in this case, and how to fix it.}
-        instance: {type: string, description: The request's ID, for the audit log and support.}
+        detail: {type: string, description: 'What went wrong in this case, and how to fix it.'}
+        instance: {type: string, description: 'The request''s ID, for the audit log and support.'}
         code:
           type: string
           description: >-
@@ -102,7 +102,7 @@ components:
       type: object
       required: [field, code]
       properties:
-        field: {type: string, description: The field's name, as in the request.}
+        field: {type: string, description: 'The field''s name, as in the request.'}
         code: {type: string, description: 'A stable code: `required`, `too_long`, `invalid`, `not_found`, `not_allowed`.'}
         message: {type: string}
     Signature:

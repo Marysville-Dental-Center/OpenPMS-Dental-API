@@ -260,8 +260,8 @@ Request body (`application/json`): object
 | `DateTimeBooked` | string (date-time), or null | When it was booked at its current time (from the appointment history). |
 | `CancelDeadline` | string (date-time), or null | Cancelling after this is late. |
 | `CancelWouldBeLate` | boolean |  |
-| `NoticeApplies` | boolean | Booked at least the cancellation window ahead |
-| `MayCancel` | boolean | For the caller |
+| `NoticeApplies` | boolean | Booked at least the cancellation window ahead, so the notice policy applies. |
+| `MayCancel` | boolean | For the caller, now. |
 | `MayMove` | boolean |  |
 | `MayConfirm` | boolean |  |
 
@@ -297,7 +297,7 @@ The URL of the next page, or null on the last page.
 | `AptNum` | integer (int64) | **required** |
 | `Late` | boolean | **required** |
 | `NoticeHours` | number | **required** · How many hours before the start it was cancelled. |
-| `FeeProcNum` | integer (int64), or null | The treatment-planned fee procedure |
+| `FeeProcNum` | integer (int64), or null | The treatment-planned fee procedure, when one was posted. |
 | `FeeAmount` | number, money, or null |  |
 
 ### ServerDateTime

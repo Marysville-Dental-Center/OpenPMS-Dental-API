@@ -549,7 +549,7 @@ What a `Change` entry changed, so a client can word it without reading the audit
 | `Action` | string | **required** · What was done: `ContactAdded`, `Classified`, `StatusChanged`, `DetailsChanged`, `Assigned`, `FollowUpSet`, `Merged`, `ChartCreated`, `ChartLinked`, `ChartUnlinked`, `ChartMatched`, `GuarantorSet`, `InboxSorted`, `InboxHandled`, `InboxReopened`, `InboxPut`, `CallMoved`, or `Other`. New actions may be added. |
 | `From` | string, or null | The value before, where there is one (a category, a status). |
 | `To` | string, or null | The value after (a category, a status; for `InboxSorted`, what it was sorted as again: the status, else the category). |
-| `PatNum` | integer (int64), or null | The chart linked |
+| `PatNum` | integer (int64), or null | The chart linked, created, matched or unlinked. |
 | `FollowUpAt` | string (date-time), or null | The follow-up time set (null when cleared). |
 | `AssigneeUserNum` | integer (int64), or null | The user it was assigned to (null when unassigned). |
 | `Reason` | string, or null | Why, where the server records it: a chart match's or unlink's reason, a lost lead's reason. |

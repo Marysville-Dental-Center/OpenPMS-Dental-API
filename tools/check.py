@@ -63,6 +63,23 @@ def main():
             E(f"enum at {where} contains a boolean (quote Yes/No/On/Off in YAML)")
     walk(doc, chk_enum)
 
+    # an unquoted comma in a flow mapping's description ({type: string, description: A, b.}) splits it:
+    # YAML reads the rest as keys with no value. Outside examples and defaults, a key beside a description
+    # never has a null value, and a property is never null.
+    VALUE_KEYS = ("example", "examples", "default", "const", "enum")
+    def chk_broken_description(node, where):
+        if isinstance(node, dict):
+            has_desc = isinstance(node.get("description", node.get("Description")), str)
+            for k, v in node.items():
+                if v is None and k not in VALUE_KEYS and (has_desc or where.endswith("/properties")):
+                    E(f"key {str(k)!r} at {where} has no value: a description broken by an unquoted comma? (quote it)")
+                if k not in VALUE_KEYS:
+                    chk_broken_description(v, f"{where}/{k}")
+        elif isinstance(node, list):
+            for i, v in enumerate(node):
+                chk_broken_description(v, f"{where}/{i}")
+    chk_broken_description(doc, "")
+
     # every $ref resolves
     def chk_ref(node, where):
         r = node.get("$ref")

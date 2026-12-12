@@ -774,7 +774,9 @@ are not among the billing writes the client keeps (decision 2026-11-28); the led
   - *Its document:* drawn and filed as `createStatementDocument` does (a document it had is replaced), except an
     electronic statement to DentalXChange or ClaimX while `BillingElectCreatePDF` is off, whose former document
     is detached and which gets none. A PDF that cannot be drawn skips it (`RenderFailed`).
-  - *E-mail* (`Email`): to the patient's e-mail address (none: skipped `NoAddress`), sent as the e-mail area
+  - *E-mail* (`Email`): while the server does not list the feature `EmailArea` on `/emailmessages` (the e-mail
+    area not available), the statement is an item `Skipped` `ChannelUnavailable`: not sent, and nothing is
+    recorded as sent (decision 2026-12-12). Otherwise to the patient's e-mail address (none: skipped `NoAddress`), sent as the e-mail area
     sends (`sendEmailMessage`, feature `EmailArea` on `/emailmessages`) from the address of the patient's clinic
     (its sender address for clinical mail where set; none set, or the address not ready: skipped
     `ChannelUnavailable`), with the statement's document attached (by its `DocNum`, under the name the program

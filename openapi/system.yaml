@@ -1057,7 +1057,7 @@ components:
         Type: {type: string, description: 'For example `appointment.updated`, `comm.call.ringing`, `workflow.alert.raised`.'}
         Resource: {type: string, description: 'The path of what changed, for example `/appointments/123`.'}
         Key: {type: [integer, 'null'], format: int64, description: The changed record's key.}
-        PatNum: {type: [integer, 'null'], format: int64, description: The patient concerned, when there is one.}
+        PatNum: {type: [integer, 'null'], format: int64, description: 'The patient concerned, when there is one.'}
         ClinicNum: {type: [integer, 'null'], format: int64}
         ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
     SystemEventType:
@@ -1079,7 +1079,7 @@ components:
         Note: {type: string}
         State: {type: string, enum: [Active, Paused, Failing]}
         LastDeliveredAt: {type: [string, 'null'], format: date-time, readOnly: true}
-        LastFailure: {type: [string, 'null'], readOnly: true, description: Why the last delivery failed, without the response body.}
+        LastFailure: {type: [string, 'null'], readOnly: true, description: 'Why the last delivery failed, without the response body.'}
         DateTimeCreated: {type: string, format: date-time, readOnly: true}
     SystemSubscriptionCreate:
       type: object
@@ -1273,7 +1273,7 @@ components:
         DateTimeExpired: {type: [string, 'null'], format: date-time}
         DateTimeLastError: {type: [string, 'null'], format: date-time}
         PaymentNote: {type: string, description: 'The payment note the row gives, as the program''s `CareCredit.GetFormattedNote` ("CareCredit Purchase - Ref ID: ... - Promotion: ... - Amount: ...").'}
-        MerchantFee: {type: number, x-money: true, description: The merchant fee from the stored response, as a positive number.}
+        MerchantFee: {type: number, x-money: true, description: 'The merchant fee from the stored response, as a positive number.'}
         ErrorDescription: {type: [string, 'null'], description: 'For an error row, the reason (the vendor''s or the batch''s own).'}
         PulledBack: {type: boolean, description: '`pullbackCareCreditResponse` only: whether the vendor was asked.'}
     SystemCareCreditResponseNums:

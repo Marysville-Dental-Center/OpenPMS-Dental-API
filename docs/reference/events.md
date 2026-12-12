@@ -871,12 +871,12 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `scheduling.waitlist.left` | `/scheduling/waitlist` | A patient left the waitlist or was booked earlier. | `AppointmentsModule` |
 | `scheduling.link.created` | `/scheduling/links` | A one-time booking link was issued. | `AppointmentsModule` |
 | `scheduling.release.created` | `/scheduling/releases` | A planned appointment was released for scheduling, by a user or an automatic rule. | `AppointmentsModule` |
-| `scheduling.release.updated` | `/scheduling/releases` | A release's options | `AppointmentsModule` |
+| `scheduling.release.updated` | `/scheduling/releases` | A release's options, dates, notes or preferences changed. | `AppointmentsModule` |
 | `scheduling.release.opened` | `/scheduling/releases` | A release became bookable: released, its plan signed, its prior visit scheduled, new options after exhaustion, or its booking cancelled. | `AppointmentsModule` |
 | `scheduling.release.exhausted` | `/scheduling/releases` | Every open time inside a self-schedule release's options was taken. | `AppointmentsModule` |
 | `scheduling.release.booked` | `/scheduling/releases` | A release's planned appointment was scheduled. | `AppointmentsModule` |
 | `scheduling.release.closed` | `/scheduling/releases` | A release expired or was withdrawn. | `AppointmentsModule` |
-| `scheduling.link.used` | `/scheduling/links` | A one-time booking link was used to book | `AppointmentsModule` |
+| `scheduling.link.used` | `/scheduling/links` | A one-time booking link was used to book, request or confirm. | `AppointmentsModule` |
 | `forms.rule.created` | `/forms/rules` | A due rule was created. | any signed-in user |
 | `forms.rule.updated` | `/forms/rules` | A due rule changed. | any signed-in user |
 | `forms.rule.deleted` | `/forms/rules` | A due rule was deleted. | any signed-in user |
@@ -941,7 +941,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `clearinghouse.payer.updated` | `/clearinghouse/payers` | A payer's channels, settings or state changed (for example, a channel went down or came back). | `ClaimView` |
 | `clearinghouse.reply.held` | `/clearinghouse/transactions` | A reply the implementation built (271, 277 or 835) failed validation and was held back; a workflow alert is raised too. | `ClaimSend` |
 | `clearinghouse.intervention.requested` | `/clearinghouse/interventions` | A payer's site needs a person (a one-time code, a terms page, a changed sign-in). | `ClaimSend` |
-| `clearinghouse.intervention.updated` | `/clearinghouse/interventions` | An intervention was answered | `ClaimSend` |
+| `clearinghouse.intervention.updated` | `/clearinghouse/interventions` | An intervention was answered, dismissed or expired. | `ClaimSend` |
 | `workflow.job.created` | `/workflow/jobs` | A job was configured. | `WorkflowSetup` |
 | `workflow.job.updated` | `/workflow/jobs` | A job's settings, trigger or state changed (including pausing and resuming). | `WorkflowSetup` |
 | `workflow.job.deleted` | `/workflow/jobs` | A job was deleted; its runs are kept. | `WorkflowSetup` |
@@ -966,7 +966,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `speech.job.failed` | `/speech/jobs` | A job could not be transcribed. Only to the job's reviewers and the transcription service; no PatNum. | `SpeechReviewers`, `SpeechTranscriber` |
 | `speech.job.drafted` | `/speech/jobs` | A draft was made on a job. Only to the job's reviewers; no PatNum. | `SpeechReviewers` |
 | `speech.job.closed` | `/speech/jobs` | A job was accepted, discarded or expired: its audio is to be deleted. Only to the job's reviewers and the transcription service; no PatNum. | `SpeechReviewers`, `SpeechTranscriber` |
-| `speech.phrase.queued` | `/speech/phrases` | A live phrase is waiting for the transcription service. Sent only to clients registered with TranscribesSpeech | `SpeechTranscriber` |
+| `speech.phrase.queued` | `/speech/phrases` | A live phrase is waiting for the transcription service. Sent only to clients registered with TranscribesSpeech, acting with no user. | `SpeechTranscriber` |
 | `speech.consent.recorded` | `/speech/consents` | A patient's answer on recording a conversation was recorded. | `SpeechDictate` |
 | `speech.settings.updated` | `/speech/settings` | The speech settings changed. | any signed-in user |
 | `payments.intent.created` | `/payments/intents` | A payment was started. | `AccountModule` |

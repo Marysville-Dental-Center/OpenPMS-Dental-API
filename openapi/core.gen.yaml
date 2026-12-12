@@ -24040,8 +24040,7 @@ paths:
                   type: string
                   contentEncoding: base64
                   maxLength: 100000
-                  description: The file's bytes (DER
-                  or PEM text).: null
+                  description: The file's bytes (DER, or PEM text).
                 DryRun:
                   type: boolean
                   default: false
@@ -60724,8 +60723,7 @@ paths:
                   - 'null'
                   format: int64
                   minimum: 1
-                  description: The lot
-                  for a supply tracked by lot.: null
+                  description: The lot, for a supply tracked by lot.
                 Quantity:
                   type: number
                   description: The change in stock; negative removes stock. Not zero.
@@ -68555,8 +68553,7 @@ components:
           items:
             type: integer
             format: int64
-          description: The families whose aging was stored
-          by guarantor.: null
+          description: The families whose aging was stored, by guarantor.
         Failed:
           type: array
           items:
@@ -75295,8 +75292,7 @@ components:
         Worked:
           type: string
           format: duration-hms
-          description: Time clocked in
-          breaks taken out.: null
+          description: Time clocked in, breaks taken out.
         Breaks:
           type: string
           format: duration-hms

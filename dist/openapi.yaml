@@ -2268,8 +2268,7 @@ paths:
                   - integer
                   - 'null'
                   format: int64
-                  description: The Open PMS user
-                  instead of `UserName`.: null
+                  description: The Open PMS user, instead of `UserName`.
                 AuthMethod:
                   type: string
                   description: How the client authenticated the user, for the audit log.
@@ -23897,8 +23896,7 @@ paths:
                   type: string
                   contentEncoding: base64
                   maxLength: 100000
-                  description: The file's bytes (DER
-                  or PEM text).: null
+                  description: The file's bytes (DER, or PEM text).
                 DryRun:
                   type: boolean
                   default: false
@@ -60837,8 +60835,7 @@ paths:
                   - 'null'
                   format: int64
                   minimum: 1
-                  description: The lot
-                  for a supply tracked by lot.: null
+                  description: The lot, for a supply tracked by lot.
                 Quantity:
                   type: number
                   description: The change in stock; negative removes stock. Not zero.
@@ -74785,8 +74782,7 @@ paths:
                   - integer
                   - 'null'
                   format: int64
-                  description: With a staff token and `TimecardsEditAll`
-                  for another employee.: null
+                  description: With a staff token and `TimecardsEditAll`, for another employee.
                 IsWorkingHome:
                   type: boolean
                   default: false
@@ -81567,9 +81563,11 @@ paths:
         \ marked sent since the run began is skipped (`NotEligible`).\n  - *Its document:* drawn and filed as `createStatementDocument`\
         \ does (a document it had is replaced), except an\n    electronic statement to DentalXChange or ClaimX while `BillingElectCreatePDF`\
         \ is off, whose former document\n    is detached and which gets none. A PDF that cannot be drawn skips it (`RenderFailed`).\n\
-        \  - *E-mail* (`Email`): to the patient's e-mail address (none: skipped `NoAddress`), sent as the e-mail area\n  \
-        \  sends (`sendEmailMessage`, feature `EmailArea` on `/emailmessages`) from the address of the patient's clinic\n\
-        \    (its sender address for clinical mail where set; none set, or the address not ready: skipped\n    `ChannelUnavailable`),\
+        \  - *E-mail* (`Email`): while the server does not list the feature `EmailArea` on `/emailmessages` (the e-mail\n\
+        \    area not available), the statement is an item `Skipped` `ChannelUnavailable`: not sent, and nothing is\n    recorded\
+        \ as sent (decision 2026-12-12). Otherwise to the patient's e-mail address (none: skipped `NoAddress`), sent as the\
+        \ e-mail area\n    sends (`sendEmailMessage`, feature `EmailArea` on `/emailmessages`) from the address of the patient's\
+        \ clinic\n    (its sender address for clinical mail where set; none set, or the address not ready: skipped\n    `ChannelUnavailable`),\
         \ with the statement's document attached (by its `DocNum`, under the name the program\n    gives it, `Statements.GetEmailPdfDisplayName`),\
         \ `MsgType` `Statement`, the subject and body the statement's\n    own (`EmailSubject`, `EmailBody`) or else the clinic's\
         \ `BillingEmailSubject` and `BillingEmailBodyText`, their\n    fields replaced as the program's `MessageTagReplacer.ReplaceTagsForStatement`\
@@ -81973,7 +81971,11 @@ paths:
 
         `WaitingForBillingEngine` may be saved, but only with `Enabled: false` (otherwise `409`
 
-        `job_type_unavailable`).
+        `job_type_unavailable`). A job of a type this server does not run otherwise (not listed by
+
+        `listWorkflowJobTypes`) is `409` `job_type_unavailable`, and a second job of a type that allows one per
+
+        practice (`AllowsMultiple` false) is `409` `job_exists` (decision 2026-12-12).
 
 
         A job whose schedule is the practice''s (`TriggerFrom` `Practice`: `InsuranceCheck`, `RecallSync`, `EmailInbox`, `Statements`,
@@ -82127,7 +82129,9 @@ paths:
         only to this job are deleted with it. The practice''s `RecallSync` job cannot be deleted (`409` `job_required`): the
         recalls depend on it; pause it instead. Nor can the `ClaimSnapshot` job, nor an `HieExport` job while its HIE setting
         exists (decision 2026-12-12), nor the `EmailInbox` job, nor the `Statements` and `Aging` jobs, nor the `RepeatingCharges`,
-        `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer` and `EraPosting` jobs (decision 2026-12-12). Emits `workflow.job.deleted`.'
+        `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer` and `EraPosting` jobs (decision 2026-12-12). A job whose type
+        this server does not run (not listed by `listWorkflowJobTypes`) is `409` `job_type_unavailable` (decision 2026-12-12).
+        Emits `workflow.job.deleted`.'
       tags:
       - Workflow jobs
       x-since: '1.0'
@@ -85408,8 +85412,7 @@ paths:
                   - string
                   - 'null'
                   maxLength: 2000
-                  description: The consent wording the patient agreed to
-                  when saving.: null
+                  description: The consent wording the patient agreed to, when saving.
       responses:
         '200':
           description: The transaction.
@@ -87820,8 +87823,7 @@ components:
           items:
             type: integer
             format: int64
-          description: The families whose aging was stored
-          by guarantor.: null
+          description: The families whose aging was stored, by guarantor.
         Failed:
           type: array
           items:
@@ -89436,8 +89438,7 @@ components:
           maxLength: 1000
         IsShared:
           type: boolean
-          description: Shared with everyone who may read analytics
-          or kept by its owner.: null
+          description: Shared with everyone who may read analytics, or kept by its owner.
         UserNum:
           type: integer
           format: int64
@@ -89448,8 +89449,7 @@ components:
           - integer
           - 'null'
           format: int64
-          description: The clinic it is meant for
-          if any (its widgets default to it).: null
+          description: The clinic it is meant for, if any (its widgets default to it).
         Widgets:
           type: array
           maxItems: 50
@@ -89546,8 +89546,7 @@ components:
           description: One sentence.
         Counts:
           type: string
-          description: Exactly what is counted or summed
-          and what is excluded.: null
+          description: Exactly what is counted or summed, and what is excluded.
         Source:
           type: array
           items:
@@ -89566,14 +89565,12 @@ components:
           type:
           - string
           - 'null'
-          description: For a ratio
-          what is counted above the line.: null
+          description: For a ratio, what is counted above the line.
         Denominator:
           type:
           - string
           - 'null'
-          description: For a ratio
-          what is counted below the line.: null
+          description: For a ratio, what is counted below the line.
         Notes:
           type:
           - string
@@ -89647,8 +89644,7 @@ components:
           type:
           - string
           - 'null'
-          description: Why the last refresh failed
-          without patient data.: null
+          description: Why the last refresh failed, without patient data.
     AnalyticsGroupKey:
       type: object
       description: The keys of one group; only the requested groupings are present.
@@ -89729,9 +89725,7 @@ components:
           type:
           - string
           - 'null'
-          description: A display label for the non-time key (a provider's abbreviation
-          a carrier's name: null
-          an account's description).: null
+          description: A display label for the non-time key (a provider's abbreviation, a carrier's name, an account's description).
     AnalyticsGrouping:
       type: string
       description: 'A way to group a metric''s values. Time: `Day`, `Week` (Monday to Sunday), `Month`, `Quarter`, `Year`.
@@ -89881,8 +89875,7 @@ components:
           type: string
         Value:
           type: number
-          description: The patient's share of the value
-          in the metric's unit (1 for a count).: null
+          description: The patient's share of the value, in the metric's unit (1 for a count).
         Date:
           type:
           - string
@@ -90016,9 +90009,7 @@ components:
           type:
           - integer
           - 'null'
-          description: The number of records summed
-          where meaningful (claims: null
-          procedures).: null
+          description: The number of records summed, where meaningful (claims, procedures).
     AnalyticsValues:
       type: object
       required:
@@ -90168,8 +90159,7 @@ components:
           type:
           - number
           - 'null'
-          description: A goal line
-          in the metric's unit.: null
+          description: A goal line, in the metric's unit.
         Layout:
           type: object
           description: Position on a 12-column grid.
@@ -92107,8 +92097,7 @@ components:
           type: array
           items:
             type: string
-          description: For an update
-          the names of the fields that changed (never their values).: null
+          description: For an update, the names of the fields that changed (never their values).
         Actor:
           type:
           - string
@@ -92136,8 +92125,7 @@ components:
           - integer
           - 'null'
           format: int64
-          description: For a patient token
-          the patient who acted (who may differ from the patient whose record it was).: null
+          description: For a patient token, the patient who acted (who may differ from the patient whose record it was).
         EmployeeNum:
           type:
           - integer
@@ -92192,8 +92180,7 @@ components:
           - integer
           - 'null'
           format: int64
-          description: For an API write
-          the security log row it also wrote.: null
+          description: For an API write, the security log row it also wrote.
         SecurityLog:
           type:
           - object
@@ -92428,8 +92415,7 @@ components:
               Sha256:
                 type: string
                 pattern: ^[0-9a-f]{64}$
-                description: The certificate's SHA-256 fingerprint (RFC 8705 `x5t#S256`
-                hex).: null
+                description: The certificate's SHA-256 fingerprint (RFC 8705 `x5t#S256`, hex).
               Subject:
                 type:
                 - string
@@ -92750,8 +92736,7 @@ components:
           - string
           - 'null'
           format: date-time
-          description: When the lockout ends
-          while it holds.: null
+          description: When the lockout ends, while it holds.
         MayUse:
           type:
           - boolean
@@ -93025,22 +93010,19 @@ components:
           - integer
           - 'null'
           format: int64
-          description: The staff user
-          for staff and device-staff sessions and for services.: null
+          description: The staff user, for staff and device-staff sessions and for services.
         EmployeeNum:
           type:
           - integer
           - 'null'
           format: int64
-          description: The employee
-          for time-clock sessions.: null
+          description: The employee, for time-clock sessions.
         PatNum:
           type:
           - integer
           - 'null'
           format: int64
-          description: The patient
-          for patient sessions.: null
+          description: The patient, for patient sessions.
         ClientNum:
           type: integer
           format: int64
@@ -93050,8 +93032,7 @@ components:
           - integer
           - 'null'
           format: int64
-          description: The shared device
-          for device sessions.: null
+          description: The shared device, for device sessions.
         ClinicNum:
           type:
           - integer
@@ -99512,8 +99493,7 @@ components:
           $ref: '#/components/schemas/ClearinghouseAckCode'
         Acknowledgement:
           type: string
-          description: The 999 a submission would get
-          as X12 text.: null
+          description: The 999 a submission would get, as X12 text.
         Findings:
           type: array
           items:
@@ -99848,8 +99828,7 @@ components:
           - integer
           - 'null'
           format: int64
-          description: The reply in `reports`
-          once complete.: null
+          description: The reply in `reports`, once complete.
         HasSummary:
           type: boolean
           description: A readable benefits summary is available.
@@ -100287,8 +100266,7 @@ components:
           type:
           - string
           - 'null'
-          description: For `Fax`
-          E.164.: null
+          description: For `Fax`, E.164.
         Address:
           description: 'For `Mail`, the address in use (`AddressFrom` on the payer says where it comes from): for a payer
             with carriers, the first of its carriers (by `CarrierNum`) with a complete claims address, each claim''s mailing
@@ -100438,8 +100416,7 @@ components:
           type: integer
         Sha256:
           type: string
-          description: Hex digest
-          so the evidence can be shown unaltered.: null
+          description: Hex digest, so the evidence can be shown unaltered.
         DateTimeCaptured:
           type: string
           format: date-time
@@ -100464,8 +100441,8 @@ components:
           description: False for a status change the implementation reported on its own.
         IsBuilt:
           type: boolean
-          description: True when the implementation built the X12 from what the payer gave it
-          rather than forwarding the payer's own.: null
+          description: True when the implementation built the X12 from what the payer gave it, rather than forwarding the
+            payer's own.
         ImplementationGuide:
           type:
           - string
@@ -101627,8 +101604,7 @@ components:
         Worked:
           type: string
           format: duration-hms
-          description: Time clocked in
-          breaks taken out.: null
+          description: Time clocked in, breaks taken out.
         Breaks:
           type: string
           format: duration-hms
@@ -103635,8 +103611,7 @@ components:
           type:
           - string
           - 'null'
-          description: The text as received
-          for a keyword.: null
+          description: The text as received, for a keyword.
         TextNum:
           type:
           - integer
@@ -103926,8 +103901,7 @@ components:
           - 'null'
           format: int64
           minimum: 1
-          description: The chart the call is placed or answered from
-          if any.: null
+          description: The chart the call is placed or answered from, if any.
         CallNum:
           type:
           - integer
@@ -104598,9 +104572,7 @@ components:
           - integer
           - 'null'
           format: int64
-          description: The chart linked
-          created: null
-          matched or unlinked.: null
+          description: The chart linked, created, matched or unlinked.
         FollowUpAt:
           type:
           - string
@@ -121091,8 +121063,7 @@ components:
       properties:
         field:
           type: string
-          description: The field's name
-          as in the request.: null
+          description: The field's name, as in the request.
         code:
           type: string
           description: 'A stable code: `required`, `too_long`, `invalid`, `not_found`, `not_allowed`.'
@@ -121259,9 +121230,7 @@ components:
         To:
           type: string
           maxLength: 15
-          description: Last procedure code
-          inclusive: null
-          of the same length.: null
+          description: Last procedure code, inclusive, of the same length.
     FormsDueItem:
       type: object
       required:
@@ -121313,8 +121282,7 @@ components:
           items:
             type: integer
             format: int64
-          description: For a consent
-          the planned procedures that trigger it.: null
+          description: For a consent, the planned procedures that trigger it.
         Teeth:
           type: array
           items:
@@ -121414,8 +121382,7 @@ components:
           description: A date field that records the signing date.
         IsStaffOnly:
           type: boolean
-          description: A staff signature (dentist
-          witness); accepted only with staff present.: null
+          description: A staff signature (dentist, witness); accepted only with staff present.
         IsReadOnly:
           type: boolean
           description: 'Filled by the server: a consent''s planned teeth or surfaces (a text field whose `ReportableName`
@@ -121589,8 +121556,7 @@ components:
       properties:
         Display:
           type: string
-          description: Shown
-          in the form's language.: null
+          description: Shown, in the form's language.
         Stored:
           type: string
           description: Sent back as the value.
@@ -137470,8 +137436,7 @@ components:
               type: array
               items:
                 type: string
-              description: Field names
-              and `Coverage` when unanswered.: null
+              description: Field names, and `Coverage` when unanswered.
         Photo:
           type:
           - boolean
@@ -137904,9 +137869,7 @@ components:
       properties:
         Key:
           type: string
-          description: The catalog key (stable
-          English): null
-          or the chart's own name for an item outside the catalog.: null
+          description: The catalog key (stable, English), or the chart's own name for an item outside the catalog.
         Label:
           type: string
         IsActive:
@@ -138135,8 +138098,7 @@ components:
           format: int64
         PossibleDuplicates:
           type: integer
-          description: How many existing charts may be the same person (named in the task
-          not here).: null
+          description: How many existing charts may be the same person (named in the task, not here).
         BookingError:
           type:
           - string
@@ -138467,8 +138429,7 @@ components:
         Amount:
           type: number
           x-money: true
-          description: Positive for a charge
-          negative for a credit.: null
+          description: Positive for a charge, negative for a credit.
         Balance:
           type:
           - number
@@ -138478,8 +138439,7 @@ components:
         Key:
           type: integer
           format: int64
-          description: The record's key (ProcNum
-          PayNum...).: null
+          description: The record's key (ProcNum, PayNum...).
         ProvNum:
           type:
           - integer
@@ -138702,8 +138662,7 @@ components:
           type: array
           items:
             type: string
-          description: Visible payer names
-          for a type-ahead.: null
+          description: Visible payer names, for a type-ahead.
     PatientMeRegistrationFields:
       type: object
       properties:
@@ -139002,8 +138961,7 @@ components:
               minimum: 1
               maximum: 1000
               default: 20
-              description: New-patient intakes one caller (an intake session
-              else the application) may send in an hour.: null
+              description: New-patient intakes one caller (an intake session, else the application) may send in an hour.
             ChartsPerClientPerHour:
               type: integer
               minimum: 1
@@ -139168,8 +139126,7 @@ components:
           - number
           - 'null'
           x-money: true
-          description: The patient portion shown
-          to detect a changed plan.: null
+          description: The patient portion shown, to detect a changed plan.
         Revision:
           type:
           - string
@@ -139216,15 +139173,14 @@ components:
           items:
             type: integer
             format: int64
-          description: The patient's other open options
-          now recorded as declined.: null
+          description: The patient's other open options, now recorded as declined.
         ChangedTreatPlanNums:
           type: array
           items:
             type: integer
             format: int64
-          description: Options the patient had chosen earlier in this decision
-          now declined for this one; they keep their signatures.: null
+          description: Options the patient had chosen earlier in this decision, now declined for this one; they keep their
+            signatures.
         ActiveTreatPlanNum:
           type:
           - integer
@@ -139283,8 +139239,7 @@ components:
           - number
           - 'null'
           x-money: true
-          description: The patient portion shown
-          to detect a different plan.: null
+          description: The patient portion shown, to detect a different plan.
         Revision:
           type:
           - string
@@ -139440,9 +139395,7 @@ components:
                 type:
                 - string
                 - 'null'
-                description: The surfaces or the area (quadrant
-                sextant: null
-                arch).: null
+                description: The surfaces or the area (quadrant, sextant, arch).
               IsComplete:
                 type: boolean
                 description: Completed; otherwise still treatment-planned on this visit.
@@ -139453,8 +139406,7 @@ components:
               Discount:
                 type: number
                 x-money: true
-                description: The procedure's discount
-                a discount plan's amount included.: null
+                description: The procedure's discount, a discount plan's amount included.
               WriteOff:
                 type: number
                 x-money: true
@@ -142073,8 +142025,7 @@ components:
               type: object
               additionalProperties:
                 type: string
-              description: For hosted fields (public
-              single-use values).: null
+              description: For hosted fields (public, single-use values).
             HostedPageUrl:
               type:
               - string
@@ -142173,8 +142124,7 @@ components:
           - string
           - 'null'
           format: uri
-          description: For a hosted page
-          where the processor sends the customer back.: null
+          description: For a hosted page, where the processor sends the customer back.
         ClinicNum:
           type:
           - integer
@@ -142596,8 +142546,7 @@ components:
         Amount:
           type: number
           x-money: true
-          description: Positive for a charge
-          negative for a refund.: null
+          description: Positive for a charge, negative for a refund.
         AmountRefunded:
           type: number
           x-money: true
@@ -142608,8 +142557,7 @@ components:
           format: int64
         ProcessorReference:
           type: string
-          description: The processor's transaction ID
-          for posting and reconciliation.: null
+          description: The processor's transaction ID, for posting and reconciliation.
         AuthCode:
           type:
           - string
@@ -142678,8 +142626,7 @@ components:
           - integer
           - 'null'
           format: int64
-          description: The ledger payment
-          once posted.: null
+          description: The ledger payment, once posted.
         DateTimePosted:
           type:
           - string
@@ -146298,12 +146245,10 @@ components:
           description: The HTTP status code.
         detail:
           type: string
-          description: What went wrong in this case
-          and how to fix it.: null
+          description: What went wrong in this case, and how to fix it.
         instance:
           type: string
-          description: The request's ID
-          for the audit log and support.: null
+          description: The request's ID, for the audit log and support.
         code:
           type: string
           description: A stable, machine-readable code clients branch on, such as `not_found`, `validation_failed`, `precondition_failed`,
@@ -154615,12 +154560,10 @@ components:
           type: boolean
         NoticeApplies:
           type: boolean
-          description: Booked at least the cancellation window ahead
-          so the notice policy applies.: null
+          description: Booked at least the cancellation window ahead, so the notice policy applies.
         MayCancel:
           type: boolean
-          description: For the caller
-          now.: null
+          description: For the caller, now.
         MayMove:
           type: boolean
         MayConfirm:
@@ -154702,8 +154645,7 @@ components:
           - integer
           - 'null'
           format: int64
-          description: The treatment-planned fee procedure
-          when one was posted.: null
+          description: The treatment-planned fee procedure, when one was posted.
         FeeAmount:
           type:
           - number
@@ -154746,8 +154688,7 @@ components:
         RecordOnTimeCancellation:
           type: boolean
           default: true
-          description: Post the code at no charge for an on-time cancellation
-          for the record.: null
+          description: Post the code at no charge for an on-time cancellation, for the record.
     SchedulingClosure:
       type: object
       required:
@@ -154789,8 +154730,7 @@ components:
           items:
             type: integer
             format: int64
-          description: Scheduled appointments inside the closure
-          for staff to move.: null
+          description: Scheduled appointments inside the closure, for staff to move.
         DateTStamp:
           type: string
           format: date-time
@@ -155080,8 +155020,7 @@ components:
           - integer
           - 'null'
           format: int64
-          description: The workflow job that issued it
-          for its history.: null
+          description: The workflow job that issued it, for its history.
     SchedulingLinkList:
       type: object
       required:
@@ -155123,8 +155062,7 @@ components:
           type:
           - string
           - 'null'
-          description: The preferred name
-          else the first name. Nothing else about the patient.: null
+          description: The preferred name, else the first name. Nothing else about the patient.
         PatNum:
           type:
           - integer
@@ -155253,9 +155191,7 @@ components:
           description: '`01:00:00`.'
         EmptyDayWallsOnly:
           type: boolean
-          description: On a day with no appointments
-          offer only times next to the day's start: null
-          a break or the day's end.: null
+          description: On a day with no appointments, offer only times next to the day's start, a break or the day's end.
     SchedulingRelease:
       type: object
       required:
@@ -155322,8 +155258,7 @@ components:
           - type: 'null'
         Minutes:
           type: integer
-          description: The visit's length
-          from the planned appointment's pattern.: null
+          description: The visit's length, from the planned appointment's pattern.
         VisitLabel:
           type:
           - string
@@ -155466,8 +155401,7 @@ components:
           - 'null'
           minimum: 1
           maximum: 365
-          description: Null for the preset's
-          else `DefaultLatestDays`.: null
+          description: Null for the preset's, else `DefaultLatestDays`.
         MaxMinutes:
           type: integer
           minimum: 10
@@ -155520,8 +155454,7 @@ components:
           - integer
           - 'null'
           format: int64
-          description: The provider whose schedule is offered; null for the preset's
-          else the planned appointment's.: null
+          description: The provider whose schedule is offered; null for the preset's, else the planned appointment's.
         OperatoryNums:
           type:
           - array
@@ -155679,8 +155612,7 @@ components:
           maxItems: 500
           items:
             $ref: '#/components/schemas/SchedulingSlot'
-          description: The first open times
-          earliest first.: null
+          description: The first open times, earliest first.
         Count:
           type: integer
           description: Every open time from `From` to `To`, also past the first 500.
@@ -155706,8 +155638,7 @@ components:
         Enabled:
           type: boolean
           default: false
-          description: Off until the practice turns it on; while off
-          releases can be made but offer no times and send nothing.: null
+          description: Off until the practice turns it on; while off, releases can be made but offer no times and send nothing.
         DefaultLatestDays:
           type: integer
           minimum: 1
@@ -155761,9 +155692,8 @@ components:
         AptNum:
           type: integer
           format: int64
-          description: Another planned or scheduled appointment of the patient. While it is planned
-          the release waits; once scheduled: null
-          its date counts.: null
+          description: Another planned or scheduled appointment of the patient. While it is planned, the release waits; once
+            scheduled, its date counts.
         MinDays:
           type: integer
           minimum: 0
@@ -156209,8 +156139,7 @@ components:
           type: integer
           minimum: 1
           maximum: 730
-          description: Last bookable day
-          counted from today.: null
+          description: Last bookable day, counted from today.
         MaxFutureAppointments:
           type:
           - integer
@@ -156605,9 +156534,7 @@ components:
           - Book
           - Request
           - Both
-          description: Whether the type can be booked directly
-          only requested: null
-          or both.: null
+          description: Whether the type can be booked directly, only requested, or both.
         OperatoryNums:
           type:
           - array
@@ -156653,8 +156580,7 @@ components:
           - integer
           - 'null'
           format: int64
-          description: The open request
-          when there is no appointment to move up.: null
+          description: The open request, when there is no appointment to move up.
         Availability:
           type: array
           items:
@@ -163959,8 +163885,7 @@ components:
         MerchantFee:
           type: number
           x-money: true
-          description: The merchant fee from the stored response
-          as a positive number.: null
+          description: The merchant fee from the stored response, as a positive number.
         ErrorDescription:
           type:
           - string
@@ -164023,8 +163948,7 @@ components:
           - integer
           - 'null'
           format: int64
-          description: The patient concerned
-          when there is one.: null
+          description: The patient concerned, when there is one.
         ClinicNum:
           type:
           - integer
@@ -164672,8 +164596,7 @@ components:
           - string
           - 'null'
           readOnly: true
-          description: Why the last delivery failed
-          without the response body.: null
+          description: Why the last delivery failed, without the response body.
         DateTimeCreated:
           type: string
           format: date-time
@@ -170660,8 +170583,9 @@ components:
 
         `ClosedDate`, `TooLate` (past its useful time), `LimitReached` (the job''s per-patient or per-run limit),
 
-        `ChannelUnavailable` (no texting or mail service; or bulk email while the practice''s unsubscribe page is not set,
-        `Detail` `unsubscribe_page_not_set`), `DoNotContact` (the chart''s contact preference says not to), `MessagedRecently`
+        `ChannelUnavailable` (no texting or mail service, or the e-mail area not available for an e-mail statement; or bulk
+        email while the practice''s unsubscribe page is not set, `Detail` `unsubscribe_page_not_set`), `DoNotContact` (the
+        chart''s contact preference says not to), `MessagedRecently`
 
         (inside the minimum gap between messages), `InConversation` (already texting with the office),
 
@@ -170811,8 +170735,7 @@ components:
           - 'null'
           format: date-time
           readOnly: true
-          description: When the schedule will next start it; null for an event or manual trigger
-          or a paused job.: null
+          description: When the schedule will next start it; null for an event or manual trigger, or a paused job.
         Availability:
           allOf:
           - $ref: '#/components/schemas/WorkflowJobTypeAvailability'
@@ -171593,15 +171516,13 @@ components:
           - integer
           - 'null'
           format: int64
-          description: The event that started it
-          for an `Event` trigger.: null
+          description: The event that started it, for an `Event` trigger.
         StartedByUserNum:
           type:
           - integer
           - 'null'
           format: int64
-          description: Who started it
-          for a manual run.: null
+          description: Who started it, for a manual run.
         Note:
           type:
           - string
@@ -171630,8 +171551,7 @@ components:
           - integer
           - 'null'
           format: int64
-          description: The alert raised by this run
-          if any.: null
+          description: The alert raised by this run, if any.
     WorkflowRunCounts:
       type: object
       description: How many items ended each way.
@@ -171850,15 +171770,13 @@ components:
           - string
           - 'null'
           pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
-          description: For `Interval`
-          the first time of day it runs.: null
+          description: For `Interval`, the first time of day it runs.
         WindowEnd:
           type:
           - string
           - 'null'
           pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
-          description: For `Interval`
-          the last time of day it runs.: null
+          description: For `Interval`, the last time of day it runs.
         SkipClosedDates:
           type: boolean
           default: false
@@ -172539,8 +172457,7 @@ components:
           - string
           - 'null'
           format: duration-hms
-          description: When the task is due
-          after it is filed.: null
+          description: When the task is due, after it is filed.
         ClosesWhenResolved:
           type: boolean
           default: true
@@ -172600,8 +172517,7 @@ components:
           type:
           - string
           - 'null'
-          description: For email
-          an HTML body; plain `Body` is sent alongside it.: null
+          description: For email, an HTML body; plain `Body` is sent alongside it.
         Variables:
           type: array
           readOnly: true
@@ -177438,9 +177354,7 @@ x-events:
   - AppointmentsModule
 - Type: scheduling.release.updated
   Resource: /scheduling/releases
-  Description: A release's options
-  dates: null
-  notes or preferences changed.: null
+  Description: A release's options, dates, notes or preferences changed.
   Permission:
   - AppointmentsModule
 - Type: scheduling.release.opened
@@ -177466,8 +177380,7 @@ x-events:
   - AppointmentsModule
 - Type: scheduling.link.used
   Resource: /scheduling/links
-  Description: A one-time booking link was used to book
-  request or confirm.: null
+  Description: A one-time booking link was used to book, request or confirm.
   Permission:
   - AppointmentsModule
 - Type: forms.rule.created
@@ -177796,8 +177709,7 @@ x-events:
   - ClaimSend
 - Type: clearinghouse.intervention.updated
   Resource: /clearinghouse/interventions
-  Description: An intervention was answered
-  dismissed or expired.: null
+  Description: An intervention was answered, dismissed or expired.
   Permission:
   - ClaimSend
 - Type: workflow.job.created
@@ -177929,8 +177841,8 @@ x-events:
   - SpeechTranscriber
 - Type: speech.phrase.queued
   Resource: /speech/phrases
-  Description: A live phrase is waiting for the transcription service. Sent only to clients registered with TranscribesSpeech
-  acting with no user.: null
+  Description: A live phrase is waiting for the transcription service. Sent only to clients registered with TranscribesSpeech,
+    acting with no user.
   Permission:
   - SpeechTranscriber
 - Type: speech.consent.recorded

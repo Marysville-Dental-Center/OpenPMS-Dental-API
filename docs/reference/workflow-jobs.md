@@ -42,7 +42,9 @@ per problem (`Settings.Steps[1].TemplateNum`). The trigger must be one the job t
 `StartAt` (default: now) is the moment the job starts to act: a job never acts on events, appointments
 or claims dated before it, so turning a job on never sends a backlog. A job whose type is
 `WaitingForBillingEngine` may be saved, but only with `Enabled: false` (otherwise `409`
-`job_type_unavailable`).
+`job_type_unavailable`). A job of a type this server does not run otherwise (not listed by
+`listWorkflowJobTypes`) is `409` `job_type_unavailable`, and a second job of a type that allows one per
+practice (`AllowsMultiple` false) is `409` `job_exists` (decision 2026-12-12).
 
 A job whose schedule is the practice's (`TriggerFrom` `Practice`: `InsuranceCheck`, `RecallSync`, `EmailInbox`, `Statements`, `Aging`,
 `RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer`) takes its
@@ -121,7 +123,7 @@ Request body (`application/json`): [WorkflowJobUpdate](#workflowjobupdate)
 
 **Delete a job.**
 
-A job with a run in progress cannot be deleted (`409` `run_in_progress`); pause it first. Its runs, run items and templates' history are kept, so what it did stays visible in `workflow/history`. Templates that belong only to this job are deleted with it. The practice's `RecallSync` job cannot be deleted (`409` `job_required`): the recalls depend on it; pause it instead. Nor can the `ClaimSnapshot` job, nor an `HieExport` job while its HIE setting exists (decision 2026-12-12), nor the `EmailInbox` job, nor the `Statements` and `Aging` jobs, nor the `RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer` and `EraPosting` jobs (decision 2026-12-12). Emits `workflow.job.deleted`.
+A job with a run in progress cannot be deleted (`409` `run_in_progress`); pause it first. Its runs, run items and templates' history are kept, so what it did stays visible in `workflow/history`. Templates that belong only to this job are deleted with it. The practice's `RecallSync` job cannot be deleted (`409` `job_required`): the recalls depend on it; pause it instead. Nor can the `ClaimSnapshot` job, nor an `HieExport` job while its HIE setting exists (decision 2026-12-12), nor the `EmailInbox` job, nor the `Statements` and `Aging` jobs, nor the `RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer` and `EraPosting` jobs (decision 2026-12-12). A job whose type this server does not run (not listed by `listWorkflowJobTypes`) is `409` `job_type_unavailable` (decision 2026-12-12). Emits `workflow.job.deleted`.
 
 Operation: `deleteWorkflowJob` · since 1.0 · permission: `WorkflowSetup`
 
@@ -279,7 +281,7 @@ Request body (`application/json`): [WorkflowHieExportFolderCheck](#workflowhieex
 | `LastRunNum` | integer (int64), or null | read-only |
 | `LastRunAt` | string (date-time), or null | read-only |
 | `LastRunState` | [WorkflowRunState](enums.md#workflowrunstate) or null | read-only |
-| `NextRunAt` | string (date-time), or null | read-only · When the schedule will next start it; null for an event or manual trigger |
+| `NextRunAt` | string (date-time), or null | read-only · When the schedule will next start it; null for an event or manual trigger, or a paused job. |
 | `Availability` | [WorkflowJobTypeAvailability](enums.md#workflowjobtypeavailability) | read-only |
 | `DateTimeCreated` | string (date-time) | read-only |
 | `DateTimeModified` | string (date-time) | read-only |
@@ -374,15 +376,15 @@ The server's time when the response was produced; use it as the next `DateTStamp
 | `ClinicNum` | integer (int64), or null |  |
 | `State` | [WorkflowRunState](enums.md#workflowrunstate) | **required** |
 | `Trigger` | one of `Schedule`, `Event`, `Manual`, `Retry` | **required** · What started it. |
-| `TriggerEventNum` | integer (int64), or null | The event that started it |
-| `StartedByUserNum` | integer (int64), or null | Who started it |
+| `TriggerEventNum` | integer (int64), or null | The event that started it, for an `Event` trigger. |
+| `StartedByUserNum` | integer (int64), or null | Who started it, for a manual run. |
 | `Note` | string, or null |  |
 | `DateTimeQueued` | string (date-time) |  |
 | `DateTimeStart` | string (date-time), or null |  |
 | `DateTimeEnd` | string (date-time), or null |  |
 | `Counts` | [WorkflowRunCounts](#workflowruncounts) | **required** |
 | `Errors` | array of [WorkflowRunError](#workflowrunerror) |  |
-| `AlertNum` | integer (int64), or null | The alert raised by this run |
+| `AlertNum` | integer (int64), or null | The alert raised by this run, if any. |
 
 ### WorkflowRunCounts
 
@@ -426,6 +428,6 @@ When a scheduled job runs, in practice time. `Interval`: every `Every`, between 
 | `Times` | array of string | Times of day, `HH:MM`, practice time. |
 | `DaysOfWeek` | array of [WorkflowDayOfWeek](enums.md#workflowdayofweek) |  |
 | `DaysOfMonth` | array of integer |  |
-| `WindowStart` | string, or null | For `Interval` |
-| `WindowEnd` | string, or null | For `Interval` |
+| `WindowStart` | string, or null | For `Interval`, the first time of day it runs. |
+| `WindowEnd` | string, or null | For `Interval`, the last time of day it runs. |
 | `SkipClosedDates` | boolean |  |

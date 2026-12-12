@@ -234,7 +234,7 @@ Operation: `getClearinghouseClaimStatusX12` · since 1.0 · permission: `ClaimVi
 | `PayerId` | string, or null |  |
 | `PatNum` | integer (int64), or null | The patient it was matched to. |
 | `ClaimIdentifiers` | array of string |  |
-| `ReportNum` | integer (int64), or null | The reply in `reports` |
+| `ReportNum` | integer (int64), or null | The reply in `reports`, once complete. |
 | `HasSummary` | boolean | A readable benefits summary is available. |
 | `FailReason` | string, or null | `payer_unreachable`, `timed_out`, `needs_person`... |
 | `RequestedByUserNum` | integer (int64), or null |  |

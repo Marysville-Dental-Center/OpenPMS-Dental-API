@@ -213,7 +213,7 @@ paths:
                 ProcessorToken: {type: [string, 'null'], writeOnly: true, maxLength: 2048, description: 'The single-use token the processor''s hosted fields returned (never card data).'}
                 PaymentMethodNum: {type: [integer, 'null'], format: int64, description: For a saved method.}
                 SaveMethod: {type: boolean, default: false}
-                ConsentText: {type: [string, 'null'], maxLength: 2000, description: The consent wording the patient agreed to, when saving.}
+                ConsentText: {type: [string, 'null'], maxLength: 2000, description: 'The consent wording the patient agreed to, when saving.'}
       responses:
         "200":
           description: The transaction.
@@ -837,7 +837,7 @@ components:
         TerminalNum: {type: [integer, 'null'], format: int64}
         PaymentMethodNum: {type: [integer, 'null'], format: int64}
         SaveMethod: {type: boolean, default: false}
-        ReturnUrl: {type: [string, 'null'], format: uri, description: For a hosted page, where the processor sends the customer back.}
+        ReturnUrl: {type: [string, 'null'], format: uri, description: 'For a hosted page, where the processor sends the customer back.'}
         ClinicNum: {type: [integer, 'null'], format: int64}
         Note: {type: [string, 'null'], maxLength: 255}
     PaymentsIntent:
@@ -861,7 +861,7 @@ components:
           type: [object, 'null']
           description: What the client needs to show the processor's step.
           properties:
-            SessionValues: {type: object, additionalProperties: {type: string}, description: For hosted fields (public, single-use values).}
+            SessionValues: {type: object, additionalProperties: {type: string}, description: 'For hosted fields (public, single-use values).'}
             HostedPageUrl: {type: [string, 'null'], format: uri}
         TransactionNum: {type: [integer, 'null'], format: int64, description: Once confirmed.}
         ClinicNum: {type: [integer, 'null'], format: int64}
@@ -900,11 +900,11 @@ components:
         OriginalTransactionNum: {type: [integer, 'null'], format: int64, description: For a refund.}
         PatNum: {type: integer, format: int64}
         Guarantor: {type: integer, format: int64}
-        Amount: {type: number, x-money: true, description: Positive for a charge, negative for a refund.}
+        Amount: {type: number, x-money: true, description: 'Positive for a charge, negative for a refund.'}
         AmountRefunded: {type: number, x-money: true}
         State: {$ref: '#/components/schemas/PaymentsTransactionState'}
         ProcessorNum: {type: integer, format: int64}
-        ProcessorReference: {type: string, description: The processor's transaction ID, for posting and reconciliation.}
+        ProcessorReference: {type: string, description: 'The processor''s transaction ID, for posting and reconciliation.'}
         AuthCode: {type: [string, 'null']}
         DeclineCode: {type: [string, 'null'], description: The processor's reason code.}
         DeclineMessage: {type: [string, 'null'], description: A plain message for the customer.}
@@ -921,7 +921,7 @@ components:
         PaymentMethodNum: {type: [integer, 'null'], format: int64}
         ProposedSplits: {type: array, items: {$ref: '#/components/schemas/PaymentsSplit'}, description: How posting should split it.}
         IsPosted: {type: boolean}
-        PayNum: {type: [integer, 'null'], format: int64, description: The ledger payment, once posted.}
+        PayNum: {type: [integer, 'null'], format: int64, description: 'The ledger payment, once posted.'}
         DateTimePosted: {type: [string, 'null'], format: date-time}
         ClinicNum: {type: [integer, 'null'], format: int64}
         UserNum: {type: [integer, 'null'], format: int64}

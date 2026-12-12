@@ -914,7 +914,7 @@ domains:
             type: object
             required: [Guarantors, Failed]
             properties:
-              Guarantors: {type: array, items: {type: integer, format: int64}, description: The families whose aging was stored, by guarantor.}
+              Guarantors: {type: array, items: {type: integer, format: int64}, description: 'The families whose aging was stored, by guarantor.'}
               Failed: {type: array, items: {type: integer, format: int64}, description: 'Families, by guarantor, whose aging could not be stored.'}
           AccountModuleAgingRun:
             type: object

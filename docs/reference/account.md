@@ -1663,7 +1663,7 @@ A run of the practice's `Aging` workflow job, as the Open PMS program's windows 
 
 | Field | Type | Notes |
 |---|---|---|
-| `Guarantors` | array of integer (int64) | **required** · The families whose aging was stored |
+| `Guarantors` | array of integer (int64) | **required** · The families whose aging was stored, by guarantor. |
 | `Failed` | array of integer (int64) | **required** · Families, by guarantor, whose aging could not be stored. |
 
 ### AccountModuleLedger

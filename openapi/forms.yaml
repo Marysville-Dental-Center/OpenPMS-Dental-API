@@ -625,7 +625,7 @@ components:
       required: [From, To]
       properties:
         From: {type: string, maxLength: 15, description: 'First procedure code, inclusive (`D2330`).'}
-        To: {type: string, maxLength: 15, description: Last procedure code, inclusive, of the same length.}
+        To: {type: string, maxLength: 15, description: 'Last procedure code, inclusive, of the same length.'}
     FormsRule:
       type: object
       required: [RuleNum, EFormDefNum, Trigger, Frequency]
@@ -776,7 +776,7 @@ components:
         LastCompleted: {type: [string, 'null'], format: date-time}
         LastEFormNum: {type: [integer, 'null'], format: int64}
         OpenFormNum: {type: [integer, 'null'], format: int64, description: An open fill to continue.}
-        ProcNums: {type: array, items: {type: integer, format: int64}, description: For a consent, the planned procedures that trigger it.}
+        ProcNums: {type: array, items: {type: integer, format: int64}, description: 'For a consent, the planned procedures that trigger it.'}
         Teeth: {type: array, items: {type: string}}
         Blocked: {type: [string, 'null'], enum: [guardian_required, staff_required, null], description: Why the caller cannot fill it now.}
     FormsState:
@@ -786,7 +786,7 @@ components:
       type: object
       required: [Display, Stored]
       properties:
-        Display: {type: string, description: Shown, in the form's language.}
+        Display: {type: string, description: 'Shown, in the form''s language.'}
         Stored: {type: string, description: Sent back as the value.}
     FormsField:
       type: object
@@ -805,7 +805,7 @@ components:
         Value: {type: [string, 'null'], description: 'The prefilled or saved value: text, a date (`YYYY-MM-DD`), `X` or empty for a check box, an option''s `Stored` value.'}
         ValueSource: {type: [string, 'null'], enum: [Chart, LastSigned, PlannedTreatment, Draft, Today, null]}
         IsSigningDate: {type: boolean, description: A date field that records the signing date.}
-        IsStaffOnly: {type: boolean, description: A staff signature (dentist, witness); accepted only with staff present.}
+        IsStaffOnly: {type: boolean, description: 'A staff signature (dentist, witness); accepted only with staff present.'}
         IsReadOnly: {type: boolean, description: 'Filled by the server: a consent''s planned teeth or surfaces (a text field whose `ReportableName` matches `FormsSettings.PlannedTeethFields` or `PlannedSurfacesFields`); a value sent for it is ignored.'}
         ConditionalParent: {type: [string, 'null'], description: 'The label of the field this one depends on. Never `{PatientIsMinor}`: the server resolves that condition and serves such a field, for a minor only, with null here.'}
         ConditionalValue: {type: [string, 'null'], description: Shown only when the parent has this value.}

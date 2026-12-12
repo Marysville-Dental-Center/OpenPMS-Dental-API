@@ -127,9 +127,9 @@ Operation: `deleteAnalyticsDashboard` · since 1.0 · permission: `Reports` or `
 | `DashboardNum` | integer (int64) | **required** · read-only |
 | `Name` | string | **required** |
 | `Description` | string, or null |  |
-| `IsShared` | boolean | **required** · Shared with everyone who may read analytics |
+| `IsShared` | boolean | **required** · Shared with everyone who may read analytics, or kept by its owner. |
 | `UserNum` | integer (int64) | **required** · read-only · The owner. |
-| `ClinicNum` | integer (int64), or null | The clinic it is meant for |
+| `ClinicNum` | integer (int64), or null | The clinic it is meant for, if any (its widgets default to it). |
 | `Widgets` | array of [AnalyticsWidget](#analyticswidget) | **required** |
 | `DateTimeCreated` | string (date-time) | read-only |
 | `DateTimeEdited` | string (date-time) | read-only |
@@ -173,7 +173,7 @@ Operation: `deleteAnalyticsDashboard` · since 1.0 · permission: `Reports` or `
 | `GroupBy` | array of [AnalyticsGrouping](enums.md#analyticsgrouping) |  |
 | `Filters` | object | Filter values, keyed by filter name. |
 | `Compare` | one of `None`, `PreviousPeriod`, `PreviousYear` |  |
-| `Target` | number, or null | A goal line |
+| `Target` | number, or null | A goal line, in the metric's unit. |
 | `Layout` | object | **required** · Position on a 12-column grid. |
 
 ### AnalyticsRange

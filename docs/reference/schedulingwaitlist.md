@@ -101,7 +101,7 @@ Operation: `leaveSchedulingWaitlist` · since 1.0 · permission: `AppointmentEdi
 | `WaitlistNum` | integer (int64) | **required** · read-only |
 | `PatNum` | integer (int64) | **required** |
 | `AptNum` | integer (int64), or null | The appointment flagged ASAP. |
-| `RequestNum` | integer (int64), or null | The open request |
+| `RequestNum` | integer (int64), or null | The open request, when there is no appointment to move up. |
 | `Availability` | array of [SchedulingAvailability](#schedulingavailability) |  |
 | `Note` | string, or null |  |
 | `State` | one of `Open`, `Left`, `Booked` | **required** |

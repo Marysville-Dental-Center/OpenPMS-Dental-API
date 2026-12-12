@@ -299,7 +299,7 @@ domains:
               type: object
               required: [Certificate]
               properties:
-                Certificate: {type: string, contentEncoding: base64, maxLength: 100000, description: The file's bytes (DER, or PEM text).}
+                Certificate: {type: string, contentEncoding: base64, maxLength: 100000, description: 'The file''s bytes (DER, or PEM text).'}
                 DryRun: {type: boolean, default: false}
             response: EmailCertificateImport
           - name: Trust

@@ -1354,7 +1354,7 @@ Hours for one day of a time card, or for the whole period (then `Date` is null).
 | Field | Type | Notes |
 |---|---|---|
 | `Date` | string (date), or null | **required** |
-| `Worked` | string (duration-hms) | **required** · Time clocked in |
+| `Worked` | string (duration-hms) | **required** · Time clocked in, breaks taken out. |
 | `Breaks` | string (duration-hms) | **required** |
 | `Regular` | string (duration-hms) | **required** |
 | `Overtime` | string (duration-hms) | **required** |

@@ -825,7 +825,9 @@ paths:
           - *Its document:* drawn and filed as `createStatementDocument` does (a document it had is replaced), except an
             electronic statement to DentalXChange or ClaimX while `BillingElectCreatePDF` is off, whose former document
             is detached and which gets none. A PDF that cannot be drawn skips it (`RenderFailed`).
-          - *E-mail* (`Email`): to the patient's e-mail address (none: skipped `NoAddress`), sent as the e-mail area
+          - *E-mail* (`Email`): while the server does not list the feature `EmailArea` on `/emailmessages` (the e-mail
+            area not available), the statement is an item `Skipped` `ChannelUnavailable`: not sent, and nothing is
+            recorded as sent (decision 2026-12-12). Otherwise to the patient's e-mail address (none: skipped `NoAddress`), sent as the e-mail area
             sends (`sendEmailMessage`, feature `EmailArea` on `/emailmessages`) from the address of the patient's clinic
             (its sender address for clinical mail where set; none set, or the address not ready: skipped
             `ChannelUnavailable`), with the statement's document attached (by its `DocNum`, under the name the program
@@ -1258,7 +1260,9 @@ paths:
         `StartAt` (default: now) is the moment the job starts to act: a job never acts on events, appointments
         or claims dated before it, so turning a job on never sends a backlog. A job whose type is
         `WaitingForBillingEngine` may be saved, but only with `Enabled: false` (otherwise `409`
-        `job_type_unavailable`).
+        `job_type_unavailable`). A job of a type this server does not run otherwise (not listed by
+        `listWorkflowJobTypes`) is `409` `job_type_unavailable`, and a second job of a type that allows one per
+        practice (`AllowsMultiple` false) is `409` `job_exists` (decision 2026-12-12).
 
         A job whose schedule is the practice's (`TriggerFrom` `Practice`: `InsuranceCheck`, `RecallSync`, `EmailInbox`, `Statements`, `Aging`,
         `RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer`) takes its
@@ -1367,7 +1371,8 @@ paths:
         (`409` `job_required`): the recalls depend on it; pause it instead. Nor can the `ClaimSnapshot` job, nor an
         `HieExport` job while its HIE setting exists (decision 2026-12-12), nor the `EmailInbox` job, nor the `Statements` and
         `Aging` jobs, nor the `RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer` and `EraPosting`
-        jobs (decision 2026-12-12). Emits `workflow.job.deleted`.
+        jobs (decision 2026-12-12). A job whose type this server does not run (not listed by `listWorkflowJobTypes`)
+        is `409` `job_type_unavailable` (decision 2026-12-12). Emits `workflow.job.deleted`.
       tags: [Workflow jobs]
       x-since: "1.0"
       x-permission: [WorkflowSetup]
@@ -3039,8 +3044,8 @@ components:
         DaysOfMonth:
           type: array
           items: {type: integer, minimum: 1, maximum: 31}
-        WindowStart: {type: [string, 'null'], pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: For `Interval`, the first time of day it runs.}
-        WindowEnd: {type: [string, 'null'], pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: For `Interval`, the last time of day it runs.}
+        WindowStart: {type: [string, 'null'], pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: 'For `Interval`, the first time of day it runs.'}
+        WindowEnd: {type: [string, 'null'], pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: 'For `Interval`, the last time of day it runs.'}
         SkipClosedDates: {type: boolean, default: false}
     WorkflowTrigger:
       type: object
@@ -3106,7 +3111,7 @@ components:
         TaskListNum: {type: integer, format: int64}
         PriorityDefNum: {type: [integer, 'null'], format: int64, description: The task priority definition; null uses the default.}
         Descript: {type: string, maxLength: 4000, description: 'The task text; may use the job''s variables.'}
-        DueAfter: {type: [string, 'null'], format: duration-hms, description: When the task is due, after it is filed.}
+        DueAfter: {type: [string, 'null'], format: duration-hms, description: 'When the task is due, after it is filed.'}
         ClosesWhenResolved: {type: boolean, default: true, description: 'Mark the task done on its own when the sequence''s stop condition is met (booked, paid, confirmed).'}
     WorkflowSequenceSettings:
       type: object
@@ -3210,7 +3215,7 @@ components:
           oneOf:
             - {$ref: '#/components/schemas/WorkflowRunState'}
             - {type: 'null'}
-        NextRunAt: {type: [string, 'null'], format: date-time, readOnly: true, description: When the schedule will next start it; null for an event or manual trigger, or a paused job.}
+        NextRunAt: {type: [string, 'null'], format: date-time, readOnly: true, description: 'When the schedule will next start it; null for an event or manual trigger, or a paused job.'}
         Availability: {allOf: [{$ref: '#/components/schemas/WorkflowJobTypeAvailability'}], readOnly: true}
         DateTimeCreated: {type: string, format: date-time, readOnly: true}
         DateTimeModified: {type: string, format: date-time, readOnly: true}
@@ -3311,7 +3316,7 @@ components:
             and `{^Name}…{/Name}` only when it has none, so one template covers a patient with and without, say, a
             confirmation link.
           examples: ['Hi {PatientFirstName}, this is a reminder of your visit on {AppointmentDateTime}.{#ConfirmLink} Confirm: {ConfirmLink}{/ConfirmLink}']
-        BodyHtml: {type: [string, 'null'], description: For email, an HTML body; plain `Body` is sent alongside it.}
+        BodyHtml: {type: [string, 'null'], description: 'For email, an HTML body; plain `Body` is sent alongside it.'}
         Variables:
           type: array
           readOnly: true
@@ -3488,8 +3493,8 @@ components:
         ClinicNum: {type: [integer, 'null'], format: int64}
         State: {$ref: '#/components/schemas/WorkflowRunState'}
         Trigger: {type: string, enum: [Schedule, Event, Manual, Retry], description: What started it.}
-        TriggerEventNum: {type: [integer, 'null'], format: int64, description: The event that started it, for an `Event` trigger.}
-        StartedByUserNum: {type: [integer, 'null'], format: int64, description: Who started it, for a manual run.}
+        TriggerEventNum: {type: [integer, 'null'], format: int64, description: 'The event that started it, for an `Event` trigger.'}
+        StartedByUserNum: {type: [integer, 'null'], format: int64, description: 'Who started it, for a manual run.'}
         Note: {type: [string, 'null']}
         DateTimeQueued: {type: string, format: date-time}
         DateTimeStart: {type: [string, 'null'], format: date-time}
@@ -3498,7 +3503,7 @@ components:
         Errors:
           type: array
           items: {$ref: '#/components/schemas/WorkflowRunError'}
-        AlertNum: {type: [integer, 'null'], format: int64, description: The alert raised by this run, if any.}
+        AlertNum: {type: [integer, 'null'], format: int64, description: 'The alert raised by this run, if any.'}
     WorkflowRunList:
       type: object
       required: [Items, Next, ServerDateTime]
@@ -3532,7 +3537,7 @@ components:
         `AppointmentChanged` (moved, broken or confirmed since), `Booked`, `Replied`, `Paid` (a sequence's stop
         condition), `PatientInactive`, `Deceased`, `SendingDisabled` (the global switch), `NotOnTestAllowlist`,
         `ClosedDate`, `TooLate` (past its useful time), `LimitReached` (the job's per-patient or per-run limit),
-        `ChannelUnavailable` (no texting or mail service; or bulk email while the practice's unsubscribe page is not set, `Detail` `unsubscribe_page_not_set`), `DoNotContact` (the chart's contact preference says not to), `MessagedRecently`
+        `ChannelUnavailable` (no texting or mail service, or the e-mail area not available for an e-mail statement; or bulk email while the practice's unsubscribe page is not set, `Detail` `unsubscribe_page_not_set`), `DoNotContact` (the chart's contact preference says not to), `MessagedRecently`
         (inside the minimum gap between messages), `InConversation` (already texting with the office),
         `AlreadyKnown` (a caller who is a patient, a business or already booked), `NotTextable` (a toll-free or
         landline number), `BookedOnline` (booked so recently that the reminder would repeat the booking

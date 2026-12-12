@@ -537,7 +537,7 @@ Operation: `listAnalyticsFreshness` · since 1.0 · permission: `Reports` or `Gr
 | `NextRefresh` | string (date-time), or null | When the next refresh is scheduled (UTC). |
 | `Schedule` | string, or null | The refresh schedule in words, for example "nightly at 02:00, and hourly outside clinic hours". |
 | `State` | one of `Current`, `Refreshing`, `Stale`, `Failed` | **required** · `Stale` when the last refresh is older than the schedule says it should be; `Failed` when the last refresh failed. |
-| `LastError` | string, or null | Why the last refresh failed |
+| `LastError` | string, or null | Why the last refresh failed, without patient data. |
 
 ### AnalyticsMetric
 
@@ -563,13 +563,13 @@ What the metric counts, written so two implementations compute the same number.
 | Field | Type | Notes |
 |---|---|---|
 | `Summary` | string | **required** · One sentence. |
-| `Counts` | string | **required** · Exactly what is counted or summed |
+| `Counts` | string | **required** · Exactly what is counted or summed, and what is excluded. |
 | `Source` | array of string | **required** · The records it is computed from, as table names (`procedurelog`, `claimproc`, `comm/calls`). |
 | `DateAssignment` | string | **required** · Which date puts a record in a period. |
 | `ProviderAssignment` | string | **required** · Which provider a record counts for. |
 | `ClinicAssignment` | string | Which clinic a record counts for. |
-| `Numerator` | string, or null | For a ratio |
-| `Denominator` | string, or null | For a ratio |
+| `Numerator` | string, or null | For a ratio, what is counted above the line. |
+| `Denominator` | string, or null | For a ratio, what is counted below the line. |
 | `Notes` | string, or null | Anything else a reader needs (how it relates to the client's reports). |
 
 ### AnalyticsMetricList
@@ -596,7 +596,7 @@ What the metric counts, written so two implementations compute the same number.
 | `LName` | string |  |
 | `FName` | string |  |
 | `Preferred` | string |  |
-| `Value` | number | **required** · The patient's share of the value |
+| `Value` | number | **required** · The patient's share of the value, in the metric's unit (1 for a count). |
 | `Date` | string (date), or null | The date that put the record in the range. |
 | `Records` | array of object | The records behind the patient's share. |
 
@@ -656,7 +656,7 @@ The keys of one group; only the requested groupings are present.
 | `SupplierNum` | integer (int64), or null |  |
 | `CodeNum` | integer (int64), or null | For `ProcedureCode`: the procedure code; `Label` is the code and its description. |
 | `Bucket` | string, or null | For bucket groupings: `0-30`, `31-60`, `61-90`, `90+`; `Patient` or `Insurance`; `Inbound` or `Outbound`; a call outcome; `Missed` or `Cancelled`; a referral source's name; a weekday (`Monday`), an hour (`09`) or both (`Monday 09`); a lost reason; an inbox reason. |
-| `Label` | string, or null | A display label for the non-time key (a provider's abbreviation |
+| `Label` | string, or null | A display label for the non-time key (a provider's abbreviation, a carrier's name, an account's description). |
 
 ### AnalyticsValue
 
@@ -665,7 +665,7 @@ The keys of one group; only the requested groupings are present.
 | `Value` | number, or null | **required** · The value in the metric's unit; null for a ratio with a zero denominator. |
 | `Numerator` | number, or null | For a ratio. |
 | `Denominator` | number, or null | For a ratio. |
-| `Count` | integer, or null | The number of records summed |
+| `Count` | integer, or null | The number of records summed, where meaningful (claims, procedures). |
 
 ### NextLink
 

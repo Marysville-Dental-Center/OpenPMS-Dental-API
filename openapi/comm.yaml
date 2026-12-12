@@ -2864,7 +2864,7 @@ components:
             `InboxHandled`, `InboxReopened`, `InboxPut`, `CallMoved`, or `Other`. New actions may be added.
         From: {type: [string, 'null'], description: 'The value before, where there is one (a category, a status).'}
         To: {type: [string, 'null'], description: 'The value after (a category, a status; for `InboxSorted`, what it was sorted as again: the status, else the category).'}
-        PatNum: {type: [integer, 'null'], format: int64, description: The chart linked, created, matched or unlinked.}
+        PatNum: {type: [integer, 'null'], format: int64, description: 'The chart linked, created, matched or unlinked.'}
         FollowUpAt: {type: [string, 'null'], format: date-time, description: The follow-up time set (null when cleared).}
         AssigneeUserNum: {type: [integer, 'null'], format: int64, description: The user it was assigned to (null when unassigned).}
         Reason: {type: [string, 'null'], description: 'Why, where the server records it: a chart match''s or unlink''s reason, a lost lead''s reason.'}
@@ -3089,7 +3089,7 @@ components:
         Direction: {$ref: '#/components/schemas/CommDirection'}
         ContactNum: {type: [integer, 'null'], format: int64, description: 'For outbound: whom to call (or give `Phone`). For inbound: filled from the live call.'}
         Phone: {type: [string, 'null'], maxLength: 32, description: 'For outbound, instead of `ContactNum`: the number dialed. The call is filed under the contact with that number, made when there is none.', examples: ['(555) 555-0123']}
-        PatNum: {type: [integer, 'null'], format: int64, minimum: 1, description: The chart the call is placed or answered from, if any.}
+        PatNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The chart the call is placed or answered from, if any.'}
         CallNum: {type: [integer, 'null'], format: int64, description: 'For inbound, the ringing call being answered (`CommLiveCall.CallNum`).'}
         ComputerNum: {type: [integer, 'null'], format: int64, description: 'The workstation (`computers` in core): its dial prefix is used, and it is named as where the call was answered.'}
         LineNum: {type: [integer, 'null'], format: int64}
@@ -3329,7 +3329,7 @@ components:
         Address: {type: string, description: A phone number (E.164) or an email address.}
         State: {type: string, enum: [OptedOut, OptedIn]}
         Source: {type: string, enum: [Keyword, UnsubscribeLink, Staff, Provider, Bounce, Patient], description: '`Provider`: the messaging provider reported the number as blocked. `UnsubscribeLink`: an email''s unsubscribe link (`redeemEmailUnsubscribe`). `Patient`: the patient''s own choice in a patient-facing application (`updatePatientMePreferences`).'}
-        Keyword: {type: [string, 'null'], description: The text as received, for a keyword.}
+        Keyword: {type: [string, 'null'], description: 'The text as received, for a keyword.'}
         TextNum: {type: [integer, 'null'], format: int64}
         PatNums:
           type: array

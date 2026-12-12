@@ -230,7 +230,7 @@ The server's time when the response was produced; use it as the next `DateTStamp
 | `Note` | string |  |
 | `State` | one of `Active`, `Paused`, `Failing` | **required** |
 | `LastDeliveredAt` | string (date-time), or null | read-only |
-| `LastFailure` | string, or null | read-only · Why the last delivery failed |
+| `LastFailure` | string, or null | read-only · Why the last delivery failed, without the response body. |
 | `DateTimeCreated` | string (date-time) | read-only |
 
 ### SystemSubscriptionCreate

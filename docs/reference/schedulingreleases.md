@@ -339,8 +339,8 @@ Request body (`application/json`): object
 | `DateTimeBooked` | string (date-time), or null | When it was booked at its current time (from the appointment history). |
 | `CancelDeadline` | string (date-time), or null | Cancelling after this is late. |
 | `CancelWouldBeLate` | boolean |  |
-| `NoticeApplies` | boolean | Booked at least the cancellation window ahead |
-| `MayCancel` | boolean | For the caller |
+| `NoticeApplies` | boolean | Booked at least the cancellation window ahead, so the notice policy applies. |
+| `MayCancel` | boolean | For the caller, now. |
 | `MayMove` | boolean |  |
 | `MayConfirm` | boolean |  |
 
@@ -360,7 +360,7 @@ Request body (`application/json`): object
 | `Windows` | array of [SchedulingReleaseWindow](#schedulingreleasewindow) | Empty for any time in the provider's schedule (with `AnyTime`, in any operatory the provider is scheduled in). |
 | `AnyTime` | boolean | Any time in the provider's schedule, the preset set aside: the open times are found in the provider's schedule as it is when they are asked for. Always sent by a server that lists the feature `AnyTime` for `/scheduling/releases`. |
 | `Preferences` | [SchedulingReleasePreferences](#schedulingreleasepreferences) or null |  |
-| `Minutes` | integer | **required** · The visit's length |
+| `Minutes` | integer | **required** · The visit's length, from the planned appointment's pattern. |
 | `VisitLabel` | string, or null | A patient-facing summary of the planned appointment's procedures (`ProcDescript`). |
 | `ProcNums` | array of integer (int64) | The planned appointment's procedures. |
 | `DateEarliest` | string (date) | **required** |
@@ -398,7 +398,7 @@ Request body (`application/json`): object
 |---|---|---|
 | `PlannedAptNum` | integer (int64) | **required** |
 | `Mode` | [SchedulingReleaseMode](enums.md#schedulingreleasemode) | **required** |
-| `ProvNum` | integer (int64), or null | The provider whose schedule is offered; null for the preset's |
+| `ProvNum` | integer (int64), or null | The provider whose schedule is offered; null for the preset's, else the planned appointment's. |
 | `OperatoryNums` | array of integer (int64), or null | Null for the provider's preset. |
 | `Windows` | array of [SchedulingReleaseWindow](#schedulingreleasewindow), or null | `SelfSchedule` only. Null for the provider's preset; empty for any time in the provider's schedule, in the operatories given or the preset's. |
 | `AnyTime` | boolean | `SelfSchedule` only: any time in the provider's schedule, in any operatory the provider is scheduled in, setting the provider's preset aside for this release; `OperatoryNums` and `Windows` are then left out. Served where `getCapabilities` lists the feature `AnyTime` for `/scheduling/releases` (decision 2026-12-09). |
@@ -437,7 +437,7 @@ How staff should schedule a staff-schedule release.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Items` | array of [SchedulingSlot](#schedulingslot) | **required** · The first open times |
+| `Items` | array of [SchedulingSlot](#schedulingslot) | **required** · The first open times, earliest first. |
 | `Count` | integer | **required** · Every open time from `From` to `To`, also past the first 500. |
 | `From` | string (date) | **required** |
 | `To` | string (date) | **required** |
@@ -450,7 +450,7 @@ The release's visit must fall a number of days after another visit of the same p
 
 | Field | Type | Notes |
 |---|---|---|
-| `AptNum` | integer (int64) | **required** · Another planned or scheduled appointment of the patient. While it is planned |
+| `AptNum` | integer (int64) | **required** · Another planned or scheduled appointment of the patient. While it is planned, the release waits; once scheduled, its date counts. |
 | `MinDays` | integer | **required** |
 | `MaxDays` | integer, or null | Null for no upper limit. |
 

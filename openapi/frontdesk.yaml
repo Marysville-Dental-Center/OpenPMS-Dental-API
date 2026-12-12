@@ -910,7 +910,7 @@ paths:
               required: [Punch]
               properties:
                 Punch: {$ref: '#/components/schemas/FrontdeskPunch'}
-                EmployeeNum: {type: [integer, 'null'], format: int64, description: With a staff token and `TimecardsEditAll`, for another employee.}
+                EmployeeNum: {type: [integer, 'null'], format: int64, description: 'With a staff token and `TimecardsEditAll`, for another employee.'}
                 IsWorkingHome: {type: boolean, default: false}
                 Note: {type: [string, 'null'], maxLength: 255}
       responses:

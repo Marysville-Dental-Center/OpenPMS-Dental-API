@@ -332,11 +332,11 @@ components:
         Resource: {type: [string, 'null'], description: 'The resource family, for example `/patients`.'}
         Key: {type: [integer, 'null'], format: int64, description: The record's key.}
         PatNums: {type: array, items: {type: integer, format: int64}, description: Every patient whose data was viewed or changed.}
-        Fields: {type: array, items: {type: string}, description: For an update, the names of the fields that changed (never their values).}
+        Fields: {type: array, items: {type: string}, description: 'For an update, the names of the fields that changed (never their values).'}
         Actor: {type: [string, 'null'], enum: [Staff, Service, Patient, DeviceStaff, DevicePatient, DeviceEmployee, Client, null]}
         UserNum: {type: [integer, 'null'], format: int64}
         UserName: {type: [string, 'null']}
-        PatientActor: {type: [integer, 'null'], format: int64, description: For a patient token, the patient who acted (who may differ from the patient whose record it was).}
+        PatientActor: {type: [integer, 'null'], format: int64, description: 'For a patient token, the patient who acted (who may differ from the patient whose record it was).'}
         EmployeeNum: {type: [integer, 'null'], format: int64}
         ClientNum: {type: [integer, 'null'], format: int64}
         ClientName: {type: [string, 'null']}
@@ -347,7 +347,7 @@ components:
         PermType: {type: [string, 'null'], description: The permission checked (an `EnumPermType` name).}
         Reason: {type: [string, 'null'], description: 'Why it was refused (`not_granted`, `date_limit`, `patient_scope`...), or the reason given for an export.'}
         ClinicNum: {type: [integer, 'null'], format: int64}
-        SecurityLogNum: {type: [integer, 'null'], format: int64, description: For an API write, the security log row it also wrote.}
+        SecurityLogNum: {type: [integer, 'null'], format: int64, description: 'For an API write, the security log row it also wrote.'}
         SecurityLog:
           type: [object, 'null']
           description: For a security log row, its own fields.

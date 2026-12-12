@@ -230,7 +230,7 @@ Operation: `deleteSchedulingClosure` · since 1.0 · permission: `Schedules`
 | `DateTo` | string (date) | **required** · Inclusive. |
 | `Description` | string, or null | Shown to patients, for example "Closed for the holiday". |
 | `Hours` | [SchedulingTimeRange](#schedulingtimerange) or null | Open only these hours on those days (special hours) instead of closed. |
-| `AffectedAptNums` | array of integer (int64) | read-only · Scheduled appointments inside the closure |
+| `AffectedAptNums` | array of integer (int64) | read-only · Scheduled appointments inside the closure, for staff to move. |
 | `DateTStamp` | string (date-time) | read-only |
 
 ### SchedulingClosureCreate
@@ -281,7 +281,7 @@ The URL of the next page, or null on the last page.
 | `Days` | array of [SchedulingDayRule](#schedulingdayrule) | **required** · The days online booking is open and their hours; other days are closed. |
 | `SlotStep` | string (duration-hms) | **required** · Times are offered every this long, aligned to the hour (`00:30:00`). |
 | `LeadTime` | string (duration-hms) | **required** · Least notice for a booking (`01:00:00`). |
-| `MaxDaysAhead` | integer | **required** · Last bookable day |
+| `MaxDaysAhead` | integer | **required** · Last bookable day, counted from today. |
 | `MaxFutureAppointments` | integer, or null | A patient may hold at most this many scheduled appointments from now on. Never refuses a booking from a scheduling release. |
 | `Packing` | [SchedulingPacking](#schedulingpacking) |  |
 | `Confirmation` | [SchedulingConfirmation](#schedulingconfirmation) |  |
@@ -303,7 +303,7 @@ The URL of the next page, or null on the last page.
 | `MoveInsideWindowIsLate` | boolean |  |
 | `FeeProcCode` | string, or null | The procedure code posted (treatment-planned) for a late cancellation, for example `D9987`; null for no fee. |
 | `FeeMode` | one of `PerHourOfVisit`, `Flat` | `PerHourOfVisit`: the code's fee times the visit's length in hours; `Flat`: the code's fee. |
-| `RecordOnTimeCancellation` | boolean | Post the code at no charge for an on-time cancellation |
+| `RecordOnTimeCancellation` | boolean | Post the code at no charge for an on-time cancellation, for the record. |
 
 ### SchedulingConfirmation
 
@@ -343,7 +343,7 @@ Packing the day so online bookings leave no unusable gaps.
 | `Enabled` | boolean |  |
 | `MaxDeadAir` | string (duration-hms) | A gap at least this long but shorter than `MinUsableGap` is not allowed (`00:30:00`). |
 | `MinUsableGap` | string (duration-hms) | `01:00:00`. |
-| `EmptyDayWallsOnly` | boolean | On a day with no appointments |
+| `EmptyDayWallsOnly` | boolean | On a day with no appointments, offer only times next to the day's start, a break or the day's end. |
 
 ### SchedulingReleaseRules
 
@@ -351,7 +351,7 @@ How the rule set treats scheduling releases (`/scheduling/releases`). A release 
 
 | Field | Type | Notes |
 |---|---|---|
-| `Enabled` | boolean | Off until the practice turns it on; while off |
+| `Enabled` | boolean | Off until the practice turns it on; while off, releases can be made but offer no times and send nothing. |
 | `DefaultLatestDays` | integer |  |
 | `SoonDays` | integer | What `Urgency: Soon` means. |
 | `ReopenOnCancel` | boolean | A booked release opens again when its appointment is cancelled or broken before `DateLatest`. |
@@ -374,7 +374,7 @@ Releases work without anyone deciding each time. A rule applies: 1. when a plann
 | `Mode` | [SchedulingReleaseMode](enums.md#schedulingreleasemode) | **required** |
 | `UseProviderPreset` | boolean | The provider's preset supplies operatories and windows. |
 | `Windows` | array of [SchedulingReleaseWindowPattern](#schedulingreleasewindowpattern) | When not using the preset; empty for any time in the provider's schedule. |
-| `LatestDays` | integer, or null | Null for the preset's |
+| `LatestDays` | integer, or null | Null for the preset's, else `DefaultLatestDays`. |
 | `MaxMinutes` | integer | The longest planned appointment the rule makes. |
 | `Preferences` | [SchedulingReleasePreferences](#schedulingreleasepreferences) |  |
 
@@ -510,7 +510,7 @@ Which online scheduling events file a task for staff in the practice's task list
 | `Label` | string, or null | The name shown to patients; the appointment type's name when null. |
 | `Description` | string, or null |  |
 | `Audiences` | array of [SchedulingAudience](enums.md#schedulingaudience) | **required** |
-| `Mode` | one of `Book`, `Request`, `Both` | **required** · Whether the type can be booked directly |
+| `Mode` | one of `Book`, `Request`, `Both` | **required** · Whether the type can be booked directly, only requested, or both. |
 | `OperatoryNums` | array of integer (int64), or null | Narrows the rule set's operatories for this type. |
 | `ProvNums` | array of integer (int64), or null | Only these providers; null for any provider scheduled in an allowed operatory. |
 | `IsDefault` | boolean | Offered first. |
