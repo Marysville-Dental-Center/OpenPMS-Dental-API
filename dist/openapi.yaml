@@ -94311,6 +94311,49 @@ components:
           - None
           readOnly: true
           description: Where `TaxIdInUse` comes from, as `AddressFrom`. Feature `CarrierValues` (decision 2026-12-11).
+        AddressInUse:
+          readOnly: true
+          description: 'The payer''s claims mailing address in use, the same as the `Mail` channel''s `Address`: where a claim''s
+            mailing goes when the claim''s own carrier has no complete claims address. For a payer with carriers, the address
+            of the first of its carriers (by `CarrierNum`) whose claims address in the practice database is complete (a name,
+            a street line, a city, a two-letter state and a ZIP of five digits or `00000-0000`), named after that carrier;
+            null when none is (`AddressFrom` `None`, the `Mail` channel `Down`). For a payer with no carriers, the address
+            the practice set on the payer (complete, since it is checked when set), or null when it set none. A client shows
+            this rather than working the rule out itself. Feature `CarrierValuesInUse` (decision 2026-12-12).'
+          oneOf:
+          - $ref: '#/components/schemas/ClearinghouseAddress'
+          - type: 'null'
+        AddressCarrierNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          readOnly: true
+          description: The carrier `AddressInUse` comes from. Null when it is the payer's own (`AddressFrom` `Payer`) or there
+            is none (`None`). Feature `CarrierValuesInUse` (decision 2026-12-12).
+        TaxIdCarrierNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          readOnly: true
+          description: The carrier `TaxIdInUse` comes from. Null when it is the payer's own (`TaxIdFrom` `Payer`) or there
+            is none (`None`). Feature `CarrierValuesInUse` (decision 2026-12-12).
+        AddressesDiffer:
+          type: boolean
+          readOnly: true
+          description: Whether the complete claims addresses of the payer's carriers are not all the same place, so a claim's
+            mailing may go to an address other than `AddressInUse`. Addresses are compared by their street lines, city, state
+            and ZIP, ignoring case, spaces at either end and repeated spaces; the name and attention lines are not compared
+            (a carrier's address is named after the carrier). Carriers with no complete address are left out. False for a
+            payer with fewer than two carriers with a complete address. Feature `CarrierValuesInUse` (decision 2026-12-12).
+        TaxIdsDiffer:
+          type: boolean
+          readOnly: true
+          description: Whether the tax IDs of the payer's carriers in the practice database, those that are not empty, are
+            not all the same, compared after dropping hyphens and spaces (one that is not nine digits counts, so a mistyped
+            tax ID shows). False for a payer with fewer than two carriers with a tax ID. Feature `CarrierValuesInUse` (decision
+            2026-12-12).
         ElectronicClaims:
           type: string
           enum:

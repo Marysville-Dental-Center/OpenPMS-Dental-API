@@ -141,10 +141,27 @@ Operation: `getClearinghousePayerAttachmentRequirements` · since 1.0 · permiss
 | `TaxIdInUse` | string, or null | read-only · The tax ID in use, nine digits: for a payer with carriers, the first of its carriers (by `CarrierNum`) whose tax ID in the practice database is nine digits; for a payer with no carriers, `TaxId`. A remittance the implementation builds from the payer's own records (its website's payments and estimates) names the payer by it, and waits until one is known. Null: none is known. Feature `CarrierValues` (decision 2026-12-11). |
 | `AddressFrom` | one of `Carrier`, `Payer`, `None` | read-only · Where the claims mailing address in use (the `Mail` channel's) comes from: `Carrier` for a payer with carriers, one of which has a complete address; `Payer` for a payer with no carriers whose address the practice set here; `None` when there is none (for a payer with carriers, the `Mail` channel is then `Down`). Feature `CarrierValues` (decision 2026-12-11). |
 | `TaxIdFrom` | one of `Carrier`, `Payer`, `None` | read-only · Where `TaxIdInUse` comes from, as `AddressFrom`. Feature `CarrierValues` (decision 2026-12-11). |
+| `AddressInUse` | [ClearinghouseAddress](#clearinghouseaddress) or null | read-only · The payer's claims mailing address in use, the same as the `Mail` channel's `Address`: where a claim's mailing goes when the claim's own carrier has no complete claims address. For a payer with carriers, the address of the first of its carriers (by `CarrierNum`) whose claims address in the practice database is complete (a name, a street line, a city, a two-letter state and a ZIP of five digits or `00000-0000`), named after that carrier; null when none is (`AddressFrom` `None`, the `Mail` channel `Down`). For a payer with no carriers, the address the practice set on the payer (complete, since it is checked when set), or null when it set none. A client shows this rather than working the rule out itself. Feature `CarrierValuesInUse` (decision 2026-12-12). |
+| `AddressCarrierNum` | integer (int64), or null | read-only · The carrier `AddressInUse` comes from. Null when it is the payer's own (`AddressFrom` `Payer`) or there is none (`None`). Feature `CarrierValuesInUse` (decision 2026-12-12). |
+| `TaxIdCarrierNum` | integer (int64), or null | read-only · The carrier `TaxIdInUse` comes from. Null when it is the payer's own (`TaxIdFrom` `Payer`) or there is none (`None`). Feature `CarrierValuesInUse` (decision 2026-12-12). |
+| `AddressesDiffer` | boolean | read-only · Whether the complete claims addresses of the payer's carriers are not all the same place, so a claim's mailing may go to an address other than `AddressInUse`. Addresses are compared by their street lines, city, state and ZIP, ignoring case, spaces at either end and repeated spaces; the name and attention lines are not compared (a carrier's address is named after the carrier). Carriers with no complete address are left out. False for a payer with fewer than two carriers with a complete address. Feature `CarrierValuesInUse` (decision 2026-12-12). |
+| `TaxIdsDiffer` | boolean | read-only · Whether the tax IDs of the payer's carriers in the practice database, those that are not empty, are not all the same, compared after dropping hyphens and spaces (one that is not nine digits counts, so a mistyped tax ID shows). False for a payer with fewer than two carriers with a tax ID. Feature `CarrierValuesInUse` (decision 2026-12-12). |
 | `ElectronicClaims` | one of `Held`, `Automatic` | How a claim the electronic channel carries goes: `Held` waits on its delivery for a person to send it (`sendClearinghouseDelivery`), one claim at a time; `Automatic` goes at once. A practice changes it to `Automatic` once it trusts how the implementation reaches this payer. |
 | `Notes` | string, or null |  |
 | `IsPracticeAdded` | boolean | Added by the practice (fax or mail only). |
 | `DateTStamp` | string (date-time) |  |
+
+### ClearinghouseAddress
+
+| Field | Type | Notes |
+|---|---|---|
+| `Name` | string | **required** |
+| `Attention` | string, or null |  |
+| `Address` | string | **required** |
+| `Address2` | string, or null |  |
+| `City` | string | **required** |
+| `State` | string | **required** |
+| `Zip` | string | **required** |
 
 ### ClearinghousePayerChannel
 
@@ -159,18 +176,6 @@ Operation: `getClearinghousePayerAttachmentRequirements` · since 1.0 · permiss
 | `Address` | [ClearinghouseAddress](#clearinghouseaddress) or null | For `Mail`, the address in use (`AddressFrom` on the payer says where it comes from): for a payer with carriers, the first of its carriers (by `CarrierNum`) with a complete claims address, each claim's mailing going to the claim's own carrier's when that is complete (`ClearinghouseMailing.Address`); for a payer with no carriers, the one the practice set on the payer. |
 | `TypicalReplyTime` | string (duration-hms), or null | How long inquiries usually take, so a client knows when to expect `202`. |
 | `RequestsPerHour` | integer, or null | The pace the implementation keeps with this payer. |
-
-### ClearinghouseAddress
-
-| Field | Type | Notes |
-|---|---|---|
-| `Name` | string | **required** |
-| `Attention` | string, or null |  |
-| `Address` | string | **required** |
-| `Address2` | string, or null |  |
-| `City` | string | **required** |
-| `State` | string | **required** |
-| `Zip` | string | **required** |
 
 ### ClearinghouseAttachmentLimits
 
