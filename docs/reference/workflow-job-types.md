@@ -33,7 +33,7 @@ and lists only what it can run):
 | `StaffList` | Files one staff task a day listing what needs doing from a defined list: insurance to verify before visits, procedures not billed, claims not sent, visits with no clinical note, same-day eligibility checks, finished maintenance checks still missing the log note their reminder asks for (one list per person's task list); closes yesterday's |
 | `ProcedureReminder` | Files a timed staff reminder around a procedure (for example, equipment care after a given procedure ends), moved if the appointment moves |
 | `MetricsDigest` | Emails a periodic summary of analytics metrics (counts only, no patient data) to a practice address |
-| `InsuranceCheck` | The program's batch insurance verification: for each patient plan its insurance verification list shows as due (an appointment soon, the last verification old enough, the program's own settings), at a carrier it trusts for real-time eligibility and a payer the clearinghouse reaches electronically, asks eligibility and benefits (a 270 through the clearinghouse, its 271 offered to no client) and checks the answer as the program does (the group number, the policy's dates, and as its settings ask the general annual maximum and deductible). A pass marks the plan verified, with its history; a problem sets the verification's status to the program's service error with the reasons as its note, so the list shows staff only what needs a person. A verification someone changed meanwhile is left alone. **Its schedule is the practice's** (`TriggerFrom` `Practice`, feature `PracticeSchedule` on `/workflow/jobs`, decision 2026-12-11): daily, at the time of day of each of the program's scheduled processes (`scheduledprocess`) with `ScheduledAction` `InsVerifyBatch` and `FrequencyToRun` `Daily`, in practice time, read from the practice database before each scheduling decision, so a change applies within a minute; it never writes `scheduledprocess`. With no such row it runs on no schedule (`NextRunAt` null; `runWorkflowJob` still runs it) and, while the job is enabled, a `NeedsPerson` alert (code `insurance_check_no_time`) says the time is missing, resolved on its own when a row appears. Of the program's batch verification settings it does what the features `InsBatchVerifyCreateAdjustments` and `InsBatchVerifyChangeInsHist` on `/workflow/jobs` say, when listed (creating adjustments, changing the insurance history); without them it reads but does not act on those two |
+| `InsuranceCheck` | The program's batch insurance verification: for each patient plan its insurance verification list shows as due (an appointment soon, the last verification old enough, the program's own settings), at a carrier it trusts for real-time eligibility and a payer the clearinghouse reaches electronically, asks eligibility and benefits (a 270 through the clearinghouse, its 271 offered to no client) and checks the answer as the program does (the group number, the policy's dates, and as its settings ask the general annual maximum and deductible). A pass marks the plan verified, with its history; a problem sets the verification's status to the program's service error with the reasons as its note, so the list shows staff only what needs a person. A verification someone changed meanwhile is left alone. **Its schedule is the practice's** (`TriggerFrom` `Practice`, feature `PracticeSchedule` on `/workflow/jobs`, decision 2026-12-11): daily, at the time of day of each of the program's scheduled processes (`scheduledprocess`) with `ScheduledAction` `InsVerifyBatch` and `FrequencyToRun` `Daily`, in practice time, read from the practice database before each scheduling decision, so a change applies within a minute; it never writes `scheduledprocess`. With no such row it runs on no schedule (`NextRunAt` null; `runWorkflowJob` still runs it) and, while the job is enabled, a `NeedsPerson` alert (code `insurance_check_no_time`) says the time is missing, resolved on its own when a row appears. Of the program's batch verification settings it does what the features `InsBatchVerifyCreateAdjustments` and `InsBatchVerifyChangeInsHist` on `/workflow/jobs` say, when listed: after a passed answer it sets the benefit year's adjustment to insurance benefits to match the payer, and records the payer's insurance history dates, as "The insurance check's two writes" below says (decision 2026-12-12); without them it reads but does not act on those two |
 | `ClaimStatusTracking` | Asks for the status of sent claims (276s), and files a task for staff when a claim is denied, pended or overdue |
 | `PredeterminationFollowUp` | Watches the predeterminations providers decided (`workflow/predeterminations`): when an answer raised the patient's portion by more than a tolerance, files a staff task to tell the patient; when no answer is back a set number of working days before the appointment that holds the procedure (unless only treatment options the patient declined hold it, `DeclinedOption`), files a staff task to go ahead or move it; marks an estimate lapsed after its lapse date (`WorkflowPredeterminationSettings`) |
 | `ClearinghouseDelivery` | Sends claims and attachments to payers on the channel each payer offers (electronic, fax, mail) |
@@ -43,6 +43,98 @@ and lists only what it can run):
 | `ClaimSubmission` | Marks created claims sent and submits them as 837 batches. **Waits for the billing engine** |
 | `Statements` | Produces billing statements on a cycle. **Waits for the billing engine** |
 | `Aging` | Recomputes account aging. **Waits for the billing engine** |
+
+**The insurance check's two writes** (decision 2026-12-12). Each is done only when the program's preference of the
+same name is on (`preference`, read when the answer is settled) and its feature is listed on `/workflow/jobs`; only
+for an answer that passed every check above (no processing error, benefits reported, the group number, the
+policy's dates, and the annual maximum and deductible as the settings ask); once per answer, before the
+verification is marked. They concern the patient's plan, not the list's row, so they are made also when someone
+changed the verification meanwhile, but not when the patient plan is gone or its subscriber no longer has that
+plan. Each write is one transaction. The answer read is the 271 the job asked for: a benefit line is an `EB`
+segment with the segments after it up to the next `EB`; a line whose `EB03` repeats counts once for each service
+type it lists, and a line counts whatever its network (`EB12`). A second run on the same answer and the same
+records writes nothing.
+
+*Create Adjustments* (`InsBatchVerifyCreateAdjustments`): the benefit year's Adjustments to Insurance Benefits are
+set so that the insurance used and the deductible used outside the practice's claims match the payer's figures.
+- *The plan's amounts:* its individual general annual maximum and individual general deductible, as the program
+  reads them (`Benefits.IsAnnualMax`, `IsGeneralDeductible`: a `benefit` of the plan, not of the patient plan,
+  with no procedure code or code group, in the general coverage category or none, no quantity, a calendar or
+  service year, coverage level individual; of several, the last added).
+- *The payer's remaining amounts:* for the deductible, the last line with `EB01` `C`, `EB02` `IND`, `EB03` none or
+  `35`, `EB06` `29` and an amount (`EB07`) no greater than the plan's individual deductible; for the maximum, the
+  same with `EB01` `F` and the plan's individual annual maximum. A line without an amount is not read.
+- *The payer's figures:* deductible used is the plan's deductible less the payer's deductible remaining;
+  insurance used is the plan's annual maximum less the payer's maximum remaining. A figure is taken only when the
+  plan has its amount and the payer sent its remaining amount.
+- *The benefit year:* the one holding today (the practice's date) by the plan's `MonthRenew` (`0`: the calendar
+  year; otherwise it starts on the first day of that month), one year long.
+- *The practice's own claims* in the benefit year: the patient's claim procedures on the plan and the subscriber
+  (`PatNum`, `PlanNum`, `InsSubNum`) with `Status` `Received` or `Supplemental` and a `ProcDate` in the year. Their
+  insurance used is the sum of `InsPayAmt`, leaving out procedures that a limitation of the plan or the patient
+  plan other than the general one covers (by procedure code, coverage category or code group, for a calendar
+  year, a service year or a lifetime; orthodontics with its own maximum, for example), as the program's
+  insurance used does (`InsPlans.GetInsUsedDisplay`); their deductible used is the sum of `DedApplied`. Claims
+  not yet received do not count: the payer's figures do not count them yet, and the program shows them as
+  pending.
+- *The totals to set:* the payer's figure less the practice's own, or 0 when that is below 0; a figure not taken
+  keeps the year's current total.
+- *The write:* the year's adjustment rows are the claim procedures with `Status` `Adjustment` of that patient,
+  plan and subscriber with a `ProcDate` in the year. When their totals of `InsPayAmt` (insurance used) and
+  `DedApplied` (deductible used) already are the totals to set, nothing is written. Otherwise they are replaced
+  by one row: with both totals 0, every row of the year is deleted; else the first row (the lowest
+  `ClaimProcNum`) is set to the totals with `ProcDate` today and the others are deleted, or, with no row, one is
+  inserted as the program makes one (`ClaimProcs.CreateInsPlanAdjustment`: `PatNum`, `PlanNum`, `InsSubNum`,
+  `Status` `Adjustment`, `ProcDate` today, the two totals, every other column zero or empty). This is
+  `adjustInsuranceBenefits` with the payer's figures as the year's totals. Open Dental's batch added a new row
+  at each verification, which counted the same use again; the job replaces the year's row instead. A billing
+  write the job makes itself, so that it is no task for staff.
+- Events `claimproc.created`, `claimproc.updated` and `claimproc.deleted`; a security log entry `InsPlanEdit` for
+  the patient: "Adjustments to Insurance Benefits set to match the payer: insurance used 150.00 (was 0.00),
+  deductible used 50.00 (was 0.00)."
+
+*Change Ins History* (`InsBatchVerifyChangeInsHist`): the payer's dates of the latest service become the
+patient's Insurance History for the plan, as the program's eligibility import makes them
+(`EB271.SetInsuranceHistoryDates`).
+- *The dates:* each line with `EB01` `F`, a `DTP` with qualifier `304` (latest visit) and either an `MSG` or a
+  procedure code (the second part of `EB13`). The date is `DTP03` as `CCYYMMDD`; one that is not valid, before
+  1880 or after today is not used, and the item says so.
+- *The row:* the Insurance History rows are the code groups marked Show In History (`codegroup.ShowInHistory`); a
+  group marked Perio Four Quadrants gives four quadrant rows, which a line never matches (it names no quadrant).
+  A line goes to the row whose `CodeGroupFixed` is the category its first `MSG` names (the text in capitals,
+  `BENEFITCLASS=` removed: `BITEWING X-RAYS` bitewings, `EXAMS` exams, `FULL MOUTH/PANOREX` panoramic or full
+  series, `PROPHYLAXIS` prophylaxis); else to the row whose History Proc Code is the line's procedure code
+  (letter case and spaces aside); else, for a named category, to the row whose History Proc Code is one of the
+  codes of the code group of that category. A row's History Proc Code is `codegroup.HistProcCode`, or for a
+  perio scaling group the procedure code the program's `InsHistPerioScalingCode` setting names, when it names
+  one. No row: the line is not used, and the item says why. Of several lines for one row, the newest date
+  counts.
+- *The record* (the program's `InsHistCategories.InsertOrUpdateProcedure`): the row's latest procedure is the
+  patient's newest procedure, Existing Other (`EO`) or completed (`C`), whose code is one of the row's
+  (`codegroup.ProcCodes`, ranges included, or its History Proc Code); of two on one day, the higher `ProcNum`.
+  With none, or a completed one older than the date: a new `EO` procedure with the row's History Proc Code on
+  the date and an `InsHist` claim procedure for the subscriber, as `createProcedureInsuranceHistory` makes them
+  (when the History Proc Code is not in the procedure code list, nothing is written and the item says so). A
+  completed one on or after the date, or an `EO` one on the date: nothing changes. An `EO` one on another day:
+  its date becomes the payer's (an earlier one too: the payer's record wins), its claim procedures on the
+  subscriber with `Status` `InsHist` or `Received` take the date and `Status` `InsHist`, and with none it gets an
+  `InsHist` claim procedure. Not a billing write.
+- *Then the recalls:* when anything was written for the patient, the patient's recalls are synced as
+  `synchRecalls` describes (Insurance History dates feed a recall's previous date).
+- Events `procedure.created` or `procedure.updated`; a security log entry `ProcExistingEdit` for each row written,
+  in the program's words: "Insurance History, Bitewings: D0274 on 6/1/2026 added", or "Insurance History,
+  Bitewings: D0274 date changed from 1/5/2026 to 6/1/2026".
+
+*What the run shows.* Each write is an item of the run that asked (step `Adjust` or `History`, with the patient's
+`PatNum`, so `listWorkflowHistory` shows it), recorded when the answer is settled: `Done` with what changed
+(amounts and dates, never a name or a note), or `Skipped` `NotEligible` with the reason: the plan has no
+individual annual maximum or deductible; the payer sent no remaining amount; a remaining amount is more than the
+plan's; already as the payer says; the payer sent no history dates; a date not valid or in the future; no
+Insurance History row matches, or only quadrant rows do; the row's History Proc Code is not a procedure code; the
+patient plan changed since it was asked. A write that fails is `Failed` `InternalError` and leaves nothing
+written. Security log entries are written under the job's acting user (`ActsAsUserNum`), else under no user,
+with the API as their source. Each feature is listed only once the job does all of the above for it;
+`InsBatchVerifyChangeInsHist` includes the recall sync.
 
 A job type with `Availability: WaitingForBillingEngine` is listed so clients can show it, but a job of
 that type cannot be enabled until the implementation has the billing engine.

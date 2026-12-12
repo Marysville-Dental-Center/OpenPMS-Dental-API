@@ -463,7 +463,7 @@ Operation: `listClaimProcs` · since 1.0 · permission: `ClaimView` or `AccountM
 
 **Set the benefits and deductible a coverage has used outside the practice's claims.**
 
-Takes totals for the benefit year, not changes: the server subtracts what the practice's own claims already used and creates, changes or removes the coverage's adjustment row so the total matches. Used when a patient brings benefits used elsewhere this year. Family and lifetime maximums are not told apart.
+Takes totals for the benefit year, not changes: the server subtracts what the practice's own claims already used and creates, changes or removes the coverage's adjustment row so the total matches. Used when a patient brings benefits used elsewhere this year. Family and lifetime maximums are not told apart. The practice's own claims are the patient's claim procedures on the coverage with `Status` `Received` or `Supplemental` dated in the benefit year (benefits: `InsPayAmt`, leaving out procedures a limitation other than the general one covers; deductible: `DedApplied`); a total below them counts as 0, and a total left out keeps the year's current one. The year's adjustment rows become one (the first set, the others deleted), or none when both are 0; nothing is written when they already match. The `InsuranceCheck` job sets the same row from the payer's answer (decision 2026-12-12).
 
 Operation: `adjustInsuranceBenefits` · since 1.0 · permission: `InsPlanEdit` · billing write (see the proposal, section 8)
 
