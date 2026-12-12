@@ -1335,9 +1335,12 @@ paths:
         \ for an access token (the client-credentials grant), as the program's Test connection\n  does, after checking the\
         \ connection settings are complete (no call when they are not: `Passed` false and the\n  problems). A passing test\
         \ of the stored credentials records the connection settings it passed with; the\n  CareCredit area is served only\
-        \ while they are unchanged (the program's rule that a changed destination needs\n  a new test).\n- `PaySimple`: asks\
-        \ for the first customer (`GET /v4/customer?page=1&pagesize=1`) in the clinic's environment.\n- `Podium`: the program\
-        \ has no test; `409` `test_not_offered`.\nEmits `programlink.updated` when a test is recorded.\n"
+        \ while they are unchanged (the program's rule that a changed destination needs\n  a new test). The stored client\
+        \ secret is sent to connection settings other than those of the last passing\n  test only for a user with `ManageHighSecurityProgProperties`;\
+        \ anyone else gets `403`\n  `destination_change_needs_permission` and no call is made (the program's rule that changing\
+        \ where the\n  secret and patient data go needs that permission).\n- `PaySimple`: asks for the first customer (`GET\
+        \ /v4/customer?page=1&pagesize=1`) in the clinic's environment.\n- `Podium`: the program has no test; `409` `test_not_offered`.\n\
+        Emits `programlink.updated` when a test is recorded.\n"
       tags:
       - Program link credentials
       x-since: '1.0'

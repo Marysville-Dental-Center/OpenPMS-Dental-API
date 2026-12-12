@@ -373,7 +373,10 @@ paths:
           does, after checking the connection settings are complete (no call when they are not: `Passed` false and the
           problems). A passing test of the stored credentials records the connection settings it passed with; the
           CareCredit area is served only while they are unchanged (the program's rule that a changed destination needs
-          a new test).
+          a new test). The stored client secret is sent to connection settings other than those of the last passing
+          test only for a user with `ManageHighSecurityProgProperties`; anyone else gets `403`
+          `destination_change_needs_permission` and no call is made (the program's rule that changing where the
+          secret and patient data go needs that permission).
         - `PaySimple`: asks for the first customer (`GET /v4/customer?page=1&pagesize=1`) in the clinic's environment.
         - `Podium`: the program has no test; `409` `test_not_offered`.
         Emits `programlink.updated` when a test is recorded.
