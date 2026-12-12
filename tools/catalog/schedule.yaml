@@ -326,7 +326,8 @@ domains:
           and `X` (422 `invalid_time_pattern`). Changes are entered in the security log (`RecallEdit`). Feature
           `RecallsArea` on `/recalls`: the implementation does every recall write the Open PMS program does, as
           these operations, the recall types' `setRecallTypeTriggers`, `applyRecallTypeInterval` and
-          `deleteRecallTypeRecalls`, the setting `Recalls.SwitchProphyPerio` and the `RecallSync` workflow job
+          `deleteRecallTypeRecalls`, Database Maintenance's `repairRecallsWithMissingType` and
+          `repairRecallTriggersWithBadCode`, the setting `Recalls.SwitchProphyPerio` and the `RecallSync` workflow job
           describe. A client routes its recall writes through the API only when the feature is listed; without it,
           a client that keeps no recall rule of its own refuses them with a message saying the API must be updated.
         ops: [list, get, create, update, delete]
@@ -729,6 +730,61 @@ domains:
               properties:
                 RecallsDeleted: {type: integer, minimum: 0}
             response_description: How many recalls were deleted.
+          - name: RepairMissing
+            scope: collection
+            operationId: repairRecallsWithMissingType
+            summary: Find recalls whose recall type is missing, and give them a temporary type.
+            description: >-
+              One of the Open PMS program's Database Maintenance checks (`RecallsWithInvalidRecallType`). With `Mode`
+              `Check`, counts the recalls whose `RecallTypeNum` is no recall type and changes nothing. With `Fix`, adds
+              one recall type for each such `RecallTypeNum`, with that number, `Description` "Temporary Recall 1",
+              "Temporary Recall 2" and so on, no default interval, time pattern or procedures, and no triggers (so it is
+              inactive); the recalls are then no longer orphaned, and the practice renames the types or deletes their
+              recalls in its Recall Types window (`deleteRecallTypeRecalls`). Emits `recalltype.created` for each type
+              added. Not entered in the security log, as in the program; the client's Database Maintenance log shows the
+              counts. Feature `RecallsArea` on `/recalls`.
+            permission: [Setup]
+            request:
+              type: object
+              required: [Mode]
+              properties:
+                Mode:
+                  type: string
+                  enum: [Check, Fix]
+                  description: '`Check` only counts; `Fix` also repairs.'
+            response:
+              type: object
+              required: [RecallsFound, RecallTypesAdded]
+              properties:
+                RecallsFound: {type: integer, minimum: 0, description: The recalls whose recall type was missing.}
+                RecallTypesAdded: {type: integer, minimum: 0, description: 'The temporary types added; 0 with `Check`.'}
+            response_description: What was found, and with `Fix` what was added.
+          - name: RepairTriggers
+            scope: collection
+            operationId: repairRecallTriggersWithBadCode
+            summary: Find recall triggers whose procedure code is missing, and delete them.
+            description: >-
+              One of the Open PMS program's Database Maintenance checks (`RecallTriggerDeleteBadCodeNum`). With `Mode`
+              `Check`, counts the recall triggers whose `CodeNum` is no procedure code and changes nothing. With `Fix`,
+              deletes them; a recall type left with no trigger becomes inactive. Emits `recalltrigger.deleted` for each
+              trigger deleted. Not entered in the security log, as in the program; the client's Database Maintenance
+              log shows the counts. Feature `RecallsArea` on `/recalls`.
+            permission: [Setup]
+            request:
+              type: object
+              required: [Mode]
+              properties:
+                Mode:
+                  type: string
+                  enum: [Check, Fix]
+                  description: '`Check` only counts; `Fix` also deletes.'
+            response:
+              type: object
+              required: [TriggersFound, TriggersDeleted]
+              properties:
+                TriggersFound: {type: integer, minimum: 0, description: The triggers whose procedure code was missing.}
+                TriggersDeleted: {type: integer, minimum: 0, description: 'The triggers deleted; 0 with `Check`.'}
+            response_description: What was found, and with `Fix` what was deleted.
 
       - path: recalltriggers
         table: RecallTrigger

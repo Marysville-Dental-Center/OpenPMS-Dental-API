@@ -1042,6 +1042,56 @@ Request body (`application/json`): [RecallTypeCreate](#recalltypecreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /recalltypes/RepairMissing`
+
+**Find recalls whose recall type is missing, and give them a temporary type.**
+
+One of the Open PMS program's Database Maintenance checks (`RecallsWithInvalidRecallType`). With `Mode` `Check`, counts the recalls whose `RecallTypeNum` is no recall type and changes nothing. With `Fix`, adds one recall type for each such `RecallTypeNum`, with that number, `Description` "Temporary Recall 1", "Temporary Recall 2" and so on, no default interval, time pattern or procedures, and no triggers (so it is inactive); the recalls are then no longer orphaned, and the practice renames the types or deletes their recalls in its Recall Types window (`deleteRecallTypeRecalls`). Emits `recalltype.created` for each type added. Not entered in the security log, as in the program; the client's Database Maintenance log shows the counts. Feature `RecallsArea` on `/recalls`.
+
+Operation: `repairRecallsWithMissingType` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What was found, and with `Fix` what was added. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /recalltypes/RepairTriggers`
+
+**Find recall triggers whose procedure code is missing, and delete them.**
+
+One of the Open PMS program's Database Maintenance checks (`RecallTriggerDeleteBadCodeNum`). With `Mode` `Check`, counts the recall triggers whose `CodeNum` is no procedure code and changes nothing. With `Fix`, deletes them; a recall type left with no trigger becomes inactive. Emits `recalltrigger.deleted` for each trigger deleted. Not entered in the security log, as in the program; the client's Database Maintenance log shows the counts. Feature `RecallsArea` on `/recalls`.
+
+Operation: `repairRecallTriggersWithBadCode` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What was found, and with `Fix` what was deleted. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /recalltypes/{RecallTypeNum}`
 
 **Get one recall type.**
@@ -2024,7 +2074,7 @@ The Provider fields to change; fields left out keep their value.
 
 ### Recall
 
-When a patient is due back for one recall type (cleaning, perio maintenance...); a patient has at most one recall per type. The API is the one writer of the recalls area (`recall`, `recalltype`, `recalltrigger` and the automatic Prophy and Perio switch; decision 2026-12-12): it keeps the one recall rule (`synchRecalls`) and applies it itself after its own procedure, appointment and patient writes. A client that changes in the practice database what the rule reads (completes, deletes or re-dates a procedure, records insurance history, merges two charts, changes an appointment or a patient's status) asks for it with `synchRecalls`, `synchRecallsScheduled` or `applyPatientStatusToRecalls`, and writes no recall itself. `DatePrevious`, `DateDueCalc` and `DateScheduled` are read-only; `DateDue` is normally the calculated date but may be changed. A recall is disabled with `IsDisabled`, or until a date or a family balance (`DisableUntilDate`, `DisableUntilBalance`, never negative). `TimePatternOverride` holds only `/` and `X` (422 `invalid_time_pattern`). Changes are entered in the security log (`RecallEdit`). Feature `RecallsArea` on `/recalls`: the implementation does every recall write the Open PMS program does, as these operations, the recall types' `setRecallTypeTriggers`, `applyRecallTypeInterval` and `deleteRecallTypeRecalls`, the setting `Recalls.SwitchProphyPerio` and the `RecallSync` workflow job describe. A client routes its recall writes through the API only when the feature is listed; without it, a client that keeps no recall rule of its own refuses them with a message saying the API must be updated.
+When a patient is due back for one recall type (cleaning, perio maintenance...); a patient has at most one recall per type. The API is the one writer of the recalls area (`recall`, `recalltype`, `recalltrigger` and the automatic Prophy and Perio switch; decision 2026-12-12): it keeps the one recall rule (`synchRecalls`) and applies it itself after its own procedure, appointment and patient writes. A client that changes in the practice database what the rule reads (completes, deletes or re-dates a procedure, records insurance history, merges two charts, changes an appointment or a patient's status) asks for it with `synchRecalls`, `synchRecallsScheduled` or `applyPatientStatusToRecalls`, and writes no recall itself. `DatePrevious`, `DateDueCalc` and `DateScheduled` are read-only; `DateDue` is normally the calculated date but may be changed. A recall is disabled with `IsDisabled`, or until a date or a family balance (`DisableUntilDate`, `DisableUntilBalance`, never negative). `TimePatternOverride` holds only `/` and `X` (422 `invalid_time_pattern`). Changes are entered in the security log (`RecallEdit`). Feature `RecallsArea` on `/recalls`: the implementation does every recall write the Open PMS program does, as these operations, the recall types' `setRecallTypeTriggers`, `applyRecallTypeInterval` and `deleteRecallTypeRecalls`, Database Maintenance's `repairRecallsWithMissingType` and `repairRecallTriggersWithBadCode`, the setting `Recalls.SwitchProphyPerio` and the `RecallSync` workflow job describe. A client routes its recall writes through the API only when the feature is listed; without it, a client that keeps no recall rule of its own refuses them with a message saying the API must be updated.
 
 | Field | Type | Notes |
 |---|---|---|

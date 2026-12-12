@@ -49820,6 +49820,136 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /recalltypes/RepairMissing:
+    post:
+      operationId: repairRecallsWithMissingType
+      summary: Find recalls whose recall type is missing, and give them a temporary type.
+      tags:
+      - Schedule
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: One of the Open PMS program's Database Maintenance checks (`RecallsWithInvalidRecallType`). With `Mode`
+        `Check`, counts the recalls whose `RecallTypeNum` is no recall type and changes nothing. With `Fix`, adds one recall
+        type for each such `RecallTypeNum`, with that number, `Description` "Temporary Recall 1", "Temporary Recall 2" and
+        so on, no default interval, time pattern or procedures, and no triggers (so it is inactive); the recalls are then
+        no longer orphaned, and the practice renames the types or deletes their recalls in its Recall Types window (`deleteRecallTypeRecalls`).
+        Emits `recalltype.created` for each type added. Not entered in the security log, as in the program; the client's Database
+        Maintenance log shows the counts. Feature `RecallsArea` on `/recalls`.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Mode
+              properties:
+                Mode:
+                  type: string
+                  enum:
+                  - Check
+                  - Fix
+                  description: '`Check` only counts; `Fix` also repairs.'
+      responses:
+        '200':
+          description: What was found, and with `Fix` what was added.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - RecallsFound
+                - RecallTypesAdded
+                properties:
+                  RecallsFound:
+                    type: integer
+                    minimum: 0
+                    description: The recalls whose recall type was missing.
+                  RecallTypesAdded:
+                    type: integer
+                    minimum: 0
+                    description: The temporary types added; 0 with `Check`.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /recalltypes/RepairTriggers:
+    post:
+      operationId: repairRecallTriggersWithBadCode
+      summary: Find recall triggers whose procedure code is missing, and delete them.
+      tags:
+      - Schedule
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: One of the Open PMS program's Database Maintenance checks (`RecallTriggerDeleteBadCodeNum`). With `Mode`
+        `Check`, counts the recall triggers whose `CodeNum` is no procedure code and changes nothing. With `Fix`, deletes
+        them; a recall type left with no trigger becomes inactive. Emits `recalltrigger.deleted` for each trigger deleted.
+        Not entered in the security log, as in the program; the client's Database Maintenance log shows the counts. Feature
+        `RecallsArea` on `/recalls`.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Mode
+              properties:
+                Mode:
+                  type: string
+                  enum:
+                  - Check
+                  - Fix
+                  description: '`Check` only counts; `Fix` also deletes.'
+      responses:
+        '200':
+          description: What was found, and with `Fix` what was deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - TriggersFound
+                - TriggersDeleted
+                properties:
+                  TriggersFound:
+                    type: integer
+                    minimum: 0
+                    description: The triggers whose procedure code was missing.
+                  TriggersDeleted:
+                    type: integer
+                    minimum: 0
+                    description: The triggers deleted; 0 with `Check`.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /recalltypes/{RecallTypeNum}:
     get:
       operationId: getRecallType
@@ -145248,9 +145378,10 @@ components:
         (`DisableUntilDate`, `DisableUntilBalance`, never negative). `TimePatternOverride` holds only `/` and `X` (422 `invalid_time_pattern`).
         Changes are entered in the security log (`RecallEdit`). Feature `RecallsArea` on `/recalls`: the implementation does
         every recall write the Open PMS program does, as these operations, the recall types'' `setRecallTypeTriggers`, `applyRecallTypeInterval`
-        and `deleteRecallTypeRecalls`, the setting `Recalls.SwitchProphyPerio` and the `RecallSync` workflow job describe.
-        A client routes its recall writes through the API only when the feature is listed; without it, a client that keeps
-        no recall rule of its own refuses them with a message saying the API must be updated.'
+        and `deleteRecallTypeRecalls`, Database Maintenance''s `repairRecallsWithMissingType` and `repairRecallTriggersWithBadCode`,
+        the setting `Recalls.SwitchProphyPerio` and the `RecallSync` workflow job describe. A client routes its recall writes
+        through the API only when the feature is listed; without it, a client that keeps no recall rule of its own refuses
+        them with a message saying the API must be updated.'
       x-table: recall
       properties:
         RecallNum:
