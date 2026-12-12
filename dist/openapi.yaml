@@ -42,6 +42,14 @@ tags:
     setup, or a constant.
 - name: System
   description: What the server implements, whether it is healthy, and how clients hear about changes.
+- name: Program link credentials
+  description: 'The program''s program links whose calls to an outside party the API makes (their periodic work runs in the
+    API): their credentials, kept in the API''s key store and never returned, and a connection test.'
+- name: CareCredit
+  description: 'The program link CareCredit (patient financing), whose whole connection is the API''s: hosted pages, results
+    and the transaction and QuickScreen rows (`carecreditwebresponse`), of which the API is the one writer.'
+- name: PaySimple
+  description: The program link PaySimple's ACH payments, whose status the API keeps.
 - name: Auth
   description: "Who is calling and what they may do. Every client connects with its certificate (mutual TLS); a person\nis\
     \ identified by an **opaque** access token, looked up on every request and **bound to the client\ncertificate** it was\
@@ -1144,6 +1152,589 @@ paths:
           $ref: '#/components/responses/NotFound'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /programlinks:
+    get:
+      operationId: listSystemProgramLinks
+      summary: List the program links whose outside calls the API makes, with their credentials' state and last test.
+      description: 'The Open PMS program''s program links (Setup > Program Links; the `program` rows) whose calls to an outside
+
+        party the API makes itself, because their periodic work runs in the API (decision 2026-12-12). Each is off
+
+        until the practice turns it on: the API calls the outside party only while the program link is enabled
+
+        (`program.Enabled`, set in the program) and its credentials are set here. Their other settings stay the
+
+        program link''s own (`programproperty`), edited in the program''s setup windows and read by the API.
+
+
+        **Credentials are kept by the API in its key store** (sealed at rest with a key the host''s key store holds),
+
+        never in the practice database, never returned to a client, never logged and never part of an event: a
+
+        client sends them with `setSystemProgramLinkCredentials` and sees only whether each is set, when and by whom.
+
+        The program link''s credential properties in `programproperty` are no longer read for these calls.
+
+
+        | `ProgName` | Credentials (`Name`, scope) | What the API does with them | Feature on `/programlinks` |
+
+        |---|---|---|---|
+
+        | `Podium` | `ApiToken` (practice) | Sends review invitations: the `PodiumInvitations` workflow job | `Podium` |
+
+        | `CareCredit` | `ClientId`, `ClientSecret` (practice) | The whole CareCredit area: every call to the financing vendor
+        (hosted pages, results, batch QuickScreen) and the one writer of `carecreditwebresponse` (`/carecredit`; the `CareCreditResults`
+        and `CareCreditQuickScreen` jobs) | `CareCredit` |
+
+        | `PaySimple` | `ApiUserName`, `ApiKey` (practice default, and per clinic) | Keeps the ACH payments'' status (`/paysimple`;
+        the `PaySimpleAchStatus` job). The program''s own card and bank charges are not moved: the program keeps its copy
+        of these credentials for them until the payments area moves | `PaySimpleAchStatus` |
+
+
+        A credential of scope `Clinic` is set for `ClinicNum` 0 (the practice''s default) and may be set for a clinic,
+
+        which then uses its own; the default applies to a clinic with none, as the program link''s properties do. Each
+
+        feature is listed once the API serves all of that program link''s part described in this specification; the
+
+        Open PMS program then routes the program link through the API on every computer, retires its own timer for
+
+        it, and sends the credentials it held, with no switch (decision 2026-12-05).
+
+        '
+      tags:
+      - Program link credentials
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      responses:
+        '200':
+          description: The program links the API serves.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemProgramLinkList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
+  /programlinks/{ProgramNum}:
+    parameters:
+    - name: ProgramNum
+      in: path
+      required: true
+      description: The program link (`program.ProgramNum`).
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    get:
+      operationId: getSystemProgramLink
+      summary: Get one program link the API serves, with its credentials' state and last test.
+      description: '`404` for a program link the API does not serve.'
+      tags:
+      - Program link credentials
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      responses:
+        '200':
+          description: The program link.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemProgramLink'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+  /programlinks/{ProgramNum}/SetCredentials:
+    parameters:
+    - name: ProgramNum
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    post:
+      operationId: setSystemProgramLinkCredentials
+      summary: Give the API a program link's credentials for one clinic or the practice, or clear them.
+      description: 'Sets each credential named in `Values` for `ClinicNum` (0: the practice, or the default of a credential
+        of scope `Clinic`); `null` clears one. Names not sent are unchanged. All or nothing: `422` `unknown_credential` for
+        a name the program link does not take, `credential_scope` for a practice credential sent for a clinic, `invalid_credential_value`
+        for an empty value or one over 2000 characters or holding a control character; the problem''s `Errors` name the credential,
+        never its value. The values are sealed into the API''s key store before the answer; they are never stored in the practice
+        database, returned, logged, kept with the idempotency key, or sent in an event. A changed credential clears the program
+        link''s earlier passing test (`Tests`) for that clinic, so a program link that needs one (CareCredit) waits for a
+        new test. Entered in the security log (`ManageHighSecurityProgProperties`, the program link, "Credentials set in the
+        OpenPMS API:" and the names set or cleared, and the clinic), as the program''s setup windows log a changed high-security
+        property; emits `programlink.updated`.'
+      tags:
+      - Program link credentials
+      x-since: '1.0'
+      x-permission:
+      - ManageHighSecurityProgProperties
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SystemProgramLinkCredentialsSet'
+      responses:
+        '200':
+          description: The program link, with its credentials' state after the change.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemProgramLink'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /programlinks/{ProgramNum}/Test:
+    parameters:
+    - name: ProgramNum
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    post:
+      operationId: testSystemProgramLink
+      summary: Test a program link's connection to its outside party, as the program's setup window's Test button does.
+      description: "Calls the outside party once with the credentials for `ClinicNum` and the program link's saved settings,\
+        \ and\nsays whether it answered as expected. With `Values`, tests those credentials instead, without keeping them\n\
+        (the setup window's test before Save); only a test of the stored credentials is recorded in `Tests`. It never\nchanges\
+        \ a record of the practice. `Message` says what failed in words for staff, never a credential.\n- `CareCredit`: asks\
+        \ for an access token (the client-credentials grant), as the program's Test connection\n  does, after checking the\
+        \ connection settings are complete (no call when they are not: `Passed` false and the\n  problems). A passing test\
+        \ of the stored credentials records the connection settings it passed with; the\n  CareCredit area is served only\
+        \ while they are unchanged (the program's rule that a changed destination needs\n  a new test).\n- `PaySimple`: asks\
+        \ for the first customer (`GET /v4/customer?page=1&pagesize=1`) in the clinic's environment.\n- `Podium`: the program\
+        \ has no test; `409` `test_not_offered`.\nEmits `programlink.updated` when a test is recorded.\n"
+      tags:
+      - Program link credentials
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SystemProgramLinkTestRequest'
+      responses:
+        '200':
+          description: The outcome. A refusal by the outside party is `Passed` false, not an error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemProgramLinkTest'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /carecredit/pages:
+    post:
+      operationId: openCareCreditPage
+      summary: Start one of CareCredit's hosted pages for a patient, a payment or the practice, and get its address.
+      description: "What the Open PMS program's CareCredit windows do before they show a page (the program's\n`CareCredit.SendPrefillReturnPageUrl`),\
+        \ done by the API, which makes every call to the financing vendor and\nis the one writer of `carecreditwebresponse`\
+        \ (feature `CareCredit` on `/programlinks`, decision 2026-12-12):\n1. *Usable:* the CareCredit program link is enabled,\
+        \ its credentials are set, its connection settings are\n   complete (https addresses, never an Open Dental host; a\
+        \ partner code that is not Open Dental's own `1065`)\n   and a test passed with them (`testSystemProgramLink`); otherwise\
+        \ `409` `program_link_not_usable` with the\n   problems, and nothing is called or written.\n2. *The merchant number:*\
+        \ `MerchantNumber` when sent (the setup window's admin page for one number), else the\n   one the program uses for\
+        \ `ClinicNum` and `ProvNum` (by provider when the program link's\n   `CareCreditIsMerchantNumberByProv` is on: the\
+        \ provider's `providerclinic.CareCreditMerchantId` for the\n   clinic, else the provider's default; otherwise the\
+        \ clinic's `CareCreditMerchantNumber`, else the\n   practice's). Not 16 digits, or closed (an `x` in front): `422`\
+        \ `merchant_number_unusable`.\n3. *A credit application* (`AP`) for a clinic where staff may not submit one (the program's\n\
+        \   `IsStaffApplicationRestricted`: a clinic, else the practice, in California) is `422`\n   `application_restricted`.\n\
+        4. *What the program worked out from earlier rows:* for `QS` without `OriginalReferenceId`, the reference of\n   the\
+        \ patient's (a minor's: the guarantor's) latest batch row whose status is completed (not `DupQS`) or\n   `ExpiredBatch`\
+        \ (the program's `GetOriginalCompletedBatchForPatNum`). With `RefundOfCareCreditWebResponseNum`\n   (`RF` for a recorded\
+        \ purchase, the program's `RefundTransaction`): that row's patient, clinic, amount,\n   reference, merchant number\
+        \ and staff user name, its `PayNum` as the invoice number and the note \"Refund\n   PayNum <n>\", whatever else is\
+        \ sent.\n5. *The row:* a `carecreditwebresponse` row is inserted (`ServiceType` `IndividualQS` for `QS`, else\n  \
+        \ `Prefill`; `TransType` `Purchase` for `PR`, `Refund` for `RF`, else `None`; `ProcessingStatus` `Created`;\n   `Amount`\
+        \ the refund amount when one is sent, else the purchase amount; the patient, payment, clinic and\n   merchant number;\
+        \ `LastResponseStr` the landing page and the signed-in user's name, no patient data).\n6. *The prefill* (an OAuth\
+        \ access token first, the client-credentials grant, kept in memory until 5 minutes\n   before it expires; a refused\
+        \ token is asked for again once): the patient's name, address, phone and e-mail (and birth date only for `AP`; never\
+        \ the\n   Social Security number), the amounts, invoice number, note, promotion code, original reference and the\n\
+        \   signed-in user's name go to the vendor. Its answer's page address must be on the program link's\n   hosted-page\
+        \ host. On success the row becomes `Pending` with the reference and session IDs; on a refusal or\n   a page address\
+        \ elsewhere, `CreatedError` (or the error status the vendor's answer maps to) with the reason,\n   and `502` with\
+        \ the vendor's status in the problem (`401` refused credentials, which also raises the\n   alert `program_link_credentials_rejected.<ProgramNum>.0`;\
+        \ `422` \"Training Suspended\"); the vendor\n   unreachable, `503`.\n\nThe client opens `PageUrl` (every page: QuickScreen,\
+        \ application, lookup, purchase, refund, the self-service\npurchase link, reports, admin); no credential reaches it.\
+        \ The row is then pulled back by the `CareCreditResults`\njob, or at once with `pullbackCareCreditResponse` when the\
+        \ window closes. Emits `carecredit.response.updated`.\n"
+      tags:
+      - CareCredit
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      - AppointmentsModule
+      - PaymentCreate
+      - Setup
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SystemCareCreditPageRequest'
+      responses:
+        '201':
+          description: The page's address and the row made for it.
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemCareCreditPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '502':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Problem'
+  /carecredit/responses/{CareCreditWebResponseNum}:
+    parameters:
+    - name: CareCreditWebResponseNum
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    get:
+      operationId: getCareCreditResponse
+      summary: Get one CareCredit transaction or QuickScreen row, with the payment note and fee it gives.
+      tags:
+      - CareCredit
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      - AppointmentsModule
+      - PaymentCreate
+      responses:
+        '200':
+          description: The row.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemCareCreditResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+  /carecredit/responses/{CareCreditWebResponseNum}/Pullback:
+    parameters:
+    - name: CareCreditWebResponseNum
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    post:
+      operationId: pullbackCareCreditResponse
+      summary: Ask the vendor for a pending row's outcome now, as when its hosted page closes.
+      description: "For a row still pending (`Created` or `Pending`) with a reference ID, while the program link is usable;\
+        \ any\nother row is returned unchanged with `PulledBack` false, and nothing is called. The outcome is applied:\n-\
+        \ `ApplyResults` true (the default; a non-modal page that closed, the CareCredit window's QuickScreen\n  re-check):\
+        \ as the `CareCreditResults` job applies a pullback (\"The CareCredit jobs\" in\n  `listWorkflowJobTypes`): the row's\
+        \ status, response, amount and type; the patient's CareCredit fields; a\n  completed purchase or refund with no payment\
+        \ becomes exactly one payment, and one with a payment completes it.\n- `ApplyResults` false (the payment window's\
+        \ purchase, which completes its own open payment from the row): the\n  row only (status, response, amount and type),\
+        \ as the program's `CareCredit.UpdateWebResponse`; no patient\n  field or payment is written.\nThe vendor refusing\
+        \ the credentials is `502` (and the alert `program_link_credentials_rejected.<ProgramNum>.0`);\nunreachable, `503`;\
+        \ the row is unchanged by either. Emits `carecredit.response.updated` when the row changed.\n"
+      tags:
+      - CareCredit
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      - AppointmentsModule
+      - PaymentCreate
+      x-billing-write-when: ApplyResults is true and a completed purchase or refund makes or completes a payment
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ApplyResults:
+                  type: boolean
+                  default: true
+                  description: 'False: update the row only.'
+      responses:
+        '200':
+          description: The row after the pullback.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemCareCreditResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '502':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Problem'
+  /carecredit/responses/{CareCreditWebResponseNum}/ClearPayment:
+    parameters:
+    - name: CareCreditWebResponseNum
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    post:
+      operationId: clearCareCreditResponsePayment
+      summary: Unlink a row from the payment the payment window saved for it, when its purchase was not completed.
+      description: 'Sets the row''s `PayNum` to 0, as the program''s payment window does when the purchase page closed without
+        a completed purchase (or the patient was sent the link): a purchase the patient completes later then becomes a payment
+        of its own. A row whose status is `Completed` keeps its payment (`409` `row_completed`). Emits `carecredit.response.updated`.'
+      tags:
+      - CareCredit
+      x-since: '1.0'
+      x-permission:
+      - PaymentCreate
+      x-no-body: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: The row.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemCareCreditResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/Problem'
+  /carecredit/responses/Acknowledge:
+    post:
+      operationId: acknowledgeCareCreditErrors
+      summary: Mark error rows acknowledged, as the CareCredit Transactions window's Acknowledge does.
+      description: 'Each row named whose status is an error (`BatchError`, `CreatedError`, `UnknownError`) becomes `ErrorAcknowledged`,
+        with its completion time; a row whose response says the merchant is closed is left as it is and counted in `SkippedMerchantClosed`
+        (the program''s rule: such rows are not retried); rows already acknowledged, or not errors, are counted in `Unchanged`.
+        Emits `carecredit.response.updated` per row changed.'
+      tags:
+      - CareCredit
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SystemCareCreditResponseNums'
+      responses:
+        '200':
+          description: The counts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemCareCreditResponseChanges'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
+  /carecredit/responses/Reprocess:
+    post:
+      operationId: reprocessCareCreditBatches
+      summary: Put expired batch QuickScreen rows back to pending, as the CareCredit Transactions window's Reprocess does.
+      description: Each row named whose status is `ExpiredBatch` becomes `Pending` again with `DateTimePending` now, so the
+        `CareCreditResults` job pulls it back from the next pass for another day; other rows are counted in `Unchanged`. Emits
+        `carecredit.response.updated` per row changed.
+      tags:
+      - CareCredit
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SystemCareCreditResponseNums'
+      responses:
+        '200':
+          description: The counts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemCareCreditResponseChanges'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
+  /paysimple/achpayments/Check:
+    post:
+      operationId: checkPaySimpleAchPayments
+      summary: Check every tracked ACH payment's status now, as PaySimple Setup's "Check ACH statuses now" does.
+      description: Starts a run of the practice's `PaySimpleAchStatus` workflow job now (as `runWorkflowJob`), also while
+        the program link's hourly check (`PaySimpleAchStatusCheck`) is off, as the program's button does; not while the program
+        link is disabled (`409` `program_link_not_usable`). One run at a time (`409` `run_in_progress`). The run's counts
+        (checked, settled, failed, skipped for a clinic with no credentials, problems) are in its items and its summary item
+        ("The program links' jobs" in `listWorkflowJobTypes`).
+      tags:
+      - PaySimple
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      x-no-body: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '202':
+          description: The run is queued.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemProgramLinkRunStarted'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/Problem'
+  /paysimple/achpayments/{PayNum}/Check:
+    parameters:
+    - name: PayNum
+      in: path
+      required: true
+      description: The payment (`payment.PayNum`).
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    post:
+      operationId: checkPaySimpleAchPayment
+      summary: Check one payment's ACH status now, as the payment window's "Check ACH status" does.
+      description: 'For a payment with a PaySimple transaction number (`ExternalId`) whose `PaymentStatus` is `PaySimpleAchPosted`
+        or `PaySimpleAchSettled`, whatever its date: asks PaySimple for the payment (`GET /v4/payment/{id}`, with its clinic''s
+        credentials) and applies the answer as the `PaySimpleAchStatus` job does (the new status, the note line, the security
+        log entry, and for a failure the alert). Any other payment is answered with `SkipReason` and nothing is called; a
+        clinic with no credentials, `SkippedNoCredentials` true. A PaySimple error for the payment is in `Problems`; the program
+        link disabled is `409` `program_link_not_usable`. Emits `payment.updated` when the status changed.'
+      tags:
+      - PaySimple
+      x-since: '1.0'
+      x-permission:
+      - PaymentEdit
+      x-billing-write: true
+      x-no-body: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: What the check found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemPaySimpleAchCheck'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         default:
           $ref: '#/components/responses/Problem'
   /settings/catalog:
@@ -79556,62 +80147,74 @@ paths:
         \ why. Every row a merge changes is kept by the implementation, so a merge can be undone |\n| `PortalInvitation` |\
         \ Invites patients who registered through a patient-facing application to sign in, once their chart is active |\n\
         | `CloseBookedRequests` | Closes appointment requests (`scheduling/requests`) and the staff tasks filed for them once\
-        \ the patient is booked |\n| `StaffList` | Files one staff task a day listing what needs doing from a defined list:\
-        \ insurance to verify before visits, procedures not billed, claims not sent, visits with no clinical note, same-day\
-        \ eligibility checks, finished maintenance checks still missing the log note their reminder asks for (one list per\
-        \ person's task list); closes yesterday's |\n| `ProcedureReminder` | Files a timed staff reminder around a procedure\
-        \ (for example, equipment care after a given procedure ends), moved if the appointment moves |\n| `MetricsDigest`\
-        \ | Emails a periodic summary of analytics metrics (counts only, no patient data) to a practice address |\n| `InsuranceCheck`\
-        \ | The program's batch insurance verification: for each patient plan its insurance verification list shows as due\
-        \ (an appointment soon, the last verification old enough, the program's own settings), at a carrier it trusts for\
-        \ real-time eligibility and a payer the clearinghouse reaches electronically, asks eligibility and benefits (a 270\
-        \ through the clearinghouse, its 271 offered to no client) and checks the answer as the program does (the group number,\
-        \ the policy's dates, and as its settings ask the general annual maximum and deductible). A pass marks the plan verified,\
-        \ with its history; a problem sets the verification's status to the program's service error with the reasons as its\
-        \ note, so the list shows staff only what needs a person. A verification someone changed meanwhile is left alone.\
-        \ **Its schedule is the practice's** (`TriggerFrom` `Practice`, feature `PracticeSchedule` on `/workflow/jobs`, decision\
-        \ 2026-12-11): daily, at the time of day of each of the program's scheduled processes (`scheduledprocess`) with `ScheduledAction`\
-        \ `InsVerifyBatch` and `FrequencyToRun` `Daily`, in practice time, read from the practice database before each scheduling\
-        \ decision, so a change applies within a minute; it never writes `scheduledprocess`. With no such row it runs on no\
-        \ schedule (`NextRunAt` null; `runWorkflowJob` still runs it) and, while the job is enabled, a `NeedsPerson` alert\
-        \ (code `insurance_check_no_time`) says the time is missing, resolved on its own when a row appears. Of the program's\
-        \ batch verification settings it does what the features `InsBatchVerifyCreateAdjustments` and `InsBatchVerifyChangeInsHist`\
-        \ on `/workflow/jobs` say, when listed: after a passed answer it sets the benefit year's adjustment to insurance benefits\
-        \ to match the payer, and records the payer's insurance history dates, as \"The insurance check's two writes\" below\
-        \ says (decision 2026-12-12); without them it reads but does not act on those two |\n| `RecallSync` | The program's\
-        \ Recall Sync, nightly: for every patient with status `Patient`, adds the recalls their completed procedures call\
-        \ for and recalculates their dates from the current recall types, as `synchRecalls` does but without the automatic\
-        \ Prophy and Perio switch, and sets their scheduled dates. **Its schedule is the practice's** (`TriggerFrom` `Practice`):\
-        \ daily at the times of the program's scheduled processes with `ScheduledAction` `RecallSync`; with none, no schedule\
-        \ and the `NeedsPerson` alert `recall_sync_no_time`. One job per practice, made by the implementation; \"Recall Sync\"\
-        \ below (decision 2026-12-12) |\n| `MaintenanceReminders` | Keeps a `Reminder` alert for each maintenance item that\
-        \ is due soon or overdue, for its assignee, its assigned user group, or (nobody assigned) each user with `MaintenanceSetup`;\
-        \ resolved when the item is recorded, rescheduled or hidden. One job per practice, made by the implementation; \"\
-        The practice's alert checks\" below (decision 2026-12-12) |\n| `InventoryAlerts` | While the program's inventory tracking\
-        \ is on, keeps a `Stock` alert for each supply at or below its reorder level and each lot with stock that expires\
-        \ within the practice's lead days or has expired; resolved when it no longer applies. One job per practice; below\
-        \ |\n| `ClockCheck` | While the program's database server clock check is on, compares the database server's clock\
-        \ with the time server the practice names, and alerts when it is off by more than a set number of seconds; never sets\
-        \ a clock. One job per practice; below |\n| `RadiologyOrders` | While the program's radiology order alerts are on\
-        \ (EHR), keeps a `Reminder` alert for each provider with scheduled radiology procedures that have no order entered,\
-        \ for the provider's users. One job per practice; below |\n| `DatabaseConnections` | Alerts when the database server's\
-        \ open connections pass a share of its maximum (half by default). One job per practice; below |\n| `ClaimSnapshot`\
-        \ | Claim snapshots at a set time, as Open Dental's service took them: each day, for the procedures completed that\
-        \ day, the fee, write-off and expected insurance payment of their primary claim procedure as they are then (`claimsnapshot`,\
-        \ `SnapshotTrigger` `Service`), for the reports that compare estimates with what was paid. **Its schedule is the practice's**\
-        \ (`TriggerFrom` `Practice`): daily at the program's `ClaimSnapshotRunTime`, only while `ClaimSnapshotEnabled` is\
-        \ on and `ClaimSnapshotTriggerType` is `Service`, when the program takes no snapshot at claim creation or payment,\
-        \ so the table has one writer at a time. One job per practice, made by the implementation; \"Claim snapshots at a\
-        \ set time\" below (decision 2026-12-12) |\n| `HieExport` | The health information exchange export, as Open Dental's\
-        \ service did it: for one HIE setting (`/hieclinics`), every 5 minutes for an hour from its `TimeOfDayExportCCD`,\
-        \ a summary of care (a CCD) for each patient queued for it, written as a file into the setting's export folder, the\
-        \ queue rows then removed. **Its schedule is the practice's** (`TriggerFrom` `Practice`, the program's HIE Setup).\
-        \ One job per HIE setting, made by the implementation, which also queues patients after its own appointment and patient\
-        \ writes where the program does; \"HIE export\" below (decision 2026-12-12) |\n| `EmailInbox` | Downloads the inbox\
-        \ of every practice address that is downloaded (POP3, Google, Microsoft), at the program's Inbox Receive Interval,\
-        \ and sends each address's oldest Direct acknowledgement not yet sent, as `receiveEmailMessages` does for one address.\
-        \ **Its schedule is the practice's** (`TriggerFrom` `Practice`): every `EmailInboxCheckInterval` minutes. One job\
-        \ per practice, made by the implementation; \"The email inbox\" below (decision 2026-12-12) |\n| `ClaimStatusTracking`\
+        \ the patient is booked |\n| `PodiumInvitations` | The program link Podium's review invitations: every 5 minutes,\
+        \ for today's appointments set complete, arrived or dismissed as the program link's triggers say, asks the review\
+        \ service to invite the patient (text, else e-mail) and records the program's commlog. \"The program links' jobs\"\
+        \ below (decision 2026-12-12) |\n| `CareCreditResults` | The financing program link CareCredit's results: every minute,\
+        \ pulls back each pending transaction, page and QuickScreen row on its own schedule, and applies the outcome as the\
+        \ program does (the row, the patient's CareCredit fields, a payment for a purchase or refund the patient finished\
+        \ on their own device); expires rows past their lifetime. \"The program links' jobs\" below |\n| `CareCreditQuickScreen`\
+        \ | CareCredit's daily batch QuickScreen: once a day at the time set in the program's CareCredit Setup (`TriggerFrom`\
+        \ `Practice`), screens the patients with appointments in the next days as each clinic's mode says and records a row\
+        \ per patient, sent or not. \"The program links' jobs\" below |\n| `PaySimpleAchStatus` | The payment program link\
+        \ PaySimple's ACH payments: hourly while its ACH status check is on, asks PaySimple for each posted ACH payment's\
+        \ status (and settled ones', for late returns) and sets the payment's status, with a note line, a security log entry\
+        \ and, for one that failed, an alert. \"The program links' jobs\" below |\n| `StaffList` | Files one staff task a\
+        \ day listing what needs doing from a defined list: insurance to verify before visits, procedures not billed, claims\
+        \ not sent, visits with no clinical note, same-day eligibility checks, finished maintenance checks still missing the\
+        \ log note their reminder asks for (one list per person's task list); closes yesterday's |\n| `ProcedureReminder`\
+        \ | Files a timed staff reminder around a procedure (for example, equipment care after a given procedure ends), moved\
+        \ if the appointment moves |\n| `MetricsDigest` | Emails a periodic summary of analytics metrics (counts only, no\
+        \ patient data) to a practice address |\n| `InsuranceCheck` | The program's batch insurance verification: for each\
+        \ patient plan its insurance verification list shows as due (an appointment soon, the last verification old enough,\
+        \ the program's own settings), at a carrier it trusts for real-time eligibility and a payer the clearinghouse reaches\
+        \ electronically, asks eligibility and benefits (a 270 through the clearinghouse, its 271 offered to no client) and\
+        \ checks the answer as the program does (the group number, the policy's dates, and as its settings ask the general\
+        \ annual maximum and deductible). A pass marks the plan verified, with its history; a problem sets the verification's\
+        \ status to the program's service error with the reasons as its note, so the list shows staff only what needs a person.\
+        \ A verification someone changed meanwhile is left alone. **Its schedule is the practice's** (`TriggerFrom` `Practice`,\
+        \ feature `PracticeSchedule` on `/workflow/jobs`, decision 2026-12-11): daily, at the time of day of each of the program's\
+        \ scheduled processes (`scheduledprocess`) with `ScheduledAction` `InsVerifyBatch` and `FrequencyToRun` `Daily`, in\
+        \ practice time, read from the practice database before each scheduling decision, so a change applies within a minute;\
+        \ it never writes `scheduledprocess`. With no such row it runs on no schedule (`NextRunAt` null; `runWorkflowJob`\
+        \ still runs it) and, while the job is enabled, a `NeedsPerson` alert (code `insurance_check_no_time`) says the time\
+        \ is missing, resolved on its own when a row appears. Of the program's batch verification settings it does what the\
+        \ features `InsBatchVerifyCreateAdjustments` and `InsBatchVerifyChangeInsHist` on `/workflow/jobs` say, when listed:\
+        \ after a passed answer it sets the benefit year's adjustment to insurance benefits to match the payer, and records\
+        \ the payer's insurance history dates, as \"The insurance check's two writes\" below says (decision 2026-12-12); without\
+        \ them it reads but does not act on those two |\n| `RecallSync` | The program's Recall Sync, nightly: for every patient\
+        \ with status `Patient`, adds the recalls their completed procedures call for and recalculates their dates from the\
+        \ current recall types, as `synchRecalls` does but without the automatic Prophy and Perio switch, and sets their scheduled\
+        \ dates. **Its schedule is the practice's** (`TriggerFrom` `Practice`): daily at the times of the program's scheduled\
+        \ processes with `ScheduledAction` `RecallSync`; with none, no schedule and the `NeedsPerson` alert `recall_sync_no_time`.\
+        \ One job per practice, made by the implementation; \"Recall Sync\" below (decision 2026-12-12) |\n| `MaintenanceReminders`\
+        \ | Keeps a `Reminder` alert for each maintenance item that is due soon or overdue, for its assignee, its assigned\
+        \ user group, or (nobody assigned) each user with `MaintenanceSetup`; resolved when the item is recorded, rescheduled\
+        \ or hidden. One job per practice, made by the implementation; \"The practice's alert checks\" below (decision 2026-12-12)\
+        \ |\n| `InventoryAlerts` | While the program's inventory tracking is on, keeps a `Stock` alert for each supply at\
+        \ or below its reorder level and each lot with stock that expires within the practice's lead days or has expired;\
+        \ resolved when it no longer applies. One job per practice; below |\n| `ClockCheck` | While the program's database\
+        \ server clock check is on, compares the database server's clock with the time server the practice names, and alerts\
+        \ when it is off by more than a set number of seconds; never sets a clock. One job per practice; below |\n| `RadiologyOrders`\
+        \ | While the program's radiology order alerts are on (EHR), keeps a `Reminder` alert for each provider with scheduled\
+        \ radiology procedures that have no order entered, for the provider's users. One job per practice; below |\n| `DatabaseConnections`\
+        \ | Alerts when the database server's open connections pass a share of its maximum (half by default). One job per\
+        \ practice; below |\n| `ClaimSnapshot` | Claim snapshots at a set time, as Open Dental's service took them: each day,\
+        \ for the procedures completed that day, the fee, write-off and expected insurance payment of their primary claim\
+        \ procedure as they are then (`claimsnapshot`, `SnapshotTrigger` `Service`), for the reports that compare estimates\
+        \ with what was paid. **Its schedule is the practice's** (`TriggerFrom` `Practice`): daily at the program's `ClaimSnapshotRunTime`,\
+        \ only while `ClaimSnapshotEnabled` is on and `ClaimSnapshotTriggerType` is `Service`, when the program takes no snapshot\
+        \ at claim creation or payment, so the table has one writer at a time. One job per practice, made by the implementation;\
+        \ \"Claim snapshots at a set time\" below (decision 2026-12-12) |\n| `HieExport` | The health information exchange\
+        \ export, as Open Dental's service did it: for one HIE setting (`/hieclinics`), every 5 minutes for an hour from its\
+        \ `TimeOfDayExportCCD`, a summary of care (a CCD) for each patient queued for it, written as a file into the setting's\
+        \ export folder, the queue rows then removed. **Its schedule is the practice's** (`TriggerFrom` `Practice`, the program's\
+        \ HIE Setup). One job per HIE setting, made by the implementation, which also queues patients after its own appointment\
+        \ and patient writes where the program does; \"HIE export\" below (decision 2026-12-12) |\n| `EmailInbox` | Downloads\
+        \ the inbox of every practice address that is downloaded (POP3, Google, Microsoft), at the program's Inbox Receive\
+        \ Interval, and sends each address's oldest Direct acknowledgement not yet sent, as `receiveEmailMessages` does for\
+        \ one address. **Its schedule is the practice's** (`TriggerFrom` `Practice`): every `EmailInboxCheckInterval` minutes.\
+        \ One job per practice, made by the implementation; \"The email inbox\" below (decision 2026-12-12) |\n| `ClaimStatusTracking`\
         \ | Asks for the status of sent claims (276s), and files a task for staff when a claim is denied, pended or overdue\
         \ |\n| `PredeterminationFollowUp` | Watches the predeterminations providers decided (`workflow/predeterminations`):\
         \ when an answer raised the patient's portion by more than a tolerance, files a staff task to tell the patient; when\
@@ -79637,41 +80240,158 @@ paths:
         \ family's aging at the practice's automated aging time (`TriggerFrom` `Practice`: the program's preference `AgingServiceTimeDue`),\
         \ when a client asks (`runAging`), and as the first step of a statement run. One job per practice, made by the implementation;\
         \ \"Statements and aging\" below (decision 2026-12-12). Until the feature `Aging` is listed it is `WaitingForBillingEngine`\
-        \ |\n\n**The insurance check's two writes** (decision 2026-12-12). Each is done only when the program's preference\
-        \ of the\nsame name is on (`preference`, read when the answer is settled) and its feature is listed on `/workflow/jobs`;\
-        \ only\nfor an answer that passed every check above (no processing error, benefits reported, the group number, the\n\
-        policy's dates, and the annual maximum and deductible as the settings ask); once per answer, before the\nverification\
-        \ is marked. They concern the patient's plan, not the list's row, so they are made also when someone\nchanged the\
-        \ verification meanwhile, but not when the patient plan is gone or its subscriber no longer has that\nplan. Each write\
-        \ is one transaction. The answer read is the 271 the job asked for: a benefit line is an `EB`\nsegment with the segments\
-        \ after it up to the next `EB`; a line whose `EB03` repeats counts once for each service\ntype it lists, and a line\
-        \ counts whatever its network (`EB12`). A second run on the same answer and the same\nrecords writes nothing.\n\n\
-        *Create Adjustments* (`InsBatchVerifyCreateAdjustments`): the benefit year's Adjustments to Insurance Benefits are\n\
-        set so that the insurance used and the deductible used outside the practice's claims match the payer's figures.\n\
-        - *The plan's amounts:* its individual general annual maximum and individual general deductible, as the program\n\
-        \  reads them (`Benefits.IsAnnualMax`, `IsGeneralDeductible`: a `benefit` of the plan, not of the patient plan,\n\
-        \  with no procedure code or code group, in the general coverage category or none, no quantity, a calendar or\n  service\
-        \ year, coverage level individual; of several, the last added).\n- *The payer's remaining amounts:* for the deductible,\
-        \ the last line with `EB01` `C`, `EB02` `IND`, `EB03` none or\n  `35`, `EB06` `29` and an amount (`EB07`) no greater\
-        \ than the plan's individual deductible; for the maximum, the\n  same with `EB01` `F` and the plan's individual annual\
-        \ maximum. A line without an amount is not read.\n- *The payer's figures:* deductible used is the plan's deductible\
-        \ less the payer's deductible remaining;\n  insurance used is the plan's annual maximum less the payer's maximum remaining.\
-        \ A figure is taken only when the\n  plan has its amount and the payer sent its remaining amount.\n- *The benefit\
-        \ year:* the one holding today (the practice's date) by the plan's `MonthRenew` (`0`: the calendar\n  year; otherwise\
-        \ it starts on the first day of that month), one year long.\n- *The practice's own claims* in the benefit year: the\
-        \ patient's claim procedures on the plan and the subscriber\n  (`PatNum`, `PlanNum`, `InsSubNum`) with `Status` `Received`\
-        \ or `Supplemental` and a `ProcDate` in the year. Their\n  insurance used is the sum of `InsPayAmt`, leaving out procedures\
-        \ that a limitation of the plan or the patient\n  plan other than the general one covers (by procedure code, coverage\
-        \ category or code group, for a calendar\n  year, a service year or a lifetime; orthodontics with its own maximum,\
-        \ for example), as the program's\n  insurance used does (`InsPlans.GetInsUsedDisplay`); their deductible used is the\
-        \ sum of `DedApplied`. Claims\n  not yet received do not count: the payer's figures do not count them yet, and the\
-        \ program shows them as\n  pending.\n- *The totals to set:* the payer's figure less the practice's own, or 0 when\
-        \ that is below 0; a figure not taken\n  keeps the year's current total.\n- *The write:* the year's adjustment rows\
-        \ are the claim procedures with `Status` `Adjustment` of that patient,\n  plan and subscriber with a `ProcDate` in\
-        \ the year. When their totals of `InsPayAmt` (insurance used) and\n  `DedApplied` (deductible used) already are the\
-        \ totals to set, nothing is written. Otherwise they are replaced\n  by one row: with both totals 0, every row of the\
-        \ year is deleted; else the first row (the lowest\n  `ClaimProcNum`) is set to the totals with `ProcDate` today and\
-        \ the others are deleted, or, with no row, one is\n  inserted as the program makes one (`ClaimProcs.CreateInsPlanAdjustment`:\
+        \ |\n\n**The program links' jobs** (decision 2026-12-12). The periodic work of the Open PMS program's program links\n\
+        Podium, CareCredit and PaySimple, which ran on one chosen program computer, run by the API, which keeps their\ncredentials\
+        \ (`/programlinks`). What they have in common:\n- *Off until the practice turns it on:* a job calls the outside party\
+        \ only while its program link is usable\n  (`listSystemProgramLinks`: enabled in the program, its credentials set,\
+        \ its settings complete). While it is\n  not, the schedule starts no run and `runWorkflowJob` answers `409` `program_link_not_usable`;\
+        \ nothing is\n  called and nothing is written.\n- *One job per practice*, made by the implementation, enabled, when\
+        \ it lists the job's feature on\n  `/programlinks` (`Podium`, `CareCredit`, `PaySimpleAchStatus`); a person may pause\
+        \ it, not delete it (`409`\n  `job_required`). `AllowsMultiple` false. The program link's own setting that chose a\
+        \ computer to run it (a\n  computer name, Podium's \"use the service\" property) is no longer read.\n- *The schedule:*\
+        \ the program's interval as the job's own `Interval` trigger (`TriggerFrom` `Job`, all day;\n  the practice may change\
+        \ it), or, where the program link has a time setting, the practice's (`TriggerFrom`\n  `Practice`, as `InsuranceCheck`:\
+        \ read from the practice database before each scheduling decision, never\n  written). One run at a time. A pass that\
+        \ finds nothing due records no run.\n- *Writes* are exactly the program's rows, named below, made by the API through\
+        \ its own grants; \"now\" is the\n  practice database server's time, as the program used. Security log entries are\
+        \ written under the job's\n  acting user (`ActsAsUserNum`), else under no user, with the API as their source.\n- *Credentials\
+        \ refused* by the outside party raise the `NeedsPerson` alert `program_link_credentials_rejected.<ProgramNum>.<ClinicNum>`\n\
+        \  (`Resource` `/programlinks/<ProgramNum>`, `Source` the job type), once while open, resolved on its own when a\n\
+        \  call with that clinic's credentials succeeds; the pass stops for that clinic's credentials.\n- *An outside party\
+        \ unreachable or busy* (a network failure, HTTP 429 or 5xx) ends the pass; the next run tries\n  again and nothing\
+        \ is lost. Runs that keep failing raise `JobFailing` as for every job.\n\n*Podium* (`PodiumInvitations`, category\
+        \ `Messaging`; every 5 minutes; feature `Podium`):\n- *Which appointments:* those starting today (from the start of\
+        \ the day to an hour from now), of a patient with\n  no commlog today from the Podium program link (`CommSource` `ProgramLink`\
+        \ and its `ProgramNum`), so a patient\n  is invited at most once a day, also across the move from the program. New\
+        \ patients' appointments\n  (`IsNewPatient`) by the program link's \"New patient trigger type\", the others by \"\
+        Existing patient trigger\n  type\": `AppointmentCompleted` (0): status `Complete`, set complete (the earliest `histappointment`\
+        \ row with\n  status `Complete` that no later row with another status follows) at least \"Send after appointment completed\n\
+        \  (minutes)\" ago; `AppointmentTimeArrived` (1) and `AppointmentTimeDismissed` (2): status `Scheduled` or\n  `Complete`,\
+        \ and either set complete at least that many minutes ago (for dismissed, 90 minutes), or\n  `DateTimeArrived` (`DateTimeDismissed`)\
+        \ today and at least \"Send after appointment time arrived (minutes)\"\n  (\"... dismissed (minutes)\") ago. New patients'\
+        \ first, each appointment once per pass.\n- *Who is asked:* the appointment's clinic's \"Enter your Location ID (required)\"\
+        , else the practice's; none:\n  the item is `Skipped` `NotEligible` and nothing is written. A patient who may not\
+        \ be texted (`TxtMsgOk` `No`,\n  or `Unknown` while the preference `TextMsgOkStatusTreatAsNo` is on) is invited by\
+        \ e-mail only (none: no call);\n  otherwise the wireless, then the home phone (digits only), until one is accepted,\
+        \ each request carrying the\n  e-mail too.\n- *What is written:* one `commlog` per appointment, as the program's:\
+        \ `CommDateTime` and `DateTimeEnd` now,\n  `UserNum` 0, `CommSource` `ProgramLink`, the program link's `ProgramNum`,\
+        \ `CommType` the commlog type whose\n  item value is `MISC`, `Mode_` `Text`, `SentOrReceived` `Sent`, and the program's\
+        \ note: the outcome's line\n  (\"Podium review invitation request successfully sent.\", \"... failed because there\
+        \ was no phone number. Error\n  code: -100\", \"... the patient doesn't accept texts and there was no email address.\
+        \ Error code: -200\", \"The\n  request failed because an identical request was previously sent.\" for 422, \"The request\
+        \ failed to reach\n  Podium with error code: <n>\" for another 4xx, \"The request was rejected by the Podium server\
+        \ with error\n  code: <n>\" for 5xx, \"The request failed to send with error code: <n>\"), then \"The information\
+        \ sent in the\n  request was:\" with the first name, last name, e-mail and the phone number accepted or the numbers\
+        \ tried.\n  Emits `commlog.created`.\n- *Items:* one per appointment (`AptNum`, `PatNum`): `Sent` (`Channel` `Text`\
+        \ with the number, or `Email`),\n  `Skipped` `AlreadySent` (422), `Skipped` `NoAddress` (-100, -200), `Failed` `ProviderRejected`\
+        \ (another 4xx)\n  or `ProviderUnavailable` (5xx, no answer), `ReasonDetail` the status code.\n\n*CareCredit* (feature\
+        \ `CareCredit`, with the operations under `/carecredit`; the API is the one writer of\n`carecreditwebresponse`):\n\
+        - `CareCreditResults` (category `Billing`; every minute; settings `PrefillLifetimeHours` 72,\n  `BatchLifetimeHours`\
+        \ 24, `RefusalsBeforeGivingUp` 3): each row `Created` or `Pending`. *Expiry first:* a row\n  open longer than its\
+        \ lifetime since `DateTimePending` (else `DateTimeEntry`) becomes `Expired` (a batch row,\n  `ExpiredBatch`) with\
+        \ `DateTimeExpired`. *When a row is due* (it needs a reference ID): a page's row every\n  minute for its first 15\
+        \ minutes, every 10 minutes until 4 hours, then hourly; a batch row from the day's\n  pullback time (the time of day\
+        \ of the preference `CareCreditBatchPullbackDateTime`, 07:50 when not set) or 15\n  minutes after it was sent, whichever\
+        \ is later, then every 15 minutes. A row is re-read before its outcome is\n  applied and left when it is no longer\
+        \ pending.\n- *Applying an outcome* (also `pullbackCareCreditResponse`): the row gets the answer (Social Security\
+        \ number and\n  birth date removed), its transaction type and amount when given, and its status unless still open;\
+        \ a batch\n  row answered with an unknown status and an error becomes `BatchError`; the status's time is set\n  (`DateTimeCompleted`\
+        \ for completed and acknowledged statuses, `DateTimeLastError` for errors,\n  `DateTimeExpired`, else `DateTimePending`).\
+        \ A batch error saying the merchant is closed puts an `x` in front of\n  that merchant number in every CareCredit\
+        \ `CareCreditMerchantNumber` program link property and\n  `providerclinic.CareCreditMerchantId` that holds it. A row\
+        \ that was pending and is now `Completed` as a\n  purchase or refund: with no payment and a patient, the row is first\
+        \ claimed (set `Completed` only where its\n  `PayNum` is 0 and it is still pending; nothing more unless exactly that\
+        \ row changed, so no outcome is ever\n  paid twice), then one payment is made as the program's `Payments.InsertFromCareCredit`\
+        \ makes it (the amount,\n  a refund negative; today; `PaymentSource` `CareCredit`; `PayType` the clinic's `CareCreditPaymentType`;\n\
+        \  `ProcessStatus` `OnlinePending`, or `OnlineProcessed` when the preference `OnlinePaymentsMarkAsProcessed` is\n\
+        \  on; `IsCcCompleted`; the note and merchant fee from the answer; pay splits as the program's automatic split of\n\
+        \  an online payment; the family's aging; the security log `PaymentCreate` \"CareCredit payment by <name>,\n  <amount>\"\
+        ) and the row gets its `PayNum`; with a payment not yet completed, that payment is completed\n  (`IsCcCompleted`,\
+        \ `PaymentSource` `CareCredit`, the note added once, the merchant fee). For a row that was\n  pending, with a patient,\
+        \ and is now `PreApproved`, `Declined`, `AccountFound`, `AccountNotFoundQS`, `DupQS` or\n  `CallForAuth`: the patient's\
+        \ CareCredit status field (the patient field definition of type\n  `CareCreditStatus`) gets the status's description,\
+        \ copied for a batch row to the guarantor's minors (under 18\n  with a birth date); `PreApproved` with an amount sets\
+        \ the pre-approval amount field and the available credit\n  field to \"N/A\", `AccountFound` with an amount the reverse\
+        \ (amounts in the practice's currency format). A field\n  whose definition is missing is not written. Payments and\
+        \ pay splits are billing writes: the job makes them\n  because otherwise they become work for staff (decision 2026-11-28).\n\
+        - *Refusals:* HTTP 403 or 404 for a row is retried at its next times; after `RefusalsBeforeGivingUp` in a row it\n\
+        \  becomes `ErrorAcknowledged` with \"Pullback refused (HTTP <n>). The transaction may have been made under a\n  different\
+        \ integration.\". 401 stops the pass (and the alert above).\n- `CareCreditQuickScreen` (category `Patients`; `TriggerFrom`\
+        \ `Practice`: daily at the time of day of the\n  preference `CareCreditBatchProcessDateTime`, 07:20 when not set;\
+        \ needs the program link's batch path): once\n  a practice day (no request when a run already sent today's batch,\
+        \ or the program's own claim\n  `CareCreditBatchLastRunDate` is today). For the practice, and with clinics each clinic,\
+        \ whose mode\n  (`QSBatchEnabled`, the clinic's else the practice's) is not `Off` and which has a usable merchant\
+        \ number (by\n  provider: each appointment's provider's): the appointments starting tomorrow through `CareCreditQSBatchDays`\n\
+        \  (2, 3 or 4; default 2) days ahead, of the clinic, not broken, unscheduled, planned or notes. Patients are\n  left\
+        \ out when they had in the last 60 days a completed or expired batch row, a batch row still pending, or a\n  batch\
+        \ error for invalid input or a closed merchant. In `On (with Bal)` only appointments with an estimated\n  patient\
+        \ portion over 1; a minor is screened through an adult guarantor (none: a `BatchError` row \"Minor\n  patient with\
+        \ no adult guarantor.\"); first and last name, street, city, state, ZIP and phone are required, and\n  for `Lookup\
+        \ Only` the SSN's last four digits (missing: a `BatchError` row \"Missing ....\"); one request per\n  patient, the\
+        \ largest appointment fee (the sum of its procedures' fees) rounded to the dollar. By provider, a\n  provider without\
+        \ a usable merchant number gives a `BatchError` row \"Provider '<abbr>' has no usable\n  CareCredit merchant number\
+        \ for this clinic.\". Each request is a row (`ServiceType` `Batch`, `Created`, then\n  `Pending` with the reference\
+        \ ID, or `BatchError` with the reason; a merchant-closed answer marks the\n  merchant number closed), about one every\
+        \ half second. A clinic with errors raises the `ItemsFailing` alert\n  `carecredit_batch_errors.<ClinicNum>` (\"CareCredit\
+        \ batch errors: <n>\", `Resource` `/carecredit/responses`, its\n  `ClinicNum`; each later day with errors is another\
+        \ occurrence), which a person resolves.\n- *Items:* one per row changed (`PatNum`, `Resource` `/carecredit/responses/<n>`,\
+        \ `Step` `Pullback`,\n  `Expire`, `Submit` or `Error`, `ReasonDetail` the status before and after, never the answer);\
+        \ a payment made\n  or completed is its own item (`Step` `Payment`, `Resource` `/payments/<PayNum>`). Each row changed\
+        \ emits\n  `carecredit.response.updated`; a payment, `payment.created` or `payment.updated`.\n\n*PaySimple* (`PaySimpleAchStatus`,\
+        \ category `Billing`; hourly; settings `DaysToTrackSettled` 75; feature\n`PaySimpleAchStatus`): runs while the program\
+        \ link's `PaySimpleAchStatusCheck` (practice) is not `0`, and\nalways when started by `checkPaySimpleAchPayments`.\n\
+        - *Which payments:* each with a PaySimple transaction number (`ExternalId`) whose `PaymentStatus` is\n  `PaySimpleAchPosted`,\
+        \ or `PaySimpleAchSettled` with `PayDate` in the last `DaysToTrackSettled` days, grouped by\n  the credentials of\
+        \ the payment's clinic (the clinic's, else the default; none: skipped and counted).\n- *Asking:* each posted payment\
+        \ with `GET /v4/payment/{id}`, about one a second; for the settled ones, one paged\n  list per set of credentials\
+        \ of payments `Returned`, `ReverseNSF` or `ChargeBack` since that date (at most 50\n  pages), matched by transaction\
+        \ number.\n- *Applying:* PaySimple's `Settled`, `Reversed`, `ReversePosted`, `RefundSettled` give `PaySimpleAchSettled`;\n\
+        \  `Returned`, `ReverseNSF`, `ChargeBack`, `Failed`, `Voided` give `PaySimpleAchFailed`; `Pending`, `Posted` and\n\
+        \  anything else leave it. A change is made only when the payment still has the status and transaction number\n  read\
+        \ (a person's change wins): `PaymentStatus`, one line added to `PayNote` (as the program's, for example\n  \"PaySimple\
+        \ ACH settled 2026-10-21\", or the return's reason and code), the security log `PaymentEdit`\n  (\"PaySimple ACH status\
+        \ check changed the payment of <amount> dated <date> from <status> to <status>.\"), and\n  for a failure the `NeedsPerson`\
+        \ alert `paysimple_ach_failed.<PayNum>` (`Resource` `/payments/<PayNum>`, its\n  clinic; `Detail` the program's text:\
+        \ the amount, splits and deposits were not changed, correct the account by\n  hand; the patient number, date, amount,\
+        \ transaction number and the note line), which a person resolves. The\n  amount, pay splits and deposits are never\
+        \ changed. Emits `payment.updated`.\n- *Items:* one per payment changed (`Step` `Status`, `Resource` `/payments/<PayNum>`,\
+        \ `PatNum`, `ReasonDetail`\n  the two statuses), one `Failed` per problem (`ReasonDetail` without keys or account\
+        \ numbers), and a summary\n  (`Step` `Summary`): checked, marked settled, marked failed, skipped for a clinic with\
+        \ no credentials.\n\n**The insurance check's two writes** (decision 2026-12-12). Each is done only when the program's\
+        \ preference of the\nsame name is on (`preference`, read when the answer is settled) and its feature is listed on\
+        \ `/workflow/jobs`; only\nfor an answer that passed every check above (no processing error, benefits reported, the\
+        \ group number, the\npolicy's dates, and the annual maximum and deductible as the settings ask); once per answer,\
+        \ before the\nverification is marked. They concern the patient's plan, not the list's row, so they are made also when\
+        \ someone\nchanged the verification meanwhile, but not when the patient plan is gone or its subscriber no longer has\
+        \ that\nplan. Each write is one transaction. The answer read is the 271 the job asked for: a benefit line is an `EB`\n\
+        segment with the segments after it up to the next `EB`; a line whose `EB03` repeats counts once for each service\n\
+        type it lists, and a line counts whatever its network (`EB12`). A second run on the same answer and the same\nrecords\
+        \ writes nothing.\n\n*Create Adjustments* (`InsBatchVerifyCreateAdjustments`): the benefit year's Adjustments to Insurance\
+        \ Benefits are\nset so that the insurance used and the deductible used outside the practice's claims match the payer's\
+        \ figures.\n- *The plan's amounts:* its individual general annual maximum and individual general deductible, as the\
+        \ program\n  reads them (`Benefits.IsAnnualMax`, `IsGeneralDeductible`: a `benefit` of the plan, not of the patient\
+        \ plan,\n  with no procedure code or code group, in the general coverage category or none, no quantity, a calendar\
+        \ or\n  service year, coverage level individual; of several, the last added).\n- *The payer's remaining amounts:*\
+        \ for the deductible, the last line with `EB01` `C`, `EB02` `IND`, `EB03` none or\n  `35`, `EB06` `29` and an amount\
+        \ (`EB07`) no greater than the plan's individual deductible; for the maximum, the\n  same with `EB01` `F` and the\
+        \ plan's individual annual maximum. A line without an amount is not read.\n- *The payer's figures:* deductible used\
+        \ is the plan's deductible less the payer's deductible remaining;\n  insurance used is the plan's annual maximum less\
+        \ the payer's maximum remaining. A figure is taken only when the\n  plan has its amount and the payer sent its remaining\
+        \ amount.\n- *The benefit year:* the one holding today (the practice's date) by the plan's `MonthRenew` (`0`: the\
+        \ calendar\n  year; otherwise it starts on the first day of that month), one year long.\n- *The practice's own claims*\
+        \ in the benefit year: the patient's claim procedures on the plan and the subscriber\n  (`PatNum`, `PlanNum`, `InsSubNum`)\
+        \ with `Status` `Received` or `Supplemental` and a `ProcDate` in the year. Their\n  insurance used is the sum of `InsPayAmt`,\
+        \ leaving out procedures that a limitation of the plan or the patient\n  plan other than the general one covers (by\
+        \ procedure code, coverage category or code group, for a calendar\n  year, a service year or a lifetime; orthodontics\
+        \ with its own maximum, for example), as the program's\n  insurance used does (`InsPlans.GetInsUsedDisplay`); their\
+        \ deductible used is the sum of `DedApplied`. Claims\n  not yet received do not count: the payer's figures do not\
+        \ count them yet, and the program shows them as\n  pending.\n- *The totals to set:* the payer's figure less the practice's\
+        \ own, or 0 when that is below 0; a figure not taken\n  keeps the year's current total.\n- *The write:* the year's\
+        \ adjustment rows are the claim procedures with `Status` `Adjustment` of that patient,\n  plan and subscriber with\
+        \ a `ProcDate` in the year. When their totals of `InsPayAmt` (insurance used) and\n  `DedApplied` (deductible used)\
+        \ already are the totals to set, nothing is written. Otherwise they are replaced\n  by one row: with both totals 0,\
+        \ every row of the year is deleted; else the first row (the lowest\n  `ClaimProcNum`) is set to the totals with `ProcDate`\
+        \ today and the others are deleted, or, with no row, one is\n  inserted as the program makes one (`ClaimProcs.CreateInsPlanAdjustment`:\
         \ `PatNum`, `PlanNum`, `InsSubNum`,\n  `Status` `Adjustment`, `ProcDate` today, the two totals, every other column\
         \ zero or empty). This is\n  `adjustInsuranceBenefits` with the payer's figures as the year's totals. Open Dental's\
         \ batch added a new row\n  at each verification, which counted the same use again; the job replaces the year's row\
@@ -161531,6 +162251,230 @@ components:
         Clinics:
           type: boolean
           description: Whether the practice uses clinics.
+    SystemCareCreditLandingPage:
+      type: string
+      description: 'The hosted page to start, as the program names them: `QS` QuickScreen (accept or decline a pre-approval),
+        `AP` credit application, `LU` cardholder lookup, `PR` purchase, `RF` refund, `HM` the merchant''s home page (with
+        `ServiceType` `R` reports, `A` admin, `L` lookup).'
+      enum:
+      - QS
+      - AP
+      - LU
+      - PR
+      - RF
+      - HM
+    SystemCareCreditPage:
+      type: object
+      required:
+      - CareCreditWebResponseNum
+      - PageUrl
+      properties:
+        CareCreditWebResponseNum:
+          type: integer
+          format: int64
+        PageUrl:
+          type: string
+          format: uri
+          description: 'The hosted page, on the program link''s hosted-page host. Open it at once: it holds a session.'
+        SessionId:
+          type: string
+          description: The vendor's session ID for the page.
+        RefNumber:
+          type: string
+          description: The vendor's reference ID.
+    SystemCareCreditPageRequest:
+      type: object
+      required:
+      - LandingPage
+      - ClinicNum
+      properties:
+        LandingPage:
+          $ref: '#/components/schemas/SystemCareCreditLandingPage'
+        ServiceType:
+          type: string
+          enum:
+          - C
+          - L
+          - R
+          - A
+          default: C
+          description: The home page's refinement (the program's `EnumCareCreditPrefillServiceType`); `C` for the other pages.
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The patient; null for the home pages.
+        ClinicNum:
+          type: integer
+          format: int64
+          minimum: 0
+        ProvNum:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The provider whose merchant number is used when the practice uses one per provider.
+        IsProvOverride:
+          type: boolean
+          default: false
+          description: Use the provider's merchant number even when the practice does not use one per provider (the setup
+            window's admin page for a provider).
+        MerchantNumber:
+          type:
+          - string
+          - 'null'
+          pattern: ^[0-9]{16}$
+          description: The merchant number to use instead of the one worked out.
+        PayNum:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The payment the payment window saved for a purchase; 0 for none.
+        PurchaseAmount:
+          type: number
+          x-money: true
+          minimum: 0
+        RefundAmount:
+          type: number
+          x-money: true
+          minimum: 0
+        EstimatedFeeAmount:
+          type: number
+          x-money: true
+          minimum: 0
+        InvoiceNumber:
+          type: string
+          maxLength: 50
+        NoteMemo:
+          type: string
+          maxLength: 255
+        PromoCode:
+          type: string
+          maxLength: 50
+        OriginalReferenceId:
+          type: string
+          maxLength: 100
+          description: For `QS`, the latest batch reference (worked out when not sent); for `RF`, the purchase's reference.
+        RefundOfCareCreditWebResponseNum:
+          type: integer
+          format: int64
+          minimum: 1
+          description: 'For `RF`: the recorded purchase to refund, whose values are used.'
+    SystemCareCreditResponse:
+      type: object
+      description: A `carecreditwebresponse` row (the program's CareCredit Transactions window lists them), with what the
+        program works out from its stored response. `LastResponseStr` (the vendor's answer, with any Social Security number
+        and birth date removed) is not returned.
+      required:
+      - CareCreditWebResponseNum
+      - PatNum
+      - PayNum
+      - ClinicNum
+      - ProcessingStatus
+      - ServiceType
+      - TransType
+      properties:
+        CareCreditWebResponseNum:
+          type: integer
+          format: int64
+        PatNum:
+          type: integer
+          format: int64
+        PayNum:
+          type: integer
+          format: int64
+        ClinicNum:
+          type: integer
+          format: int64
+        ProcessingStatus:
+          type: string
+          description: The program's `CareCreditWebStatus` name, for example `Pending`, `Completed`, `PreApproved`, `BatchError`,
+            `ExpiredBatch`.
+        ServiceType:
+          type: string
+          enum:
+          - Batch
+          - Prefill
+          - IndividualQS
+        TransType:
+          type: string
+          enum:
+          - None
+          - Purchase
+          - Refund
+        RefNumber:
+          type: string
+        MerchantNumber:
+          type: string
+        Amount:
+          type: number
+          x-money: true
+        DateTimeEntry:
+          type: string
+          format: date-time
+        DateTimePending:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        DateTimeCompleted:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        DateTimeExpired:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        DateTimeLastError:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        PaymentNote:
+          type: string
+          description: 'The payment note the row gives, as the program''s `CareCredit.GetFormattedNote` ("CareCredit Purchase
+            - Ref ID: ... - Promotion: ... - Amount: ...").'
+        MerchantFee:
+          type: number
+          x-money: true
+          description: The merchant fee from the stored response
+          as a positive number.: null
+        ErrorDescription:
+          type:
+          - string
+          - 'null'
+          description: For an error row, the reason (the vendor's or the batch's own).
+        PulledBack:
+          type: boolean
+          description: '`pullbackCareCreditResponse` only: whether the vendor was asked.'
+    SystemCareCreditResponseChanges:
+      type: object
+      required:
+      - Changed
+      - Unchanged
+      properties:
+        Changed:
+          type: integer
+        Unchanged:
+          type: integer
+        SkippedMerchantClosed:
+          type: integer
+          description: Error rows left because the merchant is closed (Acknowledge only).
+    SystemCareCreditResponseNums:
+      type: object
+      required:
+      - CareCreditWebResponseNums
+      properties:
+        CareCreditWebResponseNums:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items:
+            type: integer
+            format: int64
+            minimum: 1
     SystemEvent:
       type: object
       required:
@@ -161673,6 +162617,234 @@ components:
                   `v1`), which a client checks for before relying on them; each addition's description names its feature,
                   for example `AnyTime` on `/scheduling/releases`. Left out or empty when the implementation serves none (decision
                   2026-12-09).
+    SystemPaySimpleAchCheck:
+      type: object
+      required:
+      - PayNum
+      - Checked
+      properties:
+        PayNum:
+          type: integer
+          format: int64
+        Checked:
+          type: boolean
+          description: PaySimple was asked.
+        SkipReason:
+          type:
+          - string
+          - 'null'
+          description: Why it was not checked ("This is not a PaySimple ACH payment that is waiting to settle.").
+        SkippedNoCredentials:
+          type: boolean
+        PaymentStatusBefore:
+          type:
+          - string
+          - 'null'
+          description: The payment's `PaymentStatus` before.
+        PaymentStatus:
+          type:
+          - string
+          - 'null'
+          description: Its `PaymentStatus` now (`PaySimpleAchPosted`, `PaySimpleAchSettled`, `PaySimpleAchFailed`).
+        Problems:
+          type: array
+          items:
+            type: string
+          description: Problems, never keys or account numbers.
+    SystemProgramLink:
+      type: object
+      required:
+      - ProgramNum
+      - ProgName
+      - Enabled
+      - Usable
+      - CredentialNames
+      - Credentials
+      - Tests
+      properties:
+        ProgramNum:
+          type: integer
+          format: int64
+        ProgName:
+          type: string
+          description: The program link's fixed name (`program.ProgName`).
+          examples:
+          - Podium
+        Enabled:
+          type: boolean
+          description: Whether the practice enabled the program link in the program (`program.Enabled`); read only here.
+        Usable:
+          type: boolean
+          description: 'Whether the API calls the outside party for it now: enabled, the credentials it needs set (for a credential
+            of scope `Clinic`, at least the default), its settings complete, and for CareCredit a passing test with the current
+            connection settings.'
+        Problems:
+          type: array
+          description: Why it is not usable, in words for staff (a missing credential, an incomplete setting, a test needed).
+          items:
+            type: string
+        CredentialNames:
+          type: array
+          description: The credentials it takes.
+          items:
+            type: object
+            required:
+            - Name
+            - Scope
+            properties:
+              Name:
+                type: string
+              Scope:
+                $ref: '#/components/schemas/SystemProgramLinkCredentialScope'
+              Description:
+                type: string
+        Credentials:
+          type: array
+          description: Each credential's state for each clinic it was set for (and for 0).
+          items:
+            $ref: '#/components/schemas/SystemProgramLinkCredential'
+        Tests:
+          type: array
+          description: The last recorded test of the stored credentials, per clinic.
+          items:
+            $ref: '#/components/schemas/SystemProgramLinkTest'
+        LastError:
+          type:
+          - string
+          - 'null'
+          description: The last refusal of the credentials by the outside party, for the setup window (the program's `CareCreditLastAuthError`);
+            cleared by a call that succeeds.
+    SystemProgramLinkCredential:
+      type: object
+      description: One credential's state for one clinic (0 for the practice or the default). Never its value.
+      required:
+      - Name
+      - ClinicNum
+      - IsSet
+      properties:
+        Name:
+          type: string
+          examples:
+          - ApiToken
+        ClinicNum:
+          type: integer
+          format: int64
+          minimum: 0
+        IsSet:
+          type: boolean
+        DateTimeSet:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: When it was last set; null when not set.
+        SetByUserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: Who set it.
+    SystemProgramLinkCredentialScope:
+      type: string
+      description: '`Practice`: one value for the practice (`ClinicNum` 0). `Clinic`: a default (`ClinicNum` 0) and, for a
+        clinic, its own.'
+      enum:
+      - Practice
+      - Clinic
+    SystemProgramLinkCredentialsSet:
+      type: object
+      required:
+      - ClinicNum
+      - Values
+      properties:
+        ClinicNum:
+          type: integer
+          format: int64
+          minimum: 0
+          description: '0: the practice, or the default of a credential of scope `Clinic`.'
+        Values:
+          type: object
+          writeOnly: true
+          minProperties: 1
+          description: Credential name to value; `null` clears it. Never stored outside the key store, never returned.
+          additionalProperties:
+            type:
+            - string
+            - 'null'
+            maxLength: 2000
+    SystemProgramLinkList:
+      type: object
+      required:
+      - Items
+      - Next
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SystemProgramLink'
+        Next:
+          $ref: '#/components/schemas/NextLink'
+        ServerDateTime:
+          $ref: '#/components/schemas/ServerDateTime'
+    SystemProgramLinkRunStarted:
+      type: object
+      required:
+      - JobNum
+      - RunNum
+      properties:
+        JobNum:
+          type: integer
+          format: int64
+        RunNum:
+          type: integer
+          format: int64
+          description: The run, as `getWorkflowRun` shows it.
+    SystemProgramLinkTest:
+      type: object
+      required:
+      - ProgramNum
+      - ClinicNum
+      - Passed
+      - DateTimeTested
+      properties:
+        ProgramNum:
+          type: integer
+          format: int64
+        ClinicNum:
+          type: integer
+          format: int64
+          minimum: 0
+        Passed:
+          type: boolean
+        Message:
+          type:
+          - string
+          - 'null'
+          maxLength: 1000
+          description: What failed, for staff; null when it passed. Never a credential or the outside party's raw answer.
+        DateTimeTested:
+          type: string
+          format: date-time
+        UsedStoredCredentials:
+          type: boolean
+          description: False when the test used credentials sent with it (not recorded).
+    SystemProgramLinkTestRequest:
+      type: object
+      required:
+      - ClinicNum
+      properties:
+        ClinicNum:
+          type: integer
+          format: int64
+          minimum: 0
+        Values:
+          type: object
+          writeOnly: true
+          description: Credentials to test instead of the stored ones (names as `CredentialNames`); not kept.
+          additionalProperties:
+            type: string
+            maxLength: 2000
     SystemSetting:
       type: object
       required:
@@ -170293,6 +171465,16 @@ x-events:
   Description: A webhook subscription stopped receiving deliveries after 3 days of retries.
   Permission:
   - ApiSubscription
+- Type: programlink.updated
+  Resource: /programlinks
+  Description: A program link's credentials were set or cleared, or a test was recorded (never a value).
+  Permission:
+  - Setup
+- Type: carecredit.response.updated
+  Resource: /carecredit/responses
+  Description: A CareCredit transaction or QuickScreen row was made or changed. The event names the row and its patient.
+  Permission:
+  - AccountModule
 - Type: auth.session.created
   Resource: /auth/sessions
   Description: A session was opened (staff sign-in, a patient token, a shared-device session).

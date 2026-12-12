@@ -5561,6 +5561,19 @@ The kind of a stock movement (supplyledger.LedgerType). A fork-only enum: Open D
 | `Adjust` | 5 |
 | `Dispense` | 6 |
 
+## SystemCareCreditLandingPage
+
+The hosted page to start, as the program names them: `QS` QuickScreen (accept or decline a pre-approval), `AP` credit application, `LU` cardholder lookup, `PR` purchase, `RF` refund, `HM` the merchant's home page (with `ServiceType` `R` reports, `A` admin, `L` lookup).
+
+| Value | Stored as |
+|---|---|
+| `QS` |  |
+| `AP` |  |
+| `LU` |  |
+| `PR` |  |
+| `RF` |  |
+| `HM` |  |
+
 ## SystemSettingKind
 
 `Setting`: practice policy staff change. `Derived`: read from the practice's own setup in the Open PMS program (or kept by the server, as a count), never set here. `Constant`: the server's fixed value, documented here.

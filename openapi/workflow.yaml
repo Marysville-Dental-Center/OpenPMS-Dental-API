@@ -76,6 +76,10 @@ paths:
         | `MergeDuplicateCharts` | Merges a prospective chart that a patient-facing application's intake made into the chart of the same person (the same first name, last name and birth date, and the same email or mobile number; only when exactly one chart matches), first as the program's Merge Patients does, step for step (everything the chart holds moves to the kept chart, and the merged chart becomes archived and linked to the kept one), then the clean-up the program leaves to a person: an unscheduled or broken visit deleted when the kept chart has the same visit type scheduled, a treatment-planned procedure it already planned deleted, a second active treatment plan joined to the kept one, a plan of the same carrier and subscriber ID dropped, and the estimates of the procedures that came made again. Two scheduled visits of a type leave a staff task asking which to keep. A chart holding anything else (completed work, claims, payments, adjustments, images, other family members) is not merged; its item says why. Every row a merge changes is kept by the implementation, so a merge can be undone |
         | `PortalInvitation` | Invites patients who registered through a patient-facing application to sign in, once their chart is active |
         | `CloseBookedRequests` | Closes appointment requests (`scheduling/requests`) and the staff tasks filed for them once the patient is booked |
+        | `PodiumInvitations` | The program link Podium's review invitations: every 5 minutes, for today's appointments set complete, arrived or dismissed as the program link's triggers say, asks the review service to invite the patient (text, else e-mail) and records the program's commlog. "The program links' jobs" below (decision 2026-12-12) |
+        | `CareCreditResults` | The financing program link CareCredit's results: every minute, pulls back each pending transaction, page and QuickScreen row on its own schedule, and applies the outcome as the program does (the row, the patient's CareCredit fields, a payment for a purchase or refund the patient finished on their own device); expires rows past their lifetime. "The program links' jobs" below |
+        | `CareCreditQuickScreen` | CareCredit's daily batch QuickScreen: once a day at the time set in the program's CareCredit Setup (`TriggerFrom` `Practice`), screens the patients with appointments in the next days as each clinic's mode says and records a row per patient, sent or not. "The program links' jobs" below |
+        | `PaySimpleAchStatus` | The payment program link PaySimple's ACH payments: hourly while its ACH status check is on, asks PaySimple for each posted ACH payment's status (and settled ones', for late returns) and sets the payment's status, with a note line, a security log entry and, for one that failed, an alert. "The program links' jobs" below |
         | `StaffList` | Files one staff task a day listing what needs doing from a defined list: insurance to verify before visits, procedures not billed, claims not sent, visits with no clinical note, same-day eligibility checks, finished maintenance checks still missing the log note their reminder asks for (one list per person's task list); closes yesterday's |
         | `ProcedureReminder` | Files a timed staff reminder around a procedure (for example, equipment care after a given procedure ends), moved if the appointment moves |
         | `MetricsDigest` | Emails a periodic summary of analytics metrics (counts only, no patient data) to a practice address |
@@ -98,6 +102,143 @@ paths:
         | `ClaimSubmission` | Marks created claims sent and submits them as 837 batches. **Waits for the billing engine** |
         | `Statements` | The practice's billing statements: at the practice's times (`TriggerFrom` `Practice`: the program's scheduled processes with `ScheduledAction` `Statements`) it runs aging, deletes the last run's unsent e-mail and electronic statements, makes statements as the program's Billing Defaults say (per clinic where set), draws each from the practice's statement sheet layouts and files it, and e-mails it, sends it to the practice's electronic statement service, or puts it in a print batch for staff to print and mail (with an alert); the program's Billing Options and Billing List make and send statements as runs of it (`createBillingStatements`, `sendStatements`). One job per practice, made by the implementation; "Statements and aging" below (decision 2026-12-12). Until the feature `Statements` is listed it is `WaitingForBillingEngine` |
         | `Aging` | Recomputes and stores every family's aging at the practice's automated aging time (`TriggerFrom` `Practice`: the program's preference `AgingServiceTimeDue`), when a client asks (`runAging`), and as the first step of a statement run. One job per practice, made by the implementation; "Statements and aging" below (decision 2026-12-12). Until the feature `Aging` is listed it is `WaitingForBillingEngine` |
+
+        **The program links' jobs** (decision 2026-12-12). The periodic work of the Open PMS program's program links
+        Podium, CareCredit and PaySimple, which ran on one chosen program computer, run by the API, which keeps their
+        credentials (`/programlinks`). What they have in common:
+        - *Off until the practice turns it on:* a job calls the outside party only while its program link is usable
+          (`listSystemProgramLinks`: enabled in the program, its credentials set, its settings complete). While it is
+          not, the schedule starts no run and `runWorkflowJob` answers `409` `program_link_not_usable`; nothing is
+          called and nothing is written.
+        - *One job per practice*, made by the implementation, enabled, when it lists the job's feature on
+          `/programlinks` (`Podium`, `CareCredit`, `PaySimpleAchStatus`); a person may pause it, not delete it (`409`
+          `job_required`). `AllowsMultiple` false. The program link's own setting that chose a computer to run it (a
+          computer name, Podium's "use the service" property) is no longer read.
+        - *The schedule:* the program's interval as the job's own `Interval` trigger (`TriggerFrom` `Job`, all day;
+          the practice may change it), or, where the program link has a time setting, the practice's (`TriggerFrom`
+          `Practice`, as `InsuranceCheck`: read from the practice database before each scheduling decision, never
+          written). One run at a time. A pass that finds nothing due records no run.
+        - *Writes* are exactly the program's rows, named below, made by the API through its own grants; "now" is the
+          practice database server's time, as the program used. Security log entries are written under the job's
+          acting user (`ActsAsUserNum`), else under no user, with the API as their source.
+        - *Credentials refused* by the outside party raise the `NeedsPerson` alert `program_link_credentials_rejected.<ProgramNum>.<ClinicNum>`
+          (`Resource` `/programlinks/<ProgramNum>`, `Source` the job type), once while open, resolved on its own when a
+          call with that clinic's credentials succeeds; the pass stops for that clinic's credentials.
+        - *An outside party unreachable or busy* (a network failure, HTTP 429 or 5xx) ends the pass; the next run tries
+          again and nothing is lost. Runs that keep failing raise `JobFailing` as for every job.
+
+        *Podium* (`PodiumInvitations`, category `Messaging`; every 5 minutes; feature `Podium`):
+        - *Which appointments:* those starting today (from the start of the day to an hour from now), of a patient with
+          no commlog today from the Podium program link (`CommSource` `ProgramLink` and its `ProgramNum`), so a patient
+          is invited at most once a day, also across the move from the program. New patients' appointments
+          (`IsNewPatient`) by the program link's "New patient trigger type", the others by "Existing patient trigger
+          type": `AppointmentCompleted` (0): status `Complete`, set complete (the earliest `histappointment` row with
+          status `Complete` that no later row with another status follows) at least "Send after appointment completed
+          (minutes)" ago; `AppointmentTimeArrived` (1) and `AppointmentTimeDismissed` (2): status `Scheduled` or
+          `Complete`, and either set complete at least that many minutes ago (for dismissed, 90 minutes), or
+          `DateTimeArrived` (`DateTimeDismissed`) today and at least "Send after appointment time arrived (minutes)"
+          ("... dismissed (minutes)") ago. New patients' first, each appointment once per pass.
+        - *Who is asked:* the appointment's clinic's "Enter your Location ID (required)", else the practice's; none:
+          the item is `Skipped` `NotEligible` and nothing is written. A patient who may not be texted (`TxtMsgOk` `No`,
+          or `Unknown` while the preference `TextMsgOkStatusTreatAsNo` is on) is invited by e-mail only (none: no call);
+          otherwise the wireless, then the home phone (digits only), until one is accepted, each request carrying the
+          e-mail too.
+        - *What is written:* one `commlog` per appointment, as the program's: `CommDateTime` and `DateTimeEnd` now,
+          `UserNum` 0, `CommSource` `ProgramLink`, the program link's `ProgramNum`, `CommType` the commlog type whose
+          item value is `MISC`, `Mode_` `Text`, `SentOrReceived` `Sent`, and the program's note: the outcome's line
+          ("Podium review invitation request successfully sent.", "... failed because there was no phone number. Error
+          code: -100", "... the patient doesn't accept texts and there was no email address. Error code: -200", "The
+          request failed because an identical request was previously sent." for 422, "The request failed to reach
+          Podium with error code: <n>" for another 4xx, "The request was rejected by the Podium server with error
+          code: <n>" for 5xx, "The request failed to send with error code: <n>"), then "The information sent in the
+          request was:" with the first name, last name, e-mail and the phone number accepted or the numbers tried.
+          Emits `commlog.created`.
+        - *Items:* one per appointment (`AptNum`, `PatNum`): `Sent` (`Channel` `Text` with the number, or `Email`),
+          `Skipped` `AlreadySent` (422), `Skipped` `NoAddress` (-100, -200), `Failed` `ProviderRejected` (another 4xx)
+          or `ProviderUnavailable` (5xx, no answer), `ReasonDetail` the status code.
+
+        *CareCredit* (feature `CareCredit`, with the operations under `/carecredit`; the API is the one writer of
+        `carecreditwebresponse`):
+        - `CareCreditResults` (category `Billing`; every minute; settings `PrefillLifetimeHours` 72,
+          `BatchLifetimeHours` 24, `RefusalsBeforeGivingUp` 3): each row `Created` or `Pending`. *Expiry first:* a row
+          open longer than its lifetime since `DateTimePending` (else `DateTimeEntry`) becomes `Expired` (a batch row,
+          `ExpiredBatch`) with `DateTimeExpired`. *When a row is due* (it needs a reference ID): a page's row every
+          minute for its first 15 minutes, every 10 minutes until 4 hours, then hourly; a batch row from the day's
+          pullback time (the time of day of the preference `CareCreditBatchPullbackDateTime`, 07:50 when not set) or 15
+          minutes after it was sent, whichever is later, then every 15 minutes. A row is re-read before its outcome is
+          applied and left when it is no longer pending.
+        - *Applying an outcome* (also `pullbackCareCreditResponse`): the row gets the answer (Social Security number and
+          birth date removed), its transaction type and amount when given, and its status unless still open; a batch
+          row answered with an unknown status and an error becomes `BatchError`; the status's time is set
+          (`DateTimeCompleted` for completed and acknowledged statuses, `DateTimeLastError` for errors,
+          `DateTimeExpired`, else `DateTimePending`). A batch error saying the merchant is closed puts an `x` in front of
+          that merchant number in every CareCredit `CareCreditMerchantNumber` program link property and
+          `providerclinic.CareCreditMerchantId` that holds it. A row that was pending and is now `Completed` as a
+          purchase or refund: with no payment and a patient, the row is first claimed (set `Completed` only where its
+          `PayNum` is 0 and it is still pending; nothing more unless exactly that row changed, so no outcome is ever
+          paid twice), then one payment is made as the program's `Payments.InsertFromCareCredit` makes it (the amount,
+          a refund negative; today; `PaymentSource` `CareCredit`; `PayType` the clinic's `CareCreditPaymentType`;
+          `ProcessStatus` `OnlinePending`, or `OnlineProcessed` when the preference `OnlinePaymentsMarkAsProcessed` is
+          on; `IsCcCompleted`; the note and merchant fee from the answer; pay splits as the program's automatic split of
+          an online payment; the family's aging; the security log `PaymentCreate` "CareCredit payment by <name>,
+          <amount>") and the row gets its `PayNum`; with a payment not yet completed, that payment is completed
+          (`IsCcCompleted`, `PaymentSource` `CareCredit`, the note added once, the merchant fee). For a row that was
+          pending, with a patient, and is now `PreApproved`, `Declined`, `AccountFound`, `AccountNotFoundQS`, `DupQS` or
+          `CallForAuth`: the patient's CareCredit status field (the patient field definition of type
+          `CareCreditStatus`) gets the status's description, copied for a batch row to the guarantor's minors (under 18
+          with a birth date); `PreApproved` with an amount sets the pre-approval amount field and the available credit
+          field to "N/A", `AccountFound` with an amount the reverse (amounts in the practice's currency format). A field
+          whose definition is missing is not written. Payments and pay splits are billing writes: the job makes them
+          because otherwise they become work for staff (decision 2026-11-28).
+        - *Refusals:* HTTP 403 or 404 for a row is retried at its next times; after `RefusalsBeforeGivingUp` in a row it
+          becomes `ErrorAcknowledged` with "Pullback refused (HTTP <n>). The transaction may have been made under a
+          different integration.". 401 stops the pass (and the alert above).
+        - `CareCreditQuickScreen` (category `Patients`; `TriggerFrom` `Practice`: daily at the time of day of the
+          preference `CareCreditBatchProcessDateTime`, 07:20 when not set; needs the program link's batch path): once
+          a practice day (no request when a run already sent today's batch, or the program's own claim
+          `CareCreditBatchLastRunDate` is today). For the practice, and with clinics each clinic, whose mode
+          (`QSBatchEnabled`, the clinic's else the practice's) is not `Off` and which has a usable merchant number (by
+          provider: each appointment's provider's): the appointments starting tomorrow through `CareCreditQSBatchDays`
+          (2, 3 or 4; default 2) days ahead, of the clinic, not broken, unscheduled, planned or notes. Patients are
+          left out when they had in the last 60 days a completed or expired batch row, a batch row still pending, or a
+          batch error for invalid input or a closed merchant. In `On (with Bal)` only appointments with an estimated
+          patient portion over 1; a minor is screened through an adult guarantor (none: a `BatchError` row "Minor
+          patient with no adult guarantor."); first and last name, street, city, state, ZIP and phone are required, and
+          for `Lookup Only` the SSN's last four digits (missing: a `BatchError` row "Missing ...."); one request per
+          patient, the largest appointment fee (the sum of its procedures' fees) rounded to the dollar. By provider, a
+          provider without a usable merchant number gives a `BatchError` row "Provider '<abbr>' has no usable
+          CareCredit merchant number for this clinic.". Each request is a row (`ServiceType` `Batch`, `Created`, then
+          `Pending` with the reference ID, or `BatchError` with the reason; a merchant-closed answer marks the
+          merchant number closed), about one every half second. A clinic with errors raises the `ItemsFailing` alert
+          `carecredit_batch_errors.<ClinicNum>` ("CareCredit batch errors: <n>", `Resource` `/carecredit/responses`, its
+          `ClinicNum`; each later day with errors is another occurrence), which a person resolves.
+        - *Items:* one per row changed (`PatNum`, `Resource` `/carecredit/responses/<n>`, `Step` `Pullback`,
+          `Expire`, `Submit` or `Error`, `ReasonDetail` the status before and after, never the answer); a payment made
+          or completed is its own item (`Step` `Payment`, `Resource` `/payments/<PayNum>`). Each row changed emits
+          `carecredit.response.updated`; a payment, `payment.created` or `payment.updated`.
+
+        *PaySimple* (`PaySimpleAchStatus`, category `Billing`; hourly; settings `DaysToTrackSettled` 75; feature
+        `PaySimpleAchStatus`): runs while the program link's `PaySimpleAchStatusCheck` (practice) is not `0`, and
+        always when started by `checkPaySimpleAchPayments`.
+        - *Which payments:* each with a PaySimple transaction number (`ExternalId`) whose `PaymentStatus` is
+          `PaySimpleAchPosted`, or `PaySimpleAchSettled` with `PayDate` in the last `DaysToTrackSettled` days, grouped by
+          the credentials of the payment's clinic (the clinic's, else the default; none: skipped and counted).
+        - *Asking:* each posted payment with `GET /v4/payment/{id}`, about one a second; for the settled ones, one paged
+          list per set of credentials of payments `Returned`, `ReverseNSF` or `ChargeBack` since that date (at most 50
+          pages), matched by transaction number.
+        - *Applying:* PaySimple's `Settled`, `Reversed`, `ReversePosted`, `RefundSettled` give `PaySimpleAchSettled`;
+          `Returned`, `ReverseNSF`, `ChargeBack`, `Failed`, `Voided` give `PaySimpleAchFailed`; `Pending`, `Posted` and
+          anything else leave it. A change is made only when the payment still has the status and transaction number
+          read (a person's change wins): `PaymentStatus`, one line added to `PayNote` (as the program's, for example
+          "PaySimple ACH settled 2026-10-21", or the return's reason and code), the security log `PaymentEdit`
+          ("PaySimple ACH status check changed the payment of <amount> dated <date> from <status> to <status>."), and
+          for a failure the `NeedsPerson` alert `paysimple_ach_failed.<PayNum>` (`Resource` `/payments/<PayNum>`, its
+          clinic; `Detail` the program's text: the amount, splits and deposits were not changed, correct the account by
+          hand; the patient number, date, amount, transaction number and the note line), which a person resolves. The
+          amount, pay splits and deposits are never changed. Emits `payment.updated`.
+        - *Items:* one per payment changed (`Step` `Status`, `Resource` `/payments/<PayNum>`, `PatNum`, `ReasonDetail`
+          the two statuses), one `Failed` per problem (`ReasonDetail` without keys or account numbers), and a summary
+          (`Step` `Summary`): checked, marked settled, marked failed, skipped for a clinic with no credentials.
 
         **The insurance check's two writes** (decision 2026-12-12). Each is done only when the program's preference of the
         same name is on (`preference`, read when the answer is settled) and its feature is listed on `/workflow/jobs`; only

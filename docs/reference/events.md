@@ -8,6 +8,8 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 |---|---|---|---|
 | `settings.updated` | `/settings/values` | Settings of a part changed (the part and the keys changed, never the values). | any signed-in user |
 | `subscription.failing` | `/subscriptions` | A webhook subscription stopped receiving deliveries after 3 days of retries. | `ApiSubscription` |
+| `programlink.updated` | `/programlinks` | A program link's credentials were set or cleared, or a test was recorded (never a value). | `Setup` |
+| `carecredit.response.updated` | `/carecredit/responses` | A CareCredit transaction or QuickScreen row was made or changed. The event names the row and its patient. | `AccountModule` |
 | `auth.session.created` | `/auth/sessions` | A session was opened (staff sign-in, a patient token, a shared-device session). | `SecurityAdmin` |
 | `auth.session.revoked` | `/auth/sessions` | A session ended: signed out, revoked, expired by inactivity, or ended because its client was revoked. | `SecurityAdmin` |
 | `auth.user.lockedout` | `/userods` | A user was locked out after repeated failed sign-ins. | `SecurityAdmin` |

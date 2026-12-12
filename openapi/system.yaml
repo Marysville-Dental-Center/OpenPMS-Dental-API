@@ -4,9 +4,21 @@ x-tags:
     description: The practice's behaviour values in one catalog, each a setting staff change, a value read from the practice's setup, or a constant.
   - name: System
     description: What the server implements, whether it is healthy, and how clients hear about changes.
+  - name: Program link credentials
+    description: >-
+      The program's program links whose calls to an outside party the API makes (their periodic work runs in the API):
+      their credentials, kept in the API's key store and never returned, and a connection test.
+  - name: CareCredit
+    description: >-
+      The program link CareCredit (patient financing), whose whole connection is the API's: hosted pages, results and
+      the transaction and QuickScreen rows (`carecreditwebresponse`), of which the API is the one writer.
+  - name: PaySimple
+    description: The program link PaySimple's ACH payments, whose status the API keeps.
 x-events:
   - {Type: settings.updated, Resource: /settings/values, Description: 'Settings of a part changed (the part and the keys changed, never the values).', Permission: []}
   - {Type: subscription.failing, Resource: /subscriptions, Description: A webhook subscription stopped receiving deliveries after 3 days of retries., Permission: [ApiSubscription]}
+  - {Type: programlink.updated, Resource: /programlinks, Description: 'A program link''s credentials were set or cleared, or a test was recorded (never a value).', Permission: [Setup]}
+  - {Type: carecredit.response.updated, Resource: /carecredit/responses, Description: 'A CareCredit transaction or QuickScreen row was made or changed. The event names the row and its patient.', Permission: [AccountModule]}
 paths:
   /health:
     get:
@@ -232,6 +244,451 @@ paths:
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "404": {$ref: 'common.yaml#/components/responses/NotFound'}
         "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /programlinks:
+    get:
+      operationId: listSystemProgramLinks
+      summary: List the program links whose outside calls the API makes, with their credentials' state and last test.
+      description: |
+        The Open PMS program's program links (Setup > Program Links; the `program` rows) whose calls to an outside
+        party the API makes itself, because their periodic work runs in the API (decision 2026-12-12). Each is off
+        until the practice turns it on: the API calls the outside party only while the program link is enabled
+        (`program.Enabled`, set in the program) and its credentials are set here. Their other settings stay the
+        program link's own (`programproperty`), edited in the program's setup windows and read by the API.
+
+        **Credentials are kept by the API in its key store** (sealed at rest with a key the host's key store holds),
+        never in the practice database, never returned to a client, never logged and never part of an event: a
+        client sends them with `setSystemProgramLinkCredentials` and sees only whether each is set, when and by whom.
+        The program link's credential properties in `programproperty` are no longer read for these calls.
+
+        | `ProgName` | Credentials (`Name`, scope) | What the API does with them | Feature on `/programlinks` |
+        |---|---|---|---|
+        | `Podium` | `ApiToken` (practice) | Sends review invitations: the `PodiumInvitations` workflow job | `Podium` |
+        | `CareCredit` | `ClientId`, `ClientSecret` (practice) | The whole CareCredit area: every call to the financing vendor (hosted pages, results, batch QuickScreen) and the one writer of `carecreditwebresponse` (`/carecredit`; the `CareCreditResults` and `CareCreditQuickScreen` jobs) | `CareCredit` |
+        | `PaySimple` | `ApiUserName`, `ApiKey` (practice default, and per clinic) | Keeps the ACH payments' status (`/paysimple`; the `PaySimpleAchStatus` job). The program's own card and bank charges are not moved: the program keeps its copy of these credentials for them until the payments area moves | `PaySimpleAchStatus` |
+
+        A credential of scope `Clinic` is set for `ClinicNum` 0 (the practice's default) and may be set for a clinic,
+        which then uses its own; the default applies to a clinic with none, as the program link's properties do. Each
+        feature is listed once the API serves all of that program link's part described in this specification; the
+        Open PMS program then routes the program link through the API on every computer, retires its own timer for
+        it, and sends the credentials it held, with no switch (decision 2026-12-05).
+      tags: [Program link credentials]
+      x-since: "1.0"
+      x-permission: [Setup]
+      responses:
+        "200":
+          description: The program links the API serves.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemProgramLinkList'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /programlinks/{ProgramNum}:
+    parameters:
+      - name: ProgramNum
+        in: path
+        required: true
+        description: The program link (`program.ProgramNum`).
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getSystemProgramLink
+      summary: Get one program link the API serves, with its credentials' state and last test.
+      description: '`404` for a program link the API does not serve.'
+      tags: [Program link credentials]
+      x-since: "1.0"
+      x-permission: [Setup]
+      responses:
+        "200":
+          description: The program link.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemProgramLink'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /programlinks/{ProgramNum}/SetCredentials:
+    parameters:
+      - name: ProgramNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    post:
+      operationId: setSystemProgramLinkCredentials
+      summary: Give the API a program link's credentials for one clinic or the practice, or clear them.
+      description: >-
+        Sets each credential named in `Values` for `ClinicNum` (0: the practice, or the default of a credential of
+        scope `Clinic`); `null` clears one. Names not sent are unchanged. All or nothing: `422` `unknown_credential`
+        for a name the program link does not take, `credential_scope` for a practice credential sent for a clinic,
+        `invalid_credential_value` for an empty value or one over 2000 characters or holding a control character;
+        the problem's `Errors` name the credential, never its value. The values are sealed into the API's key store
+        before the answer; they are never stored in the practice database, returned, logged, kept with the
+        idempotency key, or sent in an event. A changed credential clears the program link's earlier passing test
+        (`Tests`) for that clinic, so a program link that needs one (CareCredit) waits for a new test. Entered in the
+        security log (`ManageHighSecurityProgProperties`, the program link, "Credentials set in the OpenPMS API:"
+        and the names set or cleared, and the clinic), as the program's setup windows log a changed high-security
+        property; emits `programlink.updated`.
+      tags: [Program link credentials]
+      x-since: "1.0"
+      x-permission: [ManageHighSecurityProgProperties]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SystemProgramLinkCredentialsSet'}
+      responses:
+        "200":
+          description: The program link, with its credentials' state after the change.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemProgramLink'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /programlinks/{ProgramNum}/Test:
+    parameters:
+      - name: ProgramNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    post:
+      operationId: testSystemProgramLink
+      summary: Test a program link's connection to its outside party, as the program's setup window's Test button does.
+      description: |
+        Calls the outside party once with the credentials for `ClinicNum` and the program link's saved settings, and
+        says whether it answered as expected. With `Values`, tests those credentials instead, without keeping them
+        (the setup window's test before Save); only a test of the stored credentials is recorded in `Tests`. It never
+        changes a record of the practice. `Message` says what failed in words for staff, never a credential.
+        - `CareCredit`: asks for an access token (the client-credentials grant), as the program's Test connection
+          does, after checking the connection settings are complete (no call when they are not: `Passed` false and the
+          problems). A passing test of the stored credentials records the connection settings it passed with; the
+          CareCredit area is served only while they are unchanged (the program's rule that a changed destination needs
+          a new test).
+        - `PaySimple`: asks for the first customer (`GET /v4/customer?page=1&pagesize=1`) in the clinic's environment.
+        - `Podium`: the program has no test; `409` `test_not_offered`.
+        Emits `programlink.updated` when a test is recorded.
+      tags: [Program link credentials]
+      x-since: "1.0"
+      x-permission: [Setup]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SystemProgramLinkTestRequest'}
+      responses:
+        "200":
+          description: The outcome. A refusal by the outside party is `Passed` false, not an error.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemProgramLinkTest'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /carecredit/pages:
+    post:
+      operationId: openCareCreditPage
+      summary: Start one of CareCredit's hosted pages for a patient, a payment or the practice, and get its address.
+      description: |
+        What the Open PMS program's CareCredit windows do before they show a page (the program's
+        `CareCredit.SendPrefillReturnPageUrl`), done by the API, which makes every call to the financing vendor and
+        is the one writer of `carecreditwebresponse` (feature `CareCredit` on `/programlinks`, decision 2026-12-12):
+        1. *Usable:* the CareCredit program link is enabled, its credentials are set, its connection settings are
+           complete (https addresses, never an Open Dental host; a partner code that is not Open Dental's own `1065`)
+           and a test passed with them (`testSystemProgramLink`); otherwise `409` `program_link_not_usable` with the
+           problems, and nothing is called or written.
+        2. *The merchant number:* `MerchantNumber` when sent (the setup window's admin page for one number), else the
+           one the program uses for `ClinicNum` and `ProvNum` (by provider when the program link's
+           `CareCreditIsMerchantNumberByProv` is on: the provider's `providerclinic.CareCreditMerchantId` for the
+           clinic, else the provider's default; otherwise the clinic's `CareCreditMerchantNumber`, else the
+           practice's). Not 16 digits, or closed (an `x` in front): `422` `merchant_number_unusable`.
+        3. *A credit application* (`AP`) for a clinic where staff may not submit one (the program's
+           `IsStaffApplicationRestricted`: a clinic, else the practice, in California) is `422`
+           `application_restricted`.
+        4. *What the program worked out from earlier rows:* for `QS` without `OriginalReferenceId`, the reference of
+           the patient's (a minor's: the guarantor's) latest batch row whose status is completed (not `DupQS`) or
+           `ExpiredBatch` (the program's `GetOriginalCompletedBatchForPatNum`). With `RefundOfCareCreditWebResponseNum`
+           (`RF` for a recorded purchase, the program's `RefundTransaction`): that row's patient, clinic, amount,
+           reference, merchant number and staff user name, its `PayNum` as the invoice number and the note "Refund
+           PayNum <n>", whatever else is sent.
+        5. *The row:* a `carecreditwebresponse` row is inserted (`ServiceType` `IndividualQS` for `QS`, else
+           `Prefill`; `TransType` `Purchase` for `PR`, `Refund` for `RF`, else `None`; `ProcessingStatus` `Created`;
+           `Amount` the refund amount when one is sent, else the purchase amount; the patient, payment, clinic and
+           merchant number; `LastResponseStr` the landing page and the signed-in user's name, no patient data).
+        6. *The prefill* (an OAuth access token first, the client-credentials grant, kept in memory until 5 minutes
+           before it expires; a refused token is asked for again once): the patient's name, address, phone and e-mail (and birth date only for `AP`; never the
+           Social Security number), the amounts, invoice number, note, promotion code, original reference and the
+           signed-in user's name go to the vendor. Its answer's page address must be on the program link's
+           hosted-page host. On success the row becomes `Pending` with the reference and session IDs; on a refusal or
+           a page address elsewhere, `CreatedError` (or the error status the vendor's answer maps to) with the reason,
+           and `502` with the vendor's status in the problem (`401` refused credentials, which also raises the
+           alert `program_link_credentials_rejected.<ProgramNum>.0`; `422` "Training Suspended"); the vendor
+           unreachable, `503`.
+
+        The client opens `PageUrl` (every page: QuickScreen, application, lookup, purchase, refund, the self-service
+        purchase link, reports, admin); no credential reaches it. The row is then pulled back by the `CareCreditResults`
+        job, or at once with `pullbackCareCreditResponse` when the window closes. Emits `carecredit.response.updated`.
+      tags: [CareCredit]
+      x-since: "1.0"
+      x-permission: [AccountModule, AppointmentsModule, PaymentCreate, Setup]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SystemCareCreditPageRequest'}
+      responses:
+        "201":
+          description: The page's address and the row made for it.
+          headers:
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemCareCreditPage'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        "502": {$ref: 'common.yaml#/components/responses/Problem'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /carecredit/responses/{CareCreditWebResponseNum}:
+    parameters:
+      - name: CareCreditWebResponseNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      operationId: getCareCreditResponse
+      summary: Get one CareCredit transaction or QuickScreen row, with the payment note and fee it gives.
+      tags: [CareCredit]
+      x-since: "1.0"
+      x-permission: [AccountModule, AppointmentsModule, PaymentCreate]
+      responses:
+        "200":
+          description: The row.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemCareCreditResponse'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /carecredit/responses/{CareCreditWebResponseNum}/Pullback:
+    parameters:
+      - name: CareCreditWebResponseNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    post:
+      operationId: pullbackCareCreditResponse
+      summary: Ask the vendor for a pending row's outcome now, as when its hosted page closes.
+      description: |
+        For a row still pending (`Created` or `Pending`) with a reference ID, while the program link is usable; any
+        other row is returned unchanged with `PulledBack` false, and nothing is called. The outcome is applied:
+        - `ApplyResults` true (the default; a non-modal page that closed, the CareCredit window's QuickScreen
+          re-check): as the `CareCreditResults` job applies a pullback ("The CareCredit jobs" in
+          `listWorkflowJobTypes`): the row's status, response, amount and type; the patient's CareCredit fields; a
+          completed purchase or refund with no payment becomes exactly one payment, and one with a payment completes it.
+        - `ApplyResults` false (the payment window's purchase, which completes its own open payment from the row): the
+          row only (status, response, amount and type), as the program's `CareCredit.UpdateWebResponse`; no patient
+          field or payment is written.
+        The vendor refusing the credentials is `502` (and the alert `program_link_credentials_rejected.<ProgramNum>.0`);
+        unreachable, `503`; the row is unchanged by either. Emits `carecredit.response.updated` when the row changed.
+      tags: [CareCredit]
+      x-since: "1.0"
+      x-permission: [AccountModule, AppointmentsModule, PaymentCreate]
+      x-billing-write-when: ApplyResults is true and a completed purchase or refund makes or completes a payment
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ApplyResults: {type: boolean, default: true, description: 'False: update the row only.'}
+      responses:
+        "200":
+          description: The row after the pullback.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemCareCreditResponse'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "502": {$ref: 'common.yaml#/components/responses/Problem'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /carecredit/responses/{CareCreditWebResponseNum}/ClearPayment:
+    parameters:
+      - name: CareCreditWebResponseNum
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    post:
+      operationId: clearCareCreditResponsePayment
+      summary: Unlink a row from the payment the payment window saved for it, when its purchase was not completed.
+      description: >-
+        Sets the row's `PayNum` to 0, as the program's payment window does when the purchase page closed without a
+        completed purchase (or the patient was sent the link): a purchase the patient completes later then becomes a
+        payment of its own. A row whose status is `Completed` keeps its payment (`409` `row_completed`). Emits
+        `carecredit.response.updated`.
+      tags: [CareCredit]
+      x-since: "1.0"
+      x-permission: [PaymentCreate]
+      x-no-body: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      responses:
+        "200":
+          description: The row.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemCareCreditResponse'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /carecredit/responses/Acknowledge:
+    post:
+      operationId: acknowledgeCareCreditErrors
+      summary: Mark error rows acknowledged, as the CareCredit Transactions window's Acknowledge does.
+      description: >-
+        Each row named whose status is an error (`BatchError`, `CreatedError`, `UnknownError`) becomes
+        `ErrorAcknowledged`, with its completion time; a row whose response says the merchant is closed is left as it
+        is and counted in `SkippedMerchantClosed` (the program's rule: such rows are not retried); rows already
+        acknowledged, or not errors, are counted in `Unchanged`. Emits `carecredit.response.updated` per row changed.
+      tags: [CareCredit]
+      x-since: "1.0"
+      x-permission: [AccountModule]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SystemCareCreditResponseNums'}
+      responses:
+        "200":
+          description: The counts.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemCareCreditResponseChanges'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /carecredit/responses/Reprocess:
+    post:
+      operationId: reprocessCareCreditBatches
+      summary: Put expired batch QuickScreen rows back to pending, as the CareCredit Transactions window's Reprocess does.
+      description: >-
+        Each row named whose status is `ExpiredBatch` becomes `Pending` again with `DateTimePending` now, so the
+        `CareCreditResults` job pulls it back from the next pass for another day; other rows are counted in
+        `Unchanged`. Emits `carecredit.response.updated` per row changed.
+      tags: [CareCredit]
+      x-since: "1.0"
+      x-permission: [AccountModule]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SystemCareCreditResponseNums'}
+      responses:
+        "200":
+          description: The counts.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemCareCreditResponseChanges'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /paysimple/achpayments/Check:
+    post:
+      operationId: checkPaySimpleAchPayments
+      summary: Check every tracked ACH payment's status now, as PaySimple Setup's "Check ACH statuses now" does.
+      description: >-
+        Starts a run of the practice's `PaySimpleAchStatus` workflow job now (as `runWorkflowJob`), also while the
+        program link's hourly check (`PaySimpleAchStatusCheck`) is off, as the program's button does; not while the
+        program link is disabled (`409` `program_link_not_usable`). One run at a time (`409` `run_in_progress`). The
+        run's counts (checked, settled, failed, skipped for a clinic with no credentials, problems) are in its items
+        and its summary item ("The program links' jobs" in `listWorkflowJobTypes`).
+      tags: [PaySimple]
+      x-since: "1.0"
+      x-permission: [Setup]
+      x-no-body: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      responses:
+        "202":
+          description: The run is queued.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemProgramLinkRunStarted'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /paysimple/achpayments/{PayNum}/Check:
+    parameters:
+      - name: PayNum
+        in: path
+        required: true
+        description: The payment (`payment.PayNum`).
+        schema: {type: integer, format: int64, minimum: 1}
+    post:
+      operationId: checkPaySimpleAchPayment
+      summary: Check one payment's ACH status now, as the payment window's "Check ACH status" does.
+      description: >-
+        For a payment with a PaySimple transaction number (`ExternalId`) whose `PaymentStatus` is
+        `PaySimpleAchPosted` or `PaySimpleAchSettled`, whatever its date: asks PaySimple for the payment
+        (`GET /v4/payment/{id}`, with its clinic's credentials) and applies the answer as the `PaySimpleAchStatus`
+        job does (the new status, the note line, the security log entry, and for a failure the alert). Any other
+        payment is answered with `SkipReason` and nothing is called; a clinic with no credentials,
+        `SkippedNoCredentials` true. A PaySimple error for the payment is in `Problems`; the program link disabled is
+        `409` `program_link_not_usable`. Emits `payment.updated` when the status changed.
+      tags: [PaySimple]
+      x-since: "1.0"
+      x-permission: [PaymentEdit]
+      x-billing-write: true
+      x-no-body: true
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      responses:
+        "200":
+          description: What the check found.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemPaySimpleAchCheck'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /settings/catalog:
     get:
@@ -478,6 +935,197 @@ components:
         Items: {type: array, items: {$ref: '#/components/schemas/SystemSubscription'}}
         Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
         ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    SystemProgramLinkCredentialScope:
+      type: string
+      description: '`Practice`: one value for the practice (`ClinicNum` 0). `Clinic`: a default (`ClinicNum` 0) and, for a clinic, its own.'
+      enum: [Practice, Clinic]
+    SystemProgramLinkCredential:
+      type: object
+      description: One credential's state for one clinic (0 for the practice or the default). Never its value.
+      required: [Name, ClinicNum, IsSet]
+      properties:
+        Name: {type: string, examples: [ApiToken]}
+        ClinicNum: {type: integer, format: int64, minimum: 0}
+        IsSet: {type: boolean}
+        DateTimeSet: {type: [string, 'null'], format: date-time, description: When it was last set; null when not set.}
+        SetByUserNum: {type: [integer, 'null'], format: int64, description: Who set it.}
+    SystemProgramLinkTest:
+      type: object
+      required: [ProgramNum, ClinicNum, Passed, DateTimeTested]
+      properties:
+        ProgramNum: {type: integer, format: int64}
+        ClinicNum: {type: integer, format: int64, minimum: 0}
+        Passed: {type: boolean}
+        Message: {type: [string, 'null'], maxLength: 1000, description: 'What failed, for staff; null when it passed. Never a credential or the outside party''s raw answer.'}
+        DateTimeTested: {type: string, format: date-time}
+        UsedStoredCredentials: {type: boolean, description: False when the test used credentials sent with it (not recorded).}
+    SystemProgramLink:
+      type: object
+      required: [ProgramNum, ProgName, Enabled, Usable, CredentialNames, Credentials, Tests]
+      properties:
+        ProgramNum: {type: integer, format: int64}
+        ProgName: {type: string, description: 'The program link''s fixed name (`program.ProgName`).', examples: [Podium]}
+        Enabled: {type: boolean, description: 'Whether the practice enabled the program link in the program (`program.Enabled`); read only here.'}
+        Usable:
+          type: boolean
+          description: >-
+            Whether the API calls the outside party for it now: enabled, the credentials it needs set (for a credential
+            of scope `Clinic`, at least the default), its settings complete, and for CareCredit a passing test with the
+            current connection settings.
+        Problems:
+          type: array
+          description: Why it is not usable, in words for staff (a missing credential, an incomplete setting, a test needed).
+          items: {type: string}
+        CredentialNames:
+          type: array
+          description: The credentials it takes.
+          items:
+            type: object
+            required: [Name, Scope]
+            properties:
+              Name: {type: string}
+              Scope: {$ref: '#/components/schemas/SystemProgramLinkCredentialScope'}
+              Description: {type: string}
+        Credentials:
+          type: array
+          description: Each credential's state for each clinic it was set for (and for 0).
+          items: {$ref: '#/components/schemas/SystemProgramLinkCredential'}
+        Tests:
+          type: array
+          description: The last recorded test of the stored credentials, per clinic.
+          items: {$ref: '#/components/schemas/SystemProgramLinkTest'}
+        LastError:
+          type: [string, 'null']
+          description: >-
+            The last refusal of the credentials by the outside party, for the setup window (the program's
+            `CareCreditLastAuthError`); cleared by a call that succeeds.
+    SystemProgramLinkList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/SystemProgramLink'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    SystemProgramLinkCredentialsSet:
+      type: object
+      required: [ClinicNum, Values]
+      properties:
+        ClinicNum: {type: integer, format: int64, minimum: 0, description: '0: the practice, or the default of a credential of scope `Clinic`.'}
+        Values:
+          type: object
+          writeOnly: true
+          minProperties: 1
+          description: Credential name to value; `null` clears it. Never stored outside the key store, never returned.
+          additionalProperties: {type: [string, 'null'], maxLength: 2000}
+    SystemProgramLinkTestRequest:
+      type: object
+      required: [ClinicNum]
+      properties:
+        ClinicNum: {type: integer, format: int64, minimum: 0}
+        Values:
+          type: object
+          writeOnly: true
+          description: Credentials to test instead of the stored ones (names as `CredentialNames`); not kept.
+          additionalProperties: {type: string, maxLength: 2000}
+    SystemProgramLinkRunStarted:
+      type: object
+      required: [JobNum, RunNum]
+      properties:
+        JobNum: {type: integer, format: int64}
+        RunNum: {type: integer, format: int64, description: 'The run, as `getWorkflowRun` shows it.'}
+    SystemCareCreditLandingPage:
+      type: string
+      description: >-
+        The hosted page to start, as the program names them: `QS` QuickScreen (accept or decline a pre-approval), `AP`
+        credit application, `LU` cardholder lookup, `PR` purchase, `RF` refund, `HM` the merchant's home page
+        (with `ServiceType` `R` reports, `A` admin, `L` lookup).
+      enum: [QS, AP, LU, PR, RF, HM]
+    SystemCareCreditPageRequest:
+      type: object
+      required: [LandingPage, ClinicNum]
+      properties:
+        LandingPage: {$ref: '#/components/schemas/SystemCareCreditLandingPage'}
+        ServiceType:
+          type: string
+          enum: [C, L, R, A]
+          default: C
+          description: 'The home page''s refinement (the program''s `EnumCareCreditPrefillServiceType`); `C` for the other pages.'
+        PatNum: {type: [integer, 'null'], format: int64, description: The patient; null for the home pages.}
+        ClinicNum: {type: integer, format: int64, minimum: 0}
+        ProvNum: {type: integer, format: int64, minimum: 0, description: 'The provider whose merchant number is used when the practice uses one per provider.'}
+        IsProvOverride: {type: boolean, default: false, description: 'Use the provider''s merchant number even when the practice does not use one per provider (the setup window''s admin page for a provider).'}
+        MerchantNumber: {type: [string, 'null'], pattern: '^[0-9]{16}$', description: The merchant number to use instead of the one worked out.}
+        PayNum: {type: integer, format: int64, minimum: 0, description: 'The payment the payment window saved for a purchase; 0 for none.'}
+        PurchaseAmount: {type: number, x-money: true, minimum: 0}
+        RefundAmount: {type: number, x-money: true, minimum: 0}
+        EstimatedFeeAmount: {type: number, x-money: true, minimum: 0}
+        InvoiceNumber: {type: string, maxLength: 50}
+        NoteMemo: {type: string, maxLength: 255}
+        PromoCode: {type: string, maxLength: 50}
+        OriginalReferenceId: {type: string, maxLength: 100, description: 'For `QS`, the latest batch reference (worked out when not sent); for `RF`, the purchase''s reference.'}
+        RefundOfCareCreditWebResponseNum: {type: integer, format: int64, minimum: 1, description: 'For `RF`: the recorded purchase to refund, whose values are used.'}
+    SystemCareCreditPage:
+      type: object
+      required: [CareCreditWebResponseNum, PageUrl]
+      properties:
+        CareCreditWebResponseNum: {type: integer, format: int64}
+        PageUrl: {type: string, format: uri, description: 'The hosted page, on the program link''s hosted-page host. Open it at once: it holds a session.'}
+        SessionId: {type: string, description: The vendor's session ID for the page.}
+        RefNumber: {type: string, description: The vendor's reference ID.}
+    SystemCareCreditResponse:
+      type: object
+      description: >-
+        A `carecreditwebresponse` row (the program's CareCredit Transactions window lists them), with what the program
+        works out from its stored response. `LastResponseStr` (the vendor's answer, with any Social Security number and
+        birth date removed) is not returned.
+      required: [CareCreditWebResponseNum, PatNum, PayNum, ClinicNum, ProcessingStatus, ServiceType, TransType]
+      properties:
+        CareCreditWebResponseNum: {type: integer, format: int64}
+        PatNum: {type: integer, format: int64}
+        PayNum: {type: integer, format: int64}
+        ClinicNum: {type: integer, format: int64}
+        ProcessingStatus: {type: string, description: 'The program''s `CareCreditWebStatus` name, for example `Pending`, `Completed`, `PreApproved`, `BatchError`, `ExpiredBatch`.'}
+        ServiceType: {type: string, enum: [Batch, Prefill, IndividualQS]}
+        TransType: {type: string, enum: [None, Purchase, Refund]}
+        RefNumber: {type: string}
+        MerchantNumber: {type: string}
+        Amount: {type: number, x-money: true}
+        DateTimeEntry: {type: string, format: date-time}
+        DateTimePending: {type: [string, 'null'], format: date-time}
+        DateTimeCompleted: {type: [string, 'null'], format: date-time}
+        DateTimeExpired: {type: [string, 'null'], format: date-time}
+        DateTimeLastError: {type: [string, 'null'], format: date-time}
+        PaymentNote: {type: string, description: 'The payment note the row gives, as the program''s `CareCredit.GetFormattedNote` ("CareCredit Purchase - Ref ID: ... - Promotion: ... - Amount: ...").'}
+        MerchantFee: {type: number, x-money: true, description: The merchant fee from the stored response, as a positive number.}
+        ErrorDescription: {type: [string, 'null'], description: 'For an error row, the reason (the vendor''s or the batch''s own).'}
+        PulledBack: {type: boolean, description: '`pullbackCareCreditResponse` only: whether the vendor was asked.'}
+    SystemCareCreditResponseNums:
+      type: object
+      required: [CareCreditWebResponseNums]
+      properties:
+        CareCreditWebResponseNums:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items: {type: integer, format: int64, minimum: 1}
+    SystemCareCreditResponseChanges:
+      type: object
+      required: [Changed, Unchanged]
+      properties:
+        Changed: {type: integer}
+        Unchanged: {type: integer}
+        SkippedMerchantClosed: {type: integer, description: Error rows left because the merchant is closed (Acknowledge only).}
+    SystemPaySimpleAchCheck:
+      type: object
+      required: [PayNum, Checked]
+      properties:
+        PayNum: {type: integer, format: int64}
+        Checked: {type: boolean, description: PaySimple was asked.}
+        SkipReason: {type: [string, 'null'], description: 'Why it was not checked ("This is not a PaySimple ACH payment that is waiting to settle.").'}
+        SkippedNoCredentials: {type: boolean}
+        PaymentStatusBefore: {type: [string, 'null'], description: The payment's `PaymentStatus` before.}
+        PaymentStatus: {type: [string, 'null'], description: 'Its `PaymentStatus` now (`PaySimpleAchPosted`, `PaySimpleAchSettled`, `PaySimpleAchFailed`).'}
+        Problems: {type: array, items: {type: string}, description: 'Problems, never keys or account numbers.'}
     SystemSettingsPart:
       type: string
       enum: [Analytics, Comm, Forms, Frontdesk, Maintenance, PatientMe, Recalls, Scheduling, Speech, Workflow]
