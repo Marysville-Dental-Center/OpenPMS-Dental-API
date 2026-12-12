@@ -16,7 +16,7 @@ What the Open PMS program's CareCredit windows do before they show a page (the p
 `CareCredit.SendPrefillReturnPageUrl`), done by the API, which makes every call to the financing vendor and
 is the one writer of `carecreditwebresponse` (feature `CareCredit` on `/programlinks`, decision 2026-12-12):
 1. *Usable:* the CareCredit program link is enabled, its credentials are set, its connection settings are
-   complete (https addresses, never an Open Dental host; a partner code that is not Open Dental's own `1065`)
+   complete (https addresses, never an Open Dental host; the partner code Synchrony issued the practice, set, and never Open Dental's own `1065`)
    and a test passed with them (`testSystemProgramLink`); otherwise `409` `program_link_not_usable` with the
    problems, and nothing is called or written.
 2. *The merchant number:* `MerchantNumber` when sent (the setup window's admin page for one number), else the

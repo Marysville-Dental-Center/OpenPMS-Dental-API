@@ -102,6 +102,9 @@ which Open Dental's background service sent, run by the API, which keeps their c
   or `Unknown` while the preference `TextMsgOkStatusTreatAsNo` is on) is invited by e-mail only (none: no call);
   otherwise the wireless, then the home phone (digits only), until one is accepted, each request carrying the
   e-mail too.
+- *As the practice's integration:* each request names the integration with the program link's "Integration
+  name", which Podium issues the practice (no default; Open Dental's `opendental` is refused); without it the
+  program link is not usable and nothing is sent.
 - *What is written:* one `commlog` per appointment, as the program's: `CommDateTime` and `DateTimeEnd` now,
   `UserNum` 0, `CommSource` `ProgramLink`, the program link's `ProgramNum`, `CommType` the commlog type whose
   item value is `MISC`, `Mode_` `Text`, `SentOrReceived` `Sent`, and the program's note: the outcome's line

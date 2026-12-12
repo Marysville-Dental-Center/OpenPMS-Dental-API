@@ -2,7 +2,7 @@
 
 # PaySimple
 
-The program link PaySimple's ACH payments, whose status the API keeps.
+The payment program link PaySimple, whose calls the API makes: the desk's charges, voids, returns and saved accounts, the webhook review, and the ACH payments' status. The payments themselves stay the program's.
 
 [Reference index](README.md)
 
@@ -50,6 +50,206 @@ Operation: `checkPaySimpleAchPayment` · since 1.0 · permission: `PaymentEdit` 
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
 
+### `POST /paysimple/payments`
+
+**Charge a card or a bank account at PaySimple, as the program's PaySimple window does for a sale.**
+
+The payment window's PaySimple sale (the program's `FormPaySimple` from `FormPayment`, and from Edit
+Insurance Payment for a prepaid insurance card), made by the API, which keeps PaySimple's credentials (feature
+`PaySimple` on `/programlinks`, decision 2026-12-12). The program keeps its own entry window, keyed or swiped
+as today: no hosted card form is involved. The card or bank details travel in this request only; the API
+sends them to PaySimple and keeps none of them (not stored, not logged, not part of an idempotency record or
+an event). The program's checks come first: the program link usable for the clinic (its credentials, else the
+default's, and the card payment type set; otherwise `409` `program_link_not_usable`).
+1. *The PaySimple customer:* with `PatNum`, the patient's linked customer (`patientlink`, `LinkType`
+   `PaySimple`), else a new one (`POST /v4/customer`: first and last name, `CustomerAccount` "PatNum: <n>") and
+   its `patientlink` row. Without `PatNum` (a prepaid insurance card), a new customer named "UNKNOWN" and
+   `LastName` (the carrier), with no link.
+2. *The account:* `CreditCardNum`, a saved card or bank account with a PaySimple token, is charged as it is;
+   otherwise the card (`POST /v4/account/creditcard`) or bank account (`POST /v4/account/ach`) is added to the
+   customer. A saved card without a token gets the new token (`creditcard.PaySimpleToken`). A new account is
+   saved as the program saves it when `SaveAccount` is true and the clinic's "prevent saving new cards" property
+   is off: a `creditcard` row (`PatNum`, `CCNumberMasked`, `CCExpiration`, `CCSource` `PaySimple` or
+   `PaySimpleACH`, `PaySimpleToken`, `ItemOrder` after the patient's others, `ClinicNum`) with the security log
+   `CreditCardEdit` "Credit Card Added".
+3. *The charge:* `POST /v4/payment` with the account, the amount, the CVV for a card, `PaymentSubType` `Swipe`
+   for a swiped card, `Moto` for a keyed one, `PPD` for a bank account, and a new `OrderId`. A charge is never
+   sent twice: an answer not received is looked up once by the `OrderId` among the customer's payments; found,
+   it is the outcome; not found, `Outcome` `Unknown` with the `OrderId` and the program's text (check
+   PaySimple before charging again). A replay of the same `Idempotency-Key` returns the first outcome and
+   charges nothing.
+4. *A customer PaySimple no longer has:* `409` `paysimple_customer_missing` with the customer ID, nothing
+   charged; the program asks the person, as now, and sends the request again with `ReplaceMissingCustomer`
+   true: the patient's `patientlink` rows to that customer are deleted and a new customer is made.
+The API writes no `payment`: the outcome (PaySimple's payment ID, status, authorization code, the program's
+receipt and note text, the masked number, the account's source and saved `CreditCardNum`) is returned to the
+payment window, which fills and saves the payment it holds as it does today (`Receipt`, `PayNote`,
+`PaymentSource`, `PayType`, and for a bank account `ExternalId` and `PaymentStatus` `PaySimpleAchPosted`, then
+followed by `PaySimpleAchStatus`). The payments area stays the program's until it moves.
+
+Operation: `chargePaySimple` · since 1.0 · permission: `PaymentCreate`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [SystemPaySimpleChargeRequest](#systempaysimplechargerequest)
+
+| Response | Meaning |
+|---|---|
+| `200` | The outcome. A decline is `Outcome` `Declined`, not an error. (application/json: [SystemPaySimpleOutcome](#systempaysimpleoutcome)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `502` | An error. |
+| `default` | An error. |
+
+### `POST /paysimple/payments/Void`
+
+**Void a PaySimple payment made today, as the PaySimple window's Void and the payment window's void do.**
+
+`PUT /v4/payment/{id}/void` for `PaySimplePaymentId` with the clinic's credentials (the program's `PaySimple.VoidPayment`; possible until PaySimple's batch cut-off). The outcome carries the program's receipt and note text. The API writes no `payment`: the payment window makes its void payment from the payment it holds, as today (`Payments.InsertVoidPayment`). A customer PaySimple no longer has is `409` `paysimple_customer_missing`, as for `chargePaySimple`.
+
+Operation: `voidPaySimplePayment` · since 1.0 · permission: `PaymentCreate` or `PaymentEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [SystemPaySimplePaymentAction](#systempaysimplepaymentaction)
+
+| Response | Meaning |
+|---|---|
+| `200` | The outcome. (application/json: [SystemPaySimpleOutcome](#systempaysimpleoutcome)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `502` | An error. |
+| `default` | An error. |
+
+### `POST /paysimple/payments/Reverse`
+
+**Return (refund) a settled PaySimple payment, as the PaySimple window's Return does.**
+
+`PUT /v4/payment/{id}/reverse` for `PaySimplePaymentId` with the clinic's credentials (the program's `PaySimple.ReversePayment`). The outcome carries the program's receipt and note text; the payment window records the return as its own negative payment, as today. The API writes no `payment`.
+
+Operation: `reversePaySimplePayment` · since 1.0 · permission: `PaymentCreate` or `PaymentEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [SystemPaySimplePaymentAction](#systempaysimplepaymentaction)
+
+| Response | Meaning |
+|---|---|
+| `200` | The outcome. (application/json: [SystemPaySimpleOutcome](#systempaysimpleoutcome)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `502` | An error. |
+| `default` | An error. |
+
+### `POST /paysimple/accounts`
+
+**Save a card or bank account at PaySimple without charging it, as Credit Card Manage and the PaySimple window's Authorization do.**
+
+Steps 1, 2 and 4 of `chargePaySimple` without the charge (the program's `PaySimple.AddCreditCard` and `AddACHAccount`): the customer, the account at PaySimple, and the `creditcard` row with its security log entry (always saved; the clinic's "prevent saving new cards" property off, else `409` `saving_cards_prevented`). The details are kept nowhere but at PaySimple. Returns the saved `CreditCardNum` and the masked number.
+
+Operation: `addPaySimpleAccount` · since 1.0 · permission: `CreditCardEdit` or `PaymentCreate`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [SystemPaySimpleChargeRequest](#systempaysimplechargerequest)
+
+| Response | Meaning |
+|---|---|
+| `200` | The account saved. (application/json: [SystemPaySimpleOutcome](#systempaysimpleoutcome)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `502` | An error. |
+| `default` | An error. |
+
+### `POST /paysimple/accounts/{CreditCardNum}/Remove`
+
+**Delete a saved card's or bank account's token at PaySimple, as Edit Credit Card's Delete does first.**
+
+`DELETE /v4/account/creditcard/{id}` or `DELETE /v4/account/ach/{id}` with the card's clinic's credentials (the program's `PaySimple.DeleteCreditCard`, `DeleteACHAccount`), unless another saved card has the same token (then nothing is called, as the program's `HasDuplicatePaySimpleToken`). The `creditcard` row is not changed: the program deletes or edits it as today. A customer PaySimple no longer has is `409` `paysimple_customer_missing`; with `ReplaceMissingCustomer` the patient's link to it is deleted, as the program does.
+
+Operation: `removePaySimpleAccount` · since 1.0 · permission: `CreditCardEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `CreditCardNum` | path | integer (int64) | **required** · The saved card or bank account (`creditcard.CreditCardNum`) with a PaySimple token. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [SystemPaySimpleRemoveRequest](#systempaysimpleremoverequest)
+
+| Response | Meaning |
+|---|---|
+| `200` | Removed at PaySimple, or nothing to remove (`Removed` false). (application/json: [SystemPaySimpleRemoved](#systempaysimpleremoved)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `502` | An error. |
+| `default` | An error. |
+
+### `GET /paysimple/webhooks`
+
+**List a clinic's PaySimple webhook subscriptions, as PaySimple Setup's review does.**
+
+`GET /ps/webhook/subscriptions` with the clinic's credentials (the program's `PaySimple.GetWebhooks`), so a person can see subscriptions that still send the practice's payment events elsewhere.
+
+Operation: `listPaySimpleWebhooks` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ClinicNum` | query | integer (int64) | **required** · The clinic whose credentials are used (0 the default). |
+
+| Response | Meaning |
+|---|---|
+| `200` | The subscriptions. (application/json: [SystemPaySimpleWebhookList](#systempaysimplewebhooklist)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `502` | An error. |
+| `default` | An error. |
+
+### `POST /paysimple/webhooks/Delete`
+
+**Delete one of a clinic's PaySimple webhook subscriptions, as PaySimple Setup's review does.**
+
+`DELETE /ps/webhook/subscription/{id}` with the clinic's credentials (the program's `PaySimple.DeleteWebhook`), with the security log `Setup` naming the subscription and its address.
+
+Operation: `deletePaySimpleWebhook` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [SystemPaySimpleWebhookDelete](#systempaysimplewebhookdelete)
+
+| Response | Meaning |
+|---|---|
+| `204` | Deleted. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `502` | An error. |
+| `default` | An error. |
+
 ## Schemas
 
 ### SystemPaySimpleAchCheck
@@ -63,6 +263,91 @@ Operation: `checkPaySimpleAchPayment` · since 1.0 · permission: `PaymentEdit` 
 | `PaymentStatusBefore` | string, or null | The payment's `PaymentStatus` before. |
 | `PaymentStatus` | string, or null | Its `PaymentStatus` now (`PaySimpleAchPosted`, `PaySimpleAchSettled`, `PaySimpleAchFailed`). |
 | `Problems` | array of string | Problems, never keys or account numbers. |
+
+### SystemPaySimpleChargeRequest
+
+A sale or a saved account. The card and bank fields are request-only (`writeOnly`): the API passes them to PaySimple and keeps none of them, nowhere (no row, log, event or idempotency record).
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClinicNum` | integer (int64) | **required** · The payment's clinic (0 without clinics); its credentials |
+| `PatNum` | integer (int64) | The patient; 0 for a prepaid insurance card (`LastName` the carrier). |
+| `LastName` | string | For a payment without a patient |
+| `AccountKind` | one of `Card`, `Bank` | **required** |
+| `Amount` | number (double) | The amount to charge (`chargePaySimple`; ignored by `addPaySimpleAccount`). |
+| `CreditCardNum` | integer (int64) | A saved card or bank account to charge instead of the details below. |
+| `CardNumber` | string |  |
+| `ExpirationMonth` | integer |  |
+| `ExpirationYear` | integer |  |
+| `Cvv` | string |  |
+| `BillingZipCode` | string |  |
+| `IsSwiped` | boolean | The card was read by a reader (`PaymentSubType` `Swipe`), else keyed (`Moto`). |
+| `RoutingNumber` | string |  |
+| `AccountNumber` | string |  |
+| `BankName` | string |  |
+| `IsChecking` | boolean |  |
+| `SaveAccount` | boolean | Save a new card or bank account for the patient (a sale; `addPaySimpleAccount` always saves). |
+| `ReplaceMissingCustomer` | boolean | After `409` `paysimple_customer_missing`, the person agreed to replace the link to the missing customer. |
+
+### SystemPaySimpleOutcome
+
+| Field | Type | Notes |
+|---|---|---|
+| `Outcome` | one of `Approved`, `Declined`, `Failed`, `Unknown`, `Saved` | **required** |
+| `PaySimplePaymentId` | string, or null |  |
+| `Status` | string, or null | PaySimple's payment status. |
+| `AuthorizationCode` | string, or null |  |
+| `Amount` | number (double), or null |  |
+| `AccountSource` | one of `PaySimple`, `PaySimpleACH`, `None`, or null | The program's `CreditCardSource`. |
+| `CreditCardNum` | integer (int64), or null | The saved card or bank account. |
+| `MaskedNumber` | string, or null | The last four digits, masked as the program masks them. |
+| `Receipt` | string, or null | The program's receipt text (`ApiResponse.BuildReceiptString`). |
+| `Note` | string, or null | The program's payment note text (`ApiResponse.ToNoteString`). |
+| `FailureDescription` | string, or null | PaySimple's reason for a decline or failure, never card data. |
+| `OrderId` | string, or null | The reference sent with the charge; with `Unknown` |
+
+### SystemPaySimplePaymentAction
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClinicNum` | integer (int64) | **required** |
+| `PaySimplePaymentId` | string | **required** · PaySimple's payment ID (the payment's transaction number). |
+| `PatNum` | integer (int64) | For the receipt's name. |
+
+### SystemPaySimpleRemoveRequest
+
+| Field | Type | Notes |
+|---|---|---|
+| `ReplaceMissingCustomer` | boolean |  |
+
+### SystemPaySimpleRemoved
+
+| Field | Type | Notes |
+|---|---|---|
+| `Removed` | boolean | **required** |
+| `Reason` | string, or null | Why nothing was removed (no token; another saved card has it). |
+
+### SystemPaySimpleWebhookDelete
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClinicNum` | integer (int64) | **required** |
+| `Id` | string | **required** |
+
+### SystemPaySimpleWebhookList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [SystemPaySimpleWebhook](#systempaysimplewebhook) | **required** |
+
+### SystemPaySimpleWebhook
+
+| Field | Type | Notes |
+|---|---|---|
+| `Id` | string | **required** |
+| `Url` | string | **required** |
+| `EventTypes` | array of string | **required** |
+| `IsActive` | boolean | **required** |
 
 ### SystemProgramLinkRunStarted
 

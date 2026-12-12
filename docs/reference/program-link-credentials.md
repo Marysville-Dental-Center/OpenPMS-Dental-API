@@ -27,12 +27,19 @@ The program link's credential properties in `programproperty` are no longer read
 |---|---|---|---|
 | `Podium` | `ApiToken` (practice) | Sends review invitations: the `PodiumInvitations` workflow job | `Podium` |
 | `CareCredit` | `ClientId`, `ClientSecret` (practice) | The whole CareCredit area: every call to the financing vendor (hosted pages, results, batch QuickScreen) and the one writer of `carecreditwebresponse` (`/carecredit`; the `CareCreditResults` and `CareCreditQuickScreen` jobs) | `CareCredit` |
-| `PaySimple` | `ApiUserName`, `ApiKey` (practice default, and per clinic) | Keeps the ACH payments' status (`/paysimple`; the `PaySimpleAchStatus` job), and charges recurring card and bank account charges (the `RecurringCharges` job). The program's own charges at the desk are not moved: the program keeps its copy of these credentials for them until the payments area moves | `PaySimpleAchStatus`, `RecurringCharges` (on `/workflow/jobs`) |
-| `Transworld` | `SftpPassword` (Headquarters, and per clinic) | Sends the account updates of the guarantors placed with the collection agency (the `TransworldSync` job). The program's own messages (the A/R Manager's placements, suspend, reinstate and cancel) are not moved: the program keeps its copy of the password for them until that area moves | `TransworldSync` |
-| `PayConnect` | `ApiKey` (practice), `Secret` (practice default, and per clinic) | Charges recurring charges on PayConnect 2 tokens (the `RecurringCharges` job). The program keeps its copy for its charges at the desk, as for PaySimple | `RecurringCharges` (on `/workflow/jobs`) |
+| `PaySimple` | `ApiUserName`, `ApiKey` (practice default, and per clinic) | Every call to PaySimple: the desk's card and bank charges, voids, returns, saved accounts and webhook review (`/paysimple`), the ACH payments' status (the `PaySimpleAchStatus` job) and recurring card and bank account charges (the `RecurringCharges` job). The program keeps no copy | `PaySimple`, `PaySimpleAchStatus`, `RecurringCharges` (on `/workflow/jobs`) |
+| `Transworld` | `SftpPassword` (Headquarters, and per clinic) | Every message to the collection agency: the A/R Manager's placements, reinstatements, suspensions and cancellations and the Account module's suspension (`/transworld`), and the account updates (the `TransworldSync` job). The program keeps no copy | `Transworld`, `TransworldSync` |
+| `PayConnect` | `ApiKey` (practice), `Secret` (practice default, and per clinic) | Charges recurring charges on PayConnect 2 tokens (the `RecurringCharges` job). The program keeps its copy for its charges at the desk | `RecurringCharges` (on `/workflow/jobs`) |
 | `EdgeExpress` | `XWebID`, `AuthKey`, `TerminalID` (practice default, and per clinic) | Charges recurring charges on EdgeExpress aliases, card not present (the `RecurringCharges` job). The program keeps its copy for its charges at the desk | `RecurringCharges` (on `/workflow/jobs`) |
 | `Xcharge` | `XWebID`, `AuthKey`, `TerminalID` (practice default, and per clinic) | Charges recurring charges on X-Charge aliases through X-Web (the `RecurringCharges` job), as the program's automated mode did; the desktop X-Charge client is never used. The program keeps its copy for its charges at the desk | `RecurringCharges` (on `/workflow/jobs`) |
 | `MeetInTheCloud` | `AppId`, `AppKey` (practice default, and per clinic) | Charges recurring charges on Global Payments V2 saved cards (the `RecurringCharges` job). The program keeps its copy for its charges at the desk | `RecurringCharges` (on `/workflow/jobs`) |
+
+**The practice's own identifiers** (decision 2026-12-12): where a vendor identifies the integration that calls
+it, the API sends the identifier the vendor issued the practice, a property of the program link edited in the
+program's setup window and read by the API, never Open Dental's: Podium's "Integration name" (sent as
+`integrationName`; Open Dental's `opendental` refused) and CareCredit's "Partner code" (`CareCreditPartnerCode`;
+Open Dental's `1065` refused). There is no default: until it is set the program link is not usable
+(`409` `program_link_not_usable`, `Problems` naming it).
 
 A credential of scope `Clinic` is set for `ClinicNum` 0 (the practice's default) and may be set for a clinic,
 which then uses its own; the default applies to a clinic with none, as the program link's properties do. Each
