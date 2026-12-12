@@ -14,8 +14,8 @@ x-tags:
       the transaction and QuickScreen rows (`carecreditwebresponse`), of which the API is the one writer.
   - name: PaySimple
     description: >-
-      The payment program link PaySimple, whose calls the API makes: the desk's charges, voids, returns and saved
-      accounts, the webhook review, and the ACH payments' status. The payments themselves stay the program's.
+      The payment program link PaySimple's periodic and setup calls, which the API makes: the ACH payments' status
+      and the webhook review. The desk's one-time transactions stay the program's (decision 2026-12-12).
   - name: Transworld
     description: >-
       The collection agency program link Transworld, whose messages the API sends: placements, reinstatements,
@@ -265,13 +265,15 @@ paths:
         **Credentials are kept by the API in its key store** (sealed at rest with a key the host's key store holds),
         never in the practice database, never returned to a client, never logged and never part of an event: a
         client sends them with `setSystemProgramLinkCredentials` and sees only whether each is set, when and by whom.
-        The program link's credential properties in `programproperty` are no longer read for these calls.
+        The program link's credential properties in `programproperty` are no longer read for these calls. The program
+        keeps no copy, except PaySimple's (encrypted, for the desk's one-time transactions, which stay the program's;
+        decision 2026-12-12).
 
         | `ProgName` | Credentials (`Name`, scope) | What the API does with them | Feature on `/programlinks` |
         |---|---|---|---|
         | `Podium` | `ApiToken` (practice) | Sends review invitations: the `PodiumInvitations` workflow job | `Podium` |
         | `CareCredit` | `ClientId`, `ClientSecret` (practice) | The whole CareCredit area: every call to the financing vendor (hosted pages, results, batch QuickScreen) and the one writer of `carecreditwebresponse` (`/carecredit`; the `CareCreditResults` and `CareCreditQuickScreen` jobs) | `CareCredit` |
-        | `PaySimple` | `ApiUserName`, `ApiKey` (practice default, and per clinic) | Every call to PaySimple: the desk's card and bank charges, voids, returns, saved accounts and webhook review (`/paysimple`), the ACH payments' status (the `PaySimpleAchStatus` job) and recurring card and bank account charges (the `RecurringCharges` job). The program keeps no copy | `PaySimple`, `PaySimpleAchStatus`, `RecurringCharges` (on `/workflow/jobs`) |
+        | `PaySimple` | `ApiUserName`, `ApiKey` (practice default, and per clinic) | The ACH payments' status (the `PaySimpleAchStatus` job, `/paysimple/achpayments`), recurring card and bank account charges (the `RecurringCharges` job) and the webhook review (`/paysimple/webhooks`). The desk's one-time transactions (charges, voids, returns, saved and removed accounts) stay the program's, so the credentials are kept in both places, each encrypted: the program's copy for the desk, the API's for its calls; the program's setup window sends a change to both, and the takeover copies without blanking (decision 2026-12-12) | `PaySimple`, `PaySimpleAchStatus`, `RecurringCharges` (on `/workflow/jobs`) |
         | `Transworld` | `SftpPassword` (Headquarters, and per clinic) | Every message to the collection agency: the A/R Manager's placements, reinstatements, suspensions and cancellations and the Account module's suspension (`/transworld`), and the account updates (the `TransworldSync` job). The program keeps no copy | `Transworld`, `TransworldSync` |
         | `PayConnect` | `ApiKey` (practice), `Secret` (practice default, and per clinic) | Every call to PayConnect 2: the recurring charges on its tokens (the `RecurringCharges` job) and the staff's charges, refunds, voids, saved cards, signatures and terminals (`/payments`); the program keeps no copy (decision 2026-12-12) | `RecurringCharges` (on `/workflow/jobs`), `PayConnect` (on `/payments`) |
         | `EdgeExpress` | `XWebID`, `AuthKey`, `TerminalID` (practice default, and per clinic) | Every card-not-present call: the recurring charges on its aliases (the `RecurringCharges` job), the staff's pay pages, charges, returns, voids and saved cards (`/payments`), and the settling of pay page sessions nobody asked about (the `EdgeExpressReconcile` job). Its card terminal (the RCM service on the practice computer) is not an API call (decision 2026-12-12) | `RecurringCharges`, `EdgeExpressReconcile` (on `/workflow/jobs`), `EdgeExpress` (on `/payments`) |
@@ -717,201 +719,6 @@ paths:
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "404": {$ref: 'common.yaml#/components/responses/NotFound'}
         "409": {$ref: 'common.yaml#/components/responses/Conflict'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /paysimple/payments:
-    post:
-      operationId: chargePaySimple
-      summary: Charge a card or a bank account at PaySimple, as the program's PaySimple window does for a sale.
-      description: |
-        The payment window's PaySimple sale (the program's `FormPaySimple` from `FormPayment`, and from Edit
-        Insurance Payment for a prepaid insurance card), made by the API, which keeps PaySimple's credentials (feature
-        `PaySimple` on `/programlinks`, decision 2026-12-12). The program keeps its own entry window, keyed or swiped
-        as today: no hosted card form is involved. The card or bank details travel in this request only; the API
-        sends them to PaySimple and keeps none of them (not stored, not logged, not part of an idempotency record or
-        an event). The program's checks come first: the program link usable for the clinic (its credentials, else the
-        default's, and the card payment type set; otherwise `409` `program_link_not_usable`).
-        1. *The PaySimple customer:* with `PatNum`, the patient's linked customer (`patientlink`, `LinkType`
-           `PaySimple`), else a new one (`POST /v4/customer`: first and last name, `CustomerAccount` "PatNum: <n>") and
-           its `patientlink` row. Without `PatNum` (a prepaid insurance card), a new customer named "UNKNOWN" and
-           `LastName` (the carrier), with no link.
-        2. *The account:* `CreditCardNum`, a saved card or bank account with a PaySimple token, is charged as it is;
-           otherwise the card (`POST /v4/account/creditcard`) or bank account (`POST /v4/account/ach`) is added to the
-           customer. A saved card without a token gets the new token (`creditcard.PaySimpleToken`). A new account is
-           saved as the program saves it when `SaveAccount` is true and the clinic's "prevent saving new cards" property
-           is off: a `creditcard` row (`PatNum`, `CCNumberMasked`, `CCExpiration`, `CCSource` `PaySimple` or
-           `PaySimpleACH`, `PaySimpleToken`, `ItemOrder` after the patient's others, `ClinicNum`) with the security log
-           `CreditCardEdit` "Credit Card Added".
-        3. *The charge:* `POST /v4/payment` with the account, the amount, the CVV for a card, `PaymentSubType` `Swipe`
-           for a swiped card, `Moto` for a keyed one, `PPD` for a bank account, and a new `OrderId`. A charge is never
-           sent twice: an answer not received is looked up once by the `OrderId` among the customer's payments; found,
-           it is the outcome; not found, `Outcome` `Unknown` with the `OrderId` and the program's text (check
-           PaySimple before charging again). A replay of the same `Idempotency-Key` returns the first outcome and
-           charges nothing.
-        4. *A customer PaySimple no longer has:* `409` `paysimple_customer_missing` with the customer ID, nothing
-           charged; the program asks the person, as now, and sends the request again with `ReplaceMissingCustomer`
-           true: the patient's `patientlink` rows to that customer are deleted and a new customer is made.
-        The API writes no `payment`: the outcome (PaySimple's payment ID, status, authorization code, the program's
-        receipt and note text, the masked number, the account's source and saved `CreditCardNum`) is returned to the
-        payment window, which fills and saves the payment it holds as it does today (`Receipt`, `PayNote`,
-        `PaymentSource`, `PayType`, and for a bank account `ExternalId` and `PaymentStatus` `PaySimpleAchPosted`, then
-        followed by `PaySimpleAchStatus`). The payments area stays the program's until it moves.
-      tags: [PaySimple]
-      x-since: "1.0"
-      x-permission: [PaymentCreate]
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/SystemPaySimpleChargeRequest'}
-      responses:
-        "200":
-          description: The outcome. A decline is `Outcome` `Declined`, not an error.
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/SystemPaySimpleOutcome'}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
-        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
-        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
-        "502": {$ref: 'common.yaml#/components/responses/Problem'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /paysimple/payments/Void:
-    post:
-      operationId: voidPaySimplePayment
-      summary: Void a PaySimple payment made today, as the PaySimple window's Void and the payment window's void do.
-      description: >-
-        `PUT /v4/payment/{id}/void` for `PaySimplePaymentId` with the clinic's credentials (the program's
-        `PaySimple.VoidPayment`; possible until PaySimple's batch cut-off). The outcome carries the program's receipt
-        and note text. The API writes no `payment`: the payment window makes its void payment from the payment it
-        holds, as today (`Payments.InsertVoidPayment`). A customer PaySimple no longer has is `409`
-        `paysimple_customer_missing`, as for `chargePaySimple`.
-      tags: [PaySimple]
-      x-since: "1.0"
-      x-permission: [PaymentCreate, PaymentEdit]
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/SystemPaySimplePaymentAction'}
-      responses:
-        "200":
-          description: The outcome.
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/SystemPaySimpleOutcome'}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
-        "502": {$ref: 'common.yaml#/components/responses/Problem'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /paysimple/payments/Reverse:
-    post:
-      operationId: reversePaySimplePayment
-      summary: Return (refund) a settled PaySimple payment, as the PaySimple window's Return does.
-      description: >-
-        `PUT /v4/payment/{id}/reverse` for `PaySimplePaymentId` with the clinic's credentials (the program's
-        `PaySimple.ReversePayment`). The outcome carries the program's receipt and note text; the payment window
-        records the return as its own negative payment, as today. The API writes no `payment`.
-      tags: [PaySimple]
-      x-since: "1.0"
-      x-permission: [PaymentCreate, PaymentEdit]
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/SystemPaySimplePaymentAction'}
-      responses:
-        "200":
-          description: The outcome.
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/SystemPaySimpleOutcome'}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
-        "502": {$ref: 'common.yaml#/components/responses/Problem'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /paysimple/accounts:
-    post:
-      operationId: addPaySimpleAccount
-      summary: Save a card or bank account at PaySimple without charging it, as Credit Card Manage and the PaySimple window's Authorization do.
-      description: >-
-        Steps 1, 2 and 4 of `chargePaySimple` without the charge (the program's `PaySimple.AddCreditCard` and
-        `AddACHAccount`): the customer, the account at PaySimple, and the `creditcard` row with its security log
-        entry (always saved; the clinic's "prevent saving new cards" property off, else `409`
-        `saving_cards_prevented`). The details are kept nowhere but at PaySimple. Returns the saved `CreditCardNum` and
-        the masked number.
-      tags: [PaySimple]
-      x-since: "1.0"
-      x-permission: [CreditCardEdit, PaymentCreate]
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/SystemPaySimpleChargeRequest'}
-      responses:
-        "200":
-          description: The account saved.
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/SystemPaySimpleOutcome'}
-        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
-        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
-        "502": {$ref: 'common.yaml#/components/responses/Problem'}
-        default: {$ref: 'common.yaml#/components/responses/Problem'}
-  /paysimple/accounts/{CreditCardNum}/Remove:
-    parameters:
-      - name: CreditCardNum
-        in: path
-        required: true
-        description: The saved card or bank account (`creditcard.CreditCardNum`) with a PaySimple token.
-        schema: {type: integer, format: int64, minimum: 1}
-    post:
-      operationId: removePaySimpleAccount
-      summary: Delete a saved card's or bank account's token at PaySimple, as Edit Credit Card's Delete does first.
-      description: >-
-        `DELETE /v4/account/creditcard/{id}` or `DELETE /v4/account/ach/{id}` with the card's clinic's credentials
-        (the program's `PaySimple.DeleteCreditCard`, `DeleteACHAccount`), unless another saved card has the same token
-        (then nothing is called, as the program's `HasDuplicatePaySimpleToken`). The `creditcard` row is not changed:
-        the program deletes or edits it as today. A customer PaySimple no longer has is `409`
-        `paysimple_customer_missing`; with `ReplaceMissingCustomer` the patient's link to it is deleted, as the
-        program does.
-      tags: [PaySimple]
-      x-since: "1.0"
-      x-permission: [CreditCardEdit]
-      parameters:
-        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema: {$ref: '#/components/schemas/SystemPaySimpleRemoveRequest'}
-      responses:
-        "200":
-          description: Removed at PaySimple, or nothing to remove (`Removed` false).
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/SystemPaySimpleRemoved'}
-        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
-        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
-        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
-        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
-        "502": {$ref: 'common.yaml#/components/responses/Problem'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /paysimple/webhooks:
     get:
@@ -1492,64 +1299,6 @@ components:
         PaymentStatusBefore: {type: [string, 'null'], description: The payment's `PaymentStatus` before.}
         PaymentStatus: {type: [string, 'null'], description: 'Its `PaymentStatus` now (`PaySimpleAchPosted`, `PaySimpleAchSettled`, `PaySimpleAchFailed`).'}
         Problems: {type: array, items: {type: string}, description: 'Problems, never keys or account numbers.'}
-    SystemPaySimpleChargeRequest:
-      type: object
-      required: [ClinicNum, AccountKind]
-      description: >-
-        A sale or a saved account. The card and bank fields are request-only (`writeOnly`): the API passes them to
-        PaySimple and keeps none of them, nowhere (no row, log, event or idempotency record).
-      properties:
-        ClinicNum: {type: integer, format: int64, minimum: 0, description: The payment's clinic (0 without clinics); its credentials, else the default's.}
-        PatNum: {type: integer, format: int64, minimum: 0, description: 'The patient; 0 for a prepaid insurance card (`LastName` the carrier).'}
-        LastName: {type: string, maxLength: 100, description: For a payment without a patient, the customer's last name.}
-        AccountKind: {type: string, enum: [Card, Bank]}
-        Amount: {type: number, format: double, exclusiveMinimum: 0, description: 'The amount to charge (`chargePaySimple`; ignored by `addPaySimpleAccount`).'}
-        CreditCardNum: {type: integer, format: int64, minimum: 1, description: A saved card or bank account to charge instead of the details below.}
-        CardNumber: {type: string, pattern: '^[0-9]{12,19}$', writeOnly: true}
-        ExpirationMonth: {type: integer, minimum: 1, maximum: 12}
-        ExpirationYear: {type: integer, minimum: 2000, maximum: 2099}
-        Cvv: {type: string, pattern: '^[0-9]{3,4}$', writeOnly: true}
-        BillingZipCode: {type: string, maxLength: 10, writeOnly: true}
-        IsSwiped: {type: boolean, description: 'The card was read by a reader (`PaymentSubType` `Swipe`), else keyed (`Moto`).'}
-        RoutingNumber: {type: string, pattern: '^[0-9]{9}$', writeOnly: true}
-        AccountNumber: {type: string, pattern: '^[0-9]{4,17}$', writeOnly: true}
-        BankName: {type: string, maxLength: 100}
-        IsChecking: {type: boolean}
-        SaveAccount: {type: boolean, description: Save a new card or bank account for the patient (a sale; `addPaySimpleAccount` always saves).}
-        ReplaceMissingCustomer: {type: boolean, description: 'After `409` `paysimple_customer_missing`, the person agreed to replace the link to the missing customer.'}
-    SystemPaySimplePaymentAction:
-      type: object
-      required: [ClinicNum, PaySimplePaymentId]
-      properties:
-        ClinicNum: {type: integer, format: int64, minimum: 0}
-        PaySimplePaymentId: {type: string, pattern: '^[0-9]{1,19}$', description: "PaySimple's payment ID (the payment's transaction number)."}
-        PatNum: {type: integer, format: int64, minimum: 0, description: For the receipt's name.}
-    SystemPaySimpleOutcome:
-      type: object
-      required: [Outcome]
-      properties:
-        Outcome: {type: string, enum: [Approved, Declined, Failed, Unknown, Saved]}
-        PaySimplePaymentId: {type: [string, 'null']}
-        Status: {type: [string, 'null'], description: "PaySimple's payment status."}
-        AuthorizationCode: {type: [string, 'null']}
-        Amount: {type: [number, 'null'], format: double}
-        AccountSource: {type: [string, 'null'], enum: [PaySimple, PaySimpleACH, null], description: The program's `CreditCardSource`.}
-        CreditCardNum: {type: [integer, 'null'], format: int64, description: The saved card or bank account.}
-        MaskedNumber: {type: [string, 'null'], description: 'The last four digits, masked as the program masks them.'}
-        Receipt: {type: [string, 'null'], description: "The program's receipt text (`ApiResponse.BuildReceiptString`)."}
-        Note: {type: [string, 'null'], description: "The program's payment note text (`ApiResponse.ToNoteString`)."}
-        FailureDescription: {type: [string, 'null'], description: "PaySimple's reason for a decline or failure, never card data."}
-        OrderId: {type: [string, 'null'], description: The reference sent with the charge; with `Unknown`, what to look for at PaySimple.}
-    SystemPaySimpleRemoveRequest:
-      type: object
-      properties:
-        ReplaceMissingCustomer: {type: boolean}
-    SystemPaySimpleRemoved:
-      type: object
-      required: [Removed]
-      properties:
-        Removed: {type: boolean}
-        Reason: {type: [string, 'null'], description: 'Why nothing was removed (no token; another saved card has it).'}
     SystemPaySimpleWebhook:
       type: object
       required: [Id, Url, EventTypes, IsActive]

@@ -27,7 +27,9 @@ x-tags:
       and setup windows through this part. Each processor's part is listed as its feature on `/payments`
       (`PayConnect`, `EdgeExpress`, `Xcharge`, `MeetInTheCloud`); the program routes that processor's desk actions and
       its recurring charges through the API in the same release, never one without the other, and keeps no copy of
-      its credentials. PaySimple follows the same rule under its own program link's part.
+      its credentials. PaySimple is the exception (decision 2026-12-12): its one-time desk transactions stay the
+      program's, with the program's own encrypted copy of its credentials, and only its recurring charges, ACH status
+      and webhook review are the API's.
       - *What the program keeps:* the ledger, as this part's flow says: from each transaction the payment window
         writes the payment and its splits (`MarkPosted`), the void payment for a voided charge, its security log
         entries and the receipt it prints (`ReceiptLines`); and its list of card terminals (`payterminal`, filled from
