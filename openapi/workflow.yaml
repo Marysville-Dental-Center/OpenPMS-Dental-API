@@ -2253,12 +2253,17 @@ paths:
 
         **Due**, exactly: a procedure is listed when
         - its state is `Waiting`, as `listWorkflowPredeterminations` gives it for its patient: the provider decided `Yes`,
-          it is in no sent preauthorization claim, and it is not `DeclinedOption`; and
+          it is in no sent preauthorization claim, and it is not `DeclinedOption`;
+        - it is still planned: its `ProcStatus` is `TP` or `TPi`, and it is no lab procedure (`ProcNumLab` 0). A procedure
+          completed, deleted or otherwise no longer planned, or a lab procedure, is not listed, though its state stays `Waiting`;
+          and
         - every decision recorded for its patient (`Yes` or `No`, on any procedure) is earlier than `DecidedBefore`: no one
-          has changed the patient's decisions since then.
+          has changed the patient's decisions since then. Only recorded decisions count; a procedure in a preauthorization
+          with no decision (one entered by hand) does not.
 
         A client sends `DecidedBefore` as the API's time less its quiet time: `DateTDecided` is stamped by the API's clock,
-        which any answer's `ServerDateTime` gives. A procedure in a preauthorization made but not sent stays `Waiting` and is
+        which any answer's `ServerDateTime` gives. `DecidedBefore` carries an offset (for example `2026-12-13T09:00:00Z`);
+        one without is `400`, as every time in the API. A procedure in a preauthorization made but not sent stays `Waiting` and is
         listed; the client makes a preauthorization only for procedures not already in one, so a run makes nothing twice,
         and a run stopped again is reported again (`reportWorkflowPredeterminationNotSent`).
 
@@ -2274,7 +2279,7 @@ paths:
         - name: DecidedBefore
           in: query
           required: true
-          description: 'Only patients whose every decision is earlier than this moment (UTC).'
+          description: 'Only patients whose every recorded decision is earlier than this moment. With an offset, for example `2026-12-13T09:00:00Z`; one without is `400`.'
           schema: {type: string, format: date-time}
         - {$ref: 'common.yaml#/components/parameters/Offset'}
         - {$ref: 'common.yaml#/components/parameters/Limit'}

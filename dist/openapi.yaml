@@ -83429,12 +83429,16 @@ paths:
         \ at\nstart or sign-in the Open PMS program lists what is due here, then makes and sends each listed patient's\npreauthorization\
         \ once, as it does when the quiet time after a decision ends, on one computer at a time.\n\n**Due**, exactly: a procedure\
         \ is listed when\n- its state is `Waiting`, as `listWorkflowPredeterminations` gives it for its patient: the provider\
-        \ decided `Yes`,\n  it is in no sent preauthorization claim, and it is not `DeclinedOption`; and\n- every decision\
-        \ recorded for its patient (`Yes` or `No`, on any procedure) is earlier than `DecidedBefore`: no one\n  has changed\
-        \ the patient's decisions since then.\n\nA client sends `DecidedBefore` as the API's time less its quiet time: `DateTDecided`\
-        \ is stamped by the API's clock,\nwhich any answer's `ServerDateTime` gives. A procedure in a preauthorization made\
-        \ but not sent stays `Waiting` and is\nlisted; the client makes a preauthorization only for procedures not already\
-        \ in one, so a run makes nothing twice,\nand a run stopped again is reported again (`reportWorkflowPredeterminationNotSent`).\n\
+        \ decided `Yes`,\n  it is in no sent preauthorization claim, and it is not `DeclinedOption`;\n- it is still planned:\
+        \ its `ProcStatus` is `TP` or `TPi`, and it is no lab procedure (`ProcNumLab` 0). A procedure\n  completed, deleted\
+        \ or otherwise no longer planned, or a lab procedure, is not listed, though its state stays `Waiting`;\n  and\n- every\
+        \ decision recorded for its patient (`Yes` or `No`, on any procedure) is earlier than `DecidedBefore`: no one\n  has\
+        \ changed the patient's decisions since then. Only recorded decisions count; a procedure in a preauthorization\n \
+        \ with no decision (one entered by hand) does not.\n\nA client sends `DecidedBefore` as the API's time less its quiet\
+        \ time: `DateTDecided` is stamped by the API's clock,\nwhich any answer's `ServerDateTime` gives. `DecidedBefore`\
+        \ carries an offset (for example `2026-12-13T09:00:00Z`);\none without is `400`, as every time in the API. A procedure\
+        \ in a preauthorization made but not sent stays `Waiting` and is\nlisted; the client makes a preauthorization only\
+        \ for procedures not already in one, so a run makes nothing twice,\nand a run stopped again is reported again (`reportWorkflowPredeterminationNotSent`).\n\
         \nItems are ordered by `PatNum`, then `ProcNum`, so a patient's procedures come together; paged with `Offset` and\n\
         `Limit`. Running a patient changes what is due, so a client reads every page before it runs any. Nothing is\nwritten.\
         \ The permission is the patient list's (`listWorkflowPredeterminations`), since this shows less than that\nlist shows\
@@ -83450,7 +83454,8 @@ paths:
       - name: DecidedBefore
         in: query
         required: true
-        description: Only patients whose every decision is earlier than this moment (UTC).
+        description: Only patients whose every recorded decision is earlier than this moment. With an offset, for example
+          `2026-12-13T09:00:00Z`; one without is `400`.
         schema:
           type: string
           format: date-time
