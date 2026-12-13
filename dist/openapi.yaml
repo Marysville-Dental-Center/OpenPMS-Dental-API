@@ -83774,8 +83774,12 @@ paths:
         as an approved charge is posted, with the processor''s `TransactionId`, and the row becomes `ChargeSuccessful`; `NotCharged`
         leaves the row `ChargeFailed` and the card due again at the next run (the program''s question for Global Payments
         V2''s charges in doubt, answered Yes). The alert `recurring_charge_in_doubt.<RecurringChargeNum>` is resolved. `409`
-        `not_in_doubt` for a row that is not in doubt. Entered in the security log (`PaymentCreate`, "Recurring charge in
-        doubt settled as <outcome>, reference <reference>."). Feature `RecurringCharges` on `/workflow/jobs`.'
+        `not_in_doubt` for a row that is not in doubt. `409` `no_payment_type` for `Charged` while the practice has no payment
+        type defined: nothing is posted, the row stays in doubt and its alert stays raised; the problem''s title is "No payment
+        type is defined. Add one in Setup, Definitions, Payment Types, then resolve this charge again." `409` `card_busy`
+        while a run in progress holds the card: try again after the run (decision 2026-12-13). Entered in the security log
+        (`PaymentCreate`, "Recurring charge in doubt settled as <outcome>, reference <reference>."). Feature `RecurringCharges`
+        on `/workflow/jobs`.'
       tags:
       - Workflow billing charges
       x-since: '1.0'
