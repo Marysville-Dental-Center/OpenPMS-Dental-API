@@ -52,6 +52,11 @@ above. Where the two differ, the repository's own rule wins.
   An addition to an existing area follows that area's path: an area still served from the practice database (claims
   today) keeps its additions there, so no area is ever split between the two, and it moves to the API as a whole, in
   one release.
+- **A move keeps the program's logic** (owner, 2026-12-12). When logic moves from the Open PMS program into the API
+  (or another component), it behaves exactly as the program did. The only differences allowed are bugs in the program
+  that the move fixes, each recorded as a deviation in the area's design document. Before such a move is released,
+  it is reviewed against the program's code, step by step; every difference found is either fixed or documented
+  as a bug fix the owner accepts.
 - **Behaviour values are settings, edited in Open PMS** (owner, 2026-11-29): a value that shapes how the practice runs
   (hours, quiet hours, windows, delays, thresholds, limits staff may want to change) is never a constant in code. It
   becomes a setting, with today's value as its default, changed in the Open PMS program's setup and kept by the
