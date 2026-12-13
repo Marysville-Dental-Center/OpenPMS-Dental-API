@@ -191,15 +191,17 @@ domains:
               program's window calls this; the API is the one writer of every table the merge changes). Feature
               `PatientMerge` on `/patients`: the implementation does the merge step for step as below, the program's
               `Patients.MergeTwoPatientPointOfNoReturn` and the window's steps after it. A client routes Merge Patients
-              through the API only when the feature is listed; it is listed only with `RecallsArea` on `/recalls` (step
-              14) and `StatementsArea` on `/statements` (step 16).
+              through the API only when the feature is listed. `/capabilities` lists `PatientMerge` only when it also lists
+              `StatementsArea` on `/statements` (step 16) and `RecallsArea` on `/recalls` (step 14); the statements area and
+              Merge Patients are routed through the API in the same release (decision 2026-12-12).
 
-              Refused before anything changes: the two patients the same (422 `same_patient`); neither deleted (as
-              before); one with insurance (`patplan` rows) and the other with a discount plan (`discountplansub`) (422
-              `insurance_and_discount_plan`, the program's "Cannot merge patients that have both insurance plans and
-              discount plans."); an image store the implementation cannot move files in (409
-              `image_storage_unsupported`). The program's questions (names or birth dates differ; the merged chart heads
-              a family whose members will move; both have a discount plan and the kept chart keeps its own; a patient
+              Refused before anything changes: the two patients the same (422 `same_patient`); either deleted (409
+              `patient_deleted`); one with insurance (`patplan` rows) and the other with a discount plan (`discountplansub`)
+              (422 `insurance_and_discount_plan`, the program's "Cannot merge patients that have both insurance plans and
+              discount plans."); for the image files (step 17): images stored in a way the implementation cannot move files
+              in (409 `image_storage_unsupported`), a patient's image folder that is not valid (409 `folder_invalid`), or
+              the folder store that cannot be reached (503 `store_unavailable`). The program's questions (names or birth
+              dates differ; the merged chart heads a family whose members will move; both have a discount plan and the kept chart keeps its own; a patient
               field with different values) are the client's to ask before calling; the answer to the last is
               `PatFieldsFromMerged`.
 
@@ -214,7 +216,9 @@ domains:
               3. *Customer reference* (`custreference`, when both have one): `Into`'s row takes the later
                  `DateMostRecent`, the notes joined with " | " (either alone when the other is blank), and `IsBadRef` when
                  either is.
-              4. *EHR patient* (`ehrpatient`): `From`'s row moves when `Into` has none.
+              4. *EHR patient* (`ehrpatient`): `From`'s row moves when `Into` has none. A documented bug fix (owner,
+                 2026-12-12: "Move it (fix the bug) (Recommended)"): the program meant to move it, but its update is keyed
+                 on the new `PatNum`, so it moved nothing.
               5. *Documents in the database* (images stored in the database): every `document` row of `From` moves.
               6. *Guardians:* every `guardian` row naming `From` (as child or guardian) is deleted.
               7. *Patient notes* (`patientnote`): `From`'s medical, service, medical-complete and treatment notes are
@@ -243,7 +247,8 @@ domains:
                   again from its primary (`PatPlans.SetOrdinal`, each change in the insurance edit log); the referral
                   that is `From` (`referral.PatNum`) becomes `Into`, with `Into`'s name, address, SSN, phone (as Edit
                   Referral copies it) and e-mail; `Into`'s recalls synchronised by the one recall rule (`synchRecalls`).
-                  `From`'s recalls stay on it, as in the program.
+                  `From`'s recalls stay on it, as in the program (it leaves `recall.PatNum` out of the columns it moves: moving
+                  them "would cause duplicate recall entries"); `Into`'s are brought up to date instead.
               15. *Links* (`patientlink`): `From`'s clone links deleted, and any clone link between the two; a merge
                   link from `From` to `Into`; `From`'s clones become clones of `Into`.
               16. *Aging:* the stored aging of `Into`'s family, and of `From`'s former family when it was another, is
@@ -259,9 +264,12 @@ domains:
                   PatNum From: <From> PatNum To: <Into>" (each part on its own line). When a step fails: "Error occurred
                   while merging Patient: ..." with the same lines, and 500.
 
-              Steps 1 to 16 are one database transaction (the program had none and tried up to five times); step 17 follows
-              it, file by file. It cannot be undone. Emits `patient.updated` for both patients and each family member
-              whose guarantor changed.
+              The practice tables do not take part in transactions, so the steps are not one: the API runs merges one at a
+              time and records each change in the merge's record before making it (the program had no record and tried up to
+              five times). A merge that fails partway stays `Started`, the changes made before the failure stand, an error
+              line is logged, and the answer is 500 naming the merge's number. Step 17 runs last, file by file. A merge cannot
+              be undone. Emits `patient.updated` for both patients and each family member whose guarantor changed, and
+              `recall.created` and `recall.updated` for the recalls of `Into` that step 14's recall sync makes or changes.
             billing_write: true
             permission: [PatientMerge]
             request:

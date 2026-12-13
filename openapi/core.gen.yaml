@@ -43119,49 +43119,55 @@ paths:
       description: "The Open PMS program's Merge Patients (Tools, Merge, Patients), done by the API (decision 2026-12-12:\
         \ the\nprogram's window calls this; the API is the one writer of every table the merge changes). Feature\n`PatientMerge`\
         \ on `/patients`: the implementation does the merge step for step as below, the program's\n`Patients.MergeTwoPatientPointOfNoReturn`\
-        \ and the window's steps after it. A client routes Merge Patients\nthrough the API only when the feature is listed;\
-        \ it is listed only with `RecallsArea` on `/recalls` (step\n14) and `StatementsArea` on `/statements` (step 16).\n\
-        \nRefused before anything changes: the two patients the same (422 `same_patient`); neither deleted (as\nbefore); one\
-        \ with insurance (`patplan` rows) and the other with a discount plan (`discountplansub`) (422\n`insurance_and_discount_plan`,\
-        \ the program's \"Cannot merge patients that have both insurance plans and\ndiscount plans.\"); an image store the\
-        \ implementation cannot move files in (409\n`image_storage_unsupported`). The program's questions (names or birth\
-        \ dates differ; the merged chart heads\na family whose members will move; both have a discount plan and the kept chart\
-        \ keeps its own; a patient\nfield with different values) are the client's to ask before calling; the answer to the\
-        \ last is\n`PatFieldsFromMerged`.\n\nThe steps, with `From` the merged chart and `Into` the kept one:\n1. *Patient\
-        \ fields* (`patfield`): a field `From` has that `Into` has not moves to `Into`; one both have with\n   the same value\
-        \ stays on `From`; one both have with different values keeps `Into`'s, unless named in\n   `PatFieldsFromMerged` (or\
-        \ `PatFieldsKeep` is `From`), when `Into`'s row is deleted and `From`'s moves.\n2. *E-mail address* (the rule that\
-        \ no two patients share one): `From`'s address is cleared and given to\n   `Into` when `Into` has none; the security\
-        \ log says so with the patient numbers only (`PatientMerge`,\n   \"Patient merge: the e-mail address of PatNum <From>\
-        \ was cleared[ and given to PatNum <Into>, which had\n   none] (the address moves to the chart kept).\").\n3. *Customer\
-        \ reference* (`custreference`, when both have one): `Into`'s row takes the later\n   `DateMostRecent`, the notes joined\
-        \ with \" | \" (either alone when the other is blank), and `IsBadRef` when\n   either is.\n4. *EHR patient* (`ehrpatient`):\
-        \ `From`'s row moves when `Into` has none.\n5. *Documents in the database* (images stored in the database): every\
-        \ `document` row of `From` moves.\n6. *Guardians:* every `guardian` row naming `From` (as child or guardian) is deleted.\n\
-        7. *Patient notes* (`patientnote`): `From`'s medical, service, medical-complete and treatment notes are\n   appended\
-        \ to `Into`'s (a line apart), its emergency contact name and phone taken where `Into` has none,\n   its ortho months\
-        \ override where `Into` has none (-1), its ortho placement date where `Into` has none;\n   the family financial note\
-        \ of `From`'s guarantor appended to that of `Into`'s guarantor.\n8. *Family:* every patient whose guarantor is `From`\
-        \ (`From` itself included) gets `Into`'s guarantor, or\n   `Into` when `Into`'s guarantor is `From`; `famaging` and\
-        \ `tsitranslog` rows of `From` go to that\n   guarantor.\n9. *Every other patient column* the program lists (`Patients.StringArrayPatNumForeignKeys`:\
-        \ 110 columns of\n   102 tables, among them `appointment`, `procedurelog`, `claim`, `claimproc`, `adjustment`, `payment`,\n\
-        \   `paysplit`, `payplan`, `payplancharge`, `statement`, `commlog`, `emailmessage` (`PatNum` and\n   `PatNumSubj`),\
-        \ `hiequeue`, `sheet`, `eform`, `treatplan`, `patplan`, `inssub.Subscriber`, `inspending`,\n   `patient.ResponsParty`\
-        \ and `patient.SuperFamily`; `supplyledger` and `supplyprocpending` where inventory\n   tracking is installed): `From`\
-        \ becomes `Into`. Not moved, as in the program: `recall` (step 14),\n   `patientrace`, `patientlink`, `securitylog`,\
-        \ `patient.PatNumCloneFrom`, `screen.ScreenPatNum`,\n   `stmtlink` (a limited statement's patient links keep their\
-        \ patient).\n10. *Pending insurance* whose patient is now its own subscriber becomes `Self`.\n11. *Insurance and discount\
-        \ plans:* when `Into` now has insurance, its `HasIns` is `I` and its discount plan\n    is removed; when it has neither,\
-        \ `From`'s discount plan moves to it; `From`'s remaining discount plan is\n    removed.\n12. *Tasks* about `From`\
-        \ (`task` and `taskhist` with object type patient) become `Into`'s.\n13. *Prescription service ID* (`oidexternal`\
-        \ of type `Patient`): moves to `Into`, except DoseSpot's when\n    `Into` already has one there (the program's four\
-        \ cases).\n14. *The merged chart:* archived (unless deceased) and out of any super family; `Into`'s insurance numbered\n\
-        \    again from its primary (`PatPlans.SetOrdinal`, each change in the insurance edit log); the referral\n    that\
-        \ is `From` (`referral.PatNum`) becomes `Into`, with `Into`'s name, address, SSN, phone (as Edit\n    Referral copies\
-        \ it) and e-mail; `Into`'s recalls synchronised by the one recall rule (`synchRecalls`).\n    `From`'s recalls stay\
-        \ on it, as in the program.\n15. *Links* (`patientlink`): `From`'s clone links deleted, and any clone link between\
-        \ the two; a merge\n    link from `From` to `Into`; `From`'s clones become clones of `Into`.\n16. *Aging:* the stored\
-        \ aging of `Into`'s family, and of `From`'s former family when it was another, is\n    computed again (`updateAccountAging`'s\
+        \ and the window's steps after it. A client routes Merge Patients\nthrough the API only when the feature is listed.\
+        \ `/capabilities` lists `PatientMerge` only when it also lists\n`StatementsArea` on `/statements` (step 16) and `RecallsArea`\
+        \ on `/recalls` (step 14); the statements area and\nMerge Patients are routed through the API in the same release\
+        \ (decision 2026-12-12).\n\nRefused before anything changes: the two patients the same (422 `same_patient`); either\
+        \ deleted (409\n`patient_deleted`); one with insurance (`patplan` rows) and the other with a discount plan (`discountplansub`)\n\
+        (422 `insurance_and_discount_plan`, the program's \"Cannot merge patients that have both insurance plans and\ndiscount\
+        \ plans.\"); for the image files (step 17): images stored in a way the implementation cannot move files\nin (409 `image_storage_unsupported`),\
+        \ a patient's image folder that is not valid (409 `folder_invalid`), or\nthe folder store that cannot be reached (503\
+        \ `store_unavailable`). The program's questions (names or birth\ndates differ; the merged chart heads a family whose\
+        \ members will move; both have a discount plan and the kept chart keeps its own; a patient\nfield with different values)\
+        \ are the client's to ask before calling; the answer to the last is\n`PatFieldsFromMerged`.\n\nThe steps, with `From`\
+        \ the merged chart and `Into` the kept one:\n1. *Patient fields* (`patfield`): a field `From` has that `Into` has\
+        \ not moves to `Into`; one both have with\n   the same value stays on `From`; one both have with different values\
+        \ keeps `Into`'s, unless named in\n   `PatFieldsFromMerged` (or `PatFieldsKeep` is `From`), when `Into`'s row is deleted\
+        \ and `From`'s moves.\n2. *E-mail address* (the rule that no two patients share one): `From`'s address is cleared\
+        \ and given to\n   `Into` when `Into` has none; the security log says so with the patient numbers only (`PatientMerge`,\n\
+        \   \"Patient merge: the e-mail address of PatNum <From> was cleared[ and given to PatNum <Into>, which had\n   none]\
+        \ (the address moves to the chart kept).\").\n3. *Customer reference* (`custreference`, when both have one): `Into`'s\
+        \ row takes the later\n   `DateMostRecent`, the notes joined with \" | \" (either alone when the other is blank),\
+        \ and `IsBadRef` when\n   either is.\n4. *EHR patient* (`ehrpatient`): `From`'s row moves when `Into` has none. A\
+        \ documented bug fix (owner,\n   2026-12-12: \"Move it (fix the bug) (Recommended)\"): the program meant to move it,\
+        \ but its update is keyed\n   on the new `PatNum`, so it moved nothing.\n5. *Documents in the database* (images stored\
+        \ in the database): every `document` row of `From` moves.\n6. *Guardians:* every `guardian` row naming `From` (as\
+        \ child or guardian) is deleted.\n7. *Patient notes* (`patientnote`): `From`'s medical, service, medical-complete\
+        \ and treatment notes are\n   appended to `Into`'s (a line apart), its emergency contact name and phone taken where\
+        \ `Into` has none,\n   its ortho months override where `Into` has none (-1), its ortho placement date where `Into`\
+        \ has none;\n   the family financial note of `From`'s guarantor appended to that of `Into`'s guarantor.\n8. *Family:*\
+        \ every patient whose guarantor is `From` (`From` itself included) gets `Into`'s guarantor, or\n   `Into` when `Into`'s\
+        \ guarantor is `From`; `famaging` and `tsitranslog` rows of `From` go to that\n   guarantor.\n9. *Every other patient\
+        \ column* the program lists (`Patients.StringArrayPatNumForeignKeys`: 110 columns of\n   102 tables, among them `appointment`,\
+        \ `procedurelog`, `claim`, `claimproc`, `adjustment`, `payment`,\n   `paysplit`, `payplan`, `payplancharge`, `statement`,\
+        \ `commlog`, `emailmessage` (`PatNum` and\n   `PatNumSubj`), `hiequeue`, `sheet`, `eform`, `treatplan`, `patplan`,\
+        \ `inssub.Subscriber`, `inspending`,\n   `patient.ResponsParty` and `patient.SuperFamily`; `supplyledger` and `supplyprocpending`\
+        \ where inventory\n   tracking is installed): `From` becomes `Into`. Not moved, as in the program: `recall` (step\
+        \ 14),\n   `patientrace`, `patientlink`, `securitylog`, `patient.PatNumCloneFrom`, `screen.ScreenPatNum`,\n   `stmtlink`\
+        \ (a limited statement's patient links keep their patient).\n10. *Pending insurance* whose patient is now its own\
+        \ subscriber becomes `Self`.\n11. *Insurance and discount plans:* when `Into` now has insurance, its `HasIns` is `I`\
+        \ and its discount plan\n    is removed; when it has neither, `From`'s discount plan moves to it; `From`'s remaining\
+        \ discount plan is\n    removed.\n12. *Tasks* about `From` (`task` and `taskhist` with object type patient) become\
+        \ `Into`'s.\n13. *Prescription service ID* (`oidexternal` of type `Patient`): moves to `Into`, except DoseSpot's when\n\
+        \    `Into` already has one there (the program's four cases).\n14. *The merged chart:* archived (unless deceased)\
+        \ and out of any super family; `Into`'s insurance numbered\n    again from its primary (`PatPlans.SetOrdinal`, each\
+        \ change in the insurance edit log); the referral\n    that is `From` (`referral.PatNum`) becomes `Into`, with `Into`'s\
+        \ name, address, SSN, phone (as Edit\n    Referral copies it) and e-mail; `Into`'s recalls synchronised by the one\
+        \ recall rule (`synchRecalls`).\n    `From`'s recalls stay on it, as in the program (it leaves `recall.PatNum` out\
+        \ of the columns it moves: moving\n    them \"would cause duplicate recall entries\"); `Into`'s are brought up to\
+        \ date instead.\n15. *Links* (`patientlink`): `From`'s clone links deleted, and any clone link between the two; a\
+        \ merge\n    link from `From` to `Into`; `From`'s clones become clones of `Into`.\n16. *Aging:* the stored aging of\
+        \ `Into`'s family, and of `From`'s former family when it was another, is\n    computed again (`updateAccountAging`'s\
         \ rule; the program left it until the account was next opened).\n17. *Image files* (images stored in a folder): each\
         \ file in `From`'s folder is copied to `Into`'s (a name\n    already there gets `<From>_` before it, then a time stamp\
         \ after it until it is free), its `document` row\n    moved with the new name, and the original deleted (one that\
@@ -43170,9 +43176,13 @@ paths:
         \ from patient were not copied.\"\n    as the program does.\n18. *Signals and the security log:* the tasks' refresh\
         \ signals (the patient's task list, each task moved);\n    then `PatientMerge` for `Into`: \"Patient: <From's name,\
         \ first name first, as the program writes it>\n    PatNum From: <From> PatNum To: <Into>\" (each part on its own line).\
-        \ When a step fails: \"Error occurred\n    while merging Patient: ...\" with the same lines, and 500.\n\nSteps 1 to\
-        \ 16 are one database transaction (the program had none and tried up to five times); step 17 follows\nit, file by\
-        \ file. It cannot be undone. Emits `patient.updated` for both patients and each family member\nwhose guarantor changed.\n"
+        \ When a step fails: \"Error occurred\n    while merging Patient: ...\" with the same lines, and 500.\n\nThe practice\
+        \ tables do not take part in transactions, so the steps are not one: the API runs merges one at a\ntime and records\
+        \ each change in the merge's record before making it (the program had no record and tried up to\nfive times). A merge\
+        \ that fails partway stays `Started`, the changes made before the failure stand, an error\nline is logged, and the\
+        \ answer is 500 naming the merge's number. Step 17 runs last, file by file. A merge cannot\nbe undone. Emits `patient.updated`\
+        \ for both patients and each family member whose guarantor changed, and\n`recall.created` and `recall.updated` for\
+        \ the recalls of `Into` that step 14's recall sync makes or changes.\n"
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
