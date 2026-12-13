@@ -83352,7 +83352,7 @@ paths:
 
         which procedures are candidates (a code the carrier or the practice lists) is the client''s to show.
 
-        `PatNum` is required.
+        `PatNum` is required; the procedures due across patients are `listDueWorkflowPredeterminations`''s.
 
 
         | State | Meaning |
@@ -83413,6 +83413,56 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/WorkflowPredeterminationList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
+  /workflow/predeterminations/Due:
+    get:
+      operationId: listDueWorkflowPredeterminations
+      summary: List the procedures, across patients, whose deferred predetermination is due.
+      description: "The catch-up for a provider's decision the client did not act on because it closed first (decision 2026-12-13):\
+        \ at\nstart or sign-in the Open PMS program lists what is due here, then makes and sends each listed patient's\npreauthorization\
+        \ once, as it does when the quiet time after a decision ends, on one computer at a time.\n\n**Due**, exactly: a procedure\
+        \ is listed when\n- its state is `Waiting`, as `listWorkflowPredeterminations` gives it for its patient: the provider\
+        \ decided `Yes`,\n  it is in no sent preauthorization claim, and it is not `DeclinedOption`; and\n- every decision\
+        \ recorded for its patient (`Yes` or `No`, on any procedure) is earlier than `DecidedBefore`: no one\n  has changed\
+        \ the patient's decisions since then.\n\nA client sends `DecidedBefore` as the API's time less its quiet time: `DateTDecided`\
+        \ is stamped by the API's clock,\nwhich any answer's `ServerDateTime` gives. A procedure in a preauthorization made\
+        \ but not sent stays `Waiting` and is\nlisted; the client makes a preauthorization only for procedures not already\
+        \ in one, so a run makes nothing twice,\nand a run stopped again is reported again (`reportWorkflowPredeterminationNotSent`).\n\
+        \nItems are ordered by `PatNum`, then `ProcNum`, so a patient's procedures come together; paged with `Offset` and\n\
+        `Limit`. Running a patient changes what is due, so a client reads every page before it runs any. Nothing is\nwritten.\
+        \ The permission is the patient list's (`listWorkflowPredeterminations`), since this shows less than that\nlist shows\
+        \ for any patient; a user without it gets `403`, and the catch-up waits for a sign-in by someone with it.\nA client\
+        \ looks for this operation in `/capabilities` before relying on it.\n"
+      tags:
+      - Workflow predeterminations
+      x-since: '1.0'
+      x-permission:
+      - TPModule
+      - AppointmentsModule
+      parameters:
+      - name: DecidedBefore
+        in: query
+        required: true
+        description: Only patients whose every decision is earlier than this moment (UTC).
+        schema:
+          type: string
+          format: date-time
+      - $ref: '#/components/parameters/Offset'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of the procedures due.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowPredeterminationDueList'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -171275,6 +171325,39 @@ components:
       - 'Yes'
       - 'No'
       description: The provider's decision.
+    WorkflowPredeterminationDue:
+      type: object
+      description: A procedure whose deferred predetermination is due (`listDueWorkflowPredeterminations`).
+      required:
+      - PatNum
+      - ProcNum
+      - DateTDecided
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        ProcNum:
+          type: integer
+          format: int64
+        DateTDecided:
+          type: string
+          format: date-time
+          description: When the provider decided `Yes` for this procedure.
+    WorkflowPredeterminationDueList:
+      type: object
+      required:
+      - Items
+      - Next
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowPredeterminationDue'
+        Next:
+          $ref: '#/components/schemas/NextLink'
+        ServerDateTime:
+          $ref: '#/components/schemas/ServerDateTime'
     WorkflowPredeterminationList:
       type: object
       required:

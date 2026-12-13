@@ -15,7 +15,7 @@ A provider's decision, per treatment-planned procedure, whether it gets a predet
 One item per procedure that has a decision or is in a preauthorization claim: what the provider decided,
 and, from the patient's records, where its predetermination is. A procedure with neither is not listed;
 which procedures are candidates (a code the carrier or the practice lists) is the client's to show.
-`PatNum` is required.
+`PatNum` is required; the procedures due across patients are `listDueWorkflowPredeterminations`'s.
 
 | State | Meaning |
 |---|---|
@@ -38,6 +38,47 @@ Operation: `listWorkflowPredeterminations` · since 1.0 · permission: `TPModule
 | Response | Meaning |
 |---|---|
 | `200` | The patient's predeterminations. (application/json: [WorkflowPredeterminationList](#workflowpredeterminationlist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
+### `GET /workflow/predeterminations/Due`
+
+**List the procedures, across patients, whose deferred predetermination is due.**
+
+The catch-up for a provider's decision the client did not act on because it closed first (decision 2026-12-13): at
+start or sign-in the Open PMS program lists what is due here, then makes and sends each listed patient's
+preauthorization once, as it does when the quiet time after a decision ends, on one computer at a time.
+
+**Due**, exactly: a procedure is listed when
+- its state is `Waiting`, as `listWorkflowPredeterminations` gives it for its patient: the provider decided `Yes`,
+  it is in no sent preauthorization claim, and it is not `DeclinedOption`; and
+- every decision recorded for its patient (`Yes` or `No`, on any procedure) is earlier than `DecidedBefore`: no one
+  has changed the patient's decisions since then.
+
+A client sends `DecidedBefore` as the API's time less its quiet time: `DateTDecided` is stamped by the API's clock,
+which any answer's `ServerDateTime` gives. A procedure in a preauthorization made but not sent stays `Waiting` and is
+listed; the client makes a preauthorization only for procedures not already in one, so a run makes nothing twice,
+and a run stopped again is reported again (`reportWorkflowPredeterminationNotSent`).
+
+Items are ordered by `PatNum`, then `ProcNum`, so a patient's procedures come together; paged with `Offset` and
+`Limit`. Running a patient changes what is due, so a client reads every page before it runs any. Nothing is
+written. The permission is the patient list's (`listWorkflowPredeterminations`), since this shows less than that
+list shows for any patient; a user without it gets `403`, and the catch-up waits for a sign-in by someone with it.
+A client looks for this operation in `/capabilities` before relying on it.
+
+Operation: `listDueWorkflowPredeterminations` · since 1.0 · permission: `TPModule` or `AppointmentsModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DecidedBefore` | query | string (date-time) | **required** · Only patients whose every decision is earlier than this moment (UTC). |
+| `Offset` | query | integer | Number of items to skip. |
+| `Limit` | query | integer | Maximum number of items to return. |
+
+| Response | Meaning |
+|---|---|
+| `200` | A page of the procedures due. (application/json: [WorkflowPredeterminationDueList](#workflowpredeterminationduelist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -170,11 +211,11 @@ Request body (`application/json`): [WorkflowPredeterminationNotSent](#workflowpr
 | `ProcNums` | array of integer (int64) | **required** |
 | `Decision` | [WorkflowPredeterminationDecision](enums.md#workflowpredeterminationdecision) | **required** |
 
-### WorkflowPredeterminationList
+### WorkflowPredeterminationDueList
 
 | Field | Type | Notes |
 |---|---|---|
-| `Items` | array of [WorkflowPredetermination](#workflowpredetermination) | **required** |
+| `Items` | array of [WorkflowPredeterminationDue](#workflowpredeterminationdue) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
@@ -185,6 +226,24 @@ The URL of the next page, or null on the last page.
 ### ServerDateTime
 
 The server's time when the response was produced; use it as the next `DateTStamp`.
+
+### WorkflowPredeterminationDue
+
+A procedure whose deferred predetermination is due (`listDueWorkflowPredeterminations`).
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `ProcNum` | integer (int64) | **required** |
+| `DateTDecided` | string (date-time) | **required** · When the provider decided `Yes` for this procedure. |
+
+### WorkflowPredeterminationList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [WorkflowPredetermination](#workflowpredetermination) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### WorkflowPredetermination
 
