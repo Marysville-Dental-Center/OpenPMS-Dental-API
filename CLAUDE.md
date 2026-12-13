@@ -73,6 +73,11 @@ above. Where the two differ, the repository's own rule wins.
 - **Tests clean up after themselves** (owner, 2026-12-12). Whatever a test makes (a database, a database account, a
   file, a process) is removed when that test ends, whether it passed or failed, by the test's own harness. A sweep
   after the run, or an hourly one, only catches what a killed run left; it is never the cleanup.
+- **Periodic work catches up after downtime** (owner, 2026-12-13). A scheduled or periodic task whose time came while
+  its server or service was down does what it missed when it is back: every missed run's work is done (once each,
+  never twice), not skipped until the next scheduled time. Work tied to a date (a period's charge, a day's report)
+  is done for each missed date; work whose moment has passed and no longer means anything (a reminder for a visit
+  already over) is recorded as missed, not sent late.
 
 ### Identity and permissions
 - **People sign in to their client, never to the API**, and no staff credential ever reaches the API. A client
