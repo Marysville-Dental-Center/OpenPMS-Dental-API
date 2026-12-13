@@ -918,9 +918,8 @@ paths:
           `RepeatingChargesAutomated` is on; `DynamicPayPlanRunTime` always (Open Dental's service issued dynamic plans'
           charges every day; 09:00 when not set); `RecurringChargesAutomatedTime` while `RecurringChargesAutomatedEnabled`
           is on; `FamilyBalancerTimeRun` while `FamilyBalancerEnabled` is on. A switch that is off schedules nothing and
-          raises nothing; one that is on with a time that is not a time raises the `NeedsPerson` alert
-          `billing_time_invalid.<JobType>` ("The run time of <job> in the program's Preferences is not a time."), resolved
-          when it is one. A job that already ran on its schedule that practice day does not run on its schedule again
+          raises nothing; one that is on with a time that is not a valid time runs at midnight, as the program reads such
+          a time (`PIn.DateT`), with no alert (owner, 2026-12-13: "Run at midnight"). A job that already ran on its schedule that practice day does not run on its schedule again
           that day (Open Dental's last-run rule), so a time moved later in the day does not charge twice. A database
           adopted from Open Dental with these switches on runs them from the release on, catching up as each says below
           (owner, 2026-12-12, "Run at once").
@@ -2482,7 +2481,8 @@ paths:
         `NotCharged` leaves the row `ChargeFailed` and the card due again at the next run (the program's question for
         Global Payments V2's charges in doubt, answered Yes). The alert `recurring_charge_in_doubt.<RecurringChargeNum>`
         is resolved. `409` `not_in_doubt` for a row that is not in doubt. `409` `no_payment_type` for `Charged` while the
-        practice has no payment type defined: nothing is posted, the row stays in doubt and its alert stays raised; the
+        practice has no payment type defined: nothing is posted, the row stays in doubt and its alert stays raised, and the
+        practice's alert `recurring_charges_no_payment_type` is raised (one per practice, the one a run raises); the
         problem's title is "No payment type is defined. Add one in Setup, Definitions, Payment Types, then resolve this
         charge again." `409` `card_busy` while a run in progress holds the card: try again after the run (decision
         2026-12-13). Entered in the security log (`PaymentCreate`,
@@ -3640,8 +3640,9 @@ components:
         (electronic statements chosen without the service's credentials; resolved when they are set) and
         `aging_time_invalid` (the automated aging time is not a time), and `ProviderDown` `statement_service_down`
         (the electronic statement service could not be reached; resolved when a batch goes); by the billing charges
-        (decision 2026-12-12; "The billing charges"): `NeedsPerson` `billing_time_invalid.<JobType>` (a run time that is
-        not a time), `repeating_charges_avatax` (repeating charges with AvaTax on), `recurring_charges_processor.<ProgramNum>`
+        (decision 2026-12-12; "The billing charges"): `NeedsPerson` `repeating_charges_avatax` (repeating charges with
+        AvaTax on), `recurring_charges_no_payment_type` (one per practice: no payment type is defined, so a card charge
+        the processor approved cannot be posted; raised by a `RecurringCharges` run and by `resolveRecurringChargeInDoubt`), `recurring_charges_processor.<ProgramNum>`
         (cards due at a processor the API cannot use yet) and `recurring_charge_in_doubt.<RecurringChargeNum>` (a card
         charge whose outcome is not known; resolved by `resolveRecurringChargeInDoubt`), and `ProviderDown`
         `card_processor_down.<ProgramNum>`; by EdgeExpress's reconciliation, `NeedsPerson`

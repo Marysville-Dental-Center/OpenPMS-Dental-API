@@ -867,9 +867,8 @@ start runs of the same jobs, so each rule has one home.
   `RepeatingChargesAutomated` is on; `DynamicPayPlanRunTime` always (Open Dental's service issued dynamic plans'
   charges every day; 09:00 when not set); `RecurringChargesAutomatedTime` while `RecurringChargesAutomatedEnabled`
   is on; `FamilyBalancerTimeRun` while `FamilyBalancerEnabled` is on. A switch that is off schedules nothing and
-  raises nothing; one that is on with a time that is not a time raises the `NeedsPerson` alert
-  `billing_time_invalid.<JobType>` ("The run time of <job> in the program's Preferences is not a time."), resolved
-  when it is one. A job that already ran on its schedule that practice day does not run on its schedule again
+  raises nothing; one that is on with a time that is not a valid time runs at midnight, as the program reads such
+  a time (`PIn.DateT`), with no alert (owner, 2026-12-13: "Run at midnight"). A job that already ran on its schedule that practice day does not run on its schedule again
   that day (Open Dental's last-run rule), so a time moved later in the day does not charge twice. A database
   adopted from Open Dental with these switches on runs them from the release on, catching up as each says below
   (owner, 2026-12-12, "Run at once").
