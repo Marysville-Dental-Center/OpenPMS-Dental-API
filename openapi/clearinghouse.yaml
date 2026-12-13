@@ -1048,8 +1048,9 @@ paths:
         `409` `not_failed` when no part failed (also a delivery made before 2026-12-13 for a claim no channel could
         carry, which has no part); `422` `no_payer` when the delivery has no payer to send it to; `422`
         `channel_unavailable` when the payer does not take claims on that channel now (a claim no channel can carry is
-        refused so until a channel can carry it, then it sends); `422` when a failed part with images would be retried by
-        fax ("images are never faxed"): it is not split into a fax and a mailing. When the delivery's `MayBeWithPayer`
+        refused so until a channel can carry it, then it sends); `422` `channel_unavailable` too when a failed part with
+        images would be retried by fax, the problem's detail "This claim's radiographs or other attached images are never
+        faxed: retry it by mail": it is not split into a fax and a mailing. When the delivery's `MayBeWithPayer`
         is `true`, a client warns before retrying that the payer may already hold the claim and a retry could reach the
         payer twice, so check the payer's site first; it may still retry, on the same channel or another, after that
         warning. The server never refuses a retry because `MayBeWithPayer` is `true`, on any channel (decision
