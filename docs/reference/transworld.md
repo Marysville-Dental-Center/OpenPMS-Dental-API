@@ -35,7 +35,9 @@ checked; a file the server did not receive writes nothing). For each file receiv
 `BillingType` set to the collection billing type (the definition whose `ItemValue` is `C`), and the security
 log `PatientBillingEdit` for each patient changed ("Patient billing type changed from '<old>' to '<new>' due
 to the account being sent to Transworld from the A/R Manager.", for a reinstatement "... due to a status
-update message being sent to Transworld from the A/R manager."). Emits `patient.updated`.
+update message being sent to Transworld from the A/R manager."). With no collection billing type (no billing
+type definition whose `ItemValue` is `C`): `422` `collection_billing_type_missing`, and nothing is sent
+(decision 2026-12-12). Emits `patient.updated`.
 
 Operation: `sendTransworldPlacements` · since 1.0 · permission: `Billing`
 

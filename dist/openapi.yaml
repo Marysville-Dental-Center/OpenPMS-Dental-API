@@ -1393,7 +1393,8 @@ paths:
       description: "Calls the outside party once with the credentials for `ClinicNum` and the program link's saved settings,\
         \ and\nsays whether it answered as expected. With `Values`, tests those credentials instead, without keeping them\n\
         (the setup window's test before Save); only a test of the stored credentials is recorded in `Tests`. It never\nchanges\
-        \ a record of the practice. `Message` says what failed in words for staff, never a credential.\n- `CareCredit`: asks\
+        \ a record of the practice. `Message` says what failed in words for staff, never a credential.\n- `CareCredit`: its\
+        \ connection is the practice's (credentials of scope practice), so `ClinicNum` must be 0\n  (otherwise `400`). Asks\
         \ for an access token (the client-credentials grant), as the program's Test connection\n  does, after checking the\
         \ connection settings are complete (no call when they are not: `Passed` false and the\n  problems). A passing test\
         \ of the stored credentials records the connection settings it passed with; the\n  CareCredit area is served only\
@@ -1473,11 +1474,12 @@ paths:
         \ promotion code, original reference and the\n   signed-in user's name go to the vendor. Its answer's page address\
         \ must be on the program link's\n   hosted-page host. On success the row becomes `Pending` with the reference and\
         \ session IDs; on a refusal or\n   a page address elsewhere, `CreatedError` (or the error status the vendor's answer\
-        \ maps to) with the reason,\n   and `502` with the vendor's status in the problem (`401` refused credentials, which\
-        \ also raises the\n   alert `program_link_credentials_rejected.<ProgramNum>.0`; `422` \"Training Suspended\"); the\
-        \ vendor\n   unreachable, `503`.\n\nThe client opens `PageUrl` (every page: QuickScreen, application, lookup, purchase,\
-        \ refund, the self-service\npurchase link, reports, admin); no credential reaches it. The row is then pulled back\
-        \ by the `CareCreditResults`\njob, or at once with `pullbackCareCreditResponse` when the window closes. Emits `carecredit.response.updated`.\n"
+        \ maps to) with the reason,\n   and `502` with the vendor's status in the problem (`401` refused credentials: `502`\
+        \ `credentials_rejected`,\n   which also raises the alert `program_link_credentials_rejected.<ProgramNum>.0`; `422`\
+        \ \"Training Suspended\"); the vendor\n   unreachable, `503`.\n\nThe client opens `PageUrl` (every page: QuickScreen,\
+        \ application, lookup, purchase, refund, the self-service\npurchase link, reports, admin); no credential reaches it.\
+        \ The row is then pulled back by the `CareCreditResults`\njob, or at once with `pullbackCareCreditResponse` when the\
+        \ window closes. Emits `carecredit.response.updated`.\n"
       tags:
       - CareCredit
       x-since: '1.0'
@@ -1577,8 +1579,8 @@ paths:
         \ becomes exactly one payment, and one with a payment completes it.\n- `ApplyResults` false (the payment window's\
         \ purchase, which completes its own open payment from the row): the\n  row only (status, response, amount and type),\
         \ as the program's `CareCredit.UpdateWebResponse`; no patient\n  field or payment is written.\nThe vendor refusing\
-        \ the credentials is `502` (and the alert `program_link_credentials_rejected.<ProgramNum>.0`);\nunreachable, `503`;\
-        \ the row is unchanged by either. Emits `carecredit.response.updated` when the row changed.\n"
+        \ the credentials is `502` `credentials_rejected` (and the alert `program_link_credentials_rejected.<ProgramNum>.0`);\n\
+        unreachable, `503`; the row is unchanged by either. Emits `carecredit.response.updated` when the row changed.\n"
       tags:
       - CareCredit
       x-since: '1.0'
@@ -1812,7 +1814,9 @@ paths:
       operationId: listPaySimpleWebhooks
       summary: List a clinic's PaySimple webhook subscriptions, as PaySimple Setup's review does.
       description: '`GET /ps/webhook/subscriptions` with the clinic''s credentials (the program''s `PaySimple.GetWebhooks`),
-        so a person can see subscriptions that still send the practice''s payment events elsewhere.'
+        so a person can see subscriptions that still send the practice''s payment events elsewhere. No PaySimple credentials
+        stored for the clinic, nor a default: `409` `credentials_missing`; PaySimple refused them: `409` `credentials_rejected`;
+        PaySimple failed or could not be reached: `502` `upstream_failed` (decision 2026-12-12).'
       tags:
       - PaySimple
       x-since: '1.0'
@@ -1849,7 +1853,9 @@ paths:
       operationId: deletePaySimpleWebhook
       summary: Delete one of a clinic's PaySimple webhook subscriptions, as PaySimple Setup's review does.
       description: '`DELETE /ps/webhook/subscription/{id}` with the clinic''s credentials (the program''s `PaySimple.DeleteWebhook`),
-        with the security log `Setup` naming the subscription and its address.'
+        with the security log `Setup` naming the subscription and its address. As `listPaySimpleWebhooks`: no credentials,
+        `409` `credentials_missing`; refused, `409` `credentials_rejected`; PaySimple failed or could not be reached, `502`
+        `upstream_failed` (decision 2026-12-12).'
       tags:
       - PaySimple
       x-since: '1.0'
@@ -1902,8 +1908,9 @@ paths:
         \ due, `RawMsgText` the line, `ClinicNum`), every family member's\n`BillingType` set to the collection billing type\
         \ (the definition whose `ItemValue` is `C`), and the security\nlog `PatientBillingEdit` for each patient changed (\"\
         Patient billing type changed from '<old>' to '<new>' due\nto the account being sent to Transworld from the A/R Manager.\"\
-        , for a reinstatement \"... due to a status\nupdate message being sent to Transworld from the A/R manager.\"). Emits\
-        \ `patient.updated`.\n"
+        , for a reinstatement \"... due to a status\nupdate message being sent to Transworld from the A/R manager.\"). With\
+        \ no collection billing type (no billing\ntype definition whose `ItemValue` is `C`): `422` `collection_billing_type_missing`,\
+        \ and nothing is sent\n(decision 2026-12-12). Emits `patient.updated`.\n"
       tags:
       - Transworld
       x-since: '1.0'

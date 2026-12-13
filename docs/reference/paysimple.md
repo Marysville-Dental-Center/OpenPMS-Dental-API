@@ -54,7 +54,7 @@ Operation: `checkPaySimpleAchPayment` · since 1.0 · permission: `PaymentEdit` 
 
 **List a clinic's PaySimple webhook subscriptions, as PaySimple Setup's review does.**
 
-`GET /ps/webhook/subscriptions` with the clinic's credentials (the program's `PaySimple.GetWebhooks`), so a person can see subscriptions that still send the practice's payment events elsewhere.
+`GET /ps/webhook/subscriptions` with the clinic's credentials (the program's `PaySimple.GetWebhooks`), so a person can see subscriptions that still send the practice's payment events elsewhere. No PaySimple credentials stored for the clinic, nor a default: `409` `credentials_missing`; PaySimple refused them: `409` `credentials_rejected`; PaySimple failed or could not be reached: `502` `upstream_failed` (decision 2026-12-12).
 
 Operation: `listPaySimpleWebhooks` · since 1.0 · permission: `Setup`
 
@@ -75,7 +75,7 @@ Operation: `listPaySimpleWebhooks` · since 1.0 · permission: `Setup`
 
 **Delete one of a clinic's PaySimple webhook subscriptions, as PaySimple Setup's review does.**
 
-`DELETE /ps/webhook/subscription/{id}` with the clinic's credentials (the program's `PaySimple.DeleteWebhook`), with the security log `Setup` naming the subscription and its address.
+`DELETE /ps/webhook/subscription/{id}` with the clinic's credentials (the program's `PaySimple.DeleteWebhook`), with the security log `Setup` naming the subscription and its address. As `listPaySimpleWebhooks`: no credentials, `409` `credentials_missing`; refused, `409` `credentials_rejected`; PaySimple failed or could not be reached, `502` `upstream_failed` (decision 2026-12-12).
 
 Operation: `deletePaySimpleWebhook` · since 1.0 · permission: `Setup`
 

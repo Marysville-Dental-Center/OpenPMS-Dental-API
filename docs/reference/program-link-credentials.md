@@ -117,7 +117,8 @@ Calls the outside party once with the credentials for `ClinicNum` and the progra
 says whether it answered as expected. With `Values`, tests those credentials instead, without keeping them
 (the setup window's test before Save); only a test of the stored credentials is recorded in `Tests`. It never
 changes a record of the practice. `Message` says what failed in words for staff, never a credential.
-- `CareCredit`: asks for an access token (the client-credentials grant), as the program's Test connection
+- `CareCredit`: its connection is the practice's (credentials of scope practice), so `ClinicNum` must be 0
+  (otherwise `400`). Asks for an access token (the client-credentials grant), as the program's Test connection
   does, after checking the connection settings are complete (no call when they are not: `Passed` false and the
   problems). A passing test of the stored credentials records the connection settings it passed with; the
   CareCredit area is served only while they are unchanged (the program's rule that a changed destination needs

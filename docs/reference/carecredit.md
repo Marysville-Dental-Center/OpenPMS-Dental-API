@@ -43,8 +43,8 @@ is the one writer of `carecreditwebresponse` (feature `CareCredit` on `/programl
    signed-in user's name go to the vendor. Its answer's page address must be on the program link's
    hosted-page host. On success the row becomes `Pending` with the reference and session IDs; on a refusal or
    a page address elsewhere, `CreatedError` (or the error status the vendor's answer maps to) with the reason,
-   and `502` with the vendor's status in the problem (`401` refused credentials, which also raises the
-   alert `program_link_credentials_rejected.<ProgramNum>.0`; `422` "Training Suspended"); the vendor
+   and `502` with the vendor's status in the problem (`401` refused credentials: `502` `credentials_rejected`,
+   which also raises the alert `program_link_credentials_rejected.<ProgramNum>.0`; `422` "Training Suspended"); the vendor
    unreachable, `503`.
 
 The client opens `PageUrl` (every page: QuickScreen, application, lookup, purchase, refund, the self-service
@@ -102,7 +102,7 @@ other row is returned unchanged with `PulledBack` false, and nothing is called. 
 - `ApplyResults` false (the payment window's purchase, which completes its own open payment from the row): the
   row only (status, response, amount and type), as the program's `CareCredit.UpdateWebResponse`; no patient
   field or payment is written.
-The vendor refusing the credentials is `502` (and the alert `program_link_credentials_rejected.<ProgramNum>.0`);
+The vendor refusing the credentials is `502` `credentials_rejected` (and the alert `program_link_credentials_rejected.<ProgramNum>.0`);
 unreachable, `503`; the row is unchanged by either. Emits `carecredit.response.updated` when the row changed.
 
 Operation: `pullbackCareCreditResponse` · since 1.0 · permission: `AccountModule` or `AppointmentsModule` or `PaymentCreate`
