@@ -885,7 +885,7 @@ Request body (`application/json`): [PayPlanChargeCreate](#payplanchargecreate)
 
 **List a dynamic plan's future charges as they would be issued.**
 
-The charges the plan's schedule will issue from today on, computed and not stored (no `PayPlanChargeNum`), for showing a patient the schedule.
+The charges the plan's schedule will issue over the rest of its life, from its first period on or after today, for showing a patient the schedule: computed and not stored, so with no `PayPlanChargeNum` and no stamps (`SecDateTEntry`, `SecDateTEdit`). Each is dated on the plan's own period date (for a plan whose first payment is the nth weekday of its month, the nth-weekday dates of its schedule; decision 2026-12-13), with `Principal` and `Interest` rounded to cents as they are stored; the charges never add up to more than the plan's total. Past periods not yet charged are not listed: the next run of the `PayPlanCharges` job charges them, each on its own date. All of them in one answer, no paging. 404 for no such plan, and for a plan that exists but is not dynamic; 400 for a missing or invalid `PayPlanNum`.
 
 Operation: `listProjectedPayPlanCharges` · since 1.0 · permission: `AccountModule`
 
@@ -1227,7 +1227,7 @@ Operation: `closePayPlan` · since 1.0 · permission: `PayPlanEdit` · billing w
 
 **Issue a dynamic payment plan's charges due up to today.**
 
-What the Open PMS program does when a dynamic payment plan's window opens, and the `PayPlanCharges` workflow job does for every open dynamic plan each day: every charge due up to today that is not issued yet, and the plan's prepayments moved onto them by an income transfer, as `listWorkflowJobTypes`, "The billing charges", says. One rule for both (decision 2026-12-12). A plan that is not dynamic or is closed: 409 `not_open_dynamic`. Nothing due: nothing written. It waits for no billing run; a run of the job issuing the same plan meanwhile issues nothing twice (the plan's charges are read and written in one transaction). Emits `payplancharge.created` for each charge and `payment.created` for a transfer. Feature `PayPlanCharges` on `/workflow/jobs`.
+What the Open PMS program does when a dynamic payment plan's window opens, and the `PayPlanCharges` workflow job does for every open dynamic plan each day: every charge due up to today that is not issued yet, and the plan's prepayments moved onto them by an income transfer, as `listWorkflowJobTypes`, "The billing charges", says. One rule for both (decision 2026-12-12). A plan that is not dynamic or is closed: 409 `not_open_dynamic`. The plan held by another writer for more than 30 seconds (for example while the nightly run is charging it): 409 `plan_busy`; try again later. Nothing due: nothing written. Periods missed are charged each on its own date, never more than the plan's total, and a plan whose first payment is the nth weekday of its month is charged on every period (decision 2026-12-13). It waits for no billing run; a run of the job issuing the same plan meanwhile issues nothing twice (the plan's charges are read and written in one transaction). Emits `payplancharge.created` for each charge and `payment.created` for a transfer. Feature `PayPlanCharges` on `/workflow/jobs`.
 
 Operation: `issueDynamicPayPlanCharges` · since 1.0 · permission: `AccountModule` · billing write (see the proposal, section 8)
 
