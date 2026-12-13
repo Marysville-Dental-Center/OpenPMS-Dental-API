@@ -45014,11 +45014,14 @@ paths:
       - AccountModule
       description: 'The charges the plan''s schedule will issue over the rest of its life, from its first period on or after
         today, for showing a patient the schedule: computed and not stored, so with no `PayPlanChargeNum` and no stamps (`SecDateTEntry`,
-        `SecDateTEdit`). Each is dated on the plan''s own period date (for a plan whose first payment is the nth weekday of
-        its month, the nth-weekday dates of its schedule; decision 2026-12-13), with `Principal` and `Interest` rounded to
-        cents as they are stored; the charges never add up to more than the plan''s total. Past periods not yet charged are
-        not listed: the next run of the `PayPlanCharges` job charges them, each on its own date. All of them in one answer,
-        no paging. 404 for no such plan, and for a plan that exists but is not dynamic; 400 for a missing or invalid `PayPlanNum`.'
+        `SecDateTEdit`). Each is dated on the plan''s own period date, the periods counted by the same rule as the `PayPlanCharges`
+        run counts them (for a plan whose first payment is the nth weekday of its month, the nth-weekday dates of its schedule;
+        decision 2026-12-13), with `Principal` and `Interest` rounded to cents as they are stored; the charges never add up
+        to more than the plan''s total. Each period''s split between `Principal` and `Interest` is the program''s projection
+        over the plan''s life, so it can differ by cents, period by period, from what the run charges for that period, as
+        in the program''s window; the dates and the total agree. Past periods not yet charged are not listed: the next run
+        of the `PayPlanCharges` job charges them, each on its own date. All of them in one answer, no paging. 404 for no such
+        plan, and for a plan that exists but is not dynamic; 400 for a missing or invalid `PayPlanNum`.'
       parameters:
       - name: PayPlanNum
         in: query
