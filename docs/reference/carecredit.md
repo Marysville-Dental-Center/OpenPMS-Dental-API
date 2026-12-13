@@ -43,9 +43,11 @@ is the one writer of `carecreditwebresponse` (feature `CareCredit` on `/programl
    signed-in user's name go to the vendor. Its answer's page address must be on the program link's
    hosted-page host. On success the row becomes `Pending` with the reference and session IDs; on a refusal or
    a page address elsewhere, `CreatedError` (or the error status the vendor's answer maps to) with the reason,
-   and `502` with the vendor's status in the problem (`401` refused credentials: `502` `credentials_rejected`,
-   which also raises the alert `program_link_credentials_rejected.<ProgramNum>.0`; `422` "Training Suspended"); the vendor
-   unreachable, `503`.
+   and: credentials the vendor refused (its `401`), `409` `credentials_rejected`, which also raises the alert
+   `program_link_credentials_rejected.<ProgramNum>.0`; any other refusal, `502` `carecredit_refused` with the
+   vendor's status in the problem (`422` "Training Suspended"); another failed answer, `502` `upstream_failed`;
+   the vendor unreachable, `503`. For a while after a refusal of the credentials (the implementation's refusal
+   cooldown) the answer is `409` `credentials_rejected` at once, with no call to the vendor (decision 2026-12-12).
 
 The client opens `PageUrl` (every page: QuickScreen, application, lookup, purchase, refund, the self-service
 purchase link, reports, admin); no credential reaches it. The row is then pulled back by the `CareCreditResults`
@@ -102,8 +104,10 @@ other row is returned unchanged with `PulledBack` false, and nothing is called. 
 - `ApplyResults` false (the payment window's purchase, which completes its own open payment from the row): the
   row only (status, response, amount and type), as the program's `CareCredit.UpdateWebResponse`; no patient
   field or payment is written.
-The vendor refusing the credentials is `502` `credentials_rejected` (and the alert `program_link_credentials_rejected.<ProgramNum>.0`);
-unreachable, `503`; the row is unchanged by either. Emits `carecredit.response.updated` when the row changed.
+The vendor refusing the credentials is `409` `credentials_rejected` (and the alert `program_link_credentials_rejected.<ProgramNum>.0`),
+and so is a pullback during the refusal cooldown, at once and with no call; another refusal or failed answer
+is `502` (`carecredit_refused`, `upstream_failed`); unreachable, `503`; the row is unchanged by any of them
+(decision 2026-12-12). Emits `carecredit.response.updated` when the row changed.
 
 Operation: `pullbackCareCreditResponse` · since 1.0 · permission: `AccountModule` or `AppointmentsModule` or `PaymentCreate`
 
@@ -120,6 +124,7 @@ Request body (`application/json`): object
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `502` | An error. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |

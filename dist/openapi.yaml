@@ -1474,12 +1474,14 @@ paths:
         \ promotion code, original reference and the\n   signed-in user's name go to the vendor. Its answer's page address\
         \ must be on the program link's\n   hosted-page host. On success the row becomes `Pending` with the reference and\
         \ session IDs; on a refusal or\n   a page address elsewhere, `CreatedError` (or the error status the vendor's answer\
-        \ maps to) with the reason,\n   and `502` with the vendor's status in the problem (`401` refused credentials: `502`\
-        \ `credentials_rejected`,\n   which also raises the alert `program_link_credentials_rejected.<ProgramNum>.0`; `422`\
-        \ \"Training Suspended\"); the vendor\n   unreachable, `503`.\n\nThe client opens `PageUrl` (every page: QuickScreen,\
-        \ application, lookup, purchase, refund, the self-service\npurchase link, reports, admin); no credential reaches it.\
-        \ The row is then pulled back by the `CareCreditResults`\njob, or at once with `pullbackCareCreditResponse` when the\
-        \ window closes. Emits `carecredit.response.updated`.\n"
+        \ maps to) with the reason,\n   and: credentials the vendor refused (its `401`), `409` `credentials_rejected`, which\
+        \ also raises the alert\n   `program_link_credentials_rejected.<ProgramNum>.0`; any other refusal, `502` `carecredit_refused`\
+        \ with the\n   vendor's status in the problem (`422` \"Training Suspended\"); another failed answer, `502` `upstream_failed`;\n\
+        \   the vendor unreachable, `503`. For a while after a refusal of the credentials (the implementation's refusal\n\
+        \   cooldown) the answer is `409` `credentials_rejected` at once, with no call to the vendor (decision 2026-12-12).\n\
+        \nThe client opens `PageUrl` (every page: QuickScreen, application, lookup, purchase, refund, the self-service\npurchase\
+        \ link, reports, admin); no credential reaches it. The row is then pulled back by the `CareCreditResults`\njob, or\
+        \ at once with `pullbackCareCreditResponse` when the window closes. Emits `carecredit.response.updated`.\n"
       tags:
       - CareCredit
       x-since: '1.0'
@@ -1579,8 +1581,10 @@ paths:
         \ becomes exactly one payment, and one with a payment completes it.\n- `ApplyResults` false (the payment window's\
         \ purchase, which completes its own open payment from the row): the\n  row only (status, response, amount and type),\
         \ as the program's `CareCredit.UpdateWebResponse`; no patient\n  field or payment is written.\nThe vendor refusing\
-        \ the credentials is `502` `credentials_rejected` (and the alert `program_link_credentials_rejected.<ProgramNum>.0`);\n\
-        unreachable, `503`; the row is unchanged by either. Emits `carecredit.response.updated` when the row changed.\n"
+        \ the credentials is `409` `credentials_rejected` (and the alert `program_link_credentials_rejected.<ProgramNum>.0`),\n\
+        and so is a pullback during the refusal cooldown, at once and with no call; another refusal or failed answer\nis `502`\
+        \ (`carecredit_refused`, `upstream_failed`); unreachable, `503`; the row is unchanged by any of them\n(decision 2026-12-12).\
+        \ Emits `carecredit.response.updated` when the row changed.\n"
       tags:
       - CareCredit
       x-since: '1.0'
@@ -1615,6 +1619,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '502':
           $ref: '#/components/responses/Problem'
         '503':
