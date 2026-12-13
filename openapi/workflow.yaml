@@ -1901,10 +1901,16 @@ paths:
       description: >-
         The run finishes the item it is on and stops; the rest are not attempted and appear in the next run
         if still due. A run that has already ended is `409`. Emits `workflow.run.completed` with state
-        `Cancelled`.
+        `Cancelled`. `WorkflowSetup` stops any run. A run of a billing job may also be stopped by a user with the
+        permission of the operation that starts that job's runs, so the window that started it can stop it (decision
+        2026-12-12): `RepeatingCharges` (`runRepeatingCharges`: `RepeatChargeTool`), `RecurringCharges`
+        (`runRecurringCharges`: `PaymentCreate`), `FamilyBalancer` (`runFamilyBalancer`: `SecurityAdmin`), `Statements`
+        (`createBillingStatements`, `sendStatements`: `Billing`), `Aging` (`runAging`: `AccountModule`, `Billing` or
+        `AgingRan`) and `PaySimpleAchStatus` (`checkPaySimpleAchPayments`: `Setup`). Any other run, or one of these
+        without its permission, needs `WorkflowSetup` (`403` otherwise).
       tags: [Workflow runs]
       x-since: "1.0"
-      x-permission: [WorkflowSetup]
+      x-permission: [WorkflowSetup, RepeatChargeTool, PaymentCreate, SecurityAdmin, Billing, AccountModule, AgingRan, Setup]
       x-no-body: true
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
@@ -3895,7 +3901,15 @@ components:
         Message: {type: [string, 'null'], description: 'Once it ended: the counts and problems in words, as the program''s message, without patient data.'}
     WorkflowRecurringChargeDue:
       type: object
-      required: [CreditCardNum, PatNum, Guarantor, ClinicNum, ChargeAmt, ChargeDate, ProgramNum, ProcessorUsable]
+      description: |
+        One card or bank account due, as a row of the Recurring Charges list. *Bold* (decision 2026-12-12), as the
+        program's window decides it (`FormCreditRecurringCharges.FillGrid`): the difference is the family balance
+        and the payment plan due, each counted only when above zero, less the repeating amount
+        (`Max(FamBal, 0) + Max(PayPlanDue, 0) - RepeatAmt`), equal to zero within 0.0000001 (`CompareDouble.IsZero`).
+        Zero, or below zero while `CanChargeWhenNoBal`: not bold. Above zero: `RepeatAmt` and `ChargeAmt` bold.
+        Below zero: `TotalDue` and `ChargeAmt` bold. The window's Hide Bold turns the bolding off. A card in doubt
+        (`InDoubtRecurringChargeNum`) is marked apart from bold.
+      required: [CreditCardNum, PatNum, Guarantor, ClinicNum, ChargeAmt, ChargeDate, ProgramNum, ProcessorUsable, CanChargeWhenNoBal]
       properties:
         CreditCardNum: {type: integer, format: int64}
         PatNum: {type: integer, format: int64}
@@ -3907,6 +3921,13 @@ components:
         TotalDue: {type: number, x-money: true}
         RepeatAmt: {type: number, x-money: true}
         ChargeAmt: {type: number, x-money: true, description: What would be charged now.}
+        CanChargeWhenNoBal:
+          type: boolean
+          description: >-
+            Whether the card may be charged its whole repeating amount when the family owes less (the program's
+            `RecurringCharges.CanChargeWhenNoBal`): the preference `RecurringChargesAllowedWhenNoPatBal` on and the card's
+            `CanChargeWhenNoBal` set. The same value decides `ChargeAmt`, and it keeps a row whose balance is below the
+            repeating amount from being bold (decision 2026-12-12).
         ChargeDate: {type: string, format: date, description: The latest date due.}
         DateLastCharged: {type: [string, 'null'], format: date}
         CardLast4: {type: [string, 'null'], maxLength: 4, description: 'The last four digits, as the list shows them; never more.'}

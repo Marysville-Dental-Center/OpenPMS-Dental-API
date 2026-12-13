@@ -226,6 +226,8 @@ The server's time when the response was produced; use it as the next `DateTStamp
 
 ### WorkflowRecurringChargeDue
 
+One card or bank account due, as a row of the Recurring Charges list. *Bold* (decision 2026-12-12), as the program's window decides it (`FormCreditRecurringCharges.FillGrid`): the difference is the family balance and the payment plan due, each counted only when above zero, less the repeating amount (`Max(FamBal, 0) + Max(PayPlanDue, 0) - RepeatAmt`), equal to zero within 0.0000001 (`CompareDouble.IsZero`). Zero, or below zero while `CanChargeWhenNoBal`: not bold. Above zero: `RepeatAmt` and `ChargeAmt` bold. Below zero: `TotalDue` and `ChargeAmt` bold. The window's Hide Bold turns the bolding off. A card in doubt (`InDoubtRecurringChargeNum`) is marked apart from bold.
+
 | Field | Type | Notes |
 |---|---|---|
 | `CreditCardNum` | integer (int64) | **required** |
@@ -238,6 +240,7 @@ The server's time when the response was produced; use it as the next `DateTStamp
 | `TotalDue` | number, money |  |
 | `RepeatAmt` | number, money |  |
 | `ChargeAmt` | number, money | **required** · What would be charged now. |
+| `CanChargeWhenNoBal` | boolean | **required** · Whether the card may be charged its whole repeating amount when the family owes less (the program's `RecurringCharges.CanChargeWhenNoBal`): the preference `RecurringChargesAllowedWhenNoPatBal` on and the card's `CanChargeWhenNoBal` set. The same value decides `ChargeAmt`, and it keeps a row whose balance is below the repeating amount from being bold (decision 2026-12-12). |
 | `ChargeDate` | string (date) | **required** · The latest date due. |
 | `DateLastCharged` | string (date), or null |  |
 | `CardLast4` | string, or null | The last four digits, as the list shows them; never more. |
