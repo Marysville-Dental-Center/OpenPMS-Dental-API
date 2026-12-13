@@ -83776,8 +83776,9 @@ paths:
         V2''s charges in doubt, answered Yes). The alert `recurring_charge_in_doubt.<RecurringChargeNum>` is resolved. `409`
         `not_in_doubt` for a row that is not in doubt. `409` `no_payment_type` for `Charged` while the practice has no payment
         type defined: nothing is posted, the row stays in doubt and its alert stays raised, and the practice''s alert `recurring_charges_no_payment_type`
-        is raised (one per practice, the one a run raises); the problem''s title is "No payment type is defined. Add one in
-        Setup, Definitions, Payment Types, then resolve this charge again." `409` `card_busy` while a run in progress holds
+        is raised (one per practice, the one a run raises; a later settlement that succeeds does not resolve it, the next
+        `RecurringCharges` run that finds a payment type does); the problem''s title is "No payment type is defined. Add one
+        in Setup, Definitions, Payment Types, then resolve this charge again." `409` `card_busy` while a run in progress holds
         the card: try again after the run (decision 2026-12-13). Entered in the security log (`PaymentCreate`, "Recurring
         charge in doubt settled as <outcome>, reference <reference>."). Feature `RecurringCharges` on `/workflow/jobs`.'
       tags:
@@ -170326,8 +170327,11 @@ components:
 
         AvaTax on), `recurring_charges_no_payment_type` (one per practice: no payment type is defined, so a card charge
 
-        the processor approved cannot be posted; raised by a `RecurringCharges` run and by `resolveRecurringChargeInDoubt`),
-        `recurring_charges_processor.<ProgramNum>`
+        the processor approved cannot be posted; raised by a `RecurringCharges` run and by `resolveRecurringChargeInDoubt`;
+
+        resolved on its own when a `RecurringCharges` run finds a payment type, at the start of its charging, and not by a
+
+        settlement that succeeds), `recurring_charges_processor.<ProgramNum>`
 
         (cards due at a processor the API cannot use yet) and `recurring_charge_in_doubt.<RecurringChargeNum>` (a card
 
