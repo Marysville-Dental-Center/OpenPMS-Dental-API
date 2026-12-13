@@ -43,6 +43,11 @@ program's setup window and read by the API, never Open Dental's: Podium's "Integ
 Open Dental's `1065` refused). There is no default: until it is set the program link is not usable
 (`409` `program_link_not_usable`, `Problems` naming it).
 
+**Refusals** (decision 2026-12-12): a program link's operation refused for its credentials or the practice's
+setup (`credentials_missing`, `credentials_rejected`, `collection_billing_type_missing` and the like) answers a
+problem whose `title` is the sentence for staff and whose `detail` may carry the outside party's own words;
+a client branches on `code`.
+
 For the card processors `PayConnect`, `EdgeExpress`, `Xcharge` and `MeetInTheCloud` both keep an encrypted copy
 (decision 2026-12-12): the API's, sealed in its key store, taken over by copying the program's value, never
 blanking it, for the periodic work only (recurring charges on saved tokens, EdgeExpress's reconciliation); and
@@ -138,10 +143,14 @@ changes a record of the practice. `Message` says what failed in words for staff,
 - `Transworld`: signs in to the clinic's SFTP server (its address, port and user name from the program link,
   Headquarters' when the clinic has none) and closes the connection, as the program's connection check does;
   the server's host key is checked against the program's remembered SSH host keys (a changed key: `Passed`
-  false, the message naming both fingerprints, and nothing sent).
+  false, `FailureCode` `host_key_refused`, the message naming both fingerprints, and nothing sent; the refusal is
+  also recorded on the server's `sshhostkey` row and in the security log, and raises the alert
+  `transworld_host_key_refused.<ClinicNum>`).
 - `PayConnect` and `MeetInTheCloud`: the test the program's setup window makes for that processor, which
   charges nothing (decision 2026-12-12).
 - `Podium`, `EdgeExpress` and `Xcharge`: the program has no test; `409` `test_not_offered`.
+A failed test says why in `FailureCode` (decision 2026-12-12, added within `v1`): a client branches on it,
+never on the wording of `Message`, which stays the text for staff.
 Emits `programlink.updated` when a test is recorded.
 
 Operation: `testSystemProgramLink` · since 1.0 · permission: `Setup`
@@ -223,6 +232,7 @@ The server's time when the response was produced; use it as the next `DateTStamp
 | `ClinicNum` | integer (int64) | **required** |
 | `Passed` | boolean | **required** |
 | `Message` | string, or null | What failed, for staff; null when it passed. Never a credential or the outside party's raw answer. |
+| `FailureCode` | one of `host_key_refused`, `credentials_rejected`, `credentials_missing`, `unreachable`, `None`, or null | Why the test failed, for a client to branch on (never on `Message`'s wording); null when `Passed` is true. `host_key_refused`: the SFTP server presented a key other than the remembered one (the refusal is also recorded on the server's `sshhostkey` row and in the security log, and raises the alert `transworld_host_key_refused.<ClinicNum>`). `credentials_rejected`: the outside party refused the credentials. `credentials_missing`: no credentials to test. `unreachable`: the outside party did not answer. Added within `v1` (decision 2026-12-12); a client that does not know it reads `Message`. |
 | `DateTimeTested` | string (date-time) | **required** |
 | `UsedStoredCredentials` | boolean | False when the test used credentials sent with it (not recorded). |
 

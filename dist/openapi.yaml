@@ -1244,6 +1244,15 @@ paths:
         (`409` `program_link_not_usable`, `Problems` naming it).
 
 
+        **Refusals** (decision 2026-12-12): a program link''s operation refused for its credentials or the practice''s
+
+        setup (`credentials_missing`, `credentials_rejected`, `collection_billing_type_missing` and the like) answers a
+
+        problem whose `title` is the sentence for staff and whose `detail` may carry the outside party''s own words;
+
+        a client branches on `code`.
+
+
         For the card processors `PayConnect`, `EdgeExpress`, `Xcharge` and `MeetInTheCloud` both keep an encrypted copy
 
         (decision 2026-12-12): the API''s, sealed in its key store, taken over by copying the program''s value, never
@@ -1412,10 +1421,12 @@ paths:
         \ in the clinic's environment.\n- `Transworld`: signs in to the clinic's SFTP server (its address, port and user name\
         \ from the program link,\n  Headquarters' when the clinic has none) and closes the connection, as the program's connection\
         \ check does;\n  the server's host key is checked against the program's remembered SSH host keys (a changed key: `Passed`\n\
-        \  false, the message naming both fingerprints, and nothing sent).\n- `PayConnect` and `MeetInTheCloud`: the test\
-        \ the program's setup window makes for that processor, which\n  charges nothing (decision 2026-12-12).\n- `Podium`,\
-        \ `EdgeExpress` and `Xcharge`: the program has no test; `409` `test_not_offered`.\nEmits `programlink.updated` when\
-        \ a test is recorded.\n"
+        \  false, `FailureCode` `host_key_refused`, the message naming both fingerprints, and nothing sent; the refusal is\n\
+        \  also recorded on the server's `sshhostkey` row and in the security log, and raises the alert\n  `transworld_host_key_refused.<ClinicNum>`).\n\
+        - `PayConnect` and `MeetInTheCloud`: the test the program's setup window makes for that processor, which\n  charges\
+        \ nothing (decision 2026-12-12).\n- `Podium`, `EdgeExpress` and `Xcharge`: the program has no test; `409` `test_not_offered`.\n\
+        A failed test says why in `FailureCode` (decision 2026-12-12, added within `v1`): a client branches on it,\nnever\
+        \ on the wording of `Message`, which stays the text for staff.\nEmits `programlink.updated` when a test is recorded.\n"
       tags:
       - Program link credentials
       x-since: '1.0'
@@ -164354,6 +164365,22 @@ components:
           - 'null'
           maxLength: 1000
           description: What failed, for staff; null when it passed. Never a credential or the outside party's raw answer.
+        FailureCode:
+          type:
+          - string
+          - 'null'
+          enum:
+          - host_key_refused
+          - credentials_rejected
+          - credentials_missing
+          - unreachable
+          - null
+          description: 'Why the test failed, for a client to branch on (never on `Message`''s wording); null when `Passed`
+            is true. `host_key_refused`: the SFTP server presented a key other than the remembered one (the refusal is also
+            recorded on the server''s `sshhostkey` row and in the security log, and raises the alert `transworld_host_key_refused.<ClinicNum>`).
+            `credentials_rejected`: the outside party refused the credentials. `credentials_missing`: no credentials to test.
+            `unreachable`: the outside party did not answer. Added within `v1` (decision 2026-12-12); a client that does not
+            know it reads `Message`.'
         DateTimeTested:
           type: string
           format: date-time
