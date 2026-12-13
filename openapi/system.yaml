@@ -548,17 +548,19 @@ paths:
         schema: {type: integer, format: int64, minimum: 1}
     post:
       operationId: pullbackCareCreditResponse
-      summary: Ask the vendor for a pending row's outcome now, as when its hosted page closes.
+      summary: Ask the vendor for a row's outcome now, as when its hosted page closes.
       description: |
-        For a row still pending (`Created` or `Pending`) with a reference ID, while the program link is usable; any
-        other row is returned unchanged with `PulledBack` false, and nothing is called. The outcome is applied:
+        Pulls back a row only while the program link is usable, and only a row that `ApplyResults` takes (below); any
+        other row is returned unchanged with `PulledBack` false, and nothing is called.
         - `ApplyResults` true (the default; a non-modal page that closed, the CareCredit window's QuickScreen
-          re-check): as the `CareCreditResults` job applies a pullback ("The CareCredit jobs" in
-          `listWorkflowJobTypes`): the row's status, response, amount and type; the patient's CareCredit fields; a
-          completed purchase or refund with no payment becomes exactly one payment, and one with a payment completes it.
-        - `ApplyResults` false (the payment window's purchase, which completes its own open payment from the row): the
-          row only (status, response, amount and type), as the program's `CareCredit.UpdateWebResponse`; no patient
-          field or payment is written.
+          re-check): a row still pending (`Created` or `Pending`) with a reference ID, as the program's
+          `CareCreditJobs.PullbackNow`. The outcome is applied as the `CareCreditResults` job applies a pullback ("The
+          CareCredit jobs" in `listWorkflowJobTypes`): the row's status, response, amount and type; the patient's
+          CareCredit fields; a completed purchase or refund with no payment becomes exactly one payment, and one with a
+          payment completes it.
+        - `ApplyResults` false (the payment window's purchase, which completes its own open payment from the row): any
+          row with a reference ID, whatever its status, as the program's `CareCredit.UpdateWebResponse`. Only that row
+          changes (status, response, amount and type); no patient field or payment is written.
         The vendor refusing the credentials is `409` `credentials_rejected` (and the alert `program_link_credentials_rejected.<ProgramNum>.0`),
         and so is a pullback during the refusal cooldown (60 seconds after a refusal of the credentials;
         `testSystemProgramLink`), at once, with no call and nothing written; another refusal or failed answer

@@ -1580,20 +1580,21 @@ paths:
         minimum: 1
     post:
       operationId: pullbackCareCreditResponse
-      summary: Ask the vendor for a pending row's outcome now, as when its hosted page closes.
-      description: "For a row still pending (`Created` or `Pending`) with a reference ID, while the program link is usable;\
-        \ any\nother row is returned unchanged with `PulledBack` false, and nothing is called. The outcome is applied:\n-\
-        \ `ApplyResults` true (the default; a non-modal page that closed, the CareCredit window's QuickScreen\n  re-check):\
-        \ as the `CareCreditResults` job applies a pullback (\"The CareCredit jobs\" in\n  `listWorkflowJobTypes`): the row's\
-        \ status, response, amount and type; the patient's CareCredit fields; a\n  completed purchase or refund with no payment\
-        \ becomes exactly one payment, and one with a payment completes it.\n- `ApplyResults` false (the payment window's\
-        \ purchase, which completes its own open payment from the row): the\n  row only (status, response, amount and type),\
-        \ as the program's `CareCredit.UpdateWebResponse`; no patient\n  field or payment is written.\nThe vendor refusing\
-        \ the credentials is `409` `credentials_rejected` (and the alert `program_link_credentials_rejected.<ProgramNum>.0`),\n\
-        and so is a pullback during the refusal cooldown (60 seconds after a refusal of the credentials;\n`testSystemProgramLink`),\
-        \ at once, with no call and nothing written; another refusal or failed answer\nis `502` (`carecredit_refused`, `upstream_failed`);\
-        \ unreachable, `503`; the row is unchanged by any of them\n(decision 2026-12-12). Emits `carecredit.response.updated`\
-        \ when the row changed.\n"
+      summary: Ask the vendor for a row's outcome now, as when its hosted page closes.
+      description: "Pulls back a row only while the program link is usable, and only a row that `ApplyResults` takes (below);\
+        \ any\nother row is returned unchanged with `PulledBack` false, and nothing is called.\n- `ApplyResults` true (the\
+        \ default; a non-modal page that closed, the CareCredit window's QuickScreen\n  re-check): a row still pending (`Created`\
+        \ or `Pending`) with a reference ID, as the program's\n  `CareCreditJobs.PullbackNow`. The outcome is applied as the\
+        \ `CareCreditResults` job applies a pullback (\"The\n  CareCredit jobs\" in `listWorkflowJobTypes`): the row's status,\
+        \ response, amount and type; the patient's\n  CareCredit fields; a completed purchase or refund with no payment becomes\
+        \ exactly one payment, and one with a\n  payment completes it.\n- `ApplyResults` false (the payment window's purchase,\
+        \ which completes its own open payment from the row): any\n  row with a reference ID, whatever its status, as the\
+        \ program's `CareCredit.UpdateWebResponse`. Only that row\n  changes (status, response, amount and type); no patient\
+        \ field or payment is written.\nThe vendor refusing the credentials is `409` `credentials_rejected` (and the alert\
+        \ `program_link_credentials_rejected.<ProgramNum>.0`),\nand so is a pullback during the refusal cooldown (60 seconds\
+        \ after a refusal of the credentials;\n`testSystemProgramLink`), at once, with no call and nothing written; another\
+        \ refusal or failed answer\nis `502` (`carecredit_refused`, `upstream_failed`); unreachable, `503`; the row is unchanged\
+        \ by any of them\n(decision 2026-12-12). Emits `carecredit.response.updated` when the row changed.\n"
       tags:
       - CareCredit
       x-since: '1.0'
