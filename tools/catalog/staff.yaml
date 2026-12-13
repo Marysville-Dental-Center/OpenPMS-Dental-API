@@ -101,30 +101,6 @@ domains:
           create: [SecurityAdmin]
           delete: [SecurityAdmin]
 
-      - path: grouppermissions
-        table: GroupPermission
-        label: group permissions
-        label_one: group permission
-        description: >-
-          A permission a user group has (`PermType`), limited to items newer than `NewerDate` or `NewerDays` where
-          the permission allows it, and to one item (`FKey`) for permissions that take one. The server enforces these
-          on every request. A group's `SecurityAdmin` cannot be removed if no visible user would keep it (409
-          `last_admin`).
-        ops: [list, get, create, update, delete]
-        filters:
-          - UserGroupNum
-          - PermType
-          - FKey
-          - name: UserGroupNums
-            description: Only permissions of these groups.
-            schema: {type: array, items: {type: integer, format: int64, minimum: 1}}
-        create_required: [UserGroupNum, PermType]
-        permissions:
-          read: [SecurityAdmin]
-          create: [SecurityAdmin]
-          update: [SecurityAdmin]
-          delete: [SecurityAdmin]
-
       - path: userclinics
         table: UserClinic
         label: user clinics

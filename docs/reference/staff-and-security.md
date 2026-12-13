@@ -8,6 +8,124 @@ Users and the user groups that carry their permissions, the clinics a user may u
 
 ## Operations
 
+### `GET /grouppermissions`
+
+**List group permissions.**
+
+The grants of both tables in key order: `grouppermission` rows by `GroupPermNum`, then `forkgrouppermission` rows by `ForkGroupPermNum`. `Offset` counts in that order across both, so paging is stable and `Next` works as for every list. A `PermType` filter reads only its permission's table. Once the program's step that moves its grants (FORK-ROWS step A) is applied, a `grouppermission` row with `PermType` 10000 or more (a stray row left by a hand edit or an older Central Manager) is not listed, as the permission check ignores it; before that step every grant is a `grouppermission` row and listed as one (decision 2026-12-12).
+
+Operation: `listGroupPermissions` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Offset` | query | integer | Number of items to skip. |
+| `Limit` | query | integer | Maximum number of items to return. |
+| `UserGroupNum` | query | integer (int64) | Only items whose UserGroupNum is this value. |
+| `PermType` | query | [EnumPermType](enums.md#enumpermtype) | Only items whose PermType is this value. |
+| `FKey` | query | integer (int64) | Only items whose FKey is this value. |
+| `UserGroupNums` | query | array of integer (int64) | Only permissions of these groups. |
+
+| Response | Meaning |
+|---|---|
+| `200` | A page of items. (application/json: [GroupPermissionList](#grouppermissionlist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
+### `POST /grouppermissions`
+
+**Create a group permission.**
+
+The server writes the row to `forkgrouppermission` when `PermType` is 10000 or more (the program's own permissions), otherwise to `grouppermission`, and answers with its `GroupPermKey`. Emits `grouppermission.created`.
+
+Operation: `createGroupPermission` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [GroupPermissionCreate](#grouppermissioncreate)
+
+| Response | Meaning |
+|---|---|
+| `201` | Created. (application/json: [GroupPermission](#grouppermission)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /grouppermissions/{GroupPermKey}`
+
+**Get one group permission.**
+
+Operation: `getGroupPermission` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `GroupPermKey` | path | string | **required** · The row's table and its key in that table (`grouppermission-345`, `forkgrouppermission-12`). One that does not match the pattern is `400` `validation_failed` with a field error on `GroupPermKey`; a well-formed key with no such row, or naming a stray `grouppermission` row with `PermType` 10000 or more, is `404`. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The item. (application/json: [GroupPermission](#grouppermission)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `PUT /grouppermissions/{GroupPermKey}`
+
+**Update a group permission: only the fields sent change.**
+
+A `PermType` that would move the row to the other table (from below 10000 to 10000 or more, or back) is refused, `422` `permission_table_change`: delete it and create the new one. A change within the table is allowed. Emits `grouppermission.updated`.
+
+Operation: `updateGroupPermission` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `GroupPermKey` | path | string | **required** · The row's table and its key in that table (`grouppermission-345`, `forkgrouppermission-12`). One that does not match the pattern is `400` `validation_failed` with a field error on `GroupPermKey`; a well-formed key with no such row, or naming a stray `grouppermission` row with `PermType` 10000 or more, is `404`. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [GroupPermissionUpdate](#grouppermissionupdate)
+
+| Response | Meaning |
+|---|---|
+| `200` | The updated item. (application/json: [GroupPermission](#grouppermission)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `DELETE /grouppermissions/{GroupPermKey}`
+
+**Delete a group permission.**
+
+A group's `SecurityAdmin` cannot be removed if no visible user would keep it (`409` `last_admin`). Emits `grouppermission.deleted`.
+
+Operation: `deleteGroupPermission` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `GroupPermKey` | path | string | **required** · The row's table and its key in that table (`grouppermission-345`, `forkgrouppermission-12`). One that does not match the pattern is `400` `validation_failed` with a field error on `GroupPermKey`; a well-formed key with no such row, or naming a stray `grouppermission` row with `PermType` 10000 or more, is `404`. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+| Response | Meaning |
+|---|---|
+| `204` | Deleted. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
 ### `GET /clockevents`
 
 **List clock events.**
@@ -269,114 +387,6 @@ Operation: `deleteEmployee` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EmployeeNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
-### `GET /grouppermissions`
-
-**List group permissions.**
-
-Operation: `listGroupPermissions` · since 1.0 · permission: `SecurityAdmin`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `UserGroupNum` | query | integer (int64) | Only items whose UserGroupNum is this value. |
-| `PermType` | query | [EnumPermType](enums.md#enumpermtype) | Only items whose PermType is this value. |
-| `FKey` | query | integer (int64) | Only items whose FKey is this value. |
-| `UserGroupNums` | query | array of integer (int64) | Only permissions of these groups. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [GroupPermissionList](#grouppermissionlist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /grouppermissions`
-
-**Create a group permission.**
-
-Operation: `createGroupPermission` · since 1.0 · permission: `SecurityAdmin`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-
-Request body (`application/json`): [GroupPermissionCreate](#grouppermissioncreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [GroupPermission](#grouppermission)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /grouppermissions/{GroupPermNum}`
-
-**Get one group permission.**
-
-Operation: `getGroupPermission` · since 1.0 · permission: `SecurityAdmin`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `GroupPermNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [GroupPermission](#grouppermission)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /grouppermissions/{GroupPermNum}`
-
-**Update a group permission: only the fields sent change.**
-
-Operation: `updateGroupPermission` · since 1.0 · permission: `SecurityAdmin`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `GroupPermNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-Request body (`application/json`): [GroupPermissionUpdate](#grouppermissionupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [GroupPermission](#grouppermission)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /grouppermissions/{GroupPermNum}`
-
-**Delete a group permission.**
-
-Operation: `deleteGroupPermission` · since 1.0 · permission: `SecurityAdmin`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `GroupPermNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 | Response | Meaning |
@@ -1453,28 +1463,28 @@ The Employee fields to change; fields left out keep their value.
 
 ### GroupPermission
 
-A permission a user group has (`PermType`), limited to items newer than `NewerDate` or `NewerDays` where the permission allows it, and to one item (`FKey`) for permissions that take one. The server enforces these on every request. A group's `SecurityAdmin` cannot be removed if no visible user would keep it (409 `last_admin`).
+A permission a user group has (`PermType`), limited to items newer than `NewerDate` or `NewerDays` where the permission allows it, and to one item (`FKey`) for permissions that take one. The server enforces these on every request. A group's `SecurityAdmin` cannot be removed if no visible user would keep it (409 `last_admin`).  A group's permissions are kept in two tables, one per numbering: Open Dental's permissions in `grouppermission`, the program's own (`PermType` 10000 and up) in `forkgrouppermission`, with the same columns. `GroupPermKey` names the row's table and its key there; the tables number their rows independently, so there is no `GroupPermNum` here. When the program's step that moves its grants (FORK-ROWS step A) is applied, each of the program's grants moves to a new row, so its key changes once, from `grouppermission-<n>` to `forkgrouppermission-<m>`, and a key read before that deploy is `404` after it (decision 2026-12-12).
 
 | Field | Type | Notes |
 |---|---|---|
-| `GroupPermNum` | integer (int64) | read-only · Primary key |
-| `NewerDate` | string (date), or null | Only granted permission if newer than this date. Can be Minimum (01-01-0001) to always grant permission |
-| `NewerDays` | integer (int32) | Can be 0 to always grant permission. Otherwise, only granted permission if item is newer than the given number of days. 1 would mean only if entered today |
-| `UserGroupNum` | integer (int64), or null | refers to `usergroup.UserGroupNum` · FK to usergroup.UserGroupNum. The user group for which this permission is granted. If not authorized, then this groupPermission will have been deleted |
-| `PermType` | [EnumPermType](enums.md#enumpermtype) | Some permissions will treat a zero FKey differently. Some denote it as having access to everything for that PermType. I.e. Reports |
-| `FKey` | integer (int64) | Generic foreign key to any other table. Typically used in combination with PermType to give permission to specific things |
-
-### GroupPermissionCreate
-
-Fields for a new GroupPermission.
-
-| Field | Type | Notes |
-|---|---|---|
+| `GroupPermKey` | string | **required** · read-only · The row's key: `grouppermission-<GroupPermNum>` for Open Dental's permissions, `forkgrouppermission-<ForkGroupPermNum>` for the program's own (`PermType` 10000 and up). |
 | `NewerDate` | string (date), or null | Only granted permission if newer than this date. Can be Minimum (01-01-0001) to always grant permission |
 | `NewerDays` | integer (int32) | Can be 0 to always grant permission. Otherwise, only granted permission if item is newer than the given number of days. 1 would mean only if entered today |
 | `UserGroupNum` | integer (int64), or null | **required** · refers to `usergroup.UserGroupNum` · FK to usergroup.UserGroupNum. The user group for which this permission is granted. If not authorized, then this groupPermission will have been deleted |
 | `PermType` | [EnumPermType](enums.md#enumpermtype) | **required** · Some permissions will treat a zero FKey differently. Some denote it as having access to everything for that PermType. I.e. Reports |
 | `FKey` | integer (int64) | Generic foreign key to any other table. Typically used in combination with PermType to give permission to specific things |
+
+### GroupPermissionCreate
+
+Fields for a new GroupPermission; the server picks its table by `PermType`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `NewerDate` | string (date), or null |  |
+| `NewerDays` | integer (int32) |  |
+| `UserGroupNum` | integer (int64), or null | **required** |
+| `PermType` | [EnumPermType](enums.md#enumpermtype) | **required** |
+| `FKey` | integer (int64) |  |
 
 ### GroupPermissionList
 
@@ -1490,11 +1500,11 @@ The GroupPermission fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `NewerDate` | string (date), or null | Only granted permission if newer than this date. Can be Minimum (01-01-0001) to always grant permission |
-| `NewerDays` | integer (int32) | Can be 0 to always grant permission. Otherwise, only granted permission if item is newer than the given number of days. 1 would mean only if entered today |
-| `UserGroupNum` | integer (int64), or null | refers to `usergroup.UserGroupNum` · FK to usergroup.UserGroupNum. The user group for which this permission is granted. If not authorized, then this groupPermission will have been deleted |
-| `PermType` | [EnumPermType](enums.md#enumpermtype) | Some permissions will treat a zero FKey differently. Some denote it as having access to everything for that PermType. I.e. Reports |
-| `FKey` | integer (int64) | Generic foreign key to any other table. Typically used in combination with PermType to give permission to specific things |
+| `NewerDate` | string (date), or null |  |
+| `NewerDays` | integer (int32) |  |
+| `UserGroupNum` | integer (int64), or null |  |
+| `PermType` | [EnumPermType](enums.md#enumpermtype) |  |
+| `FKey` | integer (int64) |  |
 
 ### NextLink
 

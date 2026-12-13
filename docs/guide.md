@@ -62,7 +62,9 @@ Content-Type: application/json
 Only a client the practice registered to authenticate its users (`AuthenticatesUsers`) may do this: its
 certificate is what the server trusts. **What the user may do** is the Open PMS permission model: user groups
 and their permissions, kept in the practice database and managed in the program's security settings by its
-administrator. The server checks them on every request, whichever client sends it.
+administrator. The server checks them on every request, whichever client sends it. A group's permissions are kept
+in two tables, one per numbering (Open Dental's in `grouppermission`, the program's own in `forkgrouppermission`),
+and `/grouppermissions` serves both, keyed by `GroupPermKey`.
 
 The answer carries an opaque access token, its expiry and a refresh token. Send the access token as
 `Authorization: Bearer <token>`. Tokens are bound to the client certificate they were issued to (RFC 8705):

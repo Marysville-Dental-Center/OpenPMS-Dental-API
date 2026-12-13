@@ -21,7 +21,8 @@ x-tags:
 
       Permissions are checked on the server on every request, with the Open PMS permission model: a user's
       groups (their permissions are the union), date limits (the most lenient group wins), the global lock
-      date, and clinic restrictions. `GET /auth/me` returns what the server will enforce, so a client can
+      date, and clinic restrictions. A group's permissions are kept in two tables, one per numbering (Open Dental's
+      in `grouppermission`, the program's own in `forkgrouppermission`), and `/grouppermissions` serves both. `GET /auth/me` returns what the server will enforce, so a client can
       hide what a user cannot do. Credentials (passwords, PINs, stored hashes) are never returned; a token
       is returned once, when issued.
   - name: AuthClients
@@ -46,6 +47,9 @@ x-events:
   - {Type: auth.client.created, Resource: /auth/clients, Description: A client was registered., Permission: [SecurityAdmin]}
   - {Type: auth.client.updated, Resource: /auth/clients, Description: 'A client''s name, certificates or permissions changed.', Permission: [SecurityAdmin]}
   - {Type: auth.client.revoked, Resource: /auth/clients, Description: A client was revoked; its sessions ended., Permission: [SecurityAdmin]}
+  - {Type: grouppermission.created, Resource: /grouppermissions, Description: 'A group permission was created. `Resource` is the row''s path with its key (`/grouppermissions/forkgrouppermission-12`); `Key` is null.', Permission: [SecurityAdmin]}
+  - {Type: grouppermission.updated, Resource: /grouppermissions, Description: 'A group permission was updated. `Resource` is the row''s path with its key; `Key` is null.', Permission: [SecurityAdmin]}
+  - {Type: grouppermission.deleted, Resource: /grouppermissions, Description: 'A group permission was deleted. `Resource` is the row''s path with its key; `Key` is null.', Permission: [SecurityAdmin]}
 paths:
   /auth/methods:
     get:
@@ -732,8 +736,219 @@ paths:
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "409": {$ref: 'common.yaml#/components/responses/Conflict'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  # ------------------------------------------------------------------ group permissions (core style, written by hand)
+  /grouppermissions:
+    get:
+      operationId: listGroupPermissions
+      summary: List group permissions.
+      description: >-
+        The grants of both tables in key order: `grouppermission` rows by `GroupPermNum`, then `forkgrouppermission`
+        rows by `ForkGroupPermNum`. `Offset` counts in that order across both, so paging is stable and `Next` works as
+        for every list. A `PermType` filter reads only its permission's table. Once the program's step that moves its
+        grants (FORK-ROWS step A) is applied, a `grouppermission` row with `PermType` 10000 or more (a stray row left by
+        a hand edit or an older Central Manager) is not listed, as the permission check ignores it; before that step
+        every grant is a `grouppermission` row and listed as one (decision 2026-12-12).
+      tags: [Staff and Security]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+        - name: UserGroupNum
+          in: query
+          description: Only items whose UserGroupNum is this value.
+          schema: {type: integer, format: int64}
+        - name: PermType
+          in: query
+          description: Only items whose PermType is this value.
+          schema: {$ref: 'core.gen.yaml#/components/schemas/EnumPermType'}
+        - name: FKey
+          in: query
+          description: Only items whose FKey is this value.
+          schema: {type: integer, format: int64}
+        - name: UserGroupNums
+          in: query
+          description: Only permissions of these groups.
+          schema: {type: array, items: {type: integer, format: int64, minimum: 1}}
+      responses:
+        "200":
+          description: A page of items.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/GroupPermissionList'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    post:
+      operationId: createGroupPermission
+      summary: Create a group permission.
+      description: >-
+        The server writes the row to `forkgrouppermission` when `PermType` is 10000 or more (the program's own
+        permissions), otherwise to `grouppermission`, and answers with its `GroupPermKey`. Emits
+        `grouppermission.created`.
+      tags: [Staff and Security]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/GroupPermissionCreate'}
+      responses:
+        "201":
+          description: Created.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+            Location: {$ref: 'common.yaml#/components/headers/Location'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/GroupPermission'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /grouppermissions/{GroupPermKey}:
+    parameters:
+      - name: GroupPermKey
+        in: path
+        required: true
+        description: >-
+          The row's table and its key in that table (`grouppermission-345`, `forkgrouppermission-12`). One that does
+          not match the pattern is `400` `validation_failed` with a field error on `GroupPermKey`; a well-formed key with
+          no such row, or naming a stray `grouppermission` row with `PermType` 10000 or more, is `404`.
+        schema: {type: string, maxLength: 39, pattern: '^(grouppermission|forkgrouppermission)-[1-9][0-9]{0,18}$'}
+    get:
+      operationId: getGroupPermission
+      summary: Get one group permission.
+      tags: [Staff and Security]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin]
+      responses:
+        "200":
+          description: The item.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/GroupPermission'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    put:
+      operationId: updateGroupPermission
+      summary: 'Update a group permission: only the fields sent change.'
+      description: >-
+        A `PermType` that would move the row to the other table (from below 10000 to 10000 or more, or back) is refused,
+        `422` `permission_table_change`: delete it and create the new one. A change within the table is allowed. Emits
+        `grouppermission.updated`.
+      tags: [Staff and Security]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/GroupPermissionUpdate'}
+      responses:
+        "200":
+          description: The updated item.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/GroupPermission'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    delete:
+      operationId: deleteGroupPermission
+      summary: Delete a group permission.
+      description: >-
+        A group's `SecurityAdmin` cannot be removed if no visible user would keep it (`409` `last_admin`). Emits
+        `grouppermission.deleted`.
+      tags: [Staff and Security]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      responses:
+        "204": {description: Deleted.}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
 components:
   schemas:
+    # ---------------------------------------------------------------- group permissions (core style, written by hand)
+    GroupPermission:
+      type: object
+      description: |
+        A permission a user group has (`PermType`), limited to items newer than `NewerDate` or `NewerDays` where the
+        permission allows it, and to one item (`FKey`) for permissions that take one. The server enforces these on every
+        request. A group's `SecurityAdmin` cannot be removed if no visible user would keep it (409 `last_admin`).
+
+        A group's permissions are kept in two tables, one per numbering: Open Dental's permissions in `grouppermission`,
+        the program's own (`PermType` 10000 and up) in `forkgrouppermission`, with the same columns. `GroupPermKey` names
+        the row's table and its key there; the tables number their rows independently, so there is no `GroupPermNum`
+        here. When the program's step that moves its grants (FORK-ROWS step A) is applied, each of the program's grants
+        moves to a new row, so its key changes once, from `grouppermission-<n>` to `forkgrouppermission-<m>`, and a key
+        read before that deploy is `404` after it (decision 2026-12-12).
+      x-core: true
+      x-tables: [grouppermission, forkgrouppermission]
+      required: [GroupPermKey, UserGroupNum, PermType]
+      properties:
+        GroupPermKey: {type: string, readOnly: true, maxLength: 39, pattern: '^(grouppermission|forkgrouppermission)-[1-9][0-9]{0,18}$', description: 'The row''s key: `grouppermission-<GroupPermNum>` for Open Dental''s permissions, `forkgrouppermission-<ForkGroupPermNum>` for the program''s own (`PermType` 10000 and up).'}
+        NewerDate: {type: [string, 'null'], format: date, description: Only granted permission if newer than this date. Can be Minimum (01-01-0001) to always grant permission}
+        NewerDays: {type: integer, format: int32, description: 'Can be 0 to always grant permission. Otherwise, only granted permission if item is newer than the given number of days. 1 would mean only if entered today'}
+        UserGroupNum: {type: [integer, 'null'], format: int64, x-references: usergroup.UserGroupNum, description: 'FK to usergroup.UserGroupNum. The user group for which this permission is granted. If not authorized, then this groupPermission will have been deleted'}
+        PermType:
+          allOf:
+            - {$ref: 'core.gen.yaml#/components/schemas/EnumPermType'}
+          description: Some permissions will treat a zero FKey differently. Some denote it as having access to everything for that PermType. I.e. Reports
+        FKey: {type: integer, format: int64, description: Generic foreign key to any other table. Typically used in combination with PermType to give permission to specific things}
+    GroupPermissionCreate:
+      type: object
+      description: Fields for a new GroupPermission; the server picks its table by `PermType`.
+      required: [UserGroupNum, PermType]
+      properties:
+        NewerDate: {type: [string, 'null'], format: date}
+        NewerDays: {type: integer, format: int32}
+        UserGroupNum: {type: [integer, 'null'], format: int64}
+        PermType: {$ref: 'core.gen.yaml#/components/schemas/EnumPermType'}
+        FKey: {type: integer, format: int64}
+    GroupPermissionUpdate:
+      type: object
+      description: The GroupPermission fields to change; fields left out keep their value.
+      minProperties: 1
+      properties:
+        NewerDate: {type: [string, 'null'], format: date}
+        NewerDays: {type: integer, format: int32}
+        UserGroupNum: {type: [integer, 'null'], format: int64}
+        PermType: {$ref: 'core.gen.yaml#/components/schemas/EnumPermType'}
+        FKey: {type: integer, format: int64}
+    GroupPermissionList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/GroupPermission'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
     AuthDirectory:
       type: object
       required: [Enabled, Path, DomainObjectGuid, IsUsable, Unusable]

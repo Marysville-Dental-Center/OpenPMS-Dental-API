@@ -139,6 +139,7 @@ serves, which are left out on purpose, and which are not decided yet.
 | `feeschedgroup` (FeeSchedGroup) | `/feeschedgroups` |
 | `feeschednote` (FeeSchedNote) | `/feeschednotes` |
 | `fielddeflink` (FieldDefLink) | `/fielddeflinks` |
+| `forkgrouppermission` (ForkGroupPermission, forthcoming) | `/grouppermissions` |
 | `formpat` (FormPat) | `/formpats` |
 | `gradingscale` (GradingScale) | `/gradingscales` |
 | `gradingscaleitem` (GradingScaleItem) | `/gradingscaleitems` |
@@ -393,7 +394,7 @@ serves, which are left out on purpose, and which are not decided yet.
 | `databasemaintenance` (DatabaseMaintenance) | internal: the database maintenance tool's list of checks and when each last ran. |
 | `dbmlog` (DbmLog) | internal: the database maintenance tool's log of the fixes it made. |
 | `deletedobj` (DeletedObj) | superseded: serialized deleted rows for Open Dental's API change feed; the API's events carry deletions. |
-| `documentmisc` (DocumentMisc) | internal: update files and release manifests stored in the database for distributing the program. |
+| `documentmisc` (DocumentMisc) | internal: Open Dental's update files (adoption deletes them) and, until FORK-ROWS-2, a copy of the program's published release for computers on releases before FORK-ROWS. |
 | `eclipboardimagecapture` (EClipboardImageCapture) | removed: eClipboard (an eService); the forms and front desk parts replace check-in on a shared device. |
 | `eclipboardimagecapturedef` (EClipboardImageCaptureDef) | removed: eClipboard (an eService); the forms and front desk parts replace check-in on a shared device. |
 | `eclipboardsheetdef` (EClipboardSheetDef) | removed: eClipboard (an eService); the forms part's due rules replace it. |
@@ -415,6 +416,7 @@ serves, which are left out on purpose, and which are not decided yet.
 | `fhircontactpoint` (FHIRContactPoint) | removed: part of Open Dental's FHIR API subscriptions, which Open PMS - Dental does not ship. |
 | `fhirsubscription` (FHIRSubscription) | removed: Open Dental's FHIR API subscriptions; the API's own subscriptions replace them. |
 | `famaging` (FamAging) | internal: a scratch table for the aging calculation, emptied when it finishes. |
+| `forkreleasepart` (ForkReleasePart, forthcoming) | internal: the program's release channel, stored in the database for distributing the program. |
 | `glidewellacct` (GlidewellAcct) | credentials: a dental lab vendor's account numbers and API keys. |
 | `glidewellmsg` (GlidewellMsg) | internal: the raw requests and responses of one dental lab vendor's bridge; the lab case itself is labcases. |
 | `hiequeue` (HieQueue) | internal: the queue of patients waiting for the automatic summary-of-care export. |

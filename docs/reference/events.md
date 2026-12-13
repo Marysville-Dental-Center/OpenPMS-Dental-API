@@ -17,6 +17,9 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `auth.client.created` | `/auth/clients` | A client was registered. | `SecurityAdmin` |
 | `auth.client.updated` | `/auth/clients` | A client's name, certificates or permissions changed. | `SecurityAdmin` |
 | `auth.client.revoked` | `/auth/clients` | A client was revoked; its sessions ended. | `SecurityAdmin` |
+| `grouppermission.created` | `/grouppermissions` | A group permission was created. `Resource` is the row's path with its key (`/grouppermissions/forkgrouppermission-12`); `Key` is null. | `SecurityAdmin` |
+| `grouppermission.updated` | `/grouppermissions` | A group permission was updated. `Resource` is the row's path with its key; `Key` is null. | `SecurityAdmin` |
+| `grouppermission.deleted` | `/grouppermissions` | A group permission was deleted. `Resource` is the row's path with its key; `Key` is null. | `SecurityAdmin` |
 | `audit.export.completed` | `/audit/exports` | An audit export finished and its file can be fetched. | `AuditTrail` |
 | `audit.export.failed` | `/audit/exports` | An audit export failed. | `AuditTrail` |
 | `audit.chain.broken` | `/audit/events` | A verification found an audit event or security log row whose hash does not match. A workflow alert is raised as well. | `AuditTrail`, `SecurityAdmin` |
@@ -830,9 +833,6 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `usergroup.deleted` | `/usergroups` | A user group was deleted. | any signed-in user |
 | `usergroupattache.created` | `/usergroupattaches` | A user group membership was created. | any signed-in user |
 | `usergroupattache.deleted` | `/usergroupattaches` | A user group membership was deleted. | any signed-in user |
-| `grouppermission.created` | `/grouppermissions` | A group permission was created. | `SecurityAdmin` |
-| `grouppermission.updated` | `/grouppermissions` | A group permission was updated. | `SecurityAdmin` |
-| `grouppermission.deleted` | `/grouppermissions` | A group permission was deleted. | `SecurityAdmin` |
 | `userclinic.created` | `/userclinics` | A user clinic was created. | any signed-in user |
 | `userclinic.deleted` | `/userclinics` | A user clinic was deleted. | any signed-in user |
 | `userodpref.created` | `/userodprefs` | A user setting was created. | any signed-in user |

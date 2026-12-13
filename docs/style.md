@@ -45,6 +45,10 @@ serves the same list.
   resource (`{ContactNum}`), always an integer.
 - **Fields:** PascalCase. Core fields are the database column names exactly. New parts use the same style
   (`ContactNum`, `DateTimeStart`, `IsHandled`). Keys end in `Num`, foreign keys repeat the key's name.
+- **The one exception to both:** `/grouppermissions` (written by hand in `auth.yaml`, core-style path, tag and
+  schema names) is keyed by the string `GroupPermKey` (`grouppermission-345`, `forkgrouppermission-12`), not an
+  integer ending in `Num`: its rows live in two tables that number their rows independently, so no integer names
+  a row without an invented encoding, and a key that is not a number is not named as one (decision 2026-12-12).
 - **Schemas:** core schemas are the table class names (`Patient`). Every other schema starts with its part's
   prefix, so names never collide in the bundle: `Comm`, `Clearinghouse`, `Workflow`, `Scheduling`, `Forms`,
   `Patient` → `PatientMe`, `Frontdesk`, `Auth`, `Audit`, `Payments`, `Analytics`, `System`.
