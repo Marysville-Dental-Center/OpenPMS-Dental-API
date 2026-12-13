@@ -70,6 +70,9 @@ above. Where the two differ, the repository's own rule wins.
 - **Spend tokens carefully** (owner, 2026-11-28). Subagents are fine for work that is large and splits into
   independent pieces; plan the split first so each agent gets a substantial piece (a repository, a subsystem).
   Never one agent per file or per finding, and no panels of verifiers repeating the same check.
+- **Tests clean up after themselves** (owner, 2026-12-12). Whatever a test makes (a database, a database account, a
+  file, a process) is removed when that test ends, whether it passed or failed, by the test's own harness. A sweep
+  after the run, or an hourly one, only catches what a killed run left; it is never the cleanup.
 
 ### Identity and permissions
 - **People sign in to their client, never to the API**, and no staff credential ever reaches the API. A client
