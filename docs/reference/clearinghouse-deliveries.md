@@ -59,7 +59,7 @@ Operation: `getClearinghouseDelivery` · since 1.0 · permission: `ClaimSend` or
 
 **Retry a failed delivery, optionally on another channel.**
 
-Sends the failed parts again, on the same channel or on `Channel` (for example by mail after a fax number stopped answering). A channel the payer does not offer is `422`; a delivery with no failed part is `409`. Emits `clearinghouse.delivery.updated`.
+Sends the failed parts again, on the same channel or on `Channel` (for example by mail after a fax number stopped answering). A channel the payer does not offer is `422`; a delivery with no failed part is `409`. A client offers a retry on the same channel only when the delivery's `MayBeWithPayer` is `false`, and otherwise warns that the payer may already hold the claim, so a retry could make a duplicate (decision 2026-12-12). `FailReason`'s words are unchanged. Emits `clearinghouse.delivery.updated`.
 
 Operation: `retryClearinghouseDelivery` · since 1.0 · permission: `ClaimSend`
 
@@ -272,6 +272,7 @@ Request body (`application/json`): object
 | `AttachmentNum` | integer (int64), or null |  |
 | `State` | [ClearinghouseDeliveryState](enums.md#clearinghousedeliverystate) | **required** |
 | `IsMixed` | boolean | Its parts went by more than one channel. |
+| `MayBeWithPayer` | boolean, or null | Whether the payer may hold the claim from a failed part: `true` when any failed part's `MayBeWithPayer` is `true`, else `false`; null when no part failed (decision 2026-12-12, added within `v1`). |
 | `Parts` | array of [ClearinghouseDeliveryPart](#clearinghousedeliverypart) | **required** |
 | `DateTimeCreated` | string (date-time) |  |
 | `DateTStamp` | string (date-time) |  |
@@ -299,6 +300,7 @@ Request body (`application/json`): object
 | `MailingNum` | integer (int64), or null |  |
 | `Attempts` | integer |  |
 | `FailReason` | string, or null |  |
+| `MayBeWithPayer` | boolean, or null | For a `Failed` part only (null in every other state; decision 2026-12-12, added within `v1`): whether the payer may now hold this claim, so that sending it again could make a duplicate. `true`: the implementation cannot rule that out. `false`: it knows the payer does not hold it, because it never went or the payer refused it. How a failure is classified: - *Electronic, `false`:* the payer refused it (a refusal answer was read); the form was filled but not   sent; no worker took it in time; the worker refused before touching the payer's form (the payer's site   not supported or changed, or the request missing a detail, or an attachment refused or not uploaded). - *Electronic, `true`:* submitted but the answer not read; the worker stopped part way; the entry was   cancelled while it ran. - *Fax, `false`:* the line busy, no answer, not a fax machine, or the fax service unreachable. - *Fax, `true`:* the receiving machine refused it (pages may have gone), it was never confirmed, or any   other give-up. - *Mail, or no channel* (the mailing not made): always `false`. Deliveries made before the field existed have it worked out from their stored outcome, so no failed part is left without it. |
 | `TransactionNum` | integer (int64), or null |  |
 | `DateTimeSent` | string (date-time), or null |  |
 | `DateTimeConfirmed` | string (date-time), or null |  |
