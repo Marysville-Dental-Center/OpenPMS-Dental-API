@@ -69,6 +69,5 @@ excluded:
 # Table classes a decided program design adds that the program has not built yet (named above or in a hand-written
 # schema's x-tables). tools/coverage.py notes them instead of failing until the program has them; remove an entry
 # once its class exists.
-forthcoming:
-  ForkGroupPermission: "FORK-ROWS (the program's docs/specs/fork-rows.md): the program's own permission grants."
-  ForkReleasePart: "FORK-ROWS (the program's docs/specs/fork-rows.md): the program's release channel."
+# None now: FORK-ROWS's two classes exist (ForkGroupPermission, ForkReleasePart).
+forthcoming: {}
