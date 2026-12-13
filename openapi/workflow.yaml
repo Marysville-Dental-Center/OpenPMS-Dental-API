@@ -114,6 +114,32 @@ paths:
         | `RecurringCharges` | The program's Recurring Charges list, automated: daily at the practice's time (`TriggerFrom` `Practice`: the preference `RecurringChargesAutomatedTime` while `RecurringChargesAutomatedEnabled` is on) it charges each due card or bank account at its processor through the program link the API holds the credentials of, posts approved charges as payments, inactivates declined cards when the practice says so and sends the failure e-mail; never charges twice; the program's window charges the cards it chooses (`runRecurringCharges`). One job per practice, made by the implementation; "The billing charges" below. Until the feature `RecurringCharges` is listed it is `WaitingForBillingEngine` |
         | `FamilyBalancer` | The program's Family Balancer, automated: daily at the practice's time (`TriggerFrom` `Practice`: the preference `FamilyBalancerTimeRun` while `FamilyBalancerEnabled` is on) it makes the income transfers that balance the families changed since its last run (FIFO or rigorous, as the practice set it); the program's Family Balancer window runs its four tools as runs of it (`runFamilyBalancer`). One job per practice, made by the implementation; "The billing charges" below. Until the feature `FamilyBalancer` is listed it is `WaitingForBillingEngine` |
 
+        **Catching up after downtime** (decision 2026-12-13). A scheduled run whose time came while the API was down is
+        made when the API is back: once for each time that was due, never twice. What a late run does depends on the job
+        type:
+        - *The run:* a run made late is a `Schedule` run whose `Note` is "Catch-up: due <UTC>, missed while the API was
+          down", with the time it was due, in UTC.
+        - *Time changes:* changing a job's `Trigger`, or a practice time it follows (`TriggerFrom` `Practice`), never skips
+          a run that was already due.
+        - *One run per missed date*, each doing its own date's work: `ClaimSnapshot`, one run per missed date, each for the
+          procedures completed on its own due date, written once; `MetricsDigest`, one run per missed week, each for its
+          own week; `PodiumInvitations`, one run per missed day, each for that day's visits, sent late (owner: "Send them
+          late"; the program only ever invited today's visits).
+        - *Today's work done, missed work recorded as missed:* work whose moment has passed and no longer means anything
+          is an item `Skipped` `TooLate`, not sent or filed (owner: "Skip, record missed"). `StaffList` files today's lists
+          once, and a passed day's lists not filed are `TooLate`; `AppointmentReminder` makes one run, and a stage whose
+          window closed while the API was down is `TooLate`; `MissedCallFollowUp` makes one run that reads calls back to the
+          time it was due, and a call over a day old is `TooLate`.
+        - *One run at start*, doing all that is due: `Statements` deletes the last run's unsent statements, ages, and
+          bills whoever is due; `Aging` ages as of today; `RecallSync` takes every patient; `TransworldSync` sends every
+          change since the last send, and a run that was due stays due even when the Transworld settings changed since;
+          `HieExport` takes every patient still queued; `InsuranceCheck` takes every plan due; `EdgeExpressReconcile`
+          widens its window back to the time it was due, so sessions that expired while the API was down are still settled.
+        - *The billing charge jobs* (`RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer`): at most
+          one run per practice day; a catch-up run on a day counts as that day's run. Missed dates are covered as the jobs
+          cover them: repeating charges by their backdating, payment plans' missed periods by being issued at the next run.
+        - *Every other job type:* one run that does everything due.
+
         **The program links' jobs** (decision 2026-12-12). The periodic work of the Open PMS program's program links
         Podium, CareCredit, PaySimple and EdgeExpress, which ran on one chosen program computer, and Transworld's account updates,
         which Open Dental's background service sent, run by the API, which keeps their credentials (`/programlinks`). What they have in common:
@@ -148,7 +174,8 @@ paths:
           (minutes)" ago; `AppointmentTimeArrived` (1) and `AppointmentTimeDismissed` (2): status `Scheduled` or
           `Complete`, and either set complete at least that many minutes ago (for dismissed, 90 minutes), or
           `DateTimeArrived` (`DateTimeDismissed`) today and at least "Send after appointment time arrived (minutes)"
-          ("... dismissed (minutes)") ago. New patients' first, each appointment once per pass.
+          ("... dismissed (minutes)") ago. New patients' first, each appointment once per pass. After the API was down,
+          one run per missed day, each for that day's appointments ("Catching up after downtime" above).
         - *Who is asked:* the appointment's clinic's "Enter your Location ID (required)", else the practice's; none:
           the item is `Skipped` `NotEligible` and nothing is written. A patient who may not be texted (`TxtMsgOk` `No`,
           or `Unknown` while the preference `TextMsgOkStatusTreatAsNo` is on) is invited by e-mail only (none: no call);
@@ -3508,7 +3535,7 @@ components:
         Trigger: {type: string, enum: [Schedule, Event, Manual, Retry], description: What started it.}
         TriggerEventNum: {type: [integer, 'null'], format: int64, description: 'The event that started it, for an `Event` trigger.'}
         StartedByUserNum: {type: [integer, 'null'], format: int64, description: 'Who started it, for a manual run.'}
-        Note: {type: [string, 'null']}
+        Note: {type: [string, 'null'], description: 'Why it was started: the note of a manual run, or for a run made late after the API was down "Catch-up: due <UTC>, missed while the API was down" (`listWorkflowJobTypes`, "Catching up after downtime").'}
         DateTimeQueued: {type: string, format: date-time}
         DateTimeStart: {type: [string, 'null'], format: date-time}
         DateTimeEnd: {type: [string, 'null'], format: date-time}
@@ -3549,7 +3576,7 @@ components:
         `NotEligible` (the patient, appointment or claim no longer meets the job's conditions),
         `AppointmentChanged` (moved, broken or confirmed since), `Booked`, `Replied`, `Paid` (a sequence's stop
         condition), `PatientInactive`, `Deceased`, `SendingDisabled` (the global switch), `NotOnTestAllowlist`,
-        `ClosedDate`, `TooLate` (past its useful time), `LimitReached` (the job's per-patient or per-run limit),
+        `ClosedDate`, `TooLate` (past its useful time, also work whose moment passed while the API was down: `listWorkflowJobTypes`, "Catching up after downtime"), `LimitReached` (the job's per-patient or per-run limit),
         `ChannelUnavailable` (no texting or mail service, or the e-mail area not available for an e-mail statement; or bulk email while the practice's unsubscribe page is not set, `Detail` `unsubscribe_page_not_set`), `DoNotContact` (the chart's contact preference says not to), `MessagedRecently`
         (inside the minimum gap between messages), `InConversation` (already texting with the office),
         `AlreadyKnown` (a caller who is a patient, a business or already booked), `NotTextable` (a toll-free or

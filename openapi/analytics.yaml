@@ -13,7 +13,9 @@ x-tags:
       outside the precomputed range is served from the last refresh, or refused with 503 and `Retry-After`.
 
       When and how far back an implementation refreshes are settings of the part `Analytics` in the settings
-      catalog (`getSettingsCatalog`), changed with `GraphicalReportSetup`.
+      catalog (`getSettingsCatalog`), changed with `GraphicalReportSetup`. A nightly refresh missed while the API was
+      down is not run late after 05:00; the next night's refresh reads the missed night too, so nothing is lost (owner,
+      2026-12-13: "Next night").
   - name: AnalyticsDashboards
     description: Saved sets of metrics with their layout, shared across the practice or kept by one user.
 x-events:

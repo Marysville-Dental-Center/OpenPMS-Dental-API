@@ -858,7 +858,8 @@ tags:
     from the last refresh, or refused with 503 and `Retry-After`.
 
     When and how far back an implementation refreshes are settings of the part `Analytics` in the settings catalog (`getSettingsCatalog`),
-    changed with `GraphicalReportSetup`.'
+    changed with `GraphicalReportSetup`. A nightly refresh missed while the API was down is not run late after 05:00; the
+    next night''s refresh reads the missed night too, so nothing is lost (owner, 2026-12-13: "Next night").'
 - name: AnalyticsDashboards
   description: Saved sets of metrics with their layout, shared across the practice or kept by one user.
 paths:
@@ -81020,37 +81021,60 @@ paths:
         \ the income transfers that balance the families changed since its last run (FIFO or rigorous, as the practice set\
         \ it); the program's Family Balancer window runs its four tools as runs of it (`runFamilyBalancer`). One job per practice,\
         \ made by the implementation; \"The billing charges\" below. Until the feature `FamilyBalancer` is listed it is `WaitingForBillingEngine`\
-        \ |\n\n**The program links' jobs** (decision 2026-12-12). The periodic work of the Open PMS program's program links\n\
-        Podium, CareCredit, PaySimple and EdgeExpress, which ran on one chosen program computer, and Transworld's account\
-        \ updates,\nwhich Open Dental's background service sent, run by the API, which keeps their credentials (`/programlinks`).\
-        \ What they have in common:\n- *Off until the practice turns it on:* a job calls the outside party only while its\
-        \ program link is usable\n  (`listSystemProgramLinks`: enabled in the program, its credentials set, its settings complete).\
-        \ While it is\n  not, the schedule starts no run and `runWorkflowJob` answers `409` `program_link_not_usable`; nothing\
-        \ is\n  called and nothing is written.\n- *One job per practice*, made by the implementation, enabled, when it lists\
-        \ the job's feature on\n  `/programlinks` (`Podium`, `CareCredit`, `PaySimpleAchStatus`, `TransworldSync`, `EdgeExpressReconcile`);\
-        \ a person may pause it, not delete it (`409`\n  `job_required`). `AllowsMultiple` false. The program link's own setting\
-        \ that chose a computer to run it (a\n  computer name, Podium's \"use the service\" property) is no longer read.\n\
-        - *The schedule:* the program's interval as the job's own `Interval` trigger (`TriggerFrom` `Job`, all day;\n  the\
-        \ practice may change it), or, where the program link has a time setting, the practice's (`TriggerFrom`\n  `Practice`,\
-        \ as `InsuranceCheck`: read from the practice database before each scheduling decision, never\n  written). One run\
-        \ at a time. A pass that finds nothing due records no run.\n- *Writes* are exactly the program's rows, named below,\
-        \ made by the API through its own grants; \"now\" is the\n  practice database server's time, as the program used.\
-        \ Security log entries are written under the job's\n  acting user (`ActsAsUserNum`), else under no user, with the\
-        \ API as their source.\n- *Credentials refused* by the outside party raise the `NeedsPerson` alert `program_link_credentials_rejected.<ProgramNum>.<ClinicNum>`\n\
-        \  (`Resource` `/programlinks/<ProgramNum>`, `Source` the job type), once while open, resolved on its own when a\n\
-        \  call with that clinic's credentials succeeds; the pass stops for that clinic's credentials.\n- *An outside party\
-        \ unreachable or busy* (a network failure, HTTP 429 or 5xx) ends the pass; the next run tries\n  again and nothing\
-        \ is lost. Runs that keep failing raise `JobFailing` as for every job.\n\n*Podium* (`PodiumInvitations`, category\
-        \ `Messaging`; every 5 minutes; feature `Podium`):\n- *Which appointments:* those starting today (from the start of\
-        \ the day to an hour from now), of a patient with\n  no commlog today from the Podium program link (`CommSource` `ProgramLink`\
-        \ and its `ProgramNum`), so a patient\n  is invited at most once a day, also across the move from the program. New\
-        \ patients' appointments\n  (`IsNewPatient`) by the program link's \"New patient trigger type\", the others by \"\
-        Existing patient trigger\n  type\": `AppointmentCompleted` (0): status `Complete`, set complete (the earliest `histappointment`\
-        \ row with\n  status `Complete` that no later row with another status follows) at least \"Send after appointment completed\n\
+        \ |\n\n**Catching up after downtime** (decision 2026-12-13). A scheduled run whose time came while the API was down\
+        \ is\nmade when the API is back: once for each time that was due, never twice. What a late run does depends on the\
+        \ job\ntype:\n- *The run:* a run made late is a `Schedule` run whose `Note` is \"Catch-up: due <UTC>, missed while\
+        \ the API was\n  down\", with the time it was due, in UTC.\n- *Time changes:* changing a job's `Trigger`, or a practice\
+        \ time it follows (`TriggerFrom` `Practice`), never skips\n  a run that was already due.\n- *One run per missed date*,\
+        \ each doing its own date's work: `ClaimSnapshot`, one run per missed date, each for the\n  procedures completed on\
+        \ its own due date, written once; `MetricsDigest`, one run per missed week, each for its\n  own week; `PodiumInvitations`,\
+        \ one run per missed day, each for that day's visits, sent late (owner: \"Send them\n  late\"; the program only ever\
+        \ invited today's visits).\n- *Today's work done, missed work recorded as missed:* work whose moment has passed and\
+        \ no longer means anything\n  is an item `Skipped` `TooLate`, not sent or filed (owner: \"Skip, record missed\").\
+        \ `StaffList` files today's lists\n  once, and a passed day's lists not filed are `TooLate`; `AppointmentReminder`\
+        \ makes one run, and a stage whose\n  window closed while the API was down is `TooLate`; `MissedCallFollowUp` makes\
+        \ one run that reads calls back to the\n  time it was due, and a call over a day old is `TooLate`.\n- *One run at\
+        \ start*, doing all that is due: `Statements` deletes the last run's unsent statements, ages, and\n  bills whoever\
+        \ is due; `Aging` ages as of today; `RecallSync` takes every patient; `TransworldSync` sends every\n  change since\
+        \ the last send, and a run that was due stays due even when the Transworld settings changed since;\n  `HieExport`\
+        \ takes every patient still queued; `InsuranceCheck` takes every plan due; `EdgeExpressReconcile`\n  widens its window\
+        \ back to the time it was due, so sessions that expired while the API was down are still settled.\n- *The billing\
+        \ charge jobs* (`RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer`): at most\n  one run per\
+        \ practice day; a catch-up run on a day counts as that day's run. Missed dates are covered as the jobs\n  cover them:\
+        \ repeating charges by their backdating, payment plans' missed periods by being issued at the next run.\n- *Every\
+        \ other job type:* one run that does everything due.\n\n**The program links' jobs** (decision 2026-12-12). The periodic\
+        \ work of the Open PMS program's program links\nPodium, CareCredit, PaySimple and EdgeExpress, which ran on one chosen\
+        \ program computer, and Transworld's account updates,\nwhich Open Dental's background service sent, run by the API,\
+        \ which keeps their credentials (`/programlinks`). What they have in common:\n- *Off until the practice turns it on:*\
+        \ a job calls the outside party only while its program link is usable\n  (`listSystemProgramLinks`: enabled in the\
+        \ program, its credentials set, its settings complete). While it is\n  not, the schedule starts no run and `runWorkflowJob`\
+        \ answers `409` `program_link_not_usable`; nothing is\n  called and nothing is written.\n- *One job per practice*,\
+        \ made by the implementation, enabled, when it lists the job's feature on\n  `/programlinks` (`Podium`, `CareCredit`,\
+        \ `PaySimpleAchStatus`, `TransworldSync`, `EdgeExpressReconcile`); a person may pause it, not delete it (`409`\n \
+        \ `job_required`). `AllowsMultiple` false. The program link's own setting that chose a computer to run it (a\n  computer\
+        \ name, Podium's \"use the service\" property) is no longer read.\n- *The schedule:* the program's interval as the\
+        \ job's own `Interval` trigger (`TriggerFrom` `Job`, all day;\n  the practice may change it), or, where the program\
+        \ link has a time setting, the practice's (`TriggerFrom`\n  `Practice`, as `InsuranceCheck`: read from the practice\
+        \ database before each scheduling decision, never\n  written). One run at a time. A pass that finds nothing due records\
+        \ no run.\n- *Writes* are exactly the program's rows, named below, made by the API through its own grants; \"now\"\
+        \ is the\n  practice database server's time, as the program used. Security log entries are written under the job's\n\
+        \  acting user (`ActsAsUserNum`), else under no user, with the API as their source.\n- *Credentials refused* by the\
+        \ outside party raise the `NeedsPerson` alert `program_link_credentials_rejected.<ProgramNum>.<ClinicNum>`\n  (`Resource`\
+        \ `/programlinks/<ProgramNum>`, `Source` the job type), once while open, resolved on its own when a\n  call with that\
+        \ clinic's credentials succeeds; the pass stops for that clinic's credentials.\n- *An outside party unreachable or\
+        \ busy* (a network failure, HTTP 429 or 5xx) ends the pass; the next run tries\n  again and nothing is lost. Runs\
+        \ that keep failing raise `JobFailing` as for every job.\n\n*Podium* (`PodiumInvitations`, category `Messaging`; every\
+        \ 5 minutes; feature `Podium`):\n- *Which appointments:* those starting today (from the start of the day to an hour\
+        \ from now), of a patient with\n  no commlog today from the Podium program link (`CommSource` `ProgramLink` and its\
+        \ `ProgramNum`), so a patient\n  is invited at most once a day, also across the move from the program. New patients'\
+        \ appointments\n  (`IsNewPatient`) by the program link's \"New patient trigger type\", the others by \"Existing patient\
+        \ trigger\n  type\": `AppointmentCompleted` (0): status `Complete`, set complete (the earliest `histappointment` row\
+        \ with\n  status `Complete` that no later row with another status follows) at least \"Send after appointment completed\n\
         \  (minutes)\" ago; `AppointmentTimeArrived` (1) and `AppointmentTimeDismissed` (2): status `Scheduled` or\n  `Complete`,\
         \ and either set complete at least that many minutes ago (for dismissed, 90 minutes), or\n  `DateTimeArrived` (`DateTimeDismissed`)\
         \ today and at least \"Send after appointment time arrived (minutes)\"\n  (\"... dismissed (minutes)\") ago. New patients'\
-        \ first, each appointment once per pass.\n- *Who is asked:* the appointment's clinic's \"Enter your Location ID (required)\"\
+        \ first, each appointment once per pass. After the API was down,\n  one run per missed day, each for that day's appointments\
+        \ (\"Catching up after downtime\" above).\n- *Who is asked:* the appointment's clinic's \"Enter your Location ID (required)\"\
         , else the practice's; none:\n  the item is `Skipped` `NotEligible` and nothing is written. A patient who may not\
         \ be texted (`TxtMsgOk` `No`,\n  or `Unknown` while the preference `TextMsgOkStatusTreatAsNo` is on) is invited by\
         \ e-mail only (none: no call);\n  otherwise the wireless, then the home phone (digits only), until one is accepted,\
@@ -170720,7 +170744,8 @@ components:
 
         condition), `PatientInactive`, `Deceased`, `SendingDisabled` (the global switch), `NotOnTestAllowlist`,
 
-        `ClosedDate`, `TooLate` (past its useful time), `LimitReached` (the job''s per-patient or per-run limit),
+        `ClosedDate`, `TooLate` (past its useful time, also work whose moment passed while the API was down: `listWorkflowJobTypes`,
+        "Catching up after downtime"), `LimitReached` (the job''s per-patient or per-run limit),
 
         `ChannelUnavailable` (no texting or mail service, or the e-mail area not available for an e-mail statement; or bulk
         email while the practice''s unsubscribe page is not set, `Detail` `unsubscribe_page_not_set`), `DoNotContact` (the
@@ -171689,6 +171714,8 @@ components:
           type:
           - string
           - 'null'
+          description: 'Why it was started: the note of a manual run, or for a run made late after the API was down "Catch-up:
+            due <UTC>, missed while the API was down" (`listWorkflowJobTypes`, "Catching up after downtime").'
         DateTimeQueued:
           type: string
           format: date-time

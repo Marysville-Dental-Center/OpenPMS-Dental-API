@@ -379,7 +379,7 @@ The server's time when the response was produced; use it as the next `DateTStamp
 | `Trigger` | one of `Schedule`, `Event`, `Manual`, `Retry` | **required** · What started it. |
 | `TriggerEventNum` | integer (int64), or null | The event that started it, for an `Event` trigger. |
 | `StartedByUserNum` | integer (int64), or null | Who started it, for a manual run. |
-| `Note` | string, or null |  |
+| `Note` | string, or null | Why it was started: the note of a manual run, or for a run made late after the API was down "Catch-up: due <UTC>, missed while the API was down" (`listWorkflowJobTypes`, "Catching up after downtime"). |
 | `DateTimeQueued` | string (date-time) |  |
 | `DateTimeStart` | string (date-time), or null |  |
 | `DateTimeEnd` | string (date-time), or null |  |
