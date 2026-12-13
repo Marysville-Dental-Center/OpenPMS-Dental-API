@@ -79903,10 +79903,11 @@ paths:
       operationId: retryClearinghouseDelivery
       summary: Retry a failed delivery, optionally on another channel.
       description: Sends the failed parts again, on the same channel or on `Channel` (for example by mail after a fax number
-        stopped answering). A channel the payer does not offer is `422`; a delivery with no failed part is `409`. A client
-        offers a retry on the same channel only when the delivery's `MayBeWithPayer` is `false`, and otherwise warns that
-        the payer may already hold the claim, so a retry could make a duplicate (decision 2026-12-12). `FailReason`'s words
-        are unchanged. Emits `clearinghouse.delivery.updated`.
+        stopped answering). A channel the payer does not offer is `422`; a delivery with no failed part is `409`. When the
+        delivery's `MayBeWithPayer` is `true`, a client warns before retrying that the payer may already hold the claim and
+        a retry could reach the payer twice, so check the payer's site first; it may still retry, on the same channel or another,
+        after that warning. The server does not refuse a retry on the same channel when it is `true` (decision 2026-12-12).
+        `FailReason`'s words are unchanged. Emits `clearinghouse.delivery.updated`.
       tags:
       - Clearinghouse deliveries
       x-since: '1.0'
@@ -81606,15 +81607,17 @@ paths:
         \ by step):\n  1. *Last run's leftovers:* every statement not sent whose `Mode_` is `Email` or `Electronic` is deleted,\
         \ as\n     `deleteStatements` with `Documents` `Never`, entered in the security log (`Billing`, \"Automated Statement\n\
         \     Generator: Unsent statements were deleted.\"). Mail statements are kept: they are in a print batch for staff.\n\
-        \  2. *Aging,* as above.\n  3. *Whom to bill,* for each clinic and the unassigned clinic 0 (one group, 0, without\
-        \ clinics), with that\n     clinic's billing options: the practice's Billing Defaults preferences, each replaced by\
-        \ the clinic's own\n     (`clinicpref`) where it has one (the program's `ClinicBillingOptions`). The accounts are\
-        \ those the program's\n     `Patients.GetAgingList` gives: guarantors (each patient, with `BillingDefaultsSinglePatient`)\
-        \ of the\n     clinic's billing types (`BillingSelectBillingTypes`, empty: all), older than `BillingAgeOfAccount`\
-        \ (any, 30,\n     60 or 90 days), without a statement in the month before today, leaving out bad addresses\n     (`BillingExcludeBadAddresses`),\
-        \ credit balances (`BillingExcludeNegative`), balances under\n     `BillingExcludeLessThan`, inactive patients (`BillingExcludeInactive`),\
-        \ in-person billing types\n     (`BillingIgnoreInPerson`), pending insurance (`BillingExcludeInsPending`, `BillingDaysExcludeInsPending`)\
-        \ and\n     unsent procedures (`BillingExcludeIfUnsentProcs`), and taking in accounts changed since their last statement\n\
+        \  2. *Aging,* as above, unless the practice was already aged today (`DateLastAging` is today): then the run does\n\
+        \     not age again and goes on to the statements (the program's `BillingL.RunAgingEnterprise`).\n  3. *Whom to bill,*\
+        \ for each clinic and the unassigned clinic 0 (one group, 0, without clinics), with that\n     clinic's billing options:\
+        \ the practice's Billing Defaults preferences, each replaced by the clinic's own\n     (`clinicpref`) where it has\
+        \ one (the program's `ClinicBillingOptions`). The accounts are those the program's\n     `Patients.GetAgingList` gives:\
+        \ guarantors (each patient, with `BillingDefaultsSinglePatient`) of the\n     clinic's billing types (`BillingSelectBillingTypes`,\
+        \ empty: all), older than `BillingAgeOfAccount` (any, 30,\n     60 or 90 days), without a statement in the month before\
+        \ today, leaving out bad addresses\n     (`BillingExcludeBadAddresses`), credit balances (`BillingExcludeNegative`),\
+        \ balances under\n     `BillingExcludeLessThan`, inactive patients (`BillingExcludeInactive`), in-person billing types\n\
+        \     (`BillingIgnoreInPerson`), pending insurance (`BillingExcludeInsPending`, `BillingDaysExcludeInsPending`) and\n\
+        \     unsent procedures (`BillingExcludeIfUnsentProcs`), and taking in accounts changed since their last statement\n\
         \     (`BillingIncludeChanged`). Super family statements are not made here, as in Open Dental.\n  4. *The statements,*\
         \ one per account (the program's `BillingL.CreateStatementHelper`): `DateRangeFrom` today\n     less `BillingDefaultsLastDays`\
         \ days (blank: the whole history), or the day the balance was last zero when\n     `BillingShowTransSinceBalZero`\

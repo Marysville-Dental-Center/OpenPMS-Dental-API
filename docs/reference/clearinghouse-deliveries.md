@@ -59,7 +59,7 @@ Operation: `getClearinghouseDelivery` · since 1.0 · permission: `ClaimSend` or
 
 **Retry a failed delivery, optionally on another channel.**
 
-Sends the failed parts again, on the same channel or on `Channel` (for example by mail after a fax number stopped answering). A channel the payer does not offer is `422`; a delivery with no failed part is `409`. A client offers a retry on the same channel only when the delivery's `MayBeWithPayer` is `false`, and otherwise warns that the payer may already hold the claim, so a retry could make a duplicate (decision 2026-12-12). `FailReason`'s words are unchanged. Emits `clearinghouse.delivery.updated`.
+Sends the failed parts again, on the same channel or on `Channel` (for example by mail after a fax number stopped answering). A channel the payer does not offer is `422`; a delivery with no failed part is `409`. When the delivery's `MayBeWithPayer` is `true`, a client warns before retrying that the payer may already hold the claim and a retry could reach the payer twice, so check the payer's site first; it may still retry, on the same channel or another, after that warning. The server does not refuse a retry on the same channel when it is `true` (decision 2026-12-12). `FailReason`'s words are unchanged. Emits `clearinghouse.delivery.updated`.
 
 Operation: `retryClearinghouseDelivery` · since 1.0 · permission: `ClaimSend`
 

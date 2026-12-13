@@ -743,7 +743,8 @@ are not among the billing writes the client keeps (decision 2026-11-28); the led
   1. *Last run's leftovers:* every statement not sent whose `Mode_` is `Email` or `Electronic` is deleted, as
      `deleteStatements` with `Documents` `Never`, entered in the security log (`Billing`, "Automated Statement
      Generator: Unsent statements were deleted."). Mail statements are kept: they are in a print batch for staff.
-  2. *Aging,* as above.
+  2. *Aging,* as above, unless the practice was already aged today (`DateLastAging` is today): then the run does
+     not age again and goes on to the statements (the program's `BillingL.RunAgingEnterprise`).
   3. *Whom to bill,* for each clinic and the unassigned clinic 0 (one group, 0, without clinics), with that
      clinic's billing options: the practice's Billing Defaults preferences, each replaced by the clinic's own
      (`clinicpref`) where it has one (the program's `ClinicBillingOptions`). The accounts are those the program's
