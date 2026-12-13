@@ -79914,12 +79914,19 @@ paths:
     post:
       operationId: retryClearinghouseDelivery
       summary: Retry a failed delivery, optionally on another channel.
-      description: Sends the failed parts again, on the same channel or on `Channel` (for example by mail after a fax number
-        stopped answering). A channel the payer does not offer is `422`; a delivery with no failed part is `409`. When the
-        delivery's `MayBeWithPayer` is `true`, a client warns before retrying that the payer may already hold the claim and
-        a retry could reach the payer twice, so check the payer's site first; it may still retry, on the same channel or another,
-        after that warning. The server does not refuse a retry on the same channel when it is `true` (decision 2026-12-12).
-        `FailReason`'s words are unchanged. Emits `clearinghouse.delivery.updated`.
+      description: 'Sends the failed parts again, on the same channel or on `Channel` (for example by mail after a fax number
+        stopped answering). Each part it reopens gets 1 more `Attempts`, on every channel, so a real retry sends under a new
+        key and a replay of the same key sends nothing. A faxed claim''s images mailing, cancelled when its fax failed, is
+        reopened together with the claim''s retry, whether the retry is by fax or by mail. Refusals: `409` `not_failed` when
+        no part failed (also a delivery made before 2026-12-13 for a claim no channel could carry, which has no part); `422`
+        `no_payer` when the delivery has no payer to send it to; `422` `channel_unavailable` when the payer does not take
+        claims on that channel now (a claim no channel can carry is refused so until a channel can carry it, then it sends);
+        `422` when a failed part with images would be retried by fax ("images are never faxed"): it is not split into a fax
+        and a mailing. When the delivery''s `MayBeWithPayer` is `true`, a client warns before retrying that the payer may
+        already hold the claim and a retry could reach the payer twice, so check the payer''s site first; it may still retry,
+        on the same channel or another, after that warning. The server never refuses a retry because `MayBeWithPayer` is `true`,
+        on any channel (decision 2026-12-12). `FailReason`''s words are unchanged. Emits `clearinghouse.delivery.updated`
+        (decision 2026-12-13).'
       tags:
       - Clearinghouse deliveries
       x-since: '1.0'
@@ -99811,6 +99818,9 @@ components:
             is `true`, else `false`; null when no part failed (decision 2026-12-12, added within `v1`).'
         Parts:
           type: array
+          description: The parts, each on a channel that can carry it. A claim no channel can carry has one `Failed` part,
+            on the payer's first channel, or `Mail` when the payer has none, which a retry sends once a channel can carry
+            it (decision 2026-12-13); such a delivery made before has no part.
           items:
             $ref: '#/components/schemas/ClearinghouseDeliveryPart'
         DateTimeCreated:
@@ -99886,6 +99896,10 @@ components:
           format: int64
         Attempts:
           type: integer
+          description: 'How many times the part was tried: 1 for a part tried with its batch; a held part a person sent (`sendClearinghouseDelivery`)
+            gets 1 more, and every retry (`retryClearinghouseDelivery`) adds 1 to each part it reopens, on every channel,
+            `Mail` and a part no channel could carry included. So the key a send of the part carries is new on every real
+            retry, and a replay of the same key sends nothing (decision 2026-12-13).'
         FailReason:
           type:
           - string
