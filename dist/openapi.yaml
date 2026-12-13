@@ -1401,14 +1401,21 @@ paths:
         \ while they are unchanged (the program's rule that a changed destination needs\n  a new test). The stored client\
         \ secret is sent to connection settings other than those of the last passing\n  test only for a user with `ManageHighSecurityProgProperties`;\
         \ anyone else gets `403`\n  `destination_change_needs_permission` and no call is made (the program's rule that changing\
-        \ where the\n  secret and patient data go needs that permission).\n- `PaySimple`: asks for the first customer (`GET\
-        \ /v4/customer?page=1&pagesize=1`) in the clinic's environment.\n- `Transworld`: signs in to the clinic's SFTP server\
-        \ (its address, port and user name from the program link,\n  Headquarters' when the clinic has none) and closes the\
-        \ connection, as the program's connection check does;\n  the server's host key is checked against the program's remembered\
-        \ SSH host keys (a changed key: `Passed`\n  false, the message naming both fingerprints, and nothing sent).\n- `PayConnect`\
-        \ and `MeetInTheCloud`: the test the program's setup window makes for that processor, which\n  charges nothing (decision\
-        \ 2026-12-12).\n- `Podium`, `EdgeExpress` and `Xcharge`: the program has no test; `409` `test_not_offered`.\nEmits\
-        \ `programlink.updated` when a test is recorded.\n"
+        \ where the\n  secret and patient data go needs that permission).\n  *The refusal cooldown* (decision 2026-12-12):\
+        \ for 60 seconds after CareCredit refuses the credentials, the\n  same connection configuration (environment, addresses,\
+        \ client ID, client secret, client authentication style\n  and scope) is not sent again: a fixed limit, the program's\
+        \ own (`CareCreditApiClient.TokenRejectedCooldown`),\n  not a setting, so that a poll pass or repeated clicks do not\
+        \ resend refused credentials. It is kept in the\n  server's memory (a restart clears it) and ends early when the CareCredit\
+        \ credentials are stored\n  (`setSystemProgramLinkCredentials`), when any connection setting changes, or when a test\
+        \ passes. During it a\n  test of the stored credentials answers `Passed` false at once, with no call; a test with\
+        \ `Values` (new,\n  unsaved credentials) is not affected.\n- `PaySimple`: asks for the first customer (`GET /v4/customer?page=1&pagesize=1`)\
+        \ in the clinic's environment.\n- `Transworld`: signs in to the clinic's SFTP server (its address, port and user name\
+        \ from the program link,\n  Headquarters' when the clinic has none) and closes the connection, as the program's connection\
+        \ check does;\n  the server's host key is checked against the program's remembered SSH host keys (a changed key: `Passed`\n\
+        \  false, the message naming both fingerprints, and nothing sent).\n- `PayConnect` and `MeetInTheCloud`: the test\
+        \ the program's setup window makes for that processor, which\n  charges nothing (decision 2026-12-12).\n- `Podium`,\
+        \ `EdgeExpress` and `Xcharge`: the program has no test; `409` `test_not_offered`.\nEmits `programlink.updated` when\
+        \ a test is recorded.\n"
       tags:
       - Program link credentials
       x-since: '1.0'
@@ -1477,11 +1484,12 @@ paths:
         \ maps to) with the reason,\n   and: credentials the vendor refused (its `401`), `409` `credentials_rejected`, which\
         \ also raises the alert\n   `program_link_credentials_rejected.<ProgramNum>.0`; any other refusal, `502` `carecredit_refused`\
         \ with the\n   vendor's status in the problem (`422` \"Training Suspended\"); another failed answer, `502` `upstream_failed`;\n\
-        \   the vendor unreachable, `503`. For a while after a refusal of the credentials (the implementation's refusal\n\
-        \   cooldown) the answer is `409` `credentials_rejected` at once, with no call to the vendor (decision 2026-12-12).\n\
-        \nThe client opens `PageUrl` (every page: QuickScreen, application, lookup, purchase, refund, the self-service\npurchase\
-        \ link, reports, admin); no credential reaches it. The row is then pulled back by the `CareCreditResults`\njob, or\
-        \ at once with `pullbackCareCreditResponse` when the window closes. Emits `carecredit.response.updated`.\n"
+        \   the vendor unreachable, `503`. During the refusal cooldown (60 seconds after a refusal of the credentials;\n \
+        \  `testSystemProgramLink`) no call is made: the row made in step 5 becomes `CreatedError` with the refusal's\n  \
+        \ message, and the answer is `409` `credentials_rejected` (decision 2026-12-12).\n\nThe client opens `PageUrl` (every\
+        \ page: QuickScreen, application, lookup, purchase, refund, the self-service\npurchase link, reports, admin); no credential\
+        \ reaches it. The row is then pulled back by the `CareCreditResults`\njob, or at once with `pullbackCareCreditResponse`\
+        \ when the window closes. Emits `carecredit.response.updated`.\n"
       tags:
       - CareCredit
       x-since: '1.0'
@@ -1582,9 +1590,10 @@ paths:
         \ purchase, which completes its own open payment from the row): the\n  row only (status, response, amount and type),\
         \ as the program's `CareCredit.UpdateWebResponse`; no patient\n  field or payment is written.\nThe vendor refusing\
         \ the credentials is `409` `credentials_rejected` (and the alert `program_link_credentials_rejected.<ProgramNum>.0`),\n\
-        and so is a pullback during the refusal cooldown, at once and with no call; another refusal or failed answer\nis `502`\
-        \ (`carecredit_refused`, `upstream_failed`); unreachable, `503`; the row is unchanged by any of them\n(decision 2026-12-12).\
-        \ Emits `carecredit.response.updated` when the row changed.\n"
+        and so is a pullback during the refusal cooldown (60 seconds after a refusal of the credentials;\n`testSystemProgramLink`),\
+        \ at once, with no call and nothing written; another refusal or failed answer\nis `502` (`carecredit_refused`, `upstream_failed`);\
+        \ unreachable, `503`; the row is unchanged by any of them\n(decision 2026-12-12). Emits `carecredit.response.updated`\
+        \ when the row changed.\n"
       tags:
       - CareCredit
       x-since: '1.0'

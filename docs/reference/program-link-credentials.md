@@ -126,6 +126,14 @@ changes a record of the practice. `Message` says what failed in words for staff,
   test only for a user with `ManageHighSecurityProgProperties`; anyone else gets `403`
   `destination_change_needs_permission` and no call is made (the program's rule that changing where the
   secret and patient data go needs that permission).
+  *The refusal cooldown* (decision 2026-12-12): for 60 seconds after CareCredit refuses the credentials, the
+  same connection configuration (environment, addresses, client ID, client secret, client authentication style
+  and scope) is not sent again: a fixed limit, the program's own (`CareCreditApiClient.TokenRejectedCooldown`),
+  not a setting, so that a poll pass or repeated clicks do not resend refused credentials. It is kept in the
+  server's memory (a restart clears it) and ends early when the CareCredit credentials are stored
+  (`setSystemProgramLinkCredentials`), when any connection setting changes, or when a test passes. During it a
+  test of the stored credentials answers `Passed` false at once, with no call; a test with `Values` (new,
+  unsaved credentials) is not affected.
 - `PaySimple`: asks for the first customer (`GET /v4/customer?page=1&pagesize=1`) in the clinic's environment.
 - `Transworld`: signs in to the clinic's SFTP server (its address, port and user name from the program link,
   Headquarters' when the clinic has none) and closes the connection, as the program's connection check does;

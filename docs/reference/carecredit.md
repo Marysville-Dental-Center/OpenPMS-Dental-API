@@ -46,8 +46,9 @@ is the one writer of `carecreditwebresponse` (feature `CareCredit` on `/programl
    and: credentials the vendor refused (its `401`), `409` `credentials_rejected`, which also raises the alert
    `program_link_credentials_rejected.<ProgramNum>.0`; any other refusal, `502` `carecredit_refused` with the
    vendor's status in the problem (`422` "Training Suspended"); another failed answer, `502` `upstream_failed`;
-   the vendor unreachable, `503`. For a while after a refusal of the credentials (the implementation's refusal
-   cooldown) the answer is `409` `credentials_rejected` at once, with no call to the vendor (decision 2026-12-12).
+   the vendor unreachable, `503`. During the refusal cooldown (60 seconds after a refusal of the credentials;
+   `testSystemProgramLink`) no call is made: the row made in step 5 becomes `CreatedError` with the refusal's
+   message, and the answer is `409` `credentials_rejected` (decision 2026-12-12).
 
 The client opens `PageUrl` (every page: QuickScreen, application, lookup, purchase, refund, the self-service
 purchase link, reports, admin); no credential reaches it. The row is then pulled back by the `CareCreditResults`
@@ -105,7 +106,8 @@ other row is returned unchanged with `PulledBack` false, and nothing is called. 
   row only (status, response, amount and type), as the program's `CareCredit.UpdateWebResponse`; no patient
   field or payment is written.
 The vendor refusing the credentials is `409` `credentials_rejected` (and the alert `program_link_credentials_rejected.<ProgramNum>.0`),
-and so is a pullback during the refusal cooldown, at once and with no call; another refusal or failed answer
+and so is a pullback during the refusal cooldown (60 seconds after a refusal of the credentials;
+`testSystemProgramLink`), at once, with no call and nothing written; another refusal or failed answer
 is `502` (`carecredit_refused`, `upstream_failed`); unreachable, `503`; the row is unchanged by any of them
 (decision 2026-12-12). Emits `carecredit.response.updated` when the row changed.
 
