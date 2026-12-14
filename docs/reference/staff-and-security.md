@@ -38,6 +38,7 @@ Operation: `listGroupPermissions` · since 1.0 · permission: `SecurityAdmin`
 **Create a group permission.**
 
 The server writes the row to `forkgrouppermission` when `PermType` is 10000 or more (the program's own permissions), otherwise to `grouppermission`, and answers with its `GroupPermKey`. Emits `grouppermission.created`.
+Refused as the program's `GroupPermissions.Insert` refuses: a permission reserved to Open Dental's headquarters (`IsODHQ`) is `422` `permission_reserved`; `NewerDate` and `NewerDays` together, or either for a permission that takes no date, or `NewerDays` over 3000, is `400` with a field error; `SecurityAdmin` for a group that has hidden users is `409` `hidden_users`. Before the program's FORK-ROWS step A is recorded, every row is written to `grouppermission`.
 
 Operation: `createGroupPermission` · since 1.0 · permission: `SecurityAdmin`
 
@@ -80,7 +81,7 @@ Operation: `getGroupPermission` · since 1.0 · permission: `SecurityAdmin`
 
 **Update a group permission: only the fields sent change.**
 
-A `PermType` that would move the row to the other table (from below 10000 to 10000 or more, or back) is refused, `422` `permission_table_change`: delete it and create the new one. A change within the table is allowed. Emits `grouppermission.updated`.
+A `PermType` that would move the row to the other table (from below 10000 to 10000 or more, or back) is refused, `422` `permission_table_change`: delete it and create the new one. A change within the table is allowed. An update is refused as a create is (`permission_reserved`, `hidden_users`, the date rules) and as a delete is: changing a group's `SecurityAdmin` to another permission when no visible user would keep it is `409` `last_admin` (decision 2026-12-14; the program's own update checks only the dates). Emits `grouppermission.updated`.
 
 Operation: `updateGroupPermission` · since 1.0 · permission: `SecurityAdmin`
 
@@ -98,6 +99,7 @@ Request body (`application/json`): [GroupPermissionUpdate](#grouppermissionupdat
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |

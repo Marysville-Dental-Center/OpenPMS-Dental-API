@@ -816,6 +816,12 @@ paths:
         The server writes the row to `forkgrouppermission` when `PermType` is 10000 or more (the program's own
         permissions), otherwise to `grouppermission`, and answers with its `GroupPermKey`. Emits
         `grouppermission.created`.
+
+        Refused as the program's `GroupPermissions.Insert` refuses: a permission reserved to Open Dental's
+        headquarters (`IsODHQ`) is `422` `permission_reserved`; `NewerDate` and `NewerDays` together, or either for a
+        permission that takes no date, or `NewerDays` over 3000, is `400` with a field error; `SecurityAdmin` for a
+        group that has hidden users is `409` `hidden_users`. Before the program's FORK-ROWS step A is recorded, every
+        row is written to `grouppermission`.
       tags: [Staff and Security]
       x-since: "1.0"
       x-permission: [SecurityAdmin]
@@ -875,8 +881,10 @@ paths:
       summary: 'Update a group permission: only the fields sent change.'
       description: >-
         A `PermType` that would move the row to the other table (from below 10000 to 10000 or more, or back) is refused,
-        `422` `permission_table_change`: delete it and create the new one. A change within the table is allowed. Emits
-        `grouppermission.updated`.
+        `422` `permission_table_change`: delete it and create the new one. A change within the table is allowed. An update
+        is refused as a create is (`permission_reserved`, `hidden_users`, the date rules) and as a delete is: changing
+        a group's `SecurityAdmin` to another permission when no visible user would keep it is `409` `last_admin`
+        (decision 2026-12-14; the program's own update checks only the dates). Emits `grouppermission.updated`.
       tags: [Staff and Security]
       x-since: "1.0"
       x-permission: [SecurityAdmin]
@@ -899,6 +907,7 @@ paths:
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
         "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
