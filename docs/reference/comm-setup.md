@@ -93,7 +93,7 @@ Operation: `getCommSoftphone` · since 1.0 · permission: any signed-in user
 
 Creates them if the workstation has none. A field named like a credential (a password, secret or key) is refused (`400`). Emits `comm.softphone.updated`.
 
-Operation: `updateCommSoftphone` · since 1.0 · permission: `Setup` or `PhoneExtension`
+Operation: `updateCommSoftphone` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -115,7 +115,7 @@ Request body (`application/json`): [CommSoftphoneUpdate](#commsoftphoneupdate)
 
 **List the workstations with softphone settings.**
 
-Operation: `listCommSoftphones` · since 1.0 · permission: `Setup` or `PhoneExtension`
+Operation: `listCommSoftphones` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

@@ -2432,7 +2432,7 @@ paths:
         is refused (`400`). Emits `comm.softphone.updated`.
       tags: [Comm setup]
       x-since: "1.0"
-      x-permission: [Setup, PhoneExtension]
+      x-permission: [Setup]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IfMatch'}
       requestBody:
@@ -2459,7 +2459,7 @@ paths:
       summary: List the workstations with softphone settings.
       tags: [Comm setup]
       x-since: "1.0"
-      x-permission: [Setup, PhoneExtension]
+      x-permission: [Setup]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/Offset'}
         - {$ref: 'common.yaml#/components/parameters/Limit'}

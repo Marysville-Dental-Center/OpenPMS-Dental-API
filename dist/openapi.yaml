@@ -78383,7 +78383,6 @@ paths:
       x-since: '1.0'
       x-permission:
       - Setup
-      - PhoneExtension
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -78421,7 +78420,6 @@ paths:
       x-since: '1.0'
       x-permission:
       - Setup
-      - PhoneExtension
       parameters:
       - $ref: '#/components/parameters/Offset'
       - $ref: '#/components/parameters/Limit'
