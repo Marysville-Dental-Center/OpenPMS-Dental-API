@@ -89,6 +89,10 @@ paths:
         client that lost its connection unnoticed would otherwise hold; the server holds only a few unsent
         events per stream and waits for a slow reader rather than queueing without end. A client resumes with
         `Last-Event-ID` after either.
+
+        Opening the stream counts as activity for the session's idle time, unless the request carries
+        `Openpms-Background: true`, as a client reopening its stream on its own (after a dropped connection) marks
+        it; an open stream never counts, so it does not keep an idle session open.
       tags: [System]
       x-since: "1.0"
       x-permission: []
@@ -97,6 +101,7 @@ paths:
           in: header
           description: The last `EventNum` received, to resume after it.
           schema: {type: string}
+        - {$ref: 'common.yaml#/components/parameters/Background'}
         - name: Types
           in: query
           description: Only these event types; a type ending in `.*` matches its whole family (`appointment.*`).

@@ -53,6 +53,15 @@ components:
       required: true
       description: The `ETag` of the object as last read. The write is refused with 412 if it has changed since.
       schema: {type: string}
+    Background:
+      name: Openpms-Background
+      in: header
+      description: >-
+        `true` for a request the client makes on its own, not for something a person did: a refresh on a timer, a
+        poll, renewing its tokens, reopening the event stream after a dropped connection. It is served as usual but
+        does not count as activity, so it never keeps an idle session open. Without the header, or with any other
+        value, a request counts.
+      schema: {type: boolean}
     IdempotencyKey:
       name: Idempotency-Key
       in: header

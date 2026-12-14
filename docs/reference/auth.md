@@ -2,7 +2,7 @@
 
 # Auth
 
-Who is calling and what they may do. Every client connects with its certificate (mutual TLS); a person is identified by an **opaque** access token, looked up on every request and **bound to the client certificate** it was issued to (RFC 8705), so a token is refused from any other client and signing out or revoking takes effect at once.  - **Staff never sign in to the API.** They sign in to their client (the Open PMS program, a staff   website), which authenticates them by its own means (a directory account, the program's own sign-in, the   workstation's operating-system sign-in) and then opens a session for them (`POST /auth/sessions`) saying   who and how. No staff credential ever reaches the API. Only a client registered to authenticate its users   (`AuthenticatesUsers`) may open staff sessions; its certificate is what the server trusts. - **Patients** never sign in to the API. A trusted patient-facing application authenticates them   itself and exchanges its own token for one scoped to one patient and the family members that   patient may act for (`POST /auth/token`, OAuth 2.0 token exchange, RFC 8693). - **Shared devices** identify themselves by certificate; their short staff, patient and employee   sessions are opened through the front desk part (`/frontdesk/sessions`) and appear here too.  Permissions are checked on the server on every request, with the Open PMS permission model: a user's groups (their permissions are the union), date limits (the most lenient group wins), the global lock date, and clinic restrictions. A group's permissions are kept in two tables, one per numbering (Open Dental's in `grouppermission`, the program's own in `forkgrouppermission`), and `/grouppermissions` serves both. `GET /auth/me` returns what the server will enforce, so a client can hide what a user cannot do. Credentials (passwords, PINs, stored hashes) are never returned; a token is returned once, when issued.
+Who is calling and what they may do. Every client connects with its certificate (mutual TLS); a person is identified by an **opaque** access token, looked up on every request and **bound to the client certificate** it was issued to (RFC 8705), so a token is refused from any other client and signing out or revoking takes effect at once.  - **Staff never sign in to the API.** They sign in to their client (the Open PMS program, a staff   website), which authenticates them by its own means (a directory account, the program's own sign-in, the   workstation's operating-system sign-in) and then opens a session for them (`POST /auth/sessions`) saying   who and how. No staff credential ever reaches the API. Only a client registered to authenticate its users   (`AuthenticatesUsers`) may open staff sessions; its certificate is what the server trusts. - **Patients** never sign in to the API. A trusted patient-facing application authenticates them   itself and exchanges its own token for one scoped to one patient and the family members that   patient may act for (`POST /auth/token`, OAuth 2.0 token exchange, RFC 8693). - **Shared devices** identify themselves by certificate; their short staff, patient and employee   sessions are opened through the front desk part (`/frontdesk/sessions`) and appear here too.  Permissions are checked on the server on every request, with the Open PMS permission model: a user's groups (their permissions are the union), date limits (the most lenient group wins), the global lock date, and clinic restrictions. A group's permissions are kept in two tables, one per numbering (Open Dental's in `grouppermission`, the program's own in `forkgrouppermission`), and `/grouppermissions` serves both. `GET /auth/me` returns what the server will enforce, so a client can hide what a user cannot do. Credentials (passwords, PINs, stored hashes) are never returned; a token is returned once, when issued.  **Activity.** A session with an `IdleTimeout` ends after that long without activity. Every request made with its access token counts as activity, and so does a refresh (`refreshAuthSession`), except a request marked `Openpms-Background: true` (`common.yaml` parameter `Background`): a client marks what it does on its own (a timed refresh of what it shows, a poll, renewing its tokens on a timer, reopening the event stream), so that only what a person does keeps the session open and the session's `DateTimeLastUsed` is the person's last action. The event stream counts once, at the request that opens it, never while it runs. The header means the same on every operation and every kind of session (staff, service, patient and shared-device sessions).
 
 [Reference index](README.md)
 
@@ -99,13 +99,34 @@ Request body (`application/json`): object
 
 **Exchange a refresh token for new tokens.**
 
-Needs the client certificate the session was issued to; from any other it is refused (401). The refresh token is rotated: the answer carries a new one and the old one stops working. Presenting a refresh token that was already used ends the whole session (it was copied). A session that ended by inactivity, sign-out or revocation cannot be refreshed. A user who has been hidden, locked out or whose password was changed elsewhere since sign-in is refused.
+Needs the client certificate the session was issued to; from any other it is refused (401). The
+refresh token is rotated: the answer carries a new one and the old one stops working. Presenting a
+refresh token that was already used ends the whole session (it was copied). A session that ended by
+inactivity, sign-out or revocation cannot be refreshed. A user who has been hidden, locked out or
+whose password was changed elsewhere since sign-in is refused.
+
+A refresh counts as activity and restarts the session's idle time, unless it carries
+`Openpms-Background: true`: a client renewing its tokens on its own timer marks the refresh so, and the
+session then still ends after `IdleTimeout` without a person's action, however often it is refreshed. A
+background refresh of a session whose idle time has run out is refused like any other.
+
+A refusal (401) says why in `code`, and for a session that has ended, how it ended:
+- `session_ended`: the refresh token is one the server issued for a session that has ended, now or
+  before; `EndedReason` is the session's. After `Idle` (no activity for `IdleTimeout`) or `Expired` (past
+  `ExpiresAt`) a client may open a new session for the same user by itself, as its own sign-in allows;
+  after `SignedOut`, `Revoked` (revoked, or the user hidden, locked out or with a password changed
+  elsewhere), `RefreshReused` (a refresh token was presented twice: it was copied) or `ClientRevoked` it
+  does not, and the person signs in again.
+- `invalid_token`: the server knows no such refresh token; no `EndedReason`.
+- `token_bound_to_another_client`: the refresh token was issued to another client; no `EndedReason`, so a
+  session's end is told only to the client it was issued to.
 
 Operation: `refreshAuthSession` · since 1.0 · client certificate only, no token
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Background` | header | boolean | `true` for a request the client makes on its own, not for something a person did: a refresh on a timer, a poll, renewing its tokens, reopening the event stream after a dropped connection. It is served as usual but does not count as activity, so it never keeps an idle session open. Without the header, or with any other value, a request counts. |
 
 Request body (`application/json`): object
 
@@ -113,7 +134,7 @@ Request body (`application/json`): object
 |---|---|
 | `200` | New tokens. (application/json: [AuthSessionIssued](#authsessionissued)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `401` | Refused; `code` says why, and `EndedReason` how the session ended when it has. |
 | `429` | Rate limited. |
 | `default` | An error. |
 

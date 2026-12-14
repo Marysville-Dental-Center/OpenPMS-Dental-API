@@ -70,7 +70,11 @@ The answer carries an opaque access token, its expiry and a refresh token. Send 
 `Authorization: Bearer <token>`. Tokens are bound to the client certificate they were issued to (RFC 8705):
 the same token from another machine is refused. The server looks every token up on every request, so
 signing out (`POST /auth/sessions/SignOut`) or revoking a session (`DELETE /auth/sessions/{SessionNum}`) takes
-effect at once. Refresh with `POST /auth/sessions/Refresh` before the access token expires.
+effect at once. Refresh with `POST /auth/sessions/Refresh` before the access token expires; a refused refresh
+says why (`code`) and, for a session that has ended, how (`EndedReason`: after `Idle` or `Expired` your client
+may open a new session by itself, after the others the person signs in again). Mark what your client does on
+its own (a timed refresh, a poll, renewing tokens, reopening the event stream) with `Openpms-Background: true`:
+only unmarked requests count as activity, so an idle session still ends on time.
 `GET /auth/me` returns who you are and **the permissions the server will enforce**, so a client can hide what
 a user cannot do; the server still checks every request.
 

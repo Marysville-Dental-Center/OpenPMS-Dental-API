@@ -71,7 +71,13 @@ tags:
     \ restrictions. A group's permissions are kept in two tables, one per numbering (Open Dental's\nin `grouppermission`,\
     \ the program's own in `forkgrouppermission`), and `/grouppermissions` serves both. `GET /auth/me` returns what the server\
     \ will enforce, so a client can\nhide what a user cannot do. Credentials (passwords, PINs, stored hashes) are never returned;\
-    \ a token\nis returned once, when issued.\n"
+    \ a token\nis returned once, when issued.\n\n**Activity.** A session with an `IdleTimeout` ends after that long without\
+    \ activity. Every request made with\nits access token counts as activity, and so does a refresh (`refreshAuthSession`),\
+    \ except a request marked\n`Openpms-Background: true` (`common.yaml` parameter `Background`): a client marks what it does\
+    \ on its own (a\ntimed refresh of what it shows, a poll, renewing its tokens on a timer, reopening the event stream),\
+    \ so that\nonly what a person does keeps the session open and the session's `DateTimeLastUsed` is the person's last\n\
+    action. The event stream counts once, at the request that opens it, never while it runs. The header means the\nsame on\
+    \ every operation and every kind of session (staff, service, patient and shared-device sessions).\n"
 - name: AuthClients
   description: 'The clients registered with the API (workstations, server-side services, integrations, patient-facing applications),
     identified by their certificates. A practice''s workstations may share one certificate and are then one `Workstation`
@@ -944,6 +950,13 @@ paths:
 
         `Last-Event-ID` after either.
 
+
+        Opening the stream counts as activity for the session''s idle time, unless the request carries
+
+        `Openpms-Background: true`, as a client reopening its stream on its own (after a dropped connection) marks
+
+        it; an open stream never counts, so it does not keep an idle session open.
+
         '
       tags:
       - System
@@ -955,6 +968,7 @@ paths:
         description: The last `EventNum` received, to resume after it.
         schema:
           type: string
+      - $ref: '#/components/parameters/Background'
       - name: Types
         in: query
         description: Only these event types; a type ending in `.*` matches its whole family (`appointment.*`).
@@ -2368,10 +2382,22 @@ paths:
     post:
       operationId: refreshAuthSession
       summary: Exchange a refresh token for new tokens.
-      description: 'Needs the client certificate the session was issued to; from any other it is refused (401). The refresh
-        token is rotated: the answer carries a new one and the old one stops working. Presenting a refresh token that was
-        already used ends the whole session (it was copied). A session that ended by inactivity, sign-out or revocation cannot
-        be refreshed. A user who has been hidden, locked out or whose password was changed elsewhere since sign-in is refused.'
+      description: "Needs the client certificate the session was issued to; from any other it is refused (401). The\nrefresh\
+        \ token is rotated: the answer carries a new one and the old one stops working. Presenting a\nrefresh token that was\
+        \ already used ends the whole session (it was copied). A session that ended by\ninactivity, sign-out or revocation\
+        \ cannot be refreshed. A user who has been hidden, locked out or\nwhose password was changed elsewhere since sign-in\
+        \ is refused.\n\nA refresh counts as activity and restarts the session's idle time, unless it carries\n`Openpms-Background:\
+        \ true`: a client renewing its tokens on its own timer marks the refresh so, and the\nsession then still ends after\
+        \ `IdleTimeout` without a person's action, however often it is refreshed. A\nbackground refresh of a session whose\
+        \ idle time has run out is refused like any other.\n\nA refusal (401) says why in `code`, and for a session that has\
+        \ ended, how it ended:\n- `session_ended`: the refresh token is one the server issued for a session that has ended,\
+        \ now or\n  before; `EndedReason` is the session's. After `Idle` (no activity for `IdleTimeout`) or `Expired` (past\n\
+        \  `ExpiresAt`) a client may open a new session for the same user by itself, as its own sign-in allows;\n  after `SignedOut`,\
+        \ `Revoked` (revoked, or the user hidden, locked out or with a password changed\n  elsewhere), `RefreshReused` (a\
+        \ refresh token was presented twice: it was copied) or `ClientRevoked` it\n  does not, and the person signs in again.\n\
+        - `invalid_token`: the server knows no such refresh token; no `EndedReason`.\n- `token_bound_to_another_client`: the\
+        \ refresh token was issued to another client; no `EndedReason`, so a\n  session's end is told only to the client it\
+        \ was issued to.\n"
       tags:
       - Auth
       x-since: '1.0'
@@ -2380,6 +2406,7 @@ paths:
       - clientCertificate: []
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Background'
       requestBody:
         required: true
         content:
@@ -2402,7 +2429,11 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
-          $ref: '#/components/responses/Unauthorized'
+          description: Refused; `code` says why, and `EndedReason` how the session ended when it has.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/AuthRefreshRefused'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         default:
@@ -93186,6 +93217,25 @@ components:
           - 'null'
           format: date
           description: The effective cutoff today, across all the user's groups (the most lenient wins).
+    AuthRefreshRefused:
+      description: 'A refused refresh (`refreshAuthSession`): the problem, and for `session_ended` the ended session''s `EndedReason`.'
+      allOf:
+      - $ref: '#/components/schemas/Problem'
+      - type: object
+        properties:
+          EndedReason:
+            type:
+            - string
+            - 'null'
+            enum:
+            - SignedOut
+            - Revoked
+            - Expired
+            - Idle
+            - RefreshReused
+            - ClientRevoked
+            - null
+            description: How the session ended, as `AuthSession.EndedReason`; present only with `code` `session_ended`.
     AuthSession:
       type: object
       required:
@@ -173274,6 +173324,15 @@ components:
       schema:
         type: string
         format: date
+    Background:
+      name: Openpms-Background
+      in: header
+      description: '`true` for a request the client makes on its own, not for something a person did: a refresh on a timer,
+        a poll, renewing its tokens, reopening the event stream after a dropped connection. It is served as usual but does
+        not count as activity, so it never keeps an idle session open. Without the header, or with any other value, a request
+        counts.'
+      schema:
+        type: boolean
     ClearinghousePrefer:
       name: Prefer
       in: header

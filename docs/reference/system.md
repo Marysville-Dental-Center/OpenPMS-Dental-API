@@ -56,11 +56,16 @@ client that lost its connection unnoticed would otherwise hold; the server holds
 events per stream and waits for a slow reader rather than queueing without end. A client resumes with
 `Last-Event-ID` after either.
 
+Opening the stream counts as activity for the session's idle time, unless the request carries
+`Openpms-Background: true`, as a client reopening its stream on its own (after a dropped connection) marks
+it; an open stream never counts, so it does not keep an idle session open.
+
 Operation: `streamEvents` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Last-Event-ID` | header | string | The last `EventNum` received, to resume after it. |
+| `Openpms-Background` | header | boolean | `true` for a request the client makes on its own, not for something a person did: a refresh on a timer, a poll, renewing its tokens, reopening the event stream after a dropped connection. It is served as usual but does not count as activity, so it never keeps an idle session open. Without the header, or with any other value, a request counts. |
 | `Types` | query | array of string | Only these event types; a type ending in `.*` matches its whole family (`appointment.*`). |
 | `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
 
