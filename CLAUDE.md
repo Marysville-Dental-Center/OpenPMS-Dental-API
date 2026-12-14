@@ -38,8 +38,11 @@ These are the organization's standing rules, the same in every repository; this 
 above. Where the two differ, the repository's own rule wins.
 
 ### Working
-- **Read first:** this file, the README and the design documents the README points to. Ask the owner rather
-  than assume; a standing rule is added only when the owner makes one.
+- **Read first:** this file, the README and the design documents the README points to. A standing rule is
+  added only when the owner makes one.
+- **Ask the owner about what is theirs to decide** (owner, 2026-12-13): a product or design choice the
+  documents leave open, a release, anything that publishes, deletes or reaches production. For routine,
+  reversible steps, make the reasonable choice and say what you assumed.
 - **Automate as much as possible; minimize staff tasks.** Software finishes its own work; a staff task is
   created only where a person must decide or act.
 - **Everything local.** Systems run on the practice's own servers and network and depend on no vendor's
