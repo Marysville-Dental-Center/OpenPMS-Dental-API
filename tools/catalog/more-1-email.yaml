@@ -501,7 +501,10 @@ domains:
                 line ends with CRLF (`SubjectTidy`, `BodyTidy`).
               - *The body:* `HtmlType` `Regular` sends `BodyText` as plain text; `Html` sends `HtmlText` (the client
                 renders the markup, as the program's email window does; a server job renders its own); `RawHtml`
-                sends `BodyText` as it is. In HTML, each `[[img:name]]` of an image in the practice's email images
+                sends `BodyText` as it is. A message to a patient (`PatNum` set) goes out in the practice's layout
+                while the setting `Comm.Email.Layout` is on (decision 2026-12-14): `Regular` as multipart/alternative,
+                the text first, then the practice's card; `Html` with its body inside the card. Never `RawHtml`,
+                Direct or other signed messages, or email to staff. The stored message keeps the body as written. In HTML, each `[[img:name]]` of an image in the practice's email images
                 folder (`EmailImages` in the file store) is attached inline (by content id), or, with
                 `AreImagesDownloaded`, embedded as the program does (`FindAndReplaceImageTagsWithAttachedImage`); a
                 missing image is 422 `image_missing`.
