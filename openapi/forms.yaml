@@ -336,8 +336,9 @@ paths:
         field is prefilled (from the chart or an earlier form) only for staff with `PatientSSNView`, never under a
         patient token or a patient's session on a shared device. A signing-date
         field is prefilled with today. A minor's form without staff present is refused (403
-        `guardian_required`). An open fill of the same form for the patient is returned instead of a new one.
-        Emits `forms.form.started`.
+        `guardian_required`). An open fill of the same form for the patient is returned instead of a new one,
+        its answers kept; when `Language` is given it continues in that language (a fill opened before the
+        patient chose theirs is not held to the first one). Emits `forms.form.started`.
       tags: [Forms]
       x-since: "1.0"
       x-permission: [EFormEdit]
