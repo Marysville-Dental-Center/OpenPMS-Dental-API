@@ -97,6 +97,7 @@ paths:
         | `ClockCheck` | While the program's database server clock check is on, compares the database server's clock with the time server the practice names, and alerts when it is off by more than a set number of seconds; never sets a clock. One job per practice; below |
         | `RadiologyOrders` | While the program's radiology order alerts are on (EHR), keeps a `Reminder` alert for each provider with scheduled radiology procedures that have no order entered, for the provider's users. One job per practice; below |
         | `DatabaseConnections` | Alerts when the database server's open connections pass a share of its maximum (half by default). One job per practice; below |
+        | `SignalPurge` | The program's weekly signal purge, which the Open PMS program ran at start-up: once a week, deletes the program's refresh signals (`signalod`) older than two days and the messaging buttons' messages (`sigmessage`) acknowledged more than two days ago, as `Signalods.ClearOldSignals` did. One job per practice, made by the implementation; "The weekly signal purge" below (decision 2026-12-16) |
         | `ClaimSnapshot` | Claim snapshots at a set time, as Open Dental's service took them: each day, for the procedures completed that day, the fee, write-off and expected insurance payment of their primary claim procedure as they are then (`claimsnapshot`, `SnapshotTrigger` `Service`), for the reports that compare estimates with what was paid. **Its schedule is the practice's** (`TriggerFrom` `Practice`): daily at the program's `ClaimSnapshotRunTime`, only while `ClaimSnapshotEnabled` is on and `ClaimSnapshotTriggerType` is `Service`, when the program takes no snapshot at claim creation or payment, so the table has one writer at a time. One job per practice, made by the implementation; "Claim snapshots at a set time" below (decision 2026-12-12) |
         | `HieExport` | The health information exchange export, as Open Dental's service did it: for one HIE setting (`/hieclinics`), every 5 minutes for an hour from its `TimeOfDayExportCCD`, a summary of care (a CCD) for each patient queued for it, written as a file into the setting's export folder, the queue rows then removed. **Its schedule is the practice's** (`TriggerFrom` `Practice`, the program's HIE Setup). One job per HIE setting, made by the implementation, which also queues patients after its own appointment and patient writes where the program does; "HIE export" below (decision 2026-12-12) |
         | `EmailInbox` | Downloads the inbox of every practice address that is downloaded (POP3, Google, Microsoft), at the program's Inbox Receive Interval, and sends each address's oldest Direct acknowledgement not yet sent, as `receiveEmailMessages` does for one address. **Its schedule is the practice's** (`TriggerFrom` `Practice`): every `EmailInboxCheckInterval` minutes. One job per practice, made by the implementation; "The email inbox" below (decision 2026-12-12) |
@@ -780,6 +781,32 @@ paths:
         check finds it at or below the share. It reads the server's status and variables only, which need no privilege beyond
         a connection.
 
+        **The weekly signal purge** (`SignalPurge`, decision 2026-12-16). The housekeeping the Open PMS program did at
+        start-up, on whichever computer started first in a week (`Signalods.ClearOldSignals`, with
+        `SigMessages.ClearOldSigMessages`), done by the API, so no computer's start-up waits for it and a practice whose
+        computers stay open still purges. Its logic is the program's, step for step:
+        - *Once a week:* a run reads the preference `SignalLastClearedDate` (`yyyy-MM-dd HH:mm:ss`, the database server's
+          time). When it is later than seven days before the database server's now (`NOW()`) and earlier than now, the
+          purge was done this week and the run does nothing. Otherwise it first sets `SignalLastClearedDate` to now, in the
+          same form (a missing row is not added), then deletes. A program computer still on a release that purges at
+          start-up reads and sets the same preference, so the two never purge twice in a week.
+        - *What it deletes:* every `signalod` row whose `SigDateTime` is earlier than two days before now, and every
+          `sigmessage` row acknowledged (`AckDateTime` later than 1880-01-01) earlier than two days before now; nothing
+          else, so a message not acknowledged is kept however old. It emits no event and writes no signal: no program reads
+          signals that old.
+        - *The schedule* is the job's own (`TriggerFrom` `Job`, an `Interval` trigger, every 24 hours by default, all day);
+          the week is the preference's, so a shorter interval never purges more often. After downtime it makes one run that
+          does all that is due ("Catching up after downtime" above): it deletes by age, so a late purge removes all that a
+          missed one would have.
+        - *The job:* one per practice (`AllowsMultiple` false, category `Practice`, no settings; it sends nothing), made by
+          the implementation, enabled and named "Signal purge", when it lists the feature and the practice has none. A
+          person may pause it, but not delete it (`409` `job_required`).
+        - *What a run shows:* a pass that finds the purge done this week records no run. A purge records one item (`Done`,
+          step `Purge`) whose `ReasonDetail` gives the counts, as "Deleted 18204 signals and 37 messages older than 2 days";
+          `Considered` is the two counts added. A failure is the run's (`JobFailed`, resolved when the job next runs well).
+        - Feature `SignalPurge` on `/workflow/jobs`, listed once the job does all of the above. The Open PMS program
+          release that no longer purges at start-up ships with it (decision 2026-12-16).
+
         **Statements and aging** (`Statements`, `Aging`, decision 2026-12-12). The program's Scheduled Processes action
         Statements ("Generate and send electronic or emailed statements"), its automated aging, and every statement and
         aging the program makes, done by the API, the one writer of the statements area (feature `StatementsArea` on
@@ -1403,7 +1430,7 @@ paths:
         (`409` `job_required`): the recalls depend on it; pause it instead. Nor can the `ClaimSnapshot` job, nor an
         `HieExport` job while its HIE setting exists (decision 2026-12-12), nor the `EmailInbox` job, nor the `Statements` and
         `Aging` jobs, nor the `RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer` and `EraPosting`
-        jobs (decision 2026-12-12). A job whose type this server does not run may be deleted, so the practice can
+        jobs (decision 2026-12-12), nor the `SignalPurge` job (decision 2026-12-16). A job whose type this server does not run may be deleted, so the practice can
         clean it up (decision 2026-12-12). Emits `workflow.job.deleted`.
       tags: [Workflow jobs]
       x-since: "1.0"

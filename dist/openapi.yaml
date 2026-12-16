@@ -81017,122 +81017,125 @@ paths:
         \ never sets a clock. One job per practice; below |\n| `RadiologyOrders` | While the program's radiology order alerts\
         \ are on (EHR), keeps a `Reminder` alert for each provider with scheduled radiology procedures that have no order\
         \ entered, for the provider's users. One job per practice; below |\n| `DatabaseConnections` | Alerts when the database\
-        \ server's open connections pass a share of its maximum (half by default). One job per practice; below |\n| `ClaimSnapshot`\
-        \ | Claim snapshots at a set time, as Open Dental's service took them: each day, for the procedures completed that\
-        \ day, the fee, write-off and expected insurance payment of their primary claim procedure as they are then (`claimsnapshot`,\
-        \ `SnapshotTrigger` `Service`), for the reports that compare estimates with what was paid. **Its schedule is the practice's**\
-        \ (`TriggerFrom` `Practice`): daily at the program's `ClaimSnapshotRunTime`, only while `ClaimSnapshotEnabled` is\
-        \ on and `ClaimSnapshotTriggerType` is `Service`, when the program takes no snapshot at claim creation or payment,\
-        \ so the table has one writer at a time. One job per practice, made by the implementation; \"Claim snapshots at a\
-        \ set time\" below (decision 2026-12-12) |\n| `HieExport` | The health information exchange export, as Open Dental's\
-        \ service did it: for one HIE setting (`/hieclinics`), every 5 minutes for an hour from its `TimeOfDayExportCCD`,\
-        \ a summary of care (a CCD) for each patient queued for it, written as a file into the setting's export folder, the\
-        \ queue rows then removed. **Its schedule is the practice's** (`TriggerFrom` `Practice`, the program's HIE Setup).\
-        \ One job per HIE setting, made by the implementation, which also queues patients after its own appointment and patient\
-        \ writes where the program does; \"HIE export\" below (decision 2026-12-12) |\n| `EmailInbox` | Downloads the inbox\
-        \ of every practice address that is downloaded (POP3, Google, Microsoft), at the program's Inbox Receive Interval,\
-        \ and sends each address's oldest Direct acknowledgement not yet sent, as `receiveEmailMessages` does for one address.\
-        \ **Its schedule is the practice's** (`TriggerFrom` `Practice`): every `EmailInboxCheckInterval` minutes. One job\
-        \ per practice, made by the implementation; \"The email inbox\" below (decision 2026-12-12) |\n| `ClaimStatusTracking`\
-        \ | Asks for the status of sent claims (276s), and files a task for staff when a claim is denied, pended or overdue\
-        \ |\n| `PredeterminationFollowUp` | Watches the predeterminations providers decided (`workflow/predeterminations`):\
-        \ when an answer raised the patient's portion by more than a tolerance, files a staff task to tell the patient; when\
-        \ no answer is back a set number of working days before the appointment that holds the procedure (unless only treatment\
-        \ options the patient declined hold it, `DeclinedOption`), files a staff task to go ahead or move it; marks an estimate\
-        \ lapsed after its lapse date (`WorkflowPredeterminationSettings`) |\n| `ClearinghouseDelivery` | Sends claims and\
-        \ attachments to payers on the channel each payer offers (electronic, fax, mail) |\n| `ClearinghouseCollection` |\
-        \ Collects replies from payers (acknowledgements, status, remittance, and predeterminations' answers as 835s with\
-        \ `CLP02` 25, each line's estimate an `OA 101` adjustment, which the client posts to its preauthorization) into `clearinghouse/reports`;\
-        \ keeps an answer's lapse date and notes for `workflow/predeterminations` |\n| `EraPosting` | The ERAs (835s) the\
-        \ API's own clearinghouse collects: imported into the practice's ERA records as the Open PMS program imports a report,\
-        \ and, for payers the practice set to post fully automatically, posted as claim payments as the program's fully automatic\
-        \ ERA posting posts them; what cannot be posted waits in the program's ERA list for staff, as before. Runs when a\
-        \ remittance is collected, and every 15 minutes for any left. The client no longer picks up 835s of this clearinghouse\
-        \ (`listClearinghouseReports`) once the feature is listed, so nothing is imported or posted twice; the other clearinghouses'\
-        \ reports and their posting stay the client's. One job per practice, made by the implementation; \"Automatic ERA posting\"\
-        \ below (decision 2026-12-12). Until the feature `EraPosting` is listed it is `WaitingForBillingEngine` |\n| `ClaimCreation`\
-        \ | Creates claims for completed procedures. **Waits for the billing engine** |\n| `ClaimSubmission` | Marks created\
-        \ claims sent and submits them as 837 batches. **Waits for the billing engine** |\n| `Statements` | The practice's\
-        \ billing statements: at the practice's times (`TriggerFrom` `Practice`: the program's scheduled processes with `ScheduledAction`\
-        \ `Statements`) it runs aging, deletes the last run's unsent e-mail and electronic statements, makes statements as\
-        \ the program's Billing Defaults say (per clinic where set), draws each from the practice's statement sheet layouts\
-        \ and files it, and e-mails it, sends it to the practice's electronic statement service, or puts it in a print batch\
-        \ for staff to print and mail (with an alert); the program's Billing Options and Billing List make and send statements\
-        \ as runs of it (`createBillingStatements`, `sendStatements`). One job per practice, made by the implementation; \"\
-        Statements and aging\" below (decision 2026-12-12). Until the feature `Statements` is listed it is `WaitingForBillingEngine`\
-        \ |\n| `Aging` | Recomputes and stores every family's aging at the practice's automated aging time (`TriggerFrom`\
-        \ `Practice`: the program's preference `AgingServiceTimeDue`), when a client asks (`runAging`), and as the first step\
-        \ of a statement run. One job per practice, made by the implementation; \"Statements and aging\" below (decision 2026-12-12).\
-        \ Until the feature `Aging` is listed it is `WaitingForBillingEngine` |\n| `RepeatingCharges` | The program's Tools\
-        \ > Repeating Charges, automated: daily at the practice's time (`TriggerFrom` `Practice`: the preference `RepeatingChargesAutomatedTime`\
-        \ while `RepeatingChargesAutomated` is on) it posts each repeating charge's due billing dates as completed procedures,\
-        \ makes their claims and allocates prepayments, as the program's tool does; the program's window runs it (`runRepeatingCharges`).\
-        \ One job per practice, made by the implementation; \"The billing charges\" below (decision 2026-12-12). Until the\
-        \ feature `RepeatingCharges` is listed it is `WaitingForBillingEngine` |\n| `PayPlanCharges` | Dynamic payment plans'\
-        \ charges: daily at the practice's time (`TriggerFrom` `Practice`: the preference `DynamicPayPlanRunTime`) it issues\
-        \ every charge due up to today on every open dynamic plan and moves the plan's prepayments into them, as Open Dental's\
-        \ service did; a plan's window issues one plan's (`issueDynamicPayPlanCharges`). One job per practice, made by the\
-        \ implementation; \"The billing charges\" below. Until the feature `PayPlanCharges` is listed it is `WaitingForBillingEngine`\
-        \ |\n| `RecurringCharges` | The program's Recurring Charges list, automated: daily at the practice's time (`TriggerFrom`\
-        \ `Practice`: the preference `RecurringChargesAutomatedTime` while `RecurringChargesAutomatedEnabled` is on) it charges\
-        \ each due card or bank account at its processor through the program link the API holds the credentials of, posts\
-        \ approved charges as payments, inactivates declined cards when the practice says so and sends the failure e-mail;\
-        \ never charges twice; the program's window charges the cards it chooses (`runRecurringCharges`). One job per practice,\
-        \ made by the implementation; \"The billing charges\" below. Until the feature `RecurringCharges` is listed it is\
-        \ `WaitingForBillingEngine` |\n| `FamilyBalancer` | The program's Family Balancer, automated: daily at the practice's\
-        \ time (`TriggerFrom` `Practice`: the preference `FamilyBalancerTimeRun` while `FamilyBalancerEnabled` is on) it makes\
-        \ the income transfers that balance the families changed since its last run (FIFO or rigorous, as the practice set\
-        \ it); the program's Family Balancer window runs its four tools as runs of it (`runFamilyBalancer`). One job per practice,\
-        \ made by the implementation; \"The billing charges\" below. Until the feature `FamilyBalancer` is listed it is `WaitingForBillingEngine`\
-        \ |\n\n**Catching up after downtime** (decision 2026-12-13). A scheduled run whose time came while the API was down\
-        \ is\nmade when the API is back: once for each time that was due, never twice. What a late run does depends on the\
-        \ job\ntype:\n- *The run:* a run made late is a `Schedule` run whose `Note` is \"Catch-up: due <UTC>, missed while\
-        \ the API was\n  down\", with the time it was due, in UTC.\n- *Time changes:* changing a job's `Trigger`, or a practice\
-        \ time it follows (`TriggerFrom` `Practice`), never skips\n  a run that was already due.\n- *One run per missed date*,\
-        \ each doing its own date's work: `ClaimSnapshot`, one run per missed date, each for the\n  procedures completed on\
-        \ its own due date, written once; `MetricsDigest`, one run per missed week, each for its\n  own week; `PodiumInvitations`,\
-        \ one run per missed day, each for that day's visits, sent late (owner: \"Send them\n  late\"; the program only ever\
-        \ invited today's visits).\n- *Today's work done, missed work recorded as missed:* work whose moment has passed and\
-        \ no longer means anything\n  is an item `Skipped` `TooLate`, not sent or filed (owner: \"Skip, record missed\").\
-        \ `StaffList` files today's lists\n  once, and a passed day's lists not filed are `TooLate`; `AppointmentReminder`\
-        \ makes one run, and a stage whose\n  window closed while the API was down is `TooLate`; `MissedCallFollowUp` makes\
-        \ one run that reads calls back to the\n  time it was due, and a call over a day old is `TooLate`.\n- *One run at\
-        \ start*, doing all that is due: `Statements` deletes the last run's unsent statements, ages, and\n  bills whoever\
-        \ is due; `Aging` ages as of today; `RecallSync` takes every patient; `TransworldSync` sends every\n  change since\
-        \ the last send, and a run that was due stays due even when the Transworld settings changed since;\n  `HieExport`\
-        \ takes every patient still queued; `InsuranceCheck` takes every plan due; `EdgeExpressReconcile`\n  widens its window\
-        \ back to the time it was due, so sessions that expired while the API was down are still settled.\n- *The billing\
-        \ charge jobs* (`RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer`): at most\n  one run per\
-        \ practice day; a catch-up run on a day counts as that day's run. Missed dates are covered as the jobs\n  cover them:\
-        \ repeating charges by their backdating, payment plans' missed periods by being issued at the next run.\n- *Every\
-        \ other job type:* one run that does everything due.\n\n**The program links' jobs** (decision 2026-12-12). The periodic\
-        \ work of the Open PMS program's program links\nPodium, CareCredit, PaySimple and EdgeExpress, which ran on one chosen\
-        \ program computer, and Transworld's account updates,\nwhich Open Dental's background service sent, run by the API,\
-        \ which keeps their credentials (`/programlinks`). What they have in common:\n- *Off until the practice turns it on:*\
-        \ a job calls the outside party only while its program link is usable\n  (`listSystemProgramLinks`: enabled in the\
-        \ program, its credentials set, its settings complete). While it is\n  not, the schedule starts no run and `runWorkflowJob`\
-        \ answers `409` `program_link_not_usable`; nothing is\n  called and nothing is written.\n- *One job per practice*,\
-        \ made by the implementation, enabled, when it lists the job's feature on\n  `/programlinks` (`Podium`, `CareCredit`,\
-        \ `PaySimpleAchStatus`, `TransworldSync`, `EdgeExpressReconcile`); a person may pause it, not delete it (`409`\n \
-        \ `job_required`). `AllowsMultiple` false. The program link's own setting that chose a computer to run it (a\n  computer\
-        \ name, Podium's \"use the service\" property) is no longer read.\n- *The schedule:* the program's interval as the\
-        \ job's own `Interval` trigger (`TriggerFrom` `Job`, all day;\n  the practice may change it), or, where the program\
-        \ link has a time setting, the practice's (`TriggerFrom`\n  `Practice`, as `InsuranceCheck`: read from the practice\
-        \ database before each scheduling decision, never\n  written). One run at a time. A pass that finds nothing due records\
-        \ no run.\n- *Writes* are exactly the program's rows, named below, made by the API through its own grants; \"now\"\
-        \ is the\n  practice database server's time, as the program used. Security log entries are written under the job's\n\
-        \  acting user (`ActsAsUserNum`), else under no user, with the API as their source.\n- *Credentials refused* by the\
-        \ outside party raise the `NeedsPerson` alert `program_link_credentials_rejected.<ProgramNum>.<ClinicNum>`\n  (`Resource`\
-        \ `/programlinks/<ProgramNum>`, `Source` the job type), once while open, resolved on its own when a\n  call with that\
-        \ clinic's credentials succeeds; the pass stops for that clinic's credentials.\n- *An outside party unreachable or\
-        \ busy* (a network failure, HTTP 429 or 5xx) ends the pass; the next run tries\n  again and nothing is lost. Runs\
-        \ that keep failing raise `JobFailing` as for every job.\n\n*Podium* (`PodiumInvitations`, category `Messaging`; every\
-        \ 5 minutes; feature `Podium`):\n- *Which appointments:* those starting today (from the start of the day to an hour\
-        \ from now), of a patient with\n  no commlog today from the Podium program link (`CommSource` `ProgramLink` and its\
-        \ `ProgramNum`), so a patient\n  is invited at most once a day, also across the move from the program. New patients'\
-        \ appointments\n  (`IsNewPatient`) by the program link's \"New patient trigger type\", the others by \"Existing patient\
-        \ trigger\n  type\": `AppointmentCompleted` (0): status `Complete`, set complete (the earliest `histappointment` row\
-        \ with\n  status `Complete` that no later row with another status follows) at least \"Send after appointment completed\n\
+        \ server's open connections pass a share of its maximum (half by default). One job per practice; below |\n| `SignalPurge`\
+        \ | The program's weekly signal purge, which the Open PMS program ran at start-up: once a week, deletes the program's\
+        \ refresh signals (`signalod`) older than two days and the messaging buttons' messages (`sigmessage`) acknowledged\
+        \ more than two days ago, as `Signalods.ClearOldSignals` did. One job per practice, made by the implementation; \"\
+        The weekly signal purge\" below (decision 2026-12-16) |\n| `ClaimSnapshot` | Claim snapshots at a set time, as Open\
+        \ Dental's service took them: each day, for the procedures completed that day, the fee, write-off and expected insurance\
+        \ payment of their primary claim procedure as they are then (`claimsnapshot`, `SnapshotTrigger` `Service`), for the\
+        \ reports that compare estimates with what was paid. **Its schedule is the practice's** (`TriggerFrom` `Practice`):\
+        \ daily at the program's `ClaimSnapshotRunTime`, only while `ClaimSnapshotEnabled` is on and `ClaimSnapshotTriggerType`\
+        \ is `Service`, when the program takes no snapshot at claim creation or payment, so the table has one writer at a\
+        \ time. One job per practice, made by the implementation; \"Claim snapshots at a set time\" below (decision 2026-12-12)\
+        \ |\n| `HieExport` | The health information exchange export, as Open Dental's service did it: for one HIE setting\
+        \ (`/hieclinics`), every 5 minutes for an hour from its `TimeOfDayExportCCD`, a summary of care (a CCD) for each patient\
+        \ queued for it, written as a file into the setting's export folder, the queue rows then removed. **Its schedule is\
+        \ the practice's** (`TriggerFrom` `Practice`, the program's HIE Setup). One job per HIE setting, made by the implementation,\
+        \ which also queues patients after its own appointment and patient writes where the program does; \"HIE export\" below\
+        \ (decision 2026-12-12) |\n| `EmailInbox` | Downloads the inbox of every practice address that is downloaded (POP3,\
+        \ Google, Microsoft), at the program's Inbox Receive Interval, and sends each address's oldest Direct acknowledgement\
+        \ not yet sent, as `receiveEmailMessages` does for one address. **Its schedule is the practice's** (`TriggerFrom`\
+        \ `Practice`): every `EmailInboxCheckInterval` minutes. One job per practice, made by the implementation; \"The email\
+        \ inbox\" below (decision 2026-12-12) |\n| `ClaimStatusTracking` | Asks for the status of sent claims (276s), and\
+        \ files a task for staff when a claim is denied, pended or overdue |\n| `PredeterminationFollowUp` | Watches the predeterminations\
+        \ providers decided (`workflow/predeterminations`): when an answer raised the patient's portion by more than a tolerance,\
+        \ files a staff task to tell the patient; when no answer is back a set number of working days before the appointment\
+        \ that holds the procedure (unless only treatment options the patient declined hold it, `DeclinedOption`), files a\
+        \ staff task to go ahead or move it; marks an estimate lapsed after its lapse date (`WorkflowPredeterminationSettings`)\
+        \ |\n| `ClearinghouseDelivery` | Sends claims and attachments to payers on the channel each payer offers (electronic,\
+        \ fax, mail) |\n| `ClearinghouseCollection` | Collects replies from payers (acknowledgements, status, remittance,\
+        \ and predeterminations' answers as 835s with `CLP02` 25, each line's estimate an `OA 101` adjustment, which the client\
+        \ posts to its preauthorization) into `clearinghouse/reports`; keeps an answer's lapse date and notes for `workflow/predeterminations`\
+        \ |\n| `EraPosting` | The ERAs (835s) the API's own clearinghouse collects: imported into the practice's ERA records\
+        \ as the Open PMS program imports a report, and, for payers the practice set to post fully automatically, posted as\
+        \ claim payments as the program's fully automatic ERA posting posts them; what cannot be posted waits in the program's\
+        \ ERA list for staff, as before. Runs when a remittance is collected, and every 15 minutes for any left. The client\
+        \ no longer picks up 835s of this clearinghouse (`listClearinghouseReports`) once the feature is listed, so nothing\
+        \ is imported or posted twice; the other clearinghouses' reports and their posting stay the client's. One job per\
+        \ practice, made by the implementation; \"Automatic ERA posting\" below (decision 2026-12-12). Until the feature `EraPosting`\
+        \ is listed it is `WaitingForBillingEngine` |\n| `ClaimCreation` | Creates claims for completed procedures. **Waits\
+        \ for the billing engine** |\n| `ClaimSubmission` | Marks created claims sent and submits them as 837 batches. **Waits\
+        \ for the billing engine** |\n| `Statements` | The practice's billing statements: at the practice's times (`TriggerFrom`\
+        \ `Practice`: the program's scheduled processes with `ScheduledAction` `Statements`) it runs aging, deletes the last\
+        \ run's unsent e-mail and electronic statements, makes statements as the program's Billing Defaults say (per clinic\
+        \ where set), draws each from the practice's statement sheet layouts and files it, and e-mails it, sends it to the\
+        \ practice's electronic statement service, or puts it in a print batch for staff to print and mail (with an alert);\
+        \ the program's Billing Options and Billing List make and send statements as runs of it (`createBillingStatements`,\
+        \ `sendStatements`). One job per practice, made by the implementation; \"Statements and aging\" below (decision 2026-12-12).\
+        \ Until the feature `Statements` is listed it is `WaitingForBillingEngine` |\n| `Aging` | Recomputes and stores every\
+        \ family's aging at the practice's automated aging time (`TriggerFrom` `Practice`: the program's preference `AgingServiceTimeDue`),\
+        \ when a client asks (`runAging`), and as the first step of a statement run. One job per practice, made by the implementation;\
+        \ \"Statements and aging\" below (decision 2026-12-12). Until the feature `Aging` is listed it is `WaitingForBillingEngine`\
+        \ |\n| `RepeatingCharges` | The program's Tools > Repeating Charges, automated: daily at the practice's time (`TriggerFrom`\
+        \ `Practice`: the preference `RepeatingChargesAutomatedTime` while `RepeatingChargesAutomated` is on) it posts each\
+        \ repeating charge's due billing dates as completed procedures, makes their claims and allocates prepayments, as the\
+        \ program's tool does; the program's window runs it (`runRepeatingCharges`). One job per practice, made by the implementation;\
+        \ \"The billing charges\" below (decision 2026-12-12). Until the feature `RepeatingCharges` is listed it is `WaitingForBillingEngine`\
+        \ |\n| `PayPlanCharges` | Dynamic payment plans' charges: daily at the practice's time (`TriggerFrom` `Practice`:\
+        \ the preference `DynamicPayPlanRunTime`) it issues every charge due up to today on every open dynamic plan and moves\
+        \ the plan's prepayments into them, as Open Dental's service did; a plan's window issues one plan's (`issueDynamicPayPlanCharges`).\
+        \ One job per practice, made by the implementation; \"The billing charges\" below. Until the feature `PayPlanCharges`\
+        \ is listed it is `WaitingForBillingEngine` |\n| `RecurringCharges` | The program's Recurring Charges list, automated:\
+        \ daily at the practice's time (`TriggerFrom` `Practice`: the preference `RecurringChargesAutomatedTime` while `RecurringChargesAutomatedEnabled`\
+        \ is on) it charges each due card or bank account at its processor through the program link the API holds the credentials\
+        \ of, posts approved charges as payments, inactivates declined cards when the practice says so and sends the failure\
+        \ e-mail; never charges twice; the program's window charges the cards it chooses (`runRecurringCharges`). One job\
+        \ per practice, made by the implementation; \"The billing charges\" below. Until the feature `RecurringCharges` is\
+        \ listed it is `WaitingForBillingEngine` |\n| `FamilyBalancer` | The program's Family Balancer, automated: daily at\
+        \ the practice's time (`TriggerFrom` `Practice`: the preference `FamilyBalancerTimeRun` while `FamilyBalancerEnabled`\
+        \ is on) it makes the income transfers that balance the families changed since its last run (FIFO or rigorous, as\
+        \ the practice set it); the program's Family Balancer window runs its four tools as runs of it (`runFamilyBalancer`).\
+        \ One job per practice, made by the implementation; \"The billing charges\" below. Until the feature `FamilyBalancer`\
+        \ is listed it is `WaitingForBillingEngine` |\n\n**Catching up after downtime** (decision 2026-12-13). A scheduled\
+        \ run whose time came while the API was down is\nmade when the API is back: once for each time that was due, never\
+        \ twice. What a late run does depends on the job\ntype:\n- *The run:* a run made late is a `Schedule` run whose `Note`\
+        \ is \"Catch-up: due <UTC>, missed while the API was\n  down\", with the time it was due, in UTC.\n- *Time changes:*\
+        \ changing a job's `Trigger`, or a practice time it follows (`TriggerFrom` `Practice`), never skips\n  a run that\
+        \ was already due.\n- *One run per missed date*, each doing its own date's work: `ClaimSnapshot`, one run per missed\
+        \ date, each for the\n  procedures completed on its own due date, written once; `MetricsDigest`, one run per missed\
+        \ week, each for its\n  own week; `PodiumInvitations`, one run per missed day, each for that day's visits, sent late\
+        \ (owner: \"Send them\n  late\"; the program only ever invited today's visits).\n- *Today's work done, missed work\
+        \ recorded as missed:* work whose moment has passed and no longer means anything\n  is an item `Skipped` `TooLate`,\
+        \ not sent or filed (owner: \"Skip, record missed\"). `StaffList` files today's lists\n  once, and a passed day's\
+        \ lists not filed are `TooLate`; `AppointmentReminder` makes one run, and a stage whose\n  window closed while the\
+        \ API was down is `TooLate`; `MissedCallFollowUp` makes one run that reads calls back to the\n  time it was due, and\
+        \ a call over a day old is `TooLate`.\n- *One run at start*, doing all that is due: `Statements` deletes the last\
+        \ run's unsent statements, ages, and\n  bills whoever is due; `Aging` ages as of today; `RecallSync` takes every patient;\
+        \ `TransworldSync` sends every\n  change since the last send, and a run that was due stays due even when the Transworld\
+        \ settings changed since;\n  `HieExport` takes every patient still queued; `InsuranceCheck` takes every plan due;\
+        \ `EdgeExpressReconcile`\n  widens its window back to the time it was due, so sessions that expired while the API\
+        \ was down are still settled.\n- *The billing charge jobs* (`RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`,\
+        \ `FamilyBalancer`): at most\n  one run per practice day; a catch-up run on a day counts as that day's run. Missed\
+        \ dates are covered as the jobs\n  cover them: repeating charges by their backdating, payment plans' missed periods\
+        \ by being issued at the next run.\n- *Every other job type:* one run that does everything due.\n\n**The program links'\
+        \ jobs** (decision 2026-12-12). The periodic work of the Open PMS program's program links\nPodium, CareCredit, PaySimple\
+        \ and EdgeExpress, which ran on one chosen program computer, and Transworld's account updates,\nwhich Open Dental's\
+        \ background service sent, run by the API, which keeps their credentials (`/programlinks`). What they have in common:\n\
+        - *Off until the practice turns it on:* a job calls the outside party only while its program link is usable\n  (`listSystemProgramLinks`:\
+        \ enabled in the program, its credentials set, its settings complete). While it is\n  not, the schedule starts no\
+        \ run and `runWorkflowJob` answers `409` `program_link_not_usable`; nothing is\n  called and nothing is written.\n\
+        - *One job per practice*, made by the implementation, enabled, when it lists the job's feature on\n  `/programlinks`\
+        \ (`Podium`, `CareCredit`, `PaySimpleAchStatus`, `TransworldSync`, `EdgeExpressReconcile`); a person may pause it,\
+        \ not delete it (`409`\n  `job_required`). `AllowsMultiple` false. The program link's own setting that chose a computer\
+        \ to run it (a\n  computer name, Podium's \"use the service\" property) is no longer read.\n- *The schedule:* the\
+        \ program's interval as the job's own `Interval` trigger (`TriggerFrom` `Job`, all day;\n  the practice may change\
+        \ it), or, where the program link has a time setting, the practice's (`TriggerFrom`\n  `Practice`, as `InsuranceCheck`:\
+        \ read from the practice database before each scheduling decision, never\n  written). One run at a time. A pass that\
+        \ finds nothing due records no run.\n- *Writes* are exactly the program's rows, named below, made by the API through\
+        \ its own grants; \"now\" is the\n  practice database server's time, as the program used. Security log entries are\
+        \ written under the job's\n  acting user (`ActsAsUserNum`), else under no user, with the API as their source.\n- *Credentials\
+        \ refused* by the outside party raise the `NeedsPerson` alert `program_link_credentials_rejected.<ProgramNum>.<ClinicNum>`\n\
+        \  (`Resource` `/programlinks/<ProgramNum>`, `Source` the job type), once while open, resolved on its own when a\n\
+        \  call with that clinic's credentials succeeds; the pass stops for that clinic's credentials.\n- *An outside party\
+        \ unreachable or busy* (a network failure, HTTP 429 or 5xx) ends the pass; the next run tries\n  again and nothing\
+        \ is lost. Runs that keep failing raise `JobFailing` as for every job.\n\n*Podium* (`PodiumInvitations`, category\
+        \ `Messaging`; every 5 minutes; feature `Podium`):\n- *Which appointments:* those starting today (from the start of\
+        \ the day to an hour from now), of a patient with\n  no commlog today from the Podium program link (`CommSource` `ProgramLink`\
+        \ and its `ProgramNum`), so a patient\n  is invited at most once a day, also across the move from the program. New\
+        \ patients' appointments\n  (`IsNewPatient`) by the program link's \"New patient trigger type\", the others by \"\
+        Existing patient trigger\n  type\": `AppointmentCompleted` (0): status `Complete`, set complete (the earliest `histappointment`\
+        \ row with\n  status `Complete` that no later row with another status follows) at least \"Send after appointment completed\n\
         \  (minutes)\" ago; `AppointmentTimeArrived` (1) and `AppointmentTimeDismissed` (2): status `Scheduled` or\n  `Complete`,\
         \ and either set complete at least that many minutes ago (for dismissed, 90 minutes), or\n  `DateTimeArrived` (`DateTimeDismissed`)\
         \ today and at least \"Send after appointment time arrived (minutes)\"\n  (\"... dismissed (minutes)\") ago. New patients'\
@@ -81656,55 +81659,76 @@ paths:
         \ it has had open since it started (`Max_used_connections`) and that a program left open on\nmany computers, or a\
         \ server set too low, is the usual cause; changed in place as the count moves; resolved when a\ncheck finds it at\
         \ or below the share. It reads the server's status and variables only, which need no privilege beyond\na connection.\n\
-        \n**Statements and aging** (`Statements`, `Aging`, decision 2026-12-12). The program's Scheduled Processes action\n\
-        Statements (\"Generate and send electronic or emailed statements\"), its automated aging, and every statement and\n\
-        aging the program makes, done by the API, the one writer of the statements area (feature `StatementsArea` on\n`/statements`;\
-        \ the area is described there). This is the first part of the billing engine: statements and aging\nare not among\
-        \ the billing writes the client keeps (decision 2026-11-28); the ledger they read is.\n- *The jobs:* one of each per\
-        \ practice (`AllowsMultiple` false, category `Billing`, `BillingWrite` true, no\n  settings: they follow the program's\
-        \ setup), made enabled by the implementation, named \"Statements\" and \"Aging\",\n  when it lists their features\
-        \ and the practice has none. A person may pause either (a paused `Statements` job\n  makes nothing on its schedule;\
-        \ the program's windows still start runs of both), but not delete it (`409`\n  `job_required`).\n- *Their schedules*\
-        \ are the practice's (`TriggerFrom` `Practice`), read before each scheduling decision, never\n  written. `Statements`:\
-        \ daily at the time of day of each of the program's scheduled processes with\n  `ScheduledAction` `Statements` and\
-        \ `FrequencyToRun` `Daily`, in practice time. `Aging`: daily at the time of day\n  of the program's preference `AgingServiceTimeDue`\
-        \ (a date and time of which only the time counts). With none\n  set, either runs on no schedule and raises no alert:\
-        \ making statements by hand in the Billing List, and aging\n  when the program's windows ask for it, are the practice's\
-        \ choice, as in Open Dental. A preference that is not a\n  time is a `NeedsPerson` alert (code `aging_time_invalid`),\
-        \ resolved when it is one. A database adopted from Open\n  Dental with these times set runs them from the release\
-        \ on (owner, 2026-12-12, \"Run at once\").\n- *The billing lane:* the practice's billing runs never overlap. A run\
-        \ of `Aging` or `Statements` (and of the\n  billing charge jobs, \"The billing charges\" below) that falls due or\
-        \ is started while another of them runs\n  waits (`Queued`, the run it waits for in `AccountModuleAgingRun.Waiting`\
-        \ and `WorkflowStatementRun.Waiting`) and\n  starts when that one ends; runs due at the same time start in the lane's\
-        \ order: the billing charges (`RepeatingCharges`,\n  `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer`, in that\
-        \ order), then `Aging`, then\n  `Statements`. So a practice's nightly billing posts its charges, ages the accounts\
-        \ and then bills them, as Open\n  Dental's manual asks of the times (\"after the Pay Plan, Repeating and Recurring\
-        \ charge run times\").\n- *Aging* (the run of `Aging`, and the first step of every statement run): every family's\
-        \ aging as of today\n  (practice date), computed as `getAccountAging` computes one family's (the program's `Ledgers.ComputeAging`:\
-        \ the\n  30, 60 and 90 day balances count only what is dated on or before today, credits paid against the oldest\n\
-        \  charges first; `BalTotal`, `InsEst` and `PayPlanDue` count everything), in batches of guarantors, each batch\n\
-        \  read and written in one transaction. Stored on each guarantor's patient row (`Bal_0_30`, `Bal_31_60`,\n  `Bal_61_90`,\
-        \ `BalOver90`, `BalTotal`, `InsEst`, `PayPlanDue`), 0 on the other members and on families with\n  nothing; then the\
-        \ preference `DateLastAging` becomes today. The security log gets `AgingRan` \"Starting Aging -\n  OpenPMS API\" and\
-        \ \"Aging complete - OpenPMS API\", as the program wrote them. One aging of all families at a\n  time is the API's\
-        \ (the lane), so the program's lock preference `AgingBeginDateTime` is not used; the API\n  leaves it blank. `updateAccountAging`\
-        \ may store one family meanwhile. A run that fails stores what its\n  finished batches stored, leaves `DateLastAging`\
-        \ as it was, and is `Failed` with the job's `JobFailed` alert.\n  The run ends with an item (step `Summary`, `Done`):\
-        \ families, and how many changed.\n- *A scheduled statement run* (the program's `BillingL.RunFromODService`, step\
-        \ by step):\n  1. *Last run's leftovers:* every statement not sent whose `Mode_` is `Email` or `Electronic` is deleted,\
-        \ as\n     `deleteStatements` with `Documents` `Never`, entered in the security log (`Billing`, \"Automated Statement\n\
-        \     Generator: Unsent statements were deleted.\"). Mail statements are kept: they are in a print batch for staff.\n\
-        \  2. *Aging,* as above, unless the practice was already aged today (`DateLastAging` is today): then the run does\n\
-        \     not age again and goes on to the statements (the program's `BillingL.RunAgingEnterprise`).\n  3. *Whom to bill,*\
-        \ for each clinic and the unassigned clinic 0 (one group, 0, without clinics), with that\n     clinic's billing options:\
-        \ the practice's Billing Defaults preferences, each replaced by the clinic's own\n     (`clinicpref`) where it has\
-        \ one (the program's `ClinicBillingOptions`). The accounts are those the program's\n     `Patients.GetAgingList` gives:\
-        \ guarantors (each patient, with `BillingDefaultsSinglePatient`) of the\n     clinic's billing types (`BillingSelectBillingTypes`,\
-        \ empty: all), older than `BillingAgeOfAccount` (any, 30,\n     60 or 90 days), without a statement in the month before\
-        \ today, leaving out bad addresses\n     (`BillingExcludeBadAddresses`), credit balances (`BillingExcludeNegative`),\
-        \ balances under\n     `BillingExcludeLessThan`, inactive patients (`BillingExcludeInactive`), in-person billing types\n\
-        \     (`BillingIgnoreInPerson`), pending insurance (`BillingExcludeInsPending`, `BillingDaysExcludeInsPending`) and\n\
-        \     unsent procedures (`BillingExcludeIfUnsentProcs`), and taking in accounts changed since their last statement\n\
+        \n**The weekly signal purge** (`SignalPurge`, decision 2026-12-16). The housekeeping the Open PMS program did at\n\
+        start-up, on whichever computer started first in a week (`Signalods.ClearOldSignals`, with\n`SigMessages.ClearOldSigMessages`),\
+        \ done by the API, so no computer's start-up waits for it and a practice whose\ncomputers stay open still purges.\
+        \ Its logic is the program's, step for step:\n- *Once a week:* a run reads the preference `SignalLastClearedDate`\
+        \ (`yyyy-MM-dd HH:mm:ss`, the database server's\n  time). When it is later than seven days before the database server's\
+        \ now (`NOW()`) and earlier than now, the\n  purge was done this week and the run does nothing. Otherwise it first\
+        \ sets `SignalLastClearedDate` to now, in the\n  same form (a missing row is not added), then deletes. A program computer\
+        \ still on a release that purges at\n  start-up reads and sets the same preference, so the two never purge twice in\
+        \ a week.\n- *What it deletes:* every `signalod` row whose `SigDateTime` is earlier than two days before now, and\
+        \ every\n  `sigmessage` row acknowledged (`AckDateTime` later than 1880-01-01) earlier than two days before now; nothing\n\
+        \  else, so a message not acknowledged is kept however old. It emits no event and writes no signal: no program reads\n\
+        \  signals that old.\n- *The schedule* is the job's own (`TriggerFrom` `Job`, an `Interval` trigger, every 24 hours\
+        \ by default, all day);\n  the week is the preference's, so a shorter interval never purges more often. After downtime\
+        \ it makes one run that\n  does all that is due (\"Catching up after downtime\" above): it deletes by age, so a late\
+        \ purge removes all that a\n  missed one would have.\n- *The job:* one per practice (`AllowsMultiple` false, category\
+        \ `Practice`, no settings; it sends nothing), made by\n  the implementation, enabled and named \"Signal purge\", when\
+        \ it lists the feature and the practice has none. A\n  person may pause it, but not delete it (`409` `job_required`).\n\
+        - *What a run shows:* a pass that finds the purge done this week records no run. A purge records one item (`Done`,\n\
+        \  step `Purge`) whose `ReasonDetail` gives the counts, as \"Deleted 18204 signals and 37 messages older than 2 days\"\
+        ;\n  `Considered` is the two counts added. A failure is the run's (`JobFailed`, resolved when the job next runs well).\n\
+        - Feature `SignalPurge` on `/workflow/jobs`, listed once the job does all of the above. The Open PMS program\n  release\
+        \ that no longer purges at start-up ships with it (decision 2026-12-16).\n\n**Statements and aging** (`Statements`,\
+        \ `Aging`, decision 2026-12-12). The program's Scheduled Processes action\nStatements (\"Generate and send electronic\
+        \ or emailed statements\"), its automated aging, and every statement and\naging the program makes, done by the API,\
+        \ the one writer of the statements area (feature `StatementsArea` on\n`/statements`; the area is described there).\
+        \ This is the first part of the billing engine: statements and aging\nare not among the billing writes the client\
+        \ keeps (decision 2026-11-28); the ledger they read is.\n- *The jobs:* one of each per practice (`AllowsMultiple`\
+        \ false, category `Billing`, `BillingWrite` true, no\n  settings: they follow the program's setup), made enabled by\
+        \ the implementation, named \"Statements\" and \"Aging\",\n  when it lists their features and the practice has none.\
+        \ A person may pause either (a paused `Statements` job\n  makes nothing on its schedule; the program's windows still\
+        \ start runs of both), but not delete it (`409`\n  `job_required`).\n- *Their schedules* are the practice's (`TriggerFrom`\
+        \ `Practice`), read before each scheduling decision, never\n  written. `Statements`: daily at the time of day of each\
+        \ of the program's scheduled processes with\n  `ScheduledAction` `Statements` and `FrequencyToRun` `Daily`, in practice\
+        \ time. `Aging`: daily at the time of day\n  of the program's preference `AgingServiceTimeDue` (a date and time of\
+        \ which only the time counts). With none\n  set, either runs on no schedule and raises no alert: making statements\
+        \ by hand in the Billing List, and aging\n  when the program's windows ask for it, are the practice's choice, as in\
+        \ Open Dental. A preference that is not a\n  time is a `NeedsPerson` alert (code `aging_time_invalid`), resolved when\
+        \ it is one. A database adopted from Open\n  Dental with these times set runs them from the release on (owner, 2026-12-12,\
+        \ \"Run at once\").\n- *The billing lane:* the practice's billing runs never overlap. A run of `Aging` or `Statements`\
+        \ (and of the\n  billing charge jobs, \"The billing charges\" below) that falls due or is started while another of\
+        \ them runs\n  waits (`Queued`, the run it waits for in `AccountModuleAgingRun.Waiting` and `WorkflowStatementRun.Waiting`)\
+        \ and\n  starts when that one ends; runs due at the same time start in the lane's order: the billing charges (`RepeatingCharges`,\n\
+        \  `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer`, in that order), then `Aging`, then\n  `Statements`. So\
+        \ a practice's nightly billing posts its charges, ages the accounts and then bills them, as Open\n  Dental's manual\
+        \ asks of the times (\"after the Pay Plan, Repeating and Recurring charge run times\").\n- *Aging* (the run of `Aging`,\
+        \ and the first step of every statement run): every family's aging as of today\n  (practice date), computed as `getAccountAging`\
+        \ computes one family's (the program's `Ledgers.ComputeAging`: the\n  30, 60 and 90 day balances count only what is\
+        \ dated on or before today, credits paid against the oldest\n  charges first; `BalTotal`, `InsEst` and `PayPlanDue`\
+        \ count everything), in batches of guarantors, each batch\n  read and written in one transaction. Stored on each guarantor's\
+        \ patient row (`Bal_0_30`, `Bal_31_60`,\n  `Bal_61_90`, `BalOver90`, `BalTotal`, `InsEst`, `PayPlanDue`), 0 on the\
+        \ other members and on families with\n  nothing; then the preference `DateLastAging` becomes today. The security log\
+        \ gets `AgingRan` \"Starting Aging -\n  OpenPMS API\" and \"Aging complete - OpenPMS API\", as the program wrote them.\
+        \ One aging of all families at a\n  time is the API's (the lane), so the program's lock preference `AgingBeginDateTime`\
+        \ is not used; the API\n  leaves it blank. `updateAccountAging` may store one family meanwhile. A run that fails stores\
+        \ what its\n  finished batches stored, leaves `DateLastAging` as it was, and is `Failed` with the job's `JobFailed`\
+        \ alert.\n  The run ends with an item (step `Summary`, `Done`): families, and how many changed.\n- *A scheduled statement\
+        \ run* (the program's `BillingL.RunFromODService`, step by step):\n  1. *Last run's leftovers:* every statement not\
+        \ sent whose `Mode_` is `Email` or `Electronic` is deleted, as\n     `deleteStatements` with `Documents` `Never`,\
+        \ entered in the security log (`Billing`, \"Automated Statement\n     Generator: Unsent statements were deleted.\"\
+        ). Mail statements are kept: they are in a print batch for staff.\n  2. *Aging,* as above, unless the practice was\
+        \ already aged today (`DateLastAging` is today): then the run does\n     not age again and goes on to the statements\
+        \ (the program's `BillingL.RunAgingEnterprise`).\n  3. *Whom to bill,* for each clinic and the unassigned clinic 0\
+        \ (one group, 0, without clinics), with that\n     clinic's billing options: the practice's Billing Defaults preferences,\
+        \ each replaced by the clinic's own\n     (`clinicpref`) where it has one (the program's `ClinicBillingOptions`).\
+        \ The accounts are those the program's\n     `Patients.GetAgingList` gives: guarantors (each patient, with `BillingDefaultsSinglePatient`)\
+        \ of the\n     clinic's billing types (`BillingSelectBillingTypes`, empty: all), older than `BillingAgeOfAccount`\
+        \ (any, 30,\n     60 or 90 days), without a statement in the month before today, leaving out bad addresses\n     (`BillingExcludeBadAddresses`),\
+        \ credit balances (`BillingExcludeNegative`), balances under\n     `BillingExcludeLessThan`, inactive patients (`BillingExcludeInactive`),\
+        \ in-person billing types\n     (`BillingIgnoreInPerson`), pending insurance (`BillingExcludeInsPending`, `BillingDaysExcludeInsPending`)\
+        \ and\n     unsent procedures (`BillingExcludeIfUnsentProcs`), and taking in accounts changed since their last statement\n\
         \     (`BillingIncludeChanged`). Super family statements are not made here, as in Open Dental.\n  4. *The statements,*\
         \ one per account (the program's `BillingL.CreateStatementHelper`): `DateRangeFrom` today\n     less `BillingDefaultsLastDays`\
         \ days (blank: the whole history), or the day the balance was last zero when\n     `BillingShowTransSinceBalZero`\
@@ -82294,8 +82318,9 @@ paths:
         only to this job are deleted with it. The practice''s `RecallSync` job cannot be deleted (`409` `job_required`): the
         recalls depend on it; pause it instead. Nor can the `ClaimSnapshot` job, nor an `HieExport` job while its HIE setting
         exists (decision 2026-12-12), nor the `EmailInbox` job, nor the `Statements` and `Aging` jobs, nor the `RepeatingCharges`,
-        `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer` and `EraPosting` jobs (decision 2026-12-12). A job whose type
-        this server does not run may be deleted, so the practice can clean it up (decision 2026-12-12). Emits `workflow.job.deleted`.'
+        `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer` and `EraPosting` jobs (decision 2026-12-12), nor the `SignalPurge`
+        job (decision 2026-12-16). A job whose type this server does not run may be deleted, so the practice can clean it
+        up (decision 2026-12-12). Emits `workflow.job.deleted`.'
       tags:
       - Workflow jobs
       x-since: '1.0'
