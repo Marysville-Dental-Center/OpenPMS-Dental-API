@@ -505,6 +505,32 @@ Request body (`application/json`): object
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `POST /claimpayments/{ClaimPaymentNum}/PaymentRows`
+
+**Set the order of an insurance payment's claims, as Batch Insurance Payment's row order does.**
+
+`ClaimProcs.SetPaymentRow` as the batch payment window writes it when claims are attached, moved up or moved down: each listed claim's procedure rows attached to this payment get its `PaymentRow` (the claim's place in the window, from 1). Rows of claims not listed keep theirs. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+
+Operation: `setClaimPaymentRowOrder` · since 1.0 · permission: `InsPayEdit` or `InsPayCreate`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ClaimPaymentNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Set. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /claimprocs`
 
 **List claim procedures and insurance estimates.**
@@ -538,6 +564,56 @@ Operation: `listClaimProcs` · since 1.0 · permission: `ClaimView` or `AccountM
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
+### `POST /claimprocs/DetachPayPlan`
+
+**Detach an insurance payment plan's claim procedure rows before the plan is deleted, as the program's delete does.**
+
+The claims part of `PayPlans.Delete` for an insurance payment plan, called by the program before it deletes the plan's own rows: refused with `409` and the program's words ("You cannot delete a payment plan with insurance payments attached.  Unattach the payments first.") while a received or supplemental row is on the plan; else every `claimproc` row of the plan gets `PayPlanNum` 0. A patient payment plan has no such rows. Emits `claimproc.updated` for each. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+
+Operation: `detachClaimProcsFromPayPlan` · since 1.0 · permission: `PayPlanEdit` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The rows detached. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /claimprocs/ForDeletedProcedure`
+
+**Delete a procedure's claim procedure rows as the program's procedure delete does.**
+
+The claims part of `Procedures.Delete`, which every procedure delete of the program goes through (its 20 callers): the program runs its own checks of the procedure's other links first (`ValidateDelete`: referrals, patient payments, adjustments, prescriptions, payment plans), calls this, and then writes the procedure deleted. Not forced, refused with `409` and the program's words, nothing deleted, when the procedure is on a claim (a pre-authorization's rows aside: "Not allowed to delete a procedure that is attached to a claim.") or an insurance payment was received for it ("... attached to an insurance payment."). Then every `claimproc` row of the procedure is deleted (`DELETE FROM claimproc WHERE ProcNum`). `Force` is the program's forced delete, by which the Chart and the Treatment Plan take back a procedure just added when its Edit Procedure is cancelled: no checks, every row deleted. The multi-visit group's claims are then updated by `updateMultiVisitClaims` (`Changed`), as `Procedures.Delete` updates the group after this step. Answers with the rows deleted. Emits `claimproc.deleted` for each. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+
+Operation: `deleteProcedureClaimProcs` · since 1.0 · permission: `ProcDelete` or `ProcCompleteStatusEdit` or `ChartModule` or `TPModule` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The rows deleted. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /claimprocs/InsAdjust`
 
 **Set the benefits and deductible a coverage has used outside the practice's claims.**
@@ -563,6 +639,56 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /claimprocs/InsuranceHistory`
+
+**Write the insurance history rows of an existing-other procedure, as the program's Insurance History does.**
+
+The claims part of the program's insurance history (`InsHistCategories.InsertOrUpdateProcedure`, the older `Procedures.InsertOrUpdateInsHistProcedure`, `InsHistDates.ApplyActions` for the Insurance History window, and the eligibility import's history), after the program has written the existing-other (`EO`) procedure itself (the chart's) and before it synchronizes the recall. `Inserted` (a new date: the procedure just inserted): one `InsHist` row for the procedure on the subscriber (`ClaimProcs.InsertClaimProcForInsHist`: the plan of `InsSubNum`, the procedure's date, provider and clinic). `DateChanged` (an `EO` procedure moved to another day): the procedure's rows on the subscriber that are `InsHist` or `Received` (`InsHistDates.GetProcsForInsSub`) and whose date or status differ get the procedure's new date, and those of `InsSubNum` the status `InsHist` (`ClaimProcs.UpdateClaimProcForInsHist`); a procedure with none of those rows gets one `InsHist` row as for `Inserted`. A removed date deletes the procedure, whose rows go with `deleteProcedureClaimProcs`. Answers with the procedure's rows after the change. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+
+Operation: `saveInsuranceHistoryClaimProcs` · since 1.0 · permission: `FamilyModule` or `ProcExistingEdit` or `InsPlanEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The procedure's claim procedure rows after the change. (application/json: [ClaimProcList](#claimproclist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /claimprocs/Preview`
+
+**Compute insurance estimates for procedures that may not be saved, writing nothing, as the program's in-memory estimates do.**
+
+The program's `Procedures.ComputeEstimates` with `saveToDb` false, for the windows that show estimates before anything is saved: the Treatment Plan's lists (`TreatmentPlanModules`, every plan, active or not, and dated ones), Edit Procedure and Edit All Procedures while they are open, the chart's and the appointment's procedures being added, and the fee checks (`Procedures.ShouldFeesChange`). The same estimate code as `recomputeClaimEstimates`, so the practice has one estimate rule, the API's (decision 2026-12-16); this one writes nothing: no `claimproc`, no blue book row, no log. `Procedures` are taken in the order given, each as the window holds it: a saved one by `ProcNum` with the fields sent in place of the stored ones, an unsaved one (`ProcNum` null) wholly from the request. `ClaimProcs` are the window's estimate rows as it holds them (the overrides typed but not saved); a saved procedure's rows left out are read. `History` uses the benefits the patient (or family) used (`ClaimProcs.GetHistList`); `Cumulative` makes each procedure count the pending benefits of those before it, as the Treatment Plan's loop list does; `EstimateDate` is the date a procedure is estimated as of (a scheduled procedure's appointment, a dated treatment plan), with the patient's age then. Answers with each procedure's estimate rows as the program's list holds them after the computation: `ClaimProcNum` 0 for a row that does not exist. Read only: not a billing write. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area (it then computes its own).
+
+Operation: `previewClaimEstimates` · since 1.0 · permission: `ClaimView` or `TPModule` or `ChartModule` or `AccountModule` or `AppointmentsModule` or `ProcEdit` or `ProcComplEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [ClaimEstimatePreviewRequest](#claimestimatepreviewrequest)
+
+| Response | Meaning |
+|---|---|
+| `200` | Each procedure's estimate rows, in the order asked. (application/json: [ClaimEstimatePreview](#claimestimatepreview)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /claimprocs/Recompute`
 
 **Recompute and save a patient's insurance estimates, as the program's estimate code does.**
@@ -580,6 +706,56 @@ Request body (`application/json`): object
 | Response | Meaning |
 |---|---|
 | `200` | The rows written and those removed. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /claimprocs/TransferInsuranceOverpayments`
+
+**Turn a family's insurance overpayments into supplemental rows and unearned income, as the Family Balancer's tool does.**
+
+`PaymentEdit.TransferInsuranceOverpaymentsForFamily` and `InsertInsOverpayResult`, the Family Balancer's Insurance Overpayments, for one family: the family's claims redistributed as the program does (estimates first, then the procedures' fees, the rest to unearned of the preference `PrepaymentUnearnedType`); the suggested supplemental rows inserted, one insurance payment per claim for them (`CarrierName` "Family Balancer", `Note` "Conv Ins Overpayment", the first insurance payment type, the rows' date and clinic) with the rows attached; and the unearned patient payments with their splits, each with the security log `PaymentCreate` and `LogText`. Nothing is written when there is nothing to move. The family balancer's job and window runs (`runFamilyBalancer`, `Overpayment`) do the same. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+
+Operation: `transferInsuranceOverpayments` · since 1.0 · permission: `SecurityAdmin` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What was made. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /claimprocs/TransferPayAsTotal`
+
+**Move a family's claim payments made by total onto their procedures, as the program's income transfer does.**
+
+`PaymentEdit.TransferClaimsPayAsTotal`, which the Income Transfer window runs when it opens: first `ClaimProcs.FixClaimsNoProcedures` for the family (a claim with payments by total but no procedure gets the program's placeholder procedure, code `ZZZFIX`, made as the program makes it), then `ClaimProcs.TransferClaimsAsTotalToProcedures` (for each by-total payment, an offsetting supplemental row on the claim and supplemental rows on the claim's procedures, marked `IsTransfer`), and, when rows were made, the security log `ClaimProcReceivedEdit` with `LogText` under the caller. The program checks `PaymentCreate` for it (its own comment: by the payment permission, though the rows are insurance supplementals). The Family Balancer's transfer is the API's own (`runFamilyBalancer`). Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+
+Operation: `transferClaimsPayAsTotal` · since 1.0 · permission: `PaymentCreate` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The rows made. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -740,7 +916,7 @@ Request body (`application/json`): object
 **List claims.**
 
 Claims, pre-authorizations and other claim types. `Outstanding=true` with `DateSentBefore` gives the follow-up list of claims sent and not paid.
-**The claims area moves to the API whole** (feature `ClaimsArea` on `/claims`, decision 2026-12-16). With the feature listed and the program's setting Legacy Open Dental claims (`forksetting`) off (`getClaimsOwner`), the API is the one writer of `claim`, `claimproc` (every status: estimates included), `claimattach`, `claimattachkind`, `claimtracking`, `claimvalcodelog`, `claimcondcodelog`, `claimsnapshot`, `claimpayment` (its deposit link only), the claims' `etrans` and message texts, `etrans835`, `etrans835attach` and the clearinghouse's batch number: claims are made, validated, sent, resent, retried, printed, edited, split, deleted, tracked and paid through these operations, each the program's own logic step for step (`recomputeClaimEstimates`, `createClaimsFromProcedures`, `validateClaims`, `sendClaims`, `resendClaim`, `retryClaim`, `markClaimsPrinted`, `saveClaimEdit`, `deleteClaimWithProcedures`, `splitClaim`, `saveClaimProc`, `receiveClaimPayment`, `createSupplementalClaimProc`, `setPendingSupplementalClaimProc`, `createClaimPaymentBatch`, `attachClaimsToClaimPayment`, `detachClaimsFromClaimPayment`, `fixInsurancePayments`, `zeroOutClaims`, `updateClaimsCustomTracking`, `assignClaimTrackings`, `attachEraClaim`, `detachEraClaim`, `receiveEraClaim`, `autoProcessEra`, `finalizeEraPayment`, `acknowledgeEras`), and by the workflow jobs `ClaimCreation` and `ClaimSubmission`. The program's windows keep their screens and save through them. The API's automatic writes skip a claim another user holds open in Edit Claim (the program's record lock) and take it up at the next run. With the program owning the area, each answers `409` `claims_owned_by_program`. The program's claims code for its other connections stays the program's (the legacy path).
+**The claims area moves to the API whole** (feature `ClaimsArea` on `/claims`, decision 2026-12-16). With the feature listed and the program's setting Legacy Open Dental claims (`forksetting`) off (`getClaimsOwner`), the API is the one writer of `claim`, `claimproc` (every status: estimates included), `claimattach`, `claimattachkind`, `claimtracking`, `claimvalcodelog`, `claimcondcodelog`, `claimsnapshot`, `claimpayment` (its deposit link only), the claims' `etrans` and message texts, `etrans835`, `etrans835attach` and the clearinghouse's batch number: claims are made, validated, sent, resent, retried, printed, edited, split, deleted, tracked and paid through these operations, each the program's own logic step for step (`recomputeClaimEstimates`, `createClaimsFromProcedures`, `validateClaims`, `sendClaims`, `resendClaim`, `retryClaim`, `markClaimsPrinted`, `saveClaimEdit`, `deleteClaimWithProcedures`, `splitClaim`, `saveClaimProc`, `receiveClaimPayment`, `createSupplementalClaimProc`, `setPendingSupplementalClaimProc`, `createClaimPaymentBatch`, `attachClaimsToClaimPayment`, `detachClaimsFromClaimPayment`, `fixInsurancePayments`, `zeroOutClaims`, `updateClaimsCustomTracking`, `assignClaimTrackings`, `attachEraClaim`, `detachEraClaim`, `receiveEraClaim`, `autoProcessEra`, `finalizeEraPayment`, `acknowledgeEras`; and the writers the program's design found besides, added so the area moves whole: `updateEtransNote`, `deleteEra`, `addMissingEraSummaries`, `undoClaimSends`, `updateMultiVisitClaims`, `deleteProcedureClaimProcs`, `saveInsuranceHistoryClaimProcs`, `reassignClaimReferences`, `cancelNewClaim`, `setClaimPaymentRowOrder`, `transferClaimsPayAsTotal`, `transferInsuranceOverpayments`, `detachClaimProcsFromPayPlan` and `runClaimsMaintenanceCheck`), and by the workflow jobs `ClaimCreation` and `ClaimSubmission`. The program's windows keep their screens and save through them; estimates the windows show before saving come from `previewClaimEstimates`, so there is one estimate rule, the API's. The API's automatic writes skip a claim another user holds open in Edit Claim (the program's record lock) and take it up at the next run. With the program owning the area, each answers `409` `claims_owned_by_program`. The program's claims code for its other connections stays the program's (the legacy path).
 
 Operation: `listClaims` · since 1.0 · permission: `ClaimView`
 
@@ -826,7 +1002,7 @@ Request body (`application/json`): object
 
 **Make claims for a patient's procedures, as the program's New Claim does.**
 
-The Open PMS program's claim creation (`ClaimL.GetCreateClaimDataWrapper`, `CreateClaimFromWrapper`, `CreateClaim`, `AccountModules.CreateClaim`) as one operation, step for step, with the program's choices as the request: the procedures, the claim type (`P`, `S`, `PreAuth`, `Med`, `Other`) and, for `Other` and a pre-authorization, the coverage. It makes the primary claim `W` (waiting to send), the secondary `H` (hold until the primary is received) when the patient has a secondary plan, a tertiary `U`; refuses what the program refuses (diagnosis counts, a plan set not to bill insurance, a procedure already on the plan's claim, mixed clinics or places of service), with `422` `claim_not_made` and the program's words in the problem's `detail`; marks a claim of a multi-visit group in process `I`; follows the preferences `ClaimZeroDollarProcBehavior` and `ClaimEditRequireNoMissingData`; and writes the claim identifier, the codes sent, the default claim note, ortho fields, the claim snapshot when the practice takes them at creation, and the security log, under the caller. **The program's prompts stay prompts:** where the program asks (a zero-fee procedure, a medical claim's EOB, whether to make the secondary now), the answer is `409` with code `question` and the problem's `question` (its `code`, the program's words and the choices); the client asks the user and sends the same request again with the answer in `Answers`, by the question's code. Pre-authorizations (the Treatment Plan's, `PreAuthClaims.Create`) and Procedures Not Billed's batch (`Source` `ProcNotBilled`, which also needs `NewClaimsProcNotBilled`) are this operation too. The estimates of the procedures are written first, as `recomputeClaimEstimates` does. A claim carries its procedures' attachments (`getProcedureAttachments`): the chosen images as its `claimattach` rows, the narratives in its `Narrative`. Emits `claim.created` for each claim. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area (`getClaimsOwner`).
+The Open PMS program's claim creation (`ClaimL.GetCreateClaimDataWrapper`, `CreateClaimFromWrapper`, `CreateClaim`, `AccountModules.CreateClaim`) as one operation, step for step, with the program's choices as the request: the procedures, the claim type (`P`, `S`, `PreAuth`, `Med`, `Other`) and, for `Other` and a pre-authorization, the coverage. It makes the primary claim `W` (waiting to send), the secondary `H` (hold until the primary is received) when the patient has a secondary plan, a tertiary `U`; refuses what the program refuses (diagnosis counts, a plan set not to bill insurance, a procedure already on the plan's claim, mixed clinics or places of service), with `422` `claim_not_made` and the program's words in the problem's `detail`; marks a claim of a multi-visit group in process `I`; follows the preferences `ClaimZeroDollarProcBehavior` and `ClaimEditRequireNoMissingData`; and writes the claim identifier, the codes sent, the default claim note, ortho fields, the claim snapshot when the practice takes them at creation, and the security log, under the caller. **The program's prompts stay prompts:** where the program asks (a zero-fee procedure, a medical claim's EOB, whether to make the secondary now), the answer is `409` with code `question` and the problem's `question` (its `code`, the program's words and the choices); the client asks the user and sends the same request again with the answer in `Answers`, by the question's code. Pre-authorizations (the Treatment Plan's, `PreAuthClaims.Create`) and Procedures Not Billed's batch (`Source` `ProcNotBilled`, which also needs `NewClaimsProcNotBilled`) are this operation too, and so are the two claims the program makes without its New Claim steps. `OrthoAuto`, Ortho Auto Claims (`Claims.CreateClaimForOrthoProc`, after the program made the automatic ortho procedure): one procedure, the coverage `PatPlanNum` and `ClaimType` `P` or `S` by its ordinal (1, 2), as the window chooses; the estimate computed for ortho (`isForOrtho`); one claim `W` with `DateSent` today, `ClaimFee` and the row's `FeeBilled` the coverage's automatic ortho fee (`OrthoAutoFeeBilledOverride`, else the plan's `OrthoAutoFeeBilled`), `IsOrtho` by `OrthoClaimMarkAsOrtho`, `OrthoDate`, `OrthoTotalM` and `OrthoRemainM` from `OrthoDateBanding` and `OrthoMonthsTreat` by `OrthoClaimUseDatePlacement`, the other coverage as the claim's second when it is not medical, `AttachedFlags` `Mail`, a capitation plan's claim `Cap` with a `CapClaim` row, the code sent as the program picks it; no totals recalculation and no secondary claim, as the program. `RepeatCharge`, a repeat charge's claim (`RepeatCharges.AddClaimsHelper`, `Claims.CreateClaimForRepeatCharge`, also needs `RepeatChargeTool`): one procedure, `ClaimType` `P`, or `Med` when the patient's only coverage is medical; the estimates computed with the procedure's ortho case; the claim made the same way (its `MedType` by `ClaimMedTypeIsInstWhenInsPlanIsMedical` for `Med`), its totals computed (`Claims.CalculateAndUpdate`), and, when the patient has a secondary plan outside Canada, the secondary claim made after it, `H`. The API's own repeating charges job makes the same claims. Neither asks a question. The estimates of the procedures are written first, as `recomputeClaimEstimates` does. A claim carries its procedures' attachments (`getProcedureAttachments`): the chosen images as its `claimattach` rows, the narratives in its `Narrative`. Emits `claim.created` for each claim. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area (`getClaimsOwner`).
 
 Operation: `createClaimsFromProcedures` · since 1.0 · permission: `ClaimView` · billing write (see the proposal, section 8)
 
@@ -839,6 +1015,56 @@ Request body (`application/json`): object
 | Response | Meaning |
 |---|---|
 | `200` | The claims made, in the order the program makes them. (application/json: [ClaimCreateResult](#claimcreateresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /claims/MaintenanceCheck`
+
+**Run one of the program's database maintenance checks that write the claim tables, as Database Maintenance runs it.**
+
+The checks of the program's Database Maintenance (`DatabaseMaintenances`) whose fixes write the area's tables, each the program's own query and fix, step for step: `Check` counts what it finds and writes nothing; `Fix` writes the program's fix and its maintenance log rows (`dbmlog`, as the check writes them) under the caller. `DatesNoZeros` and `TablesWithClinicNumNegative`, which the program runs over every table, are run here over the area's tables only, and by the program over the rest. A check marked patient-specific in the program (`HasPatNum`) takes `PatNum` as Database Maintenance's patient mode does; a Canadian check (`CanadaClaimProcForWrongPatient`, `EtransInvalidRotResponses`) finds nothing outside Canada, as in the program. The checks that only report (the program's "Manual fix needed") and every breakdown stay the program's: they read. The answer carries the program's log text with IDs only, never a patient's name. Database Maintenance's permission `Setup` (the family balancer's tools, `SecurityAdmin`, are elsewhere). Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+
+Operation: `runClaimsMaintenanceCheck` · since 1.0 · permission: `Setup` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What the check found or fixed. (application/json: [ClaimsMaintenanceCheckResult](#claimsmaintenancecheckresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /claims/MultiVisitGroup`
+
+**Move a multi-visit group's claims between in process and waiting to send, as the program does when the group changes.**
+
+The claim part of the program's multi-visit groups (`ProcMultiVisits`), after the program has written its own `procmultivisit` rows (the chart's): the program reads the group, calls this, and reads the claims back. `Grouped` (`ProcMultiVisits.CreateGroup`): every claim of the procedures given that is `U`, `W` or `H` becomes in process `I`, pre-authorizations included, as the program does. `Changed` (`UpdateGroupForProc`, after a procedure of the group changed status or was deleted; `ProcNums` the group's procedures as the program's list holds them after its change) and `Ungrouped` (Multi-Visit Group's Ungroup, `ProcNums` every procedure the window showed): every claim of those procedures that is `U`, `W`, `I` or `H` (for `Changed`, not a pre-authorization) and has procedure rows becomes `I` while one of its procedures is complete in a group in process (`IsProcInProcess`); otherwise `W`, or `H` for a claim that is not primary when a primary claim is on the same procedures. For `Changed`, a claim set to `W` or `H` also gets its rows' `ProcDate` (a grouped procedure's the group's latest date, any other the procedure's own) and its `DateService` (the latest row's date for a multi-visit claim, else the last row's), as the program writes them. Answers with the claims changed. Emits `claim.updated` for each. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area (`getClaimsOwner`).
+
+Operation: `updateMultiVisitClaims` · since 1.0 · permission: `ChartModule` or `ProcEdit` or `ProcComplEdit` or `ProcDelete` or `TPModule` or `ClaimView` or `InsPayCreate` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The claims changed. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -907,6 +1133,31 @@ Request body (`application/json`): object
 | Response | Meaning |
 |---|---|
 | `204` | Marked. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /claims/ReassignReferences`
+
+**Point the claim tables' references at another plan, subscriber, carrier, provider or referral, as the program's merges and moves do.**
+
+The claims area's part of the program's merges and moves, called by the program after its own part, with the program's statements for the area's columns, step for step: `Plan` (`InsPlans.ChangeReferences`, Combine Plans): `claim.PlanNum`, `claim.PlanNum2`, `claimproc.PlanNum` and `etrans.PlanNum` from `FromNum` to `IntoNum`. `SubscriberPlan` (`InsSubs.SynchPlanNumsForNewPlan`, a subscriber moved to another plan): `FromNum` the subscriber, `IntoNum` its new plan; `claim.PlanNum` where `InsSubNum` is the subscriber, `claim.PlanNum2` where `InsSubNum2` is, `claimproc.PlanNum` and `etrans.PlanNum` (`InsSubNum` not 0) where they differ. `InsHistPlan` (`ClaimProcs.UpdatePlanNumForInsHist`, Edit Insurance Plan's pick from list): the patient's (`PatNum`) insurance history rows (`InsHist`) of plan `FromNum` moved to `IntoNum`. `SubscriberDeleted` (`InsSubs.Delete`, and the rows a cancelled new plan's close deletes): every `claimproc` row of the subscriber `FromNum` deleted, refused with `409` and the program's words while the subscriber has a claim, a claim procedure row that is not an estimate, or an `etrans` (`ValidateNoKeys`). `Carrier` (`Carriers.Combine`): `etrans.CarrierNum` and `etrans.CarrierNum2`. `Provider` (`Providers.Merge`): `claim.ProvTreat`, `claim.ProvBill`, `claim.ReferringProv`, `claim.ProvOrderOverride` and `claimproc.ProvNum`, the claim columns the program's list names. `Referral` (`Referrals.MergeReferrals`): `claim.ReferringProv`. The tables outside the area (appointments, benefits, the blue book, payment plans, referral attachments) stay the program's merge's. Each kind needs the permission its window checks: `InsPlanMerge` (`Plan`), `InsPlanEdit` or `InsPlanChangeSubsc` (`SubscriberPlan`, `InsHistPlan`, `SubscriberDeleted`), `InsCarrierCombine` (`Carrier`), `ProviderMerge` (`Provider`), `ReferralMerge` (`Referral`). Answers with the rows changed in each table. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+
+Operation: `reassignClaimReferences` · since 1.0 · permission: `InsPlanMerge` or `InsPlanEdit` or `InsPlanChangeSubsc` or `InsCarrierCombine` or `ProviderMerge` or `ReferralMerge` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The rows changed. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -1054,6 +1305,32 @@ Operation: `deleteClaim` · since 1.0 · permission: `ClaimDelete` · billing wr
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /claims/{ClaimNum}/CancelNew`
+
+**Take back a new claim when Edit Claim is cancelled, as the program's close does.**
+
+`FormClaimEdit_FormClosing` for a claim the window made and the user cancelled: refused with `409` (`payment_entered`, the program's words) when an insurance payment was entered on it; else the security log (`ClaimEdit`, "New claim cancelled"), the claim deleted as `deleteClaimWithProcedures` deletes it (`ClaimL.DeleteClaimHelper`), its blue book rows removed (`InsBlueBooks.DeleteByClaimNums`) and, when the practice takes claim snapshots (`ClaimSnapshotEnabled`) by a trigger other than `Service`, the snapshots of the claim's procedure rows deleted (`ClaimSnapshots.DeleteForClaimProcs`); snapshots taken by the `Service` trigger are kept, as the program keeps them. `If-Match` is the claim's ETag the window read: a claim another computer changed or deleted is not taken back (`412`, `404`), as the program's status check refuses it. A claim the window did not make is closed without this. Emits `claim.deleted`. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+
+Operation: `cancelNewClaim` · since 1.0 · permission: `ClaimView` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ClaimNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+| Response | Meaning |
+|---|---|
+| `204` | Taken back. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
@@ -1939,6 +2216,56 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /etranss/AddMissingEraSummaries`
+
+**Make the summaries missing for ERAs received in a date range, as the ERA list does before it shows them.**
+
+`EtransL.AddMissingEtrans835s`, which the ERAs window and the automatically processed ERAs report run before they list: each ERA (`Etype` `ERA_835`) dated in the range with no `etrans835` row gets one, made from its message text as `Etrans835s.Upsert` makes it. The ERAs the API imports get theirs at import. Answers with how many were made. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+
+Operation: `addMissingEraSummaries` · since 1.0 · permission: `InsPayCreate`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | How many were made. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /etranss/UndoClaimSend`
+
+**Put sent claims back to waiting to send, as Send Claims' Undo does.**
+
+`Etranss.Undo` for each transaction of Send Claims' history chosen: its claim's `ClaimStatus` becomes `W`, whatever it was, as the program writes it; the `etrans` stays, and nothing else of the claim changes. A transaction with no claim is left as it is. Several at once only when each is a claim sent, printed or renewed (`ClaimSent`, `ClaimPrinted`, `Claim_Ren`), else `422` (`undo_one_at_a_time`, the program's words: "That type of transaction cannot be undone as a group.  Please undo one at a time."). The program asks first; the client asks the user before calling. Answers with the claims changed. Emits `claim.updated` for each. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+
+Operation: `undoClaimSends` · since 1.0 · permission: `ClaimSend` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The claims changed. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /etranss/{EtransNum}`
 
 **Get one electronic transaction record.**
@@ -2007,6 +2334,32 @@ Operation: `autoProcessEra` · since 1.0 · permission: `InsPayCreate` · billin
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /etranss/{EtransNum}/DeleteEra`
+
+**Delete an ERA, as the ERA window's Delete does.**
+
+`EtransL.TryDeleteEra`: allowed while the ERA is unprocessed or finalized with every claim detached; refused with `409` (`era_has_received_claims`, the program's words: "You cannot delete an ERA with received claims attached.  Manually change status of attached claims before trying again.") otherwise. Then as `Etranss.Delete835`: its message text (unless another transaction shares it), the `etrans` and its `etrans835attach` rows. The program asks first; the client asks the user before calling. Emits `etrans.deleted`. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+
+Operation: `deleteEra` · since 1.0 · permission: `InsPayCreate` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `EtransNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+| Response | Meaning |
+|---|---|
+| `204` | Deleted. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
 ### `POST /etranss/{EtransNum}/DetachClaim`
 
 **Undo the match of a claim of an ERA, as the ERA window does.**
@@ -2057,6 +2410,34 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /etranss/{EtransNum}/Note`
+
+**Save a transaction's note, as Edit Transaction and the ERA window save it.**
+
+The note of one `etrans` (`Etranss.Update` of its `Note`), as Edit Transaction (`FormEtransEdit`: its Save, and its Print, which saves the note the window prefixes with "Printed") and the ERA window (`FormEtrans835Edit`: its note, saved on Auto Process and on close) save it; an acknowledgement's note is its own `etrans`, saved by another call. With `EraWindowClosed`, for an ERA, also what the ERA window's close writes: `AckCode` `Recd` when every claim of the ERA is received or detached, else empty; the ERA's summary brought up to date (`Etrans835s.Upsert`); and the security log `InsPayCreate` ("ERA edit window closed"). Nothing else of the transaction changes. Emits `etrans.updated`. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+
+Operation: `updateEtransNote` · since 1.0 · permission: `ClaimView` or `ClaimSend` or `InsPayCreate` or `InsPlanEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `EtransNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [Etrans](#etrans)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `POST /etranss/{EtransNum}/ReceiveClaim`
@@ -3027,6 +3408,22 @@ What the Edit Claim window saves at once.
 
 Answers to the questions a claims operation asked with `409` `question`, by the question's `code`, each one of the question's `choices`. A question answered here is not asked again; one not answered is.
 
+### ClaimEstimatePreview
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of object | **required** |
+
+### ClaimEstimatePreviewRequest
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `Procedures` | array of object | **required** · The procedures to estimate, in the window's order. |
+| `ClaimProcs` | array of [ClaimProcUpdate](#claimprocupdate) and object | The window's estimate rows not saved, or saved and changed. |
+| `History` | boolean | Count the benefits already used (`GetHistList`). |
+| `Cumulative` | boolean | Each procedure counts the pending benefits of those before it (the Treatment Plan's loop list). |
+
 ### ClaimForm
 
 Stores the information for printing different types of claim forms. Each claimform has many claimformitems attached to it, one for each field on the claimform. This table has nothing to do with the actual claims. It just describes how to print them.
@@ -3494,6 +3891,15 @@ Fields for a new Claim.
 | `DateOtherQualifier` | [DateOtherQualifier](enums.md#dateotherqualifier) | 3 digit code used in 1500 Medical Claim Form, 'Qual' box of field 15. Valid values are 090, 091, 304, 439, 444, 453,454, 455, and 471 |
 | `IsOutsideLab` | boolean | Used in 1500 Medical Claim Form field 20. Place an 'X' the 'Yes' if true and the 'No' if false |
 | `Narrative` | string | A note that pertains to all attachments on the claim. Currently only applies to DentalXChange, but could be expanded. 2000 character limit put in place by DentalXChange |
+
+### ClaimsMaintenanceCheckResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `Check` | [ClaimsMaintenanceCheckName](enums.md#claimsmaintenancecheckname) | **required** |
+| `Mode` | one of `Check`, `Fix` | **required** |
+| `NumberFound` | integer | **required** · The rows the check found (for `Fix`, the rows it fixed). |
+| `Log` | string | **required** · The program's log text for the check, IDs only. |
 
 ### ClaimsOwner
 

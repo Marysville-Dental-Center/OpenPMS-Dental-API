@@ -607,6 +607,49 @@ The Enumeration value for which Claim Snapshot Trigger that will be stored.
 | `ClaimUser` | 1 |
 | `ClaimProcReceived` | 2 |
 
+## ClaimsMaintenanceCheckName
+
+A database maintenance check of the program whose fix writes the claim tables, by the program's method name (`DatabaseMaintenances`).
+
+| Value | Stored as |
+|---|---|
+| `DatesNoZeros` |  |
+| `TablesWithClinicNumNegative` |  |
+| `ClaimDeleteWithNoClaimProcs` |  |
+| `ClaimWithInvalidInsSub` |  |
+| `ClaimWithInvalidPatNum` |  |
+| `ClaimWithInvalidProvTreat` |  |
+| `ClaimWriteoffSum` |  |
+| `ClaimPaymentCheckAmt` |  |
+| `ClaimPaymentDetachMissingDeposit` |  |
+| `ClaimProcEstimateAttachedToGroupNote` |  |
+| `ClaimProcDateNotMatchCapComplete` |  |
+| `ClaimProcDateNotMatchPayment` |  |
+| `ClaimProcDeleteDroppedInsPlanEstimates` |  |
+| `ClaimProcDeleteDuplicateEstimateForSameInsPlan` |  |
+| `ClaimProcDeleteInvalidAdjustments` |  |
+| `ClaimProcDeleteWithInvalidClaimNum` |  |
+| `ClaimProcDeleteMismatchPatNum` |  |
+| `ClaimProcDeleteEstimateWithInvalidProcNum` |  |
+| `ClaimProcDeleteCapEstimateWithProcComplete` |  |
+| `ClaimProcEstNoBillIns` |  |
+| `ClaimProcEstWithInsPaidAmt` |  |
+| `ClaimProcPatNumMissing` |  |
+| `ClaimProcProvNumMissing` |  |
+| `ClaimProcTotalPaymentWithInvalidDate` |  |
+| `ClaimProcUpdateStatusWithInvalidClaim` |  |
+| `ClaimProcWithInvalidClaimNum` |  |
+| `ClaimProcWithInvalidClaimPaymentNum` |  |
+| `ClaimProcWithInvalidPayPlanNum` |  |
+| `ClaimProcWithInvalidProvNum` |  |
+| `ClaimProcWithInvalidSubNum` |  |
+| `CanadaClaimProcForWrongPatient` |  |
+| `Etrans835MultipleForEtrans` |  |
+| `Etrans835AttachWithInvalidClaimNum` |  |
+| `EtransInvalidRotResponses` |  |
+| `InsPlanInvalidNum` |  |
+| `InsSubNumMismatchPlanNum` |  |
+
 ## ClearinghouseAckCode
 
 `Accepted` (999 `AK9` `A`, or `E` accepted with errors), `Rejected` (`R`, or a TA1 rejection).

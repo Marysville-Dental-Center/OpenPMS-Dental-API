@@ -404,8 +404,13 @@ domains:
             `createClaimPaymentBatch`, `attachClaimsToClaimPayment`, `detachClaimsFromClaimPayment`,
             `fixInsurancePayments`, `zeroOutClaims`, `updateClaimsCustomTracking`, `assignClaimTrackings`,
             `attachEraClaim`, `detachEraClaim`, `receiveEraClaim`, `autoProcessEra`, `finalizeEraPayment`,
-            `acknowledgeEras`), and by the workflow jobs `ClaimCreation` and `ClaimSubmission`. The program's windows keep
-            their screens and save through them. The API's automatic writes skip a claim another user holds open in Edit
+            `acknowledgeEras`; and the writers the program's design found besides, added so the area moves whole:
+            `updateEtransNote`, `deleteEra`, `addMissingEraSummaries`, `undoClaimSends`, `updateMultiVisitClaims`,
+            `deleteProcedureClaimProcs`, `saveInsuranceHistoryClaimProcs`, `reassignClaimReferences`, `cancelNewClaim`,
+            `setClaimPaymentRowOrder`, `transferClaimsPayAsTotal`, `transferInsuranceOverpayments`,
+            `detachClaimProcsFromPayPlan` and `runClaimsMaintenanceCheck`), and by the workflow jobs `ClaimCreation` and `ClaimSubmission`. The program's windows keep
+            their screens and save through them; estimates the windows show before saving come from
+            `previewClaimEstimates`, so there is one estimate rule, the API's. The API's automatic writes skip a claim another user holds open in Edit
             Claim (the program's record lock) and take it up at the next run. With the program owning the area, each
             answers `409` `claims_owned_by_program`. The program's claims code for its other connections stays the
             program's (the legacy path).
@@ -494,7 +499,22 @@ domains:
               with code `question` and the problem's `question` (its `code`, the program's words and the choices); the
               client asks the user and sends the same request again with the answer in `Answers`, by the question's
               code. Pre-authorizations (the Treatment Plan's, `PreAuthClaims.Create`) and Procedures Not Billed's batch
-              (`Source` `ProcNotBilled`, which also needs `NewClaimsProcNotBilled`) are this operation too. The estimates
+              (`Source` `ProcNotBilled`, which also needs `NewClaimsProcNotBilled`) are this operation too, and so are the
+              two claims the program makes without its New Claim steps. `OrthoAuto`, Ortho Auto Claims
+              (`Claims.CreateClaimForOrthoProc`, after the program made the automatic ortho procedure): one procedure, the
+              coverage `PatPlanNum` and `ClaimType` `P` or `S` by its ordinal (1, 2), as the window chooses; the estimate
+              computed for ortho (`isForOrtho`); one claim `W` with `DateSent` today, `ClaimFee` and the row's `FeeBilled`
+              the coverage's automatic ortho fee (`OrthoAutoFeeBilledOverride`, else the plan's `OrthoAutoFeeBilled`),
+              `IsOrtho` by `OrthoClaimMarkAsOrtho`, `OrthoDate`, `OrthoTotalM` and `OrthoRemainM` from `OrthoDateBanding`
+              and `OrthoMonthsTreat` by `OrthoClaimUseDatePlacement`, the other coverage as the claim's second when it is not
+              medical, `AttachedFlags` `Mail`, a capitation plan's claim `Cap` with a `CapClaim` row, the code sent as the
+              program picks it; no totals recalculation and no secondary claim, as the program. `RepeatCharge`, a repeat
+              charge's claim (`RepeatCharges.AddClaimsHelper`, `Claims.CreateClaimForRepeatCharge`, also needs
+              `RepeatChargeTool`): one procedure, `ClaimType` `P`, or `Med` when the patient's only coverage is medical; the
+              estimates computed with the procedure's ortho case; the claim made the same way (its `MedType` by
+              `ClaimMedTypeIsInstWhenInsPlanIsMedical` for `Med`), its totals computed (`Claims.CalculateAndUpdate`), and,
+              when the patient has a secondary plan outside Canada, the secondary claim made after it, `H`. The API's own
+              repeating charges job makes the same claims. Neither asks a question. The estimates
               of the procedures are written first, as `recomputeClaimEstimates` does. A claim carries its procedures'
               attachments (`getProcedureAttachments`): the chosen images as its `claimattach` rows, the narratives in its
               `Narrative`. Emits `claim.created` for each
@@ -521,9 +541,12 @@ domains:
                 PatRelat: {type: [string, "null"], description: 'For `Other`: the patient''s relationship to the subscriber (the program''s `Relat` name).'}
                 Source:
                   type: string
-                  enum: [Account, TreatPlan, ProcNotBilled]
+                  enum: [Account, TreatPlan, ProcNotBilled, OrthoAuto, RepeatCharge]
                   default: Account
                   description: Which of the program's windows makes it, for the steps that differ by window.
+                PatPlanNum: {type: [integer, "null"], format: int64, description: 'For `OrthoAuto`: the coverage the automatic ortho claim is for (the window''s row).'}
+                OrthoDateBanding: {type: [string, "null"], format: date, description: 'For `OrthoAuto`: the banding date the window''s row shows.'}
+                OrthoMonthsTreat: {type: [integer, "null"], minimum: 0, maximum: 255, description: 'For `OrthoAuto`: the months of treatment the window''s row shows.'}
                 Answers: {$ref: '#/components/schemas/ClaimAnswers'}
             response: ClaimCreateResult
             response_description: The claims made, in the order the program makes them.
@@ -761,6 +784,145 @@ domains:
               properties:
                 LegacyProgram: {type: boolean, description: 'true: the program owns the claims area; false: the API.'}
             response: ClaimsOwner
+          - name: MultiVisitGroup
+            scope: collection
+            method: POST
+            operationId: updateMultiVisitClaims
+            summary: Move a multi-visit group's claims between in process and waiting to send, as the program does when the group changes.
+            description: >-
+              The claim part of the program's multi-visit groups (`ProcMultiVisits`), after the program has written its own
+              `procmultivisit` rows (the chart's): the program reads the group, calls this, and reads the claims back.
+              `Grouped` (`ProcMultiVisits.CreateGroup`): every claim of the procedures given that is `U`, `W` or `H` becomes
+              in process `I`, pre-authorizations included, as the program does. `Changed` (`UpdateGroupForProc`, after a
+              procedure of the group changed status or was deleted; `ProcNums` the group's procedures as the program's list
+              holds them after its change) and `Ungrouped` (Multi-Visit Group's Ungroup, `ProcNums` every procedure the window
+              showed): every claim of those procedures that is `U`, `W`, `I` or `H` (for `Changed`, not a
+              pre-authorization) and has procedure rows becomes `I` while one of its procedures is complete in a group in
+              process (`IsProcInProcess`); otherwise `W`, or `H` for a claim that is not primary when a primary claim is on
+              the same procedures. For `Changed`, a claim set to `W` or `H` also gets its rows' `ProcDate` (a grouped
+              procedure's the group's latest date, any other the procedure's own) and its `DateService` (the latest row's
+              date for a multi-visit claim, else the last row's), as the program writes them. Answers with the claims
+              changed. Emits `claim.updated` for each. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409`
+              `claims_owned_by_program` while the program owns the area (`getClaimsOwner`).
+            permission: [ChartModule, ProcEdit, ProcComplEdit, ProcDelete, TPModule, ClaimView, InsPayCreate]
+            billing_write: true
+            request:
+              type: object
+              required: [Kind, ProcNums]
+              properties:
+                Kind:
+                  type: string
+                  enum: [Grouped, Changed, Ungrouped]
+                  description: 'Which of the program''s group writers this is: `CreateGroup`, `UpdateGroupForProc` or the Ungroup button.'
+                ProcNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items: {type: integer, format: int64}
+                  description: The group's procedures, as the program's writer holds them.
+            response:
+              type: object
+              required: [ClaimNums]
+              properties:
+                ClaimNums: {type: array, items: {type: integer, format: int64}, description: The claims whose status or dates were written.}
+            response_description: The claims changed.
+          - name: CancelNew
+            scope: item
+            method: POST
+            operationId: cancelNewClaim
+            summary: Take back a new claim when Edit Claim is cancelled, as the program's close does.
+            description: >-
+              `FormClaimEdit_FormClosing` for a claim the window made and the user cancelled: refused with `409`
+              (`payment_entered`, the program's words) when an insurance payment was entered on it; else the security log
+              (`ClaimEdit`, "New claim cancelled"), the claim deleted as `deleteClaimWithProcedures` deletes it
+              (`ClaimL.DeleteClaimHelper`), its blue book rows removed (`InsBlueBooks.DeleteByClaimNums`) and, when the practice
+              takes claim snapshots (`ClaimSnapshotEnabled`) by a trigger other than `Service`, the snapshots of the claim's
+              procedure rows deleted (`ClaimSnapshots.DeleteForClaimProcs`); snapshots taken by the `Service` trigger are kept,
+              as the program keeps them. `If-Match` is the claim's ETag the window read: a claim another computer changed or
+              deleted is not taken back (`412`, `404`), as the program's status check refuses it. A claim the window did not
+              make is closed without this. Emits `claim.deleted`. Feature `ClaimsArea` on `/claims` (decision 2026-12-16);
+              `409` `claims_owned_by_program` while the program owns the area.
+            permission: [ClaimView]
+            billing_write: true
+            if_match: true
+            response: none
+            response_description: Taken back.
+          - name: ReassignReferences
+            scope: collection
+            method: POST
+            operationId: reassignClaimReferences
+            summary: Point the claim tables' references at another plan, subscriber, carrier, provider or referral, as the program's merges and moves do.
+            description: >-
+              The claims area's part of the program's merges and moves, called by the program after its own part, with the
+              program's statements for the area's columns, step for step:
+              `Plan` (`InsPlans.ChangeReferences`, Combine Plans): `claim.PlanNum`, `claim.PlanNum2`, `claimproc.PlanNum`
+              and `etrans.PlanNum` from `FromNum` to `IntoNum`.
+              `SubscriberPlan` (`InsSubs.SynchPlanNumsForNewPlan`, a subscriber moved to another plan): `FromNum` the
+              subscriber, `IntoNum` its new plan; `claim.PlanNum` where `InsSubNum` is the subscriber, `claim.PlanNum2`
+              where `InsSubNum2` is, `claimproc.PlanNum` and `etrans.PlanNum` (`InsSubNum` not 0) where they differ.
+              `InsHistPlan` (`ClaimProcs.UpdatePlanNumForInsHist`, Edit Insurance Plan's pick from list): the patient's
+              (`PatNum`) insurance history rows (`InsHist`) of plan `FromNum` moved to `IntoNum`.
+              `SubscriberDeleted` (`InsSubs.Delete`, and the rows a cancelled new plan's close deletes): every
+              `claimproc` row of the subscriber `FromNum` deleted, refused with `409` and the program's words while the
+              subscriber has a claim, a claim procedure row that is not an estimate, or an `etrans` (`ValidateNoKeys`).
+              `Carrier` (`Carriers.Combine`): `etrans.CarrierNum` and `etrans.CarrierNum2`.
+              `Provider` (`Providers.Merge`): `claim.ProvTreat`, `claim.ProvBill`, `claim.ReferringProv`,
+              `claim.ProvOrderOverride` and `claimproc.ProvNum`, the claim columns the program's list names.
+              `Referral` (`Referrals.MergeReferrals`): `claim.ReferringProv`.
+              The tables outside the area (appointments, benefits, the blue book, payment plans, referral attachments) stay
+              the program's merge's. Each kind needs the permission its window checks: `InsPlanMerge` (`Plan`),
+              `InsPlanEdit` or `InsPlanChangeSubsc` (`SubscriberPlan`, `InsHistPlan`, `SubscriberDeleted`),
+              `InsCarrierCombine` (`Carrier`), `ProviderMerge` (`Provider`), `ReferralMerge` (`Referral`). Answers with the
+              rows changed in each table. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409`
+              `claims_owned_by_program` while the program owns the area.
+            permission: [InsPlanMerge, InsPlanEdit, InsPlanChangeSubsc, InsCarrierCombine, ProviderMerge, ReferralMerge]
+            billing_write: true
+            request:
+              type: object
+              required: [Kind, FromNum]
+              properties:
+                Kind: {$ref: '#/components/schemas/ClaimReferenceKind'}
+                FromNum: {type: integer, format: int64, minimum: 1, description: 'The plan, subscriber, carrier, provider or referral merged away or moved.'}
+                IntoNum: {type: [integer, "null"], format: int64, description: 'What the references point to afterwards; null for `SubscriberDeleted`.'}
+                PatNum: {type: [integer, "null"], format: int64, description: 'For `InsHistPlan`: the patient.'}
+            response:
+              type: object
+              required: [RowsChanged]
+              properties:
+                RowsChanged:
+                  type: object
+                  description: The rows changed or deleted, by table (`claim`, `claimproc`, `etrans`).
+                  additionalProperties: {type: integer, minimum: 0}
+            response_description: The rows changed.
+          - name: MaintenanceCheck
+            scope: collection
+            method: POST
+            operationId: runClaimsMaintenanceCheck
+            summary: Run one of the program's database maintenance checks that write the claim tables, as Database Maintenance runs it.
+            description: >-
+              The checks of the program's Database Maintenance (`DatabaseMaintenances`) whose fixes write the area's tables,
+              each the program's own query and fix, step for step: `Check` counts what it finds and writes nothing; `Fix`
+              writes the program's fix and its maintenance log rows (`dbmlog`, as the check writes them) under the caller.
+              `DatesNoZeros` and `TablesWithClinicNumNegative`, which the program runs over every table, are run here over
+              the area's tables only, and by the program over the rest. A check marked patient-specific in the program
+              (`HasPatNum`) takes `PatNum` as Database Maintenance's patient mode does; a Canadian check
+              (`CanadaClaimProcForWrongPatient`, `EtransInvalidRotResponses`) finds nothing outside Canada, as in the program.
+              The checks that only report (the program's "Manual fix needed") and every breakdown stay the program's: they
+              read. The answer carries the program's log text with IDs only, never a patient's name. Database Maintenance's
+              permission `Setup` (the family balancer's tools, `SecurityAdmin`, are elsewhere). Feature `ClaimsArea` on
+              `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+            permission: [Setup]
+            billing_write: "when Mode is Fix"
+            request:
+              type: object
+              required: [Check, Mode]
+              properties:
+                Check: {$ref: '#/components/schemas/ClaimsMaintenanceCheckName'}
+                Mode: {type: string, enum: [Check, Fix], description: 'The program''s `DbmMode`: `Check` finds, `Fix` fixes.'}
+                PatNum: {type: [integer, "null"], format: int64, description: 'Only this patient''s rows, for a patient-specific check.'}
+                Verbose: {type: boolean, default: false, description: 'The program''s verbose log: a line even when nothing is found.'}
+            response: ClaimsMaintenanceCheckResult
+            response_description: What the check found or fixed.
         schemas:
           ClaimWithProcs:
             description: A new claim and the procedures it bills.
@@ -902,6 +1064,60 @@ domains:
                   DeliveriesOpen: {type: integer, minimum: 0, description: 'Deliveries not finished (pending, held or waiting to be retried).'}
                   ImportsRunning: {type: boolean, description: 'An ERA posting or report import is running.'}
 
+          ClaimReferenceKind:
+            type: string
+            description: The kind of reference `reassignClaimReferences` moves, by the program's writer.
+            enum: [Plan, SubscriberPlan, InsHistPlan, SubscriberDeleted, Carrier, Provider, Referral]
+          ClaimsMaintenanceCheckName:
+            type: string
+            description: >-
+              A database maintenance check of the program whose fix writes the claim tables, by the program's method name
+              (`DatabaseMaintenances`).
+            enum:
+              - DatesNoZeros
+              - TablesWithClinicNumNegative
+              - ClaimDeleteWithNoClaimProcs
+              - ClaimWithInvalidInsSub
+              - ClaimWithInvalidPatNum
+              - ClaimWithInvalidProvTreat
+              - ClaimWriteoffSum
+              - ClaimPaymentCheckAmt
+              - ClaimPaymentDetachMissingDeposit
+              - ClaimProcEstimateAttachedToGroupNote
+              - ClaimProcDateNotMatchCapComplete
+              - ClaimProcDateNotMatchPayment
+              - ClaimProcDeleteDroppedInsPlanEstimates
+              - ClaimProcDeleteDuplicateEstimateForSameInsPlan
+              - ClaimProcDeleteInvalidAdjustments
+              - ClaimProcDeleteWithInvalidClaimNum
+              - ClaimProcDeleteMismatchPatNum
+              - ClaimProcDeleteEstimateWithInvalidProcNum
+              - ClaimProcDeleteCapEstimateWithProcComplete
+              - ClaimProcEstNoBillIns
+              - ClaimProcEstWithInsPaidAmt
+              - ClaimProcPatNumMissing
+              - ClaimProcProvNumMissing
+              - ClaimProcTotalPaymentWithInvalidDate
+              - ClaimProcUpdateStatusWithInvalidClaim
+              - ClaimProcWithInvalidClaimNum
+              - ClaimProcWithInvalidClaimPaymentNum
+              - ClaimProcWithInvalidPayPlanNum
+              - ClaimProcWithInvalidProvNum
+              - ClaimProcWithInvalidSubNum
+              - CanadaClaimProcForWrongPatient
+              - Etrans835MultipleForEtrans
+              - Etrans835AttachWithInvalidClaimNum
+              - EtransInvalidRotResponses
+              - InsPlanInvalidNum
+              - InsSubNumMismatchPlanNum
+          ClaimsMaintenanceCheckResult:
+            type: object
+            required: [Check, Mode, NumberFound, Log]
+            properties:
+              Check: {$ref: '#/components/schemas/ClaimsMaintenanceCheckName'}
+              Mode: {type: string, enum: [Check, Fix]}
+              NumberFound: {type: integer, minimum: 0, description: 'The rows the check found (for `Fix`, the rows it fixed).'}
+              Log: {type: string, description: 'The program''s log text for the check, IDs only.'}
       - path: claimprocs
         table: ClaimProc
         key: ClaimProcNum
@@ -1072,6 +1288,233 @@ domains:
             etag: true
             request: ClaimProcUpdate
             response: self
+          - name: ForDeletedProcedure
+            scope: collection
+            method: POST
+            operationId: deleteProcedureClaimProcs
+            summary: Delete a procedure's claim procedure rows as the program's procedure delete does.
+            description: >-
+              The claims part of `Procedures.Delete`, which every procedure delete of the program goes through (its 20
+              callers): the program runs its own checks of the procedure's other links first (`ValidateDelete`: referrals,
+              patient payments, adjustments, prescriptions, payment plans), calls this, and then writes the procedure
+              deleted. Not forced, refused with `409` and the program's words, nothing deleted, when the procedure is on a
+              claim (a pre-authorization's rows aside: "Not allowed to delete a procedure that is attached to a claim.") or an
+              insurance payment was received for it ("... attached to an insurance payment."). Then every `claimproc` row of
+              the procedure is deleted (`DELETE FROM claimproc WHERE ProcNum`). `Force` is the program's forced delete, by
+              which the Chart and the Treatment Plan take back a procedure just added when its Edit Procedure is cancelled:
+              no checks, every row deleted. The multi-visit group's claims are then updated by `updateMultiVisitClaims`
+              (`Changed`), as `Procedures.Delete` updates the group after this step. Answers with the rows deleted. Emits
+              `claimproc.deleted` for each. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409`
+              `claims_owned_by_program` while the program owns the area.
+            permission: [ProcDelete, ProcCompleteStatusEdit, ChartModule, TPModule]
+            billing_write: true
+            request:
+              type: object
+              required: [ProcNum]
+              properties:
+                ProcNum: {type: integer, format: int64, minimum: 1}
+                Force: {type: boolean, default: false, description: 'The program''s `forceDelete`: no checks.'}
+            response:
+              type: object
+              required: [Deleted]
+              properties:
+                Deleted: {type: array, items: {type: integer, format: int64}, description: The claim procedure rows deleted.}
+            response_description: The rows deleted.
+          - name: InsuranceHistory
+            scope: collection
+            method: POST
+            operationId: saveInsuranceHistoryClaimProcs
+            summary: Write the insurance history rows of an existing-other procedure, as the program's Insurance History does.
+            description: >-
+              The claims part of the program's insurance history (`InsHistCategories.InsertOrUpdateProcedure`, the older
+              `Procedures.InsertOrUpdateInsHistProcedure`, `InsHistDates.ApplyActions` for the Insurance History window, and
+              the eligibility import's history), after the program has written the existing-other (`EO`) procedure itself
+              (the chart's) and before it synchronizes the recall. `Inserted` (a new date: the procedure just inserted):
+              one `InsHist` row for the procedure on the subscriber (`ClaimProcs.InsertClaimProcForInsHist`: the plan of
+              `InsSubNum`, the procedure's date, provider and clinic). `DateChanged` (an `EO` procedure moved to another
+              day): the procedure's rows on the subscriber that are `InsHist` or `Received`
+              (`InsHistDates.GetProcsForInsSub`) and whose date or status differ get the procedure's new date, and those
+              of `InsSubNum` the status `InsHist` (`ClaimProcs.UpdateClaimProcForInsHist`); a procedure with none of those
+              rows gets one `InsHist` row as for `Inserted`. A removed date deletes the procedure, whose rows go with
+              `deleteProcedureClaimProcs`. Answers with the procedure's rows after the change. Feature `ClaimsArea` on
+              `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+            permission: [FamilyModule, ProcExistingEdit, InsPlanEdit]
+            request:
+              type: object
+              required: [ProcNum, InsSubNum, Action]
+              properties:
+                ProcNum: {type: integer, format: int64, minimum: 1, description: The existing-other procedure.}
+                InsSubNum: {type: integer, format: int64, minimum: 1, description: The subscriber whose history it is.}
+                Action: {type: string, enum: [Inserted, DateChanged], description: 'What the program did to the procedure.'}
+            response: {$ref: '#/components/schemas/ClaimProcList'}
+            response_description: The procedure's claim procedure rows after the change.
+          - name: TransferPayAsTotal
+            scope: collection
+            method: POST
+            operationId: transferClaimsPayAsTotal
+            summary: Move a family's claim payments made by total onto their procedures, as the program's income transfer does.
+            description: >-
+              `PaymentEdit.TransferClaimsPayAsTotal`, which the Income Transfer window runs when it opens: first
+              `ClaimProcs.FixClaimsNoProcedures` for the family (a claim with payments by total but no procedure gets the
+              program's placeholder procedure, code `ZZZFIX`, made as the program makes it), then
+              `ClaimProcs.TransferClaimsAsTotalToProcedures` (for each by-total payment, an offsetting supplemental row on the
+              claim and supplemental rows on the claim's procedures, marked `IsTransfer`), and, when rows were made, the security log
+              `ClaimProcReceivedEdit` with `LogText` under the caller. The program checks `PaymentCreate` for it (its own
+              comment: by the payment permission, though the rows are insurance supplementals). The Family Balancer's
+              transfer is the API's own (`runFamilyBalancer`). Feature `ClaimsArea` on `/claims` (decision 2026-12-16);
+              `409` `claims_owned_by_program` while the program owns the area.
+            permission: [PaymentCreate]
+            billing_write: true
+            request:
+              type: object
+              required: [PatNum]
+              properties:
+                PatNum: {type: integer, format: int64, minimum: 1, description: 'A patient of the family; the whole family is transferred.'}
+                LogText: {type: string, maxLength: 255, description: 'The security log text; the Income Transfer window''s "Automatic transfer of claims pay as total from income transfer." if left out.'}
+            response:
+              type: object
+              required: [Inserted]
+              properties:
+                Inserted: {type: array, items: {$ref: '#/components/schemas/ClaimProc'}, description: The transfer rows made.}
+                ProcNumsMade: {type: array, items: {type: integer, format: int64}, description: 'The placeholder procedures made for claims with none.'}
+            response_description: The rows made.
+          - name: TransferInsuranceOverpayments
+            scope: collection
+            method: POST
+            operationId: transferInsuranceOverpayments
+            summary: Turn a family's insurance overpayments into supplemental rows and unearned income, as the Family Balancer's tool does.
+            description: >-
+              `PaymentEdit.TransferInsuranceOverpaymentsForFamily` and `InsertInsOverpayResult`, the Family Balancer's
+              Insurance Overpayments, for one family: the family's claims redistributed as the program does (estimates
+              first, then the procedures' fees, the rest to unearned of the preference `PrepaymentUnearnedType`); the
+              suggested supplemental rows inserted, one insurance payment per claim for them (`CarrierName` "Family
+              Balancer", `Note` "Conv Ins Overpayment", the first insurance payment type, the rows' date and clinic) with
+              the rows attached; and the unearned patient payments with their splits, each with the security log
+              `PaymentCreate` and `LogText`. Nothing is written when there is nothing to move. The family balancer's job and
+              window runs (`runFamilyBalancer`, `Overpayment`) do the same. Feature `ClaimsArea` on `/claims` (decision
+              2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+            permission: [SecurityAdmin]
+            billing_write: true
+            request:
+              type: object
+              required: [PatNum]
+              properties:
+                PatNum: {type: integer, format: int64, minimum: 1, description: 'A patient of the family.'}
+                PayDate: {type: [string, "null"], format: date, description: 'The patient payments'' date; today if left out.'}
+                PayType: {type: [integer, "null"], format: int64, description: 'A payment type definition for the patient payments; the program''s default if left out.'}
+                LogText: {type: string, maxLength: 255, description: 'The security log text; "Created via Insurance Overpayments within the Family Balancer tool." if left out.'}
+            response:
+              type: object
+              required: [Supplementals, ClaimPaymentNums, PayNums, Messages]
+              properties:
+                Supplementals: {type: array, items: {$ref: '#/components/schemas/ClaimProc'}}
+                ClaimPaymentNums: {type: array, items: {type: integer, format: int64}}
+                PayNums: {type: array, items: {type: integer, format: int64}, description: The unearned patient payments made.}
+                Messages: {type: array, items: {type: string}, description: 'The program''s errors and notes for the family, IDs only.'}
+            response_description: What was made.
+          - name: DetachPayPlan
+            scope: collection
+            method: POST
+            operationId: detachClaimProcsFromPayPlan
+            summary: Detach an insurance payment plan's claim procedure rows before the plan is deleted, as the program's delete does.
+            description: >-
+              The claims part of `PayPlans.Delete` for an insurance payment plan, called by the program before it deletes
+              the plan's own rows: refused with `409` and the program's words ("You cannot delete a payment plan with
+              insurance payments attached.  Unattach the payments first.") while a received or supplemental row is on the
+              plan; else every `claimproc` row of the plan gets `PayPlanNum` 0. A patient payment plan has no such rows.
+              Emits `claimproc.updated` for each. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409`
+              `claims_owned_by_program` while the program owns the area.
+            permission: [PayPlanEdit]
+            billing_write: true
+            request:
+              type: object
+              required: [PayPlanNum]
+              properties:
+                PayPlanNum: {type: integer, format: int64, minimum: 1}
+            response:
+              type: object
+              required: [Detached]
+              properties:
+                Detached: {type: array, items: {type: integer, format: int64}, description: The claim procedure rows detached.}
+            response_description: The rows detached.
+          - name: Preview
+            scope: collection
+            method: POST
+            operationId: previewClaimEstimates
+            summary: Compute insurance estimates for procedures that may not be saved, writing nothing, as the program's in-memory estimates do.
+            description: >-
+              The program's `Procedures.ComputeEstimates` with `saveToDb` false, for the windows that show estimates before
+              anything is saved: the Treatment Plan's lists (`TreatmentPlanModules`, every plan, active or not, and dated
+              ones), Edit Procedure and Edit All Procedures while they are open, the chart's and the appointment's procedures
+              being added, and the fee checks (`Procedures.ShouldFeesChange`). The same estimate code as
+              `recomputeClaimEstimates`, so the practice has one estimate rule, the API's (decision 2026-12-16); this one
+              writes nothing: no `claimproc`, no blue book row, no log. `Procedures` are taken in the order given, each as
+              the window holds it: a saved one by `ProcNum` with the fields sent in place of the stored ones, an unsaved one
+              (`ProcNum` null) wholly from the request. `ClaimProcs` are the window's estimate rows as it holds them (the
+              overrides typed but not saved); a saved procedure's rows left out are read. `History` uses the benefits the
+              patient (or family) used (`ClaimProcs.GetHistList`); `Cumulative` makes each procedure count the pending
+              benefits of those before it, as the Treatment Plan's loop list does; `EstimateDate` is the date a procedure is
+              estimated as of (a scheduled procedure's appointment, a dated treatment plan), with the patient's age then.
+              Answers with each procedure's estimate rows as the program's list holds them after the computation:
+              `ClaimProcNum` 0 for a row that does not exist. Read only: not a billing write. Feature `ClaimsArea` on
+              `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area (it then
+              computes its own).
+            permission: [ClaimView, TPModule, ChartModule, AccountModule, AppointmentsModule, ProcEdit, ProcComplEdit]
+            request: ClaimEstimatePreviewRequest
+            response: ClaimEstimatePreview
+            response_description: Each procedure's estimate rows, in the order asked.
+        schemas:
+          ClaimEstimatePreviewRequest:
+            type: object
+            required: [PatNum, Procedures]
+            properties:
+              PatNum: {type: integer, format: int64, minimum: 1}
+              Procedures:
+                type: array
+                minItems: 1
+                maxItems: 1000
+                description: The procedures to estimate, in the window's order.
+                items:
+                  type: object
+                  required: [Procedure]
+                  properties:
+                    ProcNum: {type: [integer, "null"], format: int64, description: 'A saved procedure; null for one not saved.'}
+                    Procedure: {$ref: '#/components/schemas/ProcedureUpdate'}
+                    EstimateDate: {type: [string, "null"], format: date, description: 'The date it is estimated as of; the procedure''s date if left out.'}
+                    UseProcDateOnProc: {type: boolean, default: false, description: 'The program''s `useProcDateOnProc`.'}
+                    IsInitialEntry: {type: boolean, default: false, description: 'The program''s `isInitialEntry`.'}
+              ClaimProcs:
+                type: array
+                maxItems: 5000
+                description: The window's estimate rows not saved, or saved and changed.
+                items:
+                  allOf:
+                    - {$ref: '#/components/schemas/ClaimProcUpdate'}
+                    - type: object
+                      required: [ProcIndex, PlanNum, InsSubNum]
+                      properties:
+                        ClaimProcNum: {type: [integer, "null"], format: int64, description: 'A saved row; null for one not saved.'}
+                        ProcIndex: {type: integer, minimum: 0, description: 'The procedure it belongs to, by its place in `Procedures`.'}
+                        PlanNum: {type: integer, format: int64}
+                        InsSubNum: {type: integer, format: int64}
+              History: {type: boolean, default: true, description: 'Count the benefits already used (`GetHistList`).'}
+              Cumulative: {type: boolean, default: false, description: 'Each procedure counts the pending benefits of those before it (the Treatment Plan''s loop list).'}
+          ClaimEstimatePreview:
+            type: object
+            required: [Items]
+            properties:
+              Items:
+                type: array
+                items:
+                  type: object
+                  required: [ProcIndex, ClaimProcs]
+                  properties:
+                    ProcIndex: {type: integer, minimum: 0}
+                    ProcNum: {type: [integer, "null"], format: int64}
+                    ClaimProcs:
+                      type: array
+                      items: {$ref: '#/components/schemas/ClaimProc'}
+                      description: 'Its estimate rows, `ClaimProcNum` 0 for a row that does not exist; `EstimateNote` carries the program''s notes (a frequency limitation, for example).'
       - path: claimpayments
         table: ClaimPayment
         key: ClaimPaymentNum
@@ -1189,6 +1632,33 @@ domains:
               required: [PaymentsCreated]
               properties:
                 PaymentsCreated: {type: integer, minimum: 0}
+          - name: PaymentRows
+            scope: item
+            method: POST
+            operationId: setClaimPaymentRowOrder
+            summary: Set the order of an insurance payment's claims, as Batch Insurance Payment's row order does.
+            description: >-
+              `ClaimProcs.SetPaymentRow` as the batch payment window writes it when claims are attached, moved up or moved
+              down: each listed claim's procedure rows attached to this payment get its `PaymentRow` (the claim's place in
+              the window, from 1). Rows of claims not listed keep theirs. Feature `ClaimsArea` on `/claims` (decision
+              2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+            permission: [InsPayEdit, InsPayCreate]
+            request:
+              type: object
+              required: [Rows]
+              properties:
+                Rows:
+                  type: array
+                  minItems: 1
+                  maxItems: 5000
+                  items:
+                    type: object
+                    required: [ClaimNum, PaymentRow]
+                    properties:
+                      ClaimNum: {type: integer, format: int64}
+                      PaymentRow: {type: integer, minimum: 0}
+            response: none
+            response_description: Set.
       - path: claimtrackings
         table: ClaimTracking
         key: ClaimTrackingNum
@@ -1390,6 +1860,101 @@ domains:
                 EtransNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64}}
             response: none
             response_description: Acknowledged.
+          - name: Note
+            scope: item
+            method: POST
+            operationId: updateEtransNote
+            summary: Save a transaction's note, as Edit Transaction and the ERA window save it.
+            description: >-
+              The note of one `etrans` (`Etranss.Update` of its `Note`), as Edit Transaction (`FormEtransEdit`: its Save,
+              and its Print, which saves the note the window prefixes with "Printed") and the ERA window
+              (`FormEtrans835Edit`: its note, saved on Auto Process and on close) save it; an acknowledgement's note is its
+              own `etrans`, saved by another call. With `EraWindowClosed`, for an ERA, also what the ERA window's close writes:
+              `AckCode` `Recd` when every claim of the ERA is received or detached, else empty; the ERA's summary brought
+              up to date (`Etrans835s.Upsert`); and the security log `InsPayCreate` ("ERA edit window closed"). Nothing
+              else of the transaction changes. Emits `etrans.updated`. Feature `ClaimsArea` on `/claims` (decision
+              2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+            permission: [ClaimView, ClaimSend, InsPayCreate, InsPlanEdit]
+            if_match: true
+            etag: true
+            request:
+              type: object
+              required: [Note]
+              properties:
+                Note: {type: string, description: 'The whole note, as the window holds it.'}
+                EraWindowClosed: {type: boolean, default: false, description: 'For an ERA: the ERA window closed, with what its close writes.'}
+            response: self
+          - name: DeleteEra
+            scope: item
+            method: POST
+            operationId: deleteEra
+            summary: Delete an ERA, as the ERA window's Delete does.
+            description: >-
+              `EtransL.TryDeleteEra`: allowed while the ERA is unprocessed or finalized with every claim detached; refused
+              with `409` (`era_has_received_claims`, the program's words: "You cannot delete an ERA with received claims
+              attached.  Manually change status of attached claims before trying again.") otherwise. Then as
+              `Etranss.Delete835`: its message text (unless another transaction shares it), the `etrans` and its
+              `etrans835attach` rows. The program asks first; the client asks the user before calling. Emits
+              `etrans.deleted`. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program`
+              while the program owns the area.
+            permission: [InsPayCreate]
+            billing_write: true
+            if_match: true
+            event: etrans.deleted
+            event_description: An electronic transaction record was deleted (an ERA, by `deleteEra`).
+            response: none
+            response_description: Deleted.
+          - name: AddMissingEraSummaries
+            scope: collection
+            method: POST
+            operationId: addMissingEraSummaries
+            summary: Make the summaries missing for ERAs received in a date range, as the ERA list does before it shows them.
+            description: >-
+              `EtransL.AddMissingEtrans835s`, which the ERAs window and the automatically processed ERAs report run before
+              they list: each ERA (`Etype` `ERA_835`) dated in the range with no `etrans835` row gets one, made from its
+              message text as `Etrans835s.Upsert` makes it. The ERAs the API imports get theirs at import. Answers with how
+              many were made. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program`
+              while the program owns the area.
+            permission: [InsPayCreate]
+            request:
+              type: object
+              required: [DateFrom, DateTo]
+              properties:
+                DateFrom: {type: string, format: date}
+                DateTo: {type: string, format: date}
+            response:
+              type: object
+              required: [SummariesMade]
+              properties:
+                SummariesMade: {type: integer, minimum: 0}
+            response_description: How many were made.
+          - name: UndoClaimSend
+            scope: collection
+            method: POST
+            operationId: undoClaimSends
+            summary: Put sent claims back to waiting to send, as Send Claims' Undo does.
+            description: >-
+              `Etranss.Undo` for each transaction of Send Claims' history chosen: its claim's `ClaimStatus` becomes `W`,
+              whatever it was, as the program writes it; the `etrans` stays, and nothing else of the claim changes. A
+              transaction with no claim is left as it is. Several at once only when each is a claim sent, printed or
+              renewed (`ClaimSent`, `ClaimPrinted`, `Claim_Ren`), else `422` (`undo_one_at_a_time`, the program's words:
+              "That type of transaction cannot be undone as a group.  Please undo one at a time."). The program asks
+              first; the client asks the user before calling. Answers with the claims changed. Emits `claim.updated` for
+              each. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the
+              program owns the area.
+            permission: [ClaimSend]
+            billing_write: true
+            request:
+              type: object
+              required: [EtransNums]
+              properties:
+                EtransNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64}}
+            response:
+              type: object
+              required: [ClaimNums]
+              properties:
+                ClaimNums: {type: array, items: {type: integer, format: int64}, description: The claims set back to waiting to send.}
+            response_description: The claims changed.
 
       - path: etransmessagetexts
         table: EtransMessageText
