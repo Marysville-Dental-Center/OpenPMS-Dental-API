@@ -13134,12 +13134,12 @@ paths:
         `acknowledgeEras`; and the writers the program''s design found besides, added so the area moves whole: `updateEtransNote`,
         `deleteEra`, `addMissingEraSummaries`, `undoClaimSends`, `updateMultiVisitClaims`, `deleteProcedureClaimProcs`, `saveInsuranceHistoryClaimProcs`,
         `reassignClaimReferences`, `cancelNewClaim`, `setClaimPaymentRowOrder`, `transferClaimsPayAsTotal`, `transferInsuranceOverpayments`,
-        `detachClaimProcsFromPayPlan`, `runClaimsMaintenanceCheck`, `finalizeClaimPaymentDates` and `splitEraClaim`), and
-        by the workflow jobs `ClaimCreation` and `ClaimSubmission`. The program''s windows keep their screens and save through
-        them; estimates the windows show before saving come from `previewClaimEstimates`, so there is one estimate rule, the
-        API''s, and the ERA claim payment window''s rows from `previewEraClaim`. The API''s automatic writes skip a claim
-        another user holds open in Edit Claim (the program''s record lock) and take it up at the next run. With the program
-        owning the area, each answers `409` `claims_owned_by_program`. The program''s claims code for its other connections
+        `detachClaimProcsFromPayPlan`, `runClaimsMaintenanceCheck`, `finalizeClaimPaymentDates`, `splitEraClaim` and `applyNextInsuranceClaims`),
+        and by the workflow jobs `ClaimCreation` and `ClaimSubmission`. The program''s windows keep their screens and save
+        through them; estimates the windows show before saving come from `previewClaimEstimates`, so there is one estimate
+        rule, the API''s, and the ERA claim payment window''s rows from `previewEraClaim`. The API''s automatic writes skip
+        a claim another user holds open in Edit Claim (the program''s record lock) and take it up at the next run. With the
+        program owning the area, each answers `409` `claims_owned_by_program`. The program''s claims code for its other connections
         stays the program''s (the legacy path).'
     post:
       operationId: createClaim
@@ -30045,6 +30045,96 @@ paths:
                     - integer
                     - 'null'
                     format: int64
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /etranss/{EtransNum}/NextInsuranceClaims:
+    post:
+      operationId: applyNextInsuranceClaims
+      summary: Ask about and apply the next insurance's claims of a received claim of an ERA, as the automatically processed
+        ERAs report's Process Secondary Claims does.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - Reports
+      description: '`FormRpEraAutoProcessed.MenuItemProcessSecondaryClaims_Click` (decision 2026-12-16): for the claim `ClaimNum`
+        matched to the ERA''s claim `ClpSegmentIndex`, the program''s question by itself (`ClaimL.PromptForPrimaryOrSecondaryClaim`
+        for the next insurance, as the report calls it), applied as `sendClaims` applies it. Refused with `422` and the program''s
+        words, in its order: no claim of status `U`, `H`, `I` or `W` other than this one holds a procedure of it ("There are
+        no unsent claims for the procedures on the selected claim."); none of the next insurance''s claims is `U`, `H` or
+        `I` (`Claims.GetNextOrdinalClaimsNotReceived` with hold for in process: "There are unsent claim(s) for one or more
+        procedures on the selected claim, but none of them are for the next insurance with a status of ''Unsent'', ''Hold
+        Until Prior Received'', or ''Hold for In Process''. Please go to the account to send them."); the claim not `R`, or
+        the ERA''s claim not processed (`Hx835_Claim.IsProcessed`: "The selected claim must be received before claims of the
+        next insurance can be sent."). Then always the `409` `question` `next_insurance_claims` (the report asks it after
+        a medical claim too, never `primary_claims`), with the claims in `question.claimNums` and the choices `WaitingToSend`,
+        `Send`, `Print`, and `DoNothing` unless `ClaimPrimaryRecievedForceSecondaryStatus` is on; answered in `Answers`, it
+        writes as `sendClaims` describes: the claims `W` keeping their attachments and recalculated when `ClaimPrimaryReceivedRecalcSecondary`
+        is on, `Send` sending them (those that fail validation stay `W`) and receiving them as no payment if needed, `Print`
+        leaving them for the client to print and mark with `markClaimsPrinted` (`AskNextInsurance` false), `DoNothing` nothing.
+        The program checks no permission here beyond the report''s own (`Reports` for the automatically processed ERAs report),
+        so neither does this. Emits `claim.updated` and `claim.sent` for what it changes and sends. Feature `ClaimsArea` on
+        `/claims`; `409` `claims_owned_by_program` while the program owns the area.'
+      x-billing-write: true
+      parameters:
+      - name: EtransNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ClpSegmentIndex
+              - ClaimNum
+              properties:
+                ClpSegmentIndex:
+                  type: integer
+                  minimum: 0
+                ClaimNum:
+                  type: integer
+                  format: int64
+                Answers:
+                  $ref: '#/components/schemas/ClaimAnswers'
+      responses:
+        '200':
+          description: What the answer did.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ClaimNums:
+                    type: array
+                    items:
+                      type: integer
+                      format: int64
+                    description: The next insurance's claims the answer changed.
+                  Sent:
+                    type: array
+                    items:
+                      type: integer
+                      format: int64
+                    description: Those sent, for `Send`.
         '400':
           $ref: common.yaml#/components/responses/BadRequest
         '401':
