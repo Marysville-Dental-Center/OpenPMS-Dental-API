@@ -12295,10 +12295,11 @@ paths:
         saves each changed row as the program saves it, a received row only as the preference `InsEstRecalcReceived` allows;
         allowed fees from the blue book where the practice uses it (`AllowedFeeSchedsAutomate`), with its rows. Every window
         that saved a procedure, a plan, a subscriber, benefits, a fee schedule, an appointment or a patient and then recomputed
-        estimates calls this after its own save, with the same arguments; synchronous, so the window shows the estimates written.
-        The API''s own writes that change estimates (coverage dropped, procedures it writes) do the same themselves. `claimproc`
-        has one writer: the API. Emits `claimproc.updated` for the rows changed. Feature `ClaimsArea` on `/claims` (decision
-        2026-12-16); `409` `claims_owned_by_program` while the program owns the area.'
+        estimates calls this after its own save, with the same arguments (the plans, ortho, the history and loop lists the
+        caller passed, decision 2026-12-16 G13); synchronous, so the window shows the estimates written. The API''s own writes
+        that change estimates (coverage dropped, procedures it writes) do the same themselves. `claimproc` has one writer:
+        the API. Emits `claimproc.updated` for the rows changed. Feature `ClaimsArea` on `/claims` (decision 2026-12-16);
+        `409` `claims_owned_by_program` while the program owns the area.'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -12336,6 +12337,36 @@ paths:
                   type: boolean
                   default: false
                   description: 'The program''s `useProcDateOnProc`: the procedure''s own date for history and limits.'
+                PlanNums:
+                  type:
+                  - array
+                  - 'null'
+                  maxItems: 20
+                  items:
+                    type: integer
+                    format: int64
+                  description: 'The plans to estimate for, as the caller passes its plan list: null for the patient''s current
+                    plans; one plan as Ortho Auto Claims passes it; empty for none, as an interface message''s procedure passes
+                    empty plan lists (no estimate is made and none is removed).'
+                IsForOrtho:
+                  type: boolean
+                  default: false
+                  description: The program's `isForOrtho` (Ortho Auto Claims).
+                History:
+                  type: boolean
+                  default: false
+                  description: Count the benefits already used (`GetHistList`), as the callers that pass a history list do
+                    (adding a procedure in an appointment, setting procedures complete); off, as the program's calls without
+                    one.
+                Cumulative:
+                  type: boolean
+                  default: false
+                  description: Each procedure counts the pending benefits of those before it in `ProcNums`' order (the loop
+                    list those callers pass).
+                ExcludeOwnHistory:
+                  type: boolean
+                  default: false
+                  description: Leave the procedures' own rows out of the history, as Edit Procedure's close does.
       responses:
         '200':
           description: The rows written and those removed.
