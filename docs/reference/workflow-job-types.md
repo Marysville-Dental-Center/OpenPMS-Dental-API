@@ -56,8 +56,8 @@ and lists only what it can run):
 | `ClearinghouseCollection` | Collects replies from payers (acknowledgements, status, remittance, and predeterminations' answers as 835s with `CLP02` 25, each line's estimate an `OA 101` adjustment, which the client posts to its preauthorization) into `clearinghouse/reports`; keeps an answer's lapse date and notes for `workflow/predeterminations` |
 | `EraPosting` | The ERAs (835s) the API's own clearinghouse collects: imported into the practice's ERA records as the Open PMS program imports a report, and, for payers the practice set to post fully automatically, posted as claim payments as the program's fully automatic ERA posting posts them; what cannot be posted waits in the program's ERA list for staff, as before. Runs when a remittance is collected, and every 15 minutes for any left. The client no longer picks up 835s of this clearinghouse (`listClearinghouseReports`) once the feature is listed, so nothing is imported or posted twice; the other clearinghouses' reports and their posting stay the client's. One job per practice, made by the implementation; "Automatic ERA posting" below (decision 2026-12-12). Until the feature `EraPosting` is listed it is `WaitingForBillingEngine` |
 | `ReportImport` | The API's own clearinghouse's replies other than remittances (277CAs, 277s, 999s, 997s, TA1s, text reports and late 271s): imported into the practice's electronic transaction records as the Open PMS program's report retrieval imports them (the claims' acknowledgements and the payer's claim number, a late 271 attached to its 270), then acknowledged, so no workstation is needed for them. Runs when a report becomes available, and every 15 minutes for any left. One job per practice, made by the implementation; "Clearinghouse report import" below (decision 2026-12-16) |
-| `ClaimCreation` | Creates claims for completed procedures. **Waits for the billing engine** |
-| `ClaimSubmission` | Marks created claims sent and submits them as 837 batches. **Waits for the billing engine** |
+| `ClaimCreation` | Makes the claims for each day's completed procedures, at the day's end: the claims the program's Procedures Not Billed would list for that day, made as its New Claims button makes them (`createClaimsFromProcedures`), and the program's ortho auto claims. **Its schedule is the practice's** (`TriggerFrom` `Practice`): daily at the program's preference `ClaimCreationTime` (19:00 by default). One job per practice, made by the implementation; "Claims made and sent" below (decision 2026-12-16). Until the feature `ClaimsArea` is listed it is `WaitingForBillingEngine` |
+| `ClaimSubmission` | Sends every claim waiting to send (`W`) that passes the program's validation and whose procedures' attachments are completed, as `sendClaims` sends it, each by its payer's channel, and the predeterminations the practice sends automatically; holds the rest with their reason. One job per practice, made by the implementation; "Claims made and sent" below (decision 2026-12-16). Until the feature `ClaimsArea` is listed it is `WaitingForBillingEngine` |
 | `Statements` | The practice's billing statements: at the practice's times (`TriggerFrom` `Practice`: the program's scheduled processes with `ScheduledAction` `Statements`) it runs aging, deletes the last run's unsent e-mail and electronic statements, makes statements as the program's Billing Defaults say (per clinic where set), draws each from the practice's statement sheet layouts and files it, and e-mails it, sends it to the practice's electronic statement service, or puts it in a print batch for staff to print and mail (with an alert); the program's Billing Options and Billing List make and send statements as runs of it (`createBillingStatements`, `sendStatements`). One job per practice, made by the implementation; "Statements and aging" below (decision 2026-12-12). Until the feature `Statements` is listed it is `WaitingForBillingEngine` |
 | `Aging` | Recomputes and stores every family's aging at the practice's automated aging time (`TriggerFrom` `Practice`: the program's preference `AgingServiceTimeDue`), when a client asks (`runAging`), and as the first step of a statement run. One job per practice, made by the implementation; "Statements and aging" below (decision 2026-12-12). Until the feature `Aging` is listed it is `WaitingForBillingEngine` |
 | `RepeatingCharges` | The program's Tools > Repeating Charges, automated: daily at the practice's time (`TriggerFrom` `Practice`: the preference `RepeatingChargesAutomatedTime` while `RepeatingChargesAutomated` is on) it posts each repeating charge's due billing dates as completed procedures, makes their claims and allocates prepayments, as the program's tool does; the program's window runs it (`runRepeatingCharges`). One job per practice, made by the implementation; "The billing charges" below (decision 2026-12-12). Until the feature `RepeatingCharges` is listed it is `WaitingForBillingEngine` |
@@ -75,7 +75,8 @@ type:
 - *One run per missed date*, each doing its own date's work: `ClaimSnapshot`, one run per missed date, each for the
   procedures completed on its own due date, written once; `MetricsDigest`, one run per missed week, each for its
   own week; `PodiumInvitations`, one run per missed day, each for that day's visits, sent late (owner: "Send them
-  late"; the program only ever invited today's visits).
+  late"; the program only ever invited today's visits); `ClaimCreation`, one run per missed date, each making the claims of the
+  procedures completed on its own date, once (decision 2026-12-16).
 - *Today's work done, missed work recorded as missed:* work whose moment has passed and no longer means anything
   is an item `Skipped` `TooLate`, not sent or filed (owner: "Skip, record missed"). `StaffList` files today's lists
   once, and a passed day's lists not filed are `TooLate`; `AppointmentReminder` makes one run, and a stage whose
@@ -1252,6 +1253,36 @@ with three bug fixes the practice accepted (below).
 - Feature `ReportImport` on `/workflow/jobs`, listed once the job does all of the above. The Open PMS program
   release that ships with it no longer retrieves this clearinghouse's reports (`listClearinghouseReports` leaves
   it nothing to import), so no report computer is needed for it; the other clearinghouses are unchanged.
+
+**Claims made and sent** (`ClaimCreation`, `ClaimSubmission`, decision 2026-12-16). With the claims area the
+API's (feature `ClaimsArea` on `/claims`; `getClaimsOwner`), claims are made and sent by software, primary and
+secondary, and a person sees only a claim software cannot finish. Both jobs: one per practice (category
+`Claims`, `BillingWrite` true, `AllowsMultiple` false, no settings), made enabled by the implementation when it
+lists the feature; not deletable (`409` `job_required`). While the program owns the area (its preference Legacy
+Open Dental claims on, or not yet in the program) each pass does nothing and is recorded as skipped, not as
+missed. A claim another user holds open in Edit Claim (the program's record lock) is skipped and taken up at
+the next run.
+- *`ClaimCreation`:* daily at the practice's time, the program's preference `ClaimCreationTime` (`HH:mm:ss`,
+  19:00:00 when it is not set; `TriggerFrom` `Practice`, read before each scheduling decision, edited in the
+  program's setup; a value that is not a time raises the `NeedsPerson` alert `claim_creation_time_invalid`,
+  resolved when it is one). A run makes the claims for the procedures completed on its date that the program's
+  Procedures Not Billed would list (completed, with insurance to bill, on no claim of that coverage), with that
+  report's own selection, as its New Claims button makes them without asking (`CreateClaimFromWrapper` with no
+  prompts; `createClaimsFromProcedures` step for step), and the program's ortho auto claims
+  (`Claims.CreateClaimForOrthoProc`). A claim the program would have asked a question about, or refused, is not
+  made: its item is `Skipped` with the program's words, and a `NeedsPerson` alert (`Action` `OpenClaim` or
+  the patient's account) waits for a person. A person may still make a claim by hand sooner. *Catching up:* a
+  date missed while the API was down gets its own run when it is back, once, each for its own date.
+- *`ClaimSubmission`:* sends every claim `W` (waiting to send) as `sendClaims` does, each by its payer's channel
+  (electronic, fax, mail), and the predeterminations the practice has sent automatically, once their procedures
+  are decided (`workflow/predeterminations`). It runs when a claim becomes `W` (a claim made, a primary received
+  setting its secondary `W`) and every 15 minutes for any left (its own `Interval` trigger, which the practice
+  may change). A claim it cannot send stays `W` and is held with its reason, one item and the event
+  `claim.held`: missing data (the program's validation, `validateClaims`), attachments a procedure's provider has
+  not completed (`getProcedureAttachments`; it goes by itself once they are), or a refused send; each is a
+  `NeedsPerson` alert in the work list (`OpenClaim`, or `CompleteAttachments` for the provider), resolved when the
+  cause clears. Resend (`resendClaim`) and retry (`retryClaim`) are a person's sends of the same kind; a failed
+  delivery is retried by software by its class (`ClearinghouseFailureClass`).
 
 A job type with `Availability: WaitingForBillingEngine` is listed so clients can show it, but a job of
 that type cannot be enabled until the implementation has the billing engine.

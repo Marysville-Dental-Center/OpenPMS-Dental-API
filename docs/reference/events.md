@@ -233,6 +233,8 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `claim.deleted` | `/claims` | A claim was deleted. | `ClaimView` |
 | `claim.split` | `/claims` | Procedures were moved from a claim to a new claim. | `ClaimView` |
 | `claim.sent` | `/claims` | A claim was marked sent. | `ClaimView` |
+| `claim.received` | `/claims` | A claim was received: every procedure on it has its insurance payment entered. | `ClaimView` |
+| `claim.owner.updated` | `/claims` | The component that owns the claims area changed. | `ClaimView` |
 | `claimproc.updated` | `/claimprocs` | A claim procedure was updated. | `ClaimView`, `AccountModule`, `TPModule` |
 | `claimproc.deleted` | `/claimprocs` | A claim procedure was deleted. | `ClaimView`, `AccountModule`, `TPModule` |
 | `claimproc.created` | `/claimprocs` | A claim procedure row was created by an action (supplemental payments). | `ClaimView`, `AccountModule`, `TPModule` |
@@ -242,6 +244,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `claimtracking.created` | `/claimtrackings` | A claim tracking entry was created. | `ClaimView` |
 | `claimtracking.updated` | `/claimtrackings` | A claim tracking entry was updated. | `ClaimView` |
 | `claimtracking.deleted` | `/claimtrackings` | A claim tracking entry was deleted. | `ClaimView` |
+| `etrans.updated` | `/etranss` | A electronic transaction record was updated. | `ClaimView` |
 | `eobattach.created` | `/eobattaches` | A EOB attachment was created. | `ClaimView` |
 | `eobattach.deleted` | `/eobattaches` | A EOB attachment was deleted. | `ClaimView` |
 | `discountplan.created` | `/discountplans` | A discount plan was created. | any signed-in user |
@@ -959,6 +962,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `workflow.alert.updated` | `/workflow/alerts` | An unresolved alert's title, detail or severity changed without its condition happening again (a renamed maintenance item, a new count). Feature `AlertRecipients` on `/workflow/alerts`. | any signed-in user |
 | `workflow.alert.cleared` | `/workflow/alerts` | An alert was resolved: its job succeeded again, or the condition went away. | any signed-in user |
 | `workflow.predetermination.updated` | `/workflow/predeterminations` | A procedure's predetermination changed: decided, sent, answered or lapsed. The event names the procedure and its patient. | `TPModule`, `AppointmentsModule` |
+| `claim.held` | `/claims` | A claim waiting to send was not sent, with its reason: missing data, attachments a procedure's provider has not completed, or a refused send. Feature `ClaimsArea` (decision 2026-12-16). | `ClaimView` |
 | `workflow.statementmailing.created` | `/workflow/statementmailings` | A print batch of mail statements is ready to print. | `Billing` |
 | `workflow.statementmailing.updated` | `/workflow/statementmailings` | A print batch was printed, mailed or cancelled. | `Billing` |
 | `speech.job.queued` | `/speech/jobs` | A job is waiting for the transcription service: created, retried, or its lease lapsed. Only to the job's reviewers and the transcription service; no PatNum. | `SpeechReviewers`, `SpeechTranscriber` |

@@ -107,6 +107,25 @@ components:
           type: array
           description: Field-level validation errors.
           items: {$ref: '#/components/schemas/FieldError'}
+        question:
+          type: object
+          description: >-
+            For `409` with `code` `question`: something the operation needs a person to answer before it goes on, as the
+            Open PMS program asks in a message box (a claims operation's prompt, for example). The client asks the user and
+            sends the same request again with the answer under the question's `code` in the request's `Answers`. Nothing was
+            written (decision 2026-12-16).
+          required: [code, text, choices]
+          properties:
+            code: {type: string, description: 'A stable code for the question, for example `zero_fee_procedures`.'}
+            text: {type: string, description: 'The question in the program''s words, without patient data.'}
+            choices:
+              type: array
+              items:
+                type: object
+                required: [value, label]
+                properties:
+                  value: {type: string}
+                  label: {type: string}
     FieldError:
       type: object
       required: [field, code]

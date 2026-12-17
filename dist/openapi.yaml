@@ -11558,6 +11558,48 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /claimpayments/Fix:
+    post:
+      operationId: fixInsurancePayments
+      summary: Make the insurance payments missing for received claims, as the program's Ins Pay Fix tool does.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: '`FormInsPayFix`: for each claim with received procedure rows attached to no insurance payment, one payment
+        for them, as the tool makes it. Answers with how many were made. Feature `ClaimsArea` on `/claims`.'
+      x-billing-write: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      x-no-body: true
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - PaymentsCreated
+                properties:
+                  PaymentsCreated:
+                    type: integer
+                    minimum: 0
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /claimpayments/{ClaimPaymentNum}:
     get:
       operationId: getClaimPayment
@@ -11655,7 +11697,8 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: Refused with 409 while an EOB is attached or the payment is on a deposit; its claim procedures are detached
-        first.
+        first. With the feature `ClaimsArea` on `/claims`, the payment's create, update and delete are the program's insurance
+        payment window's (`ClaimPayments`), step for step, with its security log (decision 2026-12-16).
       x-billing-write: true
     parameters:
     - name: ClaimPaymentNum
@@ -11665,6 +11708,129 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /claimpayments/{ClaimPaymentNum}/Attach:
+    post:
+      operationId: attachClaimsToClaimPayment
+      summary: Attach received claims to an insurance payment, as the batch payment window does.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - InsPayEdit
+      description: '`FormClaimPayBatch`''s attach: every received, unattached procedure row of the listed claims gets the
+        payment''s `ClaimPaymentNum` and its date; the payment becomes partial while its amount and the attached total differ.
+        Feature `ClaimsArea` on `/claims`.'
+      x-billing-write: true
+      parameters:
+      - name: ClaimPaymentNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ClaimNums
+              properties:
+                ClaimNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimPayment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /claimpayments/{ClaimPaymentNum}/Detach:
+    post:
+      operationId: detachClaimsFromClaimPayment
+      summary: Detach claims from an insurance payment, as the batch payment window does.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - InsPayEdit
+      description: The claims' procedure rows lose the payment (`ClaimPaymentNum` 0), as the program detaches them; refused
+        while the payment is on a deposit (`409`). Feature `ClaimsArea` on `/claims`.
+      x-billing-write: true
+      parameters:
+      - name: ClaimPaymentNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ClaimNums
+              properties:
+                ClaimNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimPayment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
   /claimprocs:
     get:
       operationId: listClaimProcs
@@ -11811,6 +11977,106 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ClaimProcList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /claimprocs/Recompute:
+    post:
+      operationId: recomputeClaimEstimates
+      summary: Recompute and save a patient's insurance estimates, as the program's estimate code does.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimView
+      - TPModule
+      - ChartModule
+      - AccountModule
+      - AppointmentsModule
+      - ProcEdit
+      - ProcComplEdit
+      - InsPlanEdit
+      - FeeSchedEdit
+      - PatientEdit
+      description: 'The program''s estimate writers (`Procedures.ComputeEstimates` and `ComputeEstimatesForAll`, `ClaimProcs.CreateEst`,
+        `ComputeBaseEst`, `Synch`, the ortho case path) step for step: reads the patient''s coverage, benefits, history and
+        fees, works out every estimate row of the procedures given (all the patient''s procedures when none is given), and
+        saves each changed row as the program saves it, a received row only as the preference `InsEstRecalcReceived` allows;
+        allowed fees from the blue book where the practice uses it (`AllowedFeeSchedsAutomate`), with its rows. Every window
+        that saved a procedure, a plan, a subscriber, benefits, a fee schedule, an appointment or a patient and then recomputed
+        estimates calls this after its own save, with the same arguments; synchronous, so the window shows the estimates written.
+        The API''s own writes that change estimates (coverage dropped, procedures it writes) do the same themselves. `claimproc`
+        has one writer: the API. Emits `claimproc.updated` for the rows changed. Feature `ClaimsArea` on `/claims` (decision
+        2026-12-16); `409` `claims_owned_by_program` while the program owns the area.'
+      x-billing-write: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                ProcNums:
+                  type:
+                  - array
+                  - 'null'
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                  description: The procedures whose estimates to recompute; null for all the patient's (`ComputeEstimatesForAll`).
+                IsInitialEntry:
+                  type: boolean
+                  default: false
+                  description: 'The program''s `isInitialEntry`: a procedure just added.'
+                IsClaimProcRemoveNeeded:
+                  type: boolean
+                  default: false
+                  description: 'The program''s `isClaimProcRemoveNeeded`: remove estimates of coverage the patient no longer
+                    has.'
+                UseProcDateOnProc:
+                  type: boolean
+                  default: false
+                  description: 'The program''s `useProcDateOnProc`: the procedure''s own date for history and limits.'
+      responses:
+        '200':
+          description: The rows written and those removed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - Changed
+                - Deleted
+                properties:
+                  Changed:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ClaimProc'
+                  Deleted:
+                    type: array
+                    items:
+                      type: integer
+                      format: int64
+                    description: The estimate rows removed.
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -12011,6 +12277,65 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /claimprocs/{ClaimProcNum}/Save:
+    post:
+      operationId: saveClaimProc
+      summary: Save the Claim Procedure window, as the program's save does.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimView
+      - InsPayEdit
+      - InsPayCreate
+      description: '`FormClaimProc`''s save: the row''s amounts, status, dates, remarks and provider as the window changed
+        them, with the window''s checks and their permissions (`InsPayEdit` and `InsPayCreate` for payments, `ClaimProcReceivedEdit`
+        for a received row, `InsWriteOffEdit` within its date limit for write-offs, `ClaimSentEdit` for a sent claim''s row,
+        `ClaimProcClaimAttachedProvEdit` for the provider, `ClaimProcFieldsBilledToInsEdit` for the billed amounts); the claim''s
+        totals recomputed; the security log. Emits `claimproc.updated`. Feature `ClaimsArea` on `/claims`.'
+      x-billing-write: true
+      parameters:
+      - name: ClaimProcNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaimProcUpdate'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimProc'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
   /claimprocs/{ClaimProcNum}/Supplemental:
     post:
       operationId: createSupplementalClaimProc
@@ -12188,8 +12513,24 @@ paths:
           $ref: '#/components/responses/BadRequest'
         default:
           $ref: '#/components/responses/Problem'
-      description: Claims, pre-authorizations and other claim types. `Outstanding=true` with `DateSentBefore` gives the follow-up
+      description: 'Claims, pre-authorizations and other claim types. `Outstanding=true` with `DateSentBefore` gives the follow-up
         list of claims sent and not paid.
+
+        **The claims area moves to the API whole** (feature `ClaimsArea` on `/claims`, decision 2026-12-16). With the feature
+        listed and the program''s preference Legacy Open Dental claims off (`getClaimsOwner`), the API is the one writer of
+        `claim`, `claimproc` (every status: estimates included), `claimattach`, `claimattachkind`, `claimtracking`, `claimvalcodelog`,
+        `claimcondcodelog`, `claimsnapshot`, `claimpayment` (its deposit link only), the claims'' `etrans` and message texts,
+        `etrans835`, `etrans835attach` and the clearinghouse''s batch number: claims are made, validated, sent, resent, retried,
+        printed, edited, split, deleted, tracked and paid through these operations, each the program''s own logic step for
+        step (`recomputeClaimEstimates`, `createClaimsFromProcedures`, `validateClaims`, `sendClaims`, `resendClaim`, `retryClaim`,
+        `markClaimsPrinted`, `saveClaimEdit`, `deleteClaimWithProcedures`, `splitClaim`, `saveClaimProc`, `receiveClaimPayment`,
+        `createSupplementalClaimProc`, `setPendingSupplementalClaimProc`, `createClaimPaymentBatch`, `attachClaimsToClaimPayment`,
+        `detachClaimsFromClaimPayment`, `fixInsurancePayments`, `zeroOutClaims`, `updateClaimsCustomTracking`, `assignClaimTrackings`,
+        `attachEraClaim`, `detachEraClaim`, `receiveEraClaim`, `autoProcessEra`, `finalizeEraPayment`, `acknowledgeEras`),
+        and by the workflow jobs `ClaimCreation` and `ClaimSubmission`. The program''s windows keep their screens and save
+        through them. The API''s automatic writes skip a claim another user holds open in Edit Claim (the program''s record
+        lock) and take it up at the next run. With the program owning the area, each answers `409` `claims_owned_by_program`.
+        The program''s claims code for its other connections stays the program''s (the legacy path).'
     post:
       operationId: createClaim
       summary: Create a claim.
@@ -12238,6 +12579,466 @@ paths:
         to the plan's and the procedures'. Status starts as Waiting to send (`W`), or Unsent (`U`) when the practice holds
         new claims.
       x-billing-write: true
+  /claims/CustomTracking:
+    post:
+      operationId: updateClaimsCustomTracking
+      summary: Set claims' custom tracking status, with a note, as the program's tracking update does.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - UpdateCustomTracking
+      description: For each claim, a claim tracking entry with the status, error and note, and the claim's `CustomTracking`
+        set to the status, as the program's custom tracking window writes them. Feature `ClaimsArea` on `/claims`.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ClaimNums
+              properties:
+                ClaimNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                TrackingDefNum:
+                  type: integer
+                  format: int64
+                  description: A claim custom-tracking status definition; 0 for none where the practice allows it.
+                TrackingErrorDefNum:
+                  type: integer
+                  format: int64
+                  description: An error definition; 0 for none.
+                Note:
+                  type: string
+      responses:
+        '204':
+          description: Set.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /claims/FromProcedures:
+    post:
+      operationId: createClaimsFromProcedures
+      summary: Make claims for a patient's procedures, as the program's New Claim does.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimView
+      description: 'The Open PMS program''s claim creation (`ClaimL.GetCreateClaimDataWrapper`, `CreateClaimFromWrapper`,
+        `CreateClaim`, `AccountModules.CreateClaim`) as one operation, step for step, with the program''s choices as the request:
+        the procedures, the claim type (`P`, `S`, `PreAuth`, `Med`, `Other`) and, for `Other` and a pre-authorization, the
+        coverage. It makes the primary claim `W` (waiting to send), the secondary `H` (hold until the primary is received)
+        when the patient has a secondary plan, a tertiary `U`; refuses what the program refuses (diagnosis counts, a plan
+        set not to bill insurance, a procedure already on the plan''s claim, mixed clinics or places of service), with `422`
+        `claim_not_made` and the program''s words in the problem''s `detail`; marks a claim of a multi-visit group in process
+        `I`; follows the preferences `ClaimZeroDollarProcBehavior` and `ClaimEditRequireNoMissingData`; and writes the claim
+        identifier, the codes sent, the default claim note, ortho fields, the claim snapshot when the practice takes them
+        at creation, and the security log, under the caller. **The program''s prompts stay prompts:** where the program asks
+        (a zero-fee procedure, a medical claim''s EOB, whether to make the secondary now), the answer is `409` with code `question`
+        and the problem''s `question` (its `code`, the program''s words and the choices); the client asks the user and sends
+        the same request again with the answer in `Answers`, by the question''s code. Pre-authorizations (the Treatment Plan''s,
+        `PreAuthClaims.Create`) and Procedures Not Billed''s batch (`Source` `ProcNotBilled`, which also needs `NewClaimsProcNotBilled`)
+        are this operation too. The estimates of the procedures are written first, as `recomputeClaimEstimates` does. A claim
+        carries its procedures'' attachments (`getProcedureAttachments`): the chosen images as its `claimattach` rows, the
+        narratives in its `Narrative`. Emits `claim.created` for each claim. Feature `ClaimsArea` on `/claims` (decision 2026-12-16);
+        `409` `claims_owned_by_program` while the program owns the area (`getClaimsOwner`).'
+      x-billing-write: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              - ProcNums
+              - ClaimType
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                ProcNums:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: integer
+                    format: int64
+                  description: The procedures to bill (completed; treatment planned for a pre-authorization).
+                ClaimType:
+                  type: string
+                  enum:
+                  - P
+                  - S
+                  - PreAuth
+                  - Med
+                  - Other
+                  description: '`P` makes the primary claim and, as the program does, the secondary and tertiary after it.'
+                PlanNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  description: 'For `Other` and `PreAuth`: the plan chosen.'
+                InsSubNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  description: 'For `Other` and `PreAuth`: the subscriber chosen.'
+                PatRelat:
+                  type:
+                  - string
+                  - 'null'
+                  description: 'For `Other`: the patient''s relationship to the subscriber (the program''s `Relat` name).'
+                Source:
+                  type: string
+                  enum:
+                  - Account
+                  - TreatPlan
+                  - ProcNotBilled
+                  default: Account
+                  description: Which of the program's windows makes it, for the steps that differ by window.
+                Answers:
+                  $ref: '#/components/schemas/ClaimAnswers'
+      responses:
+        '200':
+          description: The claims made, in the order the program makes them.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimCreateResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /claims/Owner:
+    get:
+      operationId: getClaimsOwner
+      summary: Say which component owns the claims area for this database.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission: []
+      description: 'One owner per database (decision 2026-12-16). The program preference **Legacy Open Dental claims** (`ClaimsLegacyProgram`,
+        off by default) says which: off, the API owns the whole claims area (its tables listed in the `ClaimsArea` feature)
+        and the program''s windows save through these operations; on, the program keeps its own claims code and its own connections,
+        exactly as it had them, and the API''s claims operations answer `409` `claims_owned_by_program`, its `ClaimCreation`,
+        `ClaimSubmission`, `EraPosting` and `ReportImport` jobs do nothing (each pass recorded as skipped, not missed), while
+        its own clearinghouse still serves a program that sends to it. A database whose program has no such preference yet
+        (a release before the move) is the program''s: the API writes no claim until the preference exists and is off. `InFlight`
+        says whether the owner may change now. Read by anyone signed in.'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimsOwner'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: setClaimsOwner
+      summary: Change which component owns the claims area, when nothing is in flight.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'Sets the program preference `ClaimsLegacyProgram`, as the program''s Setup does through this operation.
+        Refused with `409` `claims_in_flight` while anything of the area is under way in the API: a claim queued or held for
+        sending, a delivery not finished, an ERA posting or report import running (`InFlight` names them), so the two never
+        write at once. Entered in the security log (`Setup`). Emits `claim.owner.updated`.'
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - LegacyProgram
+              properties:
+                LegacyProgram:
+                  type: boolean
+                  description: 'true: the program owns the claims area; false: the API.'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimsOwner'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /claims/Printed:
+    post:
+      operationId: markClaimsPrinted
+      summary: Mark claims printed, as the program does after printing their claim forms.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimSend
+      description: 'The client draws and prints the claim form itself (read only); this records it as the program''s `Etranss.SetClaimSentOrPrinted`
+        with a printed transaction: an `etrans` per claim, the claim `S` with `DateSent` (and `DateSentOrig` the first time),
+        unless it is received or held in process. A claim with a procedure whose attachments are not completed is refused
+        (`409` `attachments_incomplete`). Emits `claim.sent`. Feature `ClaimsArea` on `/claims`.'
+      x-billing-write: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ClaimNums
+              properties:
+                ClaimNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                DateSent:
+                  type: string
+                  format: date
+                  description: Today if left out.
+      responses:
+        '204':
+          description: Marked.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /claims/Send:
+    post:
+      operationId: sendClaims
+      summary: Send claims to their payers, as the program's Send Claims does.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimSend
+      description: 'Builds the 837 for the claims (the program''s `X837_5010`, for the OpenPMS API connection), numbers the
+        batch (`clearinghouse.LastBatchNumber`, wrapping at 999), writes the batch''s `etrans` and message text, marks each
+        claim sent as `Etranss.SetClaimSentOrPrinted` and `Claims.SetClaimSent` do (`S`, `DateSent`, `DateSentOrig` the first
+        time; a claim received `R` or held in process `I` keeps its status), corrects the claim fee as the 837 is made, and
+        hands the batch to the clearinghouse in process, whose 999 is written as the program''s `ImportAck` writes it; each
+        claim then goes by its payer''s channel (`deliveries`). All or nothing: `422` `claims_invalid` when a claim fails
+        validation (`validateClaims`; the problem''s `errors` name each claim), `409` `attachments_incomplete` when a procedure
+        on a claim needs attachments its provider has not completed, naming the procedures (no send-anyway; the claim goes
+        by itself once they are completed, decision 2026-12-16). The `ClaimSubmission` job sends the same way. Emits `claim.sent`
+        for each claim. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area.'
+      x-billing-write: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ClaimNums
+              properties:
+                ClaimNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimSendResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /claims/Validate:
+    post:
+      operationId: validateClaims
+      summary: Check claims as the program's Send Claims checks them, without sending.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimSend
+      - ClaimView
+      description: 'For each claim, what the program''s checks find: `Eclaims.GetMissingData` and the 837''s own validation
+        for the format the claim goes in (5010 dental, professional or institutional), the Send Claims window''s checks and
+        the send-time refusals (`ClaimL.SendClaimSendQueueItems`); and whether a procedure on it still needs attachments its
+        provider has not completed (`getProcedureAttachments`). A claim with `MissingData` is not sent; the work list shows
+        its reasons. Writes nothing. Feature `ClaimsArea` on `/claims`.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ClaimNums
+              properties:
+                ClaimNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+      responses:
+        '200':
+          description: One result per claim, in the order asked.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimValidationList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /claims/ZeroOut:
+    post:
+      operationId: zeroOutClaims
+      summary: Close claims with zero-dollar payments, as Outstanding Insurance's Zero Claims does.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - SecurityAdmin
+      description: '`RpOutstandingIns.ZeroClaims`: each claim''s procedures received with nothing paid, the claim received.
+        Pre-authorizations are refused (`422` `preauth`), as in the program. Emits `claim.received` for each. Feature `ClaimsArea`
+        on `/claims`.'
+      x-billing-write: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ClaimNums
+              properties:
+                ClaimNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+      responses:
+        '204':
+          description: Closed.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /claims/{ClaimNum}:
     get:
       operationId: getClaim
@@ -12346,6 +13147,284 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /claims/{ClaimNum}/Delete:
+    post:
+      operationId: deleteClaimWithProcedures
+      summary: Delete a claim as Edit Claim and Send Claims delete it.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimDelete
+      description: 'The program''s claim delete: refused as the program refuses (payments attached, a check, a received claim;
+        `409` with the program''s words); the claim''s procedures go back to estimates or are removed as the program does,
+        its transactions are detached, the security log (`ClaimDelete`) is written. Emits `claim.deleted`. Feature `ClaimsArea`
+        on `/claims`.'
+      x-billing-write: true
+      parameters:
+      - name: ClaimNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/IfMatch'
+      x-no-body: true
+      responses:
+        '204':
+          description: Deleted.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /claims/{ClaimNum}/ReceivePayment:
+    post:
+      operationId: receiveClaimPayment
+      summary: Enter an insurance payment on a claim, by total, by procedure or as a supplemental payment.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - InsPayCreate
+      description: 'Edit Claim''s By Total, By Procedure and Supplemental: the claim''s procedures'' paid amounts, write-offs
+        and deductibles as entered, marked received (`DateCP`, `DateEntry`), the claim''s totals, `R` with `DateReceived`
+        once every procedure is received, the security log `InsPayCreate`, the claim snapshot when taken at payment, blue
+        book data, and the program''s follow-ups: the secondary claims recalculated (`CalculateAndUpdateSecondaries`, `ClaimPrimaryReceivedRecalcSecondary`)
+        and **the secondary after the primary** (`ClaimL.PromptForPrimaryOrSecondaryClaim`): the next insurance''s claims
+        set to `W`, or, where the program asks, a `409` `question` (for example whether to send the secondary now) answered
+        with `Answers`. A `W` secondary is then sent by the `ClaimSubmission` job like any other. Emits `claim.received` when
+        the claim becomes received. Feature `ClaimsArea` on `/claims`.'
+      x-billing-write: true
+      parameters:
+      - name: ClaimNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaimPaymentEntry'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Claim'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /claims/{ClaimNum}/Resend:
+    post:
+      operationId: resendClaim
+      summary: Send a claim again, as an original or as a replacement, as Edit Claim's Resend does.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimSend
+      description: 'As the program''s Resend: `AsReplacement` sets the claim''s `CorrectionType` to replacement; otherwise
+        it stays original and `DateResent` and `DateSent` become today. Then the claim is sent as `sendClaims` sends it, with
+        the same refusals (`422` `claims_invalid`, `409` `attachments_incomplete`). Emits `claim.sent`. Feature `ClaimsArea`
+        on `/claims`.'
+      x-billing-write: true
+      parameters:
+      - name: ClaimNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                AsReplacement:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Claim'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /claims/{ClaimNum}/Retry:
+    post:
+      operationId: retryClaim
+      summary: Send a claim's failed delivery again and mark the claim sent.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimSend
+      description: 'A retry is a send: the claim''s latest delivery''s failed parts are sent again as `retryClearinghouseDelivery`
+        sends them (optionally on `Channel`, with its warning when the claim may be with the payer), and the claim is marked
+        as the send marks it: `S` with `DateSent` the server''s date, unless it is received `R` or held in process `I`; hold
+        until the primary is received `H` becomes `S`; `DateSentOrig` kept; one `ClaimSend` security log entry under the caller;
+        no new `etrans` and no claim tracking. A retry by mail is recorded by its mailing''s print instead. `409` `attachments_incomplete`
+        while a procedure''s attachments are not completed, `409` `not_failed` when nothing failed. A part the implementation
+        retries by itself (`ClearinghouseFailureClass`) marks the claim the same way once confirmed. Emits `claim.sent`. Feature
+        `ClaimsArea` on `/claims`.'
+      x-billing-write: true
+      parameters:
+      - name: ClaimNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                Channel:
+                  type: string
+                  enum:
+                  - Electronic
+                  - Fax
+                  - Mail
+                  description: Another channel than the failed one.
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Claim'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /claims/{ClaimNum}/Save:
+    post:
+      operationId: saveClaimEdit
+      summary: Save the Edit Claim window, as the program's save does.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimView
+      description: '`ClaimEdit.UpdateClaim` step for step: the claim''s fields, its procedures'' rows as the window changed
+        them, its attached images (`claimattach`, written again on every save as the program does, with each image''s kind
+        in `claimattachkind`), its value codes and condition codes; the claim''s totals recomputed, and the security log as
+        the program writes it. A sent claim needs `ClaimSentEdit` (within its date limit), a sent pre-authorization `PreAuthSentEdit`,
+        a change of history `ClaimHistoryEdit`. A change to the narrative or the attached images reopens the completed attachments
+        of the claim''s procedures (`getProcedureAttachments`). Emits `claim.updated`. Feature `ClaimsArea` on `/claims`.'
+      x-billing-write: true
+      parameters:
+      - name: ClaimNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaimEditSave'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Claim'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
   /claims/{ClaimNum}/Sent:
     post:
       operationId: markClaimSent
@@ -12428,7 +13507,7 @@ paths:
       - ClaimEdit
       description: The listed procedures leave this claim for a new claim of the same type, coverage and dates; both claims'
         totals are recomputed. Refused with 409 if a listed procedure is not on the claim, has a payment attached, or would
-        leave the claim empty.
+        leave the claim empty. With the feature `ClaimsArea`, as the program's `InsertSplitClaim` does it, step for step.
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -12665,6 +13744,61 @@ paths:
         custom-tracking status definition; it is required when the practice does not allow "none". `TrackingErrorDefNum` names
         an error definition. The claim's `CustomTracking` is set to the newest status. Written by staff and by the workflow
         job that follows claims up.
+  /claimtrackings/Assign:
+    post:
+      operationId: assignClaimTrackings
+      summary: Assign claims to a user for follow-up, as Outstanding Insurance does.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - UpdateCustomTracking
+      description: '`ClaimTrackings.Assign`: each claim''s follow-up entry given the user (one made where the claim has none),
+        as the Outstanding Insurance report''s Assign to Me and Assign to User do. Feature `ClaimsArea` on `/claims`.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ClaimNums
+              - UserNum
+              properties:
+                ClaimNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                UserNum:
+                  type: integer
+                  format: int64
+                  description: The user assigned; 0 to unassign.
+      responses:
+        '200':
+          description: The tracking entries after the change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimTrackingList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /claimtrackings/{ClaimTrackingNum}:
     get:
       operationId: getClaimTracking
@@ -27389,6 +28523,52 @@ paths:
       description: 'The log of every claim, eligibility, status and remittance transaction, and of claims printed or sent
         outside the clearinghouse. Read-only here: rows are written by the clearinghouse part, by `Sent` and by the client.
         The raw text is in `etransmessagetexts`.'
+  /etranss/AcknowledgeEras:
+    post:
+      operationId: acknowledgeEras
+      summary: Mark automatically processed ERAs as reviewed, as their report does.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - InsPayCreate
+      description: 'The automatically processed ERAs report''s Acknowledge: each ERA''s summary approved (`etrans835.IsApproved`).
+        Feature `ClaimsArea` on `/claims`.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - EtransNums
+              properties:
+                EtransNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+      responses:
+        '204':
+          description: Acknowledged.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /etranss/{EtransNum}:
     get:
       operationId: getEtrans
@@ -27424,6 +28604,311 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /etranss/{EtransNum}/AttachClaim:
+    post:
+      operationId: attachEraClaim
+      summary: Match a claim of an ERA to a claim of the practice, as the ERA claim select window does.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - InsPayCreate
+      description: '`FormEtrans835ClaimSelect`: the ERA''s claim (its `ClpSegmentIndex`) is matched to `ClaimNum` (an `etrans835attach`,
+        replacing an earlier match of that claim of the ERA). Feature `ClaimsArea` on `/claims` (decision 2026-12-16).'
+      x-billing-write: true
+      parameters:
+      - name: EtransNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ClpSegmentIndex
+              - ClaimNum
+              properties:
+                ClpSegmentIndex:
+                  type: integer
+                  minimum: 0
+                ClaimNum:
+                  type: integer
+                  format: int64
+      responses:
+        '204':
+          description: Matched.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /etranss/{EtransNum}/AutoProcess:
+    post:
+      operationId: autoProcessEra
+      summary: Post what can be posted of an ERA, as the ERA window's automatic button does.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - InsPayCreate
+      description: The program's semi-automatic posting of one ERA (`TryAutoProcessEraEob` for each claim, not fully automatic),
+        the same rows as the `EraPosting` job's posting; what cannot be posted is left, with the program's reason for each
+        claim. Feature `ClaimsArea` on `/claims`.
+      x-billing-write: true
+      parameters:
+      - name: EtransNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      x-no-body: true
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - Posted
+                - Left
+                properties:
+                  Posted:
+                    type: array
+                    items:
+                      type: integer
+                      format: int64
+                    description: The claims posted.
+                  Left:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                      - ClpSegmentIndex
+                      - Reason
+                      properties:
+                        ClpSegmentIndex:
+                          type: integer
+                        ClaimNum:
+                          type:
+                          - integer
+                          - 'null'
+                          format: int64
+                        Reason:
+                          type: string
+                          description: The program's words.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /etranss/{EtransNum}/DetachClaim:
+    post:
+      operationId: detachEraClaim
+      summary: Undo the match of a claim of an ERA, as the ERA window does.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - InsPayCreate
+      description: The ERA's claim is no longer matched to a claim of the practice. Feature `ClaimsArea` on `/claims`.
+      x-billing-write: true
+      parameters:
+      - name: EtransNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ClpSegmentIndex
+              properties:
+                ClpSegmentIndex:
+                  type: integer
+                  minimum: 0
+      responses:
+        '204':
+          description: Unmatched.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /etranss/{EtransNum}/Finalize:
+    post:
+      operationId: finalizeEraPayment
+      summary: Make the insurance payment of a posted ERA, as the ERA window's finalize does.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - InsPayCreate
+      description: 'Once every claim of the ERA is received and the amounts equal the ERA''s (`TryFinalizeBatchPayment`):
+        one insurance payment for the ERA''s check or transfer, its claim rows attached, the deposit when the practice makes
+        them automatically, the security log `InsPayCreate`, the ERA''s status; `409` with the program''s words when it cannot
+        be finalized yet. Emits `claimpayment.created`. Feature `ClaimsArea` on `/claims`.'
+      x-billing-write: true
+      parameters:
+      - name: EtransNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                PayType:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  description: An insurance payment type definition; the program's choice from the ERA's payment method if
+                    left out.
+                Note:
+                  type: string
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - ClaimPaymentNum
+                properties:
+                  ClaimPaymentNum:
+                    type: integer
+                    format: int64
+                  DepositNum:
+                    type:
+                    - integer
+                    - 'null'
+                    format: int64
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /etranss/{EtransNum}/ReceiveClaim:
+    post:
+      operationId: receiveEraClaim
+      summary: Post one claim of an ERA by hand, as the ERA claim payment window does.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - InsPayCreate
+      description: '`FormEtrans835ClaimPay`: the matched claim''s payment entered from the ERA''s lines as the user reviewed
+        them (the program''s `ImportEraClaimData` and its receive step): split claims, supplemental rows, each procedure row''s
+        amounts, remarks, adjustment codes and ERA link, the claim received, the security log, and the secondary after the
+        primary as `receiveClaimPayment` (`409` `question`, `Answers`). Emits `claim.received`. Feature `ClaimsArea` on `/claims`.'
+      x-billing-write: true
+      parameters:
+      - name: EtransNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ClpSegmentIndex
+              - ClaimNum
+              - Payment
+              properties:
+                ClpSegmentIndex:
+                  type: integer
+                  minimum: 0
+                ClaimNum:
+                  type: integer
+                  format: int64
+                Payment:
+                  $ref: '#/components/schemas/ClaimPaymentEntry'
+      responses:
+        '204':
+          description: Posted.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /evaluationcriteriondefs:
     get:
       operationId: listEvaluationCriterionDefs
@@ -81275,16 +82760,23 @@ paths:
         \ electronic transaction records as the Open PMS program's report retrieval imports them (the claims' acknowledgements\
         \ and the payer's claim number, a late 271 attached to its 270), then acknowledged, so no workstation is needed for\
         \ them. Runs when a report becomes available, and every 15 minutes for any left. One job per practice, made by the\
-        \ implementation; \"Clearinghouse report import\" below (decision 2026-12-16) |\n| `ClaimCreation` | Creates claims\
-        \ for completed procedures. **Waits for the billing engine** |\n| `ClaimSubmission` | Marks created claims sent and\
-        \ submits them as 837 batches. **Waits for the billing engine** |\n| `Statements` | The practice's billing statements:\
-        \ at the practice's times (`TriggerFrom` `Practice`: the program's scheduled processes with `ScheduledAction` `Statements`)\
-        \ it runs aging, deletes the last run's unsent e-mail and electronic statements, makes statements as the program's\
-        \ Billing Defaults say (per clinic where set), draws each from the practice's statement sheet layouts and files it,\
-        \ and e-mails it, sends it to the practice's electronic statement service, or puts it in a print batch for staff to\
-        \ print and mail (with an alert); the program's Billing Options and Billing List make and send statements as runs\
-        \ of it (`createBillingStatements`, `sendStatements`). One job per practice, made by the implementation; \"Statements\
-        \ and aging\" below (decision 2026-12-12). Until the feature `Statements` is listed it is `WaitingForBillingEngine`\
+        \ implementation; \"Clearinghouse report import\" below (decision 2026-12-16) |\n| `ClaimCreation` | Makes the claims\
+        \ for each day's completed procedures, at the day's end: the claims the program's Procedures Not Billed would list\
+        \ for that day, made as its New Claims button makes them (`createClaimsFromProcedures`), and the program's ortho auto\
+        \ claims. **Its schedule is the practice's** (`TriggerFrom` `Practice`): daily at the program's preference `ClaimCreationTime`\
+        \ (19:00 by default). One job per practice, made by the implementation; \"Claims made and sent\" below (decision 2026-12-16).\
+        \ Until the feature `ClaimsArea` is listed it is `WaitingForBillingEngine` |\n| `ClaimSubmission` | Sends every claim\
+        \ waiting to send (`W`) that passes the program's validation and whose procedures' attachments are completed, as `sendClaims`\
+        \ sends it, each by its payer's channel, and the predeterminations the practice sends automatically; holds the rest\
+        \ with their reason. One job per practice, made by the implementation; \"Claims made and sent\" below (decision 2026-12-16).\
+        \ Until the feature `ClaimsArea` is listed it is `WaitingForBillingEngine` |\n| `Statements` | The practice's billing\
+        \ statements: at the practice's times (`TriggerFrom` `Practice`: the program's scheduled processes with `ScheduledAction`\
+        \ `Statements`) it runs aging, deletes the last run's unsent e-mail and electronic statements, makes statements as\
+        \ the program's Billing Defaults say (per clinic where set), draws each from the practice's statement sheet layouts\
+        \ and files it, and e-mails it, sends it to the practice's electronic statement service, or puts it in a print batch\
+        \ for staff to print and mail (with an alert); the program's Billing Options and Billing List make and send statements\
+        \ as runs of it (`createBillingStatements`, `sendStatements`). One job per practice, made by the implementation; \"\
+        Statements and aging\" below (decision 2026-12-12). Until the feature `Statements` is listed it is `WaitingForBillingEngine`\
         \ |\n| `Aging` | Recomputes and stores every family's aging at the practice's automated aging time (`TriggerFrom`\
         \ `Practice`: the program's preference `AgingServiceTimeDue`), when a client asks (`runAging`), and as the first step\
         \ of a statement run. One job per practice, made by the implementation; \"Statements and aging\" below (decision 2026-12-12).\
@@ -81317,9 +82809,10 @@ paths:
         \ each doing its own date's work: `ClaimSnapshot`, one run per missed date, each for the\n  procedures completed on\
         \ its own due date, written once; `MetricsDigest`, one run per missed week, each for its\n  own week; `PodiumInvitations`,\
         \ one run per missed day, each for that day's visits, sent late (owner: \"Send them\n  late\"; the program only ever\
-        \ invited today's visits).\n- *Today's work done, missed work recorded as missed:* work whose moment has passed and\
-        \ no longer means anything\n  is an item `Skipped` `TooLate`, not sent or filed (owner: \"Skip, record missed\").\
-        \ `StaffList` files today's lists\n  once, and a passed day's lists not filed are `TooLate`; `AppointmentReminder`\
+        \ invited today's visits); `ClaimCreation`, one run per missed date, each making the claims of the\n  procedures completed\
+        \ on its own date, once (decision 2026-12-16).\n- *Today's work done, missed work recorded as missed:* work whose\
+        \ moment has passed and no longer means anything\n  is an item `Skipped` `TooLate`, not sent or filed (owner: \"Skip,\
+        \ record missed\"). `StaffList` files today's lists\n  once, and a passed day's lists not filed are `TooLate`; `AppointmentReminder`\
         \ makes one run, and a stage whose\n  window closed while the API was down is `TooLate`; `MissedCallFollowUp` makes\
         \ one run that reads calls back to the\n  time it was due, and a call over a day old is `TooLate`.\n- *One run at\
         \ start*, doing all that is due: `Statements` deletes the last run's unsent statements, ages, and\n  bills whoever\
@@ -82337,8 +83830,35 @@ paths:
         \ never names, member IDs or X12.\n- Feature `ReportImport` on `/workflow/jobs`, listed once the job does all of the\
         \ above. The Open PMS program\n  release that ships with it no longer retrieves this clearinghouse's reports (`listClearinghouseReports`\
         \ leaves\n  it nothing to import), so no report computer is needed for it; the other clearinghouses are unchanged.\n\
-        \nA job type with `Availability: WaitingForBillingEngine` is listed so clients can show it, but a job of\nthat type\
-        \ cannot be enabled until the implementation has the billing engine.\n"
+        \n**Claims made and sent** (`ClaimCreation`, `ClaimSubmission`, decision 2026-12-16). With the claims area the\nAPI's\
+        \ (feature `ClaimsArea` on `/claims`; `getClaimsOwner`), claims are made and sent by software, primary and\nsecondary,\
+        \ and a person sees only a claim software cannot finish. Both jobs: one per practice (category\n`Claims`, `BillingWrite`\
+        \ true, `AllowsMultiple` false, no settings), made enabled by the implementation when it\nlists the feature; not deletable\
+        \ (`409` `job_required`). While the program owns the area (its preference Legacy\nOpen Dental claims on, or not yet\
+        \ in the program) each pass does nothing and is recorded as skipped, not as\nmissed. A claim another user holds open\
+        \ in Edit Claim (the program's record lock) is skipped and taken up at\nthe next run.\n- *`ClaimCreation`:* daily\
+        \ at the practice's time, the program's preference `ClaimCreationTime` (`HH:mm:ss`,\n  19:00:00 when it is not set;\
+        \ `TriggerFrom` `Practice`, read before each scheduling decision, edited in the\n  program's setup; a value that is\
+        \ not a time raises the `NeedsPerson` alert `claim_creation_time_invalid`,\n  resolved when it is one). A run makes\
+        \ the claims for the procedures completed on its date that the program's\n  Procedures Not Billed would list (completed,\
+        \ with insurance to bill, on no claim of that coverage), with that\n  report's own selection, as its New Claims button\
+        \ makes them without asking (`CreateClaimFromWrapper` with no\n  prompts; `createClaimsFromProcedures` step for step),\
+        \ and the program's ortho auto claims\n  (`Claims.CreateClaimForOrthoProc`). A claim the program would have asked\
+        \ a question about, or refused, is not\n  made: its item is `Skipped` with the program's words, and a `NeedsPerson`\
+        \ alert (`Action` `OpenClaim` or\n  the patient's account) waits for a person. A person may still make a claim by\
+        \ hand sooner. *Catching up:* a\n  date missed while the API was down gets its own run when it is back, once, each\
+        \ for its own date.\n- *`ClaimSubmission`:* sends every claim `W` (waiting to send) as `sendClaims` does, each by\
+        \ its payer's channel\n  (electronic, fax, mail), and the predeterminations the practice has sent automatically, once\
+        \ their procedures\n  are decided (`workflow/predeterminations`). It runs when a claim becomes `W` (a claim made,\
+        \ a primary received\n  setting its secondary `W`) and every 15 minutes for any left (its own `Interval` trigger,\
+        \ which the practice\n  may change). A claim it cannot send stays `W` and is held with its reason, one item and the\
+        \ event\n  `claim.held`: missing data (the program's validation, `validateClaims`), attachments a procedure's provider\
+        \ has\n  not completed (`getProcedureAttachments`; it goes by itself once they are), or a refused send; each is a\n\
+        \  `NeedsPerson` alert in the work list (`OpenClaim`, or `CompleteAttachments` for the provider), resolved when the\n\
+        \  cause clears. Resend (`resendClaim`) and retry (`retryClaim`) are a person's sends of the same kind; a failed\n\
+        \  delivery is retried by software by its class (`ClearinghouseFailureClass`).\n\nA job type with `Availability: WaitingForBillingEngine`\
+        \ is listed so clients can show it, but a job of\nthat type cannot be enabled until the implementation has the billing\
+        \ engine.\n"
       tags:
       - Workflow job types
       x-since: '1.0'
@@ -82585,9 +84105,9 @@ paths:
         only to this job are deleted with it. The practice''s `RecallSync` job cannot be deleted (`409` `job_required`): the
         recalls depend on it; pause it instead. Nor can the `ClaimSnapshot` job, nor an `HieExport` job while its HIE setting
         exists (decision 2026-12-12), nor the `EmailInbox` job, nor the `Statements` and `Aging` jobs, nor the `RepeatingCharges`,
-        `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer` and `EraPosting` jobs (decision 2026-12-12), nor the `SignalPurge`
-        and `ReportImport` jobs (decision 2026-12-16). A job whose type this server does not run may be deleted, so the practice
-        can clean it up (decision 2026-12-12). Emits `workflow.job.deleted`.'
+        `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer` and `EraPosting` jobs (decision 2026-12-12), nor the `SignalPurge`,
+        `ReportImport`, `ClaimCreation` and `ClaimSubmission` jobs (decision 2026-12-16). A job whose type this server does
+        not run may be deleted, so the practice can clean it up (decision 2026-12-12). Emits `workflow.job.deleted`.'
       tags:
       - Workflow jobs
       x-since: '1.0'
@@ -96777,6 +98297,14 @@ components:
       - AttachedImages
       - AttachedModels
       - SecurityHash
+    ClaimAnswers:
+      type: object
+      description: Answers to the questions a claims operation asked with `409` `question`, by the question's `code`, each
+        one of the question's `choices`. A question answered here is not asked again; one not answered is.
+      additionalProperties:
+        type: string
+        maxLength: 100
+      x-core: true
     ClaimAttach:
       type: object
       description: 'One image file attached to a claim: its name in the practice''s file store (`ActualFileName`) and the
@@ -97420,6 +98948,101 @@ components:
       required:
       - PatNum
       - ClaimType
+    ClaimCreateResult:
+      type: object
+      required:
+      - Claims
+      properties:
+        Claims:
+          type: array
+          items:
+            $ref: '#/components/schemas/Claim'
+        Messages:
+          type: array
+          description: What the program would have shown afterwards without asking (in its words, no patient data).
+          items:
+            type: string
+      x-core: true
+    ClaimEditSave:
+      type: object
+      description: What the Edit Claim window saves at once.
+      required:
+      - Claim
+      properties:
+        Claim:
+          $ref: '#/components/schemas/ClaimUpdate'
+        ClaimProcs:
+          type: array
+          description: The claim's procedure rows as the window changed them; rows left out are unchanged.
+          items:
+            allOf:
+            - $ref: '#/components/schemas/ClaimProcUpdate'
+            - type: object
+              required:
+              - ClaimProcNum
+              properties:
+                ClaimProcNum:
+                  type: integer
+                  format: int64
+        Attachments:
+          type:
+          - array
+          - 'null'
+          description: The claim's attached images, all of them (written again as the program writes them); null leaves them
+            unchanged.
+          items:
+            type: object
+            required:
+            - ActualFileName
+            properties:
+              DisplayedFileName:
+                type: string
+              ActualFileName:
+                type: string
+              ImageReferenceId:
+                type: integer
+              ImgType:
+                type:
+                - string
+                - 'null'
+                enum:
+                - Document
+                - Radiograph
+                - Photo
+                - File
+                - Attachment
+                - null
+                description: The image's kind (`claimattachkind`), when it came from the patient's images.
+        ValueCodes:
+          type:
+          - array
+          - 'null'
+          description: The institutional claim's value codes, all of them; null leaves them unchanged.
+          items:
+            type: object
+            required:
+            - ValCode
+            properties:
+              ClaimField:
+                type: string
+              ValCode:
+                type: string
+              ValAmount:
+                type: number
+                x-money: true
+              Ordinal:
+                type: integer
+        ConditionCodes:
+          type:
+          - object
+          - 'null'
+          description: The institutional claim's condition codes (`Code0` to `Code10`); null leaves them unchanged.
+          additionalProperties:
+            type: string
+            maxLength: 2
+        Answers:
+          $ref: '#/components/schemas/ClaimAnswers'
+      x-core: true
     ClaimForm:
       type: object
       description: Stores the information for printing different types of claim forms. Each claimform has many claimformitems
@@ -97833,6 +99456,66 @@ components:
           description: FK to definition.DefNum. The payment group for this claim payment
       required:
       - CheckAmt
+    ClaimPaymentEntry:
+      type: object
+      description: An insurance payment entered on a claim, as Edit Claim's payment buttons enter it.
+      required:
+      - Mode
+      properties:
+        Mode:
+          type: string
+          enum:
+          - ByTotal
+          - ByProcedure
+          - Supplemental
+          description: '`ByTotal`: one amount for the whole claim (the program''s total row). `ByProcedure`: each procedure''s.
+            `Supplemental`: money after the claim was received.'
+        InsPayAmt:
+          type: number
+          x-money: true
+          description: For `ByTotal`.
+        WriteOff:
+          type: number
+          x-money: true
+          description: For `ByTotal`.
+        DedApplied:
+          type: number
+          x-money: true
+          description: For `ByTotal`.
+        Procedures:
+          type: array
+          description: For `ByProcedure` and `Supplemental`.
+          items:
+            type: object
+            required:
+            - ClaimProcNum
+            properties:
+              ClaimProcNum:
+                type: integer
+                format: int64
+              InsPayAmt:
+                type: number
+                x-money: true
+              WriteOff:
+                type: number
+                x-money: true
+              DedApplied:
+                type: number
+                x-money: true
+              AllowedOverride:
+                type:
+                - number
+                - 'null'
+                x-money: true
+              Remarks:
+                type: string
+        DateCP:
+          type: string
+          format: date
+          description: The payment's date; today if left out.
+        Answers:
+          $ref: '#/components/schemas/ClaimAnswers'
+      x-core: true
     ClaimPaymentList:
       type: object
       required:
@@ -98694,6 +100377,29 @@ components:
           x-references: etrans835attach.Etrans835AttachNum
           description: 'Added in Open Dental 26.1. FK to etrans835attach.Etrans835AttachNum: for a claimproc paid from an
             ERA (X12 835), the ERA claim it was paid from. 0 otherwise'
+    ClaimSendResult:
+      type: object
+      required:
+      - Claims
+      properties:
+        Claims:
+          type: array
+          items:
+            $ref: '#/components/schemas/Claim'
+        EtransNum:
+          type: integer
+          format: int64
+          description: The batch's transaction record.
+        BatchNumber:
+          type: integer
+          description: The batch number (`clearinghouse.LastBatchNumber`).
+        ClearinghouseBatchNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The batch in `clearinghouse/batches`.
+      x-core: true
     ClaimSnapshot:
       type: object
       description: 'The fee, write-off and expected insurance payment of a claim procedure as they were when the snapshot
@@ -99492,6 +101198,46 @@ components:
           type: integer
           format: int32
           description: Order of Value Code
+    ClaimValidation:
+      type: object
+      required:
+      - ClaimNum
+      - CanSend
+      - MissingData
+      - Warnings
+      properties:
+        ClaimNum:
+          type: integer
+          format: int64
+        CanSend:
+          type: boolean
+        MissingData:
+          type: array
+          items:
+            type: string
+          description: What keeps it from being sent, in the program's words.
+        Warnings:
+          type: array
+          items:
+            type: string
+          description: What the program warns of but sends anyway.
+        AttachmentsIncompleteProcNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: Its procedures whose attachments wait for their provider.
+      x-core: true
+    ClaimValidationList:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClaimValidation'
+      x-core: true
     ClaimWithProcs:
       description: A new claim and the procedures it bills.
       allOf:
@@ -99507,6 +101253,39 @@ components:
               type: integer
               format: int64
             description: The procedures to bill.
+      x-core: true
+    ClaimsOwner:
+      type: object
+      required:
+      - LegacyProgram
+      - PreferenceExists
+      - InFlight
+      properties:
+        LegacyProgram:
+          type: boolean
+          description: 'true: the program owns the claims area (its own claims code and connections); false: the API.'
+        PreferenceExists:
+          type: boolean
+          description: 'false: the program has no such preference yet, and owns the area.'
+        InFlight:
+          type: object
+          description: What keeps the owner from changing now.
+          required:
+          - ClaimsQueued
+          - DeliveriesOpen
+          - ImportsRunning
+          properties:
+            ClaimsQueued:
+              type: integer
+              minimum: 0
+              description: Claims waiting to be sent or held in the API.
+            DeliveriesOpen:
+              type: integer
+              minimum: 0
+              description: Deliveries not finished (pending, held or waiting to be retried).
+            ImportsRunning:
+              type: boolean
+              description: An ERA posting or report import is running.
       x-core: true
     Clearinghouse:
       type: object
@@ -147068,6 +148847,35 @@ components:
           description: Field-level validation errors.
           items:
             $ref: '#/components/schemas/FieldError'
+        question:
+          type: object
+          description: 'For `409` with `code` `question`: something the operation needs a person to answer before it goes
+            on, as the Open PMS program asks in a message box (a claims operation''s prompt, for example). The client asks
+            the user and sends the same request again with the answer under the question''s `code` in the request''s `Answers`.
+            Nothing was written (decision 2026-12-16).'
+          required:
+          - code
+          - text
+          - choices
+          properties:
+            code:
+              type: string
+              description: A stable code for the question, for example `zero_fee_procedures`.
+            text:
+              type: string
+              description: The question in the program's words, without patient data.
+            choices:
+              type: array
+              items:
+                type: object
+                required:
+                - value
+                - label
+                properties:
+                  value:
+                    type: string
+                  label:
+                    type: string
     ProblemStatus:
       type: string
       enum:
@@ -171737,10 +173545,10 @@ components:
             the practice''s setup in the program (for `InsuranceCheck`, `RecallSync` and `Statements`, the program''s scheduled
             processes; for `Aging`, its preference `AgingServiceTimeDue`; for `ClaimSnapshot`, its claim snapshot preferences;
             for `HieExport`, its HIE Setup; for `EmailInbox`, the preference `EmailInboxCheckInterval`; for `RepeatingCharges`,
-            `PayPlanCharges`, `RecurringCharges` and `FamilyBalancer`, their run time preferences); `Trigger.Schedule` shows
-            the schedule derived from it (`Daily` at those times, or null when none is set; `Interval` for `EmailInbox`),
-            and a `Trigger` sent for the job other than `{"Kind": "Schedule"}` is `422` `trigger_from_practice`. Feature `PracticeSchedule`
-            on `/workflow/jobs` (decision 2026-12-11).'
+            `PayPlanCharges`, `RecurringCharges` and `FamilyBalancer`, their run time preferences; for `ClaimCreation`, the
+            preference `ClaimCreationTime`); `Trigger.Schedule` shows the schedule derived from it (`Daily` at those times,
+            or null when none is set; `Interval` for `EmailInbox`), and a `Trigger` sent for the job other than `{"Kind":
+            "Schedule"}` is `422` `trigger_from_practice`. Feature `PracticeSchedule` on `/workflow/jobs` (decision 2026-12-11).'
         Settings:
           type: object
           description: The job's settings, valid against its job type's `SettingsSchema`.
@@ -175598,6 +177406,16 @@ x-events:
   Description: A claim was marked sent.
   Permission:
   - ClaimView
+- Type: claim.received
+  Resource: /claims
+  Description: 'A claim was received: every procedure on it has its insurance payment entered.'
+  Permission:
+  - ClaimView
+- Type: claim.owner.updated
+  Resource: /claims
+  Description: The component that owns the claims area changed.
+  Permission:
+  - ClaimView
 - Type: claimproc.updated
   Resource: /claimprocs
   Description: A claim procedure was updated.
@@ -175650,6 +177468,11 @@ x-events:
 - Type: claimtracking.deleted
   Resource: /claimtrackings
   Description: A claim tracking entry was deleted.
+  Permission:
+  - ClaimView
+- Type: etrans.updated
+  Resource: /etranss
+  Description: A electronic transaction record was updated.
   Permission:
   - ClaimView
 - Type: eobattach.created
@@ -178913,6 +180736,12 @@ x-events:
   Permission:
   - TPModule
   - AppointmentsModule
+- Type: claim.held
+  Resource: /claims
+  Description: 'A claim waiting to send was not sent, with its reason: missing data, attachments a procedure''s provider has
+    not completed, or a refused send. Feature `ClaimsArea` (decision 2026-12-16).'
+  Permission:
+  - ClaimView
 - Type: workflow.statementmailing.created
   Resource: /workflow/statementmailings
   Description: A print batch of mail statements is ready to print.
