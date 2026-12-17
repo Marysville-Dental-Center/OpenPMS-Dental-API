@@ -1150,7 +1150,17 @@ domains:
               Answers: {$ref: '#/components/schemas/ClaimAnswers'}
           ClaimPaymentEntry:
             type: object
-            description: An insurance payment entered on a claim, as Edit Claim's payment buttons enter it.
+            description: >-
+              An insurance payment entered on a claim, as Edit Claim's payment buttons enter it. **`ByTotal`** (decision
+              2026-12-17): the total row is read from `Procedures`, the row with `ClaimProcNum` 0, a `RowKey` and `NewRow`
+              `Total`, carrying its `PayPlanNum`, `Remarks` and `ClaimPaymentTracking`; the top-level `InsPayAmt`,
+              `WriteOff` and `DedApplied` are the same amounts, and when both are sent they must match (`422` otherwise).
+              When no total row is sent, the top-level amounts make it, its payment plan as below. The total row's
+              `PayPlanNum` must be one of the claim's valid insurance payment plans (`PayPlans.GetValidInsPayPlans`;
+              `422` otherwise); when it is given, `insurance_payment_plan` is not asked; that question is asked only when
+              it is missing or null and more than one plan is valid (one valid plan is taken, none leaves it 0). For
+              `receiveEraClaim`, `Mode` is `Supplemental` when `previewEraClaim` answered `IsSupplemental`, and
+              `ByProcedure` otherwise.
             required: [Mode]
             properties:
               Mode:
@@ -1162,7 +1172,7 @@ domains:
               DedApplied: {type: number, x-money: true, description: 'For `ByTotal`.'}
               Procedures:
                 type: array
-                description: For `ByProcedure` and `Supplemental`.
+                description: For `ByProcedure`, `Supplemental` and `InPlace`, and `ByTotal`'s total row (`NewRow` `Total`).
                 items:
                   type: object
                   required: [ClaimProcNum]
@@ -2059,7 +2069,8 @@ domains:
               (the program's `ImportEraClaimData` and its receive step): split claims, supplemental rows, each procedure
               row's amounts, remarks, adjustment codes and ERA link, the claim received, the security log, and the
               secondary after the primary as `receiveClaimPayment` (`409` `question`, `Answers`). The rows are the ones
-              `previewEraClaim` answered, as the window edited them: a row it made (the supplemental rows, the total row)
+              `previewEraClaim` answered, as the window edited them, with `Payment.Mode` `Supplemental` when the preview
+              answered `IsSupplemental` and `ByProcedure` otherwise: a row it made (the supplemental rows, the total row)
               is named by its `RowKey` with `ClaimProcNum` 0 and is inserted now (`409` `era_claim_changed` when the
               preview would no longer make it). **What the window's save writes** (`FormEtrans835ClaimPay.butSave_Click`,
               decision 2026-12-16), in the program's order: refused with `422` and the program's words when
