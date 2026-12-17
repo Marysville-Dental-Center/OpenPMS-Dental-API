@@ -12349,8 +12349,10 @@ paths:
         estimates calls this after its own save, with the same arguments (the plans, ortho, the history and loop lists the
         caller passed, decision 2026-12-16 G13); synchronous, so the window shows the estimates written. The API''s own writes
         that change estimates (coverage dropped, procedures it writes) do the same themselves. `claimproc` has one writer:
-        the API. Emits `claimproc.updated` for the rows changed. Feature `ClaimsArea` on `/claims` (decision 2026-12-16);
-        `409` `claims_owned_by_program` while the program owns the area.'
+        the API. The sales tax estimate of each treatment-planned procedure computed (`Procedure.TaxAmt`, `ClaimProcs.ComputeSalesTax`;
+        never for the practice''s sales-tax procedure code, `SalesTaxProcs.IsSalesTaxProc`) is returned and saved on the procedure,
+        which no client writes (decision 2026-12-16 G14). Emits `claimproc.updated` for the rows changed. Feature `ClaimsArea`
+        on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.'
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -12418,6 +12420,22 @@ paths:
                   type: boolean
                   default: false
                   description: Leave the procedures' own rows out of the history, as Edit Procedure's close does.
+                HistoryDate:
+                  type:
+                  - string
+                  - 'null'
+                  format: date
+                  description: 'The date the history is read as of (`GetHistList`''s `dateProc`): its benefit year and frequency
+                    periods; absent or null for today, as most callers pass it. Setting an appointment''s procedures complete
+                    passes the appointment''s date (`SetCompleteInApptInList`).'
+                IgnoreExistingClaimProcs:
+                  type: boolean
+                  default: false
+                  description: 'The caller passes an empty claim procedure list, as changing a procedure''s code in Edit Procedure,
+                    filling an appointment from a recall and adding the per-visit procedures do: the procedure''s existing
+                    claim procedures are not looked at, so none is removed and each of the plans gets a new estimate; only
+                    when one was added are the patient''s claim procedures read again and computed. Ortho Auto Claims passes
+                    an empty list too.'
       responses:
         '200':
           description: The rows written and those removed.
@@ -12439,6 +12457,21 @@ paths:
                       type: integer
                       format: int64
                     description: The estimate rows removed.
+                  TaxAmts:
+                    type: array
+                    description: The sales tax estimate of each treatment-planned procedure computed, as saved on it.
+                    items:
+                      type: object
+                      required:
+                      - ProcNum
+                      - TaxAmt
+                      properties:
+                        ProcNum:
+                          type: integer
+                          format: int64
+                        TaxAmt:
+                          type: number
+                          format: double
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':

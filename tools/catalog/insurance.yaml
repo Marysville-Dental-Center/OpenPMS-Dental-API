@@ -1247,7 +1247,10 @@ domains:
               after its own save, with the same arguments (the plans, ortho, the history and loop lists the caller passed, decision
               2026-12-16 G13); synchronous, so the window shows the estimates written. The
               API's own writes that change estimates (coverage dropped, procedures it writes) do the same themselves.
-              `claimproc` has one writer: the API. Emits `claimproc.updated` for the rows changed. Feature `ClaimsArea`
+              `claimproc` has one writer: the API. The sales tax estimate of each treatment-planned procedure computed
+              (`Procedure.TaxAmt`, `ClaimProcs.ComputeSalesTax`; never for the practice's sales-tax procedure code,
+              `SalesTaxProcs.IsSalesTaxProc`) is returned and saved on the procedure, which no client writes (decision
+              2026-12-16 G14). Emits `claimproc.updated` for the rows changed. Feature `ClaimsArea`
               on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
             permission: [ClaimView, TPModule, ChartModule, AccountModule, AppointmentsModule, ProcEdit, ProcComplEdit, InsPlanEdit, FeeSchedEdit, PatientEdit]
             billing_write: true
@@ -1276,12 +1279,37 @@ domains:
                 History: {type: boolean, default: false, description: 'Count the benefits already used (`GetHistList`), as the callers that pass a history list do (adding a procedure in an appointment, setting procedures complete); off, as the program''s calls without one.'}
                 Cumulative: {type: boolean, default: false, description: 'Each procedure counts the pending benefits of those before it in `ProcNums`'' order (the loop list those callers pass).'}
                 ExcludeOwnHistory: {type: boolean, default: false, description: 'Leave the procedures'' own rows out of the history, as Edit Procedure''s close does.'}
+                HistoryDate:
+                  type: [string, "null"]
+                  format: date
+                  description: >-
+                    The date the history is read as of (`GetHistList`'s `dateProc`): its benefit year and frequency
+                    periods; absent or null for today, as most callers pass it. Setting an appointment's procedures
+                    complete passes the appointment's date (`SetCompleteInApptInList`).
+                IgnoreExistingClaimProcs:
+                  type: boolean
+                  default: false
+                  description: >-
+                    The caller passes an empty claim procedure list, as changing a procedure's code in Edit Procedure,
+                    filling an appointment from a recall and adding the per-visit procedures do: the
+                    procedure's existing claim procedures are not looked at, so none is removed and each of the plans
+                    gets a new estimate; only when one was added are the patient's claim procedures read again and
+                    computed. Ortho Auto Claims passes an empty list too.
             response:
               type: object
               required: [Changed, Deleted]
               properties:
                 Changed: {type: array, items: {$ref: '#/components/schemas/ClaimProc'}}
                 Deleted: {type: array, items: {type: integer, format: int64}, description: The estimate rows removed.}
+                TaxAmts:
+                  type: array
+                  description: The sales tax estimate of each treatment-planned procedure computed, as saved on it.
+                  items:
+                    type: object
+                    required: [ProcNum, TaxAmt]
+                    properties:
+                      ProcNum: {type: integer, format: int64}
+                      TaxAmt: {type: number, format: double}
             response_description: The rows written and those removed.
           - name: Save
             scope: item
