@@ -126,6 +126,12 @@ components:
                 properties:
                   value: {type: string}
                   label: {type: string}
+            claimNums:
+              type: array
+              description: >-
+                The claims the question is about, where it names some (for example the next insurance's claims a received
+                claim's question would change), so the client can show or print them.
+              items: {type: integer, format: int64}
     FieldError:
       type: object
       required: [field, code]

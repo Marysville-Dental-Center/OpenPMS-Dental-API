@@ -408,9 +408,10 @@ domains:
             `updateEtransNote`, `deleteEra`, `addMissingEraSummaries`, `undoClaimSends`, `updateMultiVisitClaims`,
             `deleteProcedureClaimProcs`, `saveInsuranceHistoryClaimProcs`, `reassignClaimReferences`, `cancelNewClaim`,
             `setClaimPaymentRowOrder`, `transferClaimsPayAsTotal`, `transferInsuranceOverpayments`,
-            `detachClaimProcsFromPayPlan` and `runClaimsMaintenanceCheck`), and by the workflow jobs `ClaimCreation` and `ClaimSubmission`. The program's windows keep
+            `detachClaimProcsFromPayPlan`, `runClaimsMaintenanceCheck`, `finalizeClaimPaymentDates` and `splitEraClaim`), and by the workflow jobs `ClaimCreation` and `ClaimSubmission`. The program's windows keep
             their screens and save through them; estimates the windows show before saving come from
-            `previewClaimEstimates`, so there is one estimate rule, the API's. The API's automatic writes skip a claim another user holds open in Edit
+            `previewClaimEstimates`, so there is one estimate rule, the API's, and the ERA claim payment window's rows from
+            `previewEraClaim`. The API's automatic writes skip a claim another user holds open in Edit
             Claim (the program's record lock) and take it up at the next run. With the program owning the area, each
             answers `409` `claims_owned_by_program`. The program's claims code for its other connections stays the
             program's (the legacy path).
@@ -517,7 +518,23 @@ domains:
               repeating charges job makes the same claims. Neither asks a question. The estimates
               of the procedures are written first, as `recomputeClaimEstimates` does. A claim carries its procedures'
               attachments (`getProcedureAttachments`): the chosen images as its `claimattach` rows, the narratives in its
-              `Narrative`. Emits `claim.created` for each
+              `Narrative`. **The lead claim alone** (`Step`, with `ClaimType` `P`; decision 2026-12-16): the Account's New
+              Claim (`ClaimL.CreateClaimFromWrapper`, verbose) makes the lead claim, opens Edit Claim on it, and makes the
+              later ones only after its OK; the Primary menu item (`menuInsPri_Click`, `ClaimL.CreateClaim` with `P`)
+              makes the primary alone. `Lead` makes the lead claim and nothing after it, `W` with `DateSent` today: for New
+              Claim the medical claim when the patient has medical coverage and no dental primary or secondary, as `P`
+              picks it, else the primary; for the Primary menu item (`PickMedicalClaim` false) always the dental primary,
+              refused with `422` `claim_not_made` and the program's words when there is none ("The patient does not have
+              any dental insurance plans."). Its security log ("New claim created") is the one Edit Claim's save
+              writes (`saveClaimEdit` with `IsNew`), and a Cancel there is `cancelNewClaim`, so a cancelled claim leaves no
+              entry, as in the program. `Others`, after Edit Claim's OK, with `LeadClaimNum`: the secondary `H` and the
+              tertiary `U` for the same procedures, each with its security log, when the patient has those plans and no
+              such claim yet (none in Canada), the claim procedures read again first as the program does; then, when the
+              lead claim was received in Edit Claim (`R`), the next claim is `H` or `U` and the caller has `ClaimSend`, the
+              program's questions after it: the medical EOB, then the primary claims after a medical claim
+              (`ClaimMedReceivedPromptForPrimaryClaim`) or else the next insurance's claims (`PromptForSecondaryClaim`), as
+              `sendClaims` asks them. The unearned income the program allocates after the OK is the payments area's.
+              Without `Step`, `P` makes them all at once, as before. Emits `claim.created` for each
               claim. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the
               program owns the area (`getClaimsOwner`).
             permission: [ClaimView]
@@ -547,6 +564,22 @@ domains:
                 PatPlanNum: {type: [integer, "null"], format: int64, description: 'For `OrthoAuto`: the coverage the automatic ortho claim is for (the window''s row).'}
                 OrthoDateBanding: {type: [string, "null"], format: date, description: 'For `OrthoAuto`: the banding date the window''s row shows.'}
                 OrthoMonthsTreat: {type: [integer, "null"], minimum: 0, maximum: 255, description: 'For `OrthoAuto`: the months of treatment the window''s row shows.'}
+                Step:
+                  type: string
+                  enum: [Lead, Others]
+                  description: >-
+                    For `ClaimType` `P` (`Source` `Account`): `Lead`, the lead claim alone (the primary, or the medical claim
+                    as `P` picks it); `Others`, the secondary and tertiary after it, with the program's questions. Left out:
+                    all at once.
+                LeadClaimNum: {type: [integer, "null"], format: int64, description: 'For `Step` `Others`: the claim `Lead` made, read again for its status.'}
+                PickMedicalClaim:
+                  type: boolean
+                  default: true
+                  description: >-
+                    For `ClaimType` `P`: true (New Claim, `ClaimL.CreateClaimFromWrapper`, and Procedures Not Billed's batch)
+                    makes the medical claim instead when the patient has medical coverage and no dental primary or secondary,
+                    as the program picks it; false (the Account's Primary menu item, `ClaimL.CreateClaim` with `P`) makes the
+                    dental primary only, refused when the patient has none.
                 Answers: {$ref: '#/components/schemas/ClaimAnswers'}
             response: ClaimCreateResult
             response_description: The claims made, in the order the program makes them.
@@ -585,8 +618,29 @@ domains:
               each claim), `409` `attachments_incomplete` when a procedure on a claim needs attachments its provider has not
               completed, naming the procedures (no send-anyway; the claim goes by itself once they are completed,
               decision 2026-12-16). The `ClaimSubmission` job sends the same
-              way. Emits `claim.sent` for each claim. Feature `ClaimsArea` on `/claims`; `409`
-              `claims_owned_by_program` while the program owns the area.
+              way. **Received as no payment** (decision 2026-12-16): each claim that ends sent (`S`) is then received as
+              the program's `Claims.ReceiveAsNoPaymentIfNeeded` receives it when its clinic's `InsAutoReceiveNoAssign`
+              is on: not a pre-authorization, benefits not assigned to the provider, not a rejected Canadian claim, and no
+              row received or paid yet; each row (but a capitation row or an overpayment) `Received` with `DateEntry` and
+              `DateCP` today, every row's insurance estimate, paid amount, deductible and payment plan cleared (write-offs
+              kept), with its payment audit entry; the claim `R` with `DateReceived` today and its totals cleared but the
+              write-off, the security log `ClaimSentEdit` under no user ("A claim was automatically received by the 'Auto
+              receive claims with no assignment of benefits' preference."), and the next insurance's claims recalculated
+              when `ClaimPrimaryReceivedRecalcSecondary` is on; `claim.received` is emitted for it. **Then the program's
+              question** (`ClaimL.PromptForPrimaryOrSecondaryClaim`, as Send Claims asks it for the claims it received):
+              when the received claims' procedures are on claims of the next insurance not yet received, `409` `question`
+              with code `next_insurance_claims` (the program's words, "There is at least one unsent claim for the next
+              insurance on the received procedures.", the claims in the problem's `question.claimNums`), asked before
+              anything is sent, with the choices `WaitingToSend`, `Send`, `Print`, and `DoNothing` unless
+              `ClaimPrimaryRecievedForceSecondaryStatus` is on. `WaitingToSend`, `Send` and `Print` set those claims `W`
+              keeping their attachments (`ClaimAttaches.SetClaimsWaitingToSend`) and recalculate them when
+              `ClaimPrimaryReceivedRecalcSecondary` is on; `Send` then sends them as this operation does (those that fail
+              validation stay `W`) and receives them as no payment if needed, with no further question; `Print` leaves
+              them for the client to print and mark with `markClaimsPrinted` (`AskNextInsurance` false). After a medical
+              claim the same question is `primary_claims` ("There is at least one unsent primary claim for the received
+              procedures.", `ClaimMedReceivedForcePrimaryStatus`), where the program asks it (Edit Claim, the ERA claim
+              payment window, `createClaimsFromProcedures` `Others`). Emits `claim.sent` for each claim. Feature
+              `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area.
             permission: [ClaimSend]
             billing_write: true
             request:
@@ -594,6 +648,7 @@ domains:
               required: [ClaimNums]
               properties:
                 ClaimNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64}}
+                Answers: {$ref: '#/components/schemas/ClaimAnswers'}
             response: ClaimSendResult
           - name: Resend
             scope: item
@@ -644,7 +699,12 @@ domains:
               The client draws and prints the claim form itself (read only); this records it as the program's
               `Etranss.SetClaimSentOrPrinted` with a printed transaction: an `etrans` per claim, the claim `S` with
               `DateSent` (and `DateSentOrig` the first time), unless it is received or held in process. A claim with a
-              procedure whose attachments are not completed is refused (`409` `attachments_incomplete`). Emits `claim.sent`. Feature `ClaimsArea` on `/claims`.
+              procedure whose attachments are not completed is refused (`409` `attachments_incomplete`). Each claim
+              printed is then received as no payment, and the next insurance's claims asked about, as `sendClaims` does
+              it (decision 2026-12-16): the question `next_insurance_claims`, answered in `Answers`, before anything is
+              written. Claims printed from that question's `Print` are marked with `AskNextInsurance` false: received as
+              no payment if needed, not asked again, as the program prints them. Emits `claim.sent`. Feature
+              `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area.
             permission: [ClaimSend]
             billing_write: true
             request:
@@ -653,6 +713,8 @@ domains:
               properties:
                 ClaimNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64}}
                 DateSent: {type: string, format: date, description: 'Today if left out.'}
+                AskNextInsurance: {type: boolean, default: true, description: 'false for claims printed from the `next_insurance_claims` question''s `Print`: the question is not asked again.'}
+                Answers: {$ref: '#/components/schemas/ClaimAnswers'}
             response: none
             response_description: Marked.
           - name: Save
@@ -1021,6 +1083,13 @@ domains:
                 type: [object, "null"]
                 description: The institutional claim's condition codes (`Code0` to `Code10`); null leaves them unchanged.
                 additionalProperties: {type: string, maxLength: 2}
+              IsNew:
+                type: boolean
+                default: false
+                description: >-
+                  The first save of a claim `createClaimsFromProcedures` just made with `Step` `Lead` (Edit Claim opened on a
+                  new claim): the security log is "New claim created", as the program writes it then, instead of "Claim
+                  saved".
               Answers: {$ref: '#/components/schemas/ClaimAnswers'}
           ClaimPaymentEntry:
             type: object
@@ -1041,7 +1110,8 @@ domains:
                   type: object
                   required: [ClaimProcNum]
                   properties:
-                    ClaimProcNum: {type: integer, format: int64}
+                    ClaimProcNum: {type: integer, format: int64, description: 'The row; 0 for a row `previewEraClaim` made, named by `RowKey`.'}
+                    RowKey: {type: [string, "null"], maxLength: 100, description: 'For `receiveEraClaim`: the key of a new row of `previewEraClaim` (a supplemental or total row), with `ClaimProcNum` 0.'}
                     InsPayAmt: {type: number, x-money: true}
                     WriteOff: {type: number, x-money: true}
                     DedApplied: {type: number, x-money: true}
@@ -1049,6 +1119,33 @@ domains:
                     Remarks: {type: string}
               DateCP: {type: string, format: date, description: 'The payment''s date; today if left out.'}
               Answers: {$ref: '#/components/schemas/ClaimAnswers'}
+          EraClaimPreview:
+            type: object
+            description: The rows of the ERA claim payment window for one claim of an ERA (`previewEraClaim`); nothing is written.
+            required: [IsSupplemental, Rows]
+            properties:
+              IsSupplemental: {type: boolean, description: 'The claim is received: the ERA''s lines go on new supplemental rows.'}
+              InsPayPlanNum: {type: [integer, "null"], format: int64, description: 'The insurance payment plan the rows it makes take, as the program chose it or the answer gave it; null for none.'}
+              Rows:
+                type: array
+                items:
+                  type: object
+                  required: [RowKey, ClaimProcNum, ProcNum, Status]
+                  properties:
+                    RowKey: {type: string, maxLength: 100, description: 'The row''s key, stable while the ERA claim and the claim do not change; `receiveEraClaim` names a new row by it.'}
+                    ClaimProcNum: {type: integer, format: int64, description: '0 for a row the preview makes (a supplemental or the total row).'}
+                    ProcNum: {type: integer, format: int64, description: '0 for the total row.'}
+                    Status: {$ref: '#/components/schemas/ClaimProcStatus'}
+                    CodeSent: {type: string}
+                    FeeBilled: {type: number, x-money: true}
+                    DedApplied: {type: number, x-money: true}
+                    AllowedOverride: {type: [number, "null"], x-money: true, description: 'null: blank, as the program''s -1.'}
+                    InsPayAmt: {type: number, x-money: true}
+                    InsPayEst: {type: number, x-money: true}
+                    WriteOff: {type: number, x-money: true}
+                    Remarks: {type: string}
+                    ClaimAdjReasonCodes: {type: string, description: 'The lines'' distinct adjustment reason codes, comma separated.'}
+                    IsNew: {type: boolean, description: 'The window highlights it: a row this ERA claim''s payment goes on new (a supplemental, the total row, a split ERA claim''s row).'}
           ClaimsOwner:
             type: object
             required: [LegacyProgram, PreferenceExists, InFlight]
@@ -1622,6 +1719,27 @@ domains:
                 PayType: {type: integer, format: int64, description: 'An insurance payment type definition.'}
                 PayGroup: {type: integer, format: int64, description: 'An insurance payment group definition.'}
             response: self
+          - name: FinalizeDates
+            scope: item
+            method: POST
+            operationId: finalizeClaimPaymentDates
+            summary: Set the date finalized of an insurance payment's claim procedures, as the program does after its payment windows.
+            description: >-
+              `ClaimProcs.DateInsFinalizedHelper`, which the program runs after Edit Insurance Payment and the batch window
+              are both closed with OK on a payment it just made (`FormClaimEdit.FormFinalizePaymentHelper`: the ERA window's
+              Batch, `finalizeEraPayment` with `Partial`; Edit Claim's insurance check, with `OnlyClaimNum`): each of the
+              payment's claim procedures that is `Received`, `Supplemental` or `CapClaim` and has an amount paid gets
+              `DateInsFinalized` now unless it has one; with `OnlyClaimNum`, only that claim's, and also those paid nothing
+              whose `DateCP` is within the practice's `ClaimPaymentNoShowZeroDate` days of today when that is not negative. Feature `ClaimsArea`
+              on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+            permission: [InsPayCreate]
+            billing_write: true
+            request:
+              type: object
+              properties:
+                OnlyClaimNum: {type: [integer, "null"], format: int64, description: 'Finalizing one claim (Edit Claim''s check): only its procedures.'}
+            response: none
+            response_description: Set.
 
           - name: Attach
             scope: item
@@ -1788,8 +1906,17 @@ domains:
             summary: Match a claim of an ERA to a claim of the practice, as the ERA claim select window does.
             description: >-
               `FormEtrans835ClaimSelect`: the ERA's claim (its `ClpSegmentIndex`) is matched to `ClaimNum` (an
-              `etrans835attach`, replacing an earlier match of that claim of the ERA). Feature `ClaimsArea` on `/claims`
-              (decision 2026-12-16).
+              `etrans835attach`, replacing an earlier match of that claim of the ERA), as `Etrans835Attaches.CreateForClaim`
+              writes it: the claim procedures already entered from that ERA claim on that same claim keep their ERA link
+              (`claimproc.Etrans835AttachNum` moved to the new row, `ClaimProcs.UpdateEtrans835AttachNum`), and the ERA
+              claim's payer claim number (CLP07) fills the claim's `OrigRefNum` when it is empty and the number is one the
+              program takes (`PayerClaimNumbers.Take`: at most 50 letters, digits, spaces, `-`, `.` or `/`; one already
+              there is never replaced). A claim the user picked by hand (`FormEtrans835Edit.ClaimSelectionHelper`) takes
+              the ERA claim's identifier as its `ClaimIdentifier` (`Claims.UpdateClaimIdentifier`) when the client sends
+              it in `ClaimIdentifier`, as the program does when the ERA claim has a tracking number (CLP01, not empty or
+              `0`). The window matches the other split claims of the same ERA claim to the same claim with a call each.
+              Emits `claim.updated` when the claim's `OrigRefNum` or `ClaimIdentifier` changes. Feature `ClaimsArea` on
+              `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
             permission: [InsPayCreate]
             billing_write: true
             request:
@@ -1798,6 +1925,12 @@ domains:
               properties:
                 ClpSegmentIndex: {type: integer, minimum: 0}
                 ClaimNum: {type: integer, format: int64}
+                ClaimIdentifier:
+                  type: [string, "null"]
+                  maxLength: 255
+                  description: >-
+                    For a claim picked by hand: the ERA claim's tracking number (CLP01), saved as the claim's identifier as
+                    the program saves it. Left out: the identifier is unchanged.
             response: none
             response_description: Matched.
           - name: DetachClaim
@@ -1824,8 +1957,32 @@ domains:
               `FormEtrans835ClaimPay`: the matched claim's payment entered from the ERA's lines as the user reviewed them
               (the program's `ImportEraClaimData` and its receive step): split claims, supplemental rows, each procedure
               row's amounts, remarks, adjustment codes and ERA link, the claim received, the security log, and the
-              secondary after the primary as `receiveClaimPayment` (`409` `question`, `Answers`). Emits
-              `claim.received`. Feature `ClaimsArea` on `/claims`.
+              secondary after the primary as `receiveClaimPayment` (`409` `question`, `Answers`). The rows are the ones
+              `previewEraClaim` answered, as the window edited them: a row it made (the supplemental rows, the total row)
+              is named by its `RowKey` with `ClaimProcNum` 0 and is inserted now (`409` `era_claim_changed` when the
+              preview would no longer make it). **What the window's save writes** (`FormEtrans835ClaimPay.butSave_Click`,
+              decision 2026-12-16), in the program's order: refused with `422` and the program's words when
+              `EraAllowTotalPayments` is off and a total row still holds an amount ("Please allocate all InsPay,
+              Deductible, and Writeoff amounts from Total Payment rows to a procedure before continuing."); the allowed
+              fees (`FeeL.SaveAllowedFeesFromClaimPayment`, when the caller has `FeeSchedEdit` or
+              `AllowFeeEditWhileReceivingClaim`, the plan has an allowed fee schedule that is not hidden and a row has an
+              allowed amount: after the question `save_allowed_fees`, "Save the allowed amounts to the allowed fee
+              schedule?", `Yes` or `No`, each procedure's fee in that schedule inserted or updated, with the security log
+              `ProcFeeEdit` and `LogFeeEdit` for each); the receive (`Etranss.ReceiveEraPayment`: each row inserted or
+              updated, a preauthorization row's estimate as its total override, the claim's paid, deductible and write-off
+              totals, the write-offs of a category percentage or flat copay plan left out unless `IncludeWriteOffPercCoPay`,
+              the claim `R` with the ERA claim's received date once every row is received (not for a supplemental
+              payment), the security log `InsPayCreate` "ERA claim payment received", the supplemental transfers removed,
+              blue book data, the next insurance's claims recalculated when `ClaimPrimaryReceivedRecalcSecondary` is on,
+              and the income transfer for the claim's procedures when the caller has `PaymentCreate`); the audit entries
+              of the allowed overrides against the rows as they were stored (`ClaimProcs.CreateAuditTrailEntriesForOverrides`);
+              when the caller has `ClaimSend`, the medical EOB and the next insurance's claims (`next_insurance_claims`,
+              or `primary_claims` after a medical claim, by `PromptForSecondaryClaim` and
+              `ClaimMedReceivedPromptForPrimaryClaim`, as `sendClaims` describes them); the claim snapshot when
+              `ClaimSnapshotEnabled` is on and the claim is not a preauthorization (`InsPayment`); and each row's payment
+              audit entry, from the ERA (`ClaimProcs.CreateAuditTrailEntryForClaimProcPayment`). The questions are asked
+              before anything is written. Emits `claim.received`. Feature `ClaimsArea` on `/claims`; `409`
+              `claims_owned_by_program` while the program owns the area.
             permission: [InsPayCreate]
             billing_write: true
             request:
@@ -1835,8 +1992,99 @@ domains:
                 ClpSegmentIndex: {type: integer, minimum: 0}
                 ClaimNum: {type: integer, format: int64}
                 Payment: {$ref: '#/components/schemas/ClaimPaymentEntry'}
+                InsPayPlanNum: {type: [integer, "null"], format: int64, description: 'The insurance payment plan `previewEraClaim` answered (`InsPayPlanNum`), for the rows it makes.'}
+                IncludeWriteOffPercCoPay: {type: [boolean, "null"], description: 'The window''s box for the write-offs of category percentage and flat copay plans; `EraIncludeWOPercCoPay` if left out.'}
             response: none
             response_description: Posted.
+          - name: SplitClaim
+            scope: item
+            method: POST
+            operationId: splitEraClaim
+            summary: Split procedures off a claim an ERA pays, as the ERA claim payment window's Split does.
+            description: >-
+              `FormEtrans835ClaimPay.butSplitProcs_Click`, with the steps of `Claims.InsertSplitClaimForEra` (not unsent):
+              the rows listed in `Split` (rows of the window, as `previewEraClaim` answers them) leave `ClaimNum` for a new
+              claim. Refused as the window refuses, in its order, with `422` and the program's words: no row listed
+              ("Please use the Split column to select at least one procedure."); the overpaid-procedure and write-off
+              checks on the window's rows (`ClaimL.AreCreditsGreaterThanProcFee`; its Continue question, when
+              `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`, as `409` `question` `overpaid_procedures`, `Yes` or
+              `No`); the claim's checks on the rows listed (`ClaimL.ClaimIsValid`: the service date, the date sent, an ADDP
+              plan's ACN note under `ClaimsValidateACN`, the correction type with a type of bill); a total row ("Only
+              procedures can be selected.  No total payments allowed.  Deselect all total payments before continuing.");
+              every row of the window ("All procedures were selected.  At least one procedure must remain on this claim
+              after splitting.  Deselect at least one procedure before continuing."). For a preauthorization, the rows
+              listed that are not `Preauth` are set back to `Preauth` with their claim's blue book rows deleted, and
+              nothing is split (`409` `claimprocs_changed`, "Status
+              of procedures was changed back to preauth to match status of claim."), as the program does. Then
+              `Claims.InsertSplitClaim`: the new claim a copy of the claim with its own `ClaimIdentifier` (the
+              `ClaimIdPrefix` and its `ClaimNum`) and no custom tracking; each row moved keeps what is stored, its claim
+              and payment plan (none) changed, and a supplemental row the preview made is inserted there as the program
+              pre-inserted it; the two claims' fee, deductible, estimate, paid and write-off totals moved by the rows'
+              amounts as the window holds them (`Payment`, else as stored), as the program computes them; the claim's
+              tracking entries copied to the new claim, the supplemental transfers removed, blue book data for both. Then
+              an `etrans835attach` row tying the new claim to the same ERA claim (`EtransNum`, `ClpSegmentIndex`), its
+              entry time after that ERA claim's other rows (`Claims.MoveEraSplitAttachAfterOriginal`). The multi-visit
+              groups the program brings up to date after it stay the program's: it writes them and calls
+              `updateMultiVisitClaims`. The other rows' keys stay valid for `receiveEraClaim`. Emits `claim.split`.
+              Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program
+              owns the area.
+            permission: [InsPayCreate]
+            billing_write: true
+            request:
+              type: object
+              required: [ClpSegmentIndex, ClaimNum, Split]
+              properties:
+                ClpSegmentIndex: {type: integer, minimum: 0}
+                ClaimNum: {type: integer, format: int64}
+                Split:
+                  type: array
+                  minItems: 1
+                  description: The rows checked in the window's Split column.
+                  items:
+                    type: object
+                    required: [ClaimProcNum]
+                    properties:
+                      ClaimProcNum: {type: integer, format: int64, description: '0 for a row the preview made, named by `RowKey`.'}
+                      RowKey: {type: [string, "null"], maxLength: 100}
+                Payment: {$ref: '#/components/schemas/ClaimPaymentEntry'}
+                Answers: {$ref: '#/components/schemas/ClaimAnswers'}
+            response: ClaimSplitResult
+            response_description: The claim and the new claim.
+          - name: PreviewClaim
+            scope: item
+            method: POST
+            operationId: previewEraClaim
+            summary: The rows the ERA claim payment window shows for one claim of an ERA, before anything is saved.
+            description: >-
+              What the program does before `FormEtrans835ClaimPay` opens (`EtransL.ImportEraClaimData`,
+              `Etranss.TryImportEraClaimData` without automation), without writing: the program's questions first, as
+              `409` `question` answered in `Answers`: `era_claim_already_entered` ("Payment from this ERA claim was already
+              entered on this claim. Entering it again would post the payment twice. Continue?") or
+              `era_same_payment_other_era` ("This claim was already paid from another ERA with the same check or EFT trace
+              number. This ERA may have been received twice. Continue?"), `era_supplemental` ("You are about to post
+              supplemental payments to this claim. Continue?") when the claim is received, each `Yes` or `No` (`No`: `409`
+              `cancelled`), and `insurance_payment_plan` when more than one insurance payment plan can take the payment
+              (`PayPlans.GetValidInsPayPlans`; the choices are their `PayPlanNum`s and `0` for none; one plan is taken
+              without asking). Then the rows: the claim's rows the ERA's lines are entered on (not yet received, or for a
+              split ERA claim the rows matched to its lines, or for a supplemental payment new `Supplemental` rows copied
+              from the received ones as Edit Claim's Supplemental makes them), each with the lines' deductible, allowed
+              amount (less the patient's portion for a reversal), paid amount (a preauthorization's estimate), write-off
+              when `EraAutoPostWriteOff` allows it, remarks and adjustment reason codes, and its status; and the total row
+              (`ProcNum` 0) with what the lines did not place, unless all of it is zero or the claim is a preauthorization
+              or capitation. The program inserts the supplemental rows before the window and deletes them on Cancel; here
+              nothing is written: a row the preview makes has `ClaimProcNum` 0 and a `RowKey`, by which
+              `receiveEraClaim`'s `Payment` names it. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409`
+              `claims_owned_by_program` while the program owns the area.
+            permission: [InsPayCreate]
+            request:
+              type: object
+              required: [ClpSegmentIndex, ClaimNum]
+              properties:
+                ClpSegmentIndex: {type: integer, minimum: 0}
+                ClaimNum: {type: integer, format: int64}
+                Answers: {$ref: '#/components/schemas/ClaimAnswers'}
+            response: EraClaimPreview
+            response_description: The window's rows, in its order (the total row first).
           - name: AutoProcess
             scope: item
             method: POST
@@ -1845,13 +2093,35 @@ domains:
             description: >-
               The program's semi-automatic posting of one ERA (`TryAutoProcessEraEob` for each claim, not fully
               automatic), the same rows as the `EraPosting` job's posting; what cannot be posted is left, with the
-              program's reason for each claim. Feature `ClaimsArea` on `/claims`.
+              program's reason for each claim. **What the window's button writes besides** (`FormEtrans835Edit`'s Auto
+              Process, decision 2026-12-16): refused with `409` and the program's words unless the ERA is `Unprocessed`,
+              `Partial` or `NotFinalized` ("Only ERAs with a status of Unprocessed, Partial, or NotFinalized can be
+              processed automatically."), and without `DepositSlips` when the practice makes deposits automatically
+              (`ShowAutoDeposit`); the security log `InsPayCreate` "ERA auto-process button clicked."; the claims of the
+              next insurance on the posted procedures set `W` (kept on hold where an automatic split moved a procedure to a
+              new unsent claim) and recalculated when `ClaimPrimaryReceivedRecalcSecondary` is on; when every claim posts,
+              the payment finalized as `finalizeEraPayment` makes it on the automatic path (the amounts must equal the
+              ERA's; the deposit when `ShowAutoDeposit` is on, with its security log `DepositSlips`; the security log
+              `InsPayCreate`; the claim procedures' payment, date and date finalized); the ERA's note
+              (`EraAutomationResult.CreateEtransNote`): the automatic splits' lines on top of the note, "Automatically
+              received on" or "Automatic processing attempted on" and today's date, and the count of claims processed with
+              a mismatched name, before the ERA's stored note (a window with unsaved note edits saves them first with
+              `updateEtransNote`), saved on the ERA's `etrans`; and the summary (`Etrans835s.Upsert`) with `AutoProcessed` `SemiAutoComplete` when the ERA ends
+              `Finalized`, else `SemiAutoIncomplete`. The window's close after a finalized ERA is `updateEtransNote` with
+              `EraWindowClosed`. The answer gives the ERA's status, the note written and the payment made. Emits
+              `etrans.updated`, and `claim.received` and `claimpayment.created` for what it posts and makes. Feature
+              `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area.
             permission: [InsPayCreate]
             billing_write: true
             response:
               type: object
               required: [Posted, Left]
               properties:
+                Status: {$ref: '#/components/schemas/X835Status'}
+                Note: {type: string, description: 'The ERA''s note as written.'}
+                ClaimPaymentNum: {type: [integer, "null"], format: int64, description: 'The insurance payment made when every claim posted; null when none was.'}
+                DepositNum: {type: [integer, "null"], format: int64, description: 'Its deposit, when the practice makes them automatically.'}
+                PaymentFinalizationError: {type: [string, "null"], description: 'Why the payment was not made, in the program''s words.'}
                 Posted: {type: array, items: {type: integer, format: int64}, description: The claims posted.}
                 Left:
                   type: array
@@ -1871,7 +2141,24 @@ domains:
               Once every claim of the ERA is received and the amounts equal the ERA's (`TryFinalizeBatchPayment`): one
               insurance payment for the ERA's check or transfer, its claim rows attached, the deposit when the practice
               makes them automatically, the security log `InsPayCreate`, the ERA's status; `409` with the program's words
-              when it cannot be finalized yet. Emits `claimpayment.created`. Feature `ClaimsArea` on `/claims`.
+              when it cannot be finalized yet. **The ERA window's Batch** (`Partial` true, decision 2026-12-16): the
+              program's `EtransL.FinalizeBatchPayment` before its windows. Preauthorizations of the ERA neither matched nor
+              detached are detached first, after the program's question (`409` `question` `detach_era_preauths`: "There
+              are preauths that have not been attached to an internal claim or have not been detached from the ERA.
+              Would you like to automatically detach and ignore these preauths?", `Yes` or `No`; `No` makes nothing);
+              refused with `409` and the program's words when every claim is detached or a preauthorization (no payment),
+              a claim is not matched or not received, or a claim procedure is not `Received`, `Supplemental` or
+              `CapClaim`. Then `Etranss.TryFinalizeBatchPayment` without automation: the partial insurance payment
+              (`IsPartial` true, `CheckDate` today, the claim's clinic, the payer's name, the ERA's check or trace number,
+              the payment type from the ERA's payment method, `CheckAmt` the paid amounts of the claim procedures on no
+              payment yet; the amounts are not compared with the ERA's), and those claim procedures, transfers excepted,
+              attached to it; no deposit and no security log, which Edit Insurance Payment's save writes. `PayType` and
+              `Note` are not used. The program's windows after it are the claim payment operations: Edit Insurance
+              Payment's save (`updateClaimPayment`, which finishes the payment), the batch window's, a Cancel in either
+              (`deleteClaimPayment`, the payment's EOB attachments first), and after both OKs the claim procedures' date
+              finalized (`finalizeClaimPaymentDates`). Emits
+              `claimpayment.created`. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the
+              program owns the area.
             permission: [InsPayCreate]
             billing_write: true
             request:
@@ -1879,6 +2166,13 @@ domains:
               properties:
                 PayType: {type: [integer, "null"], format: int64, description: 'An insurance payment type definition; the program''s choice from the ERA''s payment method if left out.'}
                 Note: {type: string}
+                Partial:
+                  type: boolean
+                  default: false
+                  description: >-
+                    true: the ERA window's Batch, the program's partial payment (`IsPartial`) with the claim rows attached,
+                    finished by the claim payment operations; false: the finished payment of the automatic path.
+                Answers: {$ref: '#/components/schemas/ClaimAnswers'}
             response:
               type: object
               required: [ClaimPaymentNum]
