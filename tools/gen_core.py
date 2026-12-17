@@ -11,7 +11,7 @@ Usage: python3 tools/gen_core.py [--opms ../OpenPMS-Dental]
 The table classes are read, not run: a field is a database column unless marked IsNotDbColumn; its C# type,
 its CrudColumn attributes and its <summary> give the schema. Credentials are never emitted.
 """
-import argparse, glob, os, re, sys
+import argparse, copy, glob, os, re, sys
 import yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -237,6 +237,10 @@ def table_schemas(cls, t, res, enums, used_enums, warnings):
         create["required"] = req
     update = {"type": "object", "description": f"The {cls} fields to change; fields left out keep their value.",
               "minProperties": 1, "properties": {n: s for n, s in writable.items() if not s.get("x-write-once")}}
+    # update_writable: read-only fields an update may still set (a window that changes them on a saved row), not a create.
+    for name in res.get("update_writable", []):
+        if name in props:
+            update["properties"][name] = {k: copy.deepcopy(v) for k, v in props[name].items() if k != "readOnly"}
     return full, create, update, key
 
 # ---------------------------------------------------------------- paths
