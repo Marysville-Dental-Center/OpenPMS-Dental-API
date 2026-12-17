@@ -12616,9 +12616,12 @@ paths:
         out are read. `History` uses the benefits the patient (or family) used (`ClaimProcs.GetHistList`); `Cumulative` makes
         each procedure count the pending benefits of those before it, as the Treatment Plan''s loop list does; `EstimateDate`
         is the date a procedure is estimated as of (a scheduled procedure''s appointment, a dated treatment plan), with the
-        patient''s age then. Answers with each procedure''s estimate rows as the program''s list holds them after the computation:
-        `ClaimProcNum` 0 for a row that does not exist. Read only: not a billing write. Feature `ClaimsArea` on `/claims`
-        (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area (it then computes its own).'
+        patient''s age then. When any procedure of the call has an `EstimateDate`, the call follows the recompute''s dated
+        rules (`recomputeClaimEstimates`'' `ProcedureOptions` `EstimateDate`), and a procedure of it without one is estimated
+        as of today; only a call with no date at all estimates each procedure as of its own date (decision 2026-12-17). Answers
+        with each procedure''s estimate rows as the program''s list holds them after the computation: `ClaimProcNum` 0 for
+        a row that does not exist. Read only: not a billing write. Feature `ClaimsArea` on `/claims` (decision 2026-12-16);
+        `409` `claims_owned_by_program` while the program owns the area (it then computes its own).'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -13074,13 +13077,14 @@ paths:
         offsetting supplemental row on the claim and supplemental rows on the claim''s procedures, marked `IsTransfer`; what
         is left of a by-total payment whose claim has no procedure row goes, as the program''s third layer does (`TransferPayAsTotal`;
         decision 2026-12-17, S24), to unearned: a patient payment of that amount dated today with the note "Transfer from
-        claim with no claim procedures" and its `ClinicNum` as the program sets it (the claim''s number, which the program
-        puts there), and its split (today, the patient, unearned type `PrepaymentUnearnedType`, the payment''s provider when
-        `AllowPrepayProvider` is on, else none, the clinic `ClinicNum` gives, the program''s current clinic), answered in
-        `PaymentNums` and `PaySplitNums`), and, when rows were made, the security log `ClaimProcReceivedEdit` with `LogText`
-        under the caller. The program checks `PaymentCreate` for it (its own comment: by the payment permission, though the
-        rows are insurance supplementals). The Family Balancer''s transfer is the API''s own (`runFamilyBalancer`). Feature
-        `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.'
+        claim with no claim procedures" and the claim''s `ClinicNum` (the program set the claim''s number there, a program
+        bug fixed on the owner''s decision 2026-12-17, the program getting the same fix), and its split (today, the patient,
+        unearned type `PrepaymentUnearnedType`, the payment''s provider when `AllowPrepayProvider` is on, else none, the clinic
+        `ClinicNum` gives, the program''s current clinic), answered in `PaymentNums` and `PaySplitNums`), and, when rows were
+        made, the security log `ClaimProcReceivedEdit` with `LogText` under the caller. The program checks `PaymentCreate`
+        for it (its own comment: by the payment permission, though the rows are insurance supplementals). The Family Balancer''s
+        transfer is the API''s own (`runFamilyBalancer`). Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program`
+        while the program owns the area.'
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -13280,6 +13284,8 @@ paths:
       x-permission:
       - InsWriteOffEdit
       - ClaimView
+      - ClaimSentEdit
+      - ClaimProcReceivedEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       - name: Context
@@ -13296,6 +13302,14 @@ paths:
           - InsuranceAdjustment
           - ClaimProcWindow
           - NewProcedureCancel
+      - name: Opener
+        in: query
+        description: 'With `Context` `ClaimProcWindow`: the window''s opener; `ProcEdit`, Edit Procedure''s insurance grid
+          (decision 2026-12-17).'
+        schema:
+          type: string
+          enum:
+          - ProcEdit
       responses:
         '204':
           description: Deleted.
@@ -13329,11 +13343,15 @@ paths:
         `ClaimProcWindow`, the Claim Procedure window''s Delete (`FormClaimProc.butDelete_Click`, "Delete this estimate?"
         and its other confirmations; decision 2026-12-17, G32): any row the window shows; `InsWriteOffEdit` at the procedure''s
         `DateEntryC` (the row''s `SecDateEntry` for a row with no procedure or no procedure date, `ClaimProcs.IsInsWriteOffEditAuthorized`),
-        and for a row on a sent or received claim also `ClaimSentEdit` at the claim''s date sent, as the window enables its
-        Delete; refused with `409` and the program''s words as `ClaimProcs.DeleteAfterValidating` refuses (on a claim: supplemental
-        payments for the procedure, "Not allowed to delete this procedure until all supplementals for this procedure are deleted
-        first."; a pending supplemental, "Not allowed to delete this estimate until all pending supplementals for this procedure
-        are zeroed out first."; the last procedure, "Not allowed to delete the last procedure from a claim.  The entire claim
+        and, as the window enables its Delete (`FormClaimProc`): a received or supplemental row on a claim needs `ClaimProcReceivedEdit`
+        at its `DateEntry`; any other row on a sent or received claim `ClaimSentEdit` at the claim''s date sent; and with
+        `Opener` `ProcEdit` (the window opened from Edit Procedure''s insurance grid, `NoPermissionProc`) the delete is refused
+        (`403`) when the procedure is locked or the caller lacks `ProcCompleteEdit` (`ProcExistingEdit` for `EO` and `EC`)
+        at its date for the check, as for `saveClaimProc`''s `Context` `ProcEdit` (decision 2026-12-17); refused with `409`
+        and the program''s words as `ClaimProcs.DeleteAfterValidating` refuses (on a claim: supplemental payments for the
+        procedure, "Not allowed to delete this procedure until all supplementals for this procedure are deleted first."; a
+        pending supplemental, "Not allowed to delete this estimate until all pending supplementals for this procedure are
+        zeroed out first."; the last procedure, "Not allowed to delete the last procedure from a claim.  The entire claim
         would have to be deleted."; and for any row a procedure in an ortho case, "Not allowed to delete claim procedures
         attached to ortho cases. The procedure would need to be detached from the ortho case first."); then the claim''s supplemental
         transfers removed (`ClaimProcs.RemoveSupplementalTransfersForClaims`); the estimate refusal does not apply. `NewProcedureCancel`,
@@ -13452,7 +13470,15 @@ paths:
         them, with the window''s checks and their permissions (`InsPayEdit` and `InsPayCreate` for payments, `ClaimProcReceivedEdit`
         for a received row, `InsWriteOffEdit` within its date limit for write-offs, `ClaimSentEdit` for a sent claim''s row,
         `ClaimProcClaimAttachedProvEdit` for the provider, `ClaimProcFieldsBilledToInsEdit` for the billed amounts); the claim''s
-        totals recomputed; the security log. Emits `claimproc.updated`. Feature `ClaimsArea` on `/claims`.'
+        totals recomputed; the security log. The overpaid-procedure and write-off checks (`ClaimL.AreCreditsGreaterThanProcFee`,
+        for a row of a procedure): refused with `422` and the program''s words, or, when `ClaimProcAllowCreditsGreaterThanProcFee`
+        is `Warn`, the `409` `question` `overpaid_procedures` (`Yes` or `No`) before anything is written, answered in `Answers`
+        (decision 2026-12-17). `Context` `ProcEdit`: the window opened from Edit Procedure''s insurance grid, which gives
+        it `NoPermissionProc` when the procedure is locked or the caller may not edit it (`FormProcEdit.gridIns_CellDoubleClick`,
+        `Procedures.IsProcComplEditAuthorized`): refused (`403`) when the procedure is locked, or, for a procedure `C`, `EO`
+        or `EC`, when the caller lacks `ProcCompleteEdit` (`ProcExistingEdit` for `EO` and `EC`) at the procedure''s date
+        for the check (`ProcDate`; `DateEntryC` for `EO` and `EC`), as the window then disables its Save. Emits `claimproc.updated`.
+        Feature `ClaimsArea` on `/claims`.'
       x-billing-write: true
       parameters:
       - name: ClaimProcNum
@@ -13462,6 +13488,14 @@ paths:
           type: integer
           format: int64
           minimum: 1
+      - name: Context
+        in: query
+        description: 'The window''s opener (decision 2026-12-17): `ProcEdit`, Edit Procedure''s insurance grid; left out,
+          as published.'
+        schema:
+          type: string
+          enum:
+          - ProcEdit
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -13469,7 +13503,12 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ClaimProcUpdate'
+              allOf:
+              - $ref: '#/components/schemas/ClaimProcUpdate'
+              - type: object
+                properties:
+                  Answers:
+                    $ref: '#/components/schemas/ClaimAnswers'
       responses:
         '200':
           description: The result.
@@ -14828,25 +14867,28 @@ paths:
       - ClaimView
       description: 'Edit Claim''s By Total, By Procedure and Supplemental: the claim''s procedures'' paid amounts, write-offs
         and deductibles as entered, marked received (`DateCP`, `DateEntry`; for `ByTotal` the procedure rows `DateEntry` only,
-        S2), the claim''s totals, `R` with `DateReceived` once every procedure is received, the security logs (below), the
-        claim snapshot when taken at payment, blue book data, and the program''s follow-ups: the secondary claims recalculated
-        (`CalculateAndUpdateSecondaries`, `ClaimPrimaryReceivedRecalcSecondary`) and **the secondary after the primary** (`ClaimL.PromptForPrimaryOrSecondaryClaim`):
-        the next insurance''s claims set to `W`, or, where the program asks, a `409` `question` (for example whether to send
-        the secondary now) answered with `Answers`. A `W` secondary is then sent by the `ClaimSubmission` job like any other.
-        **The windows'' rows** (decision 2026-12-16): Edit Claim''s By Total (`ByTotal`: the total row the program inserts,
-        `PayAsTotal`, its payment plan the one valid insurance payment plan or the answer to `insurance_payment_plan`, and
-        the procedures'' rows received with their deductible moved into the estimate; or, with `ClaimPayByTotalSplitsAuto`
-        and no capitation row, the amount split over the rows by By Procedure''s window, refused on a claim with a received
-        row), By Procedure (`ByProcedure`, `FormClaimPayTotal`, and a preauthorization''s estimates, `FormClaimPayPreAuth`:
-        rows `Preauth` with their `InsPayEst`, saved as the procedure''s total estimate override), Supplemental (`Supplemental`:
-        the new rows `ClaimProcs.CreateSuppClaimProcs` makes, each named by a `RowKey` with `NewRow` `Supplemental` and the
-        received row it follows, `FromClaimProcNum`) and the payments typed into Edit Claim''s grid (`InPlace`: By Procedure''s
-        save on the rows typed, a correction of a received row with its audit entry and no snapshot, refused with `409` `row_changed`
-        when a row''s `SecDateTEdit` is not the one it was typed on). Each row takes the window''s columns: the amounts, the
-        allowed amount, `PayPlanNum`, the pay tracking (`ClaimPaymentTracking`), `Remarks`, `Status` (`Preauth`, `CapClaim`
-        kept as the program keeps them), `InsPayEst`; a row the window makes (`ClaimProcNum` 0) has a `RowKey` and its kind
-        in `NewRow`: `Total`, `Supplemental`, or `LabsTotal` (Canada''s Write Off Unpaid with the labs, the total row `ClaimPayEntry.GetLabsTotalPayment`
-        makes). Refused as the windows refuse (`ClaimPayEntry.GetRowsError`, the overpaid checks with the question `overpaid_procedures`,
+        S2), the claim''s totals, the claim''s status as Edit Claim''s pay buttons set it (decision 2026-12-17): `R` for By
+        Total when a payment was made (`FormClaimEdit`, `PayAsTotal`), for By Procedure, a preauthorization''s included, and
+        for In Place when it received rows, with `DateReceived` today when the claim has none; Supplemental leaves the status
+        as it is; the security logs (below), the claim snapshot when taken at payment, blue book data, and the program''s
+        follow-ups: the secondary claims recalculated (`CalculateAndUpdateSecondaries`, `ClaimPrimaryReceivedRecalcSecondary`)
+        and **the secondary after the primary** (`ClaimL.PromptForPrimaryOrSecondaryClaim`): the next insurance''s claims
+        set to `W`, or, where the program asks, a `409` `question` (for example whether to send the secondary now) answered
+        with `Answers`. A `W` secondary is then sent by the `ClaimSubmission` job like any other. **The windows'' rows** (decision
+        2026-12-16): Edit Claim''s By Total (`ByTotal`: the total row the program inserts, `PayAsTotal`, its payment plan
+        the one valid insurance payment plan or the answer to `insurance_payment_plan`, and the procedures'' rows received
+        with their deductible moved into the estimate; or, with `ClaimPayByTotalSplitsAuto` and no capitation row, the amount
+        split over the rows by By Procedure''s window, refused on a claim with a received row), By Procedure (`ByProcedure`,
+        `FormClaimPayTotal`, and a preauthorization''s estimates, `FormClaimPayPreAuth`: rows `Preauth` with their `InsPayEst`,
+        saved as the procedure''s total estimate override), Supplemental (`Supplemental`: the new rows `ClaimProcs.CreateSuppClaimProcs`
+        makes, each named by a `RowKey` with `NewRow` `Supplemental` and the received row it follows, `FromClaimProcNum`)
+        and the payments typed into Edit Claim''s grid (`InPlace`: By Procedure''s save on the rows typed, a correction of
+        a received row with its audit entry and no snapshot, refused with `409` `row_changed` when a row''s `SecDateTEdit`
+        is not the one it was typed on). Each row takes the window''s columns: the amounts, the allowed amount, `PayPlanNum`,
+        the pay tracking (`ClaimPaymentTracking`), `Remarks`, `Status` (`Preauth`, `CapClaim` kept as the program keeps them),
+        `InsPayEst`; a row the window makes (`ClaimProcNum` 0) has a `RowKey` and its kind in `NewRow`: `Total`, `Supplemental`,
+        or `LabsTotal` (Canada''s Write Off Unpaid with the labs, the total row `ClaimPayEntry.GetLabsTotalPayment` makes).
+        Refused as the windows refuse (`ClaimPayEntry.GetRowsError`, the overpaid checks with the question `overpaid_procedures`,
         a claim `I`, rows on a check or already received for By Procedure, an ortho auto procedure under consolidated ortho
         payments), with `422` and the program''s words. Then `ClaimPayEntry.SaveSideEffects`, as By Procedure''s save and
         `InPlace` run it for the rows received: the allowed fees saved to the plan''s allowed fee schedule unless blue book
@@ -101669,7 +101711,8 @@ components:
                 - string
                 - 'null'
                 format: date
-                description: The date it is estimated as of; the procedure's date if left out.
+                description: The date it is estimated as of; left out, today when another procedure of the call has a date,
+                  else the procedure's own date.
               UseProcDateOnProc:
                 type: boolean
                 default: false
