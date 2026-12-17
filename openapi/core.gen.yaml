@@ -13151,6 +13151,8 @@ paths:
       - ClaimProcReceivedEdit
       - InsPayEdit
       - ClaimView
+      - InsPayCreate
+      - InsWriteOffEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       - name: Context
@@ -13848,8 +13850,13 @@ paths:
         (`ClaimL.LogClaimError`: its words in `ErrorText`, the message box''s heading "Tertiary Claim Error" in `ErrorTitle`;
         not repeated in `Messages`), and the questions after it are not asked, as the program skips them. The unearned income
         the program allocates after the OK is the payments area''s. Without `Step`, `P` makes them all at once, as before.
-        Emits `claim.created` for each claim. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program`
-        while the program owns the area (`getClaimsOwner`).'
+        **A claim refused after another was made** (decision 2026-12-17), on either path: the program refuses each claim through
+        `ClaimL.LogClaimError`, shown as an error under its heading ("Secondary Claim Error", "Tertiary Claim Error") and
+        counted (`HasError`), and stops at the first; the claims made before it stay, with their logs, and the answer is `200`
+        with them in `Claims` and the refusal in `ErrorText` and `ErrorTitle`, the steps after it not run. A refusal before
+        any claim is made is `422` with the program''s words. The program''s plain notices (a plan set not to bill insurance,
+        a zero fee, missing data, shown without that heading) stay in `Messages`. Emits `claim.created` for each claim. Feature
+        `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area (`getClaimsOwner`).'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -77543,14 +77550,15 @@ components:
           type:
           - string
           - 'null'
-          description: 'A claim of the call refused after others were made and kept (`Step` `Others`'' tertiary), as the program
-            shows and counts it, an error (`ClaimL.LogClaimError`): its words; absent or null when nothing was refused.'
+          description: 'A claim of the call refused after others were made and kept (the secondary or the tertiary, with or
+            without `Step`), as the program shows and counts it, an error (`ClaimL.LogClaimError`): its words; absent or null
+            when nothing was refused. The program stops at the first refusal, so a call has at most one.'
         ErrorTitle:
           type:
           - string
           - 'null'
-          description: The heading the program shows the error under (its message box's, "Tertiary Claim Error"); absent or
-            null with no error.
+          description: 'The heading the program shows the error under (its message box''s: "Secondary Claim Error" or "Tertiary
+            Claim Error"); absent or null with no error.'
       x-core: true
     ClaimEditSave:
       type: object
