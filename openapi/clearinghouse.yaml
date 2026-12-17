@@ -2047,7 +2047,7 @@ components:
 
         **Software retries only while the API owns the claims area.** The retries above (`SiteDown`, `WorkflowFault`,
         `WorkerFault`, and a part the recent-claims check found not with the payer) are made by the implementation only
-        while the Open PMS program's preference **Legacy Open Dental claims** (`ClaimsLegacyProgram`) is off. While it is
+        while the Open PMS program's setting **Legacy Open Dental claims** (`ClaimsLegacyProgram`, `forksetting`) is off. While it is
         on, or the program has no such preference yet, the program owns the claims area and its sending: the class,
         evidence and version are still recorded and the recent-claims check still looks, but a failed part waits for a
         person (`retryClearinghouseDelivery`), as before, and `WaitingFor` is null on it.

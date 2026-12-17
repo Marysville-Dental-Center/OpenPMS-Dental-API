@@ -392,7 +392,7 @@ domains:
             follow-up list of claims sent and not paid.
 
             **The claims area moves to the API whole** (feature `ClaimsArea` on `/claims`, decision 2026-12-16). With the
-            feature listed and the program's preference Legacy Open Dental claims off (`getClaimsOwner`), the API is the
+            feature listed and the program's setting Legacy Open Dental claims (`forksetting`) off (`getClaimsOwner`), the API is the
             one writer of `claim`, `claimproc` (every status: estimates included), `claimattach`, `claimattachkind`,
             `claimtracking`, `claimvalcodelog`, `claimcondcodelog`, `claimsnapshot`, `claimpayment` (its deposit link
             only), the claims' `etrans` and message texts, `etrans835`, `etrans835attach` and the clearinghouse's batch
@@ -730,8 +730,8 @@ domains:
             operationId: getClaimsOwner
             summary: Say which component owns the claims area for this database.
             description: >-
-              One owner per database (decision 2026-12-16). The program preference **Legacy Open Dental claims**
-              (`ClaimsLegacyProgram`, off by default) says which: off, the API owns the whole claims area (its tables
+              One owner per database (decision 2026-12-16). The program's setting **Legacy Open Dental claims**
+              (`ClaimsLegacyProgram` in `forksetting`, off by default) says which: off, the API owns the whole claims area (its tables
               listed in the `ClaimsArea` feature) and the program's windows save through these operations; on, the
               program keeps its own claims code and its own connections, exactly as it had them, and the API's claims
               operations answer `409` `claims_owned_by_program`, its `ClaimCreation`, `ClaimSubmission`, `EraPosting`
@@ -747,7 +747,7 @@ domains:
             operationId: setClaimsOwner
             summary: Change which component owns the claims area, when nothing is in flight.
             description: >-
-              Sets the program preference `ClaimsLegacyProgram`, as the program's Setup does through this operation.
+              Sets the program setting `ClaimsLegacyProgram` (`forksetting`), as the program's Setup does through this operation.
               Refused with `409` `claims_in_flight` while anything of the area is under way in the API: a claim queued
               or held for sending, a delivery not finished, an ERA posting or report import running (`InFlight` names
               them), so the two never write at once. Entered in the security log (`Setup`). Emits `claim.owner.updated`.
@@ -892,7 +892,7 @@ domains:
             required: [LegacyProgram, PreferenceExists, InFlight]
             properties:
               LegacyProgram: {type: boolean, description: 'true: the program owns the claims area (its own claims code and connections); false: the API.'}
-              PreferenceExists: {type: boolean, description: 'false: the program has no such preference yet, and owns the area.'}
+              PreferenceExists: {type: boolean, description: 'false: `forksetting` has no `ClaimsLegacyProgram` row yet (the program''s release adds it, off, in a schema step), so the program owns the area.'}
               InFlight:
                 type: object
                 description: What keeps the owner from changing now.

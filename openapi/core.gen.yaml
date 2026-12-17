@@ -12458,19 +12458,19 @@ paths:
         list of claims sent and not paid.
 
         **The claims area moves to the API whole** (feature `ClaimsArea` on `/claims`, decision 2026-12-16). With the feature
-        listed and the program''s preference Legacy Open Dental claims off (`getClaimsOwner`), the API is the one writer of
-        `claim`, `claimproc` (every status: estimates included), `claimattach`, `claimattachkind`, `claimtracking`, `claimvalcodelog`,
-        `claimcondcodelog`, `claimsnapshot`, `claimpayment` (its deposit link only), the claims'' `etrans` and message texts,
-        `etrans835`, `etrans835attach` and the clearinghouse''s batch number: claims are made, validated, sent, resent, retried,
-        printed, edited, split, deleted, tracked and paid through these operations, each the program''s own logic step for
-        step (`recomputeClaimEstimates`, `createClaimsFromProcedures`, `validateClaims`, `sendClaims`, `resendClaim`, `retryClaim`,
-        `markClaimsPrinted`, `saveClaimEdit`, `deleteClaimWithProcedures`, `splitClaim`, `saveClaimProc`, `receiveClaimPayment`,
-        `createSupplementalClaimProc`, `setPendingSupplementalClaimProc`, `createClaimPaymentBatch`, `attachClaimsToClaimPayment`,
-        `detachClaimsFromClaimPayment`, `fixInsurancePayments`, `zeroOutClaims`, `updateClaimsCustomTracking`, `assignClaimTrackings`,
-        `attachEraClaim`, `detachEraClaim`, `receiveEraClaim`, `autoProcessEra`, `finalizeEraPayment`, `acknowledgeEras`),
-        and by the workflow jobs `ClaimCreation` and `ClaimSubmission`. The program''s windows keep their screens and save
-        through them. The API''s automatic writes skip a claim another user holds open in Edit Claim (the program''s record
-        lock) and take it up at the next run. With the program owning the area, each answers `409` `claims_owned_by_program`.
+        listed and the program''s setting Legacy Open Dental claims (`forksetting`) off (`getClaimsOwner`), the API is the
+        one writer of `claim`, `claimproc` (every status: estimates included), `claimattach`, `claimattachkind`, `claimtracking`,
+        `claimvalcodelog`, `claimcondcodelog`, `claimsnapshot`, `claimpayment` (its deposit link only), the claims'' `etrans`
+        and message texts, `etrans835`, `etrans835attach` and the clearinghouse''s batch number: claims are made, validated,
+        sent, resent, retried, printed, edited, split, deleted, tracked and paid through these operations, each the program''s
+        own logic step for step (`recomputeClaimEstimates`, `createClaimsFromProcedures`, `validateClaims`, `sendClaims`,
+        `resendClaim`, `retryClaim`, `markClaimsPrinted`, `saveClaimEdit`, `deleteClaimWithProcedures`, `splitClaim`, `saveClaimProc`,
+        `receiveClaimPayment`, `createSupplementalClaimProc`, `setPendingSupplementalClaimProc`, `createClaimPaymentBatch`,
+        `attachClaimsToClaimPayment`, `detachClaimsFromClaimPayment`, `fixInsurancePayments`, `zeroOutClaims`, `updateClaimsCustomTracking`,
+        `assignClaimTrackings`, `attachEraClaim`, `detachEraClaim`, `receiveEraClaim`, `autoProcessEra`, `finalizeEraPayment`,
+        `acknowledgeEras`), and by the workflow jobs `ClaimCreation` and `ClaimSubmission`. The program''s windows keep their
+        screens and save through them. The API''s automatic writes skip a claim another user holds open in Edit Claim (the
+        program''s record lock) and take it up at the next run. With the program owning the area, each answers `409` `claims_owned_by_program`.
         The program''s claims code for its other connections stays the program''s (the legacy path).'
     post:
       operationId: createClaim
@@ -12692,14 +12692,14 @@ paths:
       - Insurance
       x-since: '1.0'
       x-permission: []
-      description: 'One owner per database (decision 2026-12-16). The program preference **Legacy Open Dental claims** (`ClaimsLegacyProgram`,
-        off by default) says which: off, the API owns the whole claims area (its tables listed in the `ClaimsArea` feature)
-        and the program''s windows save through these operations; on, the program keeps its own claims code and its own connections,
-        exactly as it had them, and the API''s claims operations answer `409` `claims_owned_by_program`, its `ClaimCreation`,
-        `ClaimSubmission`, `EraPosting` and `ReportImport` jobs do nothing (each pass recorded as skipped, not missed), while
-        its own clearinghouse still serves a program that sends to it. A database whose program has no such preference yet
-        (a release before the move) is the program''s: the API writes no claim until the preference exists and is off. `InFlight`
-        says whether the owner may change now. Read by anyone signed in.'
+      description: 'One owner per database (decision 2026-12-16). The program''s setting **Legacy Open Dental claims** (`ClaimsLegacyProgram`
+        in `forksetting`, off by default) says which: off, the API owns the whole claims area (its tables listed in the `ClaimsArea`
+        feature) and the program''s windows save through these operations; on, the program keeps its own claims code and its
+        own connections, exactly as it had them, and the API''s claims operations answer `409` `claims_owned_by_program`,
+        its `ClaimCreation`, `ClaimSubmission`, `EraPosting` and `ReportImport` jobs do nothing (each pass recorded as skipped,
+        not missed), while its own clearinghouse still serves a program that sends to it. A database whose program has no
+        such preference yet (a release before the move) is the program''s: the API writes no claim until the preference exists
+        and is off. `InFlight` says whether the owner may change now. Read by anyone signed in.'
       responses:
         '200':
           description: The result.
@@ -12725,10 +12725,10 @@ paths:
       x-since: '1.0'
       x-permission:
       - Setup
-      description: 'Sets the program preference `ClaimsLegacyProgram`, as the program''s Setup does through this operation.
-        Refused with `409` `claims_in_flight` while anything of the area is under way in the API: a claim queued or held for
-        sending, a delivery not finished, an ERA posting or report import running (`InFlight` names them), so the two never
-        write at once. Entered in the security log (`Setup`). Emits `claim.owner.updated`.'
+      description: 'Sets the program setting `ClaimsLegacyProgram` (`forksetting`), as the program''s Setup does through this
+        operation. Refused with `409` `claims_in_flight` while anything of the area is under way in the API: a claim queued
+        or held for sending, a delivery not finished, an ERA posting or report import running (`InFlight` names them), so
+        the two never write at once. Entered in the security log (`Setup`). Emits `claim.owner.updated`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
@@ -76293,7 +76293,8 @@ components:
           description: 'true: the program owns the claims area (its own claims code and connections); false: the API.'
         PreferenceExists:
           type: boolean
-          description: 'false: the program has no such preference yet, and owns the area.'
+          description: 'false: `forksetting` has no `ClaimsLegacyProgram` row yet (the program''s release adds it, off, in
+            a schema step), so the program owns the area.'
         InFlight:
           type: object
           description: What keeps the owner from changing now.
