@@ -85354,10 +85354,13 @@ paths:
         \ (`forksetting`) (19:00 by default). One job per practice, made by the implementation; \"Claims made and sent\" below\
         \ (decision 2026-12-16). Until the feature `ClaimsArea` is listed it is `WaitingForBillingEngine` |\n| `ClaimSubmission`\
         \ | Sends every claim waiting to send (`W`) that passes the program's validation and whose procedures' attachments\
-        \ are completed, as `sendClaims` sends it, each by its payer's channel, and the predeterminations the practice sends\
-        \ automatically; holds the rest with their reason. One job per practice, made by the implementation; \"Claims made\
-        \ and sent\" below (decision 2026-12-16). Until the feature `ClaimsArea` is listed it is `WaitingForBillingEngine`\
-        \ |\n| `Statements` | The practice's billing statements: at the practice's times (`TriggerFrom` `Practice`: the program's\
+        \ are completed, as `sendClaims` sends it, each by its payer's channel; holds the rest with their reason. It leaves\
+        \ preauthorizations alone: the program makes a decided predetermination's preauthorization (`createClaimsFromProcedures`)\
+        \ and sends it at once itself (`sendClaims`), reporting a failure through `reportWorkflowPredeterminationNotSent`\
+        \ and catching up a missed one at the next sign-in (`listDueWorkflowPredeterminations`), so a send by the job would\
+        \ race the program's own (decision 2026-12-17). One job per practice, made by the implementation; \"Claims made and\
+        \ sent\" below (decision 2026-12-16). Until the feature `ClaimsArea` is listed it is `WaitingForBillingEngine` |\n\
+        | `Statements` | The practice's billing statements: at the practice's times (`TriggerFrom` `Practice`: the program's\
         \ scheduled processes with `ScheduledAction` `Statements`) it runs aging, deletes the last run's unsent e-mail and\
         \ electronic statements, makes statements as the program's Billing Defaults say (per clinic where set), draws each\
         \ from the practice's statement sheet layouts and files it, and e-mails it, sends it to the practice's electronic\
@@ -86435,17 +86438,20 @@ paths:
         \ alert (`Action` `OpenClaim` or\n  the patient's account) waits for a person. A person may still make a claim by\
         \ hand sooner. *Catching up:* a\n  date missed while the API was down gets its own run when it is back, once, each\
         \ for its own date.\n- *`ClaimSubmission`:* sends every claim `W` (waiting to send) as `sendClaims` does, each by\
-        \ its payer's channel\n  (electronic, fax, mail), and the predeterminations the practice has sent automatically, once\
-        \ their procedures\n  are decided (`workflow/predeterminations`). It runs when a claim becomes `W` (a claim made,\
-        \ a primary received\n  setting its secondary `W`) and every 15 minutes for any left (its own `Interval` trigger,\
-        \ which the practice\n  may change). A claim it cannot send stays `W` and is held with its reason, one item and the\
-        \ event\n  `claim.held`: missing data (the program's validation, `validateClaims`), attachments a procedure's provider\
-        \ has\n  not completed (`getProcedureAttachments`; it goes by itself once they are), or a refused send; each is a\n\
-        \  `NeedsPerson` alert in the work list (`OpenClaim`, or `CompleteAttachments` for the provider), resolved when the\n\
-        \  cause clears. Resend (`resendClaim`) and retry (`retryClaim`) are a person's sends of the same kind; a failed\n\
-        \  delivery is retried by software by its class (`ClearinghouseFailureClass`).\n\nA job type with `Availability: WaitingForBillingEngine`\
-        \ is listed so clients can show it, but a job of\nthat type cannot be enabled until the implementation has the billing\
-        \ engine.\n"
+        \ its payer's channel\n  (electronic, fax, mail); not preauthorizations. The predeterminations providers decide\n\
+        \  (`workflow/predeterminations`) are made and sent by the program itself, as its predetermination design (PREDET-2)\n\
+        \  describes: the preauthorization through `createClaimsFromProcedures`, sent at once through `sendClaims`, a\n  failure\
+        \ reported through `reportWorkflowPredeterminationNotSent`, and one missed caught up at the next sign-in\n  through\
+        \ `listDueWorkflowPredeterminations`; a send by this job would race the program's own (decision\n  2026-12-17). It\
+        \ runs when a claim becomes `W` (a claim made, a primary received\n  setting its secondary `W`) and every 15 minutes\
+        \ for any left (its own `Interval` trigger, which the practice\n  may change). A claim it cannot send stays `W` and\
+        \ is held with its reason, one item and the event\n  `claim.held`: missing data (the program's validation, `validateClaims`),\
+        \ attachments a procedure's provider has\n  not completed (`getProcedureAttachments`; it goes by itself once they\
+        \ are), or a refused send; each is a\n  `NeedsPerson` alert in the work list (`OpenClaim`, or `CompleteAttachments`\
+        \ for the provider), resolved when the\n  cause clears. Resend (`resendClaim`) and retry (`retryClaim`) are a person's\
+        \ sends of the same kind; a failed\n  delivery is retried by software by its class (`ClearinghouseFailureClass`).\n\
+        \nA job type with `Availability: WaitingForBillingEngine` is listed so clients can show it, but a job of\nthat type\
+        \ cannot be enabled until the implementation has the billing engine.\n"
       tags:
       - Workflow job types
       x-since: '1.0'
