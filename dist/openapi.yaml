@@ -11483,9 +11483,12 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-      description: Records an insurance check or electronic payment with nothing attached yet (`IsPartial` true), as the batch-payment
-        window does; attach received claim procedures by setting their `ClaimPaymentNum`. To pay claims in one step use `Batch`.
-        `ClinicNum` defaults to headquarters, `PayType` and `PayGroup` to the first definitions of their kinds.
+      description: 'Records an insurance check or electronic payment with nothing attached yet (`IsPartial` true), as the
+        batch-payment window does; attach received claim procedures by setting their `ClaimPaymentNum`. To pay claims in one
+        step use `Batch`. `ClinicNum` defaults to headquarters, `PayType` and `PayGroup` to the first definitions of their
+        kinds. `DepositNum` (decision 2026-12-17, S7): the deposit Edit Insurance Payment''s OK inserted for it when the practice
+        makes deposits automatically (`FormClaimPayEdit`), with the deposit checks `updateClaimPayment` states (the deposit''s
+        amount must equal its payments with this one''s, `422`).'
       x-billing-write: true
   /claimpayments/Batch:
     post:
@@ -11690,8 +11693,18 @@ paths:
       x-since: '1.0'
       x-permission:
       - InsPayEdit
+      - InsPayCreate
+      - DepositSlips
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - name: Context
+        in: query
+        description: 'The caller''s case, when the program checks other permissions in it (decision 2026-12-17, S8): `DepositEdit`,
+          Edit Deposit''s save, delete and detach. Left out: the update as published.'
+        schema:
+          type: string
+          enum:
+          - DepositEdit
       requestBody:
         required: true
         content:
@@ -11733,7 +11746,12 @@ paths:
         window''s close does when its amount equals the attached total (`422` when it does not), true makes it partial again.
         The security log is the window''s: `InsPayCreate` for the first save of a payment `createClaimPaymentBatch` made from
         a claim (`FinalizeClaimNum`) or `finalizeEraPayment` made with `Partial` (Edit Insurance Payment''s `IsCreateLogEntry`),
-        `InsPayEdit` with the previous and new amounts otherwise.'
+        `InsPayEdit` with the previous and new amounts otherwise. **Permissions, by case, as the program checks them** (decision
+        2026-12-17, S8; the listed permissions are the ones some case needs; the operation checks the case''s, `403` otherwise):
+        `Context` `DepositEdit`, Edit Deposit''s save, delete and detach (`FormDepositEdit`, `Deposits`), needs only `DepositSlips`,
+        and `DepositNum` is then the only field (`422` otherwise); the payment''s first save (`IsCreateLogEntry`: a payment
+        just made by Finalize Payment, Create Check or a new batch payment) needs `InsPayCreate`, as Edit Insurance Payment
+        checks it; every other update needs `InsPayEdit`, as published.'
       x-billing-write: true
     delete:
       operationId: deleteClaimPayment
@@ -11760,9 +11778,12 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Refused with 409 while an EOB is attached or the payment is on a deposit; its claim procedures are detached
-        first. With the feature `ClaimsArea` on `/claims`, the payment's create, update and delete are the program's insurance
-        payment window's (`ClaimPayments`), step for step, with its security log (decision 2026-12-16).
+      description: Refused with 409 while an EOB is attached or the payment is on a deposit, except the payment's own automatic
+        deposit (`ClaimPayments.HasAutoDeposit`, as `ClaimPayments.Delete` exempts it; decision 2026-12-17, S9); its claim
+        procedures are detached first. A partial payment (`IsPartial`) needs no permission, as the batch window's and Unfinalized
+        Insurance Payments' delete check none (S8); any other needs `InsPayEdit`, as published. With the feature `ClaimsArea`
+        on `/claims`, the payment's create, update and delete are the program's insurance payment window's (`ClaimPayments`),
+        step for step, with its security log (decision 2026-12-16).
       x-billing-write: true
     parameters:
     - name: ClaimPaymentNum
@@ -11781,9 +11802,12 @@ paths:
       x-since: '1.0'
       x-permission:
       - InsPayEdit
+      - InsPayCreate
       description: '`FormClaimPayBatch`''s attach: every received, unattached procedure row of the listed claims gets the
-        payment''s `ClaimPaymentNum` and its date; the payment becomes partial while its amount and the attached total differ.
-        Feature `ClaimsArea` on `/claims`.'
+        payment''s `ClaimPaymentNum` and its date, and `DateInsFinalized` now where it is empty (`ClaimProcs.AttachToPayment`;
+        decision 2026-12-17, S10); the payment becomes partial while its amount and the attached total differ. `InsPayCreate`
+        or `InsPayEdit` while the payment is partial, as the batch window opens on `InsPayCreate` and checks nothing more
+        (S8); `InsPayEdit` otherwise. Feature `ClaimsArea` on `/claims`.'
       x-billing-write: true
       parameters:
       - name: ClaimPaymentNum
@@ -11843,8 +11867,12 @@ paths:
       x-since: '1.0'
       x-permission:
       - InsPayEdit
-      description: The claims' procedure rows lose the payment (`ClaimPaymentNum` 0), as the program detaches them; refused
-        while the payment is on a deposit (`409`). Feature `ClaimsArea` on `/claims`.
+      - InsPayCreate
+      description: The claims' procedure rows lose the payment (`ClaimPaymentNum` 0, `PaymentRow` 0), as the program detaches
+        them (`ClaimProcs.DetachFromPayment`), and on a payment entered today their `DateInsFinalized` is cleared (decision
+        2026-12-17, S10); refused while the payment is on a deposit (`409`), except the payment's own automatic deposit (`ClaimPayments.HasAutoDeposit`,
+        S9). `InsPayCreate` or `InsPayEdit` while the payment is partial, as the batch window checks nothing more (S8); `InsPayEdit`
+        otherwise. Feature `ClaimsArea` on `/claims`.
       x-billing-write: true
       parameters:
       - name: ClaimPaymentNum
@@ -13146,11 +13174,16 @@ paths:
       - name: Context
         in: query
         description: 'The caller''s case, when the program checks other permissions in it (decision 2026-12-17): `PreauthClaimCheck`,
-          Edit Claim''s repair inside the claim''s check on a preauthorization. Left out: the update as published.'
+          `MarkAllReceived`, `OrthoAutoZero`, `ProcEditNoBillIns` or `ProcFieldsToRows`, as the operation states them. Left
+          out: the update as published.'
         schema:
           type: string
           enum:
           - PreauthClaimCheck
+          - MarkAllReceived
+          - OrthoAutoZero
+          - ProcEditNoBillIns
+          - ProcFieldsToRows
       requestBody:
         required: true
         content:
@@ -13195,7 +13228,20 @@ paths:
         on a preauthorization (`ClaimL.ClaimIsValid`: each row of a claim of type `PreAuth` whose status is not `Preauth`
         set back to `Preauth`, written with no check of its own), needs only `ClaimView`, the permission Edit Claim is opened
         with, and the request then sets only `Status` `Preauth` on a row of a preauthorization (`422` otherwise); every other
-        update needs `ClaimEdit`, `ClaimProcReceivedEdit` or `InsPayEdit`, with the checks above, as published.'
+        update needs `ClaimEdit`, `ClaimProcReceivedEdit` or `InsPayEdit`, with the checks above, as published. **The program''s
+        own row updates** (decision 2026-12-17, S6 and S11), which it writes with `ClaimProcs.Update`, no check of their own
+        and no security log; with each `Context` only its fields are taken (any other `422`), the row must fit (`422`), capitation
+        rows are not refused where the case names them, and no log is written: `MarkAllReceived`, Yes to "Not all claim procedures
+        on the claim are marked received. Would you like to mark them all as received?" after By Procedure or Pay in Place
+        (`FormClaimEdit.MarkAllReceived`): a `NotReceived` row that is not a pending over- or underpayment, or its lab''s
+        row, set `Received` with `DateCP` today and `DateEntry` now (the request sends `Status` `Received`); `ClaimView`.
+        `OrthoAutoZero`, By Procedure on Edit Claim''s ortho auto rows: `Status` `Received`, `DateEntry` now, `InsPayAmt`
+        0, then the claim''s supplemental transfers removed (`RemoveSupplementalTransfersForClaims`); `InsPayCreate`, as By
+        Procedure checks it. `ProcEditNoBillIns`, Edit Procedure''s Do Not Bill to Ins: `NoBillIns` on an `Estimate`, `CapClaim`
+        or `CapEstimate` row; `InsWriteOffEdit` at the procedure''s `DateEntryC`. `ProcFieldsToRows`, Edit Procedure''s save
+        carrying the procedure''s date, provider and clinic to its rows, rows on claims included (`FormProcEdit`, `TrySetProvFromProc`),
+        and Edit All Procedures'' (`FormProcEditAll`): `ProcDate`, `ProvNum` and `ClinicNum`; none, as the program checks
+        none at this step beyond the procedure''s own edit, which the window checked before.'
       x-billing-write: true
     delete:
       operationId: deleteClaimProc
@@ -14717,26 +14763,26 @@ paths:
       - InsPayCreate
       - ClaimView
       description: 'Edit Claim''s By Total, By Procedure and Supplemental: the claim''s procedures'' paid amounts, write-offs
-        and deductibles as entered, marked received (`DateCP`, `DateEntry`), the claim''s totals, `R` with `DateReceived`
-        once every procedure is received, the security log `InsPayCreate`, the claim snapshot when taken at payment, blue
-        book data, and the program''s follow-ups: the secondary claims recalculated (`CalculateAndUpdateSecondaries`, `ClaimPrimaryReceivedRecalcSecondary`)
-        and **the secondary after the primary** (`ClaimL.PromptForPrimaryOrSecondaryClaim`): the next insurance''s claims
-        set to `W`, or, where the program asks, a `409` `question` (for example whether to send the secondary now) answered
-        with `Answers`. A `W` secondary is then sent by the `ClaimSubmission` job like any other. **The windows'' rows** (decision
-        2026-12-16): Edit Claim''s By Total (`ByTotal`: the total row the program inserts, `PayAsTotal`, its payment plan
-        the one valid insurance payment plan or the answer to `insurance_payment_plan`, and the procedures'' rows received
-        with their deductible moved into the estimate; or, with `ClaimPayByTotalSplitsAuto` and no capitation row, the amount
-        split over the rows by By Procedure''s window, refused on a claim with a received row), By Procedure (`ByProcedure`,
-        `FormClaimPayTotal`, and a preauthorization''s estimates, `FormClaimPayPreAuth`: rows `Preauth` with their `InsPayEst`,
-        saved as the procedure''s total estimate override), Supplemental (`Supplemental`: the new rows `ClaimProcs.CreateSuppClaimProcs`
-        makes, each named by a `RowKey` with `NewRow` `Supplemental` and the received row it follows, `FromClaimProcNum`)
-        and the payments typed into Edit Claim''s grid (`InPlace`: By Procedure''s save on the rows typed, a correction of
-        a received row with its audit entry and no snapshot, refused with `409` `row_changed` when a row''s `SecDateTEdit`
-        is not the one it was typed on). Each row takes the window''s columns: the amounts, the allowed amount, `PayPlanNum`,
-        the pay tracking (`ClaimPaymentTracking`), `Remarks`, `Status` (`Preauth`, `CapClaim` kept as the program keeps them),
-        `InsPayEst`; a row the window makes (`ClaimProcNum` 0) has a `RowKey` and its kind in `NewRow`: `Total`, `Supplemental`,
-        or `LabsTotal` (Canada''s Write Off Unpaid with the labs, the total row `ClaimPayEntry.GetLabsTotalPayment` makes).
-        Refused as the windows refuse (`ClaimPayEntry.GetRowsError`, the overpaid checks with the question `overpaid_procedures`,
+        and deductibles as entered, marked received (`DateCP`, `DateEntry`; for `ByTotal` the procedure rows `DateEntry` only,
+        S2), the claim''s totals, `R` with `DateReceived` once every procedure is received, the security logs (below), the
+        claim snapshot when taken at payment, blue book data, and the program''s follow-ups: the secondary claims recalculated
+        (`CalculateAndUpdateSecondaries`, `ClaimPrimaryReceivedRecalcSecondary`) and **the secondary after the primary** (`ClaimL.PromptForPrimaryOrSecondaryClaim`):
+        the next insurance''s claims set to `W`, or, where the program asks, a `409` `question` (for example whether to send
+        the secondary now) answered with `Answers`. A `W` secondary is then sent by the `ClaimSubmission` job like any other.
+        **The windows'' rows** (decision 2026-12-16): Edit Claim''s By Total (`ByTotal`: the total row the program inserts,
+        `PayAsTotal`, its payment plan the one valid insurance payment plan or the answer to `insurance_payment_plan`, and
+        the procedures'' rows received with their deductible moved into the estimate; or, with `ClaimPayByTotalSplitsAuto`
+        and no capitation row, the amount split over the rows by By Procedure''s window, refused on a claim with a received
+        row), By Procedure (`ByProcedure`, `FormClaimPayTotal`, and a preauthorization''s estimates, `FormClaimPayPreAuth`:
+        rows `Preauth` with their `InsPayEst`, saved as the procedure''s total estimate override), Supplemental (`Supplemental`:
+        the new rows `ClaimProcs.CreateSuppClaimProcs` makes, each named by a `RowKey` with `NewRow` `Supplemental` and the
+        received row it follows, `FromClaimProcNum`) and the payments typed into Edit Claim''s grid (`InPlace`: By Procedure''s
+        save on the rows typed, a correction of a received row with its audit entry and no snapshot, refused with `409` `row_changed`
+        when a row''s `SecDateTEdit` is not the one it was typed on). Each row takes the window''s columns: the amounts, the
+        allowed amount, `PayPlanNum`, the pay tracking (`ClaimPaymentTracking`), `Remarks`, `Status` (`Preauth`, `CapClaim`
+        kept as the program keeps them), `InsPayEst`; a row the window makes (`ClaimProcNum` 0) has a `RowKey` and its kind
+        in `NewRow`: `Total`, `Supplemental`, or `LabsTotal` (Canada''s Write Off Unpaid with the labs, the total row `ClaimPayEntry.GetLabsTotalPayment`
+        makes). Refused as the windows refuse (`ClaimPayEntry.GetRowsError`, the overpaid checks with the question `overpaid_procedures`,
         a claim `I`, rows on a check or already received for By Procedure, an ortho auto procedure under consolidated ortho
         payments), with `422` and the program''s words. Then `ClaimPayEntry.SaveSideEffects`, as By Procedure''s save and
         `InPlace` run it for the rows received: the allowed fees saved to the plan''s allowed fee schedule unless blue book
@@ -14745,13 +14791,20 @@ paths:
         the claim tracking entry `ClaimProcReceived` for the caller unless the claim has one by that user (`ClaimTrackings.InsertClaimProcReceived`),
         and each row''s payment audit entry (`ClaimProcs.CreateAuditTrailEntryForClaimProcPayment`); then the rows written
         and the supplemental transfers removed (`ClaimProcs.RemoveSupplementalTransfersForClaims`). The questions are asked
-        before anything is written. **Permissions, by mode, as Edit Claim checks them:** `InsPayCreate` for every entry except
-        a preauthorization''s By Procedure (`ByProcedure` on a claim of type `PreAuth`), which the program lets through without
-        it (`butPayProc_Click`, `FormClaimPayPreAuth`) and needs only `ClaimView`, the permission Edit Claim is opened with;
-        and, as Edit Claim enables its payment buttons, a sent or received claim also needs `ClaimSentEdit` at its date sent,
-        a sent or received preauthorization `PreAuthSentEdit` at its date sent. The listed permissions are the ones some mode
-        needs; the operation checks the mode''s (`403` otherwise). Emits `claim.received` when the claim becomes received.
-        Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area.'
+        before anything is written. **The security logs per row** (decision 2026-12-17, S5), as the Claim Procedure window''s
+        save writes them (`FormClaimProc`): the payment entry (`MakeAuditTrailEntries`: `InsPayCreate` for a new payment and
+        for a change made from Edit Claim, `InsWriteOffEdit` when the write-off or its estimate changed), the provider''s
+        change on a received, not received or capitation claim row (`ClaimProcClaimAttachedProvEdit`), the billed fields (`CreateAuditTrailEntryForBilledToIns`,
+        `ClaimProcFieldsBilledToInsEdit`) and the overrides (`CreateAuditTrailEntriesForOverrides`); the API writes them,
+        the client writes none of its own. **The medical EOB is not asked here** (S4): no `medical_eob` or `medical_eob_files`;
+        Edit Claim''s OK asks it after this call and attaches through `createClaimAttach`, so it is never asked twice. **Permissions,
+        by mode, as Edit Claim checks them:** `InsPayCreate` for every entry except a preauthorization''s By Procedure (`ByProcedure`
+        on a claim of type `PreAuth`), which the program lets through without it (`butPayProc_Click`, `FormClaimPayPreAuth`)
+        and needs only `ClaimView`, the permission Edit Claim is opened with; and, as Edit Claim enables its payment buttons,
+        a sent or received claim also needs `ClaimSentEdit` at its date sent, a sent or received preauthorization `PreAuthSentEdit`
+        at its date sent. The listed permissions are the ones some mode needs; the operation checks the mode''s (`403` otherwise).
+        Emits `claim.received` when the claim becomes received. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program`
+        while the program owns the area.'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -101867,7 +101920,6 @@ components:
           format: int64
           x-references: deposit.DepositNum
           description: FK to deposit.DepositNum. 0 if not attached to any deposits
-          readOnly: true
         CarrierName:
           type: string
           description: Descriptive name of the carrier just for reporting purposes. We use this because the CarrierNums could
@@ -101952,6 +102004,13 @@ components:
           format: int64
           x-references: clinic.ClinicNum
           description: FK to clinic.ClinicNum. 0 if no clinic (unassigned)
+        DepositNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: deposit.DepositNum
+          description: FK to deposit.DepositNum. 0 if not attached to any deposits
         CarrierName:
           type: string
           description: Descriptive name of the carrier just for reporting purposes. We use this because the CarrierNums could
@@ -101988,7 +102047,16 @@ components:
         payment plans (`PayPlans.GetValidInsPayPlans`; `422` otherwise); when it is given, `insurance_payment_plan` is not
         asked; that question is asked only when it is missing or null and more than one plan is valid (one valid plan is taken,
         none leaves it 0). For `receiveEraClaim`, `Mode` is `Supplemental` when `previewEraClaim` answered `IsSupplemental`,
-        and `ByProcedure` otherwise.'
+        and `ByProcedure` otherwise. **The rows'' other columns** (decision 2026-12-17, S1): the Deductible button (`ClaimPayEntry.MoveDeductible`,
+        which moves `DedApplied`, `InsPayAmt` and `InsPayEst` between rows) and the Claim Procedure window opened on a row
+        of By Procedure, Pay in Place, By Total''s total row or the ERA claim payment window (`FormClaimProc`, not saving)
+        change `InsPayEst`, `ProvNum`, `ProcDate`, the row''s own `DateCP`, `CodeSent`, `FeeBilled` and the four estimate
+        overrides; each is optional, left out unchanged, and checked with `saveClaimProc`''s permission for the same column;
+        the client sends only what the window changed. **`ByTotal`''s dates** (S2): the entry''s `DateCP` is the total row''s,
+        as typed in its Claim Procedure window; the procedure rows get only `DateEntry`, their `DateCP` unchanged (`FormClaimEdit`).
+        **`ByTotal`''s edge cases** (S3): with `ClaimPayByTotalSplitsAuto` the client sends the split rows only, and no total
+        row is made; `ByTotal` with zero amounts and no total row (the total row deleted in its Claim Procedure window) is
+        accepted: the procedure rows are received with no payment and no total row is made, as the program leaves them.'
       required:
       - Mode
       properties:
@@ -102066,7 +102134,64 @@ components:
                 - number
                 - 'null'
                 x-money: true
-                description: A preauthorization's estimate (its total override).
+                description: The row's estimate, on any status (S1); for a preauthorization's By Procedure, its estimate saved
+                  as the procedure's total override.
+              ProvNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: 'S1: the row''s provider as the Claim Procedure window set it; left out: unchanged. Needs `ClaimProcClaimAttachedProvEdit`,
+                  as `saveClaimProc` checks it.'
+              ProcDate:
+                type:
+                - string
+                - 'null'
+                format: date
+                description: 'S1: left out: unchanged.'
+              DateCP:
+                type:
+                - string
+                - 'null'
+                format: date
+                description: 'S1: the row''s own `DateCP` as the Claim Procedure window set it (not the entry''s `DateCP`);
+                  left out: as the mode sets it.'
+              CodeSent:
+                type:
+                - string
+                - 'null'
+                description: 'S1: needs `ClaimProcFieldsBilledToInsEdit`, as `saveClaimProc` checks it; left out: unchanged.'
+              FeeBilled:
+                type:
+                - number
+                - 'null'
+                x-money: true
+                description: 'S1: needs `ClaimProcFieldsBilledToInsEdit`, as `saveClaimProc` checks it; left out: unchanged.'
+              DedEstOverride:
+                type:
+                - number
+                - 'null'
+                x-money: true
+                description: 'S1: left out: unchanged; -1 for none, as the program stores it.'
+              InsEstTotalOverride:
+                type:
+                - number
+                - 'null'
+                x-money: true
+                description: 'S1: left out: unchanged; -1 for none.'
+              PaidOtherInsOverride:
+                type:
+                - number
+                - 'null'
+                x-money: true
+                description: 'S1: left out: unchanged; -1 for none.'
+              WriteOffEstOverride:
+                type:
+                - number
+                - 'null'
+                x-money: true
+                description: 'S1: left out: unchanged; -1 for none; needs `InsWriteOffEdit` within its date limit, as `saveClaimProc`
+                  checks it.'
               PayPlanNum:
                 type:
                 - integer
@@ -102104,7 +102229,8 @@ components:
         DateCP:
           type: string
           format: date
-          description: The payment's date; today if left out.
+          description: The payment's date; today if left out. For `ByTotal`, the total row's `DateCP`; the procedure rows'
+            `DateCP` is not changed (S2).
         Answers:
           $ref: '#/components/schemas/ClaimAnswers'
       x-core: true
@@ -102155,6 +102281,13 @@ components:
           format: int64
           x-references: clinic.ClinicNum
           description: FK to clinic.ClinicNum. 0 if no clinic (unassigned)
+        DepositNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: deposit.DepositNum
+          description: FK to deposit.DepositNum. 0 if not attached to any deposits
         CarrierName:
           type: string
           description: Descriptive name of the carrier just for reporting purposes. We use this because the CarrierNums could
@@ -102179,13 +102312,6 @@ components:
           format: int64
           x-references: definition.DefNum
           description: FK to definition.DefNum. The payment group for this claim payment
-        DepositNum:
-          type:
-          - integer
-          - 'null'
-          format: int64
-          x-references: deposit.DepositNum
-          description: FK to deposit.DepositNum. 0 if not attached to any deposits
         IsPartial:
           type: boolean
     ClaimProc:
