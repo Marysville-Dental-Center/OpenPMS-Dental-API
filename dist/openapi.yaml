@@ -13211,8 +13211,8 @@ paths:
       - name: Context
         in: query
         description: 'The caller''s case, when the program checks other permissions in it (decision 2026-12-17): `AddEstimateCancel`,
-          `OverpaidUnderpaid`, `NewClaimIncompleteProcedures` or `InsuranceAdjustment`, as the operation states them. Left
-          out: the delete as published.'
+          `OverpaidUnderpaid`, `NewClaimIncompleteProcedures`, `InsuranceAdjustment`, `ClaimProcWindow` or `NewProcedureCancel`,
+          as the operation states them. Left out: the delete as published.'
         schema:
           type: string
           enum:
@@ -13220,6 +13220,8 @@ paths:
           - OverpaidUnderpaid
           - NewClaimIncompleteProcedures
           - InsuranceAdjustment
+          - ClaimProcWindow
+          - NewProcedureCancel
       responses:
         '204':
           description: Deleted.
@@ -13236,20 +13238,37 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: 'Refused with 409 if the row is attached to an insurance payment, has supplemental payments, is the last
-        procedure on its claim, or is an estimate the client manages (but see `AddEstimateCancel`). **Permissions, by case,
-        as the program checks them** (decision 2026-12-17; `Context` names the caller''s case and the row must fit it, `422`
-        otherwise; the listed permissions are the ones some case needs; the operation checks the case''s, `403` otherwise;
-        a case that needs none is open to any signed-in user): without `Context`, `InsWriteOffEdit`, as published. `AddEstimateCancel`,
-        the Claim Procedure window''s Cancel after Edit Procedure''s Add Estimate (`butAddEstimate_Click` deletes the row
-        it made): an estimate on no claim (`Estimate`, `CapEstimate` or `CapComplete`), as `createClaimProcEstimate` made
-        it (`Created` true); `InsWriteOffEdit` at the procedure''s `DateEntryC`, as the Add checked it, and the estimate refusal
-        above does not apply. `OverpaidUnderpaid`, Edit Claim''s Overpaid/Underpaid save clearing a pending row (`FormClaimOverpay`:
-        both amounts 0 again): a pending over- or underpayment row (`IsOverpay`); only `ClaimView`, the permission Edit Claim
-        is opened with, as the window checks none. `NewClaimIncompleteProcedures`, a new claim''s procedures that are not
-        complete taken off as Edit Claim''s first showing does (`ClaimProcs.DeleteMany` of their rows): a row of an unsent
-        claim whose procedure is not complete; only `ClaimView`. `InsuranceAdjustment`, Edit Insurance Adjustment''s Delete
-        (`FormInsAdj.butDelete_Click`): an adjustment row (`Adjustment`); none, as the Insurance Plan window checks none (the
-        insurance edit log stays the program''s).'
+        procedure on its claim, or is an estimate the client manages (`estimate_managed`; the `Context` cases `AddEstimateCancel`,
+        `ClaimProcWindow` and `NewProcedureCancel` skip it). **Permissions, by case, as the program checks them** (decision
+        2026-12-17; `Context` names the caller''s case and the row must fit it, `422` otherwise; the listed permissions are
+        the ones some case needs; the operation checks the case''s, `403` otherwise; a case that needs none is open to any
+        signed-in user): without `Context`, `InsWriteOffEdit`, as published. `AddEstimateCancel`, the Claim Procedure window''s
+        Cancel after Edit Procedure''s Add Estimate (`butAddEstimate_Click` deletes the row it made): an estimate on no claim
+        (`Estimate`, `CapEstimate` or `CapComplete`), as `createClaimProcEstimate` made it (`Created` true); `InsWriteOffEdit`
+        at the procedure''s `DateEntryC`, as the Add checked it, and the estimate refusal above does not apply. `OverpaidUnderpaid`,
+        Edit Claim''s Overpaid/Underpaid save clearing a pending row (`FormClaimOverpay`: both amounts 0 again): a pending
+        over- or underpayment row (`IsOverpay`); only `ClaimView`, the permission Edit Claim is opened with, as the window
+        checks none. `NewClaimIncompleteProcedures`, a new claim''s procedures that are not complete taken off as Edit Claim''s
+        first showing does (`ClaimProcs.DeleteMany` of their rows): a row of an unsent claim whose procedure is not complete;
+        only `ClaimView`. `InsuranceAdjustment`, Edit Insurance Adjustment''s Delete (`FormInsAdj.butDelete_Click`): an adjustment
+        row (`Adjustment`); none, as the Insurance Plan window checks none (the insurance edit log stays the program''s).
+        `ClaimProcWindow`, the Claim Procedure window''s Delete (`FormClaimProc.butDelete_Click`, "Delete this estimate?"
+        and its other confirmations; decision 2026-12-17, G32): any row the window shows; `InsWriteOffEdit` at the procedure''s
+        `DateEntryC` (the row''s `SecDateEntry` for a row with no procedure or no procedure date, `ClaimProcs.IsInsWriteOffEditAuthorized`),
+        and for a row on a sent or received claim also `ClaimSentEdit` at the claim''s date sent, as the window enables its
+        Delete; refused with `409` and the program''s words as `ClaimProcs.DeleteAfterValidating` refuses (on a claim: supplemental
+        payments for the procedure, "Not allowed to delete this procedure until all supplementals for this procedure are deleted
+        first."; a pending supplemental, "Not allowed to delete this estimate until all pending supplementals for this procedure
+        are zeroed out first."; the last procedure, "Not allowed to delete the last procedure from a claim.  The entire claim
+        would have to be deleted."; and for any row a procedure in an ortho case, "Not allowed to delete claim procedures
+        attached to ortho cases. The procedure would need to be detached from the ortho case first."); then the claim''s supplemental
+        transfers removed (`ClaimProcs.RemoveSupplementalTransfersForClaims`); the estimate refusal does not apply. `NewProcedureCancel`,
+        Edit Procedure''s Cancel of a new procedure (`FormProcEdit_FormClosing`: each row the window made deleted, `ClaimProcs.Delete`,
+        no check): the row must be the program''s case, else `422`: on no claim; an estimate row as `ClaimProcs.CreateEst`
+        makes it there (`Estimate`, or `CapEstimate` for a capitation plan, `CapComplete` when the new procedure is complete);
+        of a procedure the calling user entered (`procedurelog.SecUserNumEntry` the API''s acting user) today (`DateEntryC`,
+        in the practice''s time zone). Those are every row the window''s Cancel deletes, so this is no deviation; no permission,
+        as the window checks none at its Cancel.'
       x-billing-write: true
     parameters:
     - name: ClaimProcNum
