@@ -442,7 +442,13 @@ domains:
               The listed procedures leave this claim for a new claim of the same type, coverage and dates; both
               claims' totals are recomputed. Refused with 409 if a listed procedure is not on the claim, has a
               payment attached, or would leave the claim empty. With the feature `ClaimsArea`, as the program's `InsertSplitClaim`
-              does it, step for step.
+              does it, step for step. Then, as Edit Claim's Split does right after (decision 2026-12-17, S13), inside this
+              operation: `ProcMultiVisits.UpdateGroupForProc` for each procedure of the patient's rows, moved and remaining
+              (each claim of a group's procedures in `U`, `W`, `I` or `H` and not a preauthorization set `I` while a procedure
+              of it is in process, else `W` or `H`, with its rows' `ProcDate` and its `DateService`), and the new claim's
+              `ClaimStatus` `I` set to `W` when none of its procedures is in process, the one field the program's following
+              `Claims.Update` of the new claim changes; so no follow-up save is needed and none is made (no security log, as
+              the program writes none). The original claim's own `I` to `W` stays the window's, saved at its OK.
             permission: [ClaimEdit]
             billing_write: true
             event: claim.split
@@ -530,7 +536,8 @@ domains:
               entry, as in the program. `Others`, after Edit Claim's OK, with `LeadClaimNum`: the secondary `H` and the
               tertiary `U` for the same procedures, each with its security log, when the patient has those plans and no
               such claim yet (none in Canada), the claim procedures read again first as the program does; then, when the
-              lead claim was received in Edit Claim (`R`), the next claim is `H` or `U` and the caller has `ClaimSend`, the
+              lead claim was received in Edit Claim (`R`), a secondary claim was made in this call and is `H` or `U`
+              (`claimNextOrdinal`; a tertiary claim made alone asks nothing, decision 2026-12-17, S17) and the caller has `ClaimSend`, the
               program's questions after it: the medical EOB, then the primary claims after a medical claim
               (`ClaimMedReceivedPromptForPrimaryClaim`) or else the next insurance's claims (`PromptForSecondaryClaim`), as
               `sendClaims` asks them. The unearned income the program allocates after the OK is the payments area's.
@@ -556,6 +563,9 @@ domains:
                 PlanNum: {type: [integer, "null"], format: int64, description: 'For `Other` and `PreAuth`: the plan chosen.'}
                 InsSubNum: {type: [integer, "null"], format: int64, description: 'For `Other` and `PreAuth`: the subscriber chosen.'}
                 PatRelat: {type: [string, "null"], description: 'For `Other`: the patient''s relationship to the subscriber (the program''s `Relat` name).'}
+                HasPriClaim: {type: boolean, default: false, description: 'For `Source` `ProcNotBilled` (S18): the group''s primary claim exists, as Procedures Not Billed passes it; that claim is not made, only the missing secondary or tertiary.'}
+                HasSecClaim: {type: boolean, default: false, description: 'For `Source` `ProcNotBilled`: the group''s secondary claim exists and is not made.'}
+                HasTertiaryClaim: {type: boolean, default: false, description: 'For `Source` `ProcNotBilled`: the group''s tertiary claim exists and is not made.'}
                 Source:
                   type: string
                   enum: [Account, TreatPlan, ProcNotBilled, OrthoAuto, RepeatCharge]
@@ -591,7 +601,9 @@ domains:
             description: >-
               For each claim, what the program's checks find: `Eclaims.GetMissingData` and the 837's own validation for
               the format the claim goes in (5010 dental, professional or institutional), the Send Claims window's checks
-              and the send-time refusals (`ClaimL.SendClaimSendQueueItems`); and whether a procedure on it still needs
+              and the send-time refusals (`ClaimL.SendClaimSendQueueItems`), and the X12 sender check every send makes
+              (`x837Controller.CanMakeSender`: the clearinghouse's sender TIN, or the practice's TIN, name and telephone; the
+              program's words from `X12Sender.GetSender`; decision 2026-12-17, S16); and whether a procedure on it still needs
               attachments its provider has not completed (`getProcedureAttachments`). A claim with `MissingData` is not sent; the work list shows its reasons.
               Writes nothing. Feature `ClaimsArea` on `/claims`.
             permission: [ClaimSend, ClaimView]
@@ -635,12 +647,20 @@ domains:
               `ClaimPrimaryRecievedForceSecondaryStatus` is on. `WaitingToSend`, `Send` and `Print` set those claims `W`
               keeping their attachments (`ClaimAttaches.SetClaimsWaitingToSend`) and recalculate them when
               `ClaimPrimaryReceivedRecalcSecondary` is on; `Send` then sends them as this operation does (those that fail
-              validation stay `W`) and receives them as no payment if needed, with no further question; `Print` leaves
+              validation stay `W`) and receives them as no payment if needed, as the program's Send does it
+              (`ClaimL.cs`, S16): the clearinghouse-side validations the program runs on those claims before sending (its two
+              queue filters; a claim with errors stays `W`), then `SendClaimSendQueueItems`' checks in its words (one clinic,
+              one clearinghouse, one `MedType` matching the clearinghouse's format: refused, nothing sent), its question
+              `icd9_codes` ("There are ICD-9 codes attached to a procedure.  Would you like to send the claim without the
+              ICD-9 codes?", `Yes` or `No`; `No` sends nothing; asked as a `409` `question` before anything is written), the
+              missing-information check, and `NoSendElect` ("Not allowed to send e-claims."; "Only allowed to send primary
+              insurance e-claims." for a claim not primary under `NoSendSecondaryElect`), and the sender check above; `Print` leaves
               them for the client to print and mark with `markClaimsPrinted` (`AskNextInsurance` false). After a medical
               claim the same question is `primary_claims` ("There is at least one unsent primary claim for the received
               procedures.", `ClaimMedReceivedForcePrimaryStatus`), where the program asks it (Edit Claim, the ERA claim
               payment window, `createClaimsFromProcedures` `Others`). Emits `claim.sent` for each claim. Feature
-              `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area.
+              `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area. Every send refuses
+              with `422` and the program's words what `x837Controller.CanMakeSender` refuses (S16).
             permission: [ClaimSend]
             billing_write: true
             request:
@@ -658,8 +678,12 @@ domains:
             description: >-
               As the program's Resend: `AsReplacement` sets the claim's `CorrectionType` to replacement; otherwise it
               stays original and `DateResent` and `DateSent` become today. Then the claim is sent as `sendClaims` sends
-              it, with the same refusals (`422` `claims_invalid`, `409` `attachments_incomplete`). Emits `claim.sent`.
-              Feature `ClaimsArea` on `/claims`.
+              it, with the same refusals (`422` `claims_invalid`, `409` `attachments_incomplete`). Then, as Edit Claim's
+              save after the send (`SaveCleanup`, `ReceiveAsNoPaymentIfNeeded`; decision 2026-12-17, S14): when the claim was
+              not `S` before and is `S` now, it is received as no payment as `sendClaims` states it, and the next insurance's
+              question follows as there (`next_insurance_claims` or `primary_claims`, `409` `question` asked before anything
+              is written, answered in `Answers`). Edit Claim's next-insurance prompt after a payment typed in the window is
+              `receiveClaimPayment`'s, not this one's. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`.
             permission: [ClaimSend]
             billing_write: true
             if_match: true
@@ -667,6 +691,7 @@ domains:
               type: object
               properties:
                 AsReplacement: {type: boolean, default: false}
+                Answers: {$ref: '#/components/schemas/ClaimAnswers'}
             response: self
           - name: Retry
             scope: item
@@ -674,11 +699,15 @@ domains:
             operationId: retryClaim
             summary: Send a claim's failed delivery again and mark the claim sent.
             description: >-
-              A retry is a send: the claim's latest delivery's failed parts are sent again as
+              A retry is a send: the delivery the window showed (`DeliveryNum`; the claim's latest when left out, decision
+              2026-12-17, S15) has its failed parts sent again as
               `retryClearinghouseDelivery` sends them (optionally on `Channel`, with its warning when the claim may be
               with the payer), and the claim is marked as the send marks it: `S` with `DateSent` the server's date, unless
               it is received `R` or held in process `I`; hold until the primary is received `H` becomes `S`; `DateSentOrig`
-              kept; one `ClaimSend` security log entry under the caller; no new `etrans` and no claim tracking. A retry by
+              kept; one `ClaimSend` security log entry under the caller, in the program's words by channel ("Claim sent again
+              from Claims to Send (Retry)." or, by fax, "Claim sent again from Claims to Send (Retry by Fax).",
+              `MarkRetriedClaimSent`); no new `etrans` and no claim tracking. A repeat with the same `Idempotency-Key`
+              replays the first answer and sends nothing again (the program's key is the retry's own, `claimRetry.Key`). A retry by
               mail is recorded by its mailing's print instead. `409` `attachments_incomplete` while a procedure's attachments are not completed,
               `409` `not_failed` when nothing failed. A part the implementation retries by itself
               (`ClearinghouseFailureClass`) marks the claim the same way once confirmed. Emits `claim.sent`. Feature
@@ -689,6 +718,7 @@ domains:
               type: object
               properties:
                 Channel: {type: string, enum: [Electronic, Fax, Mail], description: 'Another channel than the failed one.'}
+                DeliveryNum: {type: [integer, "null"], format: int64, description: 'The delivery the window showed; the claim''s latest if left out.'}
             response: self
           - name: Printed
             scope: collection
@@ -742,11 +772,19 @@ domains:
               `ClaimsUseUCR`, else the procedure's fee) unless the claim is sent or received, and the claim's fee,
               estimate, deductible, paid and write-off totals are saved. A sent claim needs `ClaimSentEdit` (within its date limit), a sent
               pre-authorization `PreAuthSentEdit`, a change of history `ClaimHistoryEdit`. A change to the narrative or
-              the attached images reopens the completed attachments of the claim's procedures (`getProcedureAttachments`). Emits `claim.updated`. Feature `ClaimsArea` on `/claims`.
+              the attached images reopens the completed attachments of the claim's procedures (`getProcedureAttachments`).
+              **`Context` `NextInsuranceRecalc`** (decision 2026-12-17, S12): Edit Claim's OK after a payment recalculating
+              the next insurance's claims (`Claims.CalculateAndUpdate`, which checks nothing): only the recalculation, with
+              `Recalculate` true and no other change (`422` otherwise), no `ClaimSentEdit` or `PreAuthSentEdit` check and no
+              security log; `ClaimView`, the permission Edit Claim is opened with. Emits `claim.updated`. Feature `ClaimsArea` on `/claims`.
             permission: [ClaimView]
             billing_write: true
             if_match: true
             etag: true
+            query:
+              - name: Context
+                description: 'The caller''s case (decision 2026-12-17, S12): `NextInsuranceRecalc`; left out, the save as published.'
+                schema: {type: string, enum: [NextInsuranceRecalc]}
             request: ClaimEditSave
             response: self
           - name: Delete
@@ -844,7 +882,12 @@ domains:
             operationId: zeroOutClaims
             summary: Close claims with zero-dollar payments, as Outstanding Insurance's Zero Claims does.
             description: >-
-              `RpOutstandingIns.ZeroClaims`: each claim's procedures received with nothing paid, the claim received.
+              `RpOutstandingIns.ZeroClaims`: each claim's procedures received with nothing paid, the claim received. Step for
+              step (`ZeroClaim`; decision 2026-12-17, S19): rows with a payment (`ClaimPaymentNum`) and received pending over-
+              or underpayment rows are skipped; the others get `InsPayAmt`, `InsPayEst` and `WriteOff` 0 and are received; the
+              claim `R` with `DateReceived` today and its totals; one security log per claim, `ClaimSentEdit`, "Claim on Date
+              Entry: {date} has been zeroed out." in the program's words; then, when `ClaimPrimaryReceivedRecalcSecondary`
+              is on, the next insurance's claims recalculated (`CalculateAndUpdateSecondariesFromPrimaries`).
               Pre-authorizations are refused (`422` `preauth`), as in the program. Emits `claim.received` for each.
               Feature `ClaimsArea` on `/claims`.
             permission: [SecurityAdmin]
@@ -999,7 +1042,9 @@ domains:
               `Referral` (`Referrals.MergeReferrals`): `claim.ReferringProv`.
               The tables outside the area (appointments, benefits, the blue book, payment plans, referral attachments) stay
               the program's merge's. Each kind needs the permission its window checks: `InsPlanMerge` (`Plan`),
-              `InsPlanEdit` or `InsPlanChangeSubsc` (`SubscriberPlan`, `InsHistPlan`, `SubscriberDeleted`),
+              `InsPlanEdit` or `InsPlanChangeSubsc` (`SubscriberPlan`, `InsHistPlan`, `SubscriberDeleted`; with `Context`
+              `PlanRepair`, `SubscriberDeleted` as `InsSubs.ValidatePlanNum` drops a subscriber's rows when its plan is
+              missing, which checks no permission, needs none: any signed-in user, decision 2026-12-17, S26),
               `InsCarrierCombine` (`Carrier`), `ProviderMerge` (`Provider`), `ReferralMerge` (`Referral`). Answers with the
               rows changed in each table. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409`
               `claims_owned_by_program` while the program owns the area.
@@ -1013,6 +1058,7 @@ domains:
                 FromNum: {type: integer, format: int64, minimum: 1, description: 'The plan, subscriber, carrier, provider or referral merged away or moved.'}
                 IntoNum: {type: [integer, "null"], format: int64, description: 'What the references point to afterwards; null for `SubscriberDeleted`.'}
                 PatNum: {type: [integer, "null"], format: int64, description: 'For `InsHistPlan`: the patient.'}
+                Context: {type: string, enum: [PlanRepair], description: 'For `SubscriberDeleted`: the program''s repair of a subscriber whose plan is missing (`InsSubs.ValidatePlanNum`); no permission.'}
             response:
               type: object
               required: [RowsChanged]
@@ -1036,7 +1082,10 @@ domains:
               (`HasPatNum`) takes `PatNum` as Database Maintenance's patient mode does; a Canadian check
               (`CanadaClaimProcForWrongPatient`, `EtransInvalidRotResponses`) finds nothing outside Canada, as in the program.
               The checks that only report (the program's "Manual fix needed") and every breakdown stay the program's: they
-              read. The answer carries the program's log text with IDs only, never a patient's name. Database Maintenance's
+              read. In patient mode (`PatNum`) each check answers as the program's does before any fix where the program
+              stops there ("No insurance plans on file for patient..." or "... cannot be fixed on a patient specific level",
+              `InsPlanInvalidNum` and the checks of the same pattern), fixing nothing where the program fixes nothing
+              (decision 2026-12-17, S23). The answer carries the program's log text with IDs only, never a patient's name. Database Maintenance's
               permission `Setup` (the family balancer's tools, `SecurityAdmin`, are elsewhere). Feature `ClaimsArea` on
               `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
             permission: [Setup]
@@ -1377,8 +1426,8 @@ domains:
             need `InsWriteOffEdit` within its date limit. `Status` may be set to `NotReceived`, `Received`,
             `Preauth`, `Supplemental` or `Estimate`; marking a row received stamps when. Setting `ClaimPaymentNum`
             attaches this row and the claim's other received rows to that insurance payment (0 detaches them).
-            Transfers and capitation rows are refused. An adjustment row (`Status` `Adjustment`) takes only `ProcDate`,
-            `InsPayAmt` and `DedApplied` (any other field `422`), as Edit Insurance Adjustment's save writes them
+            Transfers and capitation rows are refused. An adjustment row (`Status` `Adjustment`) takes only `ProcDate`
+            (`0001-01-01` for no date, S22), `InsPayAmt` and `DedApplied` (any other field `422`), as Edit Insurance Adjustment's save writes them
             (`FormInsAdj.butSave_Click`, `ClaimProcs.Update`; decision 2026-12-17, G28); the benefit year's totals are set
             with `InsAdjust`. The claim's totals are recomputed. **Permissions, by case, as the program checks them** (the
             listed permissions are the ones some case needs; the operation checks the case's, `403` otherwise; a case that
@@ -1569,7 +1618,7 @@ domains:
                 IsForOrtho: {type: boolean, default: false, description: 'The program''s `isForOrtho` (Ortho Auto Claims).'}
                 History: {type: boolean, default: false, description: 'Count the benefits already used (`GetHistList`), as the callers that pass a history list do (adding a procedure in an appointment, setting procedures complete); off, as the program''s calls without one.'}
                 Cumulative: {type: boolean, default: false, description: 'Each procedure counts the pending benefits of those before it in `ProcNums`'' order (the loop list those callers pass).'}
-                ExcludeOwnHistory: {type: boolean, default: false, description: 'Leave the procedures'' own rows out of the history, as Edit Procedure''s close does.'}
+                ExcludeOwnHistory: {type: boolean, default: false, description: 'Leave the procedures'' own rows out of the history, as Edit Procedure''s close does. With `Cumulative`, applied per procedure as the loop reaches it: only the procedures already computed leave the history, as Set Complete''s loop removes them (`SetCompleteInApptInList`; decision 2026-12-17, S25).'}
                 HistoryDate:
                   type: [string, "null"]
                   format: date
@@ -1757,8 +1806,10 @@ domains:
               decision 2026-12-17, G28): the row `ClaimProcs.CreateInsPlanAdjustment` makes (`Status` `Adjustment`, the
               patient, plan and subscriber) with the window's `ProcDate` (today if left out, as the window starts),
               `InsPayAmt` (insurance used) and `DedApplied` (deductible used), inserted (`ClaimProcs.Insert`); nothing else
-              is written. Unlike `InsAdjust`, nothing is subtracted or merged: the row is the window's. `422` when
-              `InsSubNum` is not a subscriber of `PlanNum`. Its later saves go through `updateClaimProc` (those three
+              is written. Unlike `InsAdjust`, nothing is subtracted or merged: the row is the window's. The plan and
+              subscriber are taken as given, as the program inserts them (the window's plan, which Pick may have changed
+              without saving, with the saved subscriber; decision 2026-12-17, S22). `ProcDate` `0001-01-01` is "no date",
+              as the program writes a blank date, here and in `updateClaimProc`. Its later saves go through `updateClaimProc` (those three
               fields), its Delete through `deleteClaimProc` with `Context` `InsuranceAdjustment`; the insurance edit log
               (`InsEditPatLogs`) stays the program's, as for the Delete. The program checks no permission in the window or
               for opening it, so neither does this: any signed-in user. Emits `claimproc.created`. Feature `ClaimsArea` on
@@ -1774,7 +1825,7 @@ domains:
                 PatNum: {type: integer, format: int64, minimum: 1}
                 PlanNum: {type: integer, format: int64, minimum: 1}
                 InsSubNum: {type: integer, format: int64, minimum: 1}
-                ProcDate: {type: string, format: date, description: 'Today if left out.'}
+                ProcDate: {type: string, format: date, description: 'Today if left out; `0001-01-01` for no date, as the window''s blank date.'}
                 InsPayAmt: {type: number, x-money: true, description: 'Insurance used; 0 if left out.'}
                 DedApplied: {type: number, x-money: true, description: 'Deductible used; 0 if left out.'}
             response: self
@@ -1867,7 +1918,13 @@ domains:
               `ClaimProcs.FixClaimsNoProcedures` for the family (a claim with payments by total but no procedure gets the
               program's placeholder procedure, code `ZZZFIX`, made as the program makes it), then
               `ClaimProcs.TransferClaimsAsTotalToProcedures` (for each by-total payment, an offsetting supplemental row on the
-              claim and supplemental rows on the claim's procedures, marked `IsTransfer`), and, when rows were made, the security log
+              claim and supplemental rows on the claim's procedures, marked `IsTransfer`; what is left of a by-total payment
+              whose claim has no procedure row goes, as the program's third layer does (`TransferPayAsTotal`; decision
+              2026-12-17, S24), to unearned: a patient payment of that amount dated today with the note "Transfer from claim
+              with no claim procedures" and its `ClinicNum` as the program sets it (the claim's number, which the program
+              puts there), and its split (today, the patient, unearned type `PrepaymentUnearnedType`, the payment's provider
+              when `AllowPrepayProvider` is on, else none, the clinic `ClinicNum` gives, the program's current clinic),
+              answered in `PaymentNums` and `PaySplitNums`), and, when rows were made, the security log
               `ClaimProcReceivedEdit` with `LogText` under the caller. The program checks `PaymentCreate` for it (its own
               comment: by the payment permission, though the rows are insurance supplementals). The Family Balancer's
               transfer is the API's own (`runFamilyBalancer`). Feature `ClaimsArea` on `/claims` (decision 2026-12-16);
@@ -1880,12 +1937,15 @@ domains:
               properties:
                 PatNum: {type: integer, format: int64, minimum: 1, description: 'A patient of the family; the whole family is transferred.'}
                 LogText: {type: string, maxLength: 255, description: 'The security log text; the Income Transfer window''s "Automatic transfer of claims pay as total from income transfer." if left out.'}
+                ClinicNum: {type: [integer, "null"], format: int64, description: 'The clinic the caller works in, for the unearned split (the program''s current clinic); 0 if left out.'}
             response:
               type: object
               required: [Inserted]
               properties:
                 Inserted: {type: array, items: {$ref: '#/components/schemas/ClaimProc'}, description: The transfer rows made.}
                 ProcNumsMade: {type: array, items: {type: integer, format: int64}, description: 'The placeholder procedures made for claims with none.'}
+                PaymentNums: {type: array, items: {type: integer, format: int64}, description: 'The unearned patient payments made for a by-total payment left with no procedure row (S24).'}
+                PaySplitNums: {type: array, items: {type: integer, format: int64}, description: 'Their splits.'}
             response_description: The rows made.
           - name: TransferInsuranceOverpayments
             scope: collection
@@ -2286,8 +2346,10 @@ domains:
             summary: Assign claims to a user for follow-up, as Outstanding Insurance does.
             description: >-
               `ClaimTrackings.Assign`: each claim's follow-up entry given the user (one made where the claim has none),
-              as the Outstanding Insurance report's Assign to Me and Assign to User do. Feature `ClaimsArea` on `/claims`.
-            permission: [UpdateCustomTracking]
+              as the Outstanding Insurance report's Assign to Me and Assign to User do; `UserNum` 0 deletes the claims'
+              `ClaimUser` tracking rows (`ClaimTrackings.Assign`). The report checks no permission for it, so neither does
+              this: any signed-in user (decision 2026-12-17, S20). Feature `ClaimsArea` on `/claims`.
+            permission: []
             request:
               type: object
               required: [ClaimNums, UserNum]
@@ -2684,8 +2746,9 @@ domains:
             summary: Mark automatically processed ERAs as reviewed, as their report does.
             description: >-
               The automatically processed ERAs report's Acknowledge: each ERA's summary approved (`etrans835.IsApproved`).
-              Feature `ClaimsArea` on `/claims`.
-            permission: [InsPayCreate]
+              `Reports`, the permission the report opens with; it checks nothing more (decision 2026-12-17, S21). Feature
+              `ClaimsArea` on `/claims`.
+            permission: [Reports]
             request:
               type: object
               required: [EtransNums]
@@ -2746,9 +2809,10 @@ domains:
               `EtransL.AddMissingEtrans835s`, which the ERAs window and the automatically processed ERAs report run before
               they list: each ERA (`Etype` `ERA_835`) dated in the range with no `etrans835` row gets one, made from its
               message text as `Etrans835s.Upsert` makes it. The ERAs the API imports get theirs at import. Answers with how
-              many were made. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program`
+              many were made. `Reports`, the permission the reports open with; they check nothing more (decision
+              2026-12-17, S21). Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program`
               while the program owns the area.
-            permission: [InsPayCreate]
+            permission: [Reports]
             request:
               type: object
               required: [DateFrom, DateTo]
