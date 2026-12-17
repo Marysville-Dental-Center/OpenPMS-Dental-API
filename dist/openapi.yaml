@@ -13892,10 +13892,14 @@ paths:
         the lead claim was received in Edit Claim (`R`), a secondary claim was made in this call and is `H` or `U` (`claimNextOrdinal`;
         a tertiary claim made alone asks nothing, decision 2026-12-17, S17) and the caller has `ClaimSend`, the program''s
         questions after it: the medical EOB, then the primary claims after a medical claim (`ClaimMedReceivedPromptForPrimaryClaim`)
-        or else the next insurance''s claims (`PromptForSecondaryClaim`), as `sendClaims` asks them. The unearned income the
-        program allocates after the OK is the payments area''s. Without `Step`, `P` makes them all at once, as before. Emits
-        `claim.created` for each claim. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program`
-        while the program owns the area (`getClaimsOwner`).'
+        or else the next insurance''s claims (`PromptForSecondaryClaim`), as `sendClaims` asks them. When the tertiary claim
+        is refused after the secondary was made (`ClaimL`: the secondary is inserted and logged first, then `CreateClaim`
+        for the tertiary returns no claim and the program returns at once; decision 2026-12-17), the secondary stays written
+        with its log, the answer is `200` with it in `Claims` and the tertiary''s refusal in the program''s words in `Messages`,
+        and the questions after it are not asked, as the program skips them. The unearned income the program allocates after
+        the OK is the payments area''s. Without `Step`, `P` makes them all at once, as before. Emits `claim.created` for each
+        claim. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program
+        owns the area (`getClaimsOwner`).'
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -31305,13 +31309,20 @@ paths:
         as `createClaimAttach` states them) and the next insurance''s claims (`next_insurance_claims`, or `primary_claims`
         after a medical claim, by `PromptForSecondaryClaim` and `ClaimMedReceivedPromptForPrimaryClaim`, as `sendClaims` describes
         them); the claim snapshot when `ClaimSnapshotEnabled` is on and the claim is not a preauthorization (`InsPayment`);
-        and each row''s payment audit entry, from the ERA (`ClaimProcs.CreateAuditTrailEntryForClaimProcPayment`). The questions
-        are asked before anything is written. What the window cannot enter is refused (decision 2026-12-17): a `Payment.Mode`
-        other than its own (above) is `422`; `Payment`''s `DateCP` and its `ByTotal` amounts (`InsPayAmt`, `WriteOff`, `DedApplied`),
-        and a row''s `NewRow`, `FromClaimProcNum`, `Status`, `PayPlanNum` and `SecDateTEdit` are `400`; a row (its `ClaimProcNum`,
-        or `RowKey` for a row the preview makes) or an `InsPayPlanNum` that `previewEraClaim` would no longer answer is `409`
-        `era_claim_changed`. Emits `claim.received`. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while
-        the program owns the area.'
+        and each row''s payment audit entry, from the ERA (`ClaimProcs.CreateAuditTrailEntryForClaimProcPayment`); and, for
+        each row the user changed in the Claim Procedure window the ERA window opens on a row (`FormClaimProc`, not saving;
+        decision 2026-12-17), the logs that window writes at its OK: the payment entry''s (`MakeAuditTrailEntries`: `InsPayCreate`
+        for a new payment, `InsPayEdit` for a change, the window not being Edit Claim''s; `InsWriteOffEdit` when the write-off
+        or its estimate changed), `InsPayEdit` "Date and amount not changed." for a row on an insurance payment, `ClaimProcClaimAttachedProvEdit`
+        for a provider changed on a received, not received or capitation row, and `ClaimProcFieldsBilledToInsEdit` for the
+        billed fields (`CreateAuditTrailEntryForBilledToIns`); the overrides'' entry of those rows is the save''s own above
+        (`CreateAuditTrailEntriesForOverrides`), not a second one. The API writes them; the client writes none of its own.
+        The questions are asked before anything is written. What the window cannot enter is refused (decision 2026-12-17):
+        a `Payment.Mode` other than its own (above) is `422`; `Payment`''s `DateCP` and its `ByTotal` amounts (`InsPayAmt`,
+        `WriteOff`, `DedApplied`), and a row''s `NewRow`, `FromClaimProcNum`, `Status`, `PayPlanNum` and `SecDateTEdit` are
+        `400`; a row (its `ClaimProcNum`, or `RowKey` for a row the preview makes) or an `InsPayPlanNum` that `previewEraClaim`
+        would no longer answer is `409` `era_claim_changed`. Emits `claim.received`. Feature `ClaimsArea` on `/claims`; `409`
+        `claims_owned_by_program` while the program owns the area.'
       x-billing-write: true
       parameters:
       - name: EtransNum
