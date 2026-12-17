@@ -405,6 +405,12 @@ def build(catalog, tables, enums):
                     op["x-billing-write"] = True
                     if isinstance(bw[verb], str):
                         op["x-billing-write-when"] = bw[verb]
+            # op_query: {update|delete: [filter specs]}: optional query parameters of a generated operation (a caller's case, e.g. `Context`).
+            for verb, op in (("update", item.get("put")), ("delete", item.get("delete"))):
+                for q in ((res.get("op_query") or {}).get(verb) or []) if op else []:
+                    fp = filter_param(q, props)
+                    if fp: op["parameters"].append(fp)
+                    else: warnings.append(f"{p}: op_query {verb} {q} is not a field")
             if coll: paths[p] = coll
             if item: paths[f"{p}/{{{key}}}"] = item
             for a in res.get("actions", []):

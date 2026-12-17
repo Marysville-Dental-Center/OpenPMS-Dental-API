@@ -21,10 +21,38 @@ domains:
         ops: [list, get, create, delete]
         filters: [ClaimNum]
         create_required: [ClaimNum, ActualFileName]
+        create_request: ClaimAttachCreateRequest
         field_descriptions:
           ImageReferenceId: The image's ID at the clearinghouse once sent electronically, used to remove it there; 0 if never sent.
-        permissions: {read: [ClaimView], create: [ClaimEdit], delete: [ClaimEdit]}
+        permissions: {read: [ClaimView], create: [ClaimEdit, ClaimSend], delete: [ClaimEdit]}
         billing_write: [create, delete]
+        descriptions:
+          create: >-
+            Adds the row; the file is already in the practice's claim attachment folder under `ActualFileName`. With
+            `MedicalEob` (decision 2026-12-17, G26), as `ClaimAttaches.AttachFileToClaim` attaches a medical EOB the user
+            picked: the row added, `EoB` put first in the claim's `AttachedFlags` when it is not there (`AddEobFlag`), the
+            claim saved, and the security log `ClaimEdit` "Medical EOB attached to the claim from {date of service}:
+            {DisplayedFileName}". The program copies the file and names it `MedicalEOB_` and the picked file's name
+            (`MEDICAL_EOB_DISPLAY_PREFIX`); `DisplayedFileName` is kept as sent. Its callers: the medical EOB questions after
+            `receiveEraClaim` and `createClaimsFromProcedures` (`Step` `Others`) when a file is to be picked, and Edit
+            Claim's own medical EOB prompt at OK. Those operations ask the questions as `MedicalEobL.PromptToAttachMedicalEob`
+            asks them, for each primary dental claim of the medical claim's procedures: `medical_eob.{ClaimNum}` ("Attach
+            the medical EOB to the primary dental claim?", with the date of service and the carrier; `Yes`, `No`), then,
+            after `Yes`, when the medical claim's payment has EOB files, `medical_eob_files.{ClaimNum}` ("The medical claim's
+            payment has this many EOB files: {n} Attach them? Choose No to pick a file instead."; `Yes`: the operation
+            attaches them as `AttachMedicalEob` does, each named `MedicalEOB_` and its file name; `No`: the client picks a
+            file and attaches it here). After `Yes` with no EOB files the client picks a file at once. **Permissions, by
+            case, as the program checks them** (the listed permissions are the ones some case needs; the operation checks
+            the case's, `403` otherwise): `ClaimEdit`, as published; with `MedicalEob`, `ClaimSend`, the permission the
+            program asks the medical EOB questions under (the attach itself checks none).
+        schemas:
+          ClaimAttachCreateRequest:
+            description: A new claim attachment, and whether it is a medical EOB the user picked.
+            allOf:
+              - {$ref: '#/components/schemas/ClaimAttachCreate'}
+              - type: object
+                properties:
+                  MedicalEob: {type: boolean, default: false, description: 'A medical EOB picked by the user: the claim''s `EoB` flag and the `ClaimEdit` log too.'}
 
       - path: claimcondcodelogs
         table: ClaimCondCodeLog

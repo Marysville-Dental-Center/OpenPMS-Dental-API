@@ -246,6 +246,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `claimtracking.deleted` | `/claimtrackings` | A claim tracking entry was deleted. | `ClaimView` |
 | `etrans.updated` | `/etranss` | A electronic transaction record was updated. | `ClaimView` |
 | `etrans.deleted` | `/etranss` | An electronic transaction record was deleted (an ERA, by `deleteEra`). | `ClaimView` |
+| `etrans.created` | `/etranss` | An electronic transaction record was created (an eligibility request and its answer, by `requestEligibility`). | `ClaimView` |
 | `eobattach.created` | `/eobattaches` | A EOB attachment was created. | `ClaimView` |
 | `eobattach.deleted` | `/eobattaches` | A EOB attachment was deleted. | `ClaimView` |
 | `discountplan.created` | `/discountplans` | A discount plan was created. | any signed-in user |

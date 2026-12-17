@@ -32,13 +32,15 @@ Operation: `listClaimAttaches` · since 1.0 · permission: `ClaimView`
 
 **Create a claim attachment.**
 
-Operation: `createClaimAttach` · since 1.0 · permission: `ClaimEdit` · billing write (see the proposal, section 8)
+Adds the row; the file is already in the practice's claim attachment folder under `ActualFileName`. With `MedicalEob` (decision 2026-12-17, G26), as `ClaimAttaches.AttachFileToClaim` attaches a medical EOB the user picked: the row added, `EoB` put first in the claim's `AttachedFlags` when it is not there (`AddEobFlag`), the claim saved, and the security log `ClaimEdit` "Medical EOB attached to the claim from {date of service}: {DisplayedFileName}". The program copies the file and names it `MedicalEOB_` and the picked file's name (`MEDICAL_EOB_DISPLAY_PREFIX`); `DisplayedFileName` is kept as sent. Its callers: the medical EOB questions after `receiveEraClaim` and `createClaimsFromProcedures` (`Step` `Others`) when a file is to be picked, and Edit Claim's own medical EOB prompt at OK. Those operations ask the questions as `MedicalEobL.PromptToAttachMedicalEob` asks them, for each primary dental claim of the medical claim's procedures: `medical_eob.{ClaimNum}` ("Attach the medical EOB to the primary dental claim?", with the date of service and the carrier; `Yes`, `No`), then, after `Yes`, when the medical claim's payment has EOB files, `medical_eob_files.{ClaimNum}` ("The medical claim's payment has this many EOB files: {n} Attach them? Choose No to pick a file instead."; `Yes`: the operation attaches them as `AttachMedicalEob` does, each named `MedicalEOB_` and its file name; `No`: the client picks a file and attaches it here). After `Yes` with no EOB files the client picks a file at once. **Permissions, by case, as the program checks them** (the listed permissions are the ones some case needs; the operation checks the case's, `403` otherwise): `ClaimEdit`, as published; with `MedicalEob`, `ClaimSend`, the permission the program asks the medical EOB questions under (the attach itself checks none).
+
+Operation: `createClaimAttach` · since 1.0 · permission: `ClaimEdit` or `ClaimSend` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): [ClaimAttachCreate](#claimattachcreate)
+Request body (`application/json`): [ClaimAttachCreateRequest](#claimattachcreaterequest)
 
 | Response | Meaning |
 |---|---|
@@ -483,6 +485,16 @@ One image file attached to a claim: its name in the practice's file store (`Actu
 | `DisplayedFileName` | string | The name of the file that shows on the claim. For example: tooth2.jpg |
 | `ActualFileName` | string | The actual file is stored in the A-Z folder in EmailAttachments. (yes, even though it's not actually an email attachment) The files are named automatically based on Date/time along with a random number. This ensures that they will be sequential as well as unique |
 | `ImageReferenceId` | integer (int32) | The image's ID at the clearinghouse once sent electronically, used to remove it there; 0 if never sent. |
+
+### ClaimAttachCreateRequest
+
+A new claim attachment, and whether it is a medical EOB the user picked.
+
+All of: [ClaimAttachCreate](#claimattachcreate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `MedicalEob` | boolean | A medical EOB picked by the user: the claim's `EoB` flag and the `ClaimEdit` log too. |
 
 ### ClaimAttachCreate
 
