@@ -790,6 +790,31 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /claimprocs/SecondaryClaimFees`
+
+**Bring unsent secondary claims to a procedure's new fee, as the program does after a fee change, recomputing nothing else.**
+
+`ClaimFeeForSecondary.UpdateForProcFeeChange` on its own (decision 2026-12-17, G31), for the program's callers that run it without a recompute: the appointment's provider and fee update (`Procedures.SetProvidersInAppointment`, `UpdateProcsInApptHelper`) and Edit All Procedures for a procedure whose date did not change; the callers that recompute too pass `ProcFeeOld` in `recomputeClaimEstimates`' `ProcedureOptions`. For each procedure in the order given, when the preference `ClaimUpdateFeeForSecondary` is on (off when missing) and the procedure's saved fee differs from `ProcFeeOld`: each secondary claim of the procedure that is not sent or received (`GetSecondaryClaimsToUpdate`: the procedure on a primary claim, and on the secondary claim a row `NotReceived` that is not a pending over- or underpayment) recalculated as `Claims.CalculateAndUpdate` does (`CalculateAndUpdateSecondaries`: its rows' `FeeBilled` and estimates, the claim's fee and totals, its attachments kept), with one `ClaimEdit` security log each ("Secondary claim fee updated for {code} fee changed from {old} to {new} (ClaimUpdateFeeForSecondary), claim dated {date}."). Nothing else is written; the procedure's own estimates are not recomputed. The program checks no permission in this update (each caller saved the procedure under its own window's checks first), so neither does this: any signed-in user. Answers with the claims recalculated. Emits `claim.updated` and `claimproc.updated` for what it changes. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area.
+
+Operation: `updateSecondaryClaimFees` · since 1.0 · permission: any signed-in user · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The claims recalculated. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /claimprocs/TransferInsuranceOverpayments`
 
 **Turn a family's insurance overpayments into supplemental rows and unearned income, as the Family Balancer's tool does.**
