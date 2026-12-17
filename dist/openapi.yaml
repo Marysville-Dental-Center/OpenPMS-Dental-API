@@ -30552,7 +30552,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - InsPayCreate
-      description: '`FormEtrans835ClaimPay.butSplitProcs_Click`, with the steps of `Claims.InsertSplitClaimForEra` (not unsent):
+      description: '`FormEtrans835ClaimPay.butSplitProcs_Click`, the window''s own steps (not the automatic split''s `Claims.InsertSplitClaimForEra`):
         the rows listed in `Split` (rows of the window, as `previewEraClaim` answers them) leave `ClaimNum` for a new claim.
         Refused as the window refuses, in its order, with `422` and the program''s words: no row listed ("Please use the Split
         column to select at least one procedure."); the overpaid-procedure and write-off checks on the window''s rows (`ClaimL.AreCreditsGreaterThanProcFee`;
@@ -30569,11 +30569,17 @@ paths:
         preview made is inserted there as the program pre-inserted it; the two claims'' fee, deductible, estimate, paid and
         write-off totals moved by the rows'' amounts as the window holds them (`Payment`, else as stored), as the program
         computes them; the claim''s tracking entries copied to the new claim, the supplemental transfers removed, blue book
-        data for both. Then an `etrans835attach` row tying the new claim to the same ERA claim (`EtransNum`, `ClpSegmentIndex`),
-        its entry time after that ERA claim''s other rows (`Claims.MoveEraSplitAttachAfterOriginal`). The multi-visit groups
-        the program brings up to date after it stay the program''s: it writes them and calls `updateMultiVisitClaims`. The
-        other rows'' keys stay valid for `receiveEraClaim`. Emits `claim.split`. Feature `ClaimsArea` on `/claims` (decision
-        2026-12-16); `409` `claims_owned_by_program` while the program owns the area.'
+        data for both. Then a plain `etrans835attach` row tying the new claim to the same ERA claim (`EtransNum`, `ClpSegmentIndex`,
+        `Etrans835Attaches.Insert`; its entry time is not moved, as the window does not move it). Then, as the window does
+        right after, inside this operation, for each row that was on the claim before the split (the split rows included)
+        whose procedure is in a multi-visit group, in the window''s order: `ProcMultiVisits.UpdateGroupForProc` with the procedure''s
+        own status, whose claim part is the one `updateMultiVisitClaims` `Changed` describes (each claim of the group''s procedures
+        that is `U`, `W`, `I` or `H` and not a preauthorization set `I` while a procedure of it is in process, else `W` or
+        `H`, with its rows'' `ProcDate` and its `DateService` when set `W` or `H`). Its `procmultivisit` write is the procedure''s
+        status, which the row already holds, so nothing is written there: that table stays the program''s (G4). The client
+        calls no `updateMultiVisitClaims` for the split. The other rows'' keys stay valid for `receiveEraClaim`. Emits `claim.split`.
+        Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the
+        area.'
       x-billing-write: true
       parameters:
       - name: EtransNum
