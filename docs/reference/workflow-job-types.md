@@ -52,9 +52,10 @@ and lists only what it can run):
 | `EmailInbox` | Downloads the inbox of every practice address that is downloaded (POP3, Google, Microsoft), at the program's Inbox Receive Interval, and sends each address's oldest Direct acknowledgement not yet sent, as `receiveEmailMessages` does for one address. **Its schedule is the practice's** (`TriggerFrom` `Practice`): every `EmailInboxCheckInterval` minutes. One job per practice, made by the implementation; "The email inbox" below (decision 2026-12-12) |
 | `ClaimStatusTracking` | Asks for the status of sent claims (276s), and files a task for staff when a claim is denied, pended or overdue |
 | `PredeterminationFollowUp` | Watches the predeterminations providers decided (`workflow/predeterminations`): when an answer raised the patient's portion by more than a tolerance, files a staff task to tell the patient; when no answer is back a set number of working days before the appointment that holds the procedure (unless only treatment options the patient declined hold it, `DeclinedOption`), files a staff task to go ahead or move it; marks an estimate lapsed after its lapse date (`WorkflowPredeterminationSettings`) |
-| `ClearinghouseDelivery` | Sends claims and attachments to payers on the channel each payer offers (electronic, fax, mail) |
+| `ClearinghouseDelivery` | Sends claims and attachments to payers on the channel each payer offers (electronic, fax, mail); retries a failed electronic part by itself by the failure's class, while the API owns the claims area (the site's trouble when the site is up again; a fault in how the site is worked once after the fix ships), looks for a part that may be with the payer in the site's recent claims before anything is sent again, and holds a claim with a procedure whose attachments its provider has not completed (decision 2026-12-16; `ClearinghouseFailureClass`, `getProcedureAttachments`) |
 | `ClearinghouseCollection` | Collects replies from payers (acknowledgements, status, remittance, and predeterminations' answers as 835s with `CLP02` 25, each line's estimate an `OA 101` adjustment, which the client posts to its preauthorization) into `clearinghouse/reports`; keeps an answer's lapse date and notes for `workflow/predeterminations` |
 | `EraPosting` | The ERAs (835s) the API's own clearinghouse collects: imported into the practice's ERA records as the Open PMS program imports a report, and, for payers the practice set to post fully automatically, posted as claim payments as the program's fully automatic ERA posting posts them; what cannot be posted waits in the program's ERA list for staff, as before. Runs when a remittance is collected, and every 15 minutes for any left. The client no longer picks up 835s of this clearinghouse (`listClearinghouseReports`) once the feature is listed, so nothing is imported or posted twice; the other clearinghouses' reports and their posting stay the client's. One job per practice, made by the implementation; "Automatic ERA posting" below (decision 2026-12-12). Until the feature `EraPosting` is listed it is `WaitingForBillingEngine` |
+| `ReportImport` | The API's own clearinghouse's replies other than remittances (277CAs, 277s, 999s, 997s, TA1s, text reports and late 271s): imported into the practice's electronic transaction records as the Open PMS program's report retrieval imports them (the claims' acknowledgements and the payer's claim number, a late 271 attached to its 270), then acknowledged, so no workstation is needed for them. Runs when a report becomes available, and every 15 minutes for any left. One job per practice, made by the implementation; "Clearinghouse report import" below (decision 2026-12-16) |
 | `ClaimCreation` | Creates claims for completed procedures. **Waits for the billing engine** |
 | `ClaimSubmission` | Marks created claims sent and submits them as 837 batches. **Waits for the billing engine** |
 | `Statements` | The practice's billing statements: at the practice's times (`TriggerFrom` `Practice`: the program's scheduled processes with `ScheduledAction` `Statements`) it runs aging, deletes the last run's unsent e-mail and electronic statements, makes statements as the program's Billing Defaults say (per clinic where set), draws each from the practice's statement sheet layouts and files it, and e-mails it, sends it to the practice's electronic statement service, or puts it in a print batch for staff to print and mail (with an alert); the program's Billing Options and Billing List make and send statements as runs of it (`createBillingStatements`, `sendStatements`). One job per practice, made by the implementation; "Statements and aging" below (decision 2026-12-12). Until the feature `Statements` is listed it is `WaitingForBillingEngine` |
@@ -1200,6 +1201,57 @@ insurance check writes its adjustments.
   validated when collected, so this needs a person).
 - Feature `EraPosting` on `/workflow/jobs`, listed once the job does all of the above. From the release that
   needs it the Open PMS program no longer picks up `Remittance835` reports of this clearinghouse.
+
+**Clearinghouse report import** (`ReportImport`, decision 2026-12-16). The replies of the API's own clearinghouse
+other than remittances, which waited for the one Open PMS program computer set to receive claim reports (and so
+never came in while it was off or unnamed), imported by the API as the program's report retrieval
+(`Etranss.ProcessIncomingReport`, and `AttachLate271` for a late 271) imports them. Its logic is the program's,
+with three bug fixes the practice accepted (below).
+- *The job:* one per practice (category `Claims`, not `BillingWrite`: it writes no billing row; no settings;
+  `AllowsMultiple` false), made enabled by the implementation when it lists the feature `ReportImport`; not
+  deletable (`409` `job_required`). It runs when a report becomes available (`Event`,
+  `clearinghouse.report.available`) and every 15 minutes for any left (its own `Interval` trigger, which the
+  practice may change). A paused job imports nothing; the reports wait. After downtime, one run imports every
+  report left, oldest first, however old: the catch-up and the first run after the release are the same path.
+- *What it imports:* every `Waiting` report of the types `ClaimAck277CA`, `ClaimStatus277`, `Ack999`, `Ack997`,
+  `TA1`, `TextReport` and `Eligibility271`, that is every type but `Remittance835` (`EraPosting`'s), one at a time
+  in the API's order (`DateTimeAvailable`, then `ReportNum`), the program's order, so a later 277 overwrites an
+  earlier one's acknowledgement on the claims, as in the program.
+- *The clearinghouse* is the program's choice: the default dental clearinghouse (`ClearinghouseDefaultDent`)
+  when it is the OpenPMS API connection, else the lowest-numbered OpenPMS API connection with no clinic.
+  `EraPosting` uses the same rule. None: the run fails (`clearinghouse_unset`, a `NeedsPerson` alert resolved on
+  its own when one is set up) and the reports wait.
+- *Each report:* read and classified whole before any write, with the program's tests in the program's order
+  (not X12, an interchange acknowledgement, 997, 999, 277, other); then one `etransmessagetext` and one `etrans`
+  (`DateTimeTrans` the database server's now, the clearinghouse's `ClearingHouseNum`, `UserNum` the job's acting
+  user, else 0). A 997 or 999 sets the acknowledgement (`AckCode`, `AckEtransNum`) of the batch's sent claims, or
+  per transaction set for a partial one, as the program does. A 277 or 277CA reads each claim loop as the
+  program's 277 reader does, matches the claim as the program matches (`Claims.GetClaimFromX12`, with
+  `EraStrictClaimMatching`), saves the payer's claim number into an empty `claim.OrigRefNum` (never over one
+  already there, never from a rejection, refused when too long or with other characters; the program's
+  `PayerClaimNumbers.Take`), and sets the acknowledgement on the matched claims' sent transactions. A late 271 is
+  attached to its waiting 270 (the 270's `AckEtransNum` and its note, as the program writes them); with no
+  waiting 270 it is saved on its own. Nothing else: no claim status, no claim tracking, no benefits. Then the
+  report is acknowledged with the first `EtransNum` written (`acknowledgeClearinghouseReport`).
+- *The payer's claim number* reaches the claim within seconds of a delivery's confirmation: the confirmation
+  makes the claim's 277CA, whose `clearinghouse.report.available` starts the job. The 277CA's import is the one
+  writer of `OrigRefNum`; there is no second path.
+- *Bug fixes against the program* (decision 2026-12-16): a report is imported once, even when the import
+  stopped part way (the program imported it again on every retrieval, adding rows): it is read whole first,
+  claimed, and an import that stopped between its writes and its record is finished, found by its message
+  text, at the start of the next run; the 14-day window in which an acknowledgement is written onto the sent
+  claims is anchored at the report's arrival (`DateTimeAvailable`), not the import time, so a report imported
+  late after downtime still marks its claims; a late answer that is not X12 never deletes its 270, and an
+  answer of no known kind fails before writing anything (the program wrote a row, then threw).
+- *Items:* one `Import` per `etrans` written (`/etranss/<EtransNum>`, `Done`); for a 277, one per claim matched
+  (`/claims/<ClaimNum>`, step `Track`, its acknowledgement and whether a payer claim number was saved) and one
+  `Skipped` item with the count of claims not found. A report that cannot be read is not imported: a `Failed`
+  `ValidationFailed` item, the report left `Waiting`, and an `ItemsFailing` alert
+  (`report_import_failed.<ReportNum>`), resolved on its own once the report is imported or acknowledged. Items
+  and logs carry report, transaction and claim numbers only: never names, member IDs or X12.
+- Feature `ReportImport` on `/workflow/jobs`, listed once the job does all of the above. The Open PMS program
+  release that ships with it no longer retrieves this clearinghouse's reports (`listClearinghouseReports` leaves
+  it nothing to import), so no report computer is needed for it; the other clearinghouses are unchanged.
 
 A job type with `Availability: WaitingForBillingEngine` is listed so clients can show it, but a job of
 that type cannot be enabled until the implementation has the billing engine.

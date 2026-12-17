@@ -207,6 +207,9 @@ Request body (`application/json`): [WorkflowPredeterminationNotSent](#workflowpr
 | `ResolvedByUserNum` | integer (int64), or null |  |
 | `ResolveNote` | string, or null |  |
 | `TaskNum` | integer (int64), or null | The staff task filed because the alert waited unacknowledged longer than the workflow settings' `AlertTask.Delay` (one per alert); closed when it is acknowledged or resolved. |
+| `Action` | one of `OpenDelivery`, `OpenMailing`, `OpenClaim`, `OpenEra`, `OpenTask`, `CompleteAttachments`, `OpenIntervention`, `OpenPayer`, `None`, or null | The one action that settles the alert, which a client offers as the work list's button: open the delivery, the mailing, the claim, the ERA (the electronic transaction), the staff task, the intervention or the payer, or let the provider complete a procedure's attachments. The numbers it needs are in `ActionKeys` (for `OpenIntervention` and `OpenPayer`, `Resource` names the record). Null for an alert with no such action (decision 2026-12-16, added within `v1`). |
+| `ActionKeys` | object, or null | The numbers `Action` needs, those that apply set and the rest null. Kept apart from the alert's own `TaskNum`, which is the task filed for an alert left unacknowledged. |
+| `For` | object, or null | Whom the action is for: a provider (`ProvNum`, shown to the users linked to the provider), a user (`UserNum`), or null for anyone who may act on it. |
 
 ### WorkflowPredeterminationDecide
 

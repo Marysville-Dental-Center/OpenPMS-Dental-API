@@ -85,7 +85,7 @@ Operation: `getClearinghouseAttachment` · since 1.0 · permission: `ClaimSend` 
 
 **Set or change an open attachment's narrative.**
 
-The narrative is at most 2000 characters. A submitted attachment cannot change (`409`).
+The narrative is at most 2000 characters. A submitted attachment cannot change (`409`). A change to a claim's attachment reopens the completion of the claim's procedures' attachments (`getProcedureAttachments`, decision 2026-12-16).
 
 Operation: `updateClearinghouseAttachment` · since 1.0 · permission: `ClaimSend`
 
@@ -111,6 +111,8 @@ Request body (`application/json`): object
 
 **Discard an attachment that has not been submitted.**
 
+A change to a claim's attachment reopens the completion of the claim's procedures' attachments (`getProcedureAttachments`, decision 2026-12-16).
+
 Operation: `deleteClearinghouseAttachment` · since 1.0 · permission: `ClaimSend`
 
 | Parameter | In | Type | Notes |
@@ -132,7 +134,7 @@ Operation: `deleteClearinghouseAttachment` · since 1.0 · permission: `ClaimSen
 
 **Add an image or document to an open attachment.**
 
-`multipart/form-data` with an `Image` JSON part (its report type, date, orientation for radiographs, and the chart document it came from) and a `File` part (JPEG, PNG, GIF, TIFF or PDF; DICOM is refused). Checked against the payer's limits (`422` `attachment_limit`). Emits `clearinghouse.attachment.updated`.
+`multipart/form-data` with an `Image` JSON part (its report type, date, orientation for radiographs, and the chart document it came from) and a `File` part (JPEG, PNG, GIF, TIFF or PDF; DICOM is refused). Checked against the payer's limits (`422` `attachment_limit`). A change to a claim's attachment reopens the completion of the claim's procedures' attachments (`getProcedureAttachments`, decision 2026-12-16). Emits `clearinghouse.attachment.updated`.
 
 Operation: `addClearinghouseAttachmentImage` · since 1.0 · permission: `ClaimSend`
 
@@ -176,6 +178,8 @@ Operation: `getClearinghouseAttachmentImage` · since 1.0 · permission: `ClaimS
 ### `DELETE /clearinghouse/attachments/{AttachmentNum}/images/{ImageNum}`
 
 **Remove an image from an open attachment.**
+
+A change to a claim's attachment reopens the completion of the claim's procedures' attachments (`getProcedureAttachments`, decision 2026-12-16).
 
 Operation: `deleteClearinghouseAttachmentImage` · since 1.0 · permission: `ClaimSend`
 

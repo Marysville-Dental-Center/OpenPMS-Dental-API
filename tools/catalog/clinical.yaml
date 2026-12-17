@@ -220,7 +220,116 @@ domains:
               - ClinicNum
               - {name: ProvNum, description: 'Only this provider''s procedures.', schema: {type: integer, format: int64, minimum: 1}}
             response: ProcedureNotBilled
+          - name: Attachments
+            scope: item
+            method: GET
+            operationId: getProcedureAttachments
+            summary: Say what attachments and narrative the payers need for a procedure, and what is chosen.
+            description: >-
+              Attachments are kept per procedure, since a procedure has no claim when it is completed (decision
+              2026-12-16). Which images show what the payer needs, and what a narrative says, are the procedure's
+              provider's judgment, so a procedure whose code the payers require attachments or a narrative for keeps its
+              claim from being sent until its provider has completed them. `Requirements` are the payers' own rules for
+              the code (`getClearinghousePayerAttachmentRequirements`), the primary's and the secondary's together;
+              `SuggestedDocNums` are the patient's images of the procedure's tooth from the last 12 months, newest
+              first, for the provider to pick from; `DocNums` and `Narrative` are what was chosen. The Open PMS client
+              asks at completion, in the chart, only when the signed-in user is the procedure's provider; otherwise, and
+              for anything skipped there, a `NeedsPerson` workflow alert (code `attachments_needed.<ProcNum>`, `Action`
+              `CompleteAttachments`, `For` the procedure's provider) waits in the work list and resolves when they are
+              completed. Feature `ProcedureAttachments` on `/procedurelogs`.
+            permission: [ChartModule, ClaimView, ClaimSend]
+            etag: true
+            response: ProcedureAttachments
+          - name: Attachments
+            scope: item
+            method: PUT
+            operationId: putProcedureAttachments
+            summary: Save a draft of a procedure's attachments and narrative.
+            description: >-
+              Anyone allowed (an assistant, for the provider) may choose the images (`DocNums`, the patient's documents)
+              and type a draft narrative; a draft releases nothing. Saving after a completion reopens it (`State`
+              `Draft`), as does any edit to the attachments or narrative of a claim that carries the procedure. The
+              narrative is the provider's own words: nothing is written into it for them. Emits
+              `procedureattachments.updated`. Feature `ProcedureAttachments` on `/procedurelogs`.
+            permission: [ChartModule, ClaimSend]
+            if_match: true
+            etag: true
+            event: procedureattachments.updated
+            event_description: >-
+              A procedure's attachments entry changed: it became needed, a draft was saved, its provider completed it, or
+              an edit reopened it.
+            request:
+              type: object
+              required: [DocNums, Narrative]
+              properties:
+                DocNums:
+                  type: array
+                  maxItems: 50
+                  items: {type: integer, format: int64}
+                  description: The patient's documents (images) chosen, in the order they go.
+                Narrative: {type: [string, "null"], maxLength: 2000}
+            response: ProcedureAttachments
+          - name: Attachments/Complete
+            scope: item
+            method: POST
+            operationId: completeProcedureAttachments
+            summary: Complete a procedure's attachments and narrative, as its provider.
+            description: >-
+              The procedure's provider says the chosen images and narrative, as they are now, are what the payers should
+              get. `403` `not_procedure_provider` unless the signed-in user's `ProvNum` is the procedure's `ProvNum`: the
+              provider's link is the check, so no other permission is needed. `409` `attachments_missing` while a
+              required report type is not among the chosen images, or the payers require a narrative and there is none
+              (the problem's `detail` names them, as `Missing`); `409` `not_needed` when the code needs nothing. The
+              completion keeps the user, the time, the images and whether there was a narrative, and is entered in the
+              practice's security log (the procedure's number and the images, never the narrative's words). A claim
+              that waited for it goes by itself once every procedure on it is completed (its delivery's parts were `Held`,
+              `WaitingFor` `Attachments`). The claim made for the procedure carries them: the images as its
+              `claimattach` rows and the narrative in its `Narrative` (the narratives of several procedures one after the
+              other, in the claim's procedure order). Emits `procedureattachments.updated`. Feature
+              `ProcedureAttachments` on `/procedurelogs`.
+            permission: []
+            if_match: true
+            etag: true
+            response: ProcedureAttachments
         schemas:
+          ProcedureAttachments:
+            type: object
+            description: A procedure's attachments and narrative for its claims, and whether its provider completed them (decision 2026-12-16).
+            required: [ProcNum, ProvNum, State, Requirements, Missing, DocNums, SuggestedDocNums]
+            properties:
+              ProcNum: {type: integer, format: int64}
+              PatNum: {type: integer, format: int64}
+              ProvNum: {type: integer, format: int64, description: 'The procedure''s provider, whose linked user completes them.'}
+              ProcCode: {type: string}
+              State:
+                type: string
+                enum: [NotNeeded, Needed, Draft, Completed]
+                description: >-
+                  `NotNeeded`: no payer of the patient's requires anything for the code. `Needed`: something is required
+                  and nothing is chosen. `Draft`: images or a narrative are chosen but the provider has not completed them,
+                  or an edit reopened them. `Completed`: the provider completed them and nothing changed since.
+              Requirements:
+                type: array
+                description: Each payer's rule for the code, the primary's and the secondary's.
+                items:
+                  type: object
+                  required: [Ordinal, Required]
+                  properties:
+                    Ordinal: {type: integer, minimum: 1, description: '1 for the primary coverage, 2 for the secondary.'}
+                    PayerNum: {type: [integer, "null"], format: int64}
+                    Required: {type: array, items: {type: string, description: 'An X12 attachment report type (`PWK01`), `03` for the narrative.'}}
+                    Recommended: {type: array, items: {type: string}}
+              Missing:
+                type: array
+                description: The required report types not yet among the chosen images (`03` when a narrative is required and there is none).
+                items: {type: string}
+              DocNums: {type: array, items: {type: integer, format: int64}, description: The images chosen.}
+              SuggestedDocNums: {type: array, items: {type: integer, format: int64}, description: 'The patient''s images of the procedure''s tooth from the last 12 months, newest first.'}
+              Narrative: {type: [string, "null"], maxLength: 2000}
+              CompletedByUserNum: {type: [integer, "null"], format: int64}
+              DateTimeCompleted: {type: [string, "null"], format: date-time}
+              DateTimeReopened: {type: [string, "null"], format: date-time, description: When an edit last reopened them after a completion.}
+              ClaimNums: {type: array, items: {type: integer, format: int64}, description: The claims that carry them.}
           ProcedureNew:
             description: A new procedure; the code may be given as `CodeNum` or `ProcCode`.
             allOf:

@@ -13,6 +13,15 @@ Failures and conditions that need a person, shown to staff in their own client a
 **List alerts, open ones first.**
 
 Failures that need a person: a job that failed or keeps failing, an outside party an adapter can no longer use (a payer site that changed, a sign-in that needs a person), a reply that failed validation, a provider that is down, a webhook subscription that stopped receiving, a predetermination a client reported it could not send; and the practice's own reminders the alert checks keep (maintenance due, stock low or expiring, the database server's clock, radiology orders, database connections; `listWorkflowJobTypes`, "The practice's alert checks"). Alert text never contains patient data; the related resource is linked instead. Any signed-in user may read them, so every client can show them. An alert with a recipient (`RecipientUserNum` or `RecipientUserGroupNum`, feature `AlertRecipients`; `RecipientPermission`, feature `PermissionRecipients`) is for that user, the group's members or the permission's holders: a client shows a user the alerts with no recipient, those for them, those for a group they belong to and those for a permission they hold, which `ForCaller` lists.
+**The work list** (decision 2026-12-16). Everything of the claims and the clearinghouse that needs a person is an alert here, and the Open PMS client's one work list is this list: no other list operation. Each such alert is a `NeedsPerson` alert that resolves on its own when its cause clears, and says the one action that settles it (`Action`), the numbers that action needs (`ActionKeys`) and whom it is for (`For`, a provider or a user): - a held or failed delivery (`clearinghouse_delivery.<DeliveryNum>`, `OpenDelivery`): one a person must send, one
+  no channel could carry, one software does not retry (`ClearinghouseFailureClass`); resolved when it is sent,
+  confirmed or cancelled;
+- a mailing to print (`clearinghouse_mailing.<MailingNum>`, `OpenMailing`); resolved when it is mailed or cancelled; - an ERA not posted (`era_not_posted.<EtransNum>`, `OpenEra`); resolved when it is posted or finalized; - an unpaid-claim follow-up (`unpaid_claim.<ClaimNum>`, `OpenTask` with the staff task, or `OpenClaim`); resolved
+  when the claim is received or its task is done;
+- a procedure whose attachments wait for its provider (`attachments_needed.<ProcNum>`, `CompleteAttachments`,
+  `For` the procedure's provider); resolved when the provider completes them (`completeProcedureAttachments`);
+- an intervention a payer's site asks for (`OpenIntervention`) and a payer's setup to fix (`OpenPayer`), whose
+  `Resource` names the intervention or the payer.
 
 Operation: `listWorkflowAlerts` · since 1.0 · permission: any signed-in user
 
@@ -23,6 +32,7 @@ Operation: `listWorkflowAlerts` · since 1.0 · permission: any signed-in user
 | `Kind` | query | [WorkflowAlertKind](enums.md#workflowalertkind) |  |
 | `Severity` | query | [WorkflowAlertSeverity](enums.md#workflowalertseverity) |  |
 | `JobNum` | query | integer (int64) |  |
+| `ProvNum` | query | integer (int64) | Only the alerts for this provider (`For.ProvNum`), the provider's own part of the work list (decision 2026-12-16). |
 | `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
 | `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
 | `Offset` | query | integer | Number of items to skip. |
@@ -132,6 +142,9 @@ Request body (`application/json`): object
 | `ResolvedByUserNum` | integer (int64), or null |  |
 | `ResolveNote` | string, or null |  |
 | `TaskNum` | integer (int64), or null | The staff task filed because the alert waited unacknowledged longer than the workflow settings' `AlertTask.Delay` (one per alert); closed when it is acknowledged or resolved. |
+| `Action` | one of `OpenDelivery`, `OpenMailing`, `OpenClaim`, `OpenEra`, `OpenTask`, `CompleteAttachments`, `OpenIntervention`, `OpenPayer`, `None`, or null | The one action that settles the alert, which a client offers as the work list's button: open the delivery, the mailing, the claim, the ERA (the electronic transaction), the staff task, the intervention or the payer, or let the provider complete a procedure's attachments. The numbers it needs are in `ActionKeys` (for `OpenIntervention` and `OpenPayer`, `Resource` names the record). Null for an alert with no such action (decision 2026-12-16, added within `v1`). |
+| `ActionKeys` | object, or null | The numbers `Action` needs, those that apply set and the rest null. Kept apart from the alert's own `TaskNum`, which is the task filed for an alert left unacknowledged. |
+| `For` | object, or null | Whom the action is for: a provider (`ProvNum`, shown to the users linked to the provider), a user (`UserNum`), or null for anyone who may act on it. |
 
 ### WorkflowAlertList
 

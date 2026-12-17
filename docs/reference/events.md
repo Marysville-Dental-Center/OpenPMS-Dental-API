@@ -73,6 +73,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `procedure.updated` | `/procedurelogs` | A procedure was updated. | `ChartModule`, `TPModule`, `AccountModule` |
 | `procedure.deleted` | `/procedurelogs` | A procedure was deleted. | `ChartModule`, `TPModule`, `AccountModule` |
 | `procedure.completed` | `/procedurelogs` | A procedure was set complete. | `ChartModule`, `TPModule`, `AccountModule` |
+| `procedureattachments.updated` | `/procedurelogs` | A procedure's attachments entry changed: it became needed, a draft was saved, its provider completed it, or an edit reopened it. | `ChartModule`, `TPModule`, `AccountModule` |
 | `procedurecode.created` | `/procedurecodes` | A procedure code was created. | any signed-in user |
 | `procedurecode.updated` | `/procedurecodes` | A procedure code was updated. | any signed-in user |
 | `procnote.created` | `/procnotes` | A procedure note was created. | `ChartModule` |

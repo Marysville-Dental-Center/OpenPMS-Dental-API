@@ -2,7 +2,7 @@
 
 # Clearinghouse deliveries
 
-How each claim went to its payer: electronically, by fax or by mail, part by part; and what must be printed and mailed.
+How each claim went to its payer: electronically, by fax or by mail, part by part; what software retries by itself, by each failure's class; and what must be printed and mailed.
 
 [Reference index](README.md)
 
@@ -23,6 +23,7 @@ Operation: `listClearinghouseDeliveries` · since 1.0 · permission: `ClaimSend`
 | `Channel` | query | [ClearinghouseChannel](enums.md#clearinghousechannel) |  |
 | `State` | query | [ClearinghouseDeliveryState](enums.md#clearinghousedeliverystate) |  |
 | `Latest` | query | boolean | `true`: only each claim's newest delivery, and of those only the ones the other filters match, so a claim sent again since drops out of an older delivery's list (`State=Failed&Latest=true` gives the claims whose newest delivery failed). A claim is its `ClaimNum`, or its `ClaimIdentifier` for a delivery whose claim was not matched. `false` or absent: every delivery. Feature `Latest` on `/clearinghouse/deliveries` (decision 2026-12-11). |
+| `WaitingFor` | query | one of `Person`, `Attachments`, `Site`, `WorkflowFix`, `WorkerRestart`, `RecentClaimsCheck` | Only deliveries with a part waiting for this (`ClearinghouseDeliveryPart.WaitingFor`; decision 2026-12-16). |
 | `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
@@ -59,7 +60,7 @@ Operation: `getClearinghouseDelivery` · since 1.0 · permission: `ClaimSend` or
 
 **Retry a failed delivery, optionally on another channel.**
 
-Sends the failed parts again, on the same channel or on `Channel` (for example by mail after a fax number stopped answering). Each part it reopens gets 1 more `Attempts`, on every channel, so a real retry sends under a new key and a replay of the same key sends nothing. A faxed claim's images mailing, cancelled when its fax failed, is reopened together with the claim's retry, whether the retry is by fax or by mail. Refusals: `409` `not_failed` when no part failed (also a delivery made before 2026-12-13 for a claim no channel could carry, which has no part); `422` `no_payer` when the delivery has no payer to send it to; `422` `channel_unavailable` when the payer does not take claims on that channel now (a claim no channel can carry is refused so until a channel can carry it, then it sends); `422` `channel_unavailable` too when a failed part with images would be retried by fax, the problem's detail "This claim's radiographs or other attached images are never faxed: retry it by mail": it is not split into a fax and a mailing. When the delivery's `MayBeWithPayer` is `true`, a client warns before retrying that the payer may already hold the claim and a retry could reach the payer twice, so check the payer's site first; it may still retry, on the same channel or another, after that warning. The server never refuses a retry because `MayBeWithPayer` is `true`, on any channel (decision 2026-12-12). `FailReason`'s words are unchanged. Emits `clearinghouse.delivery.updated` (decision 2026-12-13).
+Sends the failed parts again, on the same channel or on `Channel` (for example by mail after a fax number stopped answering). Each part it reopens gets 1 more `Attempts`, on every channel, so a real retry sends under a new key and a replay of the same key sends nothing. A faxed claim's images mailing, cancelled when its fax failed, is reopened together with the claim's retry, whether the retry is by fax or by mail. Refusals: `409` `not_failed` when no part failed (also a delivery made before 2026-12-13 for a claim no channel could carry, which has no part); `422` `no_payer` when the delivery has no payer to send it to; `422` `channel_unavailable` when the payer does not take claims on that channel now (a claim no channel can carry is refused so until a channel can carry it, then it sends); `422` `channel_unavailable` too when a failed part with images would be retried by fax, the problem's detail "This claim's radiographs or other attached images are never faxed: retry it by mail": it is not split into a fax and a mailing. When the delivery's `MayBeWithPayer` is `true`, a client warns before retrying that the payer may already hold the claim and a retry could reach the payer twice, so check the payer's site first; it may still retry, on the same channel or another, after that warning. The server never refuses a retry because `MayBeWithPayer` is `true`, on any channel (decision 2026-12-12). `FailReason`'s words are unchanged. Software also retries by itself, by each failed part's class (`FailureClass`, `WaitingFor`; decision 2026-12-16): a person's retry is still taken at any time, and the part then no longer waits. `409` `attachments_incomplete` while a procedure of the claim needs attachments or a narrative its provider has not completed (`getProcedureAttachments`), the problem's `detail` naming the procedures; there is no send-anyway. Emits `clearinghouse.delivery.updated` (decision 2026-12-13).
 
 Operation: `retryClearinghouseDelivery` · since 1.0 · permission: `ClaimSend`
 
@@ -84,7 +85,7 @@ Request body (`application/json`): object
 
 **Send a held delivery now, as a person decided.**
 
-A claim whose payer's `ElectronicClaims` is `Held` waits, its electronic parts `Held`, until a person sends it: then its held parts are queued (`Pending`) on the electronic channel, or on `Channel` when one is given (for example by mail instead). Nothing about a held claim is sent before. A delivery with no held part is `409`; a channel the payer does not offer is `422`. Emits `clearinghouse.delivery.updated`.
+A claim whose payer's `ElectronicClaims` is `Held` waits, its electronic parts `Held`, until a person sends it: then its held parts are queued (`Pending`) on the electronic channel, or on `Channel` when one is given (for example by mail instead). Nothing about a held claim is sent before. A delivery with no held part is `409`; a channel the payer does not offer is `422`. A part held for its claim's attachments (`WaitingFor` `Attachments`) is not sent by a person: `409` `attachments_incomplete`, naming the procedures, until each procedure's provider completes them (decision 2026-12-16), after which it goes by itself. Emits `clearinghouse.delivery.updated`.
 
 Operation: `sendClearinghouseDelivery` · since 1.0 · permission: `ClaimSend`
 
@@ -300,10 +301,28 @@ Request body (`application/json`): object
 | `MailingNum` | integer (int64), or null |  |
 | `Attempts` | integer | How many times the part was tried: 1 for a part tried with its batch; a held part a person sent (`sendClearinghouseDelivery`) gets 1 more, and every retry (`retryClearinghouseDelivery`) adds 1 to each part it reopens, on every channel, `Mail` and a part no channel could carry included. So the key a send of the part carries is new on every real retry, and a replay of the same key sends nothing (decision 2026-12-13). |
 | `FailReason` | string, or null |  |
-| `MayBeWithPayer` | boolean, or null | For a `Failed` part only (null in every other state; decision 2026-12-12, added within `v1`): whether the payer may now hold this claim, so that sending it again could make a duplicate. `true`: the implementation cannot rule that out. `false`: it knows the payer does not hold it, because it never went or the payer refused it. How a failure is classified: - *Electronic, `false`:* the payer refused it (a refusal answer was read); the form was filled but not   sent; no worker took it in time; the worker refused before touching the payer's form (the payer's site   not supported or changed, or the request missing a detail, or an attachment refused or not uploaded). - *Electronic, `true`:* submitted but the answer not read; the worker stopped part way; the entry was   cancelled while it ran. - *Fax, `false`:* the line busy, no answer, not a fax machine, or the fax service unreachable. - *Fax, `true`:* the receiving machine refused it (pages may have gone), it was never confirmed, or any   other give-up. - *Mail, or no channel* (the mailing not made): always `false`. Deliveries made before the field existed have it worked out from their stored outcome, so no failed part is left without it. |
+| `MayBeWithPayer` | boolean, or null | For a `Failed` part only (null in every other state; decision 2026-12-12, added within `v1`): whether the payer may now hold this claim, so that sending it again could make a duplicate. `true`: the implementation cannot rule that out. `false`: it knows the payer does not hold it, because it never went or the payer refused it. How a failure is classified: - *Electronic, `false`:* the payer refused it (a refusal answer was read); the form was filled but not   sent; no worker took it in time; the worker refused before touching the payer's form (the payer's site   not supported or changed, or the request missing a detail, or an attachment refused or not uploaded). - *Electronic, `true`:* submitted but the answer not read; the worker stopped part way; the entry was   cancelled while it ran. - *Fax, `false`:* the line busy, no answer, not a fax machine, or the fax service unreachable. - *Fax, `true`:* the receiving machine refused it (pages may have gone), it was never confirmed, or any   other give-up. - *Mail, or no channel* (the mailing not made): always `false`. Deliveries made before the field existed have it worked out from their stored outcome, so no failed part is left without it. A `true` part on a payer's site that lists its recent claims is checked there first (`RecentClaimsCheck`). |
+| `FailureClass` | [ClearinghouseFailureClass](enums.md#clearinghousefailureclass) or null | For a `Failed` electronic part, and a `Pending` one held back by its site's fault: what kind of failure it was, from the evidence the implementation saw (decision 2026-12-16), which decides whether software retries it. Null for fax and mail parts, in every other state, and for failures recorded before the field existed (added within `v1`). |
+| `FailureEvidence` | [ClearinghouseFailureEvidence](#clearinghousefailureevidence) or null | What the class was decided from, for a part with a `FailureClass`. |
+| `WorkerVersion` | string, or null | The version (its build) of the implementation's component that worked the payer's site when the part failed, so a failure before a fix is told from one after it; null for parts never tried on a site. |
+| `WaitingFor` | one of `Person`, `Attachments`, `Site`, `WorkflowFix`, `WorkerRestart`, `RecentClaimsCheck`, `None`, or null | What the part waits for before it goes, or goes again, by itself (decision 2026-12-16, added within `v1`); null when it waits for nothing (it is on its way, done, or `Failed` for a person to settle). - `Person`: a `Held` part whose payer's `ElectronicClaims` is `Held` (`sendClearinghouseDelivery`). - `Attachments`: a `Held` part whose claim has a procedure whose attachments or narrative its provider has   not completed (`getProcedureAttachments`); it goes by itself once every such procedure is completed. - `Site`: the payer's site is down (`SiteDown`); retried at the next pass that finds the site up. - `WorkflowFix`: how the implementation works the site failed (`WorkflowFault`), or another part of the same   site and kind of work did; retried once when the component's version changes or its `AdapterBroken` alert is   resolved. - `WorkerRestart`: the implementation's own machine failed (`WorkerFault`); retried once after a clean restart. - `RecentClaimsCheck`: the part may be with the payer and is being looked for in the site's recent claims. |
+| `AutoRetries` | integer | How many times the implementation sent the part again by itself, without a person (each also counts in `Attempts`). A part retried after a fix that fails the same way again is not retried again: it goes back to the developer's alert. |
+| `RecentClaimsCheck` | [ClearinghouseRecentClaimsCheck](#clearinghouserecentclaimscheck) or null | For a failed electronic part that may be with the payer (`MayBeWithPayer` `true`) on a site that lists the claims it received lately: the check there before anything is sent again. Null when there was none. |
 | `TransactionNum` | integer (int64), or null |  |
 | `DateTimeSent` | string (date-time), or null |  |
 | `DateTimeConfirmed` | string (date-time), or null |  |
+
+### ClearinghouseFailureEvidence
+
+What a part's failure class was decided from: codes and numbers only, never the site's page text or patient data.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Codes` | array of string | **required** · The implementation's codes for what it saw, for example `http_5xx`, `maintenance_page`, `connect_failed`, `tls_failed`, `site_error_answer`, `outage_notice`, `wait_timed_out`, `page_changed`, `answer_unreadable`, `step_out_of_order`, `display_failed`, `browser_start_failed`, `control_connection_failed`. |
+| `HttpStatuses` | array of integer | The statuses of the site's answers around the failure. |
+| `Step` | string, or null | The step that failed, in the implementation's own words (for example `submit_claim`). |
+| `Probe` | one of `SiteDown`, `SiteUp`, `None`, or null | What the probe made for an undecided failure found; null when none was made. |
+| `DateTimeProbed` | string (date-time), or null |  |
 
 ### ClearinghouseMailing
 
@@ -349,6 +368,17 @@ A packet to print and mail. Its `Address` is where it goes: for a payer with car
 | `Items` | array of [ClearinghouseMailing](#clearinghousemailing) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### ClearinghouseRecentClaimsCheck
+
+The check of a payer site's own list of the claims it received lately, for a part that may be with the payer, made by the implementation instead of a person looking (decision 2026-12-16).
+
+| Field | Type | Notes |
+|---|---|---|
+| `State` | one of `Waiting`, `Found`, `NotFound`, `Unavailable` | **required** · `Waiting`: the site lists a claim only some time after it is entered, so the check waits for that delay, then looks (`DateTimeDue`). `Found`: the claim is in the list: the part is `Confirmed` with the site's claim number, and nothing is sent again. `NotFound`: not in the list after the delay: the payer does not hold it, the part's `MayBeWithPayer` becomes `false`, and its class decides the retry. `Unavailable`: the list could not be read; a person decides, as before. |
+| `DateTimeDue` | string (date-time), or null | When the check looks, or looked. |
+| `DateTimeChecked` | string (date-time), or null |  |
+| `ConfirmationNumber` | string, or null | The site's claim number, when `Found`. |
 
 ### NextLink
 

@@ -826,6 +826,80 @@ Operation: `deleteProcedure` · since 1.0 · permission: `ProcDelete` or `ProcCo
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `GET /procedurelogs/{ProcNum}/Attachments`
+
+**Say what attachments and narrative the payers need for a procedure, and what is chosen.**
+
+Attachments are kept per procedure, since a procedure has no claim when it is completed (decision 2026-12-16). Which images show what the payer needs, and what a narrative says, are the procedure's provider's judgment, so a procedure whose code the payers require attachments or a narrative for keeps its claim from being sent until its provider has completed them. `Requirements` are the payers' own rules for the code (`getClearinghousePayerAttachmentRequirements`), the primary's and the secondary's together; `SuggestedDocNums` are the patient's images of the procedure's tooth from the last 12 months, newest first, for the provider to pick from; `DocNums` and `Narrative` are what was chosen. The Open PMS client asks at completion, in the chart, only when the signed-in user is the procedure's provider; otherwise, and for anything skipped there, a `NeedsPerson` workflow alert (code `attachments_needed.<ProcNum>`, `Action` `CompleteAttachments`, `For` the procedure's provider) waits in the work list and resolves when they are completed. Feature `ProcedureAttachments` on `/procedurelogs`.
+
+Operation: `getProcedureAttachments` · since 1.0 · permission: `ChartModule` or `ClaimView` or `ClaimSend`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ProcNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ProcedureAttachments](#procedureattachments)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `PUT /procedurelogs/{ProcNum}/Attachments`
+
+**Save a draft of a procedure's attachments and narrative.**
+
+Anyone allowed (an assistant, for the provider) may choose the images (`DocNums`, the patient's documents) and type a draft narrative; a draft releases nothing. Saving after a completion reopens it (`State` `Draft`), as does any edit to the attachments or narrative of a claim that carries the procedure. The narrative is the provider's own words: nothing is written into it for them. Emits `procedureattachments.updated`. Feature `ProcedureAttachments` on `/procedurelogs`.
+
+Operation: `putProcedureAttachments` · since 1.0 · permission: `ChartModule` or `ClaimSend`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ProcNum` | path | integer (int64) | **required** ·  |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ProcedureAttachments](#procedureattachments)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /procedurelogs/{ProcNum}/Attachments/Complete`
+
+**Complete a procedure's attachments and narrative, as its provider.**
+
+The procedure's provider says the chosen images and narrative, as they are now, are what the payers should get. `403` `not_procedure_provider` unless the signed-in user's `ProvNum` is the procedure's `ProvNum`: the provider's link is the check, so no other permission is needed. `409` `attachments_missing` while a required report type is not among the chosen images, or the payers require a narrative and there is none (the problem's `detail` names them, as `Missing`); `409` `not_needed` when the code needs nothing. The completion keeps the user, the time, the images and whether there was a narrative, and is entered in the practice's security log (the procedure's number and the images, never the narrative's words). A claim that waited for it goes by itself once every procedure on it is completed (its delivery's parts were `Held`, `WaitingFor` `Attachments`). The claim made for the procedure carries them: the images as its `claimattach` rows and the narrative in its `Narrative` (the narratives of several procedures one after the other, in the claim's procedure order). Emits `procedureattachments.updated`. Feature `ProcedureAttachments` on `/procedurelogs`.
+
+Operation: `completeProcedureAttachments` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ProcNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ProcedureAttachments](#procedureattachments)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
 ### `POST /procedurelogs/{ProcNum}/Complete`
 
 **Set a procedure complete.**
@@ -1964,6 +2038,27 @@ Never returned: `OldCode`.
 | `InsPaid` | number, money | **required** |
 | `WriteOff` | number, money | **required** |
 | `PatPortion` | number, money | **required** |
+
+### ProcedureAttachments
+
+A procedure's attachments and narrative for its claims, and whether its provider completed them (decision 2026-12-16).
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProcNum` | integer (int64) | **required** |
+| `PatNum` | integer (int64) |  |
+| `ProvNum` | integer (int64) | **required** · The procedure's provider, whose linked user completes them. |
+| `ProcCode` | string |  |
+| `State` | one of `NotNeeded`, `Needed`, `Draft`, `Completed` | **required** · `NotNeeded`: no payer of the patient's requires anything for the code. `Needed`: something is required and nothing is chosen. `Draft`: images or a narrative are chosen but the provider has not completed them, or an edit reopened them. `Completed`: the provider completed them and nothing changed since. |
+| `Requirements` | array of object | **required** · Each payer's rule for the code, the primary's and the secondary's. |
+| `Missing` | array of string | **required** · The required report types not yet among the chosen images (`03` when a narrative is required and there is none). |
+| `DocNums` | array of integer (int64) | **required** · The images chosen. |
+| `SuggestedDocNums` | array of integer (int64) | **required** · The patient's images of the procedure's tooth from the last 12 months, newest first. |
+| `Narrative` | string, or null |  |
+| `CompletedByUserNum` | integer (int64), or null |  |
+| `DateTimeCompleted` | string (date-time), or null |  |
+| `DateTimeReopened` | string (date-time), or null | When an edit last reopened them after a completion. |
+| `ClaimNums` | array of integer (int64) | The claims that carry them. |
 
 ### ProcedureCode
 

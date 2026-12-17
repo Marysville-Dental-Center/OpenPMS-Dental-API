@@ -43,7 +43,11 @@ the charge.
 With the feature `EraPosting` on `/workflow/jobs` listed, the implementation imports `Remittance835` reports
 into the practice's ERA records itself, posts those the practice set to post automatically (the `EraPosting`
 workflow job, decision 2026-12-12), and acknowledges each with the `EtransNum` of its import; a client then
-imports none of them and picks up only the other types.
+imports none of them and picks up only the other types. With the feature `ReportImport` on `/workflow/jobs`
+listed, the implementation imports every other type too (`ClaimAck277CA`, `ClaimStatus277`, `Ack999`, `Ack997`,
+`TA1`, `TextReport`, `Eligibility271`), as the Open PMS program's report retrieval does, and acknowledges each
+with the `EtransNum` of its import (the `ReportImport` workflow job, decision 2026-12-16): a client then imports
+nothing from this clearinghouse, and no workstation needs to be on for the reports to be read.
 
 Operation: `listClearinghouseReports` · since 1.0 · permission: `ClaimSend` or `ClaimView`
 

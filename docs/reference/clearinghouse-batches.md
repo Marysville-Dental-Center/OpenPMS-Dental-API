@@ -60,6 +60,10 @@ sent another way (radiographs are never faxed). Later replies (277CA, 277, 835) 
 echo each claim's `CLM01`. The client keeps writing its own record of the sent claims; nothing here
 changes a claim.
 
+A claim with a procedure whose attachments or narrative the payers require and whose provider has not completed
+them (`getProcedureAttachments`) is accepted with its batch but not sent: its delivery's parts are `Held`
+(`WaitingFor` `Attachments`) and go by themselves once every such procedure is completed (decision 2026-12-16).
+
 A body that is not X12 (it does not start with a 106-character `ISA` segment) is `400`.
 `Idempotency-Key` is recommended: a retried submission replays the first acknowledgement instead of
 sending the claims twice; a second batch with the same `ISA13` and `GS06` within 14 days is answered

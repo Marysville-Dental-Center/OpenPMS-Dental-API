@@ -613,8 +613,8 @@ tags:
 - name: Clearinghouse attachments
   description: Images and a narrative for a claim, with the attachment ID that goes in the 837's PWK segment.
 - name: Clearinghouse deliveries
-  description: 'How each claim went to its payer: electronically, by fax or by mail, part by part; and what must be printed
-    and mailed.'
+  description: 'How each claim went to its payer: electronically, by fax or by mail, part by part; what software retries by
+    itself, by each failure''s class; and what must be printed and mailed.'
 - name: Clearinghouse payers
   description: The payers the implementation can reach, by which channels and for which transactions.
 - name: Clearinghouse evidence
@@ -49011,6 +49011,182 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /procedurelogs/{ProcNum}/Attachments:
+    get:
+      operationId: getProcedureAttachments
+      summary: Say what attachments and narrative the payers need for a procedure, and what is chosen.
+      tags:
+      - Procedures
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      - ClaimView
+      - ClaimSend
+      description: Attachments are kept per procedure, since a procedure has no claim when it is completed (decision 2026-12-16).
+        Which images show what the payer needs, and what a narrative says, are the procedure's provider's judgment, so a procedure
+        whose code the payers require attachments or a narrative for keeps its claim from being sent until its provider has
+        completed them. `Requirements` are the payers' own rules for the code (`getClearinghousePayerAttachmentRequirements`),
+        the primary's and the secondary's together; `SuggestedDocNums` are the patient's images of the procedure's tooth from
+        the last 12 months, newest first, for the provider to pick from; `DocNums` and `Narrative` are what was chosen. The
+        Open PMS client asks at completion, in the chart, only when the signed-in user is the procedure's provider; otherwise,
+        and for anything skipped there, a `NeedsPerson` workflow alert (code `attachments_needed.<ProcNum>`, `Action` `CompleteAttachments`,
+        `For` the procedure's provider) waits in the work list and resolves when they are completed. Feature `ProcedureAttachments`
+        on `/procedurelogs`.
+      parameters:
+      - name: ProcNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProcedureAttachments'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: putProcedureAttachments
+      summary: Save a draft of a procedure's attachments and narrative.
+      tags:
+      - Procedures
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      - ClaimSend
+      description: 'Anyone allowed (an assistant, for the provider) may choose the images (`DocNums`, the patient''s documents)
+        and type a draft narrative; a draft releases nothing. Saving after a completion reopens it (`State` `Draft`), as does
+        any edit to the attachments or narrative of a claim that carries the procedure. The narrative is the provider''s own
+        words: nothing is written into it for them. Emits `procedureattachments.updated`. Feature `ProcedureAttachments` on
+        `/procedurelogs`.'
+      parameters:
+      - name: ProcNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - DocNums
+              - Narrative
+              properties:
+                DocNums:
+                  type: array
+                  maxItems: 50
+                  items:
+                    type: integer
+                    format: int64
+                  description: The patient's documents (images) chosen, in the order they go.
+                Narrative:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 2000
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProcedureAttachments'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /procedurelogs/{ProcNum}/Attachments/Complete:
+    post:
+      operationId: completeProcedureAttachments
+      summary: Complete a procedure's attachments and narrative, as its provider.
+      tags:
+      - Procedures
+      x-since: '1.0'
+      x-permission: []
+      description: 'The procedure''s provider says the chosen images and narrative, as they are now, are what the payers should
+        get. `403` `not_procedure_provider` unless the signed-in user''s `ProvNum` is the procedure''s `ProvNum`: the provider''s
+        link is the check, so no other permission is needed. `409` `attachments_missing` while a required report type is not
+        among the chosen images, or the payers require a narrative and there is none (the problem''s `detail` names them,
+        as `Missing`); `409` `not_needed` when the code needs nothing. The completion keeps the user, the time, the images
+        and whether there was a narrative, and is entered in the practice''s security log (the procedure''s number and the
+        images, never the narrative''s words). A claim that waited for it goes by itself once every procedure on it is completed
+        (its delivery''s parts were `Held`, `WaitingFor` `Attachments`). The claim made for the procedure carries them: the
+        images as its `claimattach` rows and the narrative in its `Narrative` (the narratives of several procedures one after
+        the other, in the claim''s procedure order). Emits `procedureattachments.updated`. Feature `ProcedureAttachments`
+        on `/procedurelogs`.'
+      parameters:
+      - name: ProcNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/IfMatch'
+      x-no-body: true
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProcedureAttachments'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
   /procedurelogs/{ProcNum}/Complete:
     post:
       operationId: completeProcedure
@@ -78625,11 +78801,14 @@ paths:
         \nAfter an accepted batch the implementation delivers each claim on the best channel its payer offers,\nelectronic,\
         \ then fax, then mail (`deliveries`, `mailings`), with attachments a channel cannot carry well\nsent another way (radiographs\
         \ are never faxed). Later replies (277CA, 277, 835) arrive in `reports` and\necho each claim's `CLM01`. The client\
-        \ keeps writing its own record of the sent claims; nothing here\nchanges a claim.\n\nA body that is not X12 (it does\
-        \ not start with a 106-character `ISA` segment) is `400`.\n`Idempotency-Key` is recommended: a retried submission\
-        \ replays the first acknowledgement instead of\nsending the claims twice; a second batch with the same `ISA13` and\
-        \ `GS06` within 14 days is answered\nwith the first batch's acknowledgement (`Idempotent-Replayed: true`). Emits\n\
-        `clearinghouse.batch.accepted` or `clearinghouse.batch.rejected`.\n"
+        \ keeps writing its own record of the sent claims; nothing here\nchanges a claim.\n\nA claim with a procedure whose\
+        \ attachments or narrative the payers require and whose provider has not completed\nthem (`getProcedureAttachments`)\
+        \ is accepted with its batch but not sent: its delivery's parts are `Held`\n(`WaitingFor` `Attachments`) and go by\
+        \ themselves once every such procedure is completed (decision 2026-12-16).\n\nA body that is not X12 (it does not\
+        \ start with a 106-character `ISA` segment) is `400`.\n`Idempotency-Key` is recommended: a retried submission replays\
+        \ the first acknowledgement instead of\nsending the claims twice; a second batch with the same `ISA13` and `GS06`\
+        \ within 14 days is answered\nwith the first batch's acknowledgement (`Idempotent-Replayed: true`). Emits\n`clearinghouse.batch.accepted`\
+        \ or `clearinghouse.batch.rejected`.\n"
       tags:
       - Clearinghouse batches
       x-since: '1.0'
@@ -78840,7 +79019,15 @@ paths:
 
         workflow job, decision 2026-12-12), and acknowledges each with the `EtransNum` of its import; a client then
 
-        imports none of them and picks up only the other types.
+        imports none of them and picks up only the other types. With the feature `ReportImport` on `/workflow/jobs`
+
+        listed, the implementation imports every other type too (`ClaimAck277CA`, `ClaimStatus277`, `Ack999`, `Ack997`,
+
+        `TA1`, `TextReport`, `Eligibility271`), as the Open PMS program''s report retrieval does, and acknowledges each
+
+        with the `EtransNum` of its import (the `ReportImport` workflow job, decision 2026-12-16): a client then imports
+
+        nothing from this clearinghouse, and no workstation needs to be on for the reports to be read.
 
         '
       tags:
@@ -79587,7 +79774,8 @@ paths:
     put:
       operationId: updateClearinghouseAttachment
       summary: Set or change an open attachment's narrative.
-      description: The narrative is at most 2000 characters. A submitted attachment cannot change (`409`).
+      description: The narrative is at most 2000 characters. A submitted attachment cannot change (`409`). A change to a claim's
+        attachment reopens the completion of the claim's procedures' attachments (`getProcedureAttachments`, decision 2026-12-16).
       tags:
       - Clearinghouse attachments
       x-since: '1.0'
@@ -79636,6 +79824,8 @@ paths:
     delete:
       operationId: deleteClearinghouseAttachment
       summary: Discard an attachment that has not been submitted.
+      description: A change to a claim's attachment reopens the completion of the claim's procedures' attachments (`getProcedureAttachments`,
+        decision 2026-12-16).
       tags:
       - Clearinghouse attachments
       x-since: '1.0'
@@ -79672,7 +79862,8 @@ paths:
       summary: Add an image or document to an open attachment.
       description: '`multipart/form-data` with an `Image` JSON part (its report type, date, orientation for radiographs, and
         the chart document it came from) and a `File` part (JPEG, PNG, GIF, TIFF or PDF; DICOM is refused). Checked against
-        the payer''s limits (`422` `attachment_limit`). Emits `clearinghouse.attachment.updated`.'
+        the payer''s limits (`422` `attachment_limit`). A change to a claim''s attachment reopens the completion of the claim''s
+        procedures'' attachments (`getProcedureAttachments`, decision 2026-12-16). Emits `clearinghouse.attachment.updated`.'
       tags:
       - Clearinghouse attachments
       x-since: '1.0'
@@ -79768,6 +79959,8 @@ paths:
     delete:
       operationId: deleteClearinghouseAttachmentImage
       summary: Remove an image from an open attachment.
+      description: A change to a claim's attachment reopens the completion of the claim's procedures' attachments (`getProcedureAttachments`,
+        decision 2026-12-16).
       tags:
       - Clearinghouse attachments
       x-since: '1.0'
@@ -79889,6 +80082,18 @@ paths:
         schema:
           type: boolean
           default: false
+      - name: WaitingFor
+        in: query
+        description: Only deliveries with a part waiting for this (`ClearinghouseDeliveryPart.WaitingFor`; decision 2026-12-16).
+        schema:
+          type: string
+          enum:
+          - Person
+          - Attachments
+          - Site
+          - WorkflowFix
+          - WorkerRestart
+          - RecentClaimsCheck
       - $ref: '#/components/parameters/DateTStamp'
       - $ref: '#/components/parameters/Offset'
       - $ref: '#/components/parameters/Limit'
@@ -79970,8 +80175,11 @@ paths:
         mailing. When the delivery''s `MayBeWithPayer` is `true`, a client warns before retrying that the payer may already
         hold the claim and a retry could reach the payer twice, so check the payer''s site first; it may still retry, on the
         same channel or another, after that warning. The server never refuses a retry because `MayBeWithPayer` is `true`,
-        on any channel (decision 2026-12-12). `FailReason`''s words are unchanged. Emits `clearinghouse.delivery.updated`
-        (decision 2026-12-13).'
+        on any channel (decision 2026-12-12). `FailReason`''s words are unchanged. Software also retries by itself, by each
+        failed part''s class (`FailureClass`, `WaitingFor`; decision 2026-12-16): a person''s retry is still taken at any
+        time, and the part then no longer waits. `409` `attachments_incomplete` while a procedure of the claim needs attachments
+        or a narrative its provider has not completed (`getProcedureAttachments`), the problem''s `detail` naming the procedures;
+        there is no send-anyway. Emits `clearinghouse.delivery.updated` (decision 2026-12-13).'
       tags:
       - Clearinghouse deliveries
       x-since: '1.0'
@@ -80022,7 +80230,9 @@ paths:
       description: 'A claim whose payer''s `ElectronicClaims` is `Held` waits, its electronic parts `Held`, until a person
         sends it: then its held parts are queued (`Pending`) on the electronic channel, or on `Channel` when one is given
         (for example by mail instead). Nothing about a held claim is sent before. A delivery with no held part is `409`; a
-        channel the payer does not offer is `422`. Emits `clearinghouse.delivery.updated`.'
+        channel the payer does not offer is `422`. A part held for its claim''s attachments (`WaitingFor` `Attachments`) is
+        not sent by a person: `409` `attachments_incomplete`, naming the procedures, until each procedure''s provider completes
+        them (decision 2026-12-16), after which it goes by itself. Emits `clearinghouse.delivery.updated`.'
       tags:
       - Clearinghouse deliveries
       x-since: '1.0'
@@ -80508,14 +80718,16 @@ paths:
       operationId: updateClearinghousePayer
       summary: Change the practice's settings for a payer (fax number, mailing address, channel order, carriers).
       description: 'The channels the implementation offers, and their state, are its own; the practice sets the fax number
-        it uses for the payer, the order it prefers among the offered channels, whether radiographs may be faxed (never by
-        default), and which carriers the payer serves. The claims mailing address and tax ID are set here only for a payer
-        with no carriers: a non-null `Address` or `TaxId` for a payer that has carriers once the request is applied (the carriers
-        sent, or those it has) is `422` `from_carrier`; `null` is always taken. When a payer gains carriers (by this request
-        or by the implementation''s own assignment from the carriers'' electronic IDs), its own `Address` and `TaxId` are
-        cleared; when a cleared value differed from the carriers'', the implementation raises a `NeedsPerson` workflow alert
-        (code `payer_values_from_carrier.<PayerNum>`) whose `Detail` gives the dropped values, so staff copy what is right
-        into the carrier. Feature `CarrierValues` on `/clearinghouse/payers` (decision 2026-12-11). Emits `clearinghouse.payer.updated`.'
+        it uses for the payer, the order it prefers among the offered channels, and which carriers the payer serves. Radiographs
+        and other images never go by fax: a claim whose form is faxed sends its images in a separate mailing behind a cover
+        letter (the payer''s former `FaxRadiographs`, which nothing read, is removed, decision 2026-12-16). The claims mailing
+        address and tax ID are set here only for a payer with no carriers: a non-null `Address` or `TaxId` for a payer that
+        has carriers once the request is applied (the carriers sent, or those it has) is `422` `from_carrier`; `null` is always
+        taken. When a payer gains carriers (by this request or by the implementation''s own assignment from the carriers''
+        electronic IDs), its own `Address` and `TaxId` are cleared; when a cleared value differed from the carriers'', the
+        implementation raises a `NeedsPerson` workflow alert (code `payer_values_from_carrier.<PayerNum>`) whose `Detail`
+        gives the dropped values, so staff copy what is right into the carrier. Feature `CarrierValues` on `/clearinghouse/payers`
+        (decision 2026-12-11). Emits `clearinghouse.payer.updated`.'
       tags:
       - Clearinghouse payers
       x-since: '1.0'
@@ -81044,98 +81256,108 @@ paths:
         \ that holds the procedure (unless only treatment options the patient declined hold it, `DeclinedOption`), files a\
         \ staff task to go ahead or move it; marks an estimate lapsed after its lapse date (`WorkflowPredeterminationSettings`)\
         \ |\n| `ClearinghouseDelivery` | Sends claims and attachments to payers on the channel each payer offers (electronic,\
-        \ fax, mail) |\n| `ClearinghouseCollection` | Collects replies from payers (acknowledgements, status, remittance,\
-        \ and predeterminations' answers as 835s with `CLP02` 25, each line's estimate an `OA 101` adjustment, which the client\
-        \ posts to its preauthorization) into `clearinghouse/reports`; keeps an answer's lapse date and notes for `workflow/predeterminations`\
-        \ |\n| `EraPosting` | The ERAs (835s) the API's own clearinghouse collects: imported into the practice's ERA records\
-        \ as the Open PMS program imports a report, and, for payers the practice set to post fully automatically, posted as\
-        \ claim payments as the program's fully automatic ERA posting posts them; what cannot be posted waits in the program's\
-        \ ERA list for staff, as before. Runs when a remittance is collected, and every 15 minutes for any left. The client\
-        \ no longer picks up 835s of this clearinghouse (`listClearinghouseReports`) once the feature is listed, so nothing\
-        \ is imported or posted twice; the other clearinghouses' reports and their posting stay the client's. One job per\
-        \ practice, made by the implementation; \"Automatic ERA posting\" below (decision 2026-12-12). Until the feature `EraPosting`\
-        \ is listed it is `WaitingForBillingEngine` |\n| `ClaimCreation` | Creates claims for completed procedures. **Waits\
-        \ for the billing engine** |\n| `ClaimSubmission` | Marks created claims sent and submits them as 837 batches. **Waits\
-        \ for the billing engine** |\n| `Statements` | The practice's billing statements: at the practice's times (`TriggerFrom`\
-        \ `Practice`: the program's scheduled processes with `ScheduledAction` `Statements`) it runs aging, deletes the last\
-        \ run's unsent e-mail and electronic statements, makes statements as the program's Billing Defaults say (per clinic\
-        \ where set), draws each from the practice's statement sheet layouts and files it, and e-mails it, sends it to the\
-        \ practice's electronic statement service, or puts it in a print batch for staff to print and mail (with an alert);\
-        \ the program's Billing Options and Billing List make and send statements as runs of it (`createBillingStatements`,\
-        \ `sendStatements`). One job per practice, made by the implementation; \"Statements and aging\" below (decision 2026-12-12).\
-        \ Until the feature `Statements` is listed it is `WaitingForBillingEngine` |\n| `Aging` | Recomputes and stores every\
-        \ family's aging at the practice's automated aging time (`TriggerFrom` `Practice`: the program's preference `AgingServiceTimeDue`),\
-        \ when a client asks (`runAging`), and as the first step of a statement run. One job per practice, made by the implementation;\
-        \ \"Statements and aging\" below (decision 2026-12-12). Until the feature `Aging` is listed it is `WaitingForBillingEngine`\
-        \ |\n| `RepeatingCharges` | The program's Tools > Repeating Charges, automated: daily at the practice's time (`TriggerFrom`\
-        \ `Practice`: the preference `RepeatingChargesAutomatedTime` while `RepeatingChargesAutomated` is on) it posts each\
-        \ repeating charge's due billing dates as completed procedures, makes their claims and allocates prepayments, as the\
-        \ program's tool does; the program's window runs it (`runRepeatingCharges`). One job per practice, made by the implementation;\
-        \ \"The billing charges\" below (decision 2026-12-12). Until the feature `RepeatingCharges` is listed it is `WaitingForBillingEngine`\
-        \ |\n| `PayPlanCharges` | Dynamic payment plans' charges: daily at the practice's time (`TriggerFrom` `Practice`:\
-        \ the preference `DynamicPayPlanRunTime`) it issues every charge due up to today on every open dynamic plan and moves\
-        \ the plan's prepayments into them, as Open Dental's service did; a plan's window issues one plan's (`issueDynamicPayPlanCharges`).\
-        \ One job per practice, made by the implementation; \"The billing charges\" below. Until the feature `PayPlanCharges`\
-        \ is listed it is `WaitingForBillingEngine` |\n| `RecurringCharges` | The program's Recurring Charges list, automated:\
-        \ daily at the practice's time (`TriggerFrom` `Practice`: the preference `RecurringChargesAutomatedTime` while `RecurringChargesAutomatedEnabled`\
-        \ is on) it charges each due card or bank account at its processor through the program link the API holds the credentials\
-        \ of, posts approved charges as payments, inactivates declined cards when the practice says so and sends the failure\
-        \ e-mail; never charges twice; the program's window charges the cards it chooses (`runRecurringCharges`). One job\
-        \ per practice, made by the implementation; \"The billing charges\" below. Until the feature `RecurringCharges` is\
-        \ listed it is `WaitingForBillingEngine` |\n| `FamilyBalancer` | The program's Family Balancer, automated: daily at\
-        \ the practice's time (`TriggerFrom` `Practice`: the preference `FamilyBalancerTimeRun` while `FamilyBalancerEnabled`\
-        \ is on) it makes the income transfers that balance the families changed since its last run (FIFO or rigorous, as\
-        \ the practice set it); the program's Family Balancer window runs its four tools as runs of it (`runFamilyBalancer`).\
-        \ One job per practice, made by the implementation; \"The billing charges\" below. Until the feature `FamilyBalancer`\
-        \ is listed it is `WaitingForBillingEngine` |\n\n**Catching up after downtime** (decision 2026-12-13). A scheduled\
-        \ run whose time came while the API was down is\nmade when the API is back: once for each time that was due, never\
-        \ twice. What a late run does depends on the job\ntype:\n- *The run:* a run made late is a `Schedule` run whose `Note`\
-        \ is \"Catch-up: due <UTC>, missed while the API was\n  down\", with the time it was due, in UTC.\n- *Time changes:*\
-        \ changing a job's `Trigger`, or a practice time it follows (`TriggerFrom` `Practice`), never skips\n  a run that\
-        \ was already due.\n- *One run per missed date*, each doing its own date's work: `ClaimSnapshot`, one run per missed\
-        \ date, each for the\n  procedures completed on its own due date, written once; `MetricsDigest`, one run per missed\
-        \ week, each for its\n  own week; `PodiumInvitations`, one run per missed day, each for that day's visits, sent late\
-        \ (owner: \"Send them\n  late\"; the program only ever invited today's visits).\n- *Today's work done, missed work\
-        \ recorded as missed:* work whose moment has passed and no longer means anything\n  is an item `Skipped` `TooLate`,\
-        \ not sent or filed (owner: \"Skip, record missed\"). `StaffList` files today's lists\n  once, and a passed day's\
-        \ lists not filed are `TooLate`; `AppointmentReminder` makes one run, and a stage whose\n  window closed while the\
-        \ API was down is `TooLate`; `MissedCallFollowUp` makes one run that reads calls back to the\n  time it was due, and\
-        \ a call over a day old is `TooLate`.\n- *One run at start*, doing all that is due: `Statements` deletes the last\
-        \ run's unsent statements, ages, and\n  bills whoever is due; `Aging` ages as of today; `RecallSync` takes every patient;\
-        \ `TransworldSync` sends every\n  change since the last send, and a run that was due stays due even when the Transworld\
-        \ settings changed since;\n  `HieExport` takes every patient still queued; `InsuranceCheck` takes every plan due;\
-        \ `EdgeExpressReconcile`\n  widens its window back to the time it was due, so sessions that expired while the API\
-        \ was down are still settled.\n- *The billing charge jobs* (`RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`,\
-        \ `FamilyBalancer`): at most\n  one run per practice day; a catch-up run on a day counts as that day's run. Missed\
-        \ dates are covered as the jobs\n  cover them: repeating charges by their backdating, payment plans' missed periods\
-        \ by being issued at the next run.\n- *Every other job type:* one run that does everything due.\n\n**The program links'\
-        \ jobs** (decision 2026-12-12). The periodic work of the Open PMS program's program links\nPodium, CareCredit, PaySimple\
-        \ and EdgeExpress, which ran on one chosen program computer, and Transworld's account updates,\nwhich Open Dental's\
-        \ background service sent, run by the API, which keeps their credentials (`/programlinks`). What they have in common:\n\
-        - *Off until the practice turns it on:* a job calls the outside party only while its program link is usable\n  (`listSystemProgramLinks`:\
-        \ enabled in the program, its credentials set, its settings complete). While it is\n  not, the schedule starts no\
-        \ run and `runWorkflowJob` answers `409` `program_link_not_usable`; nothing is\n  called and nothing is written.\n\
-        - *One job per practice*, made by the implementation, enabled, when it lists the job's feature on\n  `/programlinks`\
-        \ (`Podium`, `CareCredit`, `PaySimpleAchStatus`, `TransworldSync`, `EdgeExpressReconcile`); a person may pause it,\
-        \ not delete it (`409`\n  `job_required`). `AllowsMultiple` false. The program link's own setting that chose a computer\
-        \ to run it (a\n  computer name, Podium's \"use the service\" property) is no longer read.\n- *The schedule:* the\
-        \ program's interval as the job's own `Interval` trigger (`TriggerFrom` `Job`, all day;\n  the practice may change\
-        \ it), or, where the program link has a time setting, the practice's (`TriggerFrom`\n  `Practice`, as `InsuranceCheck`:\
-        \ read from the practice database before each scheduling decision, never\n  written). One run at a time. A pass that\
-        \ finds nothing due records no run.\n- *Writes* are exactly the program's rows, named below, made by the API through\
-        \ its own grants; \"now\" is the\n  practice database server's time, as the program used. Security log entries are\
-        \ written under the job's\n  acting user (`ActsAsUserNum`), else under no user, with the API as their source.\n- *Credentials\
-        \ refused* by the outside party raise the `NeedsPerson` alert `program_link_credentials_rejected.<ProgramNum>.<ClinicNum>`\n\
-        \  (`Resource` `/programlinks/<ProgramNum>`, `Source` the job type), once while open, resolved on its own when a\n\
-        \  call with that clinic's credentials succeeds; the pass stops for that clinic's credentials.\n- *An outside party\
-        \ unreachable or busy* (a network failure, HTTP 429 or 5xx) ends the pass; the next run tries\n  again and nothing\
-        \ is lost. Runs that keep failing raise `JobFailing` as for every job.\n\n*Podium* (`PodiumInvitations`, category\
-        \ `Messaging`; every 5 minutes; feature `Podium`):\n- *Which appointments:* those starting today (from the start of\
-        \ the day to an hour from now), of a patient with\n  no commlog today from the Podium program link (`CommSource` `ProgramLink`\
-        \ and its `ProgramNum`), so a patient\n  is invited at most once a day, also across the move from the program. New\
-        \ patients' appointments\n  (`IsNewPatient`) by the program link's \"New patient trigger type\", the others by \"\
-        Existing patient trigger\n  type\": `AppointmentCompleted` (0): status `Complete`, set complete (the earliest `histappointment`\
-        \ row with\n  status `Complete` that no later row with another status follows) at least \"Send after appointment completed\n\
+        \ fax, mail); retries a failed electronic part by itself by the failure's class, while the API owns the claims area\
+        \ (the site's trouble when the site is up again; a fault in how the site is worked once after the fix ships), looks\
+        \ for a part that may be with the payer in the site's recent claims before anything is sent again, and holds a claim\
+        \ with a procedure whose attachments its provider has not completed (decision 2026-12-16; `ClearinghouseFailureClass`,\
+        \ `getProcedureAttachments`) |\n| `ClearinghouseCollection` | Collects replies from payers (acknowledgements, status,\
+        \ remittance, and predeterminations' answers as 835s with `CLP02` 25, each line's estimate an `OA 101` adjustment,\
+        \ which the client posts to its preauthorization) into `clearinghouse/reports`; keeps an answer's lapse date and notes\
+        \ for `workflow/predeterminations` |\n| `EraPosting` | The ERAs (835s) the API's own clearinghouse collects: imported\
+        \ into the practice's ERA records as the Open PMS program imports a report, and, for payers the practice set to post\
+        \ fully automatically, posted as claim payments as the program's fully automatic ERA posting posts them; what cannot\
+        \ be posted waits in the program's ERA list for staff, as before. Runs when a remittance is collected, and every 15\
+        \ minutes for any left. The client no longer picks up 835s of this clearinghouse (`listClearinghouseReports`) once\
+        \ the feature is listed, so nothing is imported or posted twice; the other clearinghouses' reports and their posting\
+        \ stay the client's. One job per practice, made by the implementation; \"Automatic ERA posting\" below (decision 2026-12-12).\
+        \ Until the feature `EraPosting` is listed it is `WaitingForBillingEngine` |\n| `ReportImport` | The API's own clearinghouse's\
+        \ replies other than remittances (277CAs, 277s, 999s, 997s, TA1s, text reports and late 271s): imported into the practice's\
+        \ electronic transaction records as the Open PMS program's report retrieval imports them (the claims' acknowledgements\
+        \ and the payer's claim number, a late 271 attached to its 270), then acknowledged, so no workstation is needed for\
+        \ them. Runs when a report becomes available, and every 15 minutes for any left. One job per practice, made by the\
+        \ implementation; \"Clearinghouse report import\" below (decision 2026-12-16) |\n| `ClaimCreation` | Creates claims\
+        \ for completed procedures. **Waits for the billing engine** |\n| `ClaimSubmission` | Marks created claims sent and\
+        \ submits them as 837 batches. **Waits for the billing engine** |\n| `Statements` | The practice's billing statements:\
+        \ at the practice's times (`TriggerFrom` `Practice`: the program's scheduled processes with `ScheduledAction` `Statements`)\
+        \ it runs aging, deletes the last run's unsent e-mail and electronic statements, makes statements as the program's\
+        \ Billing Defaults say (per clinic where set), draws each from the practice's statement sheet layouts and files it,\
+        \ and e-mails it, sends it to the practice's electronic statement service, or puts it in a print batch for staff to\
+        \ print and mail (with an alert); the program's Billing Options and Billing List make and send statements as runs\
+        \ of it (`createBillingStatements`, `sendStatements`). One job per practice, made by the implementation; \"Statements\
+        \ and aging\" below (decision 2026-12-12). Until the feature `Statements` is listed it is `WaitingForBillingEngine`\
+        \ |\n| `Aging` | Recomputes and stores every family's aging at the practice's automated aging time (`TriggerFrom`\
+        \ `Practice`: the program's preference `AgingServiceTimeDue`), when a client asks (`runAging`), and as the first step\
+        \ of a statement run. One job per practice, made by the implementation; \"Statements and aging\" below (decision 2026-12-12).\
+        \ Until the feature `Aging` is listed it is `WaitingForBillingEngine` |\n| `RepeatingCharges` | The program's Tools\
+        \ > Repeating Charges, automated: daily at the practice's time (`TriggerFrom` `Practice`: the preference `RepeatingChargesAutomatedTime`\
+        \ while `RepeatingChargesAutomated` is on) it posts each repeating charge's due billing dates as completed procedures,\
+        \ makes their claims and allocates prepayments, as the program's tool does; the program's window runs it (`runRepeatingCharges`).\
+        \ One job per practice, made by the implementation; \"The billing charges\" below (decision 2026-12-12). Until the\
+        \ feature `RepeatingCharges` is listed it is `WaitingForBillingEngine` |\n| `PayPlanCharges` | Dynamic payment plans'\
+        \ charges: daily at the practice's time (`TriggerFrom` `Practice`: the preference `DynamicPayPlanRunTime`) it issues\
+        \ every charge due up to today on every open dynamic plan and moves the plan's prepayments into them, as Open Dental's\
+        \ service did; a plan's window issues one plan's (`issueDynamicPayPlanCharges`). One job per practice, made by the\
+        \ implementation; \"The billing charges\" below. Until the feature `PayPlanCharges` is listed it is `WaitingForBillingEngine`\
+        \ |\n| `RecurringCharges` | The program's Recurring Charges list, automated: daily at the practice's time (`TriggerFrom`\
+        \ `Practice`: the preference `RecurringChargesAutomatedTime` while `RecurringChargesAutomatedEnabled` is on) it charges\
+        \ each due card or bank account at its processor through the program link the API holds the credentials of, posts\
+        \ approved charges as payments, inactivates declined cards when the practice says so and sends the failure e-mail;\
+        \ never charges twice; the program's window charges the cards it chooses (`runRecurringCharges`). One job per practice,\
+        \ made by the implementation; \"The billing charges\" below. Until the feature `RecurringCharges` is listed it is\
+        \ `WaitingForBillingEngine` |\n| `FamilyBalancer` | The program's Family Balancer, automated: daily at the practice's\
+        \ time (`TriggerFrom` `Practice`: the preference `FamilyBalancerTimeRun` while `FamilyBalancerEnabled` is on) it makes\
+        \ the income transfers that balance the families changed since its last run (FIFO or rigorous, as the practice set\
+        \ it); the program's Family Balancer window runs its four tools as runs of it (`runFamilyBalancer`). One job per practice,\
+        \ made by the implementation; \"The billing charges\" below. Until the feature `FamilyBalancer` is listed it is `WaitingForBillingEngine`\
+        \ |\n\n**Catching up after downtime** (decision 2026-12-13). A scheduled run whose time came while the API was down\
+        \ is\nmade when the API is back: once for each time that was due, never twice. What a late run does depends on the\
+        \ job\ntype:\n- *The run:* a run made late is a `Schedule` run whose `Note` is \"Catch-up: due <UTC>, missed while\
+        \ the API was\n  down\", with the time it was due, in UTC.\n- *Time changes:* changing a job's `Trigger`, or a practice\
+        \ time it follows (`TriggerFrom` `Practice`), never skips\n  a run that was already due.\n- *One run per missed date*,\
+        \ each doing its own date's work: `ClaimSnapshot`, one run per missed date, each for the\n  procedures completed on\
+        \ its own due date, written once; `MetricsDigest`, one run per missed week, each for its\n  own week; `PodiumInvitations`,\
+        \ one run per missed day, each for that day's visits, sent late (owner: \"Send them\n  late\"; the program only ever\
+        \ invited today's visits).\n- *Today's work done, missed work recorded as missed:* work whose moment has passed and\
+        \ no longer means anything\n  is an item `Skipped` `TooLate`, not sent or filed (owner: \"Skip, record missed\").\
+        \ `StaffList` files today's lists\n  once, and a passed day's lists not filed are `TooLate`; `AppointmentReminder`\
+        \ makes one run, and a stage whose\n  window closed while the API was down is `TooLate`; `MissedCallFollowUp` makes\
+        \ one run that reads calls back to the\n  time it was due, and a call over a day old is `TooLate`.\n- *One run at\
+        \ start*, doing all that is due: `Statements` deletes the last run's unsent statements, ages, and\n  bills whoever\
+        \ is due; `Aging` ages as of today; `RecallSync` takes every patient; `TransworldSync` sends every\n  change since\
+        \ the last send, and a run that was due stays due even when the Transworld settings changed since;\n  `HieExport`\
+        \ takes every patient still queued; `InsuranceCheck` takes every plan due; `EdgeExpressReconcile`\n  widens its window\
+        \ back to the time it was due, so sessions that expired while the API was down are still settled.\n- *The billing\
+        \ charge jobs* (`RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer`): at most\n  one run per\
+        \ practice day; a catch-up run on a day counts as that day's run. Missed dates are covered as the jobs\n  cover them:\
+        \ repeating charges by their backdating, payment plans' missed periods by being issued at the next run.\n- *Every\
+        \ other job type:* one run that does everything due.\n\n**The program links' jobs** (decision 2026-12-12). The periodic\
+        \ work of the Open PMS program's program links\nPodium, CareCredit, PaySimple and EdgeExpress, which ran on one chosen\
+        \ program computer, and Transworld's account updates,\nwhich Open Dental's background service sent, run by the API,\
+        \ which keeps their credentials (`/programlinks`). What they have in common:\n- *Off until the practice turns it on:*\
+        \ a job calls the outside party only while its program link is usable\n  (`listSystemProgramLinks`: enabled in the\
+        \ program, its credentials set, its settings complete). While it is\n  not, the schedule starts no run and `runWorkflowJob`\
+        \ answers `409` `program_link_not_usable`; nothing is\n  called and nothing is written.\n- *One job per practice*,\
+        \ made by the implementation, enabled, when it lists the job's feature on\n  `/programlinks` (`Podium`, `CareCredit`,\
+        \ `PaySimpleAchStatus`, `TransworldSync`, `EdgeExpressReconcile`); a person may pause it, not delete it (`409`\n \
+        \ `job_required`). `AllowsMultiple` false. The program link's own setting that chose a computer to run it (a\n  computer\
+        \ name, Podium's \"use the service\" property) is no longer read.\n- *The schedule:* the program's interval as the\
+        \ job's own `Interval` trigger (`TriggerFrom` `Job`, all day;\n  the practice may change it), or, where the program\
+        \ link has a time setting, the practice's (`TriggerFrom`\n  `Practice`, as `InsuranceCheck`: read from the practice\
+        \ database before each scheduling decision, never\n  written). One run at a time. A pass that finds nothing due records\
+        \ no run.\n- *Writes* are exactly the program's rows, named below, made by the API through its own grants; \"now\"\
+        \ is the\n  practice database server's time, as the program used. Security log entries are written under the job's\n\
+        \  acting user (`ActsAsUserNum`), else under no user, with the API as their source.\n- *Credentials refused* by the\
+        \ outside party raise the `NeedsPerson` alert `program_link_credentials_rejected.<ProgramNum>.<ClinicNum>`\n  (`Resource`\
+        \ `/programlinks/<ProgramNum>`, `Source` the job type), once while open, resolved on its own when a\n  call with that\
+        \ clinic's credentials succeeds; the pass stops for that clinic's credentials.\n- *An outside party unreachable or\
+        \ busy* (a network failure, HTTP 429 or 5xx) ends the pass; the next run tries\n  again and nothing is lost. Runs\
+        \ that keep failing raise `JobFailing` as for every job.\n\n*Podium* (`PodiumInvitations`, category `Messaging`; every\
+        \ 5 minutes; feature `Podium`):\n- *Which appointments:* those starting today (from the start of the day to an hour\
+        \ from now), of a patient with\n  no commlog today from the Podium program link (`CommSource` `ProgramLink` and its\
+        \ `ProgramNum`), so a patient\n  is invited at most once a day, also across the move from the program. New patients'\
+        \ appointments\n  (`IsNewPatient`) by the program link's \"New patient trigger type\", the others by \"Existing patient\
+        \ trigger\n  type\": `AppointmentCompleted` (0): status `Complete`, set complete (the earliest `histappointment` row\
+        \ with\n  status `Complete` that no later row with another status follows) at least \"Send after appointment completed\n\
         \  (minutes)\" ago; `AppointmentTimeArrived` (1) and `AppointmentTimeDismissed` (2): status `Scheduled` or\n  `Complete`,\
         \ and either set complete at least that many minutes ago (for dismissed, 90 minutes), or\n  `DateTimeArrived` (`DateTimeDismissed`)\
         \ today and at least \"Send after appointment time arrived (minutes)\"\n  (\"... dismissed (minutes)\") ago. New patients'\
@@ -82070,8 +82292,53 @@ paths:
         \ read is `Failed`\n  `ValidationFailed` and left unacknowledged, and raises `ItemsFailing` `era_import_failed.<ReportNum>`\
         \ (it was\n  validated when collected, so this needs a person).\n- Feature `EraPosting` on `/workflow/jobs`, listed\
         \ once the job does all of the above. From the release that\n  needs it the Open PMS program no longer picks up `Remittance835`\
-        \ reports of this clearinghouse.\n\nA job type with `Availability: WaitingForBillingEngine` is listed so clients can\
-        \ show it, but a job of\nthat type cannot be enabled until the implementation has the billing engine.\n"
+        \ reports of this clearinghouse.\n\n**Clearinghouse report import** (`ReportImport`, decision 2026-12-16). The replies\
+        \ of the API's own clearinghouse\nother than remittances, which waited for the one Open PMS program computer set to\
+        \ receive claim reports (and so\nnever came in while it was off or unnamed), imported by the API as the program's\
+        \ report retrieval\n(`Etranss.ProcessIncomingReport`, and `AttachLate271` for a late 271) imports them. Its logic\
+        \ is the program's,\nwith three bug fixes the practice accepted (below).\n- *The job:* one per practice (category\
+        \ `Claims`, not `BillingWrite`: it writes no billing row; no settings;\n  `AllowsMultiple` false), made enabled by\
+        \ the implementation when it lists the feature `ReportImport`; not\n  deletable (`409` `job_required`). It runs when\
+        \ a report becomes available (`Event`,\n  `clearinghouse.report.available`) and every 15 minutes for any left (its\
+        \ own `Interval` trigger, which the\n  practice may change). A paused job imports nothing; the reports wait. After\
+        \ downtime, one run imports every\n  report left, oldest first, however old: the catch-up and the first run after\
+        \ the release are the same path.\n- *What it imports:* every `Waiting` report of the types `ClaimAck277CA`, `ClaimStatus277`,\
+        \ `Ack999`, `Ack997`,\n  `TA1`, `TextReport` and `Eligibility271`, that is every type but `Remittance835` (`EraPosting`'s),\
+        \ one at a time\n  in the API's order (`DateTimeAvailable`, then `ReportNum`), the program's order, so a later 277\
+        \ overwrites an\n  earlier one's acknowledgement on the claims, as in the program.\n- *The clearinghouse* is the program's\
+        \ choice: the default dental clearinghouse (`ClearinghouseDefaultDent`)\n  when it is the OpenPMS API connection,\
+        \ else the lowest-numbered OpenPMS API connection with no clinic.\n  `EraPosting` uses the same rule. None: the run\
+        \ fails (`clearinghouse_unset`, a `NeedsPerson` alert resolved on\n  its own when one is set up) and the reports wait.\n\
+        - *Each report:* read and classified whole before any write, with the program's tests in the program's order\n  (not\
+        \ X12, an interchange acknowledgement, 997, 999, 277, other); then one `etransmessagetext` and one `etrans`\n  (`DateTimeTrans`\
+        \ the database server's now, the clearinghouse's `ClearingHouseNum`, `UserNum` the job's acting\n  user, else 0).\
+        \ A 997 or 999 sets the acknowledgement (`AckCode`, `AckEtransNum`) of the batch's sent claims, or\n  per transaction\
+        \ set for a partial one, as the program does. A 277 or 277CA reads each claim loop as the\n  program's 277 reader\
+        \ does, matches the claim as the program matches (`Claims.GetClaimFromX12`, with\n  `EraStrictClaimMatching`), saves\
+        \ the payer's claim number into an empty `claim.OrigRefNum` (never over one\n  already there, never from a rejection,\
+        \ refused when too long or with other characters; the program's\n  `PayerClaimNumbers.Take`), and sets the acknowledgement\
+        \ on the matched claims' sent transactions. A late 271 is\n  attached to its waiting 270 (the 270's `AckEtransNum`\
+        \ and its note, as the program writes them); with no\n  waiting 270 it is saved on its own. Nothing else: no claim\
+        \ status, no claim tracking, no benefits. Then the\n  report is acknowledged with the first `EtransNum` written (`acknowledgeClearinghouseReport`).\n\
+        - *The payer's claim number* reaches the claim within seconds of a delivery's confirmation: the confirmation\n  makes\
+        \ the claim's 277CA, whose `clearinghouse.report.available` starts the job. The 277CA's import is the one\n  writer\
+        \ of `OrigRefNum`; there is no second path.\n- *Bug fixes against the program* (decision 2026-12-16): a report is\
+        \ imported once, even when the import\n  stopped part way (the program imported it again on every retrieval, adding\
+        \ rows): it is read whole first,\n  claimed, and an import that stopped between its writes and its record is finished,\
+        \ found by its message\n  text, at the start of the next run; the 14-day window in which an acknowledgement is written\
+        \ onto the sent\n  claims is anchored at the report's arrival (`DateTimeAvailable`), not the import time, so a report\
+        \ imported\n  late after downtime still marks its claims; a late answer that is not X12 never deletes its 270, and\
+        \ an\n  answer of no known kind fails before writing anything (the program wrote a row, then threw).\n- *Items:* one\
+        \ `Import` per `etrans` written (`/etranss/<EtransNum>`, `Done`); for a 277, one per claim matched\n  (`/claims/<ClaimNum>`,\
+        \ step `Track`, its acknowledgement and whether a payer claim number was saved) and one\n  `Skipped` item with the\
+        \ count of claims not found. A report that cannot be read is not imported: a `Failed`\n  `ValidationFailed` item,\
+        \ the report left `Waiting`, and an `ItemsFailing` alert\n  (`report_import_failed.<ReportNum>`), resolved on its\
+        \ own once the report is imported or acknowledged. Items\n  and logs carry report, transaction and claim numbers only:\
+        \ never names, member IDs or X12.\n- Feature `ReportImport` on `/workflow/jobs`, listed once the job does all of the\
+        \ above. The Open PMS program\n  release that ships with it no longer retrieves this clearinghouse's reports (`listClearinghouseReports`\
+        \ leaves\n  it nothing to import), so no report computer is needed for it; the other clearinghouses are unchanged.\n\
+        \nA job type with `Availability: WaitingForBillingEngine` is listed so clients can show it, but a job of\nthat type\
+        \ cannot be enabled until the implementation has the billing engine.\n"
       tags:
       - Workflow job types
       x-since: '1.0'
@@ -82319,8 +82586,8 @@ paths:
         recalls depend on it; pause it instead. Nor can the `ClaimSnapshot` job, nor an `HieExport` job while its HIE setting
         exists (decision 2026-12-12), nor the `EmailInbox` job, nor the `Statements` and `Aging` jobs, nor the `RepeatingCharges`,
         `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer` and `EraPosting` jobs (decision 2026-12-12), nor the `SignalPurge`
-        job (decision 2026-12-16). A job whose type this server does not run may be deleted, so the practice can clean it
-        up (decision 2026-12-12). Emits `workflow.job.deleted`.'
+        and `ReportImport` jobs (decision 2026-12-16). A job whose type this server does not run may be deleted, so the practice
+        can clean it up (decision 2026-12-12). Emits `workflow.job.deleted`.'
       tags:
       - Workflow jobs
       x-since: '1.0'
@@ -83207,16 +83474,29 @@ paths:
     get:
       operationId: listWorkflowAlerts
       summary: List alerts, open ones first.
-      description: 'Failures that need a person: a job that failed or keeps failing, an outside party an adapter can no longer
-        use (a payer site that changed, a sign-in that needs a person), a reply that failed validation, a provider that is
-        down, a webhook subscription that stopped receiving, a predetermination a client reported it could not send; and the
-        practice''s own reminders the alert checks keep (maintenance due, stock low or expiring, the database server''s clock,
-        radiology orders, database connections; `listWorkflowJobTypes`, "The practice''s alert checks"). Alert text never
-        contains patient data; the related resource is linked instead. Any signed-in user may read them, so every client can
-        show them. An alert with a recipient (`RecipientUserNum` or `RecipientUserGroupNum`, feature `AlertRecipients`; `RecipientPermission`,
-        feature `PermissionRecipients`) is for that user, the group''s members or the permission''s holders: a client shows
-        a user the alerts with no recipient, those for them, those for a group they belong to and those for a permission they
-        hold, which `ForCaller` lists.'
+      description: "Failures that need a person: a job that failed or keeps failing, an outside party an adapter can no longer\
+        \ use (a payer site that changed, a sign-in that needs a person), a reply that failed validation, a provider that\
+        \ is down, a webhook subscription that stopped receiving, a predetermination a client reported it could not send;\
+        \ and the practice's own reminders the alert checks keep (maintenance due, stock low or expiring, the database server's\
+        \ clock, radiology orders, database connections; `listWorkflowJobTypes`, \"The practice's alert checks\"). Alert text\
+        \ never contains patient data; the related resource is linked instead. Any signed-in user may read them, so every\
+        \ client can show them. An alert with a recipient (`RecipientUserNum` or `RecipientUserGroupNum`, feature `AlertRecipients`;\
+        \ `RecipientPermission`, feature `PermissionRecipients`) is for that user, the group's members or the permission's\
+        \ holders: a client shows a user the alerts with no recipient, those for them, those for a group they belong to and\
+        \ those for a permission they hold, which `ForCaller` lists.\n**The work list** (decision 2026-12-16). Everything\
+        \ of the claims and the clearinghouse that needs a person is an alert here, and the Open PMS client's one work list\
+        \ is this list: no other list operation. Each such alert is a `NeedsPerson` alert that resolves on its own when its\
+        \ cause clears, and says the one action that settles it (`Action`), the numbers that action needs (`ActionKeys`) and\
+        \ whom it is for (`For`, a provider or a user): - a held or failed delivery (`clearinghouse_delivery.<DeliveryNum>`,\
+        \ `OpenDelivery`): one a person must send, one\n  no channel could carry, one software does not retry (`ClearinghouseFailureClass`);\
+        \ resolved when it is sent,\n  confirmed or cancelled;\n- a mailing to print (`clearinghouse_mailing.<MailingNum>`,\
+        \ `OpenMailing`); resolved when it is mailed or cancelled; - an ERA not posted (`era_not_posted.<EtransNum>`, `OpenEra`);\
+        \ resolved when it is posted or finalized; - an unpaid-claim follow-up (`unpaid_claim.<ClaimNum>`, `OpenTask` with\
+        \ the staff task, or `OpenClaim`); resolved\n  when the claim is received or its task is done;\n- a procedure whose\
+        \ attachments wait for its provider (`attachments_needed.<ProcNum>`, `CompleteAttachments`,\n  `For` the procedure's\
+        \ provider); resolved when the provider completes them (`completeProcedureAttachments`);\n- an intervention a payer's\
+        \ site asks for (`OpenIntervention`) and a payer's setup to fix (`OpenPayer`), whose\n  `Resource` names the intervention\
+        \ or the payer."
       tags:
       - Workflow alerts
       x-since: '1.0'
@@ -83246,6 +83526,14 @@ paths:
           $ref: '#/components/schemas/WorkflowAlertSeverity'
       - name: JobNum
         in: query
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: ProvNum
+        in: query
+        description: Only the alerts for this provider (`For.ProvNum`), the provider's own part of the work list (decision
+          2026-12-16).
         schema:
           type: integer
           format: int64
@@ -100063,7 +100351,61 @@ components:
             \ fax service unreachable.\n- *Fax, `true`:* the receiving machine refused it (pages may have gone), it was never\
             \ confirmed, or any\n  other give-up.\n- *Mail, or no channel* (the mailing not made): always `false`.\nDeliveries\
             \ made before the field existed have it worked out from their stored outcome, so no failed part\nis left without\
-            \ it.\n"
+            \ it.\nA `true` part on a payer's site that lists its recent claims is checked there first (`RecentClaimsCheck`).\n"
+        FailureClass:
+          oneOf:
+          - $ref: '#/components/schemas/ClearinghouseFailureClass'
+          - type: 'null'
+          description: 'For a `Failed` electronic part, and a `Pending` one held back by its site''s fault: what kind of failure
+            it was, from the evidence the implementation saw (decision 2026-12-16), which decides whether software retries
+            it. Null for fax and mail parts, in every other state, and for failures recorded before the field existed (added
+            within `v1`).'
+        FailureEvidence:
+          oneOf:
+          - $ref: '#/components/schemas/ClearinghouseFailureEvidence'
+          - type: 'null'
+          description: What the class was decided from, for a part with a `FailureClass`.
+        WorkerVersion:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+          description: The version (its build) of the implementation's component that worked the payer's site when the part
+            failed, so a failure before a fix is told from one after it; null for parts never tried on a site.
+        WaitingFor:
+          type:
+          - string
+          - 'null'
+          enum:
+          - Person
+          - Attachments
+          - Site
+          - WorkflowFix
+          - WorkerRestart
+          - RecentClaimsCheck
+          - null
+          description: "What the part waits for before it goes, or goes again, by itself (decision 2026-12-16, added within\
+            \ `v1`); null\nwhen it waits for nothing (it is on its way, done, or `Failed` for a person to settle).\n- `Person`:\
+            \ a `Held` part whose payer's `ElectronicClaims` is `Held` (`sendClearinghouseDelivery`).\n- `Attachments`: a\
+            \ `Held` part whose claim has a procedure whose attachments or narrative its provider has\n  not completed (`getProcedureAttachments`);\
+            \ it goes by itself once every such procedure is completed.\n- `Site`: the payer's site is down (`SiteDown`);\
+            \ retried at the next pass that finds the site up.\n- `WorkflowFix`: how the implementation works the site failed\
+            \ (`WorkflowFault`), or another part of the same\n  site and kind of work did; retried once when the component's\
+            \ version changes or its `AdapterBroken` alert is\n  resolved.\n- `WorkerRestart`: the implementation's own machine\
+            \ failed (`WorkerFault`); retried once after a clean restart.\n- `RecentClaimsCheck`: the part may be with the\
+            \ payer and is being looked for in the site's recent claims.\n"
+        AutoRetries:
+          type: integer
+          minimum: 0
+          description: 'How many times the implementation sent the part again by itself, without a person (each also counts
+            in `Attempts`). A part retried after a fix that fails the same way again is not retried again: it goes back to
+            the developer''s alert.'
+        RecentClaimsCheck:
+          oneOf:
+          - $ref: '#/components/schemas/ClearinghouseRecentClaimsCheck'
+          - type: 'null'
+          description: 'For a failed electronic part that may be with the payer (`MayBeWithPayer` `true`) on a site that lists
+            the claims it received lately: the check there before anything is sent again. Null when there was none.'
         TransactionNum:
           type:
           - integer
@@ -100081,9 +100423,11 @@ components:
           format: date-time
     ClearinghouseDeliveryState:
       type: string
-      description: '`Held` (waiting for a person to send it: the payer''s `ElectronicClaims` is `Held`), `Pending` (queued),
-        `Sent` (handed to the channel), `Confirmed` (the payer or the receiving fax machine confirmed it), `AwaitingMail`
-        (printed or waiting to be printed and mailed), `Mailed`, `Failed`, `Cancelled`.'
+      description: '`Held` (waiting before anything is sent: for a person to send it, the payer''s `ElectronicClaims` being
+        `Held`, or for the providers to complete the attachments of the claim''s procedures, `getProcedureAttachments`; the
+        part''s `WaitingFor` says which), `Pending` (queued), `Sent` (handed to the channel), `Confirmed` (the payer or the
+        receiving fax machine confirmed it), `AwaitingMail` (printed or waiting to be printed and mailed), `Mailed`, `Failed`,
+        `Cancelled`.'
       enum:
       - Pending
       - Sent
@@ -100093,6 +100437,125 @@ components:
       - Failed
       - Cancelled
       - Held
+    ClearinghouseFailureClass:
+      type: string
+      description: 'What kind of failure an electronic part had on a payer''s site, decided from the evidence the implementation
+        saw
+
+        (`ClearinghouseFailureEvidence`), never from a guess (decision 2026-12-16). Retrying every failure alike would
+
+        retry the implementation''s own faults for nothing, so each class is handled by its own rule:
+
+
+        | Class | Evidence | What happens |
+
+        |---|---|---|
+
+        | `SiteDown` | The site answered with a status of 500 or more, or 503 with its maintenance page; a request to the
+        site''s host failed (name lookup, connection, TLS, reset); the site''s own error answer; the site''s known outage
+        notice | Retried by software at the next pass that finds the site up (a light probe of the site''s first page says
+        when); the part waits (`WaitingFor` `Site`). No alert for a person under an hour; a site down longer raises a `ProviderDown`
+        alert (code `site_down.<adapter>`), resolved on its own when the site is back |
+
+        | `WorkflowFault` | A step''s expected page, element or answer did not come while the site answered every other request
+        normally; an answer in a shape the implementation cannot read; a step out of order; the site changed its pages | **Not
+        retried.** An `AdapterBroken` alert goes to the developer, with the step''s name, the component''s version and the
+        statuses seen (shapes and numbers only, never page text). The parts of that site and kind of work wait (`WaitingFor`
+        `WorkflowFix`). Once the fix ships (the component''s version changes, or the alert is resolved), each is retried once,
+        oldest first, at the site''s pace; failing the same way again goes back to the developer |
+
+        | `WorkerFault` | The implementation''s own machine: its display, the browser''s start or its control connection |
+        Not retried until the component has restarted cleanly; then once (`WaitingFor` `WorkerRestart`). Twice in a row raises
+        an `AdapterBroken` alert (code `worker_fault`) for the developer |
+
+        | `Undecided` | A wait timed out and no site error was seen | Never left so: the implementation probes the site at
+        once. Down, the class becomes `SiteDown`; up and showing its usual landmark, `WorkflowFault`. The same step failing
+        for two different claims while the site is up is `WorkflowFault`, whatever the probe said. A part shows `Undecided`
+        only while its probe runs |
+
+        | `NeedsPerson` | The site refused the sign-in, asked for a code nobody sent or for terms to be accepted (an intervention)
+        | A person, as before (`/clearinghouse/interventions`) |
+
+        | `PayerRefused` | The payer refused the claim (a refusal answer was read) | A person: the claim is corrected and
+        sent again |
+
+        | `MayBeWithPayer` | The part may have reached the payer (`MayBeWithPayer` `true`) | Looked for in the site''s recent
+        claims first, where the site lists them (`ClearinghouseRecentClaimsCheck`): found, the part is `Confirmed` with the
+        site''s claim number; not found after the site''s listing delay, it is known not to be with the payer (`MayBeWithPayer`
+        `false`) and takes the class its evidence gives. Where the site lists nothing, a person decides (`retryClearinghouseDelivery`,
+        after the warning) |
+
+
+        A failure only the payer''s site could cause but that needs the implementation changed (the site redesigned a
+
+        page) is `WorkflowFault`: only a fix helps. A person may still retry any failed part by hand
+
+        (`retryClearinghouseDelivery`); that is not refused because software would wait.
+
+
+        **Software retries only while the API owns the claims area.** The retries above (`SiteDown`, `WorkflowFault`,
+
+        `WorkerFault`, and a part the recent-claims check found not with the payer) are made by the implementation only
+
+        while the Open PMS program''s preference **Legacy Open Dental claims** (`ClaimsLegacyProgram`) is off. While it is
+
+        on, or the program has no such preference yet, the program owns the claims area and its sending: the class,
+
+        evidence and version are still recorded and the recent-claims check still looks, but a failed part waits for a
+
+        person (`retryClearinghouseDelivery`), as before, and `WaitingFor` is null on it.
+
+        '
+      enum:
+      - SiteDown
+      - WorkflowFault
+      - WorkerFault
+      - Undecided
+      - NeedsPerson
+      - PayerRefused
+      - MayBeWithPayer
+    ClearinghouseFailureEvidence:
+      type: object
+      description: 'What a part''s failure class was decided from: codes and numbers only, never the site''s page text or
+        patient data.'
+      required:
+      - Codes
+      properties:
+        Codes:
+          type: array
+          description: The implementation's codes for what it saw, for example `http_5xx`, `maintenance_page`, `connect_failed`,
+            `tls_failed`, `site_error_answer`, `outage_notice`, `wait_timed_out`, `page_changed`, `answer_unreadable`, `step_out_of_order`,
+            `display_failed`, `browser_start_failed`, `control_connection_failed`.
+          items:
+            type: string
+            maxLength: 50
+        HttpStatuses:
+          type: array
+          description: The statuses of the site's answers around the failure.
+          items:
+            type: integer
+            minimum: 100
+            maximum: 599
+        Step:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+          description: The step that failed, in the implementation's own words (for example `submit_claim`).
+        Probe:
+          type:
+          - string
+          - 'null'
+          enum:
+          - SiteDown
+          - SiteUp
+          - null
+          description: What the probe made for an undecided failure found; null when none was made.
+        DateTimeProbed:
+          type:
+          - string
+          - 'null'
+          format: date-time
     ClearinghouseInquiry:
       type: object
       required:
@@ -100434,13 +100897,6 @@ components:
           description: The practice's preferred order among the offered channels; default electronic, fax, mail.
           items:
             $ref: '#/components/schemas/ClearinghouseChannel'
-        FaxRadiographs:
-          type: boolean
-          default: false
-          deprecated: true
-          description: 'Not used: radiographs and other images never go by fax, whatever this says. A claim whose form is
-            faxed sends its images in a separate mailing behind a cover letter. Kept for compatibility; it is stored and returned
-            only.'
         TaxId:
           type:
           - string
@@ -100525,10 +100981,13 @@ components:
           enum:
           - Held
           - Automatic
-          default: Held
-          description: 'How a claim the electronic channel carries goes: `Held` waits on its delivery for a person to send
-            it (`sendClearinghouseDelivery`), one claim at a time; `Automatic` goes at once. A practice changes it to `Automatic`
-            once it trusts how the implementation reaches this payer.'
+          default: Automatic
+          description: 'How a claim the electronic channel carries goes: `Automatic` goes at once; `Held` waits on its delivery
+            for a person to send it (`sendClearinghouseDelivery`), one claim at a time. `Automatic` by default, for every
+            payer, including one whose site the implementation enters claims on (decision 2026-12-16; `Held` was the default
+            before): a failure is then retried by software or brought to a person by its class (`ClearinghouseFailureClass`),
+            and a fault in how the implementation works a payer''s site stops that site''s claims of the same kind until it
+            is fixed. A practice may still set `Held` for a payer it wants to watch.'
         Notes:
           type:
           - string
@@ -100565,7 +101024,11 @@ components:
           description: '`Degraded`: part of what the channel carries is paused, because the payer''s side changed where it
             is done; `Transactions` leaves those out until they work again, and a `WorkflowAlert` of kind `AdapterBroken`
             says which. `Down`: nothing on the channel can be used until it works again (for `Mail`, a payer with carriers
-            none of which has a complete claims address). `NeedsPerson`: waiting on an intervention. `StateDetail` says why.'
+            none of which has a complete claims address). `NeedsPerson`: waiting on an intervention. `StateDetail` says why,
+            in words that say what is missing. When the implementation''s component that works payers'' sites does not answer,
+            the `Electronic` channel of every payer reached through it is `Down`, its `StateDetail` says so, and a `NeedsPerson`
+            workflow alert (code `clearinghouse_worker_down`) is raised, resolved on its own when the component answers again;
+            the collection and the insurance check record their items skipped for it (decision 2026-12-16).'
         StateDetail:
           type:
           - string
@@ -100676,8 +101139,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ClearinghouseChannel'
-        FaxRadiographs:
-          type: boolean
         TaxId:
           type:
           - string
@@ -100730,6 +101191,41 @@ components:
         DateTimeCaptured:
           type: string
           format: date-time
+    ClearinghouseRecentClaimsCheck:
+      type: object
+      description: The check of a payer site's own list of the claims it received lately, for a part that may be with the
+        payer, made by the implementation instead of a person looking (decision 2026-12-16).
+      required:
+      - State
+      properties:
+        State:
+          type: string
+          enum:
+          - Waiting
+          - Found
+          - NotFound
+          - Unavailable
+          description: '`Waiting`: the site lists a claim only some time after it is entered, so the check waits for that
+            delay, then looks (`DateTimeDue`). `Found`: the claim is in the list: the part is `Confirmed` with the site''s
+            claim number, and nothing is sent again. `NotFound`: not in the list after the delay: the payer does not hold
+            it, the part''s `MayBeWithPayer` becomes `false`, and its class decides the retry. `Unavailable`: the list could
+            not be read; a person decides, as before.'
+        DateTimeDue:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: When the check looks, or looked.
+        DateTimeChecked:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        ConfirmationNumber:
+          type:
+          - string
+          - 'null'
+          description: The site's claim number, when `Found`.
     ClearinghouseReport:
       type: object
       required:
@@ -148374,6 +148870,114 @@ components:
           type: number
           x-money: true
       x-core: true
+    ProcedureAttachments:
+      type: object
+      description: A procedure's attachments and narrative for its claims, and whether its provider completed them (decision
+        2026-12-16).
+      required:
+      - ProcNum
+      - ProvNum
+      - State
+      - Requirements
+      - Missing
+      - DocNums
+      - SuggestedDocNums
+      properties:
+        ProcNum:
+          type: integer
+          format: int64
+        PatNum:
+          type: integer
+          format: int64
+        ProvNum:
+          type: integer
+          format: int64
+          description: The procedure's provider, whose linked user completes them.
+        ProcCode:
+          type: string
+        State:
+          type: string
+          enum:
+          - NotNeeded
+          - Needed
+          - Draft
+          - Completed
+          description: '`NotNeeded`: no payer of the patient''s requires anything for the code. `Needed`: something is required
+            and nothing is chosen. `Draft`: images or a narrative are chosen but the provider has not completed them, or an
+            edit reopened them. `Completed`: the provider completed them and nothing changed since.'
+        Requirements:
+          type: array
+          description: Each payer's rule for the code, the primary's and the secondary's.
+          items:
+            type: object
+            required:
+            - Ordinal
+            - Required
+            properties:
+              Ordinal:
+                type: integer
+                minimum: 1
+                description: 1 for the primary coverage, 2 for the secondary.
+              PayerNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              Required:
+                type: array
+                items:
+                  type: string
+                  description: An X12 attachment report type (`PWK01`), `03` for the narrative.
+              Recommended:
+                type: array
+                items:
+                  type: string
+        Missing:
+          type: array
+          description: The required report types not yet among the chosen images (`03` when a narrative is required and there
+            is none).
+          items:
+            type: string
+        DocNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The images chosen.
+        SuggestedDocNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The patient's images of the procedure's tooth from the last 12 months, newest first.
+        Narrative:
+          type:
+          - string
+          - 'null'
+          maxLength: 2000
+        CompletedByUserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        DateTimeCompleted:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        DateTimeReopened:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: When an edit last reopened them after a completion.
+        ClaimNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The claims that carry them.
+      x-core: true
     ProcedureCode:
       type: object
       description: A list setup ahead of time with all the procedure codes used by the office. Every procedurelog entry which
@@ -170453,6 +171057,84 @@ components:
           format: int64
           description: The staff task filed because the alert waited unacknowledged longer than the workflow settings' `AlertTask.Delay`
             (one per alert); closed when it is acknowledged or resolved.
+        Action:
+          type:
+          - string
+          - 'null'
+          enum:
+          - OpenDelivery
+          - OpenMailing
+          - OpenClaim
+          - OpenEra
+          - OpenTask
+          - CompleteAttachments
+          - OpenIntervention
+          - OpenPayer
+          - null
+          description: 'The one action that settles the alert, which a client offers as the work list''s button: open the
+            delivery, the mailing, the claim, the ERA (the electronic transaction), the staff task, the intervention or the
+            payer, or let the provider complete a procedure''s attachments. The numbers it needs are in `ActionKeys` (for
+            `OpenIntervention` and `OpenPayer`, `Resource` names the record). Null for an alert with no such action (decision
+            2026-12-16, added within `v1`).'
+        ActionKeys:
+          type:
+          - object
+          - 'null'
+          description: The numbers `Action` needs, those that apply set and the rest null. Kept apart from the alert's own
+            `TaskNum`, which is the task filed for an alert left unacknowledged.
+          properties:
+            DeliveryNum:
+              type:
+              - integer
+              - 'null'
+              format: int64
+            MailingNum:
+              type:
+              - integer
+              - 'null'
+              format: int64
+            ClaimNum:
+              type:
+              - integer
+              - 'null'
+              format: int64
+            EtransNum:
+              type:
+              - integer
+              - 'null'
+              format: int64
+            TaskNum:
+              type:
+              - integer
+              - 'null'
+              format: int64
+            ProcNum:
+              type:
+              - integer
+              - 'null'
+              format: int64
+            PatNum:
+              type:
+              - integer
+              - 'null'
+              format: int64
+        For:
+          type:
+          - object
+          - 'null'
+          description: 'Whom the action is for: a provider (`ProvNum`, shown to the users linked to the provider), a user
+            (`UserNum`), or null for anyone who may act on it.'
+          properties:
+            ProvNum:
+              type:
+              - integer
+              - 'null'
+              format: int64
+            UserNum:
+              type:
+              - integer
+              - 'null'
+              format: int64
     WorkflowAlertKind:
       type: string
       description: '`JobFailed`: a run failed, or work that follows a write did (a signed form''s PDF, code
@@ -170537,7 +171219,35 @@ components:
         `card_processor_down.<ProgramNum>`; by EdgeExpress''s reconciliation, `NeedsPerson`
 
         `edgeexpress_late_result.<XWebResponseNum>`; by automatic ERA posting, `ItemsFailing` `era_import_failed.<ReportNum>`;
-        and by the alert checks
+        by the
+
+        clearinghouse (decision 2026-12-16): `ItemsFailing` `report_import_failed.<ReportNum>` (a report `ReportImport`
+
+        cannot read), `NeedsPerson` `clearinghouse_unset` (no OpenPMS API clearinghouse is set up in the program, so
+
+        `ReportImport` and `EraPosting` wait; resolved on its own when one is), `NeedsPerson`
+
+        `report_waiting.<adapter>.<reason>` (a reply the implementation builds from a payer''s site, a remittance or a
+
+        claim status, waits for a value only the practice''s setup gives, such as the payer''s tax ID or claims address;
+
+        one per site and missing value, saying where to set it, resolved on its own once it is set; the reply is kept
+
+        back and built at the next pass, never dropped), `NeedsPerson` `clearinghouse_worker_down` (the
+
+        implementation''s component that works payers'' sites does not answer; resolved on its own when it does),
+
+        `ProviderDown` `site_down.<adapter>` (a payer''s site down for over an hour; resolved on its own when it is up)
+
+        and `AdapterBroken` alerts for a fault in how a site is worked (`WorkflowFault`, with the step, the component''s
+
+        version and the statuses seen) or twice in a row in the component''s own machine (`worker_fault`), for the
+
+        developer (`ClearinghouseFailureClass`); the work list''s `NeedsPerson` alerts (`clearinghouse_delivery.<DeliveryNum>`,
+
+        `clearinghouse_mailing.<MailingNum>`, `era_not_posted.<EtransNum>`, `unpaid_claim.<ClaimNum>`,
+
+        `attachments_needed.<ProcNum>`; `listWorkflowAlerts`, "The work list"); and by the alert checks
 
         for the practice''s servers: the database server''s clock off (`clock_off`) or its check failing for a day
 
@@ -174079,6 +174789,14 @@ x-events:
 - Type: procedure.completed
   Resource: /procedurelogs
   Description: A procedure was set complete.
+  Permission:
+  - ChartModule
+  - TPModule
+  - AccountModule
+- Type: procedureattachments.updated
+  Resource: /procedurelogs
+  Description: 'A procedure''s attachments entry changed: it became needed, a draft was saved, its provider completed it,
+    or an edit reopened it.'
   Permission:
   - ChartModule
   - TPModule
