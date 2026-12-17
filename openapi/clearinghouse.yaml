@@ -1459,8 +1459,8 @@ paths:
         The channels the implementation offers, and their state, are its own; the practice sets the fax number
         it uses for the payer, the order it prefers among the offered channels, and which carriers the payer serves.
         Radiographs and other images never go by fax: a claim whose form is faxed sends its images in a separate
-        mailing behind a cover letter (the payer's former `FaxRadiographs`, which nothing read, is removed, decision
-        2026-12-16). The claims mailing address and tax ID are set here
+        mailing behind a cover letter (the payer's deprecated `FaxRadiographs` is stored and returned only; nothing reads
+        it). The claims mailing address and tax ID are set here
         only for a payer with no carriers: a non-null `Address` or `TaxId` for a payer that has carriers once the
         request is applied (the carriers sent, or those it has) is `422` `from_carrier`; `null` is always taken. When
         a payer gains carriers (by this request or by the implementation's own assignment from the carriers'
@@ -2325,6 +2325,13 @@ components:
           type: array
           description: The practice's preferred order among the offered channels; default electronic, fax, mail.
           items: {$ref: '#/components/schemas/ClearinghouseChannel'}
+        FaxRadiographs:
+          type: boolean
+          default: false
+          deprecated: true
+          description: >-
+            Not used: radiographs and other images never go by fax, whatever this says. A claim whose form is faxed sends
+            its images in a separate mailing behind a cover letter. Kept for compatibility; it is stored and returned only.
         TaxId: {type: [string, 'null'], pattern: '^[0-9]{9}$', description: "The payer's federal tax ID, nine digits, as the practice set it on the payer: only a payer with no carriers has one (null for a payer with carriers, whose tax ID is its carriers', `TaxIdInUse`)."}
         TaxIdInUse:
           type: [string, 'null']
@@ -2438,6 +2445,7 @@ components:
             - {$ref: '#/components/schemas/ClearinghouseAddress'}
             - {type: 'null'}
         ChannelOrder: {type: array, items: {$ref: '#/components/schemas/ClearinghouseChannel'}}
+        FaxRadiographs: {type: boolean}
         TaxId: {type: [string, 'null'], description: 'Nine digits; a hyphen after the second is dropped. Only for a payer with no carriers once the change is applied (`422` `from_carrier` otherwise); `null` is always taken.'}
         ElectronicClaims: {type: string, enum: [Held, Automatic]}
         Notes: {type: [string, 'null'], maxLength: 1000}
