@@ -1594,6 +1594,7 @@ components:
         Insurance: {type: [string, 'null'], enum: [Ok, Pending, CardNeeded, None, null]}
         HealthHistory: {type: [string, 'null'], enum: [Current, Stale, Never, null]}
         HealthHistoryUpdated: {type: [string, 'null'], format: date}
+        HealthHistoryNextDue: {type: [string, 'null'], format: date, description: 'When the health history is due again: the practice date of its last update plus the practice''s health-history interval (`FrontdeskSettings.HealthHistoryStaleDays`). Null when it was never filled.'}
         Forms: {type: [integer, 'null'], description: How many forms are due.}
         GuardianNeeded: {type: boolean}
         TreatmentPlan: {type: [string, 'null'], enum: [None, Unsigned, Signed, null]}

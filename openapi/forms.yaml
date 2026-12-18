@@ -335,7 +335,10 @@ paths:
         the patient's identity fields plainly ("First Name", "Date of Birth", "Cell Phone") is filled from it too. An SSN
         field is prefilled (from the chart or an earlier form) only for staff with `PatientSSNView`, never under a
         patient token or a patient's session on a shared device. A signing-date
-        field is prefilled with today. A minor's form without staff present is refused (403
+        field is prefilled with today. The signer's printed name (a text field whose reportable name is
+        `SignerName` or ends in `signer_name`, or whose label starts "Signed by") is prefilled with the patient's
+        first and last name when the patient is not a minor; a minor's comes from their last signed form, if any.
+        Fields are recognised by their English labels, whatever language the form is shown in. A minor's form without staff present is refused (403
         `guardian_required`). An open fill of the same form for the patient is returned instead of a new one,
         its answers kept; when `Language` is given it continues in that language (a fill opened before the
         patient chose theirs is not held to the first one). Emits `forms.form.started`.
@@ -775,6 +778,7 @@ components:
         RuleNum: {type: [integer, 'null'], format: int64}
         RequiredBeforeVisit: {type: boolean}
         LastCompleted: {type: [string, 'null'], format: date-time}
+        NextDue: {type: [string, 'null'], format: date, description: 'For a form not due now whose rule asks for it again after an interval (`Interval` with `IntervalDays` above 0): the practice date it is due again, its last completion''s date plus `IntervalDays`. Null otherwise.'}
         LastEFormNum: {type: [integer, 'null'], format: int64}
         OpenFormNum: {type: [integer, 'null'], format: int64, description: An open fill to continue.}
         ProcNums: {type: array, items: {type: integer, format: int64}, description: 'For a consent, the planned procedures that trigger it.'}

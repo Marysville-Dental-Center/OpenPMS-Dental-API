@@ -955,6 +955,7 @@ Request body (`application/json`): [PatientMeSettings](#patientmesettings)
 | `Insurance` | one of `Ok`, `Pending`, `CardNeeded`, `None`, `None`, or null |  |
 | `HealthHistory` | one of `Current`, `Stale`, `Never`, `None`, or null |  |
 | `HealthHistoryUpdated` | string (date), or null |  |
+| `HealthHistoryNextDue` | string (date), or null | When the health history is due again: the practice date of its last update plus the practice's health-history interval (`FrontdeskSettings.HealthHistoryStaleDays`). Null when it was never filled. |
 | `Forms` | integer, or null | How many forms are due. |
 | `GuardianNeeded` | boolean |  |
 | `TreatmentPlan` | one of `None`, `Unsigned`, `Signed`, `None`, or null |  |
