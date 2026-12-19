@@ -176059,7 +176059,9 @@ components:
               - integer
               - 'null'
               format: int64
-              description: 'For `OpenSetup` `Clearinghouse`: the clearinghouse (added 2026-12-19).'
+              description: 'For `OpenSetup` `Clearinghouse`: the practice''s own clearinghouse row (the one no other row overrides,
+                `HqClearinghouseNum` 0), never a clinic''s override of it; the window opens it with its clinic overrides (added
+                2026-12-19).'
             SetupWindow:
               type:
               - string
@@ -176087,8 +176089,9 @@ components:
                 one (`ClearinghouseNum`), `ClearinghousePayers` the payer IDs, `WorkflowSetup` (on `JobNum` when set), `ElectronicBilling`
                 the electronic statements'' sign-in, `PreferencesAccount` and `PreferencesFamily` the preferences'' pages,
                 `ScheduledProcesses`, `PaymentTypes` (the definitions'' category), `PracticeInfo`, `Providers`, `Carrier`
-                (`CarrierNum`), `CommunicationSettings`, `HieSetup`, `FrontDeskDevices`, `EmailAddress` (`EmailAddressNum`),
-                `TimeSynchronization`. A client that cannot open the window named falls back to `Resource`.'
+                (`CarrierNum`), `CommunicationSettings`, `HieSetup`, `FrontDeskDevices` (on its PINs: an alert about the devices''
+                sessions or settings would need a value of its own), `EmailAddress` (`EmailAddressNum`), `TimeSynchronization`.
+                A client that cannot open the window named falls back to `Resource`.'
         For:
           type:
           - object

@@ -3986,7 +3986,7 @@ components:
             JobNum: {type: [integer, 'null'], format: int64, description: 'For `OpenSetup` `WorkflowSetup`: the job (added 2026-12-19).'}
             CarrierNum: {type: [integer, 'null'], format: int64, description: 'For `OpenSetup` `Carrier`: the carrier (added 2026-12-19).'}
             EmailAddressNum: {type: [integer, 'null'], format: int64, description: 'For `OpenSetup` `EmailAddress`: the address (added 2026-12-19).'}
-            ClearinghouseNum: {type: [integer, 'null'], format: int64, description: 'For `OpenSetup` `Clearinghouse`: the clearinghouse (added 2026-12-19).'}
+            ClearinghouseNum: {type: [integer, 'null'], format: int64, description: 'For `OpenSetup` `Clearinghouse`: the practice''s own clearinghouse row (the one no other row overrides, `HqClearinghouseNum` 0), never a clinic''s override of it; the window opens it with its clinic overrides (added 2026-12-19).'}
             SetupWindow:
               type: [string, 'null']
               enum: [Clearinghouses, Clearinghouse, ClearinghousePayers, WorkflowSetup, ElectronicBilling, PreferencesAccount, PreferencesFamily, ScheduledProcesses, PaymentTypes, PracticeInfo, Providers, Carrier, CommunicationSettings, HieSetup, FrontDeskDevices, EmailAddress, TimeSynchronization, null]
@@ -3996,8 +3996,9 @@ components:
                 `ElectronicBilling` the electronic statements' sign-in, `PreferencesAccount` and `PreferencesFamily`
                 the preferences' pages, `ScheduledProcesses`, `PaymentTypes` (the definitions' category),
                 `PracticeInfo`, `Providers`, `Carrier` (`CarrierNum`), `CommunicationSettings`, `HieSetup`,
-                `FrontDeskDevices`, `EmailAddress` (`EmailAddressNum`), `TimeSynchronization`. A client that cannot
-                open the window named falls back to `Resource`.
+                `FrontDeskDevices` (on its PINs: an alert about the devices' sessions or settings would need a value of its
+                own), `EmailAddress` (`EmailAddressNum`), `TimeSynchronization`. A client that cannot open the window
+                named falls back to `Resource`.
         For:
           type: [object, 'null']
           description: >-
