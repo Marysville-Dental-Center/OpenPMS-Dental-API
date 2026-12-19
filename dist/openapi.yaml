@@ -86429,9 +86429,14 @@ paths:
         \ true, `AllowsMultiple` false, no settings), made enabled by the implementation when it\nlists the feature; not deletable\
         \ (`409` `job_required`). While the program owns the area (its setting Legacy\nOpen Dental claims on, or not yet in\
         \ the program) each pass does nothing and is recorded as skipped, not as\nmissed. A claim another user holds open\
-        \ in Edit Claim (the program's record lock) is skipped and taken up at\nthe next run.\n- *`ClaimCreation`:* daily\
-        \ at the practice's time, the program's setting `ClaimCreationTime` (`forksetting`) (`HH:mm:ss`,\n  19:00:00 when\
-        \ it is not set; `TriggerFrom` `Practice`, read before each scheduling decision, edited in the\n  program's setup;\
+        \ in Edit Claim (the program's record lock) is skipped and taken up at\nthe next run. Both act as the job's acting\
+        \ user (`ActsAsUserNum`). An implementation may make its own user for\nthem when it is installed (hidden from the\
+        \ program's sign-in list, with a password nobody holds, in a group\nholding only the permissions these jobs use) and\
+        \ set it as the acting user of a job that has none; it never\nreplaces one a person chose, and that one user is accepted\
+        \ as an acting user although hidden. With no acting\nuser a run makes and sends nothing: its item is `Skipped` with\
+        \ reason `NeedsPerson` (the run is not failed),\nand a `NeedsPerson` alert asks for a user.\n- *`ClaimCreation`:*\
+        \ daily at the practice's time, the program's setting `ClaimCreationTime` (`forksetting`) (`HH:mm:ss`,\n  19:00:00\
+        \ when it is not set; `TriggerFrom` `Practice`, read before each scheduling decision, edited in the\n  program's setup;\
         \ a value that is not a time raises the `NeedsPerson` alert `claim_creation_time_invalid`,\n  resolved when it is\
         \ one). A run makes the claims for the procedures completed on its date that the program's\n  Procedures Not Billed\
         \ would list (completed, with insurance to bill, on no claim of that coverage), with that\n  report's own selection,\
@@ -87144,7 +87149,7 @@ paths:
         may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
 
         Only the fields sent change. Choosing `ActsAsUserNum` needs `SecurityAdmin` besides `WorkflowSetup`, and an active
-        user.'
+        user (or the implementation''s own user for the claims jobs, which is hidden; see the claims jobs under the job types).'
       tags:
       - Workflow sending
       x-since: '1.0'
