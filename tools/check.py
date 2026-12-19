@@ -132,7 +132,7 @@ def main():
     for name, s in doc["components"].get("schemas", {}).items():
         core = "x-table" in s or s.get("x-core") or name.endswith(("Create", "Update", "List", "Page")) and (name[:-6] in doc["components"]["schemas"] or name[:-4] in doc["components"]["schemas"])
         is_enum = s.get("type") == "string" and "enum" in s
-        if not core and not is_enum and not name.startswith(PART_PREFIXES) and name not in STANDARD_LOWER | {"ServerDateTime", "NextLink", "Signature", "SignaturePoint"}:
+        if not core and not is_enum and not name.startswith(PART_PREFIXES) and name not in STANDARD_LOWER | {"ServerDateTime", "NextLink", "Signature", "SignaturePoint", "RecordReference"}:
             W(f"schema {name}: a part's schema should start with its part prefix")
         for pname, pschema in (s.get("properties") or {}).items():
             if FORBIDDEN_FIELD.match(pname) and not (isinstance(pschema, dict) and pschema.get("writeOnly")):

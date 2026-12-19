@@ -5059,6 +5059,28 @@ Scheduling priority used by Recalls.
 | `Normal` | 0 |
 | `ASAP` | 1 |
 
+## RecordKind
+
+The kind of record a text names (added 2026-12-19): a claim (a preauthorization is a claim), a patient, a procedure, an appointment, a staff task, a task list, a clearinghouse delivery or mailing, an ERA (the electronic transaction, `EtransNum`), a payment, an insurance plan, a carrier, a provider, a user, a clearinghouse. A client that does not know a kind leaves the words as they are.
+
+| Value | Stored as |
+|---|---|
+| `Claim` |  |
+| `Patient` |  |
+| `Procedure` |  |
+| `Appointment` |  |
+| `Task` |  |
+| `TaskList` |  |
+| `Delivery` |  |
+| `Mailing` |  |
+| `Era` |  |
+| `Payment` |  |
+| `InsPlan` |  |
+| `Carrier` |  |
+| `Provider` |  |
+| `User` |  |
+| `Clearinghouse` |  |
+
 ## ReferralToStatus
 
 0=None,1=Declined,2=Scheduled,3=Consulted,4=InTreatment,5=Complete

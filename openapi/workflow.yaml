@@ -3810,6 +3810,10 @@ components:
         Outcome: {$ref: '#/components/schemas/WorkflowItemOutcome'}
         Reason: {$ref: '#/components/schemas/WorkflowItemReason'}
         ReasonDetail: {type: [string, 'null'], maxLength: 500, description: 'More about the reason, such as the provider''s error code. No message text.'}
+        References:
+          type: array
+          description: The records `ReasonDetail` names by number, with the words that name them (added 2026-12-19 within `v1`).
+          items: {$ref: 'common.yaml#/components/schemas/RecordReference'}
         DedupKey:
           type: string
           description: >-
@@ -3999,6 +4003,12 @@ components:
                 `FrontDeskDevices` (on its PINs: an alert about the devices' sessions or settings would need a value of its
                 own), `EmailAddress` (`EmailAddressNum`), `TimeSynchronization`. A client that cannot open the window
                 named falls back to `Resource`.
+        References:
+          type: array
+          description: >-
+            The records `Title` and `Detail` name by number, with the words that name them, so a client shows each the way
+            staff know it (added 2026-12-19 within `v1`, records named the way staff know them).
+          items: {$ref: 'common.yaml#/components/schemas/RecordReference'}
         For:
           type: [object, 'null']
           description: >-

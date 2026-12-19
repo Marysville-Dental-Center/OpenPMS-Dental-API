@@ -132,6 +132,40 @@ components:
                 The claims the question is about, where it names some (for example the next insurance's claims a received
                 claim's question would change), so the client can show or print them.
               items: {type: integer, format: int64}
+        references:
+          type: array
+          description: >-
+            The records `detail` and `question.text` name by number, each with the exact words that name it, so a client can
+            show the record the way staff know it (the patient, the date, the carrier) in place of the words; the texts
+            themselves keep numbers only and no patient data. Absent when the texts name no record. Added 2026-12-19 within
+            `v1` (records named the way staff know them).
+          items:
+            type: object
+            required: [kind, num, text]
+            properties:
+              kind: {$ref: '#/components/schemas/RecordKind'}
+              num: {type: integer, format: int64, description: The record's number.}
+              text: {type: string, maxLength: 200, description: 'The exact words in the text that name the record, such as `claim 1234`; a client replaces every whole occurrence.'}
+    RecordKind:
+      type: string
+      description: >-
+        The kind of record a text names (added 2026-12-19): a claim (a preauthorization is a claim), a patient, a procedure,
+        an appointment, a staff task, a task list, a clearinghouse delivery or mailing, an ERA (the electronic transaction,
+        `EtransNum`), a payment, an insurance plan, a carrier, a provider, a user, a clearinghouse. A client that does not
+        know a kind leaves the words as they are.
+      enum: [Claim, Patient, Procedure, Appointment, Task, TaskList, Delivery, Mailing, Era, Payment, InsPlan, Carrier, Provider, User, Clearinghouse]
+    RecordReference:
+      type: object
+      description: >-
+        A record a text names by number, with the exact words that name it (added 2026-12-19). A client shows the record
+        the way staff know it in place of every whole occurrence of `Text`, and keeps the number for support; the text
+        itself keeps numbers only and no patient data. An implementation adds a reference wherever it puts a record's
+        number into a text that carries references.
+      required: [Kind, Num, Text]
+      properties:
+        Kind: {$ref: '#/components/schemas/RecordKind'}
+        Num: {type: integer, format: int64}
+        Text: {type: string, maxLength: 200, description: 'The exact words, such as `claim 1234` or `delivery 12`.'}
     FieldError:
       type: object
       required: [field, code]

@@ -27,7 +27,7 @@ Operation: `getWorkflowSettings` · since 1.0 · permission: any signed-in user
 **Change the workflow part's practice settings.**
 
 **Deprecated** (2026-12-07): superseded by the settings catalog (`getSettingsCatalog`, `getSettingValues`, `updateSettingValues`), where each value of this object is an entry and the technical ones are constants. A server may keep serving it until its clients have moved; it stays in `v1` because `v1` changes only by addition.
-Only the fields sent change. Choosing `ActsAsUserNum` needs `SecurityAdmin` besides `WorkflowSetup`, and an active user.
+Only the fields sent change. Choosing `ActsAsUserNum` needs `SecurityAdmin` besides `WorkflowSetup`, and an active user (or the implementation's own user for the claims jobs, which is hidden; see the claims jobs under the job types).
 
 Operation: `updateWorkflowSettings` · since 1.0 · permission: `WorkflowSetup`
 

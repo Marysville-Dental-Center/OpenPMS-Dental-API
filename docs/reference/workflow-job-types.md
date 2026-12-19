@@ -1261,7 +1261,12 @@ secondary, and a person sees only a claim software cannot finish. Both jobs: one
 lists the feature; not deletable (`409` `job_required`). While the program owns the area (its setting Legacy
 Open Dental claims on, or not yet in the program) each pass does nothing and is recorded as skipped, not as
 missed. A claim another user holds open in Edit Claim (the program's record lock) is skipped and taken up at
-the next run.
+the next run. Both act as the job's acting user (`ActsAsUserNum`). An implementation may make its own user for
+them when it is installed (hidden from the program's sign-in list, with a password nobody holds, in a group
+holding only the permissions these jobs use) and set it as the acting user of a job that has none; it never
+replaces one a person chose, and that one user is accepted as an acting user although hidden. With no acting
+user a run makes and sends nothing: its item is `Skipped` with reason `NeedsPerson` (the run is not failed),
+and a `NeedsPerson` alert asks for a user.
 - *`ClaimCreation`:* daily at the practice's time, the program's setting `ClaimCreationTime` (`forksetting`) (`HH:mm:ss`,
   19:00:00 when it is not set; `TriggerFrom` `Practice`, read before each scheduling decision, edited in the
   program's setup; a value that is not a time raises the `NeedsPerson` alert `claim_creation_time_invalid`,

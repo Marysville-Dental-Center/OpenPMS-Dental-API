@@ -209,12 +209,23 @@ The server's time when the response was produced; use it as the next `DateTStamp
 | `Outcome` | [WorkflowItemOutcome](enums.md#workflowitemoutcome) | **required** |
 | `Reason` | [WorkflowItemReason](enums.md#workflowitemreason) | **required** |
 | `ReasonDetail` | string, or null | More about the reason, such as the provider's error code. No message text. |
+| `References` | array of [RecordReference](#recordreference) | The records `ReasonDetail` names by number, with the words that name them (added 2026-12-19 within `v1`). |
 | `DedupKey` | string | The deduplication key (the job type, step and the record, and for an appointment its time); a key is used once, so a job that replaces another of its type does not send again what the first sent. A text's next try (see `WorkflowItemOutcome`) has its first try's key followed by `:text-retry:` and the try's number less one. |
 | `TemplateNum` | integer (int64), or null |  |
 | `MessageResource` | string, or null | The message sent, for example `/comm/texts/88`. |
 | `TaskNum` | integer (int64), or null | The staff task filed. |
 | `ScheduledFor` | string (date-time), or null | When a deferred or pending item is due. |
 | `DateTimeOccurred` | string (date-time) | **required** |
+
+### RecordReference
+
+A record a text names by number, with the exact words that name it (added 2026-12-19). A client shows the record the way staff know it in place of every whole occurrence of `Text`, and keeps the number for support; the text itself keeps numbers only and no patient data. An implementation adds a reference wherever it puts a record's number into a text that carries references.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Kind` | [RecordKind](enums.md#recordkind) | **required** |
+| `Num` | integer (int64) | **required** |
+| `Text` | string | **required** · The exact words, such as `claim 1234` or `delivery 12`. |
 
 ### WorkflowRunList
 
