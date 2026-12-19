@@ -105566,11 +105566,13 @@ components:
         Contents:
           type: array
           description: 'What the packet holds: the claim form, attachment images, a cover letter referring to the claim already
-            sent another way.'
+            sent another way, the label; `Eob` (added within v1, decision 2026-12-19): the explanation of benefits of the
+            claim''s primary insurance, printed after a secondary claim''s form. A client ignores a value it does not know.'
           items:
             type: string
             enum:
             - ClaimForm
+            - Eob
             - Images
             - Narrative
             - CoverLetter

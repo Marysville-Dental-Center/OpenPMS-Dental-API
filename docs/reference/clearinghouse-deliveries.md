@@ -338,7 +338,7 @@ A packet to print and mail. Its `Address` is where it goes: for a payer with car
 | `PayerNum` | integer (int64), or null |  |
 | `ClinicNum` | integer (int64), or null |  |
 | `Address` | [ClearinghouseAddress](#clearinghouseaddress) | **required** |
-| `Contents` | array of one of `ClaimForm`, `Images`, `Narrative`, `CoverLetter`, `Label` | **required** · What the packet holds: the claim form, attachment images, a cover letter referring to the claim already sent another way. |
+| `Contents` | array of one of `ClaimForm`, `Eob`, `Images`, `Narrative`, `CoverLetter`, `Label` | **required** · What the packet holds: the claim form, attachment images, a cover letter referring to the claim already sent another way, the label; `Eob` (added within v1, decision 2026-12-19): the explanation of benefits of the claim's primary insurance, printed after a secondary claim's form. A client ignores a value it does not know. |
 | `ClaimFormName` | string, or null | The claim form layout used, for example `ADA 2024`. |
 | `Pages` | integer |  |
 | `State` | [ClearinghouseMailingState](enums.md#clearinghousemailingstate) | **required** |
