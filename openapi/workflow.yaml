@@ -3959,13 +3959,16 @@ components:
             `AlertTask.Delay` (one per alert); closed when it is acknowledged or resolved.
         Action:
           type: [string, 'null']
-          enum: [OpenDelivery, OpenMailing, OpenClaim, OpenEra, OpenTask, CompleteAttachments, OpenIntervention, OpenPayer, null]
+          enum: [OpenDelivery, OpenMailing, OpenClaim, OpenEra, OpenTask, CompleteAttachments, OpenIntervention, OpenPayer, OpenSetup, OpenAppointment, OpenPatient, null]
           description: >-
             The one action that settles the alert, which a client offers as the work list's button: open the delivery,
             the mailing, the claim, the ERA (the electronic transaction), the staff task, the intervention or the payer,
             or let the provider complete a procedure's attachments. The numbers it needs are in `ActionKeys` (for
             `OpenIntervention` and `OpenPayer`, `Resource` names the record). Null for an alert with no such action
-            (decision 2026-12-16, added within `v1`).
+            (decision 2026-12-16, added within `v1`). Added 2026-12-19 within `v1` (staff-actionable alerts): `OpenSetup`
+            opens the setup window `ActionKeys.SetupWindow` names, on the record its other keys name where the window
+            takes one; `OpenAppointment` opens the appointment (`AptNum`); `OpenPatient` opens the patient's account
+            (`PatNum`). A client that does not know an action falls back to opening `Resource`, as for any alert.
         ActionKeys:
           type: [object, 'null']
           description: >-
@@ -3979,6 +3982,22 @@ components:
             TaskNum: {type: [integer, 'null'], format: int64}
             ProcNum: {type: [integer, 'null'], format: int64}
             PatNum: {type: [integer, 'null'], format: int64}
+            AptNum: {type: [integer, 'null'], format: int64, description: 'For `OpenAppointment` (added 2026-12-19).'}
+            JobNum: {type: [integer, 'null'], format: int64, description: 'For `OpenSetup` `WorkflowSetup`: the job (added 2026-12-19).'}
+            CarrierNum: {type: [integer, 'null'], format: int64, description: 'For `OpenSetup` `Carrier`: the carrier (added 2026-12-19).'}
+            EmailAddressNum: {type: [integer, 'null'], format: int64, description: 'For `OpenSetup` `EmailAddress`: the address (added 2026-12-19).'}
+            ClearinghouseNum: {type: [integer, 'null'], format: int64, description: 'For `OpenSetup` `Clearinghouse`: the clearinghouse (added 2026-12-19).'}
+            SetupWindow:
+              type: [string, 'null']
+              enum: [Clearinghouses, Clearinghouse, ClearinghousePayers, WorkflowSetup, ElectronicBilling, PreferencesAccount, PreferencesFamily, ScheduledProcesses, PaymentTypes, PracticeInfo, Providers, Carrier, CommunicationSettings, HieSetup, FrontDeskDevices, EmailAddress, TimeSynchronization, null]
+              description: >-
+                For `OpenSetup` (added 2026-12-19): the window to open. `Clearinghouses` the list, `Clearinghouse` one
+                (`ClearinghouseNum`), `ClearinghousePayers` the payer IDs, `WorkflowSetup` (on `JobNum` when set),
+                `ElectronicBilling` the electronic statements' sign-in, `PreferencesAccount` and `PreferencesFamily`
+                the preferences' pages, `ScheduledProcesses`, `PaymentTypes` (the definitions' category),
+                `PracticeInfo`, `Providers`, `Carrier` (`CarrierNum`), `CommunicationSettings`, `HieSetup`,
+                `FrontDeskDevices`, `EmailAddress` (`EmailAddressNum`), `TimeSynchronization`. A client that cannot
+                open the window named falls back to `Resource`.
         For:
           type: [object, 'null']
           description: >-
