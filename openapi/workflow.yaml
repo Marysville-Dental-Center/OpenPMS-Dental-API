@@ -3885,7 +3885,12 @@ components:
         one per site and missing value, saying where to set it, resolved on its own once it is set; the reply is kept
         back and built at the next pass, never dropped), `NeedsPerson` `clearinghouse_worker_down` (the
         implementation's component that works payers' sites does not answer; resolved on its own when it does),
-        `ProviderDown` `site_down.<adapter>` (a payer's site down for over an hour; resolved on its own when it is up)
+        `ProviderDown` `site_down.<adapter>` (a payer's site down for over an hour; resolved on its own when it is up), the
+        `NeedsPerson` alerts of a plan's COB rule from a payer's site (decision 2026-12-19): `cob_rule_set.<PlanNum>` (severity
+        `Info`: the plan's COB rule was set to the one the payer's site shows, noted on the plan; a person resolves it),
+        `cob_rule_unknown.<PlanNum>` (the site's rule is a term the implementation does not map, nothing changed; resolved on
+        its own once a later answer gives a known one) and `cob_rule_differs.<PlanNum>` (the rules differ and the setting
+        `Workflow.CobRule.SetFromPayer` is off; resolved on its own once they agree)
         and `AdapterBroken` alerts for a fault in how a site is worked (`WorkflowFault`, with the step, the component's
         version and the statuses seen) or twice in a row in the component's own machine (`worker_fault`), for the
         developer (`ClearinghouseFailureClass`); the work list's `NeedsPerson` alerts (`clearinghouse_delivery.<DeliveryNum>`,

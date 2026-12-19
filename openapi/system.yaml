@@ -1405,7 +1405,10 @@ components:
         The part a setting belongs to. `Analytics` holds when and how far back the metrics are refreshed. `Recalls` holds the
         automatic switch between the practice's Prophy and Perio recall (`Recalls.SwitchProphyPerio`, a Boolean, off until the
         practice turns it on, changed with `Setup`), which `synchRecalls` applies (decision 2026-12-12). `Scheduling` holds the
-        constants of the booking rules; its policies are the rules themselves (`/scheduling/rules`).
+        constants of the booking rules; its policies are the rules themselves (`/scheduling/rules`). `Workflow` also holds
+        `Workflow.CobRule.SetFromPayer` (a Boolean, on by default, changed with `WorkflowSetup`): whether a plan's COB rule is
+        set from a payer's site when an eligibility answer from that site names the plan's coordination of benefits rule and
+        it differs from the plan's, or only an alert raised (decision 2026-12-19).
     SystemSettingKind:
       type: string
       enum: [Setting, Derived, Constant]
