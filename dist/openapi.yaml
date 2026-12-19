@@ -176130,9 +176130,9 @@ components:
               - integer
               - 'null'
               format: int64
-              description: 'For `OpenSetup` `Clearinghouse`: the practice''s own clearinghouse row (the one no other row overrides,
-                `HqClearinghouseNum` 0), never a clinic''s override of it; the window opens it with its clinic overrides (added
-                2026-12-19).'
+              description: 'For `OpenSetup` `Clearinghouse`: the practice''s own clearinghouse row (`ClinicNum` 0, whose `HqClearinghouseNum`
+                is its own number), never a clinic''s override row (`ClinicNum` above 0, whose `HqClearinghouseNum` names
+                the practice row); the window opens it with its clinic overrides (added 2026-12-19).'
             SetupWindow:
               type:
               - string

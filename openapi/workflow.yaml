@@ -3995,7 +3995,7 @@ components:
             JobNum: {type: [integer, 'null'], format: int64, description: 'For `OpenSetup` `WorkflowSetup`: the job (added 2026-12-19).'}
             CarrierNum: {type: [integer, 'null'], format: int64, description: 'For `OpenSetup` `Carrier`: the carrier (added 2026-12-19).'}
             EmailAddressNum: {type: [integer, 'null'], format: int64, description: 'For `OpenSetup` `EmailAddress`: the address (added 2026-12-19).'}
-            ClearinghouseNum: {type: [integer, 'null'], format: int64, description: 'For `OpenSetup` `Clearinghouse`: the practice''s own clearinghouse row (the one no other row overrides, `HqClearinghouseNum` 0), never a clinic''s override of it; the window opens it with its clinic overrides (added 2026-12-19).'}
+            ClearinghouseNum: {type: [integer, 'null'], format: int64, description: 'For `OpenSetup` `Clearinghouse`: the practice''s own clearinghouse row (`ClinicNum` 0, whose `HqClearinghouseNum` is its own number), never a clinic''s override row (`ClinicNum` above 0, whose `HqClearinghouseNum` names the practice row); the window opens it with its clinic overrides (added 2026-12-19).'}
             SetupWindow:
               type: [string, 'null']
               enum: [Clearinghouses, Clearinghouse, ClearinghousePayers, WorkflowSetup, ElectronicBilling, PreferencesAccount, PreferencesFamily, ScheduledProcesses, PaymentTypes, PracticeInfo, Providers, Carrier, CommunicationSettings, HieSetup, FrontDeskDevices, EmailAddress, TimeSynchronization, null]
