@@ -809,6 +809,56 @@ tags:
 
     accepts it.
 
+
+    **Quote-checked:** every item the reviewer accepts (a plan''s procedure, a template''s field, a next step, a
+
+    medical history flag, a lab slip, a prescription) and every sentence or paragraph of free text (a summary''s
+
+    note, a procedure note, a document, each section of an ambient note) carries `Quotes`, the transcript''s words
+
+    it rests on, as the model gave them. The server looks for each quote in the transcript sent to the model, word
+
+    for word, ignoring only whitespace, case and punctuation; a word cut short or a word changed is not found. A
+
+    quote found carries its place in the job''s stored transcript (`Offset` and `Length`, in UTF-16 code units, at
+
+    the quote''s first place) and, when the transcription service posted segments with times, the start of
+
+    the segment it begins in (`Start`), so a recording can play from there; a quote not found has no place. An item is
+
+    `Verified` only when it has at least one quote and every one was found: one inferred rather than said, or
+
+    quoted wrongly, is `false`. Nothing is dropped for failing the check; the client shows the unverified items
+
+    marked for review. A verified quote changes nothing else: numbers, codes and surfaces are still never taken
+
+    into structured data from an ambient note.
+
+
+    **The request** puts what stays the same first: the kind''s instructions, then the practice''s lists (written
+
+    the same way each time: sorted where order means nothing, keys in order), marked for the provider''s prompt
+
+    cache, then the transcript in a block of its own. Drafts of one kind with the same lists, effort and speed made
+
+    within a few minutes read the instructions and lists from the cache. Below the provider''s minimum cacheable
+
+    length (on the default model 512 tokens; a summary''s lists are nearly empty) nothing is cached, and the draft is
+
+    made the same way. **Fast output** (`SpeechSettings.Fast`, on for treatment plans and completed procedures,
+
+    which a reviewer waits for chairside) asks the provider''s fast mode, at its premium price, on a model that has
+
+    it; a fast request at fast mode''s own rate limit is asked again at once at standard speed, within the same
+
+    time allowed. `Speed` says which answered, when the provider says. Patient speech goes only through the
+
+    provider''s Messages API with these features (structured output, prompt caching, effort, fast mode), which its
+
+    terms for health information cover: never its batch processing, file storage or message threads, which they
+
+    do not.
+
     '
 - name: Speech consents
   description: 'The patient''s answer, before a conversation is recorded (ambient recording): agreed or declined, when, by
@@ -89218,9 +89268,10 @@ paths:
       operationId: postSpeechJobTranscript
       summary: Post a job's transcript (the transcription service).
       description: 'The job becomes `Ready`, with its wait and run times recorded, and `speech.job.transcribed` is emitted.
-        The transcript is untrusted text: stored as sent (at most 200,000 characters) and never interpreted. Only for the
-        claim in force, while its lease runs (`409` `stale_attempt`; `409` `wrong_state` when the job is no longer `Transcribing`).
-        Only a client registered with `TranscribesSpeech`; a transcription service never posts drafts.'
+        The transcript is untrusted text: stored as sent (at most 200,000 characters) and never interpreted, with its segments''
+        times when the service sends them (`Segments`). Only for the claim in force, while its lease runs (`409` `stale_attempt`;
+        `409` `wrong_state` when the job is no longer `Transcribing`). Only a client registered with `TranscribesSpeech`;
+        a transcription service never posts drafts.'
       tags:
       - Speech jobs
       x-since: '1.0'
@@ -89437,9 +89488,9 @@ paths:
 
         client''s own readers turn into data (`409` `no_draft_for_kind`). The lists a kind chooses from are required
 
-        for it (`422`): procedure codes for treatment plans and completed procedures, the template''s prompts for a
+        for it (`400`): procedure codes for treatment plans and completed procedures (each with its `CodeNum`, which
 
-        template, the practice''s drugs for a prescription.
+        the draft chooses by), the template''s prompts for a template, the practice''s drugs for a prescription.
 
 
         Refused while drafts are off (`409` `drafts_off`). The server sends the transcript and the lists, with the
@@ -89448,9 +89499,13 @@ paths:
 
         reply; stores it on the job (one draft per kind: a new one replaces the last) and emits
 
-        `speech.job.drafted`. `Model` is the model that answered: the settings'' `Model`, or the provider''s fallback
+        `speech.job.drafted`. `Model` is the model that answered: the settings'' `Model` (by default
 
-        model when that one declined. Drafts of different kinds asked for at once are all kept.
+        `claude-opus-5-5`, for every kind), or the provider''s fallback model when that one declined. Each item''s
+
+        quotes are checked against the transcript and the item marked `Verified` or not (see the tag); `Speed` is
+
+        the speed that answered. Drafts of different kinds asked for at once are all kept.
 
 
         The provider not answering after a few tries within about two minutes in all, or no key in the server''s key
@@ -166048,6 +166103,16 @@ components:
           type: string
           description: 'The model that wrote it, as the provider answered: the settings'' `Model`, or its fallback when that
             one declined.'
+        Speed:
+          type:
+          - string
+          - 'null'
+          enum:
+          - fast
+          - standard
+          - null
+          description: 'The speed it was written at, as the provider reported it: `fast` (fast output, `SpeechSettings.Fast`)
+            or `standard`; null when the provider did not say, or when a fallback model answered (its speed is not reported).'
         Redactions:
           type: integer
           description: How many of the patient's identifiers were taken out before sending.
@@ -166087,6 +166152,24 @@ components:
           type: array
           items:
             type: string
+        Sentences:
+          type: array
+          description: The note sentence by sentence, each with its section and mark; each section above is its sentences
+            joined with a space (null when none), and `PatientQuestions` one sentence each. The provider confirms each section;
+            an unverified sentence is shown marked.
+          items:
+            allOf:
+            - $ref: '#/components/schemas/SpeechDraftUnit'
+            - type: object
+              properties:
+                Section:
+                  type: string
+                  enum:
+                  - Complaint
+                  - History
+                  - FindingsDiscussed
+                  - PlanDiscussed
+                  - PatientQuestions
         Questions:
           type: array
           items:
@@ -166110,6 +166193,14 @@ components:
             - ProcCode
             additionalProperties: false
             properties:
+              CodeNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                minimum: 1
+                description: The code's number (`procedurecode.CodeNum`), which a `TreatmentPlan` or `CompleteProcedure` draft
+                  chooses by; required for those kinds.
               ProcCode:
                 type: string
                 minLength: 1
@@ -166124,6 +166215,13 @@ components:
                 - string
                 - 'null'
                 maxLength: 255
+              TreatArea:
+                type:
+                - string
+                - 'null'
+                maxLength: 20
+                description: The code's treatment area, as the program names it (`Surf`, `Tooth`, `Mouth`, `Quad`, `Sextant`,
+                  `Arch`, `ToothRange`).
         Providers:
           type: array
           maxItems: 200
@@ -166191,6 +166289,40 @@ components:
           - PatientSummary
           - null
           description: For a `Document` draft.
+        Priorities:
+          type: array
+          maxItems: 200
+          description: The practice's Treatment Priority definitions, in its order, for a procedures draft's `PriorityDefNum`.
+          items:
+            $ref: '#/components/schemas/SpeechDraftDefinition'
+        Prognoses:
+          type: array
+          maxItems: 200
+          description: The practice's Prognosis definitions, in its order, for a procedures draft's `PrognosisDefNum`.
+          items:
+            $ref: '#/components/schemas/SpeechDraftDefinition'
+        ConditionCodeNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: 'The practice''s code for a finding without treatment (a condition on the chart), if it has one: a
+            `Finding` item takes it.'
+    SpeechDraftDefinition:
+      type: object
+      required:
+      - DefNum
+      - ItemName
+      additionalProperties: false
+      properties:
+        DefNum:
+          type: integer
+          format: int64
+          minimum: 1
+        ItemName:
+          type: string
+          maxLength: 255
     SpeechDraftDocument:
       type: object
       description: '`Document`: a claim narrative, a referral letter, or the patient''s after-visit summary in plain language.'
@@ -166203,6 +166335,12 @@ components:
           type: string
         Text:
           type: string
+          description: '`Paragraphs` joined with a blank line.'
+        Paragraphs:
+          type: array
+          items:
+            $ref: '#/components/schemas/SpeechDraftUnit'
+          description: The text paragraph by paragraph, each marked against the job's source text.
         Questions:
           type: array
           items:
@@ -166257,6 +166395,13 @@ components:
           type:
           - string
           - 'null'
+        Quotes:
+          type: array
+          items:
+            $ref: '#/components/schemas/SpeechDraftQuote'
+          description: The words the lab case rests on.
+        Verified:
+          type: boolean
         Questions:
           type: array
           items:
@@ -166289,6 +166434,12 @@ components:
                 type:
                 - string
                 - 'null'
+              Quotes:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SpeechDraftQuote'
+              Verified:
+                type: boolean
         Questions:
           type: array
           items:
@@ -166338,6 +166489,12 @@ components:
                 type:
                 - string
                 - 'null'
+              Quotes:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SpeechDraftQuote'
+              Verified:
+                type: boolean
         Questions:
           type: array
           items:
@@ -166374,14 +166531,28 @@ components:
           type:
           - integer
           - 'null'
+        Quotes:
+          type: array
+          items:
+            $ref: '#/components/schemas/SpeechDraftQuote'
+          description: The words the prescription rests on.
+        Verified:
+          type: boolean
         Questions:
           type: array
           items:
             type: string
     SpeechDraftProcedures:
       type: object
-      description: '`TreatmentPlan` and `CompleteProcedure`: procedures, each with a code from the list sent (or null and
-        a question), the tooth in the practice''s numbering, surfaces from `MODBFLIV`, a priority (1 first) and a note.'
+      description: '`TreatmentPlan` and `CompleteProcedure`: what the provider said at the chair, as items of four kinds,
+        coded by CDT (the practice''s procedure code list, chosen by `CodeNum`) and the provider''s own words; no diagnosis
+        code system (ICD-10-CM, SNOMED CT, SNODENT) is set. `PlannedTreatment` is treatment planned; `CompletedTreatment`
+        treatment said to be done (the client completes the planned procedure it matches, and records one with no match as
+        existing work, never as a billed procedure); `ExistingWork` work found in the mouth or a missing tooth; `Finding`
+        something found with no treatment planned (a condition on the chart with the practice''s condition code, and a line
+        in the clinical note). A finding said with a plan is the planned item''s `Words`. Every item needs its CDT code: one
+        the model could not choose has `CodeNum` 0 and its `Question`, never an invented code (a `CodeNum` not in the list
+        sent is refused, `422` `draft_unusable`).'
       required:
       - Items
       - Note
@@ -166399,40 +166570,153 @@ components:
             - Note
             - Question
             properties:
-              ProcCode:
-                type:
-                - string
-                - 'null'
-              Tooth:
-                type:
-                - string
-                - 'null'
+              Kind:
+                type: string
+                enum:
+                - PlannedTreatment
+                - CompletedTreatment
+                - ExistingWork
+                - Finding
+              ToothNum:
+                type: string
+                description: The tooth or teeth as said, in the practice's numbering (`Context.ToothNumbering`), for the client
+                  to read with its own tooth parser; empty for none.
               Surfaces:
                 type:
                 - string
                 - 'null'
-              Priority:
-                type:
-                - integer
-                - 'null'
+                description: Letters from `MODBFLIV`; empty for none (null in drafts of the first shape).
+              Area:
+                type: string
+                enum:
+                - ''
+                - UR
+                - UL
+                - LL
+                - LR
+                - '1'
+                - '2'
+                - '3'
+                - '4'
+                - '5'
+                - '6'
+                - U
+                - L
+                description: The quadrant, sextant or arch, as the Chart keeps it in `Surf`, for a code whose treatment area
+                  is one; empty otherwise.
+              CodeNum:
+                type: integer
+                format: int64
+                minimum: 0
+                description: The code chosen from `Context.ProcedureCodes` (a `Finding` also `Context.ConditionCodeNum`);
+                  0 when none could be chosen, with a `Question`.
+              Units:
+                type: integer
+                minimum: 1
+                maximum: 99
+              PriorityDefNum:
+                type: integer
+                format: int64
+                minimum: 0
+                description: From `Context.Priorities` when said; 0 otherwise.
+              PrognosisDefNum:
+                type: integer
+                format: int64
+                minimum: 0
+                description: From `Context.Prognoses` when said; 0 otherwise.
+              Words:
+                type: string
+                description: 'The provider''s finding in their own words, never rephrased; empty when none was said. Looked
+                  for in the transcript like a quote: not found, the item is not `Verified`.'
               Note:
                 type:
                 - string
                 - 'null'
+                description: Anything else said about the item; empty for nothing.
               Question:
                 type:
                 - string
                 - 'null'
-                description: What is uncertain about this item ("probably PFM").
+                description: What is uncertain about this item ("porcelain or zirconia?"), with no choice made; empty for
+                  nothing (null in drafts of the first shape).
+              Quotes:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SpeechDraftQuote'
+              Verified:
+                type: boolean
+                description: At least one quote, every quote found, and `Words` found when it has any.
+              ProcCode:
+                type:
+                - string
+                - 'null'
+                deprecated: true
+                description: 'The code of `CodeNum`, null for none: the first shape''s field, kept within v1. Use `CodeNum`.'
+              Tooth:
+                type:
+                - string
+                - 'null'
+                deprecated: true
+                description: '`ToothNum`, null when empty: the first shape''s field, kept within v1.'
+              Priority:
+                type:
+                - integer
+                - 'null'
+                deprecated: true
+                description: 'Always null now: the first shape''s field, kept within v1. Use `PriorityDefNum`.'
         Note:
           type:
           - string
           - 'null'
-          description: 'For `CompleteProcedure`: the procedure note.'
+          description: 'For `CompleteProcedure`: the procedure note; for `TreatmentPlan`, a note on the plan. `Sentences`
+            joined with a space; null when none.'
+        Sentences:
+          type: array
+          items:
+            $ref: '#/components/schemas/SpeechDraftUnit'
+          description: '`Note` sentence by sentence, each marked.'
         Questions:
           type: array
           items:
             type: string
+    SpeechDraftQuote:
+      type: object
+      description: Words of the transcript an item rests on, as the model gave them, and whether and where they were found.
+        Found word for word in the transcript sent, ignoring only whitespace, case and punctuation; a quote with no words,
+        or longer than the transcript, is never found.
+      required:
+      - Text
+      - Verified
+      - Offset
+      - Length
+      - Time
+      properties:
+        Text:
+          type: string
+        Verified:
+          type: boolean
+          description: Found in the transcript.
+        Offset:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          description: Where its first place starts in the job's stored `Transcript`, in UTF-16 code units (as a .NET or JavaScript
+            string counts them); null when not found.
+        Length:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          description: Its length there, from its first word's first letter or digit to its last word's last, in UTF-16 code
+            units; null when not found.
+        Start:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+          description: Seconds from the recording's start of the segment it begins in, where playing it starts, when the transcript
+            was posted with `Segments`; null otherwise or when not found.
     SpeechDraftRequest:
       type: object
       required:
@@ -166451,6 +166735,12 @@ components:
       properties:
         Note:
           type: string
+          description: '`Sentences` joined with a space.'
+        Sentences:
+          type: array
+          items:
+            $ref: '#/components/schemas/SpeechDraftUnit'
+          description: The note sentence by sentence, each marked.
         Questions:
           type: array
           items:
@@ -166480,10 +166770,32 @@ components:
                 - 'null'
               Uncertain:
                 type: boolean
+              Quotes:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SpeechDraftQuote'
+              Verified:
+                type: boolean
+                description: 'False for a prompt not spoken about too: it has no quote.'
         Questions:
           type: array
           items:
             type: string
+    SpeechDraftUnit:
+      type: object
+      description: A sentence or paragraph of a draft's free text, with its quotes and mark; the kind's text field is these
+        joined.
+      required:
+      - Text
+      properties:
+        Text:
+          type: string
+        Quotes:
+          type: array
+          items:
+            $ref: '#/components/schemas/SpeechDraftQuote'
+        Verified:
+          type: boolean
     SpeechEffort:
       type: string
       enum:
@@ -166960,7 +167272,7 @@ components:
           type: string
           pattern: ^[a-z0-9][a-z0-9.-]{0,63}$
           default: claude-opus-5-5
-          description: The model drafts are made with.
+          description: The model drafts of every kind are made with; `claude-opus-5-5` by default, for every kind.
         Efforts:
           type: object
           description: How hard the model thinks, per kind of draft (lower for summaries, higher for treatment plans).
@@ -166996,6 +167308,43 @@ components:
             MedHistory: high
             Document: medium
             AmbientNote: medium
+        Fast:
+          type: object
+          description: 'Fast output per kind of draft: the provider''s fast mode, faster at a premium price, on for the kinds
+            a reviewer waits for chairside (treatment plans and completed procedures). Asked only on a model that has fast
+            mode; on another the draft is made at standard speed.'
+          properties:
+            Summary:
+              type: boolean
+            Template:
+              type: boolean
+            TreatmentPlan:
+              type: boolean
+            CompleteProcedure:
+              type: boolean
+            NextSteps:
+              type: boolean
+            LabSlip:
+              type: boolean
+            Prescription:
+              type: boolean
+            MedHistory:
+              type: boolean
+            Document:
+              type: boolean
+            AmbientNote:
+              type: boolean
+          default:
+            Summary: false
+            Template: false
+            TreatmentPlan: true
+            CompleteProcedure: true
+            NextSteps: false
+            LabSlip: false
+            Prescription: false
+            MedHistory: false
+            Document: false
+            AmbientNote: false
         AmbientEnabled:
           type: boolean
           default: false
@@ -167113,6 +167462,32 @@ components:
           - 'null'
           maxLength: 100
           description: The model and device, for the record (`large-v3-q5_0 GPU`).
+        Segments:
+          type:
+          - array
+          - 'null'
+          maxItems: 20000
+          description: 'The recognizer''s segments, with their times, when it gives them: in order, each one''s text (trimmed)
+            found in `Text` after the one before it, `Start` not before the one before''s and `End` not before its own `Start`
+            (else `400`). Kept with the transcript, so a draft''s quotes carry the time their words were said (`SpeechDraftQuote.Start`);
+            removed when the job closes.'
+          items:
+            type: object
+            required:
+            - Text
+            - Start
+            - End
+            additionalProperties: false
+            properties:
+              Text:
+                type: string
+              Start:
+                type: number
+                minimum: 0
+                description: Seconds from the recording's start.
+              End:
+                type: number
+                minimum: 0
     StateAbbr:
       type: object
       description: A state or province and its abbreviation, offered when entering addresses, with the length of its Medicaid

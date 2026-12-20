@@ -2,7 +2,7 @@
 
 # Speech drafts
 
-A **draft** of a job's result made from its transcript by a language model: a summary of a dictated note, a note template's blanks filled, treatment plan items, a completed procedure, next steps, a lab slip, a prescription, medical history flags, a document, or the note of a recorded conversation. The API makes the request to the model's provider itself, with that kind's JSON schema (the reply can only be a draft of that shape) and the practice's own lists the draft must choose from (procedure codes, providers, the tooth numbering, the template's prompts, drugs), which the client sends with the request. The lists go to the model in the request's text, not in the schema: the schema of a kind is always the same, and the reply's codes, providers, prompts, options and drugs are checked against the lists sent afterwards.  **Off until the practice turns it on** (`SpeechSettings.DraftsEnabled`, `false` by default; `409` `drafts_off`): it is the part's one outside integration, and is turned on only once the practice's agreement with the provider covers patient information. The provider's key is in the server's key store, never in a client. **What is sent:** the transcript and the lists only, the lists rebuilt by the server from the fields `SpeechDraftContext` names (anything else is refused, `400`). The job's patient's identifiers are taken out of the transcript and of every text in the lists first, each replaced by a placeholder and counted in `Redactions`: each word of the last, first, middle and preferred names (split at spaces, hyphens and apostrophes) and the whole names; the birth date in numeric forms (`2/14/80`, `02-14-1980`, `1980-02-14`, `02141980`) and written or spoken ones (`Feb 14, 1980`, `February 14th, 1980`, `14th of February`, `February fourteenth nineteen eighty`; a day and month without a year too); the chart number; the phone numbers, with or without a leading 1 or an extension, as 10 and as 7 digits; the email address; the SSN, the Medicaid ID and the insurance subscriber IDs; the address lines and the ZIP code. Words are matched whole, ignoring case, accents and punctuation; numbers by their digits, also as part of a longer run of numbers spoken without punctuation (`360 555 0142 3 MOD`), and numbers spoken as words. Nothing else of the patient's is sent. Clinical speech can still identify a patient, so the whole exchange is treated as patient information.  **Fail closed, and over rather than under:** a name that is also a common word ("May", "Crown") is replaced everywhere it appears, and a number that happens to share the patient's digits is replaced too; a draft can be the poorer for it, never the patient's identifier sent. When the patient's chart cannot be read the draft is refused (`409` `patient_unavailable`), and when an identifier cannot be matched reliably (a name with no letters or digits to match) or is still found after replacement, nothing is sent (`422` `redaction_unsafe`).  **Untrusted output:** the model's reply is checked against the kind's schema and lists before it is stored (a procedure code, provider or prompt not in the lists sent is refused, `422` `draft_unusable`), and the client checks every item again with its own rules before it is shown. Nothing is filed until the author accepts it.
+A **draft** of a job's result made from its transcript by a language model: a summary of a dictated note, a note template's blanks filled, treatment plan items, a completed procedure, next steps, a lab slip, a prescription, medical history flags, a document, or the note of a recorded conversation. The API makes the request to the model's provider itself, with that kind's JSON schema (the reply can only be a draft of that shape) and the practice's own lists the draft must choose from (procedure codes, providers, the tooth numbering, the template's prompts, drugs), which the client sends with the request. The lists go to the model in the request's text, not in the schema: the schema of a kind is always the same, and the reply's codes, providers, prompts, options and drugs are checked against the lists sent afterwards.  **Off until the practice turns it on** (`SpeechSettings.DraftsEnabled`, `false` by default; `409` `drafts_off`): it is the part's one outside integration, and is turned on only once the practice's agreement with the provider covers patient information. The provider's key is in the server's key store, never in a client. **What is sent:** the transcript and the lists only, the lists rebuilt by the server from the fields `SpeechDraftContext` names (anything else is refused, `400`). The job's patient's identifiers are taken out of the transcript and of every text in the lists first, each replaced by a placeholder and counted in `Redactions`: each word of the last, first, middle and preferred names (split at spaces, hyphens and apostrophes) and the whole names; the birth date in numeric forms (`2/14/80`, `02-14-1980`, `1980-02-14`, `02141980`) and written or spoken ones (`Feb 14, 1980`, `February 14th, 1980`, `14th of February`, `February fourteenth nineteen eighty`; a day and month without a year too); the chart number; the phone numbers, with or without a leading 1 or an extension, as 10 and as 7 digits; the email address; the SSN, the Medicaid ID and the insurance subscriber IDs; the address lines and the ZIP code. Words are matched whole, ignoring case, accents and punctuation; numbers by their digits, also as part of a longer run of numbers spoken without punctuation (`360 555 0142 3 MOD`), and numbers spoken as words. Nothing else of the patient's is sent. Clinical speech can still identify a patient, so the whole exchange is treated as patient information.  **Fail closed, and over rather than under:** a name that is also a common word ("May", "Crown") is replaced everywhere it appears, and a number that happens to share the patient's digits is replaced too; a draft can be the poorer for it, never the patient's identifier sent. When the patient's chart cannot be read the draft is refused (`409` `patient_unavailable`), and when an identifier cannot be matched reliably (a name with no letters or digits to match) or is still found after replacement, nothing is sent (`422` `redaction_unsafe`).  **Untrusted output:** the model's reply is checked against the kind's schema and lists before it is stored (a procedure code, provider or prompt not in the lists sent is refused, `422` `draft_unusable`), and the client checks every item again with its own rules before it is shown. Nothing is filed until the author accepts it.  **Quote-checked:** every item the reviewer accepts (a plan's procedure, a template's field, a next step, a medical history flag, a lab slip, a prescription) and every sentence or paragraph of free text (a summary's note, a procedure note, a document, each section of an ambient note) carries `Quotes`, the transcript's words it rests on, as the model gave them. The server looks for each quote in the transcript sent to the model, word for word, ignoring only whitespace, case and punctuation; a word cut short or a word changed is not found. A quote found carries its place in the job's stored transcript (`Offset` and `Length`, in UTF-16 code units, at the quote's first place) and, when the transcription service posted segments with times, the start of the segment it begins in (`Start`), so a recording can play from there; a quote not found has no place. An item is `Verified` only when it has at least one quote and every one was found: one inferred rather than said, or quoted wrongly, is `false`. Nothing is dropped for failing the check; the client shows the unverified items marked for review. A verified quote changes nothing else: numbers, codes and surfaces are still never taken into structured data from an ambient note.  **The request** puts what stays the same first: the kind's instructions, then the practice's lists (written the same way each time: sorted where order means nothing, keys in order), marked for the provider's prompt cache, then the transcript in a block of its own. Drafts of one kind with the same lists, effort and speed made within a few minutes read the instructions and lists from the cache. Below the provider's minimum cacheable length (on the default model 512 tokens; a summary's lists are nearly empty) nothing is cached, and the draft is made the same way. **Fast output** (`SpeechSettings.Fast`, on for treatment plans and completed procedures, which a reviewer waits for chairside) asks the provider's fast mode, at its premium price, on a model that has it; a fast request at fast mode's own rate limit is asked again at once at standard speed, within the same time allowed. `Speed` says which answered, when the provider says. Patient speech goes only through the provider's Messages API with these features (structured output, prompt caching, effort, fast mode), which its terms for health information cover: never its batch processing, file storage or message threads, which they do not.
 
 [Reference index](README.md)
 
@@ -17,14 +17,16 @@ kinds a job takes: `Summary` for `Note`, `Template` and `Ambient` jobs; each oth
 same name (`TreatmentPlan`, `CompleteProcedure`, `NextSteps`, `LabSlip`, `Prescription`, `MedHistory`,
 `Document`), `AmbientNote` for `Ambient`; none for `Perio`, `Conditions` and `Measurements`, which the
 client's own readers turn into data (`409` `no_draft_for_kind`). The lists a kind chooses from are required
-for it (`422`): procedure codes for treatment plans and completed procedures, the template's prompts for a
-template, the practice's drugs for a prescription.
+for it (`400`): procedure codes for treatment plans and completed procedures (each with its `CodeNum`, which
+the draft chooses by), the template's prompts for a template, the practice's drugs for a prescription.
 
 Refused while drafts are off (`409` `drafts_off`). The server sends the transcript and the lists, with the
 patient's identifiers taken out, to the model in the settings' `Model` with the kind's schema; checks the
 reply; stores it on the job (one draft per kind: a new one replaces the last) and emits
-`speech.job.drafted`. `Model` is the model that answered: the settings' `Model`, or the provider's fallback
-model when that one declined. Drafts of different kinds asked for at once are all kept.
+`speech.job.drafted`. `Model` is the model that answered: the settings' `Model` (by default
+`claude-opus-5-5`, for every kind), or the provider's fallback model when that one declined. Each item's
+quotes are checked against the transcript and the item marked `Verified` or not (see the tag); `Speed` is
+the speed that answered. Drafts of different kinds asked for at once are all kept.
 
 The provider not answering after a few tries within about two minutes in all, or no key in the server's key
 store (or a key the provider rejects), is `503` (`provider_unavailable`, `drafts_unconfigured`); the provider
@@ -64,6 +66,7 @@ Request body (`application/json`): [SpeechDraftRequest](#speechdraftrequest)
 | `Kind` | [SpeechDraftKind](enums.md#speechdraftkind) | **required** |
 | `Content` | [SpeechDraftSummary](#speechdraftsummary) or [SpeechDraftTemplate](#speechdrafttemplate) or [SpeechDraftProcedures](#speechdraftprocedures) or [SpeechDraftNextSteps](#speechdraftnextsteps) or [SpeechDraftLabSlip](#speechdraftlabslip) or [SpeechDraftPrescription](#speechdraftprescription) or [SpeechDraftMedHistory](#speechdraftmedhistory) or [SpeechDraftDocument](#speechdraftdocument) or [SpeechDraftAmbientNote](#speechdraftambientnote) | **required** · The draft, in its kind's shape. Uncertain parts are marked as questions, never guessed. |
 | `Model` | string | **required** · The model that wrote it, as the provider answered: the settings' `Model`, or its fallback when that one declined. |
+| `Speed` | one of `fast`, `standard`, `None`, or null | The speed it was written at, as the provider reported it: `fast` (fast output, `SpeechSettings.Fast`) or `standard`; null when the provider did not say, or when a fallback model answered (its speed is not reported). |
 | `Redactions` | integer | **required** · How many of the patient's identifiers were taken out before sending. |
 | `DateTimeCreated` | string (date-time) | **required** |
 
@@ -78,6 +81,7 @@ Request body (`application/json`): [SpeechDraftRequest](#speechdraftrequest)
 | `FindingsDiscussed` | string, or null | **required** |
 | `PlanDiscussed` | string, or null | **required** |
 | `PatientQuestions` | array of string | **required** |
+| `Sentences` | array of [SpeechDraftUnit](#speechdraftunit) and object | The note sentence by sentence, each with its section and mark; each section above is its sentences joined with a space (null when none), and `PatientQuestions` one sentence each. The provider confirms each section; an unverified sentence is shown marked. |
 | `Questions` | array of string | **required** |
 
 ### SpeechDraftDocument
@@ -87,7 +91,8 @@ Request body (`application/json`): [SpeechDraftRequest](#speechdraftrequest)
 | Field | Type | Notes |
 |---|---|---|
 | `Title` | string | **required** |
-| `Text` | string | **required** |
+| `Text` | string | **required** · `Paragraphs` joined with a blank line. |
+| `Paragraphs` | array of [SpeechDraftUnit](#speechdraftunit) | The text paragraph by paragraph, each marked against the job's source text. |
 | `Questions` | array of string | **required** |
 
 ### SpeechDraftLabSlip
@@ -102,6 +107,8 @@ Request body (`application/json`): [SpeechDraftRequest](#speechdraftrequest)
 | `Shade` | string, or null | **required** |
 | `DueDate` | string, or null | **required** · As said, or `YYYY-MM-DD`. |
 | `Instructions` | string, or null | **required** |
+| `Quotes` | array of [SpeechDraftQuote](#speechdraftquote) | The words the lab case rests on. |
+| `Verified` | boolean |  |
 | `Questions` | array of string | **required** |
 
 ### SpeechDraftMedHistory
@@ -133,17 +140,32 @@ Request body (`application/json`): [SpeechDraftRequest](#speechdraftrequest)
 | `Directions` | string, or null | **required** |
 | `Quantity` | string, or null | **required** |
 | `Refills` | integer, or null | **required** |
+| `Quotes` | array of [SpeechDraftQuote](#speechdraftquote) | The words the prescription rests on. |
+| `Verified` | boolean |  |
 | `Questions` | array of string | **required** |
 
 ### SpeechDraftProcedures
 
-`TreatmentPlan` and `CompleteProcedure`: procedures, each with a code from the list sent (or null and a question), the tooth in the practice's numbering, surfaces from `MODBFLIV`, a priority (1 first) and a note.
+`TreatmentPlan` and `CompleteProcedure`: what the provider said at the chair, as items of four kinds, coded by CDT (the practice's procedure code list, chosen by `CodeNum`) and the provider's own words; no diagnosis code system (ICD-10-CM, SNOMED CT, SNODENT) is set. `PlannedTreatment` is treatment planned; `CompletedTreatment` treatment said to be done (the client completes the planned procedure it matches, and records one with no match as existing work, never as a billed procedure); `ExistingWork` work found in the mouth or a missing tooth; `Finding` something found with no treatment planned (a condition on the chart with the practice's condition code, and a line in the clinical note). A finding said with a plan is the planned item's `Words`. Every item needs its CDT code: one the model could not choose has `CodeNum` 0 and its `Question`, never an invented code (a `CodeNum` not in the list sent is refused, `422` `draft_unusable`).
 
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of object | **required** |
-| `Note` | string, or null | **required** · For `CompleteProcedure`: the procedure note. |
+| `Note` | string, or null | **required** · For `CompleteProcedure`: the procedure note; for `TreatmentPlan`, a note on the plan. `Sentences` joined with a space; null when none. |
+| `Sentences` | array of [SpeechDraftUnit](#speechdraftunit) | `Note` sentence by sentence, each marked. |
 | `Questions` | array of string | **required** |
+
+### SpeechDraftQuote
+
+Words of the transcript an item rests on, as the model gave them, and whether and where they were found. Found word for word in the transcript sent, ignoring only whitespace, case and punctuation; a quote with no words, or longer than the transcript, is never found.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Text` | string | **required** |
+| `Verified` | boolean | **required** · Found in the transcript. |
+| `Offset` | integer, or null | **required** · Where its first place starts in the job's stored `Transcript`, in UTF-16 code units (as a .NET or JavaScript string counts them); null when not found. |
+| `Length` | integer, or null | **required** · Its length there, from its first word's first letter or digit to its last word's last, in UTF-16 code units; null when not found. |
+| `Start` | number, or null | Seconds from the recording's start of the segment it begins in, where playing it starts, when the transcript was posted with `Segments`; null otherwise or when not found. |
 
 ### SpeechDraftRequest
 
@@ -164,6 +186,16 @@ The practice's own lists the draft must choose from, sent by the client from the
 | `TemplatePrompts` | array of object |  |
 | `Drugs` | array of object |  |
 | `DocumentType` | one of `ClaimNarrative`, `ReferralLetter`, `PatientSummary`, `None`, or null | For a `Document` draft. |
+| `Priorities` | array of [SpeechDraftDefinition](#speechdraftdefinition) | The practice's Treatment Priority definitions, in its order, for a procedures draft's `PriorityDefNum`. |
+| `Prognoses` | array of [SpeechDraftDefinition](#speechdraftdefinition) | The practice's Prognosis definitions, in its order, for a procedures draft's `PrognosisDefNum`. |
+| `ConditionCodeNum` | integer (int64), or null | The practice's code for a finding without treatment (a condition on the chart), if it has one: a `Finding` item takes it. |
+
+### SpeechDraftDefinition
+
+| Field | Type | Notes |
+|---|---|---|
+| `DefNum` | integer (int64) | **required** |
+| `ItemName` | string | **required** |
 
 ### SpeechDraftSummary
 
@@ -171,7 +203,8 @@ The practice's own lists the draft must choose from, sent by the client from the
 
 | Field | Type | Notes |
 |---|---|---|
-| `Note` | string | **required** |
+| `Note` | string | **required** · `Sentences` joined with a space. |
+| `Sentences` | array of [SpeechDraftUnit](#speechdraftunit) | The note sentence by sentence, each marked. |
 | `Questions` | array of string | **required** · What was unclear. |
 
 ### SpeechDraftTemplate
@@ -182,3 +215,13 @@ The practice's own lists the draft must choose from, sent by the client from the
 |---|---|---|
 | `Fields` | array of object | **required** |
 | `Questions` | array of string | **required** |
+
+### SpeechDraftUnit
+
+A sentence or paragraph of a draft's free text, with its quotes and mark; the kind's text field is these joined.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Text` | string | **required** |
+| `Quotes` | array of [SpeechDraftQuote](#speechdraftquote) |  |
+| `Verified` | boolean |  |

@@ -122,8 +122,9 @@ The server's time when the response was produced; use it as the next `DateTStamp
 | Field | Type | Notes |
 |---|---|---|
 | `DraftsEnabled` | boolean | Drafts by the language model (`createSpeechDraft`). Off until the practice turns it on, once its agreement with the provider covers patient information. |
-| `Model` | string | The model drafts are made with. |
+| `Model` | string | The model drafts of every kind are made with; `claude-opus-5-5` by default, for every kind. |
 | `Efforts` | object | How hard the model thinks, per kind of draft (lower for summaries, higher for treatment plans). |
+| `Fast` | object | Fast output per kind of draft: the provider's fast mode, faster at a premium price, on for the kinds a reviewer waits for chairside (treatment plans and completed procedures). Asked only on a model that has fast mode; on another the draft is made at standard speed. |
 | `AmbientEnabled` | boolean | Ambient recording of conversations is offered. |
 | `AmbientAppointmentTypes` | array of integer (int64) | The appointment types (`AppointmentTypeNum`) ambient recording is offered on. Seeded the first time the settings are read, from the practice's appointment types whose names read as a consultation (`consult`), a new patient's exam (`new patient`, `new pt`, `np `, `comprehensive`) or an emergency or limited exam (`emerg`, `limited`, `urgent`); changed freely after. |
 | `AmbientConsentText` | string | The practice's own consent wording, shown to the patient before the first recording. |
