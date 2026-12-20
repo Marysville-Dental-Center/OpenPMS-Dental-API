@@ -152055,6 +152055,11 @@ components:
                 maxLength: 200
                 description: The exact words in the text that name the record, such as `claim 1234`; a client replaces every
                   whole occurrence.
+              name:
+                type: string
+                maxLength: 400
+                description: The record named the way staff know it, as `RecordReference.Name` (added 2026-12-19 within `v1`);
+                  absent where the caller may not see the record.
     ProblemStatus:
       type: string
       enum:
@@ -157606,7 +157611,8 @@ components:
             First (Preferred)", and the other kinds as the program names them. Put together when the text is read, from the
             record as it is then, never stored with the text; dates and amounts in the practice''s formats. Present on an
             alert''s and a run item''s references; absent where the caller may not see the record under the permission its
-            window checks, and on a problem''s references. A record that is gone is named by its kind ("a deleted claim").'
+            window checks. A problem''s references carry it too (`name`, in the problem''s lowercase style), beside the message:
+            the problem''s own texts keep numbers only. A record that is gone is named by its kind ("a deleted claim").'
     RefAttach:
       type: object
       description: A referral of a patient, from a source (`RefType` RefFrom) or out to one (RefTo, with the provider who
