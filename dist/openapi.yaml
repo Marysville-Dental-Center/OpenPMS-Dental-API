@@ -171695,7 +171695,9 @@ components:
         and ranges written as `D0270-D0277`, compared as text, both ends of the same length: the procedures whose history
         and limits are read; default radiographs D0210, D0220, D0230, D0270-D0277, D0330, D0367; exams D0120, D0140, D0145,
         D0150, D0180; cleanings D1110, D1120, D4910; fluoride and sealants D1206, D1208, D1351; crowns D2710-D2799; scaling
-        and root planing D4341, D4342).'
+        and root planing D4341, D4342). `Workflow` also holds `Workflow.Reminders.DirectionsLink` (Text, an `https://` address
+        or empty, changed with `WorkflowSetup`): the link an appointment reminder gives for directions to the practice, a
+        maps search for the practice''s name and address when empty (decision 2026-12-20).'
     SystemSubscription:
       type: object
       required:
