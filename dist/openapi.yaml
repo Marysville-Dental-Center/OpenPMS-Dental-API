@@ -85990,83 +85990,85 @@ paths:
         \ those the program's settings `InsBatchVerifyCheckAnnualMax` and\n  `InsBatchVerifyCheckDeductible` have the check\
         \ compare.\n- *Which amount:* the level's totals for a service or calendar year (never a remaining or lifetime amount,\
         \ never\n  an amount not given) in the network `Workflow.BenefitSync.Network` names (in network by default), else\
-        \ the\n  other network's; never a maximum of 0. When the plan's amount already equals any amount the answer states\n\
-        \  for the level, nothing is written. Of several distinct amounts, the one for the plan's year type (calendar\n  when\
-        \ the plan's `MonthRenew` is 0, else service year); still several: nothing is written, the check fails as\n  it would,\
-        \ and the `NeedsPerson` alert `benefit_unclear.<PlanNum>` names the amounts.\n- *The write,* as Edit Benefits saves\
-        \ it: the first general row of that kind and level takes the amount and the\n  plan's year type, any other such row\
-        \ is deleted, or a row is inserted with Edit Benefits' columns; the\n  insurance edit log for each row; one security\
-        \ log `InsPlanEdit` entry on the patient read naming each change\n  and its source; the same line added to the plan's\
-        \ note; the estimates Edit Insurance Plan's OK recomputes;\n  events `benefit.created`, `benefit.updated`, `benefit.deleted`,\
-        \ `insplan.updated`; and the `Info` alert\n  `benefit_set.<PlanNum>`. A row a person changed after the implementation\
-        \ wrote it is kept, with the alert\n  `benefit_differs.<PlanNum>`; so is every row while `Workflow.BenefitSync.SetFromPayer`\
-        \ is off. What the\n  answer does not state, every other benefit, and the plan's `MonthRenew` are left as they are.\n\
-        - *A plan other subscriptions share* (the program's count of the plan's other subscribers,\n  `InsSubs.GetSubscriberCountForPlan`,\
-        \ above 0): with `Workflow.BenefitSync.SharedPlans` `SplitOff` (the\n  default) the plan is left as it is for the\
-        \ others and the read's subscription gets its own copy of the plan\n  with the payer's amounts, as Edit Insurance\
-        \ Plan's \"create new plan if needed\" saves a change: the plan's row\n  copied, its benefit rows and substitution\
-        \ links copied, the subscription's `PlanNum` the copy, its claims,\n  claim procedures, payment plans, blue book rows\
-        \ and eligibility transactions moved with it (`InsSubs.SynchPlanNumsForNewPlan`),\n  the insurance edit logs, a security\
-        \ log entry, the estimates, events `insplan.created`, `benefit.created`,\n  `inssub.updated`, and the `Info` alert\
-        \ `plan_split.<PlanNum>` (the copy's number; `Action` `OpenPatient`). A\n  later subscription of the same plan whose\
-        \ answer gives the same amounts is moved onto that copy rather than\n  given another, while the copy still equals\
-        \ the plan in everything else. An amount the shared plan does not\n  hold at all is written to the plan itself, which\
-        \ changes no subscription's amount. With one subscription\n  (dependants included, who share it) the plan is written\
-        \ in place. With `AlertOnly`, nothing is copied and\n  `benefit_differs.<PlanNum>` names what differs. A copy interrupted\
-        \ part-way is finished at the next read.\n- *The COB rule* (`Workflow.CobRule.SetFromPayer`, decision 2026-12-19)\
-        \ follows the same rule for shared plans\n  (decision 2026-12-20): a differing rule on a shared plan gives the read's\
-        \ subscription its own copy with the\n  payer's rule; one copy carries both changes of one read.\n- *Then the check*\
-        \ above runs on the plan as it is now (on the copy after a split). A plan amount of 0 passes\n  when every amount\
-        \ the answer states for that level is 0 (the program's own intent; decision 2026-12-20).\n  Create Adjustments then\
-        \ uses the plan's new individual amounts.\n- *Items:* steps `Benefits` (written, already as the payer says, unclear,\
-        \ kept, off) and `Split` (a copy made,\n  moved onto a copy, finished), with the patient's `PatNum`, on the run that\
-        \ asked; amounts and plan numbers\n  only, never the payer's text. Listed once the job does all of the above.\n\n\
-        **The payer's history and frequency limits** (feature `PayerHistory` on `/workflow/jobs`, decision 2026-12-19;\nthe\
-        \ setting `Workflow.PayerHistory.Enabled`, on by default, decision 2026-12-19, \"The payer's history: the open\nquestions\"\
-        ; it acts only for a payer the insurance check already reaches). Before a visit, the job reads\nfrom the payer what\
-        \ it has on record of the patient's services and the plan's frequency limits, and records them\nin the program's own\
-        \ model, so that the program's estimate shows what the patient will owe: a planned procedure\nwhose limit is met has\
-        \ an insurance estimate of $0 (the program's \"Frequency Limitation\"), and the treatment\nplan's patient portion\
-        \ is then its whole fee (less a PPO write-off, by the program's\n`InsPlansZeroWriteOffsOnFreqOrAging`). Nothing here\
-        \ is a new estimate rule: the estimate is the program's, as\n`recomputeClaimEstimates` computes it.\n- *Which visits:*\
-        \ every scheduled appointment (`AptStatus` `Scheduled`) holding a treatment-planned procedure whose\n  code is one\
-        \ of `Workflow.PayerHistory.Codes`, of a patient whose plan the job asks (a carrier trusted for real-time\n  eligibility,\
-        \ a payer the clearinghouse reaches electronically), new patient or not. A patient's other plans are\n  read the same\
-        \ way, each on its own.\n- *When,* two moments, each when its setting is on: **at booking** (`Workflow.PayerHistory.AtBooking`):\
-        \ an\n  appointment created, moved to another day, or given a procedure of `Codes`, read at the job's next booking\
-        \ pass,\n  which runs every `Workflow.PayerHistory.BookingMinutes` minutes beside the practice's daily schedule; and\
-        \ **before\n  the visit** (`Workflow.PayerHistory.DaysBefore`, 2 by default): at the daily run, every such appointment\
-        \ whose day\n  is no more than that many days ahead and that has no answer read on or after its day less those days.\
-        \ A pass\n  reads what is due by state, not by what happened since the last pass, so an appointment booked or moved\
-        \ while the\n  implementation was down is read at the first pass after it is back, once; a visit whose day has passed\
-        \ is not\n  read (item `Skipped` `TooLate`). One answer read today serves every appointment of that patient plan that\
-        \ it is\n  due for today; a read the payer could not answer is asked again at the next booking pass.\n- *What is read:*\
-        \ the eligibility answer as the implementation keeps it (the 271 and what the payer's site gave\n  beside it). For\
-        \ each procedure code: the services the payer has on record, each with its date and, where the\n  payer names one,\
-        \ its tooth, quadrant or arch; the code's limit (how many, in what period: rolling months or years\n  counted back\
-        \ from the date of service, the benefit year, the calendar year, the last 12 months, a lifetime; per\n  patient, per\
-        \ tooth, per quadrant or per arch); what remains of it, when the payer shows that; and the ages it is\n  covered for.\
-        \ A payer that gives less is used for what it gives.\n- *Only a usable answer is used:* one that passed every check\
-        \ of the insurance check above (the same rule as the two\n  writes); else the visit counts as not read.\n- *The history\
-        \ records,* after the two writes (Change Ins History first, when it is on): each service the payer\n  lists for a\
-        \ code of `Codes` becomes a record of the patient's Insurance History, unless the patient already has a\n  procedure,\
-        \ Existing Other (`EO`) or completed (`C`), on that date, on the same tooth, quadrant or arch (or none),\n  whose\
-        \ code is the payer's code or shares a code group shown in frequencies or in history with it. A new record is\n  made\
-        \ as `createProcedureInsuranceHistory` makes one: an `EO` procedure with the payer's code on the date, its\n  tooth\
-        \ (`ToothNum`) or its quadrant or arch (`Surf` `UR`, `UL`, `LR`, `LL`, `U` or `L`, as the program's quadrant\n  rows\
-        \ of Insurance History write it), and an `InsHist` claim procedure for the subscriber, which the program's\n  frequency\
-        \ check counts (`Procedures.HasMetFrequencyLimitation`). A service the payer lists with no tooth for a\n  code it\
-        \ limits per tooth, or with no quadrant for one it limits per quadrant, cannot be placed and is not\n  recorded; its\
-        \ line says so (`Check`). A record is never deleted or moved because the payer no longer lists it.\n  Security log\
-        \ `ProcExistingEdit` \"Payer history: D0274 on 6/1/2026 added\" (tooth or quadrant added when there is\n  one); event\
-        \ `procedure.created`.\n- *The plan's limits:* a limit Open PMS can hold, in the forms of the program's Frequencies\
-        \ (Every # Years, Every #\n  Months, # Per Benefit Year on a service or calendar year, # in Last 12 Months; `TreatArea`\
-        \ `Tooth` for a per-tooth\n  limit, the default for a per-quadrant one, `Arch` for a per-arch one), and an age limit\
-        \ on a code group shown in\n  age limits, is compared with the plan's rows (`benefit` of the plan, never a patient\
-        \ plan's own override rows).\n  One missing or different: with `Workflow.PayerHistory.SetLimits` `Set` (the default),\
-        \ the plan's rows are written\n  as Edit Benefits saves them (a code group's row when the payer gives the same limit\
-        \ for every code of a group shown\n  in frequencies that it lists, else a row for the code; the insurance edit log,\
-        \ a security log `InsPlanEdit`\n  entry, a dated line in the plan's note, event `benefit.created` or `benefit.updated`)\
+        \ the\n  other network's; never a maximum of 0. The payer's amount wins always (decision 2026-12-20): it is written\n\
+        \  even when the plan's amount equals the other network's; only when the plan already holds it is nothing\n  written.\
+        \ Of several distinct amounts, the one for the plan's year type (calendar\n  when the plan's `MonthRenew` is 0, else\
+        \ service year); still several: nothing is written, the check fails as\n  it would, and the `NeedsPerson` alert `benefit_unclear.<PlanNum>`\
+        \ names the amounts.\n- *The write,* as Edit Benefits saves it: the first general row of that kind and level takes\
+        \ the amount and the\n  plan's year type, any other such row is deleted, or a row is inserted with Edit Benefits'\
+        \ columns; the\n  insurance edit log for each row; one security log `InsPlanEdit` entry on the patient read naming\
+        \ each change\n  and its source; the same line added to the plan's note; the estimates Edit Insurance Plan's OK recomputes;\n\
+        \  events `benefit.created`, `benefit.updated`, `benefit.deleted`, `insplan.updated`; and the `Info` alert\n  `benefit_set.<PlanNum>`.\
+        \ Every read writes the payer's amounts again, whoever changed the row since; while\n  `Workflow.BenefitSync.SetFromPayer`\
+        \ is off nothing is written and `benefit_differs.<PlanNum>` lists what\n  differs. What the answer does not state,\
+        \ every other benefit, and the plan's `MonthRenew` are left as they are.\n- *A plan other subscriptions share* (the\
+        \ program's count of the plan's other subscribers,\n  `InsSubs.GetSubscriberCountForPlan`, above 0): with `Workflow.BenefitSync.SharedPlans`\
+        \ `SplitOff` (the\n  default) the plan is left as it is for the others and the read's subscription gets its own copy\
+        \ of the plan\n  with the payer's amounts, as Edit Insurance Plan's \"create new plan if needed\" saves a change:\
+        \ the plan's row\n  copied, its benefit rows and substitution links copied, the subscription's `PlanNum` the copy,\
+        \ its claims,\n  claim procedures, payment plans, blue book rows and eligibility transactions moved with it (`InsSubs.SynchPlanNumsForNewPlan`),\n\
+        \  the insurance edit logs, a security log entry, the estimates, events `insplan.created`, `benefit.created`,\n  `inssub.updated`,\
+        \ and the `Info` alert `plan_split.<PlanNum>` (the copy's number; `Action` `OpenPatient`). A\n  later subscription\
+        \ of the same plan whose answer gives the same amounts is moved onto that copy rather than\n  given another, while\
+        \ the copy still equals the plan in everything else. An amount the shared plan does not\n  hold at all is written\
+        \ to the plan itself, which changes no subscription's amount. With one subscription\n  (dependants included, who share\
+        \ it) the plan is written in place. With `AlertOnly`, nothing is copied and\n  `benefit_differs.<PlanNum>` names what\
+        \ differs. A copy interrupted part-way is finished at the next read.\n- *The COB rule* (`Workflow.CobRule.SetFromPayer`,\
+        \ decision 2026-12-19) follows the same rule for shared plans\n  (decision 2026-12-20): a differing rule on a shared\
+        \ plan gives the read's subscription its own copy with the\n  payer's rule; one copy carries both changes of one read.\n\
+        - *Then the check* above runs on the plan as it is now (on the copy after a split). A plan amount of 0 passes\n  when\
+        \ every amount the answer states for that level is 0 (the program's own intent; decision 2026-12-20).\n  Create Adjustments\
+        \ then uses the plan's new individual amounts.\n- *Items:* steps `Benefits` (written, already as the payer says, unclear,\
+        \ off) and `Split` (a copy made,\n  moved onto a copy, finished), with the patient's `PatNum`, on the run that asked;\
+        \ amounts and plan numbers\n  only, never the payer's text. Listed once the job does all of the above.\n\n**The payer's\
+        \ history and frequency limits** (feature `PayerHistory` on `/workflow/jobs`, decision 2026-12-19;\nthe setting `Workflow.PayerHistory.Enabled`,\
+        \ on by default, decision 2026-12-19, \"The payer's history: the open\nquestions\"; it acts only for a payer the insurance\
+        \ check already reaches). Before a visit, the job reads\nfrom the payer what it has on record of the patient's services\
+        \ and the plan's frequency limits, and records them\nin the program's own model, so that the program's estimate shows\
+        \ what the patient will owe: a planned procedure\nwhose limit is met has an insurance estimate of $0 (the program's\
+        \ \"Frequency Limitation\"), and the treatment\nplan's patient portion is then its whole fee (less a PPO write-off,\
+        \ by the program's\n`InsPlansZeroWriteOffsOnFreqOrAging`). Nothing here is a new estimate rule: the estimate is the\
+        \ program's, as\n`recomputeClaimEstimates` computes it.\n- *Which visits:* every scheduled appointment (`AptStatus`\
+        \ `Scheduled`) holding a treatment-planned procedure whose\n  code is one of `Workflow.PayerHistory.Codes`, of a patient\
+        \ whose plan the job asks (a carrier trusted for real-time\n  eligibility, a payer the clearinghouse reaches electronically),\
+        \ new patient or not. A patient's other plans are\n  read the same way, each on its own.\n- *When,* two moments, each\
+        \ when its setting is on: **at booking** (`Workflow.PayerHistory.AtBooking`): an\n  appointment created, moved to\
+        \ another day, or given a procedure of `Codes`, read at the job's next booking pass,\n  which runs every `Workflow.PayerHistory.BookingMinutes`\
+        \ minutes beside the practice's daily schedule; and **before\n  the visit** (`Workflow.PayerHistory.DaysBefore`, 2\
+        \ by default): at the daily run, every such appointment whose day\n  is no more than that many days ahead and that\
+        \ has no answer read on or after its day less those days. A pass\n  reads what is due by state, not by what happened\
+        \ since the last pass, so an appointment booked or moved while the\n  implementation was down is read at the first\
+        \ pass after it is back, once; a visit whose day has passed is not\n  read (item `Skipped` `TooLate`). One answer\
+        \ read today serves every appointment of that patient plan that it is\n  due for today; a read the payer could not\
+        \ answer is asked again at the next booking pass.\n- *What is read:* the eligibility answer as the implementation\
+        \ keeps it (the 271 and what the payer's site gave\n  beside it). For each procedure code: the services the payer\
+        \ has on record, each with its date and, where the\n  payer names one, its tooth, quadrant or arch; the code's limit\
+        \ (how many, in what period: rolling months or years\n  counted back from the date of service, the benefit year, the\
+        \ calendar year, the last 12 months, a lifetime; per\n  patient, per tooth, per quadrant or per arch); what remains\
+        \ of it, when the payer shows that; and the ages it is\n  covered for. A payer that gives less is used for what it\
+        \ gives.\n- *Only a usable answer is used:* one that passed every check of the insurance check above (the same rule\
+        \ as the two\n  writes); else the visit counts as not read.\n- *The history records,* after the two writes (Change\
+        \ Ins History first, when it is on): each service the payer\n  lists for a code of `Codes` becomes a record of the\
+        \ patient's Insurance History, unless the patient already has a\n  procedure, Existing Other (`EO`) or completed (`C`),\
+        \ on that date, on the same tooth, quadrant or arch (or none),\n  whose code is the payer's code or shares a code\
+        \ group shown in frequencies or in history with it. A new record is\n  made as `createProcedureInsuranceHistory` makes\
+        \ one: an `EO` procedure with the payer's code on the date, its\n  tooth (`ToothNum`) or its quadrant or arch (`Surf`\
+        \ `UR`, `UL`, `LR`, `LL`, `U` or `L`, as the program's quadrant\n  rows of Insurance History write it), and an `InsHist`\
+        \ claim procedure for the subscriber, which the program's\n  frequency check counts (`Procedures.HasMetFrequencyLimitation`).\
+        \ A service the payer lists with no tooth for a\n  code it limits per tooth, or with no quadrant for one it limits\
+        \ per quadrant, cannot be placed and is not\n  recorded; its line says so (`Check`). A record is never deleted or\
+        \ moved because the payer no longer lists it.\n  Security log `ProcExistingEdit` \"Payer history: D0274 on 6/1/2026\
+        \ added\" (tooth or quadrant added when there is\n  one); event `procedure.created`.\n- *The plan's limits:* a limit\
+        \ Open PMS can hold, in the forms of the program's Frequencies (Every # Years, Every #\n  Months, # Per Benefit Year\
+        \ on a service or calendar year, # in Last 12 Months; `TreatArea` `Tooth` for a per-tooth\n  limit, the default for\
+        \ a per-quadrant one, `Arch` for a per-arch one), and an age limit on a code group shown in\n  age limits, is compared\
+        \ with the plan's rows (`benefit` of the plan, never a patient plan's own override rows).\n  On a plan other subscriptions\
+        \ share, a missing limit is written to the plan itself and a different one gives\n  the read's subscription its own\
+        \ copy of the plan, in the same copy and by the same rule as the plan's\n  deductibles and maximums (`Workflow.BenefitSync.SharedPlans`,\
+        \ decision 2026-12-20).\n  One missing or different: with `Workflow.PayerHistory.SetLimits` `Set` (the default), the\
+        \ plan's rows are written\n  as Edit Benefits saves them (a code group's row when the payer gives the same limit for\
+        \ every code of a group shown\n  in frequencies that it lists, else a row for the code; the insurance edit log, a\
+        \ security log `InsPlanEdit`\n  entry, a dated line in the plan's note, event `benefit.created` or `benefit.updated`)\
         \ and an `Info` alert\n  `frequency_set.<PlanNum>` says what changed (as the COB rule's `cob_rule_set`); with `AlertOnly`,\
         \ the rows\n  stay and the alert `frequency_differs.<PlanNum>` lists what differs, resolved by itself when they agree.\n\
         - *A limit Open PMS cannot hold* (more than one service in a period of years or months other than 12 months, more\n\
@@ -177528,9 +177530,9 @@ components:
 
         was given its own copy with the payer''s amounts or COB rule; a person resolves it), `benefit_differs.<PlanNum>`
 
-        (the amounts differ and nothing was written: a person''s own change kept, the setting off, or a shared plan
+        (the amounts differ and nothing was written: the setting off, or a shared plan that only alerts; resolved on
 
-        that only alerts; resolved on its own once they agree) and `benefit_unclear.<PlanNum>` (the payer states several
+        its own once they agree) and `benefit_unclear.<PlanNum>` (the payer states several
 
         amounts for a level, or a maximum of 0; resolved on its own once a later answer is clear or the plan holds one
 

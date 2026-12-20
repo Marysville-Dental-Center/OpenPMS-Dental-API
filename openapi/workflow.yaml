@@ -488,8 +488,9 @@ paths:
           `InsBatchVerifyCheckDeductible` have the check compare.
         - *Which amount:* the level's totals for a service or calendar year (never a remaining or lifetime amount, never
           an amount not given) in the network `Workflow.BenefitSync.Network` names (in network by default), else the
-          other network's; never a maximum of 0. When the plan's amount already equals any amount the answer states
-          for the level, nothing is written. Of several distinct amounts, the one for the plan's year type (calendar
+          other network's; never a maximum of 0. The payer's amount wins always (decision 2026-12-20): it is written
+          even when the plan's amount equals the other network's; only when the plan already holds it is nothing
+          written. Of several distinct amounts, the one for the plan's year type (calendar
           when the plan's `MonthRenew` is 0, else service year); still several: nothing is written, the check fails as
           it would, and the `NeedsPerson` alert `benefit_unclear.<PlanNum>` names the amounts.
         - *The write,* as Edit Benefits saves it: the first general row of that kind and level takes the amount and the
@@ -497,9 +498,9 @@ paths:
           insurance edit log for each row; one security log `InsPlanEdit` entry on the patient read naming each change
           and its source; the same line added to the plan's note; the estimates Edit Insurance Plan's OK recomputes;
           events `benefit.created`, `benefit.updated`, `benefit.deleted`, `insplan.updated`; and the `Info` alert
-          `benefit_set.<PlanNum>`. A row a person changed after the implementation wrote it is kept, with the alert
-          `benefit_differs.<PlanNum>`; so is every row while `Workflow.BenefitSync.SetFromPayer` is off. What the
-          answer does not state, every other benefit, and the plan's `MonthRenew` are left as they are.
+          `benefit_set.<PlanNum>`. Every read writes the payer's amounts again, whoever changed the row since; while
+          `Workflow.BenefitSync.SetFromPayer` is off nothing is written and `benefit_differs.<PlanNum>` lists what
+          differs. What the answer does not state, every other benefit, and the plan's `MonthRenew` are left as they are.
         - *A plan other subscriptions share* (the program's count of the plan's other subscribers,
           `InsSubs.GetSubscriberCountForPlan`, above 0): with `Workflow.BenefitSync.SharedPlans` `SplitOff` (the
           default) the plan is left as it is for the others and the read's subscription gets its own copy of the plan
@@ -519,7 +520,7 @@ paths:
         - *Then the check* above runs on the plan as it is now (on the copy after a split). A plan amount of 0 passes
           when every amount the answer states for that level is 0 (the program's own intent; decision 2026-12-20).
           Create Adjustments then uses the plan's new individual amounts.
-        - *Items:* steps `Benefits` (written, already as the payer says, unclear, kept, off) and `Split` (a copy made,
+        - *Items:* steps `Benefits` (written, already as the payer says, unclear, off) and `Split` (a copy made,
           moved onto a copy, finished), with the patient's `PatNum`, on the run that asked; amounts and plan numbers
           only, never the payer's text. Listed once the job does all of the above.
 
@@ -569,6 +570,9 @@ paths:
           Months, # Per Benefit Year on a service or calendar year, # in Last 12 Months; `TreatArea` `Tooth` for a per-tooth
           limit, the default for a per-quadrant one, `Arch` for a per-arch one), and an age limit on a code group shown in
           age limits, is compared with the plan's rows (`benefit` of the plan, never a patient plan's own override rows).
+          On a plan other subscriptions share, a missing limit is written to the plan itself and a different one gives
+          the read's subscription its own copy of the plan, in the same copy and by the same rule as the plan's
+          deductibles and maximums (`Workflow.BenefitSync.SharedPlans`, decision 2026-12-20).
           One missing or different: with `Workflow.PayerHistory.SetLimits` `Set` (the default), the plan's rows are written
           as Edit Benefits saves them (a code group's row when the payer gives the same limit for every code of a group shown
           in frequencies that it lists, else a row for the code; the insurance edit log, a security log `InsPlanEdit`
@@ -4149,8 +4153,8 @@ components:
         `benefit_set.<PlanNum>` (severity `Info`: the plan's rows were set to the payer's amounts, noted on the plan; a
         person resolves it), `plan_split.<PlanNum>` (severity `Info`, the copy's number: a subscription of a shared plan
         was given its own copy with the payer's amounts or COB rule; a person resolves it), `benefit_differs.<PlanNum>`
-        (the amounts differ and nothing was written: a person's own change kept, the setting off, or a shared plan
-        that only alerts; resolved on its own once they agree) and `benefit_unclear.<PlanNum>` (the payer states several
+        (the amounts differ and nothing was written: the setting off, or a shared plan that only alerts; resolved on
+        its own once they agree) and `benefit_unclear.<PlanNum>` (the payer states several
         amounts for a level, or a maximum of 0; resolved on its own once a later answer is clear or the plan holds one
         of them)
         and `AdapterBroken` alerts for a fault in how a site is worked (`WorkflowFault`, with the step, the component's
