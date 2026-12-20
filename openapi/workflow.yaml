@@ -589,10 +589,12 @@ paths:
         - *A limit Open PMS cannot hold* (more than one service in a period of years or months other than 12 months, more
           than one benefit year, a lifetime count, a period it does not know) or a remaining count of 0 that the recorded
           services do not explain: with `Workflow.PayerHistory.Cover` `Override` (the default), each planned procedure of
-          that code on the appointment gets, on its primary estimate, `InsEstTotalOverride` 0 and the remark "Payer limit
-          met (payer history <date>)", as staff override an estimate in the Claim Procedure window. The implementation keeps
-          which overrides it set and takes each away (back to none) when its reason ends (a later answer no longer shows the
-          limit met, the procedure leaves the appointment, the visit's day passes), unless a person changed it meanwhile.
+          that code on the appointment gets, on its primary estimate, `InsEstTotalOverride` 0 and the reason as the first
+          line of its remarks ("Frequency limit 2 per 3 years, last 03/04/2025, per the payer", `WorkflowFrequencyLine.Reason`;
+          decision 2026-12-20), as staff override an estimate in the Claim Procedure window. The implementation keeps
+          which overrides it set and takes each away (back to none, its remark line removed and the rest kept) when its
+          reason ends (a later answer no longer shows the limit met, the procedure leaves the appointment, the visit's day
+          passes), unless a person changed it meanwhile.
           With `AlertOnly` the estimate stays and the line is `Check`.
         - *The estimate:* after the writes, the patient's estimates are recomputed as `recomputeClaimEstimates` does, with
           the claim history, each planned procedure as of its appointment's day, as the Treatment Plan module computes them.
