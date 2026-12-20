@@ -80,6 +80,16 @@ def main():
                 chk_broken_description(v, f"{where}/{i}")
     chk_broken_description(doc, "")
 
+    # YAML 1.1 also turns a bare Yes/No/On/Off key or required name into a boolean: a property is always named by a string
+    def chk_bool_names(node, where):
+        for k in node:
+            if isinstance(k, bool):
+                E(f"key {k!r} at {where} is a boolean (quote Yes/No/On/Off in YAML)")
+        req = node.get("required")
+        if isinstance(req, list) and any(not isinstance(r, str) for r in req):
+            E(f"required at {where} names a non-string (quote Yes/No/On/Off in YAML)")
+    walk(doc, chk_bool_names)
+
     # an object's required names only properties it defines (a schema combined by allOf/oneOf/anyOf may name its parts')
     def chk_required(node, where):
         req, props = node.get("required"), node.get("properties")

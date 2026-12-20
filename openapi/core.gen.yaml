@@ -15015,7 +15015,8 @@ paths:
         hold is released for those procedures and its alerts resolved. The `ClaimSubmission` job then sends the claim waiting
         to send. `409` `claim_not_held` when the claim has no waiting procedures. Emits `claim.seathold.released` and `claim.updated`
         for each claim written. A claim another user holds open in Edit Claim is refused (`409` `claim_in_edit`), as the implementation''s
-        own release skips it until the next pass.'
+        own release skips it until the next pass; the caller''s own open Edit Claim (the window that calls this, after saving
+        its changes with `saveClaimEdit`) is never refused.'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -15034,9 +15035,9 @@ paths:
             schema:
               type: object
               required:
-              - true
+              - 'On'
               properties:
-                true:
+                'On':
                   type: string
                   enum:
                   - Seat
@@ -79082,7 +79083,7 @@ components:
             type: object
             required:
             - ProcNums
-            - true
+            - 'On'
             - DateTimeReleased
             properties:
               ProcNums:
@@ -79090,7 +79091,7 @@ components:
                 items:
                   type: integer
                   format: int64
-              true:
+              'On':
                 type: string
                 enum:
                 - Seat

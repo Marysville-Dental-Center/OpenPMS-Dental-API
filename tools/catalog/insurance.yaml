@@ -1100,7 +1100,8 @@ domains:
               claim waiting to send. `409` `claim_not_held` when the claim has no waiting procedures. Emits
               `claim.seathold.released` and `claim.updated` for each claim written. A claim another user holds open in
               Edit Claim is refused (`409` `claim_in_edit`), as the implementation's own release skips it until the next
-              pass.
+              pass; the caller's own open Edit Claim (the window that calls this, after saving its changes with
+              `saveClaimEdit`) is never refused.
             permission: [ClaimEdit]
             billing_write: true
             if_match: true
@@ -1109,9 +1110,9 @@ domains:
             event_description: Procedures held for their seat were released and their claims dated.
             request:
               type: object
-              required: [On]
+              required: ['On']
               properties:
-                On: {type: string, enum: [Seat, PrepDate], description: 'Date the claims on the seat, or keep the preparation date.'}
+                'On': {type: string, enum: [Seat, PrepDate], description: 'Date the claims on the seat, or keep the preparation date.'}
                 SeatProcNum: {type: [integer, 'null'], format: int64, description: 'For `Seat`: the seat procedure; the matching one when left out.'}
                 ProcNums: {type: [array, 'null'], items: {type: integer, format: int64}, description: 'Only these of the hold''s procedures.'}
             response: ClaimSeatHoldReleaseResult
@@ -1299,10 +1300,10 @@ domains:
                 description: Each release, in order; a hold whose units are seated on different days has one per day.
                 items:
                   type: object
-                  required: [ProcNums, On, DateTimeReleased]
+                  required: [ProcNums, 'On', DateTimeReleased]
                   properties:
                     ProcNums: {type: array, items: {type: integer, format: int64}}
-                    On: {type: string, enum: [Seat, PrepDate, ClaimGone], description: '`Seat`: dated on the seat. `PrepDate`: a person released it on the preparation date. `ClaimGone`: the procedures are on no claim to hold any more (the claim deleted or cancelled, a procedure no longer completed).'}
+                    'On': {type: string, enum: [Seat, PrepDate, ClaimGone], description: '`Seat`: dated on the seat. `PrepDate`: a person released it on the preparation date. `ClaimGone`: the procedures are on no claim to hold any more (the claim deleted or cancelled, a procedure no longer completed).'}
                     SeatProcNum: {type: [integer, 'null'], format: int64, description: 'The seat procedure, for `Seat`.'}
                     SeatDate: {type: [string, 'null'], format: date, description: 'The date the claims took, for `Seat`: the seat procedure''s date.'}
                     ClaimNums: {type: array, items: {type: integer, format: int64}, description: 'The claims dated and released (a part released alone is split onto its own claims first).'}
