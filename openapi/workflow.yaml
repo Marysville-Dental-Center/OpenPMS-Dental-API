@@ -96,7 +96,7 @@ paths:
         | `StaffList` | Files one staff task a day listing what needs doing from a defined list: insurance to verify before visits, procedures not billed, claims not sent, visits with no clinical note, same-day eligibility checks, finished maintenance checks still missing the log note their reminder asks for (one list per person's task list); closes yesterday's |
         | `ProcedureReminder` | Files a timed staff reminder around a procedure (for example, equipment care after a given procedure ends), moved if the appointment moves |
         | `MetricsDigest` | Emails a periodic summary of analytics metrics (counts only, no patient data) to a practice address |
-        | `InsuranceCheck` | The program's batch insurance verification: for each patient plan its insurance verification list shows as due (an appointment soon, the last verification old enough, the program's own settings), at a carrier it trusts for real-time eligibility and a payer the clearinghouse reaches electronically, asks eligibility and benefits (a 270 through the clearinghouse, its 271 offered to no client) and checks the answer as the program does (the group number, the policy's dates, and as its settings ask the general annual maximum and deductible). A pass marks the plan verified, with its history; a problem sets the verification's status to the program's service error with the reasons as its note, so the list shows staff only what needs a person. A verification someone changed meanwhile is left alone. **Its schedule is the practice's** (`TriggerFrom` `Practice`, feature `PracticeSchedule` on `/workflow/jobs`, decision 2026-12-11): daily, at the time of day of each of the program's scheduled processes (`scheduledprocess`) with `ScheduledAction` `InsVerifyBatch` and `FrequencyToRun` `Daily`, in practice time, read from the practice database before each scheduling decision, so a change applies within a minute; it never writes `scheduledprocess`. With no such row it runs on no schedule (`NextRunAt` null; `runWorkflowJob` still runs it) and, while the job is enabled, a `NeedsPerson` alert (code `insurance_check_no_time`) says the time is missing, resolved on its own when a row appears. Of the program's batch verification settings it does what the features `InsBatchVerifyCreateAdjustments` and `InsBatchVerifyChangeInsHist` on `/workflow/jobs` say, when listed: after a passed answer it sets the benefit year's adjustment to insurance benefits to match the payer, and records the payer's insurance history dates, as "The insurance check's two writes" below says (decision 2026-12-12); without them it reads but does not act on those two. With the feature `PayerHistory` it also reads, at booking and again before the visit, the payer's record of the patient's services and the plan's frequency limits, so the estimates show what the patient will owe, as "The payer's history and frequency limits" below says (decision 2026-12-19) |
+        | `InsuranceCheck` | The program's batch insurance verification: for each patient plan its insurance verification list shows as due (an appointment soon, the last verification old enough, the program's own settings), at a carrier it trusts for real-time eligibility and a payer the clearinghouse reaches electronically, asks eligibility and benefits (a 270 through the clearinghouse, its 271 offered to no client) and checks the answer as the program does (the group number, the policy's dates, and as its settings ask the general annual maximum and deductible). With the feature `BenefitSync` it first writes the plan's general annual maximums and deductibles to the payer's, giving a subscription of a shared plan its own copy, so the check compares the payer's amounts, as "The plan's deductibles and maximums from the payer" below says (decision 2026-12-20). A pass marks the plan verified, with its history; a problem sets the verification's status to the program's service error with the reasons as its note, so the list shows staff only what needs a person. A verification someone changed meanwhile is left alone. **Its schedule is the practice's** (`TriggerFrom` `Practice`, feature `PracticeSchedule` on `/workflow/jobs`, decision 2026-12-11): daily, at the time of day of each of the program's scheduled processes (`scheduledprocess`) with `ScheduledAction` `InsVerifyBatch` and `FrequencyToRun` `Daily`, in practice time, read from the practice database before each scheduling decision, so a change applies within a minute; it never writes `scheduledprocess`. With no such row it runs on no schedule (`NextRunAt` null; `runWorkflowJob` still runs it) and, while the job is enabled, a `NeedsPerson` alert (code `insurance_check_no_time`) says the time is missing, resolved on its own when a row appears. Of the program's batch verification settings it does what the features `InsBatchVerifyCreateAdjustments` and `InsBatchVerifyChangeInsHist` on `/workflow/jobs` say, when listed: after a passed answer it sets the benefit year's adjustment to insurance benefits to match the payer, and records the payer's insurance history dates, as "The insurance check's two writes" below says (decision 2026-12-12); without them it reads but does not act on those two. With the feature `PayerHistory` it also reads, at booking and again before the visit, the payer's record of the patient's services and the plan's frequency limits, so the estimates show what the patient will owe, as "The payer's history and frequency limits" below says (decision 2026-12-19) |
         | `RecallSync` | The program's Recall Sync, nightly: for every patient with status `Patient`, adds the recalls their completed procedures call for and recalculates their dates from the current recall types, as `synchRecalls` does but without the automatic Prophy and Perio switch, and sets their scheduled dates. **Its schedule is the practice's** (`TriggerFrom` `Practice`): daily at the times of the program's scheduled processes with `ScheduledAction` `RecallSync`; with none, no schedule and the `NeedsPerson` alert `recall_sync_no_time`. One job per practice, made by the implementation; "Recall Sync" below (decision 2026-12-12) |
         | `MaintenanceReminders` | Keeps a `Reminder` alert for each maintenance item that is due soon or overdue, for its assignee, its assigned user group, or (nobody assigned) each user with `MaintenanceSetup`; resolved when the item is recorded, rescheduled or hidden. One job per practice, made by the implementation; "The practice's alert checks" below (decision 2026-12-12) |
         | `InventoryAlerts` | While the program's inventory tracking is on, keeps a `Stock` alert for each supply at or below its reorder level and each lot with stock that expires within the practice's lead days or has expired; resolved when it no longer applies. One job per practice; below |
@@ -470,6 +470,58 @@ paths:
         acting user (`ActsAsUserNum`), else under no user, with the API as their source. Each feature is listed only
         once the job does all of the above for it; `InsBatchVerifyChangeInsHist` includes the recall sync, so it is
         listed only with the feature `RecallsArea` on `/recalls` (the one recall rule, decision 2026-12-12).
+
+        **The plan's deductibles and maximums from the payer** (feature `BenefitSync` on `/workflow/jobs`, decision
+        2026-12-20; the setting `Workflow.BenefitSync.SetFromPayer`, on by default). When an eligibility answer built
+        from a payer's site states a general annual maximum or deductible, individual or family, that the plan's own
+        rows do not hold, the implementation writes the plan's rows to the payer's before the answer is checked, so the
+        check above passes and the estimates use the payer's amounts. It acts for each benefits read at a payer whose
+        eligibility the clearinghouse reads from its site (the insurance check's and a client's alike), on the plan the
+        read was for (the insurance check's patient plan while it is as asked, else the read patient's one plan under
+        the member number asked at a carrier of that payer whose group number the answer matches), only when the answer
+        has no processing error, states a benefit and matches the plan's group number. A plan at any other carrier is
+        never touched.
+        - *Which rows:* the program's general rows (`Benefits.IsAnnualMax`, `Benefits.IsGeneralDeductible`: no procedure
+          code or code group, `BenefitType` Limitations or Deductible, no coverage category or the General one, no
+          patient plan, no quantity, a service or calendar year, the coverage level), of the plan only (a patient plan's
+          own rows are never touched), and only those the program's settings `InsBatchVerifyCheckAnnualMax` and
+          `InsBatchVerifyCheckDeductible` have the check compare.
+        - *Which amount:* the level's totals for a service or calendar year (never a remaining or lifetime amount, never
+          an amount not given) in the network `Workflow.BenefitSync.Network` names (in network by default), else the
+          other network's; never a maximum of 0. When the plan's amount already equals any amount the answer states
+          for the level, nothing is written. Of several distinct amounts, the one for the plan's year type (calendar
+          when the plan's `MonthRenew` is 0, else service year); still several: nothing is written, the check fails as
+          it would, and the `NeedsPerson` alert `benefit_unclear.<PlanNum>` names the amounts.
+        - *The write,* as Edit Benefits saves it: the first general row of that kind and level takes the amount and the
+          plan's year type, any other such row is deleted, or a row is inserted with Edit Benefits' columns; the
+          insurance edit log for each row; one security log `InsPlanEdit` entry on the patient read naming each change
+          and its source; the same line added to the plan's note; the estimates Edit Insurance Plan's OK recomputes;
+          events `benefit.created`, `benefit.updated`, `benefit.deleted`, `insplan.updated`; and the `Info` alert
+          `benefit_set.<PlanNum>`. A row a person changed after the implementation wrote it is kept, with the alert
+          `benefit_differs.<PlanNum>`; so is every row while `Workflow.BenefitSync.SetFromPayer` is off. What the
+          answer does not state, every other benefit, and the plan's `MonthRenew` are left as they are.
+        - *A plan other subscriptions share* (the program's count of the plan's other subscribers,
+          `InsSubs.GetSubscriberCountForPlan`, above 0): with `Workflow.BenefitSync.SharedPlans` `SplitOff` (the
+          default) the plan is left as it is for the others and the read's subscription gets its own copy of the plan
+          with the payer's amounts, as Edit Insurance Plan's "create new plan if needed" saves a change: the plan's row
+          copied, its benefit rows and substitution links copied, the subscription's `PlanNum` the copy, its claims,
+          claim procedures, payment plans, blue book rows and eligibility transactions moved with it (`InsSubs.SynchPlanNumsForNewPlan`),
+          the insurance edit logs, a security log entry, the estimates, events `insplan.created`, `benefit.created`,
+          `inssub.updated`, and the `Info` alert `plan_split.<PlanNum>` (the copy's number; `Action` `OpenPatient`). A
+          later subscription of the same plan whose answer gives the same amounts is moved onto that copy rather than
+          given another, while the copy still equals the plan in everything else. An amount the shared plan does not
+          hold at all is written to the plan itself, which changes no subscription's amount. With one subscription
+          (dependants included, who share it) the plan is written in place. With `AlertOnly`, nothing is copied and
+          `benefit_differs.<PlanNum>` names what differs. A copy interrupted part-way is finished at the next read.
+        - *The COB rule* (`Workflow.CobRule.SetFromPayer`, decision 2026-12-19) follows the same rule for shared plans
+          (decision 2026-12-20): a differing rule on a shared plan gives the read's subscription its own copy with the
+          payer's rule; one copy carries both changes of one read.
+        - *Then the check* above runs on the plan as it is now (on the copy after a split). A plan amount of 0 passes
+          when every amount the answer states for that level is 0 (the program's own intent; decision 2026-12-20).
+          Create Adjustments then uses the plan's new individual amounts.
+        - *Items:* steps `Benefits` (written, already as the payer says, unclear, kept, off) and `Split` (a copy made,
+          moved onto a copy, finished), with the patient's `PatNum`, on the run that asked; amounts and plan numbers
+          only, never the payer's text. Listed once the job does all of the above.
 
         **The payer's history and frequency limits** (feature `PayerHistory` on `/workflow/jobs`, decision 2026-12-19;
         the setting `Workflow.PayerHistory.Enabled`, on by default, decision 2026-12-19, "The payer's history: the open
@@ -4092,7 +4144,15 @@ components:
         `Info`: the plan's COB rule was set to the one the payer's site shows, noted on the plan; a person resolves it),
         `cob_rule_unknown.<PlanNum>` (the site's rule is a term the implementation does not map, nothing changed; resolved on
         its own once a later answer gives a known one) and `cob_rule_differs.<PlanNum>` (the rules differ and the setting
-        `Workflow.CobRule.SetFromPayer` is off; resolved on its own once they agree)
+        `Workflow.CobRule.SetFromPayer` is off; resolved on its own once they agree), the `NeedsPerson` alerts of a plan's
+        deductibles and maximums from a payer's site (decision 2026-12-20; `Action` `OpenPatient` on the patient read):
+        `benefit_set.<PlanNum>` (severity `Info`: the plan's rows were set to the payer's amounts, noted on the plan; a
+        person resolves it), `plan_split.<PlanNum>` (severity `Info`, the copy's number: a subscription of a shared plan
+        was given its own copy with the payer's amounts or COB rule; a person resolves it), `benefit_differs.<PlanNum>`
+        (the amounts differ and nothing was written: a person's own change kept, the setting off, or a shared plan
+        that only alerts; resolved on its own once they agree) and `benefit_unclear.<PlanNum>` (the payer states several
+        amounts for a level, or a maximum of 0; resolved on its own once a later answer is clear or the plan holds one
+        of them)
         and `AdapterBroken` alerts for a fault in how a site is worked (`WorkflowFault`, with the step, the component's
         version and the statuses seen) or twice in a row in the component's own machine (`worker_fault`), for the
         developer (`ClearinghouseFailureClass`); the work list's `NeedsPerson` alerts (`clearinghouse_delivery.<DeliveryNum>`,
