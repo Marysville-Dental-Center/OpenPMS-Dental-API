@@ -4402,7 +4402,8 @@ components:
           type: [string, 'null']
           description: >-
             Why, in plain words, for a line over its limit or one to check (null otherwise; decision 2026-12-20), the
-            same text the estimate's note (for the implementation's $0 override) and the patient-owes alert give:
+            same text the implementation's $0 override writes as a line of the estimate's remarks and the patient-owes
+            alert gives:
             "Frequency limit 2 per 3 years, last 03/04/2025, per the payer" (the limit, the last service on record, and
             whose limit it is; ", none left" after the limit when the payer shows none remaining; "Frequency limit met,
             last 03/04/2025, per the plan" when only the plan's own limit is known), or for a line to check, such as

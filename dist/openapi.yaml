@@ -178103,12 +178103,12 @@ components:
           - string
           - 'null'
           description: 'Why, in plain words, for a line over its limit or one to check (null otherwise; decision 2026-12-20),
-            the same text the estimate''s note (for the implementation''s $0 override) and the patient-owes alert give: "Frequency
-            limit 2 per 3 years, last 03/04/2025, per the payer" (the limit, the last service on record, and whose limit it
-            is; ", none left" after the limit when the payer shows none remaining; "Frequency limit met, last 03/04/2025,
-            per the plan" when only the plan''s own limit is known), or for a line to check, such as "Check by hand: the payer
-            shows a D2740 on a tooth it does not name". No comma comes before the limit, so the text up to the first comma
-            ("Frequency limit 2 per 3 years") reads alone. Codes, dates and counts only.'
+            the same text the implementation''s $0 override writes as a line of the estimate''s remarks and the patient-owes
+            alert gives: "Frequency limit 2 per 3 years, last 03/04/2025, per the payer" (the limit, the last service on record,
+            and whose limit it is; ", none left" after the limit when the payer shows none remaining; "Frequency limit met,
+            last 03/04/2025, per the plan" when only the plan''s own limit is known), or for a line to check, such as "Check
+            by hand: the payer shows a D2740 on a tooth it does not name". No comma comes before the limit, so the text up
+            to the first comma ("Frequency limit 2 per 3 years") reads alone. Codes, dates and counts only.'
         CheckByHand:
           type: boolean
           description: 'Staff check this line by hand (`How` `Check`): the payer named no tooth or quadrant, or the limit
