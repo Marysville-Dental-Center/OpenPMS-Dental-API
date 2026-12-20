@@ -165,6 +165,26 @@ components:
         date, the other records of a patient by the patient and date (and amount, where it has one). A client that does
         not know a kind leaves the words as they are.
       enum: [Claim, Patient, Procedure, Appointment, Task, TaskList, Delivery, Mailing, Era, Payment, InsPlan, Carrier, Provider, User, Clearinghouse, ClearinghouseTransaction, ClearinghouseReport, ClearinghouseBatch, EligibilityInquiry, WorkflowJob, WorkflowRun, PayPlan, Deposit, EForm, Document, Statement, StatementMailing, Adjustment, Clinic, RecallType, SchedulingRule]
+    InsuranceLimitMet:
+      type: object
+      description: >-
+        A limit of the patient's insurance met for a planned procedure on its estimate's date of service, so that this
+        insurance's estimate for it is $0 (decision 2026-12-20): a frequency limit (the program's "Frequency Limitation"
+        on the claim procedure, or the $0 override an implementation sets for a limit Open PMS cannot hold,
+        `Workflow.PayerHistory.Cover` `Override`), or an age limit. Gives the limit's terms and the last service counted
+        when the implementation can tell, so a patient-facing application can say why in its own words; never the claim
+        procedure's note or remarks.
+      required: [Kind, Ordinal]
+      properties:
+        Kind: {type: string, enum: [Frequency, Age]}
+        Ordinal: {type: integer, minimum: 1, description: 'Which insurance: 1 primary, 2 secondary.'}
+        Quantity: {type: [integer, 'null'], minimum: 1, description: 'For `Frequency`: the services allowed per period.'}
+        Period: {type: [string, 'null'], enum: [Months, Years, ServiceYear, CalendarYear, Last12Months, Lifetime, Days, Other, null], description: 'As `WorkflowFrequencyLimit.Period`.'}
+        Periods: {type: [integer, 'null'], minimum: 1}
+        Per: {type: [string, 'null'], enum: [Patient, Tooth, Quadrant, Arch, null]}
+        LastDate: {type: [string, 'null'], format: date, description: 'The latest service counted against the limit (the payer''s record or the practice''s own).'}
+        DateAvailable: {type: [string, 'null'], format: date, description: 'The first date of service on which the limit would no longer be met, when its period gives one; null for `Lifetime`, `Other` or when not known.'}
+        AgeMax: {type: [integer, 'null'], description: 'For `Age`: the last age covered.'}
     RecordReference:
       type: object
       description: >-

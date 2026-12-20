@@ -623,7 +623,7 @@ Request body (`application/json`): [ProcedureNew](#procedurenew)
 
 **Get procedures with their fee, insurance and patient portion.**
 
-For a patient's procedures (a treatment plan, an appointment's procedures, or a chosen set): the fee times units, discounts (including the discount plan's), the insurance estimate still pending, the insurance paid, write-offs (the actual amount on received claims, otherwise the estimate's override or estimate), and the patient portion: fee less insurance, write-off and discount, not below zero. The estimates are those stored on the claim procedures, as last computed by the client (which recomputes them when it opens the patient). Ordered by treatment plan priority, then procedure. This is what a patient-facing application shows as the plan with estimates and the visit summary.
+For a patient's procedures (a treatment plan, an appointment's procedures, or a chosen set): the fee times units, discounts (including the discount plan's), the insurance estimate still pending, the insurance paid, write-offs (the actual amount on received claims, otherwise the estimate's override or estimate), and the patient portion: fee less insurance, write-off and discount, not below zero. The estimates are those stored on the claim procedures, as last computed by the client (which recomputes them when it opens the patient) or by the implementation's own recompute (the payer's history, decision 2026-12-19). `LimitsMet` says which insurance limits made an estimate $0 (decision 2026-12-20). Ordered by treatment plan priority, then procedure. This is what a patient-facing application shows as the plan with estimates and the visit summary.
 
 Operation: `getProcedureAmounts` · since 1.0 · permission: `TPModule` or `ChartModule` or `AccountModule`
 
@@ -2027,6 +2027,23 @@ Never returned: `OldCode`.
 | `InsPaid` | number, money | **required** |
 | `WriteOff` | number, money | **required** |
 | `PatPortion` | number, money | **required** |
+| `LimitsMet` | array of [InsuranceLimitMet](#insurancelimitmet) | The limits met that make an insurance estimate of this procedure $0, primary first; empty when none, and for a procedure with no estimate pending. |
+
+### InsuranceLimitMet
+
+A limit of the patient's insurance met for a planned procedure on its estimate's date of service, so that this insurance's estimate for it is $0 (decision 2026-12-20): a frequency limit (the program's "Frequency Limitation" on the claim procedure, or the $0 override an implementation sets for a limit Open PMS cannot hold, `Workflow.PayerHistory.Cover` `Override`), or an age limit. Gives the limit's terms and the last service counted when the implementation can tell, so a patient-facing application can say why in its own words; never the claim procedure's note or remarks.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Kind` | one of `Frequency`, `Age` | **required** |
+| `Ordinal` | integer | **required** · Which insurance: 1 primary, 2 secondary. |
+| `Quantity` | integer, or null | For `Frequency`: the services allowed per period. |
+| `Period` | one of `Months`, `Years`, `ServiceYear`, `CalendarYear`, `Last12Months`, `Lifetime`, `Days`, `Other`, `None`, or null | As `WorkflowFrequencyLimit.Period`. |
+| `Periods` | integer, or null |  |
+| `Per` | one of `Patient`, `Tooth`, `Quadrant`, `Arch`, `None`, or null |  |
+| `LastDate` | string (date), or null | The latest service counted against the limit (the payer's record or the practice's own). |
+| `DateAvailable` | string (date), or null | The first date of service on which the limit would no longer be met, when its period gives one; null for `Lifetime`, `Other` or when not known. |
+| `AgeMax` | integer, or null | For `Age`: the last age covered. |
 
 ### ProcedureAmountsTotals
 

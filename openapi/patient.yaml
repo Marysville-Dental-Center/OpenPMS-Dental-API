@@ -1942,6 +1942,10 @@ components:
               InsEst: {type: [number, 'null'], x-money: true, description: What insurance is estimated to pay and has not paid yet.}
               InsPaid: {type: [number, 'null'], x-money: true, description: What insurance paid (received and supplemental payments).}
               PatPortion: {type: [number, 'null'], x-money: true, description: 'The fee less the discount, the write-off, the estimate and what insurance paid; never below zero.'}
+              LimitsMet:
+                type: array
+                items: {$ref: 'common.yaml#/components/schemas/InsuranceLimitMet'}
+                description: As `getProcedureAmounts`' `LimitsMet`, for a line still planned; empty for a completed one (decision 2026-12-20).
         Totals:
           allOf: [{$ref: '#/components/schemas/PatientMePlanTotals'}]
           description: >-

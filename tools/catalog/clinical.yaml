@@ -113,7 +113,9 @@ domains:
               insurance paid, write-offs (the actual amount on received claims, otherwise the estimate's override
               or estimate), and the patient portion: fee less insurance, write-off and discount, not below zero.
               The estimates are those stored on the claim procedures, as last computed by the client (which
-              recomputes them when it opens the patient). Ordered by treatment plan priority, then procedure.
+              recomputes them when it opens the patient) or by the implementation's own recompute (the payer's
+              history, decision 2026-12-19). `LimitsMet` says which insurance limits made an estimate $0 (decision
+              2026-12-20). Ordered by treatment plan priority, then procedure.
               This is what a patient-facing application shows as the plan with estimates and the visit summary.
             permission: [TPModule, ChartModule, AccountModule]
             query:
@@ -386,6 +388,12 @@ domains:
               InsPaid: {type: number, x-money: true}
               WriteOff: {type: number, x-money: true}
               PatPortion: {type: number, x-money: true}
+              LimitsMet:
+                type: array
+                items: {$ref: 'common.yaml#/components/schemas/InsuranceLimitMet'}
+                description: >-
+                  The limits met that make an insurance estimate of this procedure $0, primary first; empty when none, and for a
+                  procedure with no estimate pending.
           ProcedureGroupNoteNew:
             type: object
             required: [PatNum, Note, ProcNums]
