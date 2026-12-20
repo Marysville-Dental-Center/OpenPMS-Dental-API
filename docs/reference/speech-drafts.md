@@ -165,7 +165,7 @@ Words of the transcript an item rests on, as the model gave them, and whether an
 | `Verified` | boolean | **required** · Found in the transcript. |
 | `Offset` | integer, or null | **required** · Where its first place starts in the job's stored `Transcript`, in UTF-16 code units (as a .NET or JavaScript string counts them); null when not found. |
 | `Length` | integer, or null | **required** · Its length there, from its first word's first letter or digit to its last word's last, in UTF-16 code units; null when not found. |
-| `Start` | number, or null | Seconds from the recording's start of the segment it begins in, where playing it starts, when the transcript was posted with `Segments`; null otherwise or when not found. |
+| `Start` | number, or null | **required** · Seconds from the recording's start of the segment it begins in, where playing it starts, when the transcript was posted with `Segments`; null otherwise or when not found. |
 
 ### SpeechDraftRequest
 

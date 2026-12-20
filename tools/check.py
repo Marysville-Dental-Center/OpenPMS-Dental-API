@@ -80,6 +80,15 @@ def main():
                 chk_broken_description(v, f"{where}/{i}")
     chk_broken_description(doc, "")
 
+    # an object's required names only properties it defines (a schema combined by allOf/oneOf/anyOf may name its parts')
+    def chk_required(node, where):
+        req, props = node.get("required"), node.get("properties")
+        if isinstance(req, list) and isinstance(props, dict) and not any(k in node for k in ("allOf", "oneOf", "anyOf")) \
+                and "/allOf/" not in where + "/":
+            for r in req:
+                if r not in props: E(f"required {r!r} at {where} is not one of its properties")
+    walk(doc, chk_required)
+
     # every $ref resolves
     def chk_ref(node, where):
         r = node.get("$ref")

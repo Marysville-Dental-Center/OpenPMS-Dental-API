@@ -1105,7 +1105,7 @@ components:
         Words of the transcript an item rests on, as the model gave them, and whether and where they were found. Found
         word for word in the transcript sent, ignoring only whitespace, case and punctuation; a quote with no words,
         or longer than the transcript, is never found.
-      required: [Text, Verified, Offset, Length, Time]
+      required: [Text, Verified, Offset, Length, Start]
       properties:
         Text: {type: string}
         Verified: {type: boolean, description: Found in the transcript.}
