@@ -171360,8 +171360,9 @@ components:
         dated on the seat (feature `ClaimSeatDate` on `/claims`, decision 2026-12-19; `createClaimsFromProcedures`), changed
         with `WorkflowSetup`, under the group "Claims dated on the seat": `Workflow.SeatDate.Payers` (a `Choice`: `Recognised`,
         the default, the payers the implementation itself recognises as dating these claims on the delivery, with the carriers
-        of `Workflow.SeatDate.Carriers` added; `Listed`, only the carriers of `Workflow.SeatDate.Carriers`; `Off`, no claim
-        is dated on the seat); `Workflow.SeatDate.Carriers` (a `ReferenceList` of `Carrier`, empty by default); `Workflow.SeatDate.RecognisedCarriers`
+        of `Workflow.SeatDate.Carriers` added; `Listed`, only the carriers of `Workflow.SeatDate.Carriers`; `Off`, no new
+        claim is held; a claim already waiting, or one of a carrier taken off the list, keeps waiting and is released by its
+        seat as before); `Workflow.SeatDate.Carriers` (a `ReferenceList` of `Carrier`, empty by default); `Workflow.SeatDate.RecognisedCarriers`
         (`Derived`, a `ReferenceList` of `Carrier`: the practice''s carriers the implementation recognises now, so staff see
         what `Recognised` means); `Workflow.SeatDate.CodeGroups` (a `ProcedureCodeGroups`: which seat codes release which
         preparation codes, default below); and `Workflow.SeatDate.NotBookedDays` (an `Integer` of days, 1 to 365, default
@@ -171369,11 +171370,12 @@ components:
         keep waiting, raises the not-booked alert). A claim follows the rule when its coverage''s carrier is one of those
         the setting names. The default code groups, each a name, the preparation codes it holds and the seat codes that release
         them, written with the program''s own no-fee codes (a practice edits them and adds its own): *Crowns*, D2710-D2794,
-        D6058-D6067, D6082-D6084, D6086-D6088, D6094, D6097, released by N4118, N4119 or N4136; *Bridges*, D6205-D6252, D6545-D6549,
-        D6600-D6634, D6710-D6792, D6794, D6068-D6077, D6098, D6099, D6120-D6123, D6194, D6195, released by N4127; *Dentures
-        and partials*, D5110-D5140, D5211-D5228, D5282-D5286, released by N4120 or N4121; *Veneers*, D2960-D2962, released
-        by N4108; *Cast posts and cores*, D2952, D2953, released by N4106. Interim (provisional) codes placed on the preparation
-        day are left out.'
+        D6058-D6067, D6082-D6084, D6086-D6088, D6094, D6097 and the implant abutments D6056, D6057, released by N4118, N4119
+        or N4136; *Bridges*, D6205-D6252, D6545-D6549, D6600-D6634, D6710-D6792, D6794, D6068-D6077, D6098, D6099, D6120-D6123,
+        D6194, D6195, released by N4127; *Dentures and partials*, D5110-D5140, D5211-D5228, D5282-D5286 and the implant-supported
+        dentures D6110-D6117, released by N4120 or N4121; *Veneers*, D2960-D2962, released by N4108; *Cast posts and cores*,
+        D2952, D2953, released by N4106. Interim (provisional) codes placed on the preparation day are left out (decision
+        2026-12-19, "Claims dated on the seat: the open questions").'
     SystemSubscription:
       type: object
       required:
