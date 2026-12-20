@@ -157597,6 +157597,16 @@ components:
           type: string
           maxLength: 200
           description: The exact words, such as `claim 1234` or `delivery 12`.
+        Name:
+          type: string
+          maxLength: 400
+          description: 'The record named the way staff know it, which a client shows in place of `Text` (added 2026-12-19
+            within `v1`): a claim by its patient, date of service, carrier and which insurance, amount and status ("the claim
+            of Sampleton, Alex, 06/10/2026, Example Dental Benefits (primary), $412.00, Sent 06/12/2026"), a patient as "Last,
+            First (Preferred)", and the other kinds as the program names them. Put together when the text is read, from the
+            record as it is then, never stored with the text; dates and amounts in the practice''s formats. Present on an
+            alert''s and a run item''s references; absent where the caller may not see the record under the permission its
+            window checks, and on a problem''s references. A record that is gone is named by its kind ("a deleted claim").'
     RefAttach:
       type: object
       description: A referral of a patient, from a source (`RefType` RefFrom) or out to one (RefTo, with the provider who
