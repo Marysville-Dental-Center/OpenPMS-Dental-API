@@ -103,6 +103,7 @@ paths:
         | `ClockCheck` | While the program's database server clock check is on, compares the database server's clock with the time server the practice names, and alerts when it is off by more than a set number of seconds; never sets a clock. One job per practice; below |
         | `RadiologyOrders` | While the program's radiology order alerts are on (EHR), keeps a `Reminder` alert for each provider with scheduled radiology procedures that have no order entered, for the provider's users. One job per practice; below |
         | `DatabaseConnections` | Alerts when the database server's open connections pass a share of its maximum (half by default). One job per practice; below |
+        | `AttendancePolicy` | Settles each visit booked under the practice's attendance policy (`AttendanceAgreement` on a booking) once it is kept, cancelled, missed or deleted, and restricts the scheduling of a patient who missed it or cancelled it inside the cancellation window, as the program's Patient Restrictions do, with a commlog saying why. One job per practice, made by the implementation; "The attendance policy" below (decision 2026-12-20) |
         | `SignalPurge` | The program's weekly signal purge, which the Open PMS program ran at start-up: once a week, deletes the program's refresh signals (`signalod`) older than two days and the messaging buttons' messages (`sigmessage`) acknowledged more than two days ago, as `Signalods.ClearOldSignals` did. One job per practice, made by the implementation; "The weekly signal purge" below (decision 2026-12-16) |
         | `ClaimSnapshot` | Claim snapshots at a set time, as Open Dental's service took them: each day, for the procedures completed that day, the fee, write-off and expected insurance payment of their primary claim procedure as they are then (`claimsnapshot`, `SnapshotTrigger` `Service`), for the reports that compare estimates with what was paid. **Its schedule is the practice's** (`TriggerFrom` `Practice`): daily at the program's `ClaimSnapshotRunTime`, only while `ClaimSnapshotEnabled` is on and `ClaimSnapshotTriggerType` is `Service`, when the program takes no snapshot at claim creation or payment, so the table has one writer at a time. One job per practice, made by the implementation; "Claim snapshots at a set time" below (decision 2026-12-12) |
         | `HieExport` | The health information exchange export, as Open Dental's service did it: for one HIE setting (`/hieclinics`), every 5 minutes for an hour from its `TimeOfDayExportCCD`, a summary of care (a CCD) for each patient queued for it, written as a file into the setting's export folder, the queue rows then removed. **Its schedule is the practice's** (`TriggerFrom` `Practice`, the program's HIE Setup). One job per HIE setting, made by the implementation, which also queues patients after its own appointment and patient writes where the program does; "HIE export" below (decision 2026-12-12) |
@@ -938,6 +939,38 @@ paths:
         check finds it at or below the share. It reads the server's status and variables only, which need no privilege beyond
         a connection.
 
+        **The attendance policy** (`AttendancePolicy`, decision 2026-12-20). A visit booked with an `AttendanceAgreement`
+        (scheduling: `POST /scheduling/bookings`, a link's or a release's booking, an intake's) is kept with what was
+        agreed: the policy's version, when, the visit's time, and the rule set's cancellation window (`Cancellation.Window`,
+        else the practice's broken appointment interval) and `ExemptIfBookedInsideWindow` as they were at booking. The job
+        settles each such visit by the appointment as the program left it, reading its history (`histappointment`):
+        - *Kept:* the appointment is complete.
+        - *Missed:* it was broken with the program's missed history (`HistApptAction` Missed, the D9986 break), or broken
+          or sent to the unscheduled list at or after its start.
+        - *Late cancellation:* broken (cancelled, D9987, or a plain break) or sent to the unscheduled list less than the
+          window before its start, unless it was booked less than the window ahead and the exemption applies.
+        - *Cancelled on time:* broken or sent to the unscheduled list earlier than that.
+        - *Deleted:* the appointment is gone; *not marked:* still scheduled `NotMarkedAfterDays` after its start. Neither
+          counts against the policy, and the job stops watching.
+        - A visit moved to another time is watched at its new time, under the window agreed.
+        For a missed visit (while `RestrictAfterMissed`) or a late cancellation (while `RestrictAfterLateCancellation`), the job
+        restricts the patient's scheduling as the program's `PatRestrictions.Upsert` does (`PatRestrictType` `ApptSchedule`,
+        none added when the patient has one), with the program's security log entry (`PatientApptRestrict`, "Patient
+        restriction type changed from False to True") when it is new, and emits `patrestriction.created`; and it adds a
+        commlog on the patient naming the appointment, its time and what happened, and that the restriction is lifted in
+        the program's Patient Restrictions. Booking under any rule set is then refused (`409` `patient_restricted`), and the
+        program asks for `PatientApptRestrict` before scheduling them. Staff lift it by deleting the restriction.
+        - *The schedule* is the job's own (`TriggerFrom` `Job`, every 15 minutes by default); a patient's cancellation
+          through the API also starts a run at once. After downtime one run settles all that is due.
+        - *Settings:* `RestrictAfterMissed` and `RestrictAfterLateCancellation` (both `true`), `NotMarkedAfterDays` (7, 1 to
+          60). It writes under the job's user, else the user the booking was entered under.
+        - *What a run shows:* one item per visit settled (`Done`, step `Settle`, the outcome in `ReasonDetail`, the
+          appointment and patient as references), and one per restriction added (step `Restrict`).
+        - *The job:* one per practice (`AllowsMultiple` false, category `Scheduling`), made by the implementation, enabled
+          and named "Attendance policy", when it lists the feature. A person may pause it, but not delete it (`409`
+          `job_required`). A visit booked while it is paused is settled when it runs again.
+        - Feature `AttendancePolicy` on `/workflow/jobs` and on `/scheduling/bookings`.
+
         **The weekly signal purge** (`SignalPurge`, decision 2026-12-16). The housekeeping the Open PMS program did at
         start-up, on whichever computer started first in a week (`Signalods.ClearOldSignals`, with
         `SigMessages.ClearOldSigMessages`), done by the API, so no computer's start-up waits for it and a practice whose
@@ -1698,7 +1731,7 @@ paths:
         (`409` `job_required`): the recalls depend on it; pause it instead. Nor can the `ClaimSnapshot` job, nor an
         `HieExport` job while its HIE setting exists (decision 2026-12-12), nor the `EmailInbox` job, nor the `Statements` and
         `Aging` jobs, nor the `RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer` and `EraPosting`
-        jobs (decision 2026-12-12), nor the `SignalPurge`, `ReportImport`, `ClaimCreation` and `ClaimSubmission` jobs (decision 2026-12-16). A job whose type this server does not run may be deleted, so the practice can
+        jobs (decision 2026-12-12), nor the `SignalPurge`, `ReportImport`, `ClaimCreation` and `ClaimSubmission` jobs (decision 2026-12-16), nor the `AttendancePolicy` job (decision 2026-12-20). A job whose type this server does not run may be deleted, so the practice can
         clean it up (decision 2026-12-12). Emits `workflow.job.deleted`.
       tags: [Workflow jobs]
       x-since: "1.0"

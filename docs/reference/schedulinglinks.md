@@ -288,6 +288,16 @@ Request body (`application/json`): [SchedulingLinkToken](#schedulinglinktoken)
 | `MayCancel` | boolean | For the caller, now. |
 | `MayMove` | boolean |  |
 | `MayConfirm` | boolean |  |
+| `AttendanceAgreement` | [SchedulingAttendanceRecord](#schedulingattendancerecord) or null | The attendance policy agreed to at booking, if one was (decision 2026-12-20). |
+
+### SchedulingAttendanceRecord
+
+| Field | Type | Notes |
+|---|---|---|
+| `PolicyVersion` | string | **required** |
+| `DateTimeAgreed` | string (date-time) | **required** |
+| `Outcome` | one of `Open`, `Kept`, `CancelledOnTime`, `LateCancellation`, `Missed`, `Deleted`, `NotMarked` | **required** · How the `AttendancePolicy` job settled the visit; `Open` until then. `LateCancellation` and `Missed` are the two that count against the policy. |
+| `DateTimeSettled` | string (date-time), or null |  |
 
 ### SchedulingLink
 

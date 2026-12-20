@@ -2123,6 +2123,12 @@ components:
             OperatoryNum: {type: integer, format: int64}
             ProvNum: {type: [integer, 'null'], format: int64}
             Note: {type: [string, 'null'], maxLength: 500}
+            AttendanceAgreement:
+              type: [object, 'null']
+              description: As a booking's `AttendanceAgreement` (scheduling, `SchedulingAttendanceAgreement`, decision 2026-12-20).
+              required: [PolicyVersion]
+              properties:
+                PolicyVersion: {type: string, minLength: 1, maxLength: 40}
         Request:
           type: [object, 'null']
           properties:

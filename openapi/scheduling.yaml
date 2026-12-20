@@ -1810,6 +1810,7 @@ paths:
                     OperatoryNum: {type: integer, format: int64}
                     ProvNum: {type: [integer, 'null'], format: int64}
                     Note: {type: [string, 'null'], maxLength: 300}
+                    AttendanceAgreement: {oneOf: [{$ref: '#/components/schemas/SchedulingAttendanceAgreement'}, {type: 'null'}]}
       responses:
         "201":
           description: Booked.
@@ -2196,6 +2197,32 @@ components:
       type: string
       description: Who made the change, stamped on notes and in the history.
       enum: [Patient, Link, Intake, Staff, Device, Workflow]
+    SchedulingAttendanceAgreement:
+      type: object
+      description: >-
+        The person booking agreed to the practice's attendance policy for this visit (decision 2026-12-20): the client
+        showed the policy (its own text: what a missed visit or a cancellation inside the cancellation window costs and
+        what follows from it) and the person said they agree before the time was booked. The implementation keeps it with
+        the appointment, with the cancellation window and its exemption as the rule set has them at booking, and the
+        `AttendancePolicy` job (workflow) settles the visit by them. Only a visit booked with an agreement counts under
+        the policy. A client that does not show a policy sends none.
+      required: [PolicyVersion]
+      properties:
+        PolicyVersion: {type: string, minLength: 1, maxLength: 40, description: 'The client''s name for the text agreed to (a date, for example `2026-12-20`), so a later change of wording can tell who agreed to what.'}
+    SchedulingAttendanceRecord:
+      type: object
+      readOnly: true
+      required: [PolicyVersion, DateTimeAgreed, Outcome]
+      properties:
+        PolicyVersion: {type: string}
+        DateTimeAgreed: {type: string, format: date-time}
+        Outcome:
+          type: string
+          enum: [Open, Kept, CancelledOnTime, LateCancellation, Missed, Deleted, NotMarked]
+          description: >-
+            How the `AttendancePolicy` job settled the visit; `Open` until then. `LateCancellation` and `Missed` are the
+            two that count against the policy.
+        DateTimeSettled: {type: [string, 'null'], format: date-time}
     SchedulingBookingCreate:
       type: object
       required: [PatNum, AppointmentTypeNum, DateTimeStart, OperatoryNum]
@@ -2208,6 +2235,7 @@ components:
         Note: {type: [string, 'null'], maxLength: 1000}
         RecallNum: {type: [integer, 'null'], format: int64, description: The recall this visit is for.}
         ProcNums: {type: array, items: {type: integer, format: int64}, description: 'More of the patient''s treatment-planned procedures to attach.'}
+        AttendanceAgreement: {oneOf: [{$ref: '#/components/schemas/SchedulingAttendanceAgreement'}, {type: 'null'}]}
     SchedulingBooking:
       type: object
       required: [AptNum, PatNum, DateTimeStart, DateTimeEnd, AptStatus, OperatoryNum]
@@ -2239,6 +2267,7 @@ components:
         MayCancel: {type: boolean, description: 'For the caller, now.'}
         MayMove: {type: boolean}
         MayConfirm: {type: boolean}
+        AttendanceAgreement: {oneOf: [{$ref: '#/components/schemas/SchedulingAttendanceRecord'}, {type: 'null'}], description: 'The attendance policy agreed to at booking, if one was (decision 2026-12-20).'}
     SchedulingBookingList:
       type: object
       required: [Items, Next, ServerDateTime]
@@ -2575,6 +2604,7 @@ components:
         ProvNum: {type: [integer, 'null'], format: int64}
         ProcNums: {type: array, items: {type: integer, format: int64}, description: The planned appointment's procedures as the caller saw them; a different set is refused (409 `planned_changed`).}
         Note: {type: [string, 'null'], maxLength: 300}
+        AttendanceAgreement: {oneOf: [{$ref: '#/components/schemas/SchedulingAttendanceAgreement'}, {type: 'null'}]}
     SchedulingReleasePreset:
       type: object
       description: >-

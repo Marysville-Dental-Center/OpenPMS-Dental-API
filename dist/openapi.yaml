@@ -75473,6 +75473,10 @@ paths:
                     - string
                     - 'null'
                     maxLength: 300
+                  AttendanceAgreement:
+                    oneOf:
+                    - $ref: '#/components/schemas/SchedulingAttendanceAgreement'
+                    - type: 'null'
       responses:
         '201':
           description: Booked.
@@ -85589,14 +85593,18 @@ paths:
         \ | While the program's radiology order alerts are on (EHR), keeps a `Reminder` alert for each provider with scheduled\
         \ radiology procedures that have no order entered, for the provider's users. One job per practice; below |\n| `DatabaseConnections`\
         \ | Alerts when the database server's open connections pass a share of its maximum (half by default). One job per\
-        \ practice; below |\n| `SignalPurge` | The program's weekly signal purge, which the Open PMS program ran at start-up:\
-        \ once a week, deletes the program's refresh signals (`signalod`) older than two days and the messaging buttons' messages\
-        \ (`sigmessage`) acknowledged more than two days ago, as `Signalods.ClearOldSignals` did. One job per practice, made\
-        \ by the implementation; \"The weekly signal purge\" below (decision 2026-12-16) |\n| `ClaimSnapshot` | Claim snapshots\
-        \ at a set time, as Open Dental's service took them: each day, for the procedures completed that day, the fee, write-off\
-        \ and expected insurance payment of their primary claim procedure as they are then (`claimsnapshot`, `SnapshotTrigger`\
-        \ `Service`), for the reports that compare estimates with what was paid. **Its schedule is the practice's** (`TriggerFrom`\
-        \ `Practice`): daily at the program's `ClaimSnapshotRunTime`, only while `ClaimSnapshotEnabled` is on and `ClaimSnapshotTriggerType`\
+        \ practice; below |\n| `AttendancePolicy` | Settles each visit booked under the practice's attendance policy (`AttendanceAgreement`\
+        \ on a booking) once it is kept, cancelled, missed or deleted, and restricts the scheduling of a patient who missed\
+        \ it or cancelled it inside the cancellation window, as the program's Patient Restrictions do, with a commlog saying\
+        \ why. One job per practice, made by the implementation; \"The attendance policy\" below (decision 2026-12-20) |\n\
+        | `SignalPurge` | The program's weekly signal purge, which the Open PMS program ran at start-up: once a week, deletes\
+        \ the program's refresh signals (`signalod`) older than two days and the messaging buttons' messages (`sigmessage`)\
+        \ acknowledged more than two days ago, as `Signalods.ClearOldSignals` did. One job per practice, made by the implementation;\
+        \ \"The weekly signal purge\" below (decision 2026-12-16) |\n| `ClaimSnapshot` | Claim snapshots at a set time, as\
+        \ Open Dental's service took them: each day, for the procedures completed that day, the fee, write-off and expected\
+        \ insurance payment of their primary claim procedure as they are then (`claimsnapshot`, `SnapshotTrigger` `Service`),\
+        \ for the reports that compare estimates with what was paid. **Its schedule is the practice's** (`TriggerFrom` `Practice`):\
+        \ daily at the program's `ClaimSnapshotRunTime`, only while `ClaimSnapshotEnabled` is on and `ClaimSnapshotTriggerType`\
         \ is `Service`, when the program takes no snapshot at claim creation or payment, so the table has one writer at a\
         \ time. One job per practice, made by the implementation; \"Claim snapshots at a set time\" below (decision 2026-12-12)\
         \ |\n| `HieExport` | The health information exchange export, as Open Dental's service did it: for one HIE setting\
@@ -86385,76 +86393,104 @@ paths:
         \ it has had open since it started (`Max_used_connections`) and that a program left open on\nmany computers, or a\
         \ server set too low, is the usual cause; changed in place as the count moves; resolved when a\ncheck finds it at\
         \ or below the share. It reads the server's status and variables only, which need no privilege beyond\na connection.\n\
-        \n**The weekly signal purge** (`SignalPurge`, decision 2026-12-16). The housekeeping the Open PMS program did at\n\
-        start-up, on whichever computer started first in a week (`Signalods.ClearOldSignals`, with\n`SigMessages.ClearOldSigMessages`),\
-        \ done by the API, so no computer's start-up waits for it and a practice whose\ncomputers stay open still purges.\
-        \ Its logic is the program's, step for step:\n- *Once a week:* a run reads the preference `SignalLastClearedDate`\
-        \ (`yyyy-MM-dd HH:mm:ss`, the database server's\n  time). When it is later than seven days before the database server's\
-        \ now (`NOW()`) and earlier than now, the\n  purge was done this week and the run does nothing. Otherwise it first\
-        \ sets `SignalLastClearedDate` to now, in the\n  same form (a missing row is not added), then deletes. A program computer\
-        \ still on a release that purges at\n  start-up reads and sets the same preference, so the two never purge twice in\
-        \ a week.\n- *What it deletes:* every `signalod` row whose `SigDateTime` is earlier than two days before now, and\
-        \ every\n  `sigmessage` row acknowledged (`AckDateTime` later than 1880-01-01) earlier than two days before now; nothing\n\
-        \  else, so a message not acknowledged is kept however old. It emits no event and writes no signal: no program reads\n\
-        \  signals that old.\n- *The schedule* is the job's own (`TriggerFrom` `Job`, an `Interval` trigger, every 24 hours\
-        \ by default, all day);\n  the week is the preference's, so a shorter interval never purges more often. After downtime\
-        \ it makes one run that\n  does all that is due (\"Catching up after downtime\" above): it deletes by age, so a late\
-        \ purge removes all that a\n  missed one would have.\n- *The job:* one per practice (`AllowsMultiple` false, category\
-        \ `Practice`, no settings; it sends nothing), made by\n  the implementation, enabled and named \"Signal purge\", when\
-        \ it lists the feature and the practice has none. A\n  person may pause it, but not delete it (`409` `job_required`).\n\
-        - *What a run shows:* a pass that finds the purge done this week records no run. A purge records one item (`Done`,\n\
-        \  step `Purge`) whose `ReasonDetail` gives the counts, as \"Deleted 18204 signals and 37 messages older than 2 days\"\
-        ;\n  `Considered` is the two counts added. A failure is the run's (`JobFailed`, resolved when the job next runs well).\n\
-        - Feature `SignalPurge` on `/workflow/jobs`, listed once the job does all of the above. The Open PMS program\n  release\
-        \ that no longer purges at start-up ships with it (decision 2026-12-16).\n\n**Statements and aging** (`Statements`,\
-        \ `Aging`, decision 2026-12-12). The program's Scheduled Processes action\nStatements (\"Generate and send electronic\
-        \ or emailed statements\"), its automated aging, and every statement and\naging the program makes, done by the API,\
-        \ the one writer of the statements area (feature `StatementsArea` on\n`/statements`; the area is described there).\
-        \ This is the first part of the billing engine: statements and aging\nare not among the billing writes the client\
-        \ keeps (decision 2026-11-28); the ledger they read is.\n- *The jobs:* one of each per practice (`AllowsMultiple`\
-        \ false, category `Billing`, `BillingWrite` true, no\n  settings: they follow the program's setup), made enabled by\
-        \ the implementation, named \"Statements\" and \"Aging\",\n  when it lists their features and the practice has none.\
-        \ A person may pause either (a paused `Statements` job\n  makes nothing on its schedule; the program's windows still\
-        \ start runs of both), but not delete it (`409`\n  `job_required`).\n- *Their schedules* are the practice's (`TriggerFrom`\
-        \ `Practice`), read before each scheduling decision, never\n  written. `Statements`: daily at the time of day of each\
-        \ of the program's scheduled processes with\n  `ScheduledAction` `Statements` and `FrequencyToRun` `Daily`, in practice\
-        \ time. `Aging`: daily at the time of day\n  of the program's preference `AgingServiceTimeDue` (a date and time of\
-        \ which only the time counts). With none\n  set, either runs on no schedule and raises no alert: making statements\
-        \ by hand in the Billing List, and aging\n  when the program's windows ask for it, are the practice's choice, as in\
-        \ Open Dental. A preference that is not a\n  time is a `NeedsPerson` alert (code `aging_time_invalid`), resolved when\
-        \ it is one. A database adopted from Open\n  Dental with these times set runs them from the release on (owner, 2026-12-12,\
-        \ \"Run at once\").\n- *The billing lane:* the practice's billing runs never overlap. A run of `Aging` or `Statements`\
-        \ (and of the\n  billing charge jobs, \"The billing charges\" below) that falls due or is started while another of\
-        \ them runs\n  waits (`Queued`, the run it waits for in `AccountModuleAgingRun.Waiting` and `WorkflowStatementRun.Waiting`)\
-        \ and\n  starts when that one ends; runs due at the same time start in the lane's order: the billing charges (`RepeatingCharges`,\n\
-        \  `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer`, in that order), then `Aging`, then\n  `Statements`. So\
-        \ a practice's nightly billing posts its charges, ages the accounts and then bills them, as Open\n  Dental's manual\
-        \ asks of the times (\"after the Pay Plan, Repeating and Recurring charge run times\").\n- *Aging* (the run of `Aging`,\
-        \ and the first step of every statement run): every family's aging as of today\n  (practice date), computed as `getAccountAging`\
-        \ computes one family's (the program's `Ledgers.ComputeAging`: the\n  30, 60 and 90 day balances count only what is\
-        \ dated on or before today, credits paid against the oldest\n  charges first; `BalTotal`, `InsEst` and `PayPlanDue`\
-        \ count everything), in batches of guarantors, each batch\n  read and written in one transaction. Stored on each guarantor's\
-        \ patient row (`Bal_0_30`, `Bal_31_60`,\n  `Bal_61_90`, `BalOver90`, `BalTotal`, `InsEst`, `PayPlanDue`), 0 on the\
-        \ other members and on families with\n  nothing; then the preference `DateLastAging` becomes today. The security log\
-        \ gets `AgingRan` \"Starting Aging -\n  OpenPMS API\" and \"Aging complete - OpenPMS API\", as the program wrote them.\
-        \ One aging of all families at a\n  time is the API's (the lane), so the program's lock preference `AgingBeginDateTime`\
-        \ is not used; the API\n  leaves it blank. `updateAccountAging` may store one family meanwhile. A run that fails stores\
-        \ what its\n  finished batches stored, leaves `DateLastAging` as it was, and is `Failed` with the job's `JobFailed`\
-        \ alert.\n  The run ends with an item (step `Summary`, `Done`): families, and how many changed.\n- *A scheduled statement\
-        \ run* (the program's `BillingL.RunFromODService`, step by step):\n  1. *Last run's leftovers:* every statement not\
-        \ sent whose `Mode_` is `Email` or `Electronic` is deleted, as\n     `deleteStatements` with `Documents` `Never`,\
-        \ entered in the security log (`Billing`, \"Automated Statement\n     Generator: Unsent statements were deleted.\"\
-        ). Mail statements are kept: they are in a print batch for staff.\n  2. *Aging,* as above, unless the practice was\
-        \ already aged today (`DateLastAging` is today): then the run does\n     not age again and goes on to the statements\
-        \ (the program's `BillingL.RunAgingEnterprise`).\n  3. *Whom to bill,* for each clinic and the unassigned clinic 0\
-        \ (one group, 0, without clinics), with that\n     clinic's billing options: the practice's Billing Defaults preferences,\
-        \ each replaced by the clinic's own\n     (`clinicpref`) where it has one (the program's `ClinicBillingOptions`).\
-        \ The accounts are those the program's\n     `Patients.GetAgingList` gives: guarantors (each patient, with `BillingDefaultsSinglePatient`)\
-        \ of the\n     clinic's billing types (`BillingSelectBillingTypes`, empty: all), older than `BillingAgeOfAccount`\
-        \ (any, 30,\n     60 or 90 days), without a statement in the month before today, leaving out bad addresses\n     (`BillingExcludeBadAddresses`),\
-        \ credit balances (`BillingExcludeNegative`), balances under\n     `BillingExcludeLessThan`, inactive patients (`BillingExcludeInactive`),\
-        \ in-person billing types\n     (`BillingIgnoreInPerson`), pending insurance (`BillingExcludeInsPending`, `BillingDaysExcludeInsPending`)\
-        \ and\n     unsent procedures (`BillingExcludeIfUnsentProcs`), and taking in accounts changed since their last statement\n\
+        \n**The attendance policy** (`AttendancePolicy`, decision 2026-12-20). A visit booked with an `AttendanceAgreement`\n\
+        (scheduling: `POST /scheduling/bookings`, a link's or a release's booking, an intake's) is kept with what was\nagreed:\
+        \ the policy's version, when, the visit's time, and the rule set's cancellation window (`Cancellation.Window`,\nelse\
+        \ the practice's broken appointment interval) and `ExemptIfBookedInsideWindow` as they were at booking. The job\n\
+        settles each such visit by the appointment as the program left it, reading its history (`histappointment`):\n- *Kept:*\
+        \ the appointment is complete.\n- *Missed:* it was broken with the program's missed history (`HistApptAction` Missed,\
+        \ the D9986 break), or broken\n  or sent to the unscheduled list at or after its start.\n- *Late cancellation:* broken\
+        \ (cancelled, D9987, or a plain break) or sent to the unscheduled list less than the\n  window before its start, unless\
+        \ it was booked less than the window ahead and the exemption applies.\n- *Cancelled on time:* broken or sent to the\
+        \ unscheduled list earlier than that.\n- *Deleted:* the appointment is gone; *not marked:* still scheduled `NotMarkedAfterDays`\
+        \ after its start. Neither\n  counts against the policy, and the job stops watching.\n- A visit moved to another time\
+        \ is watched at its new time, under the window agreed.\nFor a missed visit (while `RestrictAfterMissed`) or a late\
+        \ cancellation (while `RestrictAfterLateCancellation`), the job\nrestricts the patient's scheduling as the program's\
+        \ `PatRestrictions.Upsert` does (`PatRestrictType` `ApptSchedule`,\nnone added when the patient has one), with the\
+        \ program's security log entry (`PatientApptRestrict`, \"Patient\nrestriction type changed from False to True\") when\
+        \ it is new, and emits `patrestriction.created`; and it adds a\ncommlog on the patient naming the appointment, its\
+        \ time and what happened, and that the restriction is lifted in\nthe program's Patient Restrictions. Booking under\
+        \ any rule set is then refused (`409` `patient_restricted`), and the\nprogram asks for `PatientApptRestrict` before\
+        \ scheduling them. Staff lift it by deleting the restriction.\n- *The schedule* is the job's own (`TriggerFrom` `Job`,\
+        \ every 15 minutes by default); a patient's cancellation\n  through the API also starts a run at once. After downtime\
+        \ one run settles all that is due.\n- *Settings:* `RestrictAfterMissed` and `RestrictAfterLateCancellation` (both\
+        \ `true`), `NotMarkedAfterDays` (7, 1 to\n  60). It writes under the job's user, else the user the booking was entered\
+        \ under.\n- *What a run shows:* one item per visit settled (`Done`, step `Settle`, the outcome in `ReasonDetail`,\
+        \ the\n  appointment and patient as references), and one per restriction added (step `Restrict`).\n- *The job:* one\
+        \ per practice (`AllowsMultiple` false, category `Scheduling`), made by the implementation, enabled\n  and named \"\
+        Attendance policy\", when it lists the feature. A person may pause it, but not delete it (`409`\n  `job_required`).\
+        \ A visit booked while it is paused is settled when it runs again.\n- Feature `AttendancePolicy` on `/workflow/jobs`\
+        \ and on `/scheduling/bookings`.\n\n**The weekly signal purge** (`SignalPurge`, decision 2026-12-16). The housekeeping\
+        \ the Open PMS program did at\nstart-up, on whichever computer started first in a week (`Signalods.ClearOldSignals`,\
+        \ with\n`SigMessages.ClearOldSigMessages`), done by the API, so no computer's start-up waits for it and a practice\
+        \ whose\ncomputers stay open still purges. Its logic is the program's, step for step:\n- *Once a week:* a run reads\
+        \ the preference `SignalLastClearedDate` (`yyyy-MM-dd HH:mm:ss`, the database server's\n  time). When it is later\
+        \ than seven days before the database server's now (`NOW()`) and earlier than now, the\n  purge was done this week\
+        \ and the run does nothing. Otherwise it first sets `SignalLastClearedDate` to now, in the\n  same form (a missing\
+        \ row is not added), then deletes. A program computer still on a release that purges at\n  start-up reads and sets\
+        \ the same preference, so the two never purge twice in a week.\n- *What it deletes:* every `signalod` row whose `SigDateTime`\
+        \ is earlier than two days before now, and every\n  `sigmessage` row acknowledged (`AckDateTime` later than 1880-01-01)\
+        \ earlier than two days before now; nothing\n  else, so a message not acknowledged is kept however old. It emits no\
+        \ event and writes no signal: no program reads\n  signals that old.\n- *The schedule* is the job's own (`TriggerFrom`\
+        \ `Job`, an `Interval` trigger, every 24 hours by default, all day);\n  the week is the preference's, so a shorter\
+        \ interval never purges more often. After downtime it makes one run that\n  does all that is due (\"Catching up after\
+        \ downtime\" above): it deletes by age, so a late purge removes all that a\n  missed one would have.\n- *The job:*\
+        \ one per practice (`AllowsMultiple` false, category `Practice`, no settings; it sends nothing), made by\n  the implementation,\
+        \ enabled and named \"Signal purge\", when it lists the feature and the practice has none. A\n  person may pause it,\
+        \ but not delete it (`409` `job_required`).\n- *What a run shows:* a pass that finds the purge done this week records\
+        \ no run. A purge records one item (`Done`,\n  step `Purge`) whose `ReasonDetail` gives the counts, as \"Deleted 18204\
+        \ signals and 37 messages older than 2 days\";\n  `Considered` is the two counts added. A failure is the run's (`JobFailed`,\
+        \ resolved when the job next runs well).\n- Feature `SignalPurge` on `/workflow/jobs`, listed once the job does all\
+        \ of the above. The Open PMS program\n  release that no longer purges at start-up ships with it (decision 2026-12-16).\n\
+        \n**Statements and aging** (`Statements`, `Aging`, decision 2026-12-12). The program's Scheduled Processes action\n\
+        Statements (\"Generate and send electronic or emailed statements\"), its automated aging, and every statement and\n\
+        aging the program makes, done by the API, the one writer of the statements area (feature `StatementsArea` on\n`/statements`;\
+        \ the area is described there). This is the first part of the billing engine: statements and aging\nare not among\
+        \ the billing writes the client keeps (decision 2026-11-28); the ledger they read is.\n- *The jobs:* one of each per\
+        \ practice (`AllowsMultiple` false, category `Billing`, `BillingWrite` true, no\n  settings: they follow the program's\
+        \ setup), made enabled by the implementation, named \"Statements\" and \"Aging\",\n  when it lists their features\
+        \ and the practice has none. A person may pause either (a paused `Statements` job\n  makes nothing on its schedule;\
+        \ the program's windows still start runs of both), but not delete it (`409`\n  `job_required`).\n- *Their schedules*\
+        \ are the practice's (`TriggerFrom` `Practice`), read before each scheduling decision, never\n  written. `Statements`:\
+        \ daily at the time of day of each of the program's scheduled processes with\n  `ScheduledAction` `Statements` and\
+        \ `FrequencyToRun` `Daily`, in practice time. `Aging`: daily at the time of day\n  of the program's preference `AgingServiceTimeDue`\
+        \ (a date and time of which only the time counts). With none\n  set, either runs on no schedule and raises no alert:\
+        \ making statements by hand in the Billing List, and aging\n  when the program's windows ask for it, are the practice's\
+        \ choice, as in Open Dental. A preference that is not a\n  time is a `NeedsPerson` alert (code `aging_time_invalid`),\
+        \ resolved when it is one. A database adopted from Open\n  Dental with these times set runs them from the release\
+        \ on (owner, 2026-12-12, \"Run at once\").\n- *The billing lane:* the practice's billing runs never overlap. A run\
+        \ of `Aging` or `Statements` (and of the\n  billing charge jobs, \"The billing charges\" below) that falls due or\
+        \ is started while another of them runs\n  waits (`Queued`, the run it waits for in `AccountModuleAgingRun.Waiting`\
+        \ and `WorkflowStatementRun.Waiting`) and\n  starts when that one ends; runs due at the same time start in the lane's\
+        \ order: the billing charges (`RepeatingCharges`,\n  `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer`, in that\
+        \ order), then `Aging`, then\n  `Statements`. So a practice's nightly billing posts its charges, ages the accounts\
+        \ and then bills them, as Open\n  Dental's manual asks of the times (\"after the Pay Plan, Repeating and Recurring\
+        \ charge run times\").\n- *Aging* (the run of `Aging`, and the first step of every statement run): every family's\
+        \ aging as of today\n  (practice date), computed as `getAccountAging` computes one family's (the program's `Ledgers.ComputeAging`:\
+        \ the\n  30, 60 and 90 day balances count only what is dated on or before today, credits paid against the oldest\n\
+        \  charges first; `BalTotal`, `InsEst` and `PayPlanDue` count everything), in batches of guarantors, each batch\n\
+        \  read and written in one transaction. Stored on each guarantor's patient row (`Bal_0_30`, `Bal_31_60`,\n  `Bal_61_90`,\
+        \ `BalOver90`, `BalTotal`, `InsEst`, `PayPlanDue`), 0 on the other members and on families with\n  nothing; then the\
+        \ preference `DateLastAging` becomes today. The security log gets `AgingRan` \"Starting Aging -\n  OpenPMS API\" and\
+        \ \"Aging complete - OpenPMS API\", as the program wrote them. One aging of all families at a\n  time is the API's\
+        \ (the lane), so the program's lock preference `AgingBeginDateTime` is not used; the API\n  leaves it blank. `updateAccountAging`\
+        \ may store one family meanwhile. A run that fails stores what its\n  finished batches stored, leaves `DateLastAging`\
+        \ as it was, and is `Failed` with the job's `JobFailed` alert.\n  The run ends with an item (step `Summary`, `Done`):\
+        \ families, and how many changed.\n- *A scheduled statement run* (the program's `BillingL.RunFromODService`, step\
+        \ by step):\n  1. *Last run's leftovers:* every statement not sent whose `Mode_` is `Email` or `Electronic` is deleted,\
+        \ as\n     `deleteStatements` with `Documents` `Never`, entered in the security log (`Billing`, \"Automated Statement\n\
+        \     Generator: Unsent statements were deleted.\"). Mail statements are kept: they are in a print batch for staff.\n\
+        \  2. *Aging,* as above, unless the practice was already aged today (`DateLastAging` is today): then the run does\n\
+        \     not age again and goes on to the statements (the program's `BillingL.RunAgingEnterprise`).\n  3. *Whom to bill,*\
+        \ for each clinic and the unassigned clinic 0 (one group, 0, without clinics), with that\n     clinic's billing options:\
+        \ the practice's Billing Defaults preferences, each replaced by the clinic's own\n     (`clinicpref`) where it has\
+        \ one (the program's `ClinicBillingOptions`). The accounts are those the program's\n     `Patients.GetAgingList` gives:\
+        \ guarantors (each patient, with `BillingDefaultsSinglePatient`) of the\n     clinic's billing types (`BillingSelectBillingTypes`,\
+        \ empty: all), older than `BillingAgeOfAccount` (any, 30,\n     60 or 90 days), without a statement in the month before\
+        \ today, leaving out bad addresses\n     (`BillingExcludeBadAddresses`), credit balances (`BillingExcludeNegative`),\
+        \ balances under\n     `BillingExcludeLessThan`, inactive patients (`BillingExcludeInactive`), in-person billing types\n\
+        \     (`BillingIgnoreInPerson`), pending insurance (`BillingExcludeInsPending`, `BillingDaysExcludeInsPending`) and\n\
+        \     unsent procedures (`BillingExcludeIfUnsentProcs`), and taking in accounts changed since their last statement\n\
         \     (`BillingIncludeChanged`). Super family statements are not made here, as in Open Dental.\n  4. *The statements,*\
         \ one per account (the program's `BillingL.CreateStatementHelper`): `DateRangeFrom` today\n     less `BillingDefaultsLastDays`\
         \ days (blank: the whole history), or the day the balance was last zero when\n     `BillingShowTransSinceBalZero`\
@@ -87145,8 +87181,9 @@ paths:
         recalls depend on it; pause it instead. Nor can the `ClaimSnapshot` job, nor an `HieExport` job while its HIE setting
         exists (decision 2026-12-12), nor the `EmailInbox` job, nor the `Statements` and `Aging` jobs, nor the `RepeatingCharges`,
         `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer` and `EraPosting` jobs (decision 2026-12-12), nor the `SignalPurge`,
-        `ReportImport`, `ClaimCreation` and `ClaimSubmission` jobs (decision 2026-12-16). A job whose type this server does
-        not run may be deleted, so the practice can clean it up (decision 2026-12-12). Emits `workflow.job.deleted`.'
+        `ReportImport`, `ClaimCreation` and `ClaimSubmission` jobs (decision 2026-12-16), nor the `AttendancePolicy` job (decision
+        2026-12-20). A job whose type this server does not run may be deleted, so the practice can clean it up (decision 2026-12-12).
+        Emits `workflow.job.deleted`.'
       tags:
       - Workflow jobs
       x-since: '1.0'
@@ -144711,6 +144748,18 @@ components:
               - string
               - 'null'
               maxLength: 500
+            AttendanceAgreement:
+              type:
+              - object
+              - 'null'
+              description: As a booking's `AttendanceAgreement` (scheduling, `SchedulingAttendanceAgreement`, decision 2026-12-20).
+              required:
+              - PolicyVersion
+              properties:
+                PolicyVersion:
+                  type: string
+                  minLength: 1
+                  maxLength: 40
         Request:
           type:
           - object
@@ -161242,6 +161291,53 @@ components:
             ClinicNum will be 0. There won't be any scheduleop rows linking this schedule to operatories when the type is
             SchedType.Practice. Instead, the linkage is implied based on the operatory.ClinicNum and applies to all operatories
             for the clinic
+    SchedulingAttendanceAgreement:
+      type: object
+      description: 'The person booking agreed to the practice''s attendance policy for this visit (decision 2026-12-20): the
+        client showed the policy (its own text: what a missed visit or a cancellation inside the cancellation window costs
+        and what follows from it) and the person said they agree before the time was booked. The implementation keeps it with
+        the appointment, with the cancellation window and its exemption as the rule set has them at booking, and the `AttendancePolicy`
+        job (workflow) settles the visit by them. Only a visit booked with an agreement counts under the policy. A client
+        that does not show a policy sends none.'
+      required:
+      - PolicyVersion
+      properties:
+        PolicyVersion:
+          type: string
+          minLength: 1
+          maxLength: 40
+          description: The client's name for the text agreed to (a date, for example `2026-12-20`), so a later change of wording
+            can tell who agreed to what.
+    SchedulingAttendanceRecord:
+      type: object
+      readOnly: true
+      required:
+      - PolicyVersion
+      - DateTimeAgreed
+      - Outcome
+      properties:
+        PolicyVersion:
+          type: string
+        DateTimeAgreed:
+          type: string
+          format: date-time
+        Outcome:
+          type: string
+          enum:
+          - Open
+          - Kept
+          - CancelledOnTime
+          - LateCancellation
+          - Missed
+          - Deleted
+          - NotMarked
+          description: How the `AttendancePolicy` job settled the visit; `Open` until then. `LateCancellation` and `Missed`
+            are the two that count against the policy.
+        DateTimeSettled:
+          type:
+          - string
+          - 'null'
+          format: date-time
     SchedulingAudience:
       type: string
       description: '`ExistingPatient`: a patient with a token. `NewPatient`: intake without an account. `Link`: a one-time
@@ -161396,6 +161492,11 @@ components:
           type: boolean
         MayConfirm:
           type: boolean
+        AttendanceAgreement:
+          oneOf:
+          - $ref: '#/components/schemas/SchedulingAttendanceRecord'
+          - type: 'null'
+          description: The attendance policy agreed to at booking, if one was (decision 2026-12-20).
     SchedulingBookingCreate:
       type: object
       required:
@@ -161438,6 +161539,10 @@ components:
             type: integer
             format: int64
           description: More of the patient's treatment-planned procedures to attach.
+        AttendanceAgreement:
+          oneOf:
+          - $ref: '#/components/schemas/SchedulingAttendanceAgreement'
+          - type: 'null'
     SchedulingBookingList:
       type: object
       required:
@@ -162266,6 +162371,10 @@ components:
           - string
           - 'null'
           maxLength: 300
+        AttendanceAgreement:
+          oneOf:
+          - $ref: '#/components/schemas/SchedulingAttendanceAgreement'
+          - type: 'null'
     SchedulingReleaseCreate:
       type: object
       required:

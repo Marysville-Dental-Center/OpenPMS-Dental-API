@@ -264,6 +264,16 @@ Request body (`application/json`): object
 | `MayCancel` | boolean | For the caller, now. |
 | `MayMove` | boolean |  |
 | `MayConfirm` | boolean |  |
+| `AttendanceAgreement` | [SchedulingAttendanceRecord](#schedulingattendancerecord) or null | The attendance policy agreed to at booking, if one was (decision 2026-12-20). |
+
+### SchedulingAttendanceRecord
+
+| Field | Type | Notes |
+|---|---|---|
+| `PolicyVersion` | string | **required** |
+| `DateTimeAgreed` | string (date-time) | **required** |
+| `Outcome` | one of `Open`, `Kept`, `CancelledOnTime`, `LateCancellation`, `Missed`, `Deleted`, `NotMarked` | **required** · How the `AttendancePolicy` job settled the visit; `Open` until then. `LateCancellation` and `Missed` are the two that count against the policy. |
+| `DateTimeSettled` | string (date-time), or null |  |
 
 ### SchedulingBookingCreate
 
@@ -277,6 +287,15 @@ Request body (`application/json`): object
 | `Note` | string, or null |  |
 | `RecallNum` | integer (int64), or null | The recall this visit is for. |
 | `ProcNums` | array of integer (int64) | More of the patient's treatment-planned procedures to attach. |
+| `AttendanceAgreement` | [SchedulingAttendanceAgreement](#schedulingattendanceagreement) or null |  |
+
+### SchedulingAttendanceAgreement
+
+The person booking agreed to the practice's attendance policy for this visit (decision 2026-12-20): the client showed the policy (its own text: what a missed visit or a cancellation inside the cancellation window costs and what follows from it) and the person said they agree before the time was booked. The implementation keeps it with the appointment, with the cancellation window and its exemption as the rule set has them at booking, and the `AttendancePolicy` job (workflow) settles the visit by them. Only a visit booked with an agreement counts under the policy. A client that does not show a policy sends none.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PolicyVersion` | string | **required** · The client's name for the text agreed to (a date, for example `2026-12-20`), so a later change of wording can tell who agreed to what. |
 
 ### SchedulingBookingList
 
