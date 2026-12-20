@@ -966,6 +966,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `workflow.alert.updated` | `/workflow/alerts` | An unresolved alert's title, detail or severity changed without its condition happening again (a renamed maintenance item, a new count). Feature `AlertRecipients` on `/workflow/alerts`. | any signed-in user |
 | `workflow.alert.cleared` | `/workflow/alerts` | An alert was resolved: its job succeeded again, or the condition went away. | any signed-in user |
 | `workflow.predetermination.updated` | `/workflow/predeterminations` | A procedure's predetermination changed: decided, sent, answered or lapsed. The event names the procedure and its patient. | `TPModule`, `AppointmentsModule` |
+| `workflow.frequencycheck.updated` | `/workflow/frequencychecks` | An appointment's frequency check changed: asked, read, or its lines or amounts changed. The event names the appointment and its patient. | `TPModule`, `AppointmentsModule` |
 | `claim.held` | `/claims` | A claim waiting to send was not sent, with its reason: missing data, attachments a procedure's provider has not completed, or a refused send. Feature `ClaimsArea` (decision 2026-12-16). | `ClaimView` |
 | `workflow.statementmailing.created` | `/workflow/statementmailings` | A print batch of mail statements is ready to print. | `Billing` |
 | `workflow.statementmailing.updated` | `/workflow/statementmailings` | A print batch was printed, mailed or cancelled. | `Billing` |

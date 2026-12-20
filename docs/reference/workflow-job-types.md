@@ -39,7 +39,7 @@ and lists only what it can run):
 | `StaffList` | Files one staff task a day listing what needs doing from a defined list: insurance to verify before visits, procedures not billed, claims not sent, visits with no clinical note, same-day eligibility checks, finished maintenance checks still missing the log note their reminder asks for (one list per person's task list); closes yesterday's |
 | `ProcedureReminder` | Files a timed staff reminder around a procedure (for example, equipment care after a given procedure ends), moved if the appointment moves |
 | `MetricsDigest` | Emails a periodic summary of analytics metrics (counts only, no patient data) to a practice address |
-| `InsuranceCheck` | The program's batch insurance verification: for each patient plan its insurance verification list shows as due (an appointment soon, the last verification old enough, the program's own settings), at a carrier it trusts for real-time eligibility and a payer the clearinghouse reaches electronically, asks eligibility and benefits (a 270 through the clearinghouse, its 271 offered to no client) and checks the answer as the program does (the group number, the policy's dates, and as its settings ask the general annual maximum and deductible). A pass marks the plan verified, with its history; a problem sets the verification's status to the program's service error with the reasons as its note, so the list shows staff only what needs a person. A verification someone changed meanwhile is left alone. **Its schedule is the practice's** (`TriggerFrom` `Practice`, feature `PracticeSchedule` on `/workflow/jobs`, decision 2026-12-11): daily, at the time of day of each of the program's scheduled processes (`scheduledprocess`) with `ScheduledAction` `InsVerifyBatch` and `FrequencyToRun` `Daily`, in practice time, read from the practice database before each scheduling decision, so a change applies within a minute; it never writes `scheduledprocess`. With no such row it runs on no schedule (`NextRunAt` null; `runWorkflowJob` still runs it) and, while the job is enabled, a `NeedsPerson` alert (code `insurance_check_no_time`) says the time is missing, resolved on its own when a row appears. Of the program's batch verification settings it does what the features `InsBatchVerifyCreateAdjustments` and `InsBatchVerifyChangeInsHist` on `/workflow/jobs` say, when listed: after a passed answer it sets the benefit year's adjustment to insurance benefits to match the payer, and records the payer's insurance history dates, as "The insurance check's two writes" below says (decision 2026-12-12); without them it reads but does not act on those two |
+| `InsuranceCheck` | The program's batch insurance verification: for each patient plan its insurance verification list shows as due (an appointment soon, the last verification old enough, the program's own settings), at a carrier it trusts for real-time eligibility and a payer the clearinghouse reaches electronically, asks eligibility and benefits (a 270 through the clearinghouse, its 271 offered to no client) and checks the answer as the program does (the group number, the policy's dates, and as its settings ask the general annual maximum and deductible). A pass marks the plan verified, with its history; a problem sets the verification's status to the program's service error with the reasons as its note, so the list shows staff only what needs a person. A verification someone changed meanwhile is left alone. **Its schedule is the practice's** (`TriggerFrom` `Practice`, feature `PracticeSchedule` on `/workflow/jobs`, decision 2026-12-11): daily, at the time of day of each of the program's scheduled processes (`scheduledprocess`) with `ScheduledAction` `InsVerifyBatch` and `FrequencyToRun` `Daily`, in practice time, read from the practice database before each scheduling decision, so a change applies within a minute; it never writes `scheduledprocess`. With no such row it runs on no schedule (`NextRunAt` null; `runWorkflowJob` still runs it) and, while the job is enabled, a `NeedsPerson` alert (code `insurance_check_no_time`) says the time is missing, resolved on its own when a row appears. Of the program's batch verification settings it does what the features `InsBatchVerifyCreateAdjustments` and `InsBatchVerifyChangeInsHist` on `/workflow/jobs` say, when listed: after a passed answer it sets the benefit year's adjustment to insurance benefits to match the payer, and records the payer's insurance history dates, as "The insurance check's two writes" below says (decision 2026-12-12); without them it reads but does not act on those two. With the feature `PayerHistory` it also reads, at booking and again before the visit, the payer's record of the patient's services and the plan's frequency limits, so the estimates show what the patient will owe, as "The payer's history and frequency limits" below says (decision 2026-12-19) |
 | `RecallSync` | The program's Recall Sync, nightly: for every patient with status `Patient`, adds the recalls their completed procedures call for and recalculates their dates from the current recall types, as `synchRecalls` does but without the automatic Prophy and Perio switch, and sets their scheduled dates. **Its schedule is the practice's** (`TriggerFrom` `Practice`): daily at the times of the program's scheduled processes with `ScheduledAction` `RecallSync`; with none, no schedule and the `NeedsPerson` alert `recall_sync_no_time`. One job per practice, made by the implementation; "Recall Sync" below (decision 2026-12-12) |
 | `MaintenanceReminders` | Keeps a `Reminder` alert for each maintenance item that is due soon or overdue, for its assignee, its assigned user group, or (nobody assigned) each user with `MaintenanceSetup`; resolved when the item is recorded, rescheduled or hidden. One job per practice, made by the implementation; "The practice's alert checks" below (decision 2026-12-12) |
 | `InventoryAlerts` | While the program's inventory tracking is on, keeps a `Stock` alert for each supply at or below its reorder level and each lot with stock that expires within the practice's lead days or has expired; resolved when it no longer applies. One job per practice; below |
@@ -413,6 +413,88 @@ fails is `Failed` `InternalError` and leaves nothing written. Security log entri
 acting user (`ActsAsUserNum`), else under no user, with the API as their source. Each feature is listed only
 once the job does all of the above for it; `InsBatchVerifyChangeInsHist` includes the recall sync, so it is
 listed only with the feature `RecallsArea` on `/recalls` (the one recall rule, decision 2026-12-12).
+
+**The payer's history and frequency limits** (feature `PayerHistory` on `/workflow/jobs`, decision 2026-12-19;
+the setting `Workflow.PayerHistory.Enabled`, off until the practice turns it on). Before a visit, the job reads
+from the payer what it has on record of the patient's services and the plan's frequency limits, and records them
+in the program's own model, so that the program's estimate shows what the patient will owe: a planned procedure
+whose limit is met has an insurance estimate of $0 (the program's "Frequency Limitation"), and the treatment
+plan's patient portion is then its whole fee (less a PPO write-off, by the program's
+`InsPlansZeroWriteOffsOnFreqOrAging`). Nothing here is a new estimate rule: the estimate is the program's, as
+`recomputeClaimEstimates` computes it.
+- *Which visits:* every scheduled appointment (`AptStatus` `Scheduled`) holding a treatment-planned procedure whose
+  code is one of `Workflow.PayerHistory.Codes`, of a patient whose plan the job asks (a carrier trusted for real-time
+  eligibility, a payer the clearinghouse reaches electronically), new patient or not. A patient's other plans are
+  read the same way, each on its own.
+- *When,* two moments, each when its setting is on: **at booking** (`Workflow.PayerHistory.AtBooking`): an
+  appointment created, moved to another day, or given a procedure of `Codes`, read at the job's next booking pass,
+  which runs every `Workflow.PayerHistory.BookingMinutes` minutes beside the practice's daily schedule; and **before
+  the visit** (`Workflow.PayerHistory.DaysBefore`, 2 by default): at the daily run, every such appointment whose day
+  is no more than that many days ahead and that has no answer read on or after its day less those days. A pass
+  reads what is due by state, not by what happened since the last pass, so an appointment booked or moved while the
+  implementation was down is read at the first pass after it is back, once; a visit whose day has passed is not
+  read (item `Skipped` `TooLate`). One answer read today serves every appointment of that patient plan that it is
+  due for today; a read the payer could not answer is asked again at the next booking pass.
+- *What is read:* the eligibility answer as the implementation keeps it (the 271 and what the payer's site gave
+  beside it). For each procedure code: the services the payer has on record, each with its date and, where the
+  payer names one, its tooth, quadrant or arch; the code's limit (how many, in what period: rolling months or years
+  counted back from the date of service, the benefit year, the calendar year, the last 12 months, a lifetime; per
+  patient, per tooth, per quadrant or per arch); what remains of it, when the payer shows that; and the ages it is
+  covered for. A payer that gives less is used for what it gives.
+- *Only a usable answer is used:* one that passed every check of the insurance check above (the same rule as the two
+  writes); else the visit counts as not read.
+- *The history records,* after the two writes (Change Ins History first, when it is on): each service the payer
+  lists for a code of `Codes` becomes a record of the patient's Insurance History, unless the patient already has a
+  procedure, Existing Other (`EO`) or completed (`C`), on that date, on the same tooth, quadrant or arch (or none),
+  whose code is the payer's code or shares a code group shown in frequencies or in history with it. A new record is
+  made as `createProcedureInsuranceHistory` makes one: an `EO` procedure with the payer's code on the date, its
+  tooth (`ToothNum`) or its quadrant or arch (`Surf` `UR`, `UL`, `LR`, `LL`, `U` or `L`, as the program's quadrant
+  rows of Insurance History write it), and an `InsHist` claim procedure for the subscriber, which the program's
+  frequency check counts (`Procedures.HasMetFrequencyLimitation`). A service the payer lists with no tooth for a
+  code it limits per tooth, or with no quadrant for one it limits per quadrant, cannot be placed and is not
+  recorded; its line says so (`Check`). A record is never deleted or moved because the payer no longer lists it.
+  Security log `ProcExistingEdit` "Payer history: D0274 on 6/1/2026 added" (tooth or quadrant added when there is
+  one); event `procedure.created`.
+- *The plan's limits:* a limit Open PMS can hold, in the forms of the program's Frequencies (Every # Years, Every #
+  Months, # Per Benefit Year on a service or calendar year, # in Last 12 Months; `TreatArea` `Tooth` for a per-tooth
+  limit, the default for a per-quadrant one, `Arch` for a per-arch one), and an age limit on a code group shown in
+  age limits, is compared with the plan's rows (`benefit` of the plan, never a patient plan's own override rows).
+  One missing or different: with `Workflow.PayerHistory.SetLimits` `Set` (the default), the plan's rows are written
+  as Edit Benefits saves them (a code group's row when the payer gives the same limit for every code of a group shown
+  in frequencies that it lists, else a row for the code; the insurance edit log, a security log `InsPlanEdit`
+  entry, a dated line in the plan's note, event `benefit.created` or `benefit.updated`); with `AlertOnly`, the rows
+  stay and the alert `frequency_differs.<PlanNum>` lists what differs, resolved by itself when they agree.
+- *A limit Open PMS cannot hold* (more than one service in a period of years or months other than 12 months, more
+  than one benefit year, a lifetime count, a period it does not know) or a remaining count of 0 that the recorded
+  services do not explain: with `Workflow.PayerHistory.Cover` `Override` (the default), each planned procedure of
+  that code on the appointment gets, on its primary estimate, `InsEstTotalOverride` 0 and the remark "Payer limit
+  met (payer history <date>)", as staff override an estimate in the Claim Procedure window. The implementation keeps
+  which overrides it set and takes each away (back to none) when its reason ends (a later answer no longer shows the
+  limit met, the procedure leaves the appointment, the visit's day passes), unless a person changed it meanwhile.
+  With `AlertOnly` the estimate stays and the line is `Check`.
+- *The estimate:* after the writes, the patient's estimates are recomputed as `recomputeClaimEstimates` does, with
+  the claim history, each planned procedure as of its appointment's day, as the Treatment Plan module computes them.
+  The program applies frequency limits only while its preference `InsChecksFrequency` is on; while it is off, a
+  `NeedsPerson` alert `frequency_checks_off` (`OpenSetup` `PreferencesTreatPlan`) says so, resolved by itself when it
+  is turned on.
+- *What staff see:* each appointment's result is `listWorkflowFrequencyChecks`. Two alerts per appointment, each
+  `NeedsPerson`, kept equal to its condition: **the patient owes** (`frequency_patient_owes.<AptNum>`, `Action`
+  `OpenTreatPlan` on the patient and the appointment), when a planned procedure of the appointment has a primary
+  estimate of $0 for a limit (the program's "Frequency Limitation", or the override above) and a patient portion
+  above $0: the title the total, the detail each code and its amount and the visit's day, so the front desk tells
+  the patient before the visit; updated when the codes or amounts change; resolved by itself when the visit's day
+  has passed, the appointment is no longer scheduled, or no line is over its limit; a person resolves it once the
+  patient is told, and it is raised again only when the codes or the amount change. **Not read**
+  (`payer_history_unread.<AptNum>`, `Action` `OpenAppointment`), from `Workflow.PayerHistory.CheckByHandDaysBefore`
+  days before the visit (1 by default) while no usable answer was read on or after its day less `DaysBefore` days:
+  staff check the payer's records by hand and enter what they find in Insurance History or the plan's Frequencies;
+  estimates stay as they are meanwhile; resolved by itself once an answer is read, the visit's day has passed or the
+  appointment is no longer scheduled. A line whose service could not be placed, or whose limit is not covered,
+  is named in the patient-owes alert's detail as one to check, never counted in its amount.
+- *Items:* steps `Ask` (with `ReasonDetail` `booking` or `before_visit`), `PayerHistory` (a record added or
+  already there, a service not placed), `Limits` (a plan's row written, or differing) and `Override` (set or taken
+  away), with the patient's `PatNum`, recorded on the run that asked as the two writes are; amounts, codes, teeth and
+  dates only, never the payer's text. Listed once the job does all of the above.
 
 **Recall Sync** (`RecallSync`, decision 2026-12-12). The program's Scheduled Processes action Recall Sync
 ("Recalculate due dates for all patients based on current Recall Types"), run by the API, which is the one writer

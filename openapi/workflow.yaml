@@ -29,6 +29,10 @@ x-tags:
       A provider's decision, per treatment-planned procedure, whether it gets a predetermination; each such
       procedure's state from the decision to the payer's answer; and a client's report of one it could not send,
       from which the server raises a workflow alert.
+  - name: Workflow frequency checks
+    description: >-
+      What a payer's record of the patient's services and the plan's frequency limits mean for each scheduled
+      appointment: the limits met, how the estimates show them, and what the patient will owe (decision 2026-12-19).
   - name: Workflow statements
     description: >-
       The practice's statement runs (making and sending statements, the billing engine's first part), a
@@ -55,6 +59,7 @@ x-events:
   - {Type: workflow.alert.updated, Resource: /workflow/alerts, Description: 'An unresolved alert''s title, detail or severity changed without its condition happening again (a renamed maintenance item, a new count). Feature `AlertRecipients` on `/workflow/alerts`.', Permission: []}
   - {Type: workflow.alert.cleared, Resource: /workflow/alerts, Description: 'An alert was resolved: its job succeeded again, or the condition went away.', Permission: []}
   - {Type: workflow.predetermination.updated, Resource: /workflow/predeterminations, Description: 'A procedure''s predetermination changed: decided, sent, answered or lapsed. The event names the procedure and its patient.', Permission: [TPModule, AppointmentsModule]}
+  - {Type: workflow.frequencycheck.updated, Resource: /workflow/frequencychecks, Description: 'An appointment''s frequency check changed: asked, read, or its lines or amounts changed. The event names the appointment and its patient.', Permission: [TPModule, AppointmentsModule]}
   - {Type: claim.held, Resource: /claims, Description: 'A claim waiting to send was not sent, with its reason: missing data, attachments a procedure''s provider has not completed, or a refused send. Feature `ClaimsArea` (decision 2026-12-16).', Permission: [ClaimView]}
   - {Type: workflow.statementmailing.created, Resource: /workflow/statementmailings, Description: A print batch of mail statements is ready to print., Permission: [Billing]}
   - {Type: workflow.statementmailing.updated, Resource: /workflow/statementmailings, Description: 'A print batch was printed, mailed or cancelled.', Permission: [Billing]}
@@ -91,7 +96,7 @@ paths:
         | `StaffList` | Files one staff task a day listing what needs doing from a defined list: insurance to verify before visits, procedures not billed, claims not sent, visits with no clinical note, same-day eligibility checks, finished maintenance checks still missing the log note their reminder asks for (one list per person's task list); closes yesterday's |
         | `ProcedureReminder` | Files a timed staff reminder around a procedure (for example, equipment care after a given procedure ends), moved if the appointment moves |
         | `MetricsDigest` | Emails a periodic summary of analytics metrics (counts only, no patient data) to a practice address |
-        | `InsuranceCheck` | The program's batch insurance verification: for each patient plan its insurance verification list shows as due (an appointment soon, the last verification old enough, the program's own settings), at a carrier it trusts for real-time eligibility and a payer the clearinghouse reaches electronically, asks eligibility and benefits (a 270 through the clearinghouse, its 271 offered to no client) and checks the answer as the program does (the group number, the policy's dates, and as its settings ask the general annual maximum and deductible). A pass marks the plan verified, with its history; a problem sets the verification's status to the program's service error with the reasons as its note, so the list shows staff only what needs a person. A verification someone changed meanwhile is left alone. **Its schedule is the practice's** (`TriggerFrom` `Practice`, feature `PracticeSchedule` on `/workflow/jobs`, decision 2026-12-11): daily, at the time of day of each of the program's scheduled processes (`scheduledprocess`) with `ScheduledAction` `InsVerifyBatch` and `FrequencyToRun` `Daily`, in practice time, read from the practice database before each scheduling decision, so a change applies within a minute; it never writes `scheduledprocess`. With no such row it runs on no schedule (`NextRunAt` null; `runWorkflowJob` still runs it) and, while the job is enabled, a `NeedsPerson` alert (code `insurance_check_no_time`) says the time is missing, resolved on its own when a row appears. Of the program's batch verification settings it does what the features `InsBatchVerifyCreateAdjustments` and `InsBatchVerifyChangeInsHist` on `/workflow/jobs` say, when listed: after a passed answer it sets the benefit year's adjustment to insurance benefits to match the payer, and records the payer's insurance history dates, as "The insurance check's two writes" below says (decision 2026-12-12); without them it reads but does not act on those two |
+        | `InsuranceCheck` | The program's batch insurance verification: for each patient plan its insurance verification list shows as due (an appointment soon, the last verification old enough, the program's own settings), at a carrier it trusts for real-time eligibility and a payer the clearinghouse reaches electronically, asks eligibility and benefits (a 270 through the clearinghouse, its 271 offered to no client) and checks the answer as the program does (the group number, the policy's dates, and as its settings ask the general annual maximum and deductible). A pass marks the plan verified, with its history; a problem sets the verification's status to the program's service error with the reasons as its note, so the list shows staff only what needs a person. A verification someone changed meanwhile is left alone. **Its schedule is the practice's** (`TriggerFrom` `Practice`, feature `PracticeSchedule` on `/workflow/jobs`, decision 2026-12-11): daily, at the time of day of each of the program's scheduled processes (`scheduledprocess`) with `ScheduledAction` `InsVerifyBatch` and `FrequencyToRun` `Daily`, in practice time, read from the practice database before each scheduling decision, so a change applies within a minute; it never writes `scheduledprocess`. With no such row it runs on no schedule (`NextRunAt` null; `runWorkflowJob` still runs it) and, while the job is enabled, a `NeedsPerson` alert (code `insurance_check_no_time`) says the time is missing, resolved on its own when a row appears. Of the program's batch verification settings it does what the features `InsBatchVerifyCreateAdjustments` and `InsBatchVerifyChangeInsHist` on `/workflow/jobs` say, when listed: after a passed answer it sets the benefit year's adjustment to insurance benefits to match the payer, and records the payer's insurance history dates, as "The insurance check's two writes" below says (decision 2026-12-12); without them it reads but does not act on those two. With the feature `PayerHistory` it also reads, at booking and again before the visit, the payer's record of the patient's services and the plan's frequency limits, so the estimates show what the patient will owe, as "The payer's history and frequency limits" below says (decision 2026-12-19) |
         | `RecallSync` | The program's Recall Sync, nightly: for every patient with status `Patient`, adds the recalls their completed procedures call for and recalculates their dates from the current recall types, as `synchRecalls` does but without the automatic Prophy and Perio switch, and sets their scheduled dates. **Its schedule is the practice's** (`TriggerFrom` `Practice`): daily at the times of the program's scheduled processes with `ScheduledAction` `RecallSync`; with none, no schedule and the `NeedsPerson` alert `recall_sync_no_time`. One job per practice, made by the implementation; "Recall Sync" below (decision 2026-12-12) |
         | `MaintenanceReminders` | Keeps a `Reminder` alert for each maintenance item that is due soon or overdue, for its assignee, its assigned user group, or (nobody assigned) each user with `MaintenanceSetup`; resolved when the item is recorded, rescheduled or hidden. One job per practice, made by the implementation; "The practice's alert checks" below (decision 2026-12-12) |
         | `InventoryAlerts` | While the program's inventory tracking is on, keeps a `Stock` alert for each supply at or below its reorder level and each lot with stock that expires within the practice's lead days or has expired; resolved when it no longer applies. One job per practice; below |
@@ -465,6 +470,88 @@ paths:
         acting user (`ActsAsUserNum`), else under no user, with the API as their source. Each feature is listed only
         once the job does all of the above for it; `InsBatchVerifyChangeInsHist` includes the recall sync, so it is
         listed only with the feature `RecallsArea` on `/recalls` (the one recall rule, decision 2026-12-12).
+
+        **The payer's history and frequency limits** (feature `PayerHistory` on `/workflow/jobs`, decision 2026-12-19;
+        the setting `Workflow.PayerHistory.Enabled`, off until the practice turns it on). Before a visit, the job reads
+        from the payer what it has on record of the patient's services and the plan's frequency limits, and records them
+        in the program's own model, so that the program's estimate shows what the patient will owe: a planned procedure
+        whose limit is met has an insurance estimate of $0 (the program's "Frequency Limitation"), and the treatment
+        plan's patient portion is then its whole fee (less a PPO write-off, by the program's
+        `InsPlansZeroWriteOffsOnFreqOrAging`). Nothing here is a new estimate rule: the estimate is the program's, as
+        `recomputeClaimEstimates` computes it.
+        - *Which visits:* every scheduled appointment (`AptStatus` `Scheduled`) holding a treatment-planned procedure whose
+          code is one of `Workflow.PayerHistory.Codes`, of a patient whose plan the job asks (a carrier trusted for real-time
+          eligibility, a payer the clearinghouse reaches electronically), new patient or not. A patient's other plans are
+          read the same way, each on its own.
+        - *When,* two moments, each when its setting is on: **at booking** (`Workflow.PayerHistory.AtBooking`): an
+          appointment created, moved to another day, or given a procedure of `Codes`, read at the job's next booking pass,
+          which runs every `Workflow.PayerHistory.BookingMinutes` minutes beside the practice's daily schedule; and **before
+          the visit** (`Workflow.PayerHistory.DaysBefore`, 2 by default): at the daily run, every such appointment whose day
+          is no more than that many days ahead and that has no answer read on or after its day less those days. A pass
+          reads what is due by state, not by what happened since the last pass, so an appointment booked or moved while the
+          implementation was down is read at the first pass after it is back, once; a visit whose day has passed is not
+          read (item `Skipped` `TooLate`). One answer read today serves every appointment of that patient plan that it is
+          due for today; a read the payer could not answer is asked again at the next booking pass.
+        - *What is read:* the eligibility answer as the implementation keeps it (the 271 and what the payer's site gave
+          beside it). For each procedure code: the services the payer has on record, each with its date and, where the
+          payer names one, its tooth, quadrant or arch; the code's limit (how many, in what period: rolling months or years
+          counted back from the date of service, the benefit year, the calendar year, the last 12 months, a lifetime; per
+          patient, per tooth, per quadrant or per arch); what remains of it, when the payer shows that; and the ages it is
+          covered for. A payer that gives less is used for what it gives.
+        - *Only a usable answer is used:* one that passed every check of the insurance check above (the same rule as the two
+          writes); else the visit counts as not read.
+        - *The history records,* after the two writes (Change Ins History first, when it is on): each service the payer
+          lists for a code of `Codes` becomes a record of the patient's Insurance History, unless the patient already has a
+          procedure, Existing Other (`EO`) or completed (`C`), on that date, on the same tooth, quadrant or arch (or none),
+          whose code is the payer's code or shares a code group shown in frequencies or in history with it. A new record is
+          made as `createProcedureInsuranceHistory` makes one: an `EO` procedure with the payer's code on the date, its
+          tooth (`ToothNum`) or its quadrant or arch (`Surf` `UR`, `UL`, `LR`, `LL`, `U` or `L`, as the program's quadrant
+          rows of Insurance History write it), and an `InsHist` claim procedure for the subscriber, which the program's
+          frequency check counts (`Procedures.HasMetFrequencyLimitation`). A service the payer lists with no tooth for a
+          code it limits per tooth, or with no quadrant for one it limits per quadrant, cannot be placed and is not
+          recorded; its line says so (`Check`). A record is never deleted or moved because the payer no longer lists it.
+          Security log `ProcExistingEdit` "Payer history: D0274 on 6/1/2026 added" (tooth or quadrant added when there is
+          one); event `procedure.created`.
+        - *The plan's limits:* a limit Open PMS can hold, in the forms of the program's Frequencies (Every # Years, Every #
+          Months, # Per Benefit Year on a service or calendar year, # in Last 12 Months; `TreatArea` `Tooth` for a per-tooth
+          limit, the default for a per-quadrant one, `Arch` for a per-arch one), and an age limit on a code group shown in
+          age limits, is compared with the plan's rows (`benefit` of the plan, never a patient plan's own override rows).
+          One missing or different: with `Workflow.PayerHistory.SetLimits` `Set` (the default), the plan's rows are written
+          as Edit Benefits saves them (a code group's row when the payer gives the same limit for every code of a group shown
+          in frequencies that it lists, else a row for the code; the insurance edit log, a security log `InsPlanEdit`
+          entry, a dated line in the plan's note, event `benefit.created` or `benefit.updated`); with `AlertOnly`, the rows
+          stay and the alert `frequency_differs.<PlanNum>` lists what differs, resolved by itself when they agree.
+        - *A limit Open PMS cannot hold* (more than one service in a period of years or months other than 12 months, more
+          than one benefit year, a lifetime count, a period it does not know) or a remaining count of 0 that the recorded
+          services do not explain: with `Workflow.PayerHistory.Cover` `Override` (the default), each planned procedure of
+          that code on the appointment gets, on its primary estimate, `InsEstTotalOverride` 0 and the remark "Payer limit
+          met (payer history <date>)", as staff override an estimate in the Claim Procedure window. The implementation keeps
+          which overrides it set and takes each away (back to none) when its reason ends (a later answer no longer shows the
+          limit met, the procedure leaves the appointment, the visit's day passes), unless a person changed it meanwhile.
+          With `AlertOnly` the estimate stays and the line is `Check`.
+        - *The estimate:* after the writes, the patient's estimates are recomputed as `recomputeClaimEstimates` does, with
+          the claim history, each planned procedure as of its appointment's day, as the Treatment Plan module computes them.
+          The program applies frequency limits only while its preference `InsChecksFrequency` is on; while it is off, a
+          `NeedsPerson` alert `frequency_checks_off` (`OpenSetup` `PreferencesTreatPlan`) says so, resolved by itself when it
+          is turned on.
+        - *What staff see:* each appointment's result is `listWorkflowFrequencyChecks`. Two alerts per appointment, each
+          `NeedsPerson`, kept equal to its condition: **the patient owes** (`frequency_patient_owes.<AptNum>`, `Action`
+          `OpenTreatPlan` on the patient and the appointment), when a planned procedure of the appointment has a primary
+          estimate of $0 for a limit (the program's "Frequency Limitation", or the override above) and a patient portion
+          above $0: the title the total, the detail each code and its amount and the visit's day, so the front desk tells
+          the patient before the visit; updated when the codes or amounts change; resolved by itself when the visit's day
+          has passed, the appointment is no longer scheduled, or no line is over its limit; a person resolves it once the
+          patient is told, and it is raised again only when the codes or the amount change. **Not read**
+          (`payer_history_unread.<AptNum>`, `Action` `OpenAppointment`), from `Workflow.PayerHistory.CheckByHandDaysBefore`
+          days before the visit (1 by default) while no usable answer was read on or after its day less `DaysBefore` days:
+          staff check the payer's records by hand and enter what they find in Insurance History or the plan's Frequencies;
+          estimates stay as they are meanwhile; resolved by itself once an answer is read, the visit's day has passed or the
+          appointment is no longer scheduled. A line whose service could not be placed, or whose limit is not covered,
+          is named in the patient-owes alert's detail as one to check, never counted in its amount.
+        - *Items:* steps `Ask` (with `ReasonDetail` `booking` or `before_visit`), `PayerHistory` (a record added or
+          already there, a service not placed), `Limits` (a plan's row written, or differing) and `Override` (set or taken
+          away), with the patient's `PatNum`, recorded on the run that asked as the two writes are; amounts, codes, teeth and
+          dates only, never the payer's text. Listed once the job does all of the above.
 
         **Recall Sync** (`RecallSync`, decision 2026-12-12). The program's Scheduled Processes action Recall Sync
         ("Recalculate due dates for all patients based on current Recall Types"), run by the API, which is the one writer
@@ -2555,6 +2642,98 @@ paths:
         "409": {$ref: 'common.yaml#/components/responses/Conflict'}
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/frequencychecks:
+    get:
+      operationId: listWorkflowFrequencyChecks
+      summary: List what the payer's history and frequency limits mean for scheduled appointments.
+      description: |
+        One item per scheduled appointment the insurance check reads the payer's history for (feature `PayerHistory` on
+        `/workflow/jobs`, decision 2026-12-19; `listWorkflowJobTypes`, "The payer's history and frequency limits"): when
+        it was read, and for each planned procedure of `Workflow.PayerHistory.Codes` on it, the payer's limit, the services
+        on record, whether the limit is met, how the estimate shows it and what the patient owes for it. Give `PatNum`,
+        `AptNum`, or the visits' days (`DateFrom`, `DateTo`, at most 31 days); ordered by the visit's time, then `AptNum`.
+        An appointment the check has nothing to read for (no such procedure, no plan it reaches) is not listed. Amounts are
+        the estimates as saved; nothing is written. A client looks for this operation in `/capabilities` before relying
+        on it.
+
+        | State | Meaning |
+        |---|---|
+        | `Waiting` | Asked; the answer is not in yet |
+        | `Read` | A usable answer was read on or after the visit's day less `Workflow.PayerHistory.DaysBefore` days |
+        | `ReadEarlier` | A usable answer was read at booking, none since; the read before the visit is still to come |
+        | `Unread` | The last ask had no usable answer (the payer could not be reached, refused the member, or the answer failed the insurance check's checks); asked again at the next pass |
+        | `Missed` | The visit's day passed before an answer was read |
+      tags: [Workflow frequency checks]
+      x-since: "1.0"
+      x-permission: [TPModule, AppointmentsModule]
+      parameters:
+        - name: PatNum
+          in: query
+          schema: {type: integer, format: int64, minimum: 1}
+        - name: AptNum
+          in: query
+          schema: {type: integer, format: int64, minimum: 1}
+        - name: DateFrom
+          in: query
+          description: The first visit day, in practice time.
+          schema: {type: string, format: date}
+        - name: DateTo
+          in: query
+          description: The last visit day, in practice time; at most 31 days after `DateFrom`.
+          schema: {type: string, format: date}
+        - {$ref: 'common.yaml#/components/parameters/Offset'}
+        - {$ref: 'common.yaml#/components/parameters/Limit'}
+      responses:
+        "200":
+          description: A page of the appointments' frequency checks.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowFrequencyCheckList'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/frequencychecks/{AptNum}/Read:
+    post:
+      operationId: readWorkflowFrequencyCheck
+      summary: Ask the payer again now for one appointment's history and frequency limits.
+      description: >-
+        A person's "read again" (decision 2026-12-19): the insurance check asks eligibility and benefits for each plan of the
+        appointment's patient that it reaches, at once, whatever was read before, and treats the answer as a read before the
+        visit. Answers `202` with the check as it is now (`State` `Waiting`); the event `workflow.frequencycheck.updated`
+        follows when the answer is in. `409` `payer_history_off` while the feature or `Workflow.PayerHistory.Enabled` is
+        off; `422` `nothing_to_read` when the appointment is not scheduled, holds no procedure of `Codes`, or no plan of the
+        patient is one the check reaches.
+      tags: [Workflow frequency checks]
+      x-since: "1.0"
+      x-permission: [InsuranceVerification]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+        - name: AptNum
+          in: path
+          required: true
+          schema: {type: integer, format: int64, minimum: 1}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                PlanNum: {type: [integer, 'null'], format: int64, description: 'Only this plan of the patient; null or absent for each plan the check reaches.'}
+      responses:
+        "202":
+          description: Asked; the check as it is now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowFrequencyCheck'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /workflow/hieexport/CheckFolder:
     post:
       operationId: checkHieExportFolder
@@ -3989,7 +4168,7 @@ components:
             `AlertTask.Delay` (one per alert); closed when it is acknowledged or resolved.
         Action:
           type: [string, 'null']
-          enum: [OpenDelivery, OpenMailing, OpenClaim, OpenEra, OpenTask, CompleteAttachments, OpenIntervention, OpenPayer, OpenSetup, OpenAppointment, OpenPatient, null]
+          enum: [OpenDelivery, OpenMailing, OpenClaim, OpenEra, OpenTask, CompleteAttachments, OpenIntervention, OpenPayer, OpenSetup, OpenAppointment, OpenPatient, OpenTreatPlan, null]
           description: >-
             The one action that settles the alert, which a client offers as the work list's button: open the delivery,
             the mailing, the claim, the ERA (the electronic transaction), the staff task, the intervention or the payer,
@@ -3998,7 +4177,9 @@ components:
             (decision 2026-12-16, added within `v1`). Added 2026-12-19 within `v1` (staff-actionable alerts): `OpenSetup`
             opens the setup window `ActionKeys.SetupWindow` names, on the record its other keys name where the window
             takes one; `OpenAppointment` opens the appointment (`AptNum`); `OpenPatient` opens the patient's account
-            (`PatNum`). A client that does not know an action falls back to opening `Resource`, as for any alert.
+            (`PatNum`). Added 2026-12-19 within `v1` (the payer's history and frequency limits): `OpenTreatPlan` opens the
+            patient's treatment plan (`PatNum`; `AptNum` names the appointment whose planned procedures it is about, when one
+            does). A client that does not know an action falls back to opening `Resource`, as for any alert.
         ActionKeys:
           type: [object, 'null']
           description: >-
@@ -4012,14 +4193,14 @@ components:
             TaskNum: {type: [integer, 'null'], format: int64}
             ProcNum: {type: [integer, 'null'], format: int64}
             PatNum: {type: [integer, 'null'], format: int64}
-            AptNum: {type: [integer, 'null'], format: int64, description: 'For `OpenAppointment` (added 2026-12-19).'}
+            AptNum: {type: [integer, 'null'], format: int64, description: 'For `OpenAppointment`, and for `OpenTreatPlan` the appointment it is about (added 2026-12-19).'}
             JobNum: {type: [integer, 'null'], format: int64, description: 'For `OpenSetup` `WorkflowSetup`: the job (added 2026-12-19).'}
             CarrierNum: {type: [integer, 'null'], format: int64, description: 'For `OpenSetup` `Carrier`: the carrier (added 2026-12-19).'}
             EmailAddressNum: {type: [integer, 'null'], format: int64, description: 'For `OpenSetup` `EmailAddress`: the address (added 2026-12-19).'}
             ClearinghouseNum: {type: [integer, 'null'], format: int64, description: 'For `OpenSetup` `Clearinghouse`: the practice''s own clearinghouse row (`ClinicNum` 0, whose `HqClearinghouseNum` is its own number), never a clinic''s override row (`ClinicNum` above 0, whose `HqClearinghouseNum` names the practice row); the window opens it with its clinic overrides (added 2026-12-19).'}
             SetupWindow:
               type: [string, 'null']
-              enum: [Clearinghouses, Clearinghouse, ClearinghousePayers, WorkflowSetup, ElectronicBilling, PreferencesAccount, PreferencesFamily, ScheduledProcesses, PaymentTypes, PracticeInfo, Providers, Carrier, CommunicationSettings, HieSetup, FrontDeskDevices, EmailAddress, TimeSynchronization, null]
+              enum: [Clearinghouses, Clearinghouse, ClearinghousePayers, WorkflowSetup, ElectronicBilling, PreferencesAccount, PreferencesFamily, PreferencesTreatPlan, ScheduledProcesses, PaymentTypes, PracticeInfo, Providers, Carrier, CommunicationSettings, HieSetup, FrontDeskDevices, EmailAddress, TimeSynchronization, null]
               description: >-
                 For `OpenSetup` (added 2026-12-19): the window to open. `Clearinghouses` the list, `Clearinghouse` one
                 (`ClearinghouseNum`), `ClearinghousePayers` the payer IDs, `WorkflowSetup` (on `JobNum` when set),
@@ -4027,8 +4208,9 @@ components:
                 the preferences' pages, `ScheduledProcesses`, `PaymentTypes` (the definitions' category),
                 `PracticeInfo`, `Providers`, `Carrier` (`CarrierNum`), `CommunicationSettings`, `HieSetup`,
                 `FrontDeskDevices` (on its PINs: an alert about the devices' sessions or settings would need a value of its
-                own), `EmailAddress` (`EmailAddressNum`), `TimeSynchronization`. A client that cannot open the window
-                named falls back to `Resource`.
+                own), `EmailAddress` (`EmailAddressNum`), `TimeSynchronization`; `PreferencesTreatPlan`, the preferences'
+                Treatment Plan page, where frequency limits are turned on (added 2026-12-19). A client that cannot open the
+                window named falls back to `Resource`.
         References:
           type: array
           description: >-
@@ -4085,6 +4267,86 @@ components:
         PatientPays: {type: [number, "null"], x-money: true}
         DateLapses: {type: [string, "null"], format: date, description: 'The date the payer''s estimate lapses, when the payer gave one.'}
         PayerNotes: {type: [string, "null"], maxLength: 4000, description: The payer's notes on the estimate.}
+    WorkflowFrequencyCheckList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/WorkflowFrequencyCheck'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    WorkflowFrequencyCheck:
+      type: object
+      description: >-
+        One scheduled appointment's reading of the payer's history and frequency limits (`listWorkflowFrequencyChecks`,
+        decision 2026-12-19).
+      required: [AptNum, PatNum, AptDateTime, State, PatientOwes, Lines]
+      properties:
+        AptNum: {type: integer, format: int64}
+        PatNum: {type: integer, format: int64}
+        AptDateTime: {type: string, format: date-time, description: The visit's time.}
+        State: {type: string, enum: [Waiting, Read, ReadEarlier, Unread, Missed], description: As `listWorkflowFrequencyChecks` says.}
+        DateTimeAsked: {type: [string, 'null'], format: date-time, description: The last ask.}
+        DateTimeRead: {type: [string, 'null'], format: date-time, description: When the answer used was read; null before one is.}
+        PatientOwes:
+          type: number
+          description: >-
+            What the patient owes for the lines over their limit (`Over` true and `How` `Estimate` or `Override`): the sum of
+            their `PatientPortion`. Lines to check are not counted.
+        Lines: {type: array, items: {$ref: '#/components/schemas/WorkflowFrequencyLine'}}
+        References:
+          type: array
+          description: The records named, with the words that name them (the patient, the appointment).
+          items: {$ref: 'common.yaml#/components/schemas/RecordReference'}
+    WorkflowFrequencyLine:
+      type: object
+      description: One planned procedure of the appointment whose code is one of `Workflow.PayerHistory.Codes`.
+      required: [ProcNum, ProcCode, Over, How]
+      properties:
+        ProcNum: {type: integer, format: int64}
+        PlanNum: {type: [integer, 'null'], format: int64, description: The plan whose answer the line is from; null before one is read.}
+        ProcCode: {type: string}
+        ToothNum: {type: string, description: 'The procedure''s tooth, empty for none.'}
+        Surf: {type: string, description: 'The procedure''s surface or area (`UR`, `UL`, `LR`, `LL`, `U`, `L` for a quadrant or arch), empty for none.'}
+        Limit: {oneOf: [{$ref: '#/components/schemas/WorkflowFrequencyLimit'}, {type: 'null'}], description: The payer's limit for the code; null when it gave none.}
+        Services:
+          type: array
+          description: The services of the code (or of its code group) the payer has on record within the limit's period, newest first.
+          items: {$ref: '#/components/schemas/WorkflowFrequencyService'}
+        Remaining: {type: [integer, 'null'], description: 'How many remain in the period, when the payer shows it.'}
+        Over: {type: boolean, description: The limit is met on the visit's day.}
+        How:
+          type: string
+          enum: [Estimate, Override, Check, None]
+          description: >-
+            `Estimate`: the program's estimate shows it (its "Frequency Limitation"); `Override`: the implementation set the
+            estimate to $0 because Open PMS cannot hold the limit (`Workflow.PayerHistory.Cover` `Override`); `Check`: it
+            may be over but could not be shown (a service with no tooth or quadrant, a limit not covered): staff check by
+            hand; `None`: not over.
+        InsEst: {type: [number, 'null'], description: The primary insurance estimate as saved.}
+        PatientPortion: {type: [number, 'null'], description: 'The patient''s portion as the treatment plan shows it: fee less the insurance estimates, the write-off and the discount, plus tax.'}
+        CheckReason: {type: [string, 'null'], enum: [NoTooth, NoQuadrant, NotHeld, NotCovered, null], description: 'For `How` `Check`: the payer''s service names no tooth, or no quadrant, for a limit per tooth or per quadrant; the limit is one Open PMS cannot hold and `Cover` is `AlertOnly`; another reason.'}
+    WorkflowFrequencyLimit:
+      type: object
+      description: >-
+        A payer's frequency limit: `Quantity` services per `Periods` `Period`, counted `Per`. `Held` says whether the
+        program's Frequencies can hold it (Every # Years, Every # Months, # Per Benefit Year, # in Last 12 Months).
+      required: [Quantity, Period, Periods, Per, Held]
+      properties:
+        Quantity: {type: integer, minimum: 1}
+        Period: {type: string, enum: [Months, Years, ServiceYear, CalendarYear, Last12Months, Lifetime, Days, Other], description: '`Months` and `Years` count back from the date of service.'}
+        Periods: {type: integer, minimum: 1}
+        Per: {type: string, enum: [Patient, Tooth, Quadrant, Arch]}
+        AgeMin: {type: [integer, 'null']}
+        AgeMax: {type: [integer, 'null']}
+        Held: {type: boolean}
+    WorkflowFrequencyService:
+      type: object
+      required: [Date]
+      properties:
+        Date: {type: string, format: date}
+        ToothNum: {type: string, description: Empty when the payer names none.}
+        Surf: {type: string, description: 'The quadrant or arch (`UR`, `UL`, `LR`, `LL`, `U`, `L`), empty when the payer names none.'}
+        ProcNum: {type: [integer, 'null'], format: int64, description: 'The patient''s record of it: an Insurance History record or the practice''s own procedure; null when it could not be placed.'}
     WorkflowPredeterminationList:
       type: object
       required: [Items, Next, ServerDateTime]

@@ -1429,6 +1429,23 @@ components:
         and the implant-supported dentures D6110-D6117, released by N4120 or N4121; *Veneers*, D2960-D2962, released by
         N4108; *Cast posts and cores*, D2952, D2953, released by N4106. Interim (provisional) codes placed on the
         preparation day are left out (decision 2026-12-19, "Claims dated on the seat: the open questions").
+        `Workflow` holds too the payer's history and frequency limits (feature `PayerHistory` on `/workflow/jobs`, decision
+        2026-12-19; `listWorkflowJobTypes`, "The payer's history and frequency limits"), changed with `WorkflowSetup`, under
+        the group "Payer history and frequency limits": `Workflow.PayerHistory.Enabled` (a Boolean, off until the practice
+        turns it on); `Workflow.PayerHistory.AtBooking` (a Boolean, on: read when an appointment is booked or moved);
+        `Workflow.PayerHistory.BookingMinutes` (an `Integer` of minutes, 5 to 1440, default 15: how often the booking pass
+        runs); `Workflow.PayerHistory.DaysBefore` (an `Integer` of days, 0 to 14, default 2: read again this many days
+        before the visit; 0 for no second read); `Workflow.PayerHistory.CheckByHandDaysBefore` (an `Integer` of days, 0 to
+        14, default 1: when no usable answer is read by this many days before the visit, the alert
+        `payer_history_unread.<AptNum>` asks staff to check by hand); `Workflow.PayerHistory.SetLimits` (a `Choice`: `Set`,
+        the default, a plan's frequency and age limits are set to the payer's; `AlertOnly`, only the alert
+        `frequency_differs.<PlanNum>`); `Workflow.PayerHistory.Cover` (a `Choice`: `Override`, the default, a limit Open PMS
+        cannot hold sets the planned procedure's insurance estimate to $0 with a remark; `AlertOnly`, the estimate stays and
+        the line is one to check); and `Workflow.PayerHistory.Codes` (a `TextList` of procedure codes and ranges written as
+        `D0270-D0277`, compared as text, both ends of the same length: the procedures whose history and limits are read;
+        default radiographs D0210, D0220, D0230, D0270-D0277, D0330, D0367; exams D0120, D0140, D0145, D0150, D0180;
+        cleanings D1110, D1120, D4910; fluoride and sealants D1206, D1208, D1351; crowns D2710-D2799; scaling and root
+        planing D4341, D4342).
     SystemSettingKind:
       type: string
       enum: [Setting, Derived, Constant]
