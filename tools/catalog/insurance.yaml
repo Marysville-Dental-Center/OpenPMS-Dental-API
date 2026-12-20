@@ -814,7 +814,7 @@ domains:
               **`Context` `NextInsuranceRecalc`** (decision 2026-12-17, S12): Edit Claim's OK after a payment recalculating
               the next insurance's claims (`Claims.CalculateAndUpdate`, which checks nothing): only the recalculation, with
               `Recalculate` true and no other change (`422` otherwise), no `ClaimSentEdit` or `PreAuthSentEdit` check and no
-              security log; `ClaimView`, the permission Edit Claim is opened with. Emits `claim.updated`. Feature `ClaimsArea` on `/claims`. **A claim waiting for its seat** (feature `ClaimSeatDate`): the save may change anything Edit Claim changes but the status, which stays `U` while the hold waits (`409` `claim_seat_held` for another `ClaimStatus`); a person sends it without the seat with `releaseClaimSeatHold` `On` `PrepDate`. A row's `ProcDate` the window sends is saved as sent; the release dates every row again.
+              security log; `ClaimView`, the permission Edit Claim is opened with. Emits `claim.updated`. Feature `ClaimsArea` on `/claims`. **A claim waiting for its seat** (feature `ClaimSeatDate`): the save may change anything Edit Claim changes but the status, which stays as it is while the hold waits (`U` for the primary, `H` for a claim behind it): a `ClaimStatus` other than the stored one, whatever it is, is refused with `409` `claim_seat_held`; a person sends it without the seat with `releaseClaimSeatHold` `On` `PrepDate`. A row's `ProcDate` the window sends is saved as sent; the release dates every row again.
             permission: [ClaimView]
             billing_write: true
             if_match: true
@@ -1270,7 +1270,10 @@ domains:
             type: object
             description: >-
               Feature `ClaimSeatDate` (decision 2026-12-19). Procedures prepared on one day whose claim waits for their seat
-              (delivery), and how it ended. The hold is on the procedures: every claim of them, of any coverage, follows it.
+              (delivery), and how it ended. The hold is on the procedures: every claim of them, of any coverage, follows it,
+              but the claims of the plans whose claims of the procedures were made before the hold and not held (another
+              carrier's primary before a held secondary): those keep the preparation date, are sent as any claim, and carry
+              no `SeatHold`.
             required: [HoldNum, State, PrepDate, ProcNums, SeatCodes, DateTimeCreated]
             properties:
               HoldNum: {type: integer, format: int64}
@@ -1318,6 +1321,13 @@ domains:
               ClinicNum: {type: integer, format: int64}
               Hold: {$ref: '#/components/schemas/ClaimSeatHold'}
               Alert: {type: [string, 'null'], enum: [NotBooked, SeatMissed, null], description: 'The alert open for the hold, if any.'}
+              References:
+                type: array
+                description: >-
+                  The hold's patient and its claim (`ClaimNum`), each a `RecordReference` with `Text` `patient <PatNum>` and
+                  `claim <ClaimNum>`, named for the caller as alerts' and run items' references are (`Name`, or `Withheld`
+                  where the caller may not see the record; added 2026-12-20 within `v1`).
+                items: {$ref: 'common.yaml#/components/schemas/RecordReference'}
           ClaimSeatHoldList:
             type: object
             required: [Items, ServerDateTime]
