@@ -960,7 +960,9 @@ paths:
         Send only the keys to change, with the part's `ETag` in `If-Match` (`412` when the part changed since it was read). The caller
         needs the `Permission` of every key sent (`403` names none of the values). All or nothing: `422` with code `unknown_setting` for a
         key the catalog does not have, `not_a_setting` for a `Derived` or `Constant` entry, `invalid_setting_value` for a value of the
-        wrong type or outside the entry's limits, or a reference to a record that does not exist; the problem's `Errors` name each key.
+        wrong type or outside the entry's limits, or a reference to a record that does not exist; the problem's `Errors` name each key,
+        and within a `ProcedureCodeGroups` value the group by its index and the field, as `<key>[i].Name`, `<key>[i].PrepCodes` or
+        `<key>[i].SeatCodes` (`i` from 0; a code in the `PrepCodes` of two groups names the later group).
         `null` puts a nullable entry back to none; to go back to the default, send the `Default`. Emits `settings.updated` with the part
         and the keys changed.
       tags: [Settings]
@@ -1481,7 +1483,8 @@ components:
         One group of a `ProcedureCodeGroups` value: procedures whose codes are `PrepCodes` wait for a procedure of one of
         `SeatCodes` (decision 2026-12-19). A code is written as the practice's `ProcCode`; a range `D2710-D2794` takes every code
         from the first to the last, compared as text, both of the same length. A code may be in the `PrepCodes` of one group only
-        (`422` `invalid_setting_value` otherwise); a code the practice does not have is kept and matches nothing.
+        (`422` `invalid_setting_value` otherwise, the error's field `<key>[i].PrepCodes` naming the later group by its index from
+        0); a code the practice does not have is kept and matches nothing.
       required: [Name, PrepCodes, SeatCodes]
       properties:
         Name: {type: string, minLength: 1, maxLength: 100, description: 'What staff call the group (Crowns, Bridges).'}
