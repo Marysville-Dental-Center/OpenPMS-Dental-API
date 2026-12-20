@@ -121,7 +121,9 @@ above. Where the two differ, the repository's own rule wins.
   are scripts the owner runs.
 - **Patient data never goes into a repository, a log, a URL or chat.** Logs, URL paths and error messages
   carry IDs only, never names, phone numbers, birth dates, message bodies or notes. Database error messages
-  can quote values: never pass them through.
+  can quote values: never pass them through. An API answer's record names (`RecordReference.Name` on alerts,
+  run items and refusals; owner, 2026-12-19) are answer data beside the message, not part of it: the message
+  text keeps IDs only, and a name is never logged or stored with the text.
 - **Synthetic data only** in tests, examples and screenshots: fictional patients, 555-01xx phone numbers,
   example.com addresses.
 
