@@ -157,12 +157,13 @@ components:
         within `v1`) a clearinghouse transaction (an exchange with a payer kept as evidence, `transaction 31`), a
         clearinghouse report (`report 12`), a clearinghouse batch (`batch 7`), an eligibility or claim status inquiry
         (`inquiry 5`), a workflow job (`job 3`) and run (`run 88`), a payment plan (`payment plan 4`), a deposit
-        (`deposit 9`), a patient's form (`EFormNum`, `form 21`), a document (`document 40`), a statement (`statement
-        77`), a batch of statements to print (`print batch 6`), an adjustment (`adjustment 15`), a clinic (`clinic 2`), a
-        recall type (`recall type 1`) and a scheduling rule set (`rule set 1`). Each is named as staff know it: a report
-        by its type, payer and date, a batch by its claims and date, a run by its job and time, a patient's records by
-        the patient and date (and amount, where it has one). A client that does not know a kind leaves the words as they
-        are.
+        (`deposit 9`), a patient's eForm (`EFormNum`, `eForm 21`), an image or other document (`DocNum`, `image 40`), a
+        statement (`statement 77`), a batch of statements to print (`print batch 6`), an adjustment (`adjustment 15`), a
+        clinic (`clinic 2`), a recall type (`recall type 1`) and a scheduling rule set (`rule set 1`). The words of the
+        kinds the program also names are the program's own. Each is named as staff know it: a report by its type, payer
+        and date, a batch by its claims and date, a run by its job and time, an eForm or an image by its description and
+        date, the other records of a patient by the patient and date (and amount, where it has one). A client that does
+        not know a kind leaves the words as they are.
       enum: [Claim, Patient, Procedure, Appointment, Task, TaskList, Delivery, Mailing, Era, Payment, InsPlan, Carrier, Provider, User, Clearinghouse, ClearinghouseTransaction, ClearinghouseReport, ClearinghouseBatch, EligibilityInquiry, WorkflowJob, WorkflowRun, PayPlan, Deposit, EForm, Document, Statement, StatementMailing, Adjustment, Clinic, RecallType, SchedulingRule]
     RecordReference:
       type: object
