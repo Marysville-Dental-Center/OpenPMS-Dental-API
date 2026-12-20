@@ -431,13 +431,14 @@ never touched.
   `InsBatchVerifyCheckDeductible` have the check compare.
 - *Which amount:* the level's totals for a service or calendar year (never a remaining or lifetime amount, never
   an amount not given) in the network `Workflow.BenefitSync.Network` names (in network by default), else the
-  other network's. A maximum of 0 is held (decision 2026-12-20, "A maximum of 0"): not written, the alert
-  `benefit_unclear.<PlanNum>`, unless `Workflow.BenefitSync.ZeroMaximum` is `WriteZero`; where the
-  implementation has confirmed that a payer's site means no maximum by it, its answer states no maximum for
-  that level instead (a plan message, no amount), and the plan's general maximum rows of that level are
-  removed, as Edit Benefits saves an emptied box (the program's own "no maximum": no row, which its estimate
-  reads as no limit), noted and logged as any write; the check then has no maximum to compare for that level.
-  The payer's amount wins always (decision 2026-12-20): it is written
+  other network's. A maximum of 0 is not reported (decision 2026-12-20, "A maximum of 0"): a payer's site that
+  shows 0 for a value it did not give states nothing for that level, and nothing is written for it; a remaining
+  amount is never taken as the maximum (when the plan has no maximum row, the alert
+  `benefit_unclear.<PlanNum>` names it). Only a site's explicit flag that a plan-level maximum is unlimited
+  means no maximum: the answer then states no maximum for that level (a plan message, no amount) and the
+  plan's general maximum rows of that level are removed, as Edit Benefits saves an emptied box (the program's
+  own "no maximum": no row, which its estimate reads as no limit), noted and logged as any write; the check
+  then has no maximum to compare for that level. The payer's amount wins always (decision 2026-12-20): it is written
   even when the plan's amount equals the other network's; only when the plan already holds it is nothing
   written. Of several distinct amounts, the one for the plan's year type (calendar
   when the plan's `MonthRenew` is 0, else service year); still several: nothing is written, the check fails as

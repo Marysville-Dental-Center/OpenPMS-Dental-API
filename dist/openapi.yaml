@@ -85990,41 +85990,42 @@ paths:
         \ those the program's settings `InsBatchVerifyCheckAnnualMax` and\n  `InsBatchVerifyCheckDeductible` have the check\
         \ compare.\n- *Which amount:* the level's totals for a service or calendar year (never a remaining or lifetime amount,\
         \ never\n  an amount not given) in the network `Workflow.BenefitSync.Network` names (in network by default), else\
-        \ the\n  other network's. A maximum of 0 is held (decision 2026-12-20, \"A maximum of 0\"): not written, the alert\n\
-        \  `benefit_unclear.<PlanNum>`, unless `Workflow.BenefitSync.ZeroMaximum` is `WriteZero`; where the\n  implementation\
-        \ has confirmed that a payer's site means no maximum by it, its answer states no maximum for\n  that level instead\
-        \ (a plan message, no amount), and the plan's general maximum rows of that level are\n  removed, as Edit Benefits\
-        \ saves an emptied box (the program's own \"no maximum\": no row, which its estimate\n  reads as no limit), noted\
-        \ and logged as any write; the check then has no maximum to compare for that level.\n  The payer's amount wins always\
-        \ (decision 2026-12-20): it is written\n  even when the plan's amount equals the other network's; only when the plan\
-        \ already holds it is nothing\n  written. Of several distinct amounts, the one for the plan's year type (calendar\n\
-        \  when the plan's `MonthRenew` is 0, else service year); still several: nothing is written, the check fails as\n\
-        \  it would, and the `NeedsPerson` alert `benefit_unclear.<PlanNum>` names the amounts.\n- *The write,* as Edit Benefits\
-        \ saves it: the first general row of that kind and level takes the amount and the\n  plan's year type, any other such\
-        \ row is deleted, or a row is inserted with Edit Benefits' columns; the\n  insurance edit log for each row; one security\
-        \ log `InsPlanEdit` entry on the patient read naming each change\n  and its source; the same line added to the plan's\
-        \ note; the estimates Edit Insurance Plan's OK recomputes;\n  events `benefit.created`, `benefit.updated`, `benefit.deleted`,\
-        \ `insplan.updated`; and the `Info` alert\n  `benefit_set.<PlanNum>`. Every read writes the payer's amounts again,\
-        \ whoever changed the row since; while\n  `Workflow.BenefitSync.SetFromPayer` is off nothing is written and `benefit_differs.<PlanNum>`\
-        \ lists what\n  differs. What the answer does not state, every other benefit, and the plan's `MonthRenew` are left\
-        \ as they are.\n- *A plan other subscriptions share* (the program's count of the plan's other subscribers,\n  `InsSubs.GetSubscriberCountForPlan`,\
-        \ above 0): with `Workflow.BenefitSync.SharedPlans` `SplitOff` (the\n  default) the plan is left as it is for the\
-        \ others and the read's subscription gets its own copy of the plan\n  with the payer's amounts, as Edit Insurance\
-        \ Plan's \"create new plan if needed\" saves a change: the plan's row\n  copied, its benefit rows and substitution\
-        \ links copied, the subscription's `PlanNum` the copy, its claims,\n  claim procedures, payment plans, blue book rows\
-        \ and eligibility transactions moved with it (`InsSubs.SynchPlanNumsForNewPlan`),\n  the insurance edit logs, a security\
-        \ log entry, the estimates, events `insplan.created`, `benefit.created`,\n  `inssub.updated`, and the `Info` alert\
-        \ `plan_split.<PlanNum>` (the copy's number; `Action` `OpenPatient`). A\n  later subscription of the same plan whose\
-        \ answer gives the same amounts is moved onto that copy rather than\n  given another, while the copy still equals\
-        \ the plan in everything else. An amount the shared plan does not\n  hold at all is written to the plan itself, which\
-        \ changes no subscription's amount. With one subscription\n  (dependants included, who share it) the plan is written\
-        \ in place. With `AlertOnly`, nothing is copied and\n  `benefit_differs.<PlanNum>` names what differs. A copy interrupted\
-        \ part-way is finished at the next read.\n- *The COB rule* (`Workflow.CobRule.SetFromPayer`, decision 2026-12-19)\
-        \ follows the same rule for shared plans\n  (decision 2026-12-20): a differing rule on a shared plan gives the read's\
-        \ subscription its own copy with the\n  payer's rule; one copy carries both changes of one read.\n- *Then the check*\
-        \ above runs on the plan as it is now (on the copy after a split). A plan amount of 0 passes\n  when every amount\
-        \ the answer states for that level is 0 (the program's own intent; decision 2026-12-20).\n  Create Adjustments then\
-        \ uses the plan's new individual amounts.\n- *Items:* steps `Benefits` (written, already as the payer says, unclear,\
+        \ the\n  other network's. A maximum of 0 is not reported (decision 2026-12-20, \"A maximum of 0\"): a payer's site\
+        \ that\n  shows 0 for a value it did not give states nothing for that level, and nothing is written for it; a remaining\n\
+        \  amount is never taken as the maximum (when the plan has no maximum row, the alert\n  `benefit_unclear.<PlanNum>`\
+        \ names it). Only a site's explicit flag that a plan-level maximum is unlimited\n  means no maximum: the answer then\
+        \ states no maximum for that level (a plan message, no amount) and the\n  plan's general maximum rows of that level\
+        \ are removed, as Edit Benefits saves an emptied box (the program's\n  own \"no maximum\": no row, which its estimate\
+        \ reads as no limit), noted and logged as any write; the check\n  then has no maximum to compare for that level. The\
+        \ payer's amount wins always (decision 2026-12-20): it is written\n  even when the plan's amount equals the other\
+        \ network's; only when the plan already holds it is nothing\n  written. Of several distinct amounts, the one for the\
+        \ plan's year type (calendar\n  when the plan's `MonthRenew` is 0, else service year); still several: nothing is written,\
+        \ the check fails as\n  it would, and the `NeedsPerson` alert `benefit_unclear.<PlanNum>` names the amounts.\n- *The\
+        \ write,* as Edit Benefits saves it: the first general row of that kind and level takes the amount and the\n  plan's\
+        \ year type, any other such row is deleted, or a row is inserted with Edit Benefits' columns; the\n  insurance edit\
+        \ log for each row; one security log `InsPlanEdit` entry on the patient read naming each change\n  and its source;\
+        \ the same line added to the plan's note; the estimates Edit Insurance Plan's OK recomputes;\n  events `benefit.created`,\
+        \ `benefit.updated`, `benefit.deleted`, `insplan.updated`; and the `Info` alert\n  `benefit_set.<PlanNum>`. Every\
+        \ read writes the payer's amounts again, whoever changed the row since; while\n  `Workflow.BenefitSync.SetFromPayer`\
+        \ is off nothing is written and `benefit_differs.<PlanNum>` lists what\n  differs. What the answer does not state,\
+        \ every other benefit, and the plan's `MonthRenew` are left as they are.\n- *A plan other subscriptions share* (the\
+        \ program's count of the plan's other subscribers,\n  `InsSubs.GetSubscriberCountForPlan`, above 0): with `Workflow.BenefitSync.SharedPlans`\
+        \ `SplitOff` (the\n  default) the plan is left as it is for the others and the read's subscription gets its own copy\
+        \ of the plan\n  with the payer's amounts, as Edit Insurance Plan's \"create new plan if needed\" saves a change:\
+        \ the plan's row\n  copied, its benefit rows and substitution links copied, the subscription's `PlanNum` the copy,\
+        \ its claims,\n  claim procedures, payment plans, blue book rows and eligibility transactions moved with it (`InsSubs.SynchPlanNumsForNewPlan`),\n\
+        \  the insurance edit logs, a security log entry, the estimates, events `insplan.created`, `benefit.created`,\n  `inssub.updated`,\
+        \ and the `Info` alert `plan_split.<PlanNum>` (the copy's number; `Action` `OpenPatient`). A\n  later subscription\
+        \ of the same plan whose answer gives the same amounts is moved onto that copy rather than\n  given another, while\
+        \ the copy still equals the plan in everything else. An amount the shared plan does not\n  hold at all is written\
+        \ to the plan itself, which changes no subscription's amount. With one subscription\n  (dependants included, who share\
+        \ it) the plan is written in place. With `AlertOnly`, nothing is copied and\n  `benefit_differs.<PlanNum>` names what\
+        \ differs. A copy interrupted part-way is finished at the next read.\n- *The COB rule* (`Workflow.CobRule.SetFromPayer`,\
+        \ decision 2026-12-19) follows the same rule for shared plans\n  (decision 2026-12-20): a differing rule on a shared\
+        \ plan gives the read's subscription its own copy with the\n  payer's rule; one copy carries both changes of one read.\n\
+        - *Then the check* above runs on the plan as it is now (on the copy after a split). A plan amount of 0 passes\n  when\
+        \ every amount the answer states for that level is 0 (the program's own intent; decision 2026-12-20).\n  Create Adjustments\
+        \ then uses the plan's new individual amounts.\n- *Items:* steps `Benefits` (written, already as the payer says, unclear,\
         \ off) and `Split` (a copy made,\n  moved onto a copy, finished), with the patient's `PatNum`, on the run that asked;\
         \ amounts and plan numbers\n  only, never the payer's text. Listed once the job does all of the above.\n\n**The payer's\
         \ history and frequency limits** (feature `PayerHistory` on `/workflow/jobs`, decision 2026-12-19;\nthe setting `Workflow.PayerHistory.Enabled`,\
@@ -171678,19 +171679,17 @@ components:
         or `OutOfNetwork`: which network''s amount is written when the answer states both); and `Workflow.BenefitSync.SharedPlans`
         (a `Choice`: `SplitOff`, the default, a plan other subscriptions share is left as it is and the read''s subscription
         gets its own copy with the payer''s amounts or COB rule; `AlertOnly`, only the alert `benefit_differs.<PlanNum>`,
-        and the COB rule''s `cob_rule_differs.<PlanNum>`); and `Workflow.BenefitSync.ZeroMaximum` (a `Choice`: `Hold`, the
-        default, an annual maximum of 0 the answer states is not written and the alert `benefit_unclear.<PlanNum>` raised;
-        `WriteZero`, it is written as 0; a 0 the implementation has confirmed to mean no maximum is never either: the plan
-        is left with no maximum row). `Workflow` holds too the payer''s history and frequency limits (feature `PayerHistory`
-        on `/workflow/jobs`, decision 2026-12-19; `listWorkflowJobTypes`, "The payer''s history and frequency limits"), changed
-        with `WorkflowSetup`, under the group "Payer history and frequency limits": `Workflow.PayerHistory.Enabled` (a Boolean,
-        on by default); `Workflow.PayerHistory.AtBooking` (a Boolean, on: read when an appointment is booked or moved); `Workflow.PayerHistory.BookingMinutes`
-        (an `Integer` of minutes, 5 to 1440, default 15: how often the booking pass runs); `Workflow.PayerHistory.DaysBefore`
-        (an `Integer` of days, 0 to 14, default 2: read again this many days before the visit; 0 for no second read); `Workflow.PayerHistory.CheckByHandDaysBefore`
-        (an `Integer` of days, 0 to 14, default 1: when no usable answer is read by this many days before the visit, the alert
-        `payer_history_unread.<AptNum>` asks staff to check by hand); `Workflow.PayerHistory.SetLimits` (a `Choice`: `Set`,
-        the default, a plan''s frequency and age limits are set to the payer''s, noted on the plan, and the `Info` alert `frequency_set.<PlanNum>`
-        says so; `AlertOnly`, only the alert `frequency_differs.<PlanNum>`); `Workflow.PayerHistory.Cover` (a `Choice`: `Override`,
+        and the COB rule''s `cob_rule_differs.<PlanNum>`). `Workflow` holds too the payer''s history and frequency limits
+        (feature `PayerHistory` on `/workflow/jobs`, decision 2026-12-19; `listWorkflowJobTypes`, "The payer''s history and
+        frequency limits"), changed with `WorkflowSetup`, under the group "Payer history and frequency limits": `Workflow.PayerHistory.Enabled`
+        (a Boolean, on by default); `Workflow.PayerHistory.AtBooking` (a Boolean, on: read when an appointment is booked or
+        moved); `Workflow.PayerHistory.BookingMinutes` (an `Integer` of minutes, 5 to 1440, default 15: how often the booking
+        pass runs); `Workflow.PayerHistory.DaysBefore` (an `Integer` of days, 0 to 14, default 2: read again this many days
+        before the visit; 0 for no second read); `Workflow.PayerHistory.CheckByHandDaysBefore` (an `Integer` of days, 0 to
+        14, default 1: when no usable answer is read by this many days before the visit, the alert `payer_history_unread.<AptNum>`
+        asks staff to check by hand); `Workflow.PayerHistory.SetLimits` (a `Choice`: `Set`, the default, a plan''s frequency
+        and age limits are set to the payer''s, noted on the plan, and the `Info` alert `frequency_set.<PlanNum>` says so;
+        `AlertOnly`, only the alert `frequency_differs.<PlanNum>`); `Workflow.PayerHistory.Cover` (a `Choice`: `Override`,
         the default, a limit Open PMS cannot hold sets the planned procedure''s insurance estimate to $0 with a remark; `AlertOnly`,
         the estimate stays and the line is one to check); and `Workflow.PayerHistory.Codes` (a `TextList` of procedure codes
         and ranges written as `D0270-D0277`, compared as text, both ends of the same length: the procedures whose history

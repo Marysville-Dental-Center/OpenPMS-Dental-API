@@ -1439,10 +1439,7 @@ components:
         `OutOfNetwork`: which network's amount is written when the answer states both); and
         `Workflow.BenefitSync.SharedPlans` (a `Choice`: `SplitOff`, the default, a plan other subscriptions share is left
         as it is and the read's subscription gets its own copy with the payer's amounts or COB rule; `AlertOnly`, only
-        the alert `benefit_differs.<PlanNum>`, and the COB rule's `cob_rule_differs.<PlanNum>`); and
-        `Workflow.BenefitSync.ZeroMaximum` (a `Choice`: `Hold`, the default, an annual maximum of 0 the answer states is
-        not written and the alert `benefit_unclear.<PlanNum>` raised; `WriteZero`, it is written as 0; a 0 the
-        implementation has confirmed to mean no maximum is never either: the plan is left with no maximum row).
+        the alert `benefit_differs.<PlanNum>`, and the COB rule's `cob_rule_differs.<PlanNum>`).
         `Workflow` holds too the payer's history and frequency limits (feature `PayerHistory` on `/workflow/jobs`, decision
         2026-12-19; `listWorkflowJobTypes`, "The payer's history and frequency limits"), changed with `WorkflowSetup`, under
         the group "Payer history and frequency limits": `Workflow.PayerHistory.Enabled` (a Boolean, on by default); `Workflow.PayerHistory.AtBooking` (a Boolean, on: read when an appointment is booked or moved);
