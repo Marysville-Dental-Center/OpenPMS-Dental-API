@@ -415,7 +415,8 @@ once the job does all of the above for it; `InsBatchVerifyChangeInsHist` include
 listed only with the feature `RecallsArea` on `/recalls` (the one recall rule, decision 2026-12-12).
 
 **The payer's history and frequency limits** (feature `PayerHistory` on `/workflow/jobs`, decision 2026-12-19;
-the setting `Workflow.PayerHistory.Enabled`, off until the practice turns it on). Before a visit, the job reads
+the setting `Workflow.PayerHistory.Enabled`, on by default, decision 2026-12-19, "The payer's history: the open
+questions"; it acts only for a payer the insurance check already reaches). Before a visit, the job reads
 from the payer what it has on record of the patient's services and the plan's frequency limits, and records them
 in the program's own model, so that the program's estimate shows what the patient will owe: a planned procedure
 whose limit is met has an insurance estimate of $0 (the program's "Frequency Limitation"), and the treatment
@@ -462,7 +463,8 @@ plan's patient portion is then its whole fee (less a PPO write-off, by the progr
   One missing or different: with `Workflow.PayerHistory.SetLimits` `Set` (the default), the plan's rows are written
   as Edit Benefits saves them (a code group's row when the payer gives the same limit for every code of a group shown
   in frequencies that it lists, else a row for the code; the insurance edit log, a security log `InsPlanEdit`
-  entry, a dated line in the plan's note, event `benefit.created` or `benefit.updated`); with `AlertOnly`, the rows
+  entry, a dated line in the plan's note, event `benefit.created` or `benefit.updated`) and an `Info` alert
+  `frequency_set.<PlanNum>` says what changed (as the COB rule's `cob_rule_set`); with `AlertOnly`, the rows
   stay and the alert `frequency_differs.<PlanNum>` lists what differs, resolved by itself when they agree.
 - *A limit Open PMS cannot hold* (more than one service in a period of years or months other than 12 months, more
   than one benefit year, a lifetime count, a period it does not know) or a remaining count of 0 that the recorded
