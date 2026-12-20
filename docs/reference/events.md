@@ -235,6 +235,8 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `claim.sent` | `/claims` | A claim was marked sent. | `ClaimView` |
 | `claim.received` | `/claims` | A claim was received: every procedure on it has its insurance payment entered. | `ClaimView` |
 | `claim.owner.updated` | `/claims` | The component that owns the claims area changed. | `ClaimView` |
+| `claim.seathold.released` | `/claims` | Procedures held for their seat were released and their claims dated. | `ClaimView` |
+| `claim.seathold.updated` | `/claims` | A person chose to keep a claim waiting for its seat. | `ClaimView` |
 | `claimproc.updated` | `/claimprocs` | A claim procedure was updated. | `ClaimView`, `AccountModule`, `TPModule` |
 | `claimproc.deleted` | `/claimprocs` | A claim procedure was deleted. | `ClaimView`, `AccountModule`, `TPModule` |
 | `claimproc.created` | `/claimprocs` | A claim procedure row was created by an action (supplemental payments). | `ClaimView`, `AccountModule`, `TPModule` |

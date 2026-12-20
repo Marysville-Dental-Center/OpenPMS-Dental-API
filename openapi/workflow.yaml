@@ -1344,6 +1344,27 @@ paths:
           `NeedsPerson` alert in the work list (`OpenClaim`, or `CompleteAttachments` for the provider), resolved when the
           cause clears. Resend (`resendClaim`) and retry (`retryClaim`) are a person's sends of the same kind; a failed
           delivery is retried by software by its class (`ClearinghouseFailureClass`).
+        - *Claims dated on the seat* (feature `ClaimSeatDate` on `/claims`, decision 2026-12-19;
+          `createClaimsFromProcedures`): each `ClaimSubmission` pass first releases the holds whose seat is done, then
+          sends. A hold is released when a procedure of a seat code of its code group (`Workflow.SeatDate.CodeGroups`) is
+          completed for the same patient, dated on or after the preparation, its teeth overlapping the held procedures'
+          (the same tooth; a tooth range covering them; the same arch or quadrant; a seat code charted with no tooth, arch
+          or quadrant matches every held procedure of its group for the patient); units seated on different days are
+          released on their own days, each part split onto its own claims. The release is `releaseClaimSeatHold` `On`
+          `Seat` under the job's acting user, so the claim waiting to send is sent in the same pass. The pass reads what
+          is completed, not what happened since the last pass, so seats completed while the implementation was down are
+          released when it is back, each once, dated on the seat's own date. A claim held open in Edit Claim is left to
+          the next pass. A claim waiting for its seat is never sent, whatever its status. **Two alerts per hold**, each a
+          `NeedsPerson` alert with `Action` `OpenClaim` on the held claim, kept equal to its condition and resolved by
+          itself once a seat is booked again or completed (owner, 2026-12-19): *not booked*
+          (`claim_seat_not_booked.<HoldNum>`), when `Workflow.SeatDate.NotBookedDays` days (14 by default) have passed
+          since the preparation (or since a person chose to keep waiting, `waitClaimSeatHold`) and no scheduled
+          appointment of the patient holds a planned procedure of a seat code of the group with overlapping teeth;
+          *seat missed* (`claim_seat_missed.<HoldNum>`), when the day of the seat appointment the hold last saw booked has
+          passed, the seat code is not completed and no seat is booked for a later day (the appointment broken, deleted
+          or moved without the code done). At most one of the two is open for a hold; a missed seat replaces the
+          not-booked alert. A person settles either by booking the seat, by keeping it waiting (`waitClaimSeatHold`) or
+          by sending the claim on the preparation date (`releaseClaimSeatHold` `On` `PrepDate`).
 
         A job type with `Availability: WaitingForBillingEngine` is listed so clients can show it, but a job of
         that type cannot be enabled until the implementation has the billing engine.

@@ -1408,7 +1408,25 @@ components:
         constants of the booking rules; its policies are the rules themselves (`/scheduling/rules`). `Workflow` also holds
         `Workflow.CobRule.SetFromPayer` (a Boolean, on by default, changed with `WorkflowSetup`): whether a plan's COB rule is
         set from a payer's site when an eligibility answer from that site names the plan's coordination of benefits rule and
-        it differs from the plan's, or only an alert raised (decision 2026-12-19).
+        it differs from the plan's, or only an alert raised (decision 2026-12-19). `Workflow` holds too the claims dated on
+        the seat (feature `ClaimSeatDate` on `/claims`, decision 2026-12-19; `createClaimsFromProcedures`), changed with
+        `WorkflowSetup`, under the group "Claims dated on the seat": `Workflow.SeatDate.Payers` (a `Choice`: `Recognised`,
+        the default, the payers the implementation itself recognises as dating these claims on the delivery, with the
+        carriers of `Workflow.SeatDate.Carriers` added; `Listed`, only the carriers of `Workflow.SeatDate.Carriers`; `Off`,
+        no claim is dated on the seat); `Workflow.SeatDate.Carriers` (a `ReferenceList` of `Carrier`, empty by default);
+        `Workflow.SeatDate.RecognisedCarriers` (`Derived`, a `ReferenceList` of `Carrier`: the practice's carriers the
+        implementation recognises now, so staff see what `Recognised` means); `Workflow.SeatDate.CodeGroups` (a
+        `ProcedureCodeGroups`: which seat codes release which preparation codes, default below); and
+        `Workflow.SeatDate.NotBookedDays` (an `Integer` of days, 1 to 365, default 14: a held claim with no seat
+        appointment booked this many days after its preparation, or after a person chose to keep waiting, raises the
+        not-booked alert). A claim follows the rule when its coverage's carrier is one of those the setting names. The
+        default code groups, each a name, the preparation codes it holds and the seat codes that release them, written
+        with the program's own no-fee codes (a practice edits them and adds its own): *Crowns*, D2710-D2794,
+        D6058-D6067, D6082-D6084, D6086-D6088, D6094, D6097, released by N4118, N4119 or N4136; *Bridges*,
+        D6205-D6252, D6545-D6549, D6600-D6634, D6710-D6792, D6794, D6068-D6077, D6098, D6099, D6120-D6123, D6194,
+        D6195, released by N4127; *Dentures and partials*, D5110-D5140, D5211-D5228, D5282-D5286, released by N4120 or
+        N4121; *Veneers*, D2960-D2962, released by N4108; *Cast posts and cores*, D2952, D2953, released by N4106.
+        Interim (provisional) codes placed on the preparation day are left out.
     SystemSettingKind:
       type: string
       enum: [Setting, Derived, Constant]
@@ -1417,11 +1435,12 @@ components:
         server, as a count), never set here. `Constant`: the server's fixed value, documented here.
     SystemSettingType:
       type: string
-      enum: [Integer, Boolean, Duration, Text, TextList, Choice, Weekdays, Reference, ReferenceList]
+      enum: [Integer, Boolean, Duration, Text, TextList, Choice, Weekdays, Reference, ReferenceList, ProcedureCodeGroups]
       description: >-
         How a value is written: `Integer` a JSON integer; `Boolean`; `Duration` an `HH:MM:SS` string; `Text` a string; `TextList` an array
         of strings; `Choice` one of `Choices`' values; `Weekdays` an array of weekday names (`Monday`...); `Reference` the key (`...Num`)
-        of a record of `ReferenceKind`, or `null`; `ReferenceList` an array of such keys. More types may be added; a client shows one it
+        of a record of `ReferenceKind`, or `null`; `ReferenceList` an array of such keys; `ProcedureCodeGroups` an array of
+        `SystemProcedureCodeGroup` (added 2026-12-19 with `Workflow.SeatDate.CodeGroups`). More types may be added; a client shows one it
         does not know as read only.
     SystemSettingReferenceKind:
       type: string
@@ -1429,6 +1448,18 @@ components:
       description: >-
         The kind of record a `Reference` entry names. `Definition` is a definition of the category `DefinitionCategory` names. More kinds
         may be added; a client shows an entry of a kind it does not know as read only.
+    SystemProcedureCodeGroup:
+      type: object
+      description: >-
+        One group of a `ProcedureCodeGroups` value: procedures whose codes are `PrepCodes` wait for a procedure of one of
+        `SeatCodes` (decision 2026-12-19). A code is written as the practice's `ProcCode`; a range `D2710-D2794` takes every code
+        from the first to the last, compared as text, both of the same length. A code may be in the `PrepCodes` of one group only
+        (`422` `invalid_setting_value` otherwise); a code the practice does not have is kept and matches nothing.
+      required: [Name, PrepCodes, SeatCodes]
+      properties:
+        Name: {type: string, minLength: 1, maxLength: 100, description: 'What staff call the group (Crowns, Bridges).'}
+        PrepCodes: {type: array, minItems: 1, maxItems: 200, items: {type: string, maxLength: 31, pattern: '^[^\s,]+(-[^\s,]+)?$'}}
+        SeatCodes: {type: array, minItems: 1, maxItems: 50, items: {type: string, maxLength: 15, pattern: '^[^\s,-]+$'}}
     SystemSetting:
       type: object
       required: [Key, Part, Group, Order, Label, Kind, Type]

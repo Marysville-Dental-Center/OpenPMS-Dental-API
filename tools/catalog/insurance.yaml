@@ -384,6 +384,16 @@ domains:
         create_request: ClaimWithProcs
         read_only: [ClaimFee, InsPayEst, InsPayAmt, DedApplied, WriteOff, ClaimIdentifier, OrigRefNum, CorrectionType]
         exclude: [AttachedImages, AttachedModels]
+        computed:
+          SeatHold:
+            description: >-
+              Feature `ClaimSeatDate` (decision 2026-12-19, "Claims dated on the seat"). The seat hold of the claim's
+              procedures: present while the claim waits for its procedures' seat (`State` `Waiting`), and after it was
+              released, so a reader sees why the claim's dates differ from the chart's; null for a claim whose procedures were
+              never held. Not a column: the implementation keeps holds in its own records.
+            oneOf:
+              - {$ref: '#/components/schemas/ClaimSeatHold'}
+              - {type: 'null'}
         permissions: {read: [ClaimView], create: [ClaimEdit], update: [ClaimEdit, ClaimSentEdit], delete: [ClaimDelete]}
         billing_write: [create, update, delete]
         descriptions:
@@ -472,7 +482,7 @@ domains:
               For claims sent outside the clearinghouse (printed and mailed, or through a payer's own site): sets
               the status to Sent with `DateSent` (and `DateSentOrig` the first time) and records an electronic
               transaction row of the matching kind, as the client does when it prints or sends a claim. Claims
-              sent through `clearinghouse/batches` are marked by that part.
+              sent through `clearinghouse/batches` are marked by that part. **A claim waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`).
             permission: [ClaimSend]
             billing_write: true
             event: claim.sent
@@ -555,6 +565,23 @@ domains:
               missing data, shown without that heading) stay in `Messages`. Emits `claim.created` for each
               claim. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the
               program owns the area (`getClaimsOwner`).
+
+              **Claims dated on the seat** (feature `ClaimSeatDate` on `/claims`, decision 2026-12-19). Some payers date a
+              crown, bridge, denture and the like on the day it is delivered (seated), not on the day it was prepared. For a
+              claim whose payer follows that rule (the setting `Workflow.SeatDate.Payers`), the procedures whose codes are a
+              code group's preparation codes (`Workflow.SeatDate.CodeGroups`) go on a claim of their own, one per patient,
+              coverage and preparation date, and the other procedures stay on the claim the program would make, as now; a
+              call may so make more claims than the program would, each with its log, in `Claims` in the order made (the
+              other procedures' claim first). The procedures' own claim is not sent until the seat: one that would start
+              `W` starts `U` instead, without `DateSent`, and carries a seat hold (`SeatHold`, `State` `Waiting`); one that
+              starts `H` or `U` (a secondary, a tertiary, `Other`) keeps its status and follows the same hold, since the
+              hold is on the procedures, whatever claim they are on. When a seat code of the group is already completed for
+              the same patient and teeth, dated on or after the preparation (a seat on the same day included), the claim is
+              not held: it is made dated on the seat, as the release below dates it. The claims of the procedures of a hold
+              already released are made dated on its seat, so a later claim (a secondary made after the primary was
+              received, an `Other`) carries the primary's date. `SeatHeldClaimNums` lists the claims made held. Medical
+              claims, pre-authorizations, `OrthoAuto` and `RepeatCharge` claims are never split or held. Claims made
+              before the feature was turned on are left as they are.
             permission: [ClaimView]
             billing_write: true
             request:
@@ -671,7 +698,7 @@ domains:
               procedures.", `ClaimMedReceivedForcePrimaryStatus`), where the program asks it (Edit Claim, the ERA claim
               payment window, `createClaimsFromProcedures` `Others`). Emits `claim.sent` for each claim. Feature
               `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area. Every send refuses
-              with `422` and the program's words what `x837Controller.CanMakeSender` refuses (S16).
+              with `422` and the program's words what `x837Controller.CanMakeSender` refuses (S16). **A claim waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`).
             permission: [ClaimSend]
             billing_write: true
             request:
@@ -694,7 +721,7 @@ domains:
               not `S` before and is `S` now, it is received as no payment as `sendClaims` states it, and the next insurance's
               question follows as there (`next_insurance_claims` or `primary_claims`, `409` `question` asked before anything
               is written, answered in `Answers`). Edit Claim's next-insurance prompt after a payment typed in the window is
-              `receiveClaimPayment`'s, not this one's. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`.
+              `receiveClaimPayment`'s, not this one's. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`. **A claim waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`).
             permission: [ClaimSend]
             billing_write: true
             if_match: true
@@ -745,7 +772,7 @@ domains:
               it (decision 2026-12-16): the question `next_insurance_claims`, answered in `Answers`, before anything is
               written. Claims printed from that question's `Print` are marked with `AskNextInsurance` false: received as
               no payment if needed, not asked again, as the program prints them. Emits `claim.sent`. Feature
-              `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area.
+              `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area. **A claim waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`).
             permission: [ClaimSend]
             billing_write: true
             request:
@@ -787,7 +814,7 @@ domains:
               **`Context` `NextInsuranceRecalc`** (decision 2026-12-17, S12): Edit Claim's OK after a payment recalculating
               the next insurance's claims (`Claims.CalculateAndUpdate`, which checks nothing): only the recalculation, with
               `Recalculate` true and no other change (`422` otherwise), no `ClaimSentEdit` or `PreAuthSentEdit` check and no
-              security log; `ClaimView`, the permission Edit Claim is opened with. Emits `claim.updated`. Feature `ClaimsArea` on `/claims`.
+              security log; `ClaimView`, the permission Edit Claim is opened with. Emits `claim.updated`. Feature `ClaimsArea` on `/claims`. **A claim waiting for its seat** (feature `ClaimSeatDate`): the save may change anything Edit Claim changes but the status, which stays `U` while the hold waits (`409` `claim_seat_held` for another `ClaimStatus`); a person sends it without the seat with `releaseClaimSeatHold` `On` `PrepDate`. A row's `ProcDate` the window sends is saved as sent; the release dates every row again.
             permission: [ClaimView]
             billing_write: true
             if_match: true
@@ -1031,6 +1058,81 @@ domains:
             if_match: true
             response: none
             response_description: Taken back.
+          - name: SeatHolds
+            scope: collection
+            method: GET
+            operationId: listClaimSeatHolds
+            summary: List the claims waiting for their procedures' seat.
+            description: >-
+              Feature `ClaimSeatDate` (decision 2026-12-19). The holds of claims dated on the seat
+              (`createClaimsFromProcedures`, "Claims dated on the seat"), oldest preparation first, for the client's list of
+              claims waiting for a seat: each with its held claim, whether a seat is booked and the alert open for it. A
+              record named here is named in `References` as the other lists name them.
+            permission: [ClaimView]
+            query:
+              - {name: State, description: '`Waiting` (the default) or `Released`.', schema: {type: string, enum: [Waiting, Released]}}
+              - {name: PatNum, description: 'Only this patient''s.', schema: {type: integer, format: int64, minimum: 1}}
+              - ClinicNum
+            response: ClaimSeatHoldList
+          - name: ReleaseSeatHold
+            scope: item
+            method: POST
+            operationId: releaseClaimSeatHold
+            summary: Release a claim waiting for its seat, on the seat or on the preparation date.
+            description: >-
+              Feature `ClaimSeatDate` (decision 2026-12-19). What the implementation does by itself when a seat code is
+              completed, done now by a person, or a person's choice to send the claim without the seat. `On` `Seat`: a seat
+              procedure of the hold's code group, completed, of the same patient, its teeth overlapping the held procedures'
+              and dated on or after their preparation (`SeatProcNum`, or the one that matches); `409` `seat_not_completed`
+              when none does. `On` `PrepDate`: the claims keep their dates, the preparation's. `ProcNums` releases only those
+              of the hold's procedures (a crown seated before the others); left out, all that match (`Seat`) or all
+              (`PrepDate`). **The release**, the same by hand and by the implementation: the released procedures are split
+              onto claims of their own first when their claims hold others still waiting (`splitClaim`, the program's
+              `InsertSplitClaim`, on each of their claims); then each claim of them that is not a pre-authorization and is
+              `U`, `W`, `H` or `I` is dated and set as the program's multi-visit groups do it when their last procedure is
+              completed (`ProcMultiVisits.UpdateGroupForProc`): for `Seat`, every row's `ProcDate` and the claim's
+              `DateService` the seat procedure's date; the status `W` (with `DateSent` today, as a new claim waiting to send
+              has it), or `H` for a claim not primary when a primary claim is on the same procedures; its estimates computed
+              again for its new date as Edit Claim's OK recalculates them (`Claims.CalculateAndUpdate`), so a seat in
+              another benefit year counts there; and the security log Edit Claim's save writes ("Claim saved for", the
+              claim's edit permission) under the caller. The chart's and the ledger's procedure dates do not change. The
+              hold is released for those procedures and its alerts resolved. The `ClaimSubmission` job then sends the
+              claim waiting to send. `409` `claim_not_held` when the claim has no waiting procedures. Emits
+              `claim.seathold.released` and `claim.updated` for each claim written. A claim another user holds open in
+              Edit Claim is refused (`409` `claim_in_edit`), as the implementation's own release skips it until the next
+              pass.
+            permission: [ClaimEdit]
+            billing_write: true
+            if_match: true
+            etag: true
+            event: claim.seathold.released
+            event_description: Procedures held for their seat were released and their claims dated.
+            request:
+              type: object
+              required: [On]
+              properties:
+                On: {type: string, enum: [Seat, PrepDate], description: 'Date the claims on the seat, or keep the preparation date.'}
+                SeatProcNum: {type: [integer, 'null'], format: int64, description: 'For `Seat`: the seat procedure; the matching one when left out.'}
+                ProcNums: {type: [array, 'null'], items: {type: integer, format: int64}, description: 'Only these of the hold''s procedures.'}
+            response: ClaimSeatHoldReleaseResult
+            response_description: The claims written.
+          - name: WaitForSeat
+            scope: item
+            method: POST
+            operationId: waitClaimSeatHold
+            summary: Keep a claim waiting for its seat, and start the not-booked count again.
+            description: >-
+              Feature `ClaimSeatDate` (decision 2026-12-19). A person's answer to the not-booked or seat-missed alert when
+              the patient will come back for the seat later: the hold's `WaitFrom` becomes today, the appointment it last saw
+              booked is forgotten, and its open alert is resolved; the not-booked alert is raised again only when
+              `Workflow.SeatDate.NotBookedDays` more days pass with no seat booked. Writes nothing in the practice
+              database. `409` `claim_not_held` when the claim has no waiting procedures. Emits `claim.seathold.updated`.
+            permission: [ClaimEdit]
+            if_match: true
+            etag: true
+            event: claim.seathold.updated
+            event_description: A person chose to keep a claim waiting for its seat.
+            response: self
           - name: ReassignReferences
             scope: collection
             method: POST
@@ -1156,6 +1258,76 @@ domains:
               ErrorTitle:
                 type: [string, "null"]
                 description: 'The heading the program shows the error under (its message box''s: "Secondary Claim Error" or "Tertiary Claim Error"); absent or null with no error.'
+              SeatHeldClaimNums:
+                type: array
+                items: {type: integer, format: int64}
+                description: >-
+                  Feature `ClaimSeatDate`: the claims of `Claims` made held until their procedures' seat (each claim's
+                  `SeatHold`); absent or empty when none was. A client opens the other claims as before and shows these as
+                  waiting for the seat.
+          ClaimSeatHold:
+            type: object
+            description: >-
+              Feature `ClaimSeatDate` (decision 2026-12-19). Procedures prepared on one day whose claim waits for their seat
+              (delivery), and how it ended. The hold is on the procedures: every claim of them, of any coverage, follows it.
+            required: [HoldNum, State, PrepDate, ProcNums, SeatCodes, DateTimeCreated]
+            properties:
+              HoldNum: {type: integer, format: int64}
+              State: {type: string, enum: [Waiting, Released], description: '`Waiting` until every procedure of the hold is released.'}
+              Group: {type: [string, 'null'], maxLength: 100, description: 'The name of the code group that held them (`Workflow.SeatDate.CodeGroups`), as it was then.'}
+              PrepDate: {type: string, format: date, description: 'The procedures'' date (the preparation), which the chart and the ledger keep.'}
+              ProcNums:
+                type: array
+                items: {type: integer, format: int64}
+                description: The procedures held (still waiting while `State` is `Waiting`; all of them once released).
+              SeatCodes:
+                type: array
+                items: {type: string, maxLength: 15}
+                description: The procedure codes whose completion releases them, from the code group.
+              WaitFrom: {type: [string, 'null'], format: date, description: 'The day the count toward the not-booked alert starts: `PrepDate`, or the day a person chose to keep waiting (`waitClaimSeatHold`).'}
+              SeatBooked:
+                type: [object, 'null']
+                description: The scheduled appointment holding a seat code for these procedures, the earliest; null when none is booked.
+                required: [AptNum, AptDateTime]
+                properties:
+                  AptNum: {type: integer, format: int64}
+                  AptDateTime: {type: string, format: date-time}
+              AlertDate: {type: [string, 'null'], format: date, description: 'While no seat is booked: the day the not-booked alert is raised (`WaitFrom` plus `Workflow.SeatDate.NotBookedDays`); null while one is booked or after release.'}
+              DateTimeCreated: {type: string, format: date-time, description: 'When the hold was made (UTC).'}
+              Released:
+                type: array
+                description: Each release, in order; a hold whose units are seated on different days has one per day.
+                items:
+                  type: object
+                  required: [ProcNums, On, DateTimeReleased]
+                  properties:
+                    ProcNums: {type: array, items: {type: integer, format: int64}}
+                    On: {type: string, enum: [Seat, PrepDate, ClaimGone], description: '`Seat`: dated on the seat. `PrepDate`: a person released it on the preparation date. `ClaimGone`: the procedures are on no claim to hold any more (the claim deleted or cancelled, a procedure no longer completed).'}
+                    SeatProcNum: {type: [integer, 'null'], format: int64, description: 'The seat procedure, for `Seat`.'}
+                    SeatDate: {type: [string, 'null'], format: date, description: 'The date the claims took, for `Seat`: the seat procedure''s date.'}
+                    ClaimNums: {type: array, items: {type: integer, format: int64}, description: 'The claims dated and released (a part released alone is split onto its own claims first).'}
+                    UserNum: {type: [integer, 'null'], format: int64, description: 'Who released it: the person, or the user the claims job acts as.'}
+                    DateTimeReleased: {type: string, format: date-time}
+          ClaimSeatHoldListItem:
+            type: object
+            required: [ClaimNum, PatNum, Hold]
+            properties:
+              ClaimNum: {type: integer, format: int64, description: 'The held claim of the hold''s first coverage (the one released to waiting to send).'}
+              PatNum: {type: integer, format: int64}
+              ClinicNum: {type: integer, format: int64}
+              Hold: {$ref: '#/components/schemas/ClaimSeatHold'}
+              Alert: {type: [string, 'null'], enum: [NotBooked, SeatMissed, null], description: 'The alert open for the hold, if any.'}
+          ClaimSeatHoldList:
+            type: object
+            required: [Items, ServerDateTime]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/ClaimSeatHoldListItem'}}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+          ClaimSeatHoldReleaseResult:
+            type: object
+            required: [Claims]
+            properties:
+              Claims: {type: array, items: {$ref: '#/components/schemas/Claim'}, description: 'Every claim written: the claims released and, when only some units were released, the claims split from them and the ones left held.'}
           ClaimValidation:
             type: object
             required: [ClaimNum, CanSend, MissingData, Warnings]
@@ -1475,7 +1647,9 @@ domains:
             at the procedure's `DateEntryC`. `ProcFieldsToRows`, Edit Procedure's save carrying the procedure's date,
             provider and clinic to its rows, rows on claims included (`FormProcEdit`, `TrySetProvFromProc`), and Edit All
             Procedures' (`FormProcEditAll`): `ProcDate`, `ProvNum` and `ClinicNum`; none, as the program checks none at this
-            step beyond the procedure's own edit, which the window checked before.
+            step beyond the procedure's own edit, which the window checked before. A row on a claim dated on its seat
+            (feature `ClaimSeatDate`: its procedure's hold released `On` `Seat`) keeps its `ProcDate`, the seat's, and takes
+            the provider and clinic.
           delete: >-
             Refused with 409 if the row is attached to an insurance payment, has supplemental payments, is the
             last procedure on its claim, or is an estimate the client manages (`estimate_managed`; the `Context` cases
