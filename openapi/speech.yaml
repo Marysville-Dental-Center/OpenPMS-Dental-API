@@ -1153,7 +1153,7 @@ components:
         system (ICD-10-CM, SNOMED CT, SNODENT) is set. `PlannedTreatment` is treatment planned; `CompletedTreatment`
         treatment said to be done (the client completes the planned procedure it matches, and records one with no
         match as existing work, never as a billed procedure); `ExistingWork` work found in the mouth or a missing
-        tooth; `Finding` something found with no treatment planned (a condition on the chart with the practice's
+        tooth, done here (`DoneHere`, `EC`) or elsewhere (`EO`); `Finding` something found with no treatment planned (a condition on the chart with the practice's
         condition code, and a line in the clinical note). A finding said with a plan is the planned item's `Words`.
         Every item needs its CDT code: one the model could not choose has `CodeNum` 0 and its `Question`, never an
         invented code (a `CodeNum` not in the list sent is refused, `422` `draft_unusable`).
@@ -1174,10 +1174,16 @@ components:
               PriorityDefNum: {type: integer, format: int64, minimum: 0, description: 'From `Context.Priorities` when said; 0 otherwise.'}
               PrognosisDefNum: {type: integer, format: int64, minimum: 0, description: 'From `Context.Prognoses` when said; 0 otherwise.'}
               Words: {type: string, description: 'The provider''s finding in their own words, never rephrased; empty when none was said. Looked for in the transcript like a quote: not found, the item is not `Verified`.'}
+              DoneHere: {type: boolean, description: 'True only when the provider said the work was done at this practice ("done here"), from what was said and never guessed; the client records existing work as Existing Current Provider (`EC`) when true, Existing Other (`EO`) when false.'}
+              DoneHereQuote:
+                description: 'The words that say it was done here, checked like any quote (not found: the item is not `Verified`); null when `DoneHere` is false.'
+                oneOf:
+                  - {$ref: '#/components/schemas/SpeechDraftQuote'}
+                  - {type: 'null'}
               Note: {type: [string, 'null'], description: Anything else said about the item; empty for nothing.}
               Question: {type: [string, 'null'], description: 'What is uncertain about this item ("porcelain or zirconia?"), with no choice made; empty for nothing (null in drafts of the first shape).'}
               Quotes: {type: array, items: {$ref: '#/components/schemas/SpeechDraftQuote'}}
-              Verified: {type: boolean, description: 'At least one quote, every quote found, and `Words` found when it has any.'}
+              Verified: {type: boolean, description: 'At least one quote, every quote found, `Words` found when it has any, and `DoneHereQuote` found when `DoneHere`.'}
               ProcCode: {type: [string, 'null'], deprecated: true, description: 'The code of `CodeNum`, null for none: the first shape''s field, kept within v1. Use `CodeNum`.'}
               Tooth: {type: [string, 'null'], deprecated: true, description: '`ToothNum`, null when empty: the first shape''s field, kept within v1.'}
               Priority: {type: [integer, 'null'], deprecated: true, description: 'Always null now: the first shape''s field, kept within v1. Use `PriorityDefNum`.'}
@@ -1338,8 +1344,9 @@ components:
         Fast:
           type: object
           description: >-
-            Fast output per kind of draft: the provider's fast mode, faster at a premium price, on for the kinds a
-            reviewer waits for chairside (treatment plans and completed procedures). Asked only on a model that has
+            Fast output per kind of draft, a setting staff change: the provider's fast mode, faster at a premium
+            price, on by default for the kinds a reviewer waits for chairside (treatment plans and completed
+            procedures). Asked only on a model that has
             fast mode; on another the draft is made at standard speed.
           properties:
             Summary: {type: boolean}
