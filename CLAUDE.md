@@ -45,6 +45,9 @@ above. Where the two differ, the repository's own rule wins.
   reversible steps, make the reasonable choice and say what you assumed.
 - **Automate as much as possible; minimize staff tasks.** Software finishes its own work; a staff task is
   created only where a person must decide or act.
+- **Know before the visit** (owner, 2026-12-20). Learn all that can be known before a patient's visit (coverage, the
+  payer's history and limits, what the patient will owe) and put it in front of staff, ready to act on, so the
+  practice can tell patients and parents up front and prevent write-offs.
 - **Everything local.** Systems run on the practice's own servers and network and depend on no vendor's
   servers to work; nothing phones home; every outside integration is off until the practice turns it on.
 - **One authoritative home for each kind of data**, and one writer per table; other systems go through it.
