@@ -48,11 +48,12 @@ above. Where the two differ, the repository's own rule wins.
 - **Know before the visit** (owner, 2026-12-20). Learn all that can be known before a patient's visit (coverage, the
   payer's history and limits, what the patient will owe) and put it in front of staff, ready to act on, so the
   practice can tell patients and parents up front and prevent write-offs.
-- **Staff see records by what they recognise, not internal numbers** (owner, 2026-12-20). Text staff read names a
-  record as they know it (patient, date, code and tooth, carrier, amount), or carries a record reference that is named
-  when read; a number stays only where staff type or search it. Screens that show stored text name its numbers when
-  they display it. Working text already stored was rewritten once; records of what happened (the audit trail, task
-  history) stay as written and are named on display.
+- **Names where staff look, IDs where Claude reads** (owner, 2026-12-20). Text staff see directly (screens, tasks,
+  alerts, Workflow, messages, printouts for staff) names a record as they know it (patient, date, code and tooth,
+  carrier, amount), or carries a record reference that is named when read; IDs are too opaque for staff, and a number
+  stays only where staff type or search it. Records read mostly by Claude or by tools (the audit trail, logs) store IDs
+  and may show them; they need not be named on display, and never store a patient's name. Working text already stored
+  was rewritten once; records of what happened stay as written.
 - **Everything local.** Systems run on the practice's own servers and network and depend on no vendor's
   servers to work; nothing phones home; every outside integration is off until the practice turns it on.
 - **One authoritative home for each kind of data**, and one writer per table; other systems go through it.
