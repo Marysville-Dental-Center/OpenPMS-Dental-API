@@ -110,7 +110,7 @@ Request body (`application/json`): object
 
 **List what must be printed and mailed, oldest first.**
 
-Without `State`, lists mailings waiting to be printed or mailed. Each holds a print-ready packet: the claim form, the attachments that could not go another way, and a mailing label with the payer's claims address.
+Without `State`, lists mailings waiting to be printed or mailed. Each holds a print-ready packet: the claim form, the attachments that could not go another way, and a mailing label with the payer's claims address. The claim's attached pictures (JPEG, PNG, BMP, GIF) are printed each on a page of its own; with Feature `AttachmentPages` on `/clearinghouse/mailings`, so is every page of an attached PDF (in its own size, fitted to a letter page) and every frame of an attached TIFF, for mail and for fax alike (decision 2026-12-20). Without the feature, a claim with an attached PDF or TIFF fails to send.
 
 Operation: `listClearinghouseMailings` · since 1.0 · permission: `ClaimSend`
 
@@ -338,7 +338,7 @@ A packet to print and mail. Its `Address` is where it goes: for a payer with car
 | `PayerNum` | integer (int64), or null |  |
 | `ClinicNum` | integer (int64), or null |  |
 | `Address` | [ClearinghouseAddress](#clearinghouseaddress) | **required** |
-| `Contents` | array of one of `ClaimForm`, `Eob`, `Images`, `Narrative`, `CoverLetter`, `Label` | **required** · What the packet holds: the claim form, attachment images, a cover letter referring to the claim already sent another way, the label; `Eob` (added within v1, decision 2026-12-19): the explanation of benefits of the claim's primary insurance, printed after a secondary claim's form. A client ignores a value it does not know. |
+| `Contents` | array of one of `ClaimForm`, `Eob`, `Images`, `Narrative`, `CoverLetter`, `Label` | **required** · What the packet holds: the claim form, attachment images (with Feature `AttachmentPages`, the pages of attached PDFs and TIFFs among them, decision 2026-12-20), a cover letter referring to the claim already sent another way, the label; `Eob` (added within v1, decision 2026-12-19): the explanation of benefits of the claim's primary insurance, printed after a secondary claim's form. A client ignores a value it does not know. |
 | `ClaimFormName` | string, or null | The claim form layout used, for example `ADA 2024`. |
 | `Pages` | integer |  |
 | `State` | [ClearinghouseMailingState](enums.md#clearinghousemailingstate) | **required** |

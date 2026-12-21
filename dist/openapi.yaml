@@ -84631,7 +84631,11 @@ paths:
       operationId: listClearinghouseMailings
       summary: List what must be printed and mailed, oldest first.
       description: 'Without `State`, lists mailings waiting to be printed or mailed. Each holds a print-ready packet: the
-        claim form, the attachments that could not go another way, and a mailing label with the payer''s claims address.'
+        claim form, the attachments that could not go another way, and a mailing label with the payer''s claims address. The
+        claim''s attached pictures (JPEG, PNG, BMP, GIF) are printed each on a page of its own; with Feature `AttachmentPages`
+        on `/clearinghouse/mailings`, so is every page of an attached PDF (in its own size, fitted to a letter page) and every
+        frame of an attached TIFF, for mail and for fax alike (decision 2026-12-20). Without the feature, a claim with an
+        attached PDF or TIFF fails to send.'
       tags:
       - Clearinghouse deliveries
       x-since: '1.0'
@@ -106398,9 +106402,10 @@ components:
           $ref: '#/components/schemas/ClearinghouseAddress'
         Contents:
           type: array
-          description: 'What the packet holds: the claim form, attachment images, a cover letter referring to the claim already
-            sent another way, the label; `Eob` (added within v1, decision 2026-12-19): the explanation of benefits of the
-            claim''s primary insurance, printed after a secondary claim''s form. A client ignores a value it does not know.'
+          description: 'What the packet holds: the claim form, attachment images (with Feature `AttachmentPages`, the pages
+            of attached PDFs and TIFFs among them, decision 2026-12-20), a cover letter referring to the claim already sent
+            another way, the label; `Eob` (added within v1, decision 2026-12-19): the explanation of benefits of the claim''s
+            primary insurance, printed after a secondary claim''s form. A client ignores a value it does not know.'
           items:
             type: string
             enum:
