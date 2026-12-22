@@ -690,12 +690,12 @@ domains:
             type: object
             description: >-
               The one entry is a new Edit Procedure window's, sent with every field the window shows. Its fee is `ProcFee`
-              as shown; left out, the fee of its code and provider.
+              as shown; left out, the fee of its code and provider. A planned fee that is neither the opened nor the sent
+              provider's was typed, and needs `ProcTPEditFee`.
             properties:
               ProvNumOpened: {type: integer, format: int64, minimum: 1, description: 'The provider the window opened with, when the person picked another: the fee may then follow (`provider_fee`). Left out: not changed.'}
               Signature: {$ref: '#/components/schemas/ProcNoteSignature'}
               IsQuickAdd: {type: boolean, default: false, description: 'A quick charge of the account: no completion permission of its own, and no sales tax.'}
-              IsFeeTyped: {type: boolean, default: false, description: 'A person typed the fee.'}
               Answers: {$ref: '#/components/schemas/ProcedureAnswers'}
           ProceduresWritten:
             type: object
