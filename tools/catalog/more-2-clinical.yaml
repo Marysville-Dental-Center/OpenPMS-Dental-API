@@ -259,7 +259,7 @@ domains:
         exclude: [GlidewellProduct]
         create_required: [LabCaseNum, PatNum]
         read_only: [LabCaseNum, PatNum]
-        permissions: {read: [AppointmentsModule, ChartModule], create: [AppointmentsModule, ChartModule], update: [AppointmentsModule, ChartModule], delete: [AppointmentsModule, ChartModule]}
+        permissions: {read: [AppointmentsModule, ChartModule, TPModule], create: [AppointmentsModule, ChartModule, TPModule], update: [AppointmentsModule, ChartModule, TPModule], delete: [AppointmentsModule, ChartModule, TPModule]}
 
   - tag: Mount Layouts
     description: >-
