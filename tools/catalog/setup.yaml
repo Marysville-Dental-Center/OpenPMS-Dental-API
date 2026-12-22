@@ -53,7 +53,8 @@ domains:
             adjustment type's default percent.
           update: >-
             Hiding a definition (`IsHidden`) is refused as in `hideDefinition`. An adjustment type's `ItemValue` does not change.
-            When the hidden one is the preference `TpUnearnedType`, the preference moves to another shown one.
+            When the hidden one is the preference `TpUnearnedType`, the preference moves to the first other shown one marked `X`,
+            else to the first shown one.
           delete: >-
             Only claim custom tracking, claim error codes, insurance payment types, supply categories, account quick charges,
             auto note categories, employee titles, online booking appointment types and eClipboard images: any other category is
@@ -66,7 +67,7 @@ domains:
             description: >-
               Refused with 409 for a category whose rows are not hidden (`not_allowed_for_category`), the last shown one of a category
               that needs one (`last_one`), and one a preference or a provider uses (`in_use`). One in use elsewhere is asked about:
-              `definition_in_use`, `billing_type_in_use`.
+              `definition_in_use`, `billing_type_in_use`. The preference `TpUnearnedType` moves as in `updateDefinition`.
             permission: [DefEdit]
             query:
               - {name: Confirm, description: 'The questions answered yes: the `Reason` of each `confirm_required` refusal.', schema: {type: array, items: {type: string, enum: [definition_in_use, billing_type_in_use, task_attachment_category]}}, style: form, explode: false}
@@ -105,7 +106,9 @@ domains:
             summary: Merge one billing type or image category into another.
             description: >-
               Everything that names `DefNumFrom` names `DefNumInto` afterwards, and `DefNumFrom` is hidden. Both are billing types,
-              or both image categories. It cannot be undone. An image category that keeps the attachments of tasks is asked about:
+              or both image categories. It cannot be undone. With an image category goes everything that files new images there: letter
+              merges, mounts, sheets, eForms, lab results, the default categories and the folders shown for claims; a capture device's
+              `RawCategory` stays. An image category that keeps the attachments of tasks is asked about:
               `task_attachment_category`; the preference keeps naming it, and new attachments still go there.
             permission: [DefEdit]
             query:
