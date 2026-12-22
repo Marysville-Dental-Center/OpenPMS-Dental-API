@@ -112,8 +112,9 @@ domains:
           One provider's default note and time pattern for one procedure code, for treatment-planned or completed
           procedures (`ProcStatus`), overriding the code's own defaults.
         ops: [list, get, create, update, delete]
+        keyed_update: true
         filters: [CodeNum, ProvNum, ProcStatus]
-        create_required: [CodeNum, ProvNum]
+        create_required: [CodeNum, ProvNum, ProcStatus]
         field_descriptions:
           ProcTime: The time pattern in 5-minute increments, `X` for provider time and `/` for assistant time.
         permissions: {read: [], create: [ProcCodeEdit], update: [ProcCodeEdit], delete: [ProcCodeEdit]}
@@ -254,15 +255,35 @@ domains:
             operationId: groupProcMultiVisits
             summary: Group procedures as one multiple-visit procedure.
             description: >-
-              Puts the patient's listed procedures (at least two, none already in a group, 409 otherwise) in a new
-              group and sets each one's in-process state. Emits `procmultivisit.created` for each.
-            permission: [ProcEdit]
-            request:
-              type: object
-              required: [ProcNums]
-              properties:
-                ProcNums: {type: array, minItems: 2, maxItems: 50, items: {type: integer, format: int64, minimum: 1}}
-            response: list
+              Puts the patient's listed procedures (at least two, of one patient, no group note, none already in a
+              group, `409` `multi_visit` otherwise) in a new group, sets its in-process state and brings its claims up
+              to date: an unsent claim of a completed procedure waits while the group is in process. The program asks no
+              permission of its own for it beyond the chart.
+            permission: [ChartModule]
+            request: ProcMultiVisitProcs
+            response: ProcMultiVisitGroup
+          - name: Ungroup
+            scope: collection
+            operationId: ungroupProcMultiVisits
+            summary: Take procedures out of their multiple-visit group.
+            description: >-
+              The listed procedures, all of one group, leave it; when only one would be left, the group ends. The
+              group's in-process state and its procedures' claims are brought up to date.
+            permission: [ChartModule]
+            request: ProcMultiVisitProcs
+            response: ProcMultiVisitGroup
+        schemas:
+          ProcMultiVisitProcs:
+            type: object
+            required: [ProcNums]
+            properties:
+              ProcNums: {type: array, minItems: 1, maxItems: 200, items: {type: integer, format: int64, minimum: 1}}
+          ProcMultiVisitGroup:
+            type: object
+            required: [Items]
+            description: The rows of the group as they are now; none when it ended.
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/ProcMultiVisit'}}
 
       - path: plannedappts
         table: PlannedAppt

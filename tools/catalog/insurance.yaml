@@ -1012,12 +1012,13 @@ domains:
             description: >-
               The claim part of the program's multi-visit groups (`ProcMultiVisits`), after the program has written its own
               `procmultivisit` rows (the chart's): the program reads the group, calls this, and reads the claims back.
-              `Grouped` (`ProcMultiVisits.CreateGroup`): every claim of the procedures given that is `U`, `W` or `H` becomes
-              in process `I`, pre-authorizations included, as the program does. `Changed` (`UpdateGroupForProc`, after a
+              A pre-authorization is never changed. `Grouped` (`ProcMultiVisits.CreateGroup`): every claim that is `U`, `W` or
+              `H` of a procedure given that is complete in a group in process becomes in process `I`; a group that is not
+              in process changes none. `Changed` (`UpdateGroupForProc`, after a
               procedure of the group changed status or was deleted; `ProcNums` the group's procedures as the program's list
               holds them after its change) and `Ungrouped` (Multi-Visit Group's Ungroup, `ProcNums` every procedure the window
-              showed): every claim of those procedures that is `U`, `W`, `I` or `H` (for `Changed`, not a
-              pre-authorization) and has procedure rows becomes `I` while one of its procedures is complete in a group in
+              showed): every claim of those procedures that is `U`, `W`, `I` or `H` and has
+              procedure rows becomes `I` while one of its procedures is complete in a group in
               process (`IsProcInProcess`); otherwise `W`, or `H` for a claim that is not primary when a primary claim is on
               the same procedures. For `Changed`, a claim set to `W` or `H` also gets its rows' `ProcDate` (a grouped
               procedure's the group's latest date, any other the procedure's own) and its `DateService` (the latest row's

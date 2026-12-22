@@ -59,26 +59,28 @@ domains:
             surface, quadrant, sextant or arch where the area needs one, a range for range codes). Defaults:
             `ProcFee` from the fee schedule (`fees/Lookup` rules, fees in effect on the procedure date), the
             provider from the appointment, then the patient's primary provider, then the practice's;
-            `ClinicNum` the patient's; `DateTP` today; the diagnostic codes from the code. For a planned procedure
-            this is not a billing write: it is attached to the patient's active treatment plan, and its insurance
-            estimate is computed by the client when it next opens the patient. A completed procedure needs
-            `ProcComplCreate` within its date limit, gets the code's completion note, and creates its discount
-            and tax adjustments; it is a billing write. `Note` becomes the first procedure note.
+            `ClinicNum` the patient's; `DateTP` today; the diagnostic codes from the code. Existing work and work
+            referred out have no fee unless one is sent; a planned procedure's own fee needs `ProcTPEditFee`. A planned
+            procedure is attached to the patient's active treatment plan, which is made when there is none; it is not a
+            billing write. Its insurance estimates are computed. A completed procedure needs `ProcComplCreate` within its
+            date limit and the practice's setting to complete procedures from the chart; its code's default note goes to
+            the visit's group note, and it gets its discount and tax adjustments; it is a billing write. `Note` becomes
+            the first procedure note. No other code is suggested here (`createProcedures`); where the practice requires
+            the suggested one, `409` `auto_code_required`.
           update: >-
-            Only the fields sent change. Moving a planned procedure to an appointment (`AptNum`,
-            `PlannedAptNum`) or back is not a billing write. A completed procedure keeps its code, tooth, surface
-            and discount, needs `ProcCompleteEdit` within its date limit, and changing it is a billing write;
-            existing work needs `ProcExistingEdit`. To complete a procedure use `Complete`; setting `ProcStatus`
-            to `C` here does the same. Reopening a completed procedure removes its adjustments. Linked payment
-            splits and payment plan charges follow the procedure's provider and date, and the appointment's
-            procedure description is rebuilt.
+            Only the fields sent change. Moving a planned procedure to an appointment (`AptNum`, `PlannedAptNum`) or
+            back, and its `Priority`, are sent by themselves and are not a billing write. Any other field is saved as
+            `saveProcedure` saves it, with its checks and permissions; what that would ask is answered `409` `question`
+            here too, and the change is then made with `saveProcedure` and the answer. To complete a procedure use
+            `Complete`; setting `ProcStatus` to `C` here does the same.
           delete: >-
-            Planned procedures (and conditions) need `ProcDelete`; completed procedures need
-            `ProcCompleteStatusEdit` and are a billing write. Refused with 409 when the procedure is on a claim
-            (other than a pre-authorization), has insurance or patient payments, adjustments, a prescription, a
-            referral or a payment plan attached, is the last procedure of a pre-authorization or an appointment
-            that requires one, or is linked to an ortho case. The row is kept with status `D`; its estimates are
-            removed.
+            As Edit Procedure's Delete. A procedure not done needs `ProcDelete` within its date limit; a completed one
+            `ProcCompleteStatusEdit` and `ProcCompleteEdit`, existing work `ProcExistingEdit`, and either is a billing
+            write. Refused with 409 when the procedure is on a claim (other than a pre-authorization), has insurance or
+            patient payments, adjustments, a prescription, a referral or a payment plan attached, is the last procedure
+            of a pre-authorization, or of an appointment when the practice wants none empty, is one its appointment's
+            type requires, or is linked to an ortho case. The row is kept with status `D`; its estimates are removed. A
+            locked procedure is only invalidated (`invalidateProcedure`).
         actions:
           - name: Complete
             scope: item
@@ -86,10 +88,8 @@ domains:
             operationId: completeProcedure
             summary: Set a procedure complete.
             description: >-
-              Sets `ProcStatus` to `C` with the date (today unless given) and provider, adds the code's completion
-              note, turns the insurance estimates into amounts to bill, creates the discount-plan, discount and
-              sales-tax adjustments, moves a prepayment made on the planned procedure onto it, updates payment
-              plan credits, and brings the patient's recalls up to date. Usually done for a whole appointment by
+              As `changeProcedureStatuses` with `C` for one procedure, dated by its appointment, else `ProcDate` (today
+              unless given), with `ProvNum` its provider. A whole appointment is completed with
               `appointments/{AptNum}/Complete`.
             permission: [ProcComplCreate]
             billing_write: true
@@ -100,8 +100,245 @@ domains:
               properties:
                 ProcDate: {type: string, format: date, description: 'The day the work was done; today if left out.'}
                 ProvNum: {type: integer, format: int64}
-                Note: {type: string, description: 'Added to the completion note.'}
             response: self
+          - name: Save
+            scope: item
+            method: POST
+            operationId: saveProcedure
+            summary: Save a procedure as the Edit Procedure window does.
+            description: >-
+              Changes the fields sent in `Procedure`, with everything that goes with them, in one call: the claim
+              procedures' provider, clinic and date, the payment splits' and adjustments' provider, the ortho case, the
+              discount, sales tax and payment plan credits of a completion, the visit's group note, the tooth of an
+              extraction, the first visit, the note with its signature, the insurance estimates, the recalls, the
+              appointments' descriptions and the security log. Every check comes before the first write.
+              What the window asks is asked with `409` `question`, one at a time, and answered in `Answers`:
+              `drug_quantity`, `prosthesis_date`, `split_provider`, `adjustment_provider`, `adjustments_deleted`,
+              `provider_fee` and `auto_code` (with `CodeNum`, the code suggested; with the practice's setting to require
+              it, No is refused). A No to any but `provider_fee` and `auto_code` saves nothing (`409` `cancelled`).
+              `note_merge` and `signature_cleared` are answered as in `saveProcedureNote`.
+              A procedure completed here, or entered as completed in this window (`createProcedures` with `Edited`), dates
+              the patient's first visit on its own `ProcDate`, unless the patient has another completed procedure or a first visit more than a week ago;
+              `D9986` and `D9987` never do. An entry of the chart (`createProcedures`, `createProcedure`) dates it today.
+              Permissions follow the fields changed: a completed procedure needs `ProcCompleteEdit`,
+              `ProcCompleteStatusEdit`, `ProcCompleteNote` or `ProcCompleteEditMisc`, existing work `ProcExistingEdit`,
+              each within its date limit; a completion `ProcComplCreate`; a fee typed on a planned procedure
+              `ProcTPEditFee`; a discount `AdjustmentCreate` and the treatment plan discount's adjustment type; the code, date, provider, fee or status of one on a sent claim `ClaimSentEdit` or
+              `PreAuthSentEdit`.
+            permission: [ChartModule, TPModule, AppointmentsModule, AccountModule]
+            billing_write: true
+            if_match: true
+            event: procedure.updated
+            request:
+              type: object
+              properties:
+                Procedure: {$ref: '#/components/schemas/ProcedureUpdate'}
+                Note: {type: string, description: 'The whole note. Left out: unchanged.'}
+                ProcNoteNumSeen: {type: integer, format: int64, minimum: 0, description: 'The newest note row when the window opened; 0 when there was none. Left out: not checked.'}
+                MergeChoice: {$ref: '#/components/schemas/ProcNoteMergeChoice'}
+                ProcNoteNumMerged: {type: integer, format: int64, minimum: 1}
+                NoteMerged: {type: string}
+                ConfirmSignaturesCleared: {type: boolean, default: false}
+                Signature: {$ref: '#/components/schemas/ProcNoteSignature'}
+                IsQuickAdd: {type: boolean, default: false, description: 'A quick charge of the account: no completion permission of its own, and no sales tax.'}
+                IsFeeTyped: {type: boolean, default: false, description: 'A person typed the fee (rather than the provider or the code changing it).'}
+                ClaimNumsSeen: {type: array, items: {type: integer, format: int64}, description: 'The claims the procedure was on when the window opened. Its estimates are left alone when they are others now.'}
+                Answers: {$ref: '#/components/schemas/ProcedureAnswers'}
+            response: self
+          - name: Batch
+            scope: collection
+            method: POST
+            operationId: createProcedures
+            summary: Add procedures to a patient as the chart or the treatment plan does.
+            description: >-
+              One call for one entry of the chart: each procedure with its code, tooth and area, in order. Every entry is
+              checked before any is written. An entry's defaults are those of `createProcedure`; a completed one also
+              gets its discount, sales tax and group note, and is linked to the patient's active ortho case; a planned one
+              goes on `TreatPlanNums`, else on the active plan, which is made when there is none. This is the chart's quick
+              entry: whatever the status, the first visit is dated today when the patient has none and no completed
+              procedure (never by `D9986` or `D9987`). A new procedure that went through the Edit Procedure window is sent
+              once, at its Save, as the one entry with `Edited`: it is then checked, asked about, dated and logged as
+              `saveProcedure` does, and nothing is written before; cancelling the window sends nothing. When a practice's auto
+              code suggests another code, `409` `question` `auto_code` names the entry (`Entry`) and the code
+              (`CodeNum`), answered with the entry's `AutoCode` (with `Edited`, in its `Answers`).
+            permission: [ChartModule, TPModule, AppointmentsModule, AccountModule]
+            billing_write: true
+            event: procedure.created
+            request:
+              type: object
+              required: [PatNum, Entries]
+              properties:
+                PatNum: {type: integer, format: int64, minimum: 1}
+                Source: {type: string, enum: [Chart, TreatmentPlan], default: Chart, description: 'TreatmentPlan: each procedure is entered in the security log as added from that module.'}
+                TreatPlanNums: {type: array, items: {type: integer, format: int64, minimum: 1}, description: 'The active or inactive plans planned procedures go on.'}
+                MultiVisitGroups:
+                  type: array
+                  description: 'Multiple-visit groups to make: each the places (from 0) of at least two entries.'
+                  items: {type: array, minItems: 2, items: {type: integer, minimum: 0}}
+                Entries:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items: {$ref: '#/components/schemas/ProcedureEntry'}
+                Edited: {$ref: '#/components/schemas/ProcedureEntryEdited'}
+            response: ProceduresWritten
+          - name: EditAll
+            scope: collection
+            method: POST
+            operationId: updateProcedures
+            summary: Change the date, provider or clinic of several procedures of a patient.
+            description: >-
+              As the Edit All Procedures window: the claim procedures follow, the estimates are computed again where the
+              date changed, and the changes are entered in the security log. The attached payment splits and adjustments
+              keep their provider. Questions, answered in `Answers`: `appointment_date` when a date is not its
+              appointment's, and `provider_fee`. Fees of planned procedures change only with `ProcTPEditFee`; without it
+              they are left and `Warnings` says so. The claim procedures of a claim keep their date.
+            permission: [ChartModule, TPModule, AppointmentsModule, AccountModule]
+            billing_write: true
+            event: procedure.updated
+            request:
+              type: object
+              required: [ProcNums]
+              properties:
+                ProcNums: {type: array, minItems: 1, maxItems: 500, items: {type: integer, format: int64, minimum: 1}}
+                ProcDate: {type: string, format: date}
+                ProvNum: {type: integer, format: int64, minimum: 1}
+                ClinicNum: {type: integer, format: int64, minimum: 0}
+                Answers: {$ref: '#/components/schemas/ProcedureAnswers'}
+            response: ProceduresWritten
+          - name: ChangeStatus
+            scope: collection
+            method: POST
+            operationId: changeProcedureStatuses
+            summary: Set several procedures of a patient complete, or as existing work.
+            description: >-
+              As the chart's Set Complete, Set EO and Set EC. Every procedure is checked first; one that cannot change
+              stops all. A procedure on an appointment takes its date, clinic and place, another one `ProcDate`. A
+              completed procedure that becomes existing work loses its adjustments: `409` `question`
+              `adjustments_deleted`, answered in `Answers`. Setting complete needs the practice's setting to allow it
+              from the chart, and `ProcComplCreate` within its date limit.
+            permission: [ChartModule]
+            billing_write: true
+            event: procedure.updated
+            request:
+              type: object
+              required: [ProcNums, ProcStatus]
+              properties:
+                ProcNums: {type: array, minItems: 1, maxItems: 200, items: {type: integer, format: int64, minimum: 1}}
+                ProcStatus: {type: string, enum: [C, EC, EO]}
+                ProcDate: {type: string, format: date, description: 'The day of work not on an appointment; today if left out.'}
+                ProvNum: {type: integer, format: int64, minimum: 1, description: 'The provider they become (a dictated treatment''s speaker).'}
+                Answers: {$ref: '#/components/schemas/ProcedureAnswers'}
+            response: ProceduresWritten
+          - name: Lock
+            scope: collection
+            method: POST
+            operationId: lockProcedures
+            summary: Lock the completed procedures and group notes of some dates.
+            description: >-
+              As the Procedure Lock Tool: they can then only be invalidated or appended to, for good. More than 7 days needs
+              `SecurityAdmin` too. Entered in the security log.
+            permission: [Setup]
+            request:
+              type: object
+              required: [DateFrom, DateTo]
+              properties:
+                DateFrom: {type: string, format: date}
+                DateTo: {type: string, format: date}
+            response: ProceduresLocked
+          - name: Cpoe
+            scope: collection
+            method: POST
+            operationId: setProceduresCpoe
+            summary: Approve radiology orders.
+            description: >-
+              Marks procedures as entered by a provider (`IsCpoe`), never the other way. Only a provider who enters orders in
+              the computer may (403 `not_cpoe`).
+            permission: [ChartModule]
+            event: procedure.updated
+            request:
+              type: object
+              required: [ProcNums]
+              properties:
+                ProcNums: {type: array, minItems: 1, maxItems: 500, items: {type: integer, format: int64, minimum: 1}}
+            response: ProceduresApproved
+          - name: UpdateFees
+            scope: collection
+            method: POST
+            operationId: updateTreatPlanFees
+            summary: Bring a patient's planned procedures to today's fees.
+            description: >-
+              As the Treatment Plan module's Update Fees: the fee, the estimates and the discount plan's amount of every
+              planned procedure of the patient, on active and inactive plans. `TreatPlanNum` is the plan it is asked from; a
+              saved one is refused (409 `saved_plan`).
+            permission: [TPModule]
+            billing_write: true
+            event: procedure.updated
+            request:
+              type: object
+              required: [PatNum]
+              properties:
+                PatNum: {type: integer, format: int64, minimum: 1}
+                TreatPlanNum: {type: [integer, 'null'], format: int64, minimum: 1}
+            response: ProceduresWritten
+          - name: Discount
+            scope: collection
+            method: POST
+            operationId: discountProcedures
+            summary: Give planned procedures of a patient a percent discount.
+            description: >-
+              As the Treatment Plan module's Discount: `Percent` of each fee; 0 clears it. Needs `AdjustmentCreate` today, and
+              the practice's treatment plan discount type open to the user. Procedures of an ortho case are skipped, with
+              their number in `Warnings`. `409` `question` `discount_exists` when one has a discount already.
+            permission: [TPModule]
+            billing_write: true
+            event: procedure.updated
+            request:
+              type: object
+              required: [ProcNums, Percent]
+              properties:
+                ProcNums: {type: array, minItems: 1, maxItems: 500, items: {type: integer, format: int64, minimum: 1}}
+                Percent: {type: number}
+                Answers: {$ref: '#/components/schemas/ProcedureAnswers'}
+            response: ProceduresWritten
+          - name: Remove
+            scope: collection
+            method: POST
+            operationId: deleteProcedures
+            summary: Delete several procedures of a patient.
+            description: >-
+              As the module named in `Source` deletes the rows selected in it. The chart and the treatment plan skip a
+              procedure they do not delete and go on (`Skipped`, with the reason); completed and locked procedures are
+              not deleted there. From an appointment, completed procedures too are deleted
+              (`ProcCompleteStatusEdit`). All are refused when they would leave an appointment without a procedure its
+              type or the practice requires. `409` `question` `empty_planned_appointments` (`Appointment` only) when
+              planned appointments would be left empty: Yes deletes them too, with `AppointmentDelete`.
+            permission: [ProcDelete, ProcCompleteStatusEdit]
+            billing_write: true
+            event: procedure.deleted
+            request:
+              type: object
+              required: [ProcNums, Source]
+              properties:
+                ProcNums: {type: array, minItems: 1, maxItems: 200, items: {type: integer, format: int64, minimum: 1}}
+                Source: {type: string, enum: [Chart, TreatmentPlan, Appointment]}
+                AptNum: {type: integer, format: int64, minimum: 1, description: 'The appointment they are deleted from; required with `Appointment`.'}
+                Answers: {$ref: '#/components/schemas/ProcedureAnswers'}
+            response: ProceduresDeleted
+          - name: Invalidate
+            scope: item
+            method: POST
+            operationId: invalidateProcedure
+            summary: Invalidate a locked procedure.
+            description: >-
+              The locked procedure is kept with status `D`, hidden from the tooth chart, and entered in the security log.
+              Refused when it is on a claim, or as `deleteProcedure` is refused. A group note is invalidated with
+              `deleteProcedureGroupNote`.
+            permission: [ProcCompleteStatusEdit, ProcExistingEdit]
+            billing_write: true
+            if_match: true
+            event: procedure.deleted
+            response: none
           - name: Amounts
             scope: collection
             method: GET
@@ -140,10 +377,15 @@ domains:
             operationId: createProcedureGroupNote
             summary: Write one note for several procedures.
             description: >-
-              Creates a group-note procedure (code `~GRP~`, existing-current status) dated the latest member's
-              date, linked to the procedures given, with the note as its first procedure note, signed by the caller
-              when `IsSigned`. Members must belong to the patient and be ones a group note may cover.
-            permission: [ProcedureNoteFull, ProcedureNoteUser]
+              Creates a group note: a procedure of the code `~GRP~`, status `EC`, linked to the procedures given (of any
+              status, or none), with the note as its first procedure note. Left out: `ProcDate` is the latest
+              procedure's date (today with none), `ProvNum` the procedures' provider when they share one, then the
+              user's, then the practice's, `ClinicNum` theirs when they share one, `Note` the code's default note, or the
+              procedures' notes joined when the practice joins them (then the unsigned procedures' own notes are emptied).
+              Attached procedures are the patient's, not group notes, not locked and not deleted (`409`
+              `not_attachable`). Permissions are the group note's own: `ProcCompleteNote` within its date limit when a
+              completed procedure (or none) is attached, else `ProcDelete`.
+            permission: [ProcCompleteNote, ProcDelete]
             event: procedure.created
             event_description: A procedure was created (including group notes).
             request: ProcedureGroupNoteNew
@@ -152,24 +394,111 @@ domains:
             scope: item
             method: POST
             operationId: updateProcedureGroupNote
-            summary: Change a group note's text, members or signature.
+            summary: Save a group note's text, members, date, provider and signatures, or lock it.
             description: >-
-              Adds a new note row (notes are never overwritten; the previous text stays in the history).
-              `AppendNote` keeps the current text and adds to it. Editing a note another user signed needs
-              `GroupNoteEditSigned`; a text change clears a second signature. Only `~GRP~` procedures.
-            permission: [ProcedureNoteFull, ProcedureNoteUser, GroupNoteEditSigned]
+              Only the fields sent change; what the user did not touch is left out. A changed text or signature adds a
+              note row (notes are never overwritten), and a changed text, date or set of procedures clears the
+              signatures not made again here. The note needs `ProcCompleteNote` (a completed procedure, or none,
+              attached) or `ProcDelete`; the date, the provider and the procedures `ProcCompleteEdit` or `ProcDelete`,
+              for the group note as it was and as it will be; a note another user signed `GroupNoteEditSigned`.
+              `409` `question` `note_merge` when a newer note was written than `ProcNoteNumSeen`, and
+              `signature_cleared` when someone else's signature goes. A locked group note is only added to
+              (`saveProcedureNote` with `AppendNote`) or invalidated.
+            permission: [ProcCompleteNote, ProcDelete, ProcCompleteEdit]
+            request: ProcedureGroupNoteSave
+            response: ProcedureGroupNote
+          - name: GroupNote
+            scope: item
+            method: DELETE
+            operationId: deleteProcedureGroupNote
+            summary: Delete a group note, or invalidate a locked one.
+            description: >-
+              The group note's procedure is kept with status `D`, its links to procedures are removed, and the procedures
+              stay as they are. A locked group note is only invalidated (`Invalidate`), with `ProcDelete` within its date
+              limit and `GroupNoteEditSigned`.
+            permission: [ProcCompleteNote, ProcDelete]
+            query:
+              - {name: Invalidate, description: 'true: invalidate a locked group note.', schema: {type: boolean, default: false}}
+            if_match: true
+            response: none
+          - name: Note
+            scope: item
+            method: POST
+            operationId: saveProcedureNote
+            summary: Save a procedure's note, or add to a locked one.
+            description: >-
+              Writes the text as a new note row by the user; earlier rows are the history. The text as it is already
+              saves nothing (`Saved` false). Both signatures are cleared by a changed text; `409` `question`
+              `signature_cleared` when one is another user's, answered with `ConfirmSignaturesCleared`. When a newer
+              note was written than `ProcNoteNumSeen`, `409` `question` `note_merge` names it (`ProcNoteNum`), answered
+              with `MergeChoice` and `ProcNoteNumMerged`; a practice that joins such notes by itself is not asked. A
+              locked note takes only `AppendNote`: the text is added under a line with the time and the user's name.
+              Besides a note permission (editing another user's signed note needs `ProcedureNoteFull`), a completed
+              procedure's note needs `ProcCompleteNote` and existing work's `ProcExistingEdit`, each within its date
+              limit; a group note's its own permissions (`createProcedureGroupNote`).
+            permission: [ProcedureNoteFull, ProcedureNoteUser]
+            event: procnote.created
+            event_description: A procedure note was written (a new row; the newest is the procedure's note).
             request:
               type: object
+              required: [Note]
               properties:
-                Note: {type: string}
-                AppendNote: {type: boolean, default: false}
-                IsSigned: {type: boolean, description: 'true: sign as the caller; false: clear the signature.'}
-                ProcNums:
+                Note: {type: string, description: 'The whole note, or with `AppendNote` the text to add.'}
+                AppendNote: {type: boolean, default: false, description: 'Add to a locked note.'}
+                ProcNoteNumSeen: {type: integer, format: int64, minimum: 0, description: 'The newest note row when the note was opened; 0 when there was none. Left out: not checked.'}
+                MergeChoice: {$ref: '#/components/schemas/ProcNoteMergeChoice'}
+                ProcNoteNumMerged: {type: integer, format: int64, minimum: 1, description: 'The newer note `MergeChoice` was made for; a still newer one asks again.'}
+                NoteMerged: {type: string, description: 'The text of `SaveMerged`; the newer note with this one added under a line when left out.'}
+                ConfirmSignaturesCleared: {type: boolean, default: false}
+                Signature: {$ref: '#/components/schemas/ProcNoteSignature'}
+            response: ProcNoteSaved
+          - name: SignNotes
+            scope: collection
+            method: POST
+            operationId: signProcedureNotes
+            summary: Sign procedures' notes as they are.
+            description: >-
+              The signed-in user signs the newest note of each procedure (a group note included), in a new note row with
+              the same text. Another person signs with their own session. `Signature` is drawn once for all; a device
+              that encrypts by itself sends one text per procedure (`Signatures`), made with the key text of
+              `getProcedureNoteSignatureKey`. A note that may not be signed is skipped with its reason.
+            permission: [ProcedureNoteFull, ProcedureNoteUser]
+            event: procnote.created
+            request:
+              type: object
+              required: [ProcNums]
+              properties:
+                ProcNums: {type: array, minItems: 1, maxItems: 200, items: {type: integer, format: int64, minimum: 1}}
+                Box: {type: integer, enum: [1, 2], default: 1, description: '2: the second signature of a group note, by another user than the first.'}
+                Signature: {$ref: '#/components/schemas/ProcNoteSignature'}
+                Signatures:
                   type: array
-                  items: {type: integer, format: int64}
-                  description: The new set of member procedures.
-                ProvNum: {type: integer, format: int64}
-            response: ProcedureGroupNote
+                  items:
+                    type: object
+                    required: [ProcNum, Signature]
+                    properties:
+                      ProcNum: {type: integer, format: int64, minimum: 1}
+                      ProcNoteNum: {type: integer, format: int64, minimum: 1, description: 'The note row the key text was read for; skipped when a newer one was written.'}
+                      Signature: {type: string, maxLength: 65535}
+                      SigIsTopaz: {type: boolean, default: false}
+            response: ProcNotesSigned
+          - name: SignatureKey
+            scope: item
+            method: GET
+            operationId: getProcedureNoteSignatureKey
+            summary: Get the text a device encrypts a note's signature with.
+            description: >-
+              For a signature device that encrypts by itself: the text the signature of the procedure's newest note is
+              bound to, for the signed-in user. A signature drawn in a client needs no key (`signProcedureNotes`).
+            permission: [ProcedureNoteFull, ProcedureNoteUser]
+            query:
+              - {name: Box, description: '2: the second signature of a group note.', schema: {type: integer, enum: [1, 2], default: 1}}
+            response:
+              type: object
+              required: [ProcNoteNum, KeyText]
+              properties:
+                ProcNoteNum: {type: integer, format: int64}
+                KeyText: {type: string}
           - name: InsuranceHistory
             scope: collection
             method: GET
@@ -343,6 +672,62 @@ domains:
                 anyOf:
                   - required: [CodeNum]
                   - required: [ProcCode]
+          ProcedureAnswers:
+            type: object
+            description: The answers to an operation's questions, by the question's code.
+            additionalProperties: {type: string, enum: ['Yes', 'No']}
+          ProcedureEntry:
+            description: A new procedure of the call's patient; the code may be given as `CodeNum` or `ProcCode`.
+            allOf:
+              - {$ref: '#/components/schemas/ProcedureUpdate'}
+              - type: object
+                required: [ProcStatus]
+                properties:
+                  ProcCode: {type: string, description: 'The procedure code as text, instead of `CodeNum`.'}
+                  Note: {type: string, description: 'The first procedure note.'}
+                  AutoCode: {type: string, enum: ['Yes', 'No'], description: 'The answer to `auto_code` for this entry.'}
+          ProcedureEntryEdited:
+            type: object
+            description: >-
+              The one entry is a new Edit Procedure window's, sent with every field the window shows. Its fee is `ProcFee`
+              as shown; left out, the fee of its code and provider. A planned fee that is neither the opened nor the sent
+              provider's was typed, and needs `ProcTPEditFee`.
+            properties:
+              ProvNumOpened: {type: integer, format: int64, minimum: 1, description: 'The provider the window opened with, when the person picked another: the fee may then follow (`provider_fee`). Left out: not changed.'}
+              Signature: {$ref: '#/components/schemas/ProcNoteSignature'}
+              IsQuickAdd: {type: boolean, default: false, description: 'A quick charge of the account: no completion permission of its own, and no sales tax.'}
+              Answers: {$ref: '#/components/schemas/ProcedureAnswers'}
+          ProceduresWritten:
+            type: object
+            required: [Items, Warnings]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/Procedure'}, description: 'The procedures as stored, in the order sent.'}
+              Warnings: {type: array, items: {type: string}, description: 'What was left undone and why, in words, no patient data.'}
+          ProceduresLocked:
+            type: object
+            required: [Locked]
+            properties:
+              Locked: {type: integer, description: 'How many became locked.'}
+          ProceduresApproved:
+            type: object
+            required: [ProcNums]
+            properties:
+              ProcNums: {type: array, items: {type: integer, format: int64}, description: 'Those newly marked.'}
+          ProceduresDeleted:
+            type: object
+            required: [Deleted, Skipped, AptNumsDeleted]
+            properties:
+              Deleted: {type: array, items: {type: integer, format: int64}}
+              Skipped:
+                type: array
+                items:
+                  type: object
+                  required: [ProcNum, Reason, Detail]
+                  properties:
+                    ProcNum: {type: integer, format: int64}
+                    Reason: {type: string, enum: [Completed, OrthoCase, NotAllowed, Preauth, Payments, Refused]}
+                    Detail: {type: string, description: 'The reason in words, no patient data.'}
+              AptNumsDeleted: {type: array, items: {type: integer, format: int64}, description: 'The planned appointments deleted because they were left empty.'}
           ProcedureAmounts:
             type: object
             required: [PatNum, Items, Totals]
@@ -394,18 +779,86 @@ domains:
                 description: >-
                   The limits met that make an insurance estimate of this procedure $0, primary first; empty when none, and for a
                   procedure with no estimate pending.
+          ProcNoteMergeChoice:
+            type: string
+            description: >-
+              What becomes of a note when another user wrote a newer one meanwhile: this text (`KeepMine`), the newer one
+              (`KeepTheirs`, nothing saved), or both (`SaveMerged`).
+            enum: [KeepMine, KeepTheirs, SaveMerged]
+          ProcNoteSignature:
+            type: object
+            required: [Strokes]
+            description: The signed-in user's signature, stored the way the client verifies it, bound to the note.
+            properties:
+              Strokes:
+                type: array
+                description: The pen strokes, each a list of points in the box given; none clears the signature.
+                items:
+                  type: array
+                  items:
+                    type: array
+                    minItems: 2
+                    maxItems: 2
+                    items: {type: number}
+              BoxWidth: {type: number, exclusiveMinimum: 0, description: 'Width of the box the strokes were drawn in.'}
+              BoxHeight: {type: number, exclusiveMinimum: 0}
+          ProcNoteSaved:
+            type: object
+            required: [Saved]
+            properties:
+              Saved: {type: boolean, description: 'false: the note was already so, or the newer one was kept.'}
+              ProcNote:
+                description: The procedure's newest note row; null when it has none.
+                oneOf: [{$ref: '#/components/schemas/ProcNote'}, {type: 'null'}]
+          ProcNotesSigned:
+            type: object
+            required: [Signed, Skipped]
+            properties:
+              Signed: {type: array, items: {$ref: '#/components/schemas/ProcNote'}, description: 'The new note rows.'}
+              Skipped:
+                type: array
+                items:
+                  type: object
+                  required: [ProcNum, Reason, Detail]
+                  properties:
+                    ProcNum: {type: integer, format: int64}
+                    Reason: {type: string, enum: [NotFound, NotAllowed, AlreadySigned, Empty, PromptsLeft, SameSigner, Changed, InvalidSignature]}
+                    Detail: {type: string, description: 'The reason in words, no patient data.'}
           ProcedureGroupNoteNew:
             type: object
-            required: [PatNum, Note, ProcNums]
+            required: [PatNum]
             properties:
               PatNum: {type: integer, format: int64}
+              ProcNums:
+                type: array
+                items: {type: integer, format: int64}
+              Note: {type: string}
+              ProcDate: {type: string, format: date}
+              ProvNum: {type: integer, format: int64}
+              ClinicNum: {type: integer, format: int64}
+              IsLocked: {type: boolean, default: false, description: 'Lock it (when the practice locks notes).'}
+              Signature: {$ref: '#/components/schemas/ProcNoteSignature'}
+          ProcedureGroupNoteSave:
+            type: object
+            properties:
               Note: {type: string}
               ProcNums:
                 type: array
-                minItems: 1
                 items: {type: integer, format: int64}
-              ProvNum: {type: integer, format: int64, description: 'The patient''s primary provider if left out.'}
-              IsSigned: {type: boolean, default: false}
+                description: The new set of attached procedures.
+              ProcDate: {type: string, format: date}
+              ProvNum: {type: integer, format: int64}
+              ClinicNum: {type: integer, format: int64}
+              IsLocked: {type: boolean, description: 'true: lock it (when the practice locks notes). A locked one is not unlocked.'}
+              Signature: {$ref: '#/components/schemas/ProcNoteSignature'}
+              Signature2:
+                description: The second signature, by another user than the first.
+                allOf: [{$ref: '#/components/schemas/ProcNoteSignature'}]
+              ProcNoteNumSeen: {type: integer, format: int64, minimum: 0, description: 'The newest note row when the group note was opened. Left out: not checked.'}
+              MergeChoice: {$ref: '#/components/schemas/ProcNoteMergeChoice'}
+              ProcNoteNumMerged: {type: integer, format: int64, minimum: 1}
+              NoteMerged: {type: string}
+              ConfirmSignaturesCleared: {type: boolean, default: false}
           ProcedureGroupNote:
             type: object
             required: [ProcNum, PatNum, ProcNums, Note, IsSigned]
@@ -413,13 +866,18 @@ domains:
               ProcNum: {type: integer, format: int64, description: 'The group-note procedure.'}
               PatNum: {type: integer, format: int64}
               ProvNum: {type: [integer, "null"], format: int64}
+              ClinicNum: {type: [integer, "null"], format: int64}
               ProcDate: {type: [string, "null"], format: date}
               ProcNums:
                 type: array
                 items: {type: integer, format: int64}
               Note: {type: string}
+              ProcNoteNum: {type: [integer, "null"], format: int64, description: 'The current note row.'}
               IsSigned: {type: boolean}
+              IsSigned2: {type: boolean, description: 'The second box is signed.'}
+              IsLocked: {type: boolean}
               UserNum: {type: [integer, "null"], format: int64, description: 'Who wrote the current note.'}
+              UserNum2: {type: [integer, "null"], format: int64, description: 'Who signed the second box.'}
               EntryDateTime: {type: [string, "null"], format: date-time}
           ProcedureGroupNoteList:
             type: object
@@ -476,15 +934,38 @@ domains:
         ops: [list, get, create, update]
         filters: [ProcCode, ProcCat, TreatArea, IsHygiene, IsRadiology, PaintType]
         create_required: [ProcCode, Descript, AbbrDesc, ProcCat]
-        permissions: {read: [], create: [ProcCodeEdit, Setup], update: [ProcCodeEdit, Setup]}
+        keyed_update: true
+        permissions: {read: [], create: [ProcCodeEdit], update: [ProcCodeEdit]}
         descriptions:
           list: The practice's code list (codes are never deleted); `DateTStamp` gives the codes changed since a time.
           create: >-
-            `ProcCode` must be unique. `ProcTime` is a pattern of `X` (provider time) and `/` (assistant time) in
-            the practice's time increments. `PaintText` needs `PaintType` `Text`; `AreaAlsoToothRange` a quadrant
-            or arch treatment area; `SubstOnlyIf` a `SubstitutionCode`. `DiagnosticCodes` holds up to four
-            ICD-10 codes, comma-separated. Fees are set in `fees`.
+            `ProcCode` must be unique, of at most 15 characters, without commas or hyphens. `ProcTime` is a pattern of
+            `X` (provider time) and `/` (assistant time) in 5-minute increments, `/X/` when left out. `PaintText` is
+            shown with `PaintType` `Text` or `TextBelow`; `AreaAlsoToothRange` is kept only with a quadrant or arch
+            treatment area. `MedicalCode` and `SubstitutionCode` name existing codes. `DiagnosticCodes` holds up to
+            four ICD-10 codes, comma-separated; one the practice's list does not hold is taken. Fees are set in `fees`.
           update: Changes apply to future procedures; existing procedures keep what they were charted with.
+        actions:
+          - name: ClearTCodes
+            scope: collection
+            method: POST
+            operationId: clearTCodes
+            summary: Delete the unused codes that start with T, and put the others away.
+            description: >-
+              As Procedure Code Tools' T Codes. A code that starts with `T` and is in no procedure, auto code, procedure
+              button, recall type, benefit or CDT encounter is deleted, with its fees and providers' notes. The others in a
+              shown category move to the category `Obsolete`, which is made when missing and hidden; the category
+              `Never Used` is hidden too. Running it again changes nothing more. Entered in the security log.
+              `procedurecode.updated` names the deleted codes too. Needs `SecurityAdmin` besides.
+            permission: [ProcCodeEdit]
+            event: procedurecode.updated
+            request: null
+            response:
+              type: object
+              required: [CountDeleted, CountMoved]
+              properties:
+                CountDeleted: {type: integer}
+                CountMoved: {type: integer, description: 'Moved to the category `Obsolete`.'}
 
       - path: procnotes
         table: ProcNote
@@ -493,31 +974,18 @@ domains:
         label: procedure notes
         label_one: procedure note
         event: procnote
-        ops: [list, get, create]
+        ops: [list, get]
         filters:
           - ProcNum
           - UserNum
           - {name: CurrentOnly, description: 'true: only the newest note of each procedure.', schema: {type: boolean, default: false}}
           - {name: DateFrom, description: 'Only notes written on or after this date.', schema: {type: string, format: date}}
-        create_required: [PatNum, ProcNum, Note]
-        create_request: ProcNoteNew
-        read_only: [UserNum, EntryDateTime, Signature, SigIsTopaz, UserNum2, Signature2, SigIsTopaz2]
-        permissions: {read: [ChartModule], create: [ProcedureNoteFull, ProcedureNoteUser, ProcCompleteNote]}
+        read_only: [PatNum, ProcNum, Note, UserNum, EntryDateTime, Signature, SigIsTopaz, UserNum2, Signature2, SigIsTopaz2]
+        permissions: {read: [ChartModule]}
         descriptions:
-          list: Newest first. A procedure's note is its newest row; older rows are its history and are never changed.
-          create: >-
-            Adds a note row that becomes the procedure's note, written by the caller. With `IsSigned` the server
-            signs it for the caller, bound to the note's text and author, so the client shows the signature valid
-            only while the note is unchanged. `AppendNote` keeps the current text and adds to it. Notes on
-            completed procedures need `ProcCompleteNote`; editing another user's note needs `ProcedureNoteFull`.
-        schemas:
-          ProcNoteNew:
-            allOf:
-              - {$ref: '#/components/schemas/ProcNoteCreate'}
-              - type: object
-                properties:
-                  IsSigned: {type: boolean, default: false, description: 'Sign the note as the caller.'}
-                  AppendNote: {type: boolean, default: false, description: 'Keep the current note and add this text after it.'}
+          list: >-
+            Newest first. A procedure's note is its newest row; older rows are its history and are never
+            changed. A note is written with `saveProcedureNote` and signed with `signProcedureNotes`.
 
       - path: codegroups
         table: CodeGroup
@@ -529,13 +997,51 @@ domains:
         ops: [list, get, create, update, delete]
         filters: [IsHidden, ShowInAgeLimit, ShowInFrequency, ShowInOther, ShowInHistory]
         create_required: [GroupName]
+        keyed_update: true
+        whole_list:
+          order: by `ItemOrder`
+          place: ItemOrder
+          description: >-
+            As the program's Code Groups window saves. The hidden groups come after all the others. Each group added,
+            changed or deleted is entered in the security log.
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
           create: >-
             Groups of codes (ranges such as `D0100-D0999`) that frequency and age limitations and insurance
-            history count by. A hidden group shows nowhere; `HistProcCode` is required with `ShowInHistory` and
-            must be in the group; only one group may split perio into four quadrants.
-          delete: Refused with 409 while a benefit uses the group.
+            history count by. `ProcCodes` is stored without spaces and repeats; its codes need not exist, and a range
+            that runs backwards is refused. `HistProcCode`, one existing code, is required with `ShowInHistory`;
+            limitations count it only when the group's codes hold it. `IsPerioFourQuads` needs `ShowInHistory`; both
+            are cleared without it.
+          delete: Refused with 409 while a benefit uses the group; hide it instead.
+        actions:
+          - name: Reset
+            scope: collection
+            method: POST
+            operationId: resetCodeGroups
+            summary: Replace the code groups by the program's default ones.
+            description: >-
+              Makes the default groups of a code system, moves the benefits of a group to the default one of the same
+              fixed type, else of the same name, and deletes the old groups. A default group that has no codes for the
+              code system takes those of the group it replaces. `409` `unmatched_groups`, with nothing changed, when
+              benefits use a group no default one matches, until `KeepUnmatched` keeps such groups hidden. Needs
+              `SecurityAdmin` besides.
+            permission: [ProcCodeEdit]
+            event: codegroup.updated
+            request:
+              type: object
+              required: [CodeSystem]
+              properties:
+                CodeSystem: {type: string, enum: [CDT, CDA]}
+                KeepUnmatched: {type: boolean, default: false, description: 'Keep, hidden, the groups that benefits use and no default one matches.'}
+            response:
+              type: object
+              required: [CountCreated, CountDeleted, CountKeptRetired, CountBenefitsRepointed, CountProcCodesKept]
+              properties:
+                CountCreated: {type: integer}
+                CountDeleted: {type: integer}
+                CountKeptRetired: {type: integer, description: 'Kept as hidden groups.'}
+                CountBenefitsRepointed: {type: integer, description: 'Benefits moved to a new group.'}
+                CountProcCodesKept: {type: integer, description: 'Default groups that took the codes of the group they replace.'}
 
       - path: treatplans
         table: TreatPlan
