@@ -329,7 +329,7 @@ domains:
         descriptions:
           create: >-
             Adds a word, as any user does from the spelling check. White space, punctuation and symbols other than
-            `'` and `-` are taken out; a word of nothing else, or already in the dictionary, is refused (400).
+            `'` and `-` are taken out; a word without a letter or digit, or already in the dictionary, is refused (400).
 
       - path: fielddeflinks
         table: FieldDefLink
@@ -361,8 +361,11 @@ domains:
         create_required: [CountyName]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
+          create: A blank name, or one another county has in any case, is refused (400).
           delete: Refused with 409 `in_use` while a patient lives in the county.
-          update: Patients who live in the county get its new name.
+          update: >-
+            Patients who live in the county get its new name; naming a county that had none moves nobody. The name is refused as in
+            `createCounty`; the case of its own can be corrected.
 
       - path: contacts
         table: Contact
