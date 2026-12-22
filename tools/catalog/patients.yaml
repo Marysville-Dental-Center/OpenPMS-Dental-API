@@ -82,8 +82,9 @@ domains:
             Changes only the fields sent. Aging, balances and other computed fields cannot be written. Changing
             `Guarantor` moves only this patient (use `Move` and `SetGuarantor` for family changes), and a head of
             household whose family has other members cannot change it (409 `guarantor_has_family`); `SuperFamily`
-            null takes the family out of its super family. Nothing is copied to the rest of the family: `Save` does that, for the
-            boxes staff checked. `ApptModNote` and `PlannedIsDone` need `AppointmentsModule` or `ChartModule`; `FamFinUrgNote` and
+            null takes the family out of its super family. Address, phone and billing changes the practice shares
+            across the family (by preference) are copied to the other members, never the `Email`; `Save` copies only what staff
+            checked. `ApptModNote` and `PlannedIsDone` need `AppointmentsModule` or `ChartModule`; `FamFinUrgNote` and
             `BillingCycleDay` `AccountModule`; `SmokingSnoMed`, `Premed`, `MedUrgNote` and `PreferContactConfidential` `ChartModule`;
             `PatientEdit` covers these, and every other field needs it. When the patient is also a referral source, its name, address,
             phone, SSN and e-mail address follow. An `Email` another chart already
