@@ -124577,6 +124577,7 @@ components:
       - CallRecordingListen
       - WorkflowSetup
       - AnalyticsDrillDown
+      - SpeechDictate
       - PredeterminationDecide
       - PatientServicesSetup
       x-enum-values:
@@ -124867,6 +124868,7 @@ components:
         CallRecordingListen: 10201
         WorkflowSetup: 10202
         AnalyticsDrillDown: 10203
+        SpeechDictate: 10204
         PredeterminationDecide: 10205
         PatientServicesSetup: 10206
       description: A hard-coded list of permissions which may be granted to usergroups.
