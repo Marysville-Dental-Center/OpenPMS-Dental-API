@@ -92,9 +92,11 @@ domains:
             archived and deleted charts (it signs a patient in to the practice's portal).
             Entered in the security log; emits `patient.updated`.
           delete: >-
-            A soft delete: `PatStatus` becomes `Deleted` and the patient their own guarantor; the record is kept.
-            Refused with 409 while the patient has procedures, appointments, claims, payments or adjustments, or
-            heads a family with other members.
+            A soft delete: `PatStatus` becomes `Deleted` and the patient their own guarantor, in no super family and without a chart
+            number, clinic and fee schedule; the record is kept. Pending insurance is deleted, and family pop-ups stay with the
+            family. Refused with 409 `in_use` while the patient has anything the program asks to delete first (procedures,
+            appointments, claims, payments, insurance, images, eForms and the rest), all of it in `Kinds` (each with `Kind` and
+            `Count`), and with 409 `guarantor_has_family` for a guarantor with other members. Entered in the security log.
         actions:
           - name: Start
             scope: collection
@@ -173,6 +175,7 @@ domains:
             scope: collection
             method: GET
             operationId: searchPatientsSimple
+            permission: [PatientEdit]
             summary: Search patients quickly by name, phone, birth date or chart number, for a patient picker.
             description: >-
               The patient select window's search, as short rows. Names match from the start of the name and ignore
@@ -235,8 +238,10 @@ domains:
             operationId: setPatientGuarantor
             summary: Make this patient the head of household of their family.
             description: >-
-              Every member of the family gets this patient as `Guarantor`; the family financial note and the family's
-              aging move to the new guarantor. Emits `patient.updated` for each member.
+              Every member of the family gets this patient as `Guarantor`; the family's financial notes and stored aging move to
+              the new guarantor, and a super family the old one headed gets this patient as its head. 409 `already_guarantor` for the
+              guarantor. Entered in the security log; emits `patient.updated` for each patient changed.
+            permission: [PatientEdit]
             request:
               type: object
               description: No fields; send an empty object.
@@ -248,9 +253,16 @@ domains:
             operationId: movePatient
             summary: Move the patient to another family, or into a family of their own.
             description: >-
-              With `Guarantor`, the patient joins that patient's family; without it (null), the patient becomes their
-              own guarantor. A guarantor whose family has other members cannot be moved until another member is made
-              guarantor (409 `guarantor_has_family`). Insurance and the ledger stay with the patient.
+              With `Guarantor`, the patient joins that patient's family and super family; without it (null), the patient becomes
+              their own guarantor and stays in the super family. Family pop-ups are copied, so both families keep them. A guarantor
+              can be moved only when every other member was merged into another chart (they go along); the two families'
+              financial notes are then joined on the new guarantor. The stored aging of both families is computed again.
+              Insurance and the ledger stay with the patient. The same family changes nothing.
+
+              Refused with 409: `guarantor_has_family`; `super_family_head` (the head of a super family with others in it);
+              `sent_to_collections` (the family is with a collection agency, and moving could change its balance), until
+              `ConfirmedCollections`. Entered in the security log; emits `patient.updated` for each patient changed.
+            permission: [PatientEdit]
             request:
               type: object
               required: [Guarantor]
@@ -258,8 +270,52 @@ domains:
                 Guarantor:
                   type: [integer, 'null']
                   format: int64
-                  description: The guarantor of the family to join, or null for a new family of one.
+                  minimum: 1
+                  description: A patient of the family to join, or null for a new family of one.
+                ConfirmedCollections: {type: boolean, default: false, description: 'Staff want the move although the family is with a collection agency.'}
             response: self
+          - name: AddToSuperFamily
+            scope: item
+            operationId: addToSuperFamily
+            summary: Add the patient's family to a super family, or start one with it.
+            description: >-
+              With `SuperFamily`, the whole family joins that patient's super family; without it, the family's guarantor becomes the
+              head of a new one. Super billing is turned on for its members. 409 `already_in_super_family` when nothing would change,
+              `no_super_family` when the patient named is in none, and `heads_super_family` when the family heads a super family of
+              several families, until `WhenHeadOfAnother` says what becomes of it. The insurance of the head is not
+              added. Entered in the security log; emits `patient.updated` for each patient changed.
+            permission: [PatientEdit]
+            request:
+              type: object
+              properties:
+                SuperFamily: {type: [integer, 'null'], format: int64, minimum: 1, description: 'A patient of the super family to join; null or left out, a new one.'}
+                WhenHeadOfAnother:
+                  type: string
+                  enum: [MoveAll, Disband]
+                  description: '`MoveAll` moves every family of the other super family; `Disband` ends it and moves only this family.'
+            response: PatientFamily
+            response_description: The family after the change.
+          - name: RemoveFromSuperFamily
+            scope: item
+            operationId: removeFromSuperFamily
+            summary: Take the patient's family out of its super family.
+            description: >-
+              The super family's pop-ups are copied once, to the family's guarantor, and the family's own stay with both. 409
+              `super_family_head` for the head's family. A family in none changes nothing. Entered in the security log; emits
+              `patient.updated` for each member.
+            permission: [PatientEdit]
+            response: PatientFamily
+            response_description: The family after the change.
+          - name: DisbandSuperFamily
+            scope: item
+            operationId: disbandSuperFamily
+            summary: End the patient's super family.
+            description: >-
+              Every member leaves it, and its pop-ups become their families'. Needs `PatientEdit` as well. A patient in none
+              changes nothing. Entered in the security log; emits `patient.updated` for each patient changed.
+            permission: [SuperFamilyDisband]
+            response: PatientFamily
+            response_description: The family after the change.
           - name: Merge
             scope: collection
             operationId: mergePatients
