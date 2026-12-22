@@ -15146,7 +15146,7 @@ paths:
       - Insurance
       x-since: '1.0'
       x-permission:
-      - ClaimEdit
+      - ClaimSend
       description: 'Feature `ClaimSeatDate` (decision 2026-12-19). What the implementation does by itself when a seat code
         is completed, done now by a person, or a person''s choice to send the claim without the seat. `On` `Seat`: a seat
         procedure of the hold''s code group, completed, of the same patient, its teeth overlapping the held procedures'' and
@@ -15533,8 +15533,7 @@ paths:
       tags:
       - Insurance
       x-since: '1.0'
-      x-permission:
-      - ClaimEdit
+      x-permission: []
       description: 'The listed procedures leave this claim for a new claim of the same type, coverage and dates; both claims''
         totals are recomputed. Refused with 409 if a listed procedure is not on the claim, has a payment attached, or would
         leave the claim empty. With the feature `ClaimsArea`, as the program''s `InsertSplitClaim` does it, step for step.
@@ -15544,7 +15543,8 @@ paths:
         `ProcDate` and its `DateService`), and the new claim''s `ClaimStatus` `I` set to `W` when none of its procedures is
         in process, the one field the program''s following `Claims.Update` of the new claim changes; so no follow-up save
         is needed and none is made (no security log, as the program writes none). The original claim''s own `I` to `W` stays
-        the window''s, saved at its OK.'
+        the window''s, saved at its OK. Any signed-in user may split a claim not yet sent, as in the program; a sent or received
+        claim needs `ClaimSentEdit` (`PreAuthSentEdit` for a preauthorization) for its `DateSent`, else 403.'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -15600,7 +15600,7 @@ paths:
       - Insurance
       x-since: '1.0'
       x-permission:
-      - ClaimEdit
+      - ClaimSend
       description: 'Feature `ClaimSeatDate` (decision 2026-12-19). A person''s answer to the not-booked or seat-missed alert
         when the patient will come back for the seat later: the hold''s `WaitFrom` becomes today, the appointment it last
         saw booked is forgotten, and its open alert is resolved; the not-booked alert is raised again only when `Workflow.SeatDate.NotBookedDays`
@@ -37306,15 +37306,14 @@ paths:
       - Insurance Records
       x-since: '1.0'
       x-permission:
-      - PatPlanCreate
+      - InsPlanEdit
       description: Uses the carrier and plan given, or creates them (a `CarrierNum` of 0 creates a carrier from the entry's
         name and phone; a `PlanNum` of 0 creates a plan with its group, employer and default benefits), reuses the subscriber's
         subscription to the plan or creates one with the entry's member ID, and covers the patient at `Ordinal`, moving other
         coverage down. Entries of family members for the same insurance (`AlsoInsPendingNums`) are covered on the same subscription.
-        The entries are then deleted. Needs `PatPlanCreate`, plus `CarrierCreate` to create a carrier, `InsPlanCreate` to
-        create a plan, or `InsPlanEdit` to use an existing one. 409 if the entry was already converted; 422 if the entry is
-        not usable (no carrier name for a new carrier, no member ID). Emits `inspending.deleted` and the created and updated
-        events of the records it makes.
+        The entries are then deleted. Needs `InsPlanEdit`, plus `CarrierCreate` to create a carrier. 409 if the entry was
+        already converted; 422 if the entry is not usable (no carrier name for a new carrier, no member ID). Emits `inspending.deleted`
+        and the created and updated events of the records it makes.
       parameters:
       - name: InsPendingNum
         in: path
@@ -37635,7 +37634,7 @@ paths:
       - Insurance
       x-since: '1.0'
       x-permission:
-      - InsPlanCreate
+      - InsPlanEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -37833,8 +37832,7 @@ paths:
       tags:
       - Insurance
       x-since: '1.0'
-      x-permission:
-      - InsPlanCreateSub
+      x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -47346,7 +47344,7 @@ paths:
       - Patients
       x-since: '1.0'
       x-permission:
-      - PatientCreate
+      - PatientEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -47697,9 +47695,9 @@ paths:
         moves only this patient (use `Move` and `SetGuarantor` for family changes), and a head of household whose family has
         other members cannot change it (409 `guarantor_has_family`); `SuperFamily` null takes the family out of its super
         family. Address, phone and billing changes the practice shares across the family (by preference) are copied to the
-        other members. An `Email` another chart already holds is refused with 409 `email_taken`: an address belongs to one
-        chart, except on non-patient, archived and deleted charts (it signs a patient in to the practice''s portal). Entered
-        in the security log; emits `patient.updated`.'
+        other members, never the `Email`. An `Email` another chart already holds is refused with 409 `email_taken`: an address
+        belongs to one chart, except on non-patient, archived and deleted charts (it signs a patient in to the practice''s
+        portal). Entered in the security log; emits `patient.updated`.'
     delete:
       operationId: deletePatient
       summary: Delete a patient.
@@ -48035,9 +48033,7 @@ paths:
       tags:
       - Insurance
       x-since: '1.0'
-      x-permission:
-      - InsPlanAddPat
-      - PatPlanCreate
+      x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:

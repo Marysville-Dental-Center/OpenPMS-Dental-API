@@ -12,11 +12,8 @@ createClaimCondCodeLog
 createClaimValCodeLog
 deleteClaimAttach
 deleteClaimValCodeLog
-releaseClaimSeatHold
-splitClaim
 updateClaimCondCodeLog
 updateClaimValCodeLog
-waitClaimSeatHold
 # CreditCardEdit
 createPaymentsMethod
 deletePaymentsMethod
@@ -34,12 +31,6 @@ updateDiscountPlan
 # EmployerCreate
 createEmployer
 deleteEmployer
-# InsPlanAddPat,PatPlanCreate
-createPatPlan
-# InsPlanCreate
-createInsPlan
-# InsPlanCreateSub
-createInsSub
 # InsPlanDropPat
 deletePatPlan
 # InsPlanEditSub
@@ -49,11 +40,6 @@ updateInsSub
 createFamilyHealth
 deleteFamilyHealth
 updateFamilyHealth
-# PatPlanCreate
-convertInsPending
-# PatientCreate
-createCommContactPatient
-createPatient
 # PatientFieldEdit
 createPatField
 deletePatField

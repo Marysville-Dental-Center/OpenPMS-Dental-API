@@ -57,7 +57,7 @@ domains:
           - FeeSched
           - {name: SecDateTEdit, description: 'Only plans changed at or after this time.', schema: {type: string, format: date-time}}
         create_required: [CarrierNum]
-        permissions: {read: [FamilyModule, ClaimView, TPModule], create: [InsPlanCreate], update: [InsPlanEdit], delete: [InsPlanEdit]}
+        permissions: {read: [FamilyModule, ClaimView, TPModule], create: [InsPlanEdit], update: [InsPlanEdit], delete: [InsPlanEdit]}
         descriptions:
           create: >-
             A plan is shared by everyone the employer or group covers; a subscriber joins it through an
@@ -88,7 +88,7 @@ domains:
           - {name: SecDateTEdit, description: 'Only subscribers changed at or after this time.', schema: {type: string, format: date-time}}
         create_required: [PlanNum, Subscriber, SubscriberID]
         read_only: [PlanNum]
-        permissions: {read: [FamilyModule, ClaimView], create: [InsPlanCreateSub], update: [InsPlanEditSub], delete: [InsPlanEditSub]}
+        permissions: {read: [FamilyModule, ClaimView], create: [], update: [InsPlanEditSub], delete: [InsPlanEditSub]}
         descriptions:
           list: >-
             `Subscriber` is the subscriber's `PatNum`. `SubscriberID` matches exactly, so a registration can find
@@ -113,7 +113,7 @@ domains:
         ops: [list, get, create, update, delete]
         filters: [InsSubNum, Ordinal, IsPending]
         create_required: [PatNum, InsSubNum]
-        permissions: {read: [FamilyModule, ClaimView, TPModule], create: [InsPlanAddPat, PatPlanCreate], update: [InsPlanEdit], delete: [InsPlanDropPat]}
+        permissions: {read: [FamilyModule, ClaimView, TPModule], create: [], update: [InsPlanEdit], delete: [InsPlanDropPat]}
         descriptions:
           list: A patient's coverage in order (`Ordinal` 1 is primary). Without coverage a patient is self-pay.
           create: >-
@@ -458,8 +458,10 @@ domains:
               of it is in process, else `W` or `H`, with its rows' `ProcDate` and its `DateService`), and the new claim's
               `ClaimStatus` `I` set to `W` when none of its procedures is in process, the one field the program's following
               `Claims.Update` of the new claim changes; so no follow-up save is needed and none is made (no security log, as
-              the program writes none). The original claim's own `I` to `W` stays the window's, saved at its OK.
-            permission: [ClaimEdit]
+              the program writes none). The original claim's own `I` to `W` stays the window's, saved at its OK. Any signed-in
+              user may split a claim not yet sent, as in the program; a sent or received claim needs `ClaimSentEdit`
+              (`PreAuthSentEdit` for a preauthorization) for its `DateSent`, else 403.
+            permission: []
             billing_write: true
             event: claim.split
             event_description: Procedures were moved from a claim to a new claim.
@@ -1102,7 +1104,7 @@ domains:
               Edit Claim is refused (`409` `claim_in_edit`), as the implementation's own release skips it until the next
               pass; the caller's own open Edit Claim (the window that calls this, after saving its changes with
               `saveClaimEdit`) is never refused.
-            permission: [ClaimEdit]
+            permission: [ClaimSend]
             billing_write: true
             if_match: true
             etag: true
@@ -1128,7 +1130,7 @@ domains:
               booked is forgotten, and its open alert is resolved; the not-booked alert is raised again only when
               `Workflow.SeatDate.NotBookedDays` more days pass with no seat booked. Writes nothing in the practice
               database. `409` `claim_not_held` when the claim has no waiting procedures. Emits `claim.seathold.updated`.
-            permission: [ClaimEdit]
+            permission: [ClaimSend]
             if_match: true
             etag: true
             event: claim.seathold.updated

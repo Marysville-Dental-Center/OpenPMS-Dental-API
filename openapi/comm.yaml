@@ -539,7 +539,7 @@ paths:
         Emits `patient.created` and `comm.contact.updated`.
       tags: [Comm contacts]
       x-since: "1.0"
-      x-permission: [PatientCreate]
+      x-permission: [PatientEdit]
       parameters:
         - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
       requestBody:

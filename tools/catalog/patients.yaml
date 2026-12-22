@@ -65,7 +65,7 @@ domains:
         exclude: [TrophyFolder, PatNumCloneFrom, DiscountPlanNum, EmploymentNote]
         permissions:
           read: [FamilyModule, AppointmentsModule, ChartModule, AccountModule, TPModule]
-          create: [PatientCreate]
+          create: [PatientEdit]
           update: [PatientEdit]
           delete: [PatientEdit]
         descriptions:
@@ -82,7 +82,7 @@ domains:
             `Guarantor` moves only this patient (use `Move` and `SetGuarantor` for family changes), and a head of
             household whose family has other members cannot change it (409 `guarantor_has_family`); `SuperFamily`
             null takes the family out of its super family. Address, phone and billing changes the practice shares
-            across the family (by preference) are copied to the other members. An `Email` another chart already
+            across the family (by preference) are copied to the other members, never the `Email`. An `Email` another chart already
             holds is refused with 409 `email_taken`: an address belongs to one chart, except on non-patient,
             archived and deleted charts (it signs a patient in to the practice's portal).
             Entered in the security log; emits `patient.updated`.
