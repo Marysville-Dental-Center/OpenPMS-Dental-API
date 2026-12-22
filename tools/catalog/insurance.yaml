@@ -32,13 +32,46 @@ domains:
             Carriers in name order. `CarrierName` matches the start of the name, case-insensitively, so a client
             can offer the existing carriers while staff type, instead of creating a duplicate.
           create: >-
-            `State` is validated as a two-letter code (or a province where the practice uses them) and `Zip` as a
-            postal code; the phone number is stored in the practice's format. An insurance plan must name a
-            carrier, so a new payer is created here first.
+            Only `CarrierName` is required; `State` and `Zip` are stored as sent. The phone number is stored in the
+            practice's format. `TIN` is nine digits, with or without the hyphen. `PreAuthCodes` is a list of procedure codes
+            and ranges separated by commas (`D2740,D6010-D6199`): spaces inside an entry, an empty entry and a range whose
+            start is after its end are refused, an entry given twice is kept once. In Canada a CDAnet carrier needs an
+            `ElectID` of exactly six digits.
           update: >-
-            Renaming a carrier renames it on every plan that uses it, and needs `InsPlanChangeCarrierName` as well
-            as `CarrierEdit`.
-          delete: Refused with 409 (`in_use`) while any insurance plan uses the carrier; hide it instead (`IsHidden`).
+            Renaming a carrier renames it on every plan that uses it. The rules are those of `createCarrier`; a `TIN` stored
+            before them is kept while its digits are not changed. In Canada the `ElectID` of a carrier with claim history
+            cannot change.
+          delete: >-
+            Refused with 409 (`in_use`) while an insurance plan uses the carrier (its subscribers are the `references`) or
+            the transaction history names it (the dates sent are in the message); hide it instead (`IsHidden`).
+        actions:
+          - name: FindOrCreate
+            scope: collection
+            operationId: findOrCreateCarrier
+            summary: Find the carrier with these details, or make it.
+            description: >-
+              The carrier whose name, address, phone digits, electronic ID and `NoSendElect` are those sent, as the program
+              looks one up when staff type a carrier on a plan or a label. The `FromCarrierNum` carrier is preferred when it
+              matches. When none does, one is made: it takes every other field from `FromCarrierNum`'s carrier, unless both the
+              name and the electronic ID are other ones, which makes it another payer; it is not hidden. With `Create` false, or
+              in Canada, none is made (404). Emits `carrier.created` for a new one.
+            permission: [CarrierEdit]
+            request:
+              type: object
+              required: [CarrierName]
+              properties:
+                CarrierName: {type: string, minLength: 1, maxLength: 255}
+                Address: {type: string}
+                Address2: {type: string}
+                City: {type: string}
+                State: {type: string}
+                Zip: {type: string}
+                Phone: {type: string}
+                ElectID: {type: string}
+                NoSendElect: {$ref: '#/components/schemas/NoSendElectType'}
+                FromCarrierNum: {type: [integer, "null"], format: int64, description: 'The carrier the details were edited from.'}
+                Create: {type: boolean, default: true, description: 'Whether to make the carrier when there is none.'}
+            response: self
 
       - path: insplans
         table: InsPlan
@@ -56,7 +89,6 @@ domains:
           - IsHidden
           - FeeSched
           - {name: SecDateTEdit, description: 'Only plans changed at or after this time.', schema: {type: string, format: date-time}}
-        create_required: [CarrierNum]
         permissions: {read: [FamilyModule, ClaimView, TPModule], create: [InsPlanEdit], update: [InsPlanEdit], delete: [InsPlanEdit]}
         descriptions:
           create: >-
@@ -69,10 +101,14 @@ domains:
             plan. A staff user needs `InsPlanEdit`; an application acting on its own may instead be registered for
             `InsPlanCreate`, which lets it add a plan and change none.
           update: >-
-            Changes apply to every subscriber of the plan. The insurance estimates of procedures that are not yet
-            completed are recomputed by the Open PMS client the next time it opens them; nothing posted to the
-            ledger changes.
-          delete: Refused with 409 (`in_use`) while a subscriber, claim or payment plan refers to the plan.
+            Changes apply to every subscriber of the plan. The insurance estimates of the subscribers' patients' procedures that
+            are not completed are recomputed; nothing posted to the ledger changes. The program's window saves with
+            `saveInsPlanEdit`.
+          delete: >-
+            Deletes the plan with its benefits, billing overrides, procedure substitutions and verification, and with its only
+            subscriber when it has one (their coverage is dropped, the patients' appointments and estimates brought up to date).
+            Refused with 409 (`in_use`) while a claim, a procedure's claim record, an appointment that is complete, broken or a
+            note, or a payment plan refers to the plan, and while it has more than one subscriber.
 
       - path: inssubs
         table: InsSub
@@ -89,7 +125,7 @@ domains:
           - {name: SecDateTEdit, description: 'Only subscribers changed at or after this time.', schema: {type: string, format: date-time}}
         create_required: [PlanNum, Subscriber, SubscriberID]
         read_only: [PlanNum]
-        permissions: {read: [FamilyModule, ClaimView], create: [], update: [InsPlanEditSub], delete: [InsPlanEditSub]}
+        permissions: {read: [FamilyModule, ClaimView], create: [], update: [], delete: [InsPlanEdit]}
         descriptions:
           list: >-
             `Subscriber` is the subscriber's `PatNum`. `SubscriberID` matches exactly, so a registration can find
@@ -99,10 +135,15 @@ domains:
             coverage until a `patplans` record attaches a patient. `ReleaseInfo` defaults to true and `AssignBen`
             to the practice's setting.
           update: >-
-            `PlanNum` cannot change here (move the subscriber with a new record instead). Changing `Subscriber`
-            needs `InsPlanChangeSubsc` and is refused with 409 once claims, payment plans or transaction records
-            refer to the subscriber. The `InsSubNum` stays the same, so family members' coverage keeps pointing at it.
-          delete: Refused with 409 (`in_use`) while any patient is covered through it or any claim refers to it.
+            `PlanNum` cannot change here: a subscription moves to another plan with `saveInsPlanEdit`. Changing `Subscriber`
+            needs `InsPlanChangeSubsc` and is refused with 409 once claims, payment plans or transaction records refer to the
+            subscriber (procedures' estimates alone do not refuse it, and the practice's setting may allow it). Changing
+            `AssignBen` needs `InsPlanChangeAssign`. The `InsSubNum` stays the same, so family members' coverage keeps pointing
+            at it. The estimates of the subscriber's patients are recomputed.
+          delete: >-
+            Drops every patient's coverage through it, with their estimates and appointments brought up to date, and deletes the
+            subscription; the plan is kept. Refused with 409 (`in_use`) while a claim, a procedure's claim record that is more
+            than an estimate, a transaction record or a payment plan refers to it.
 
       - path: patplans
         table: PatPlan
@@ -114,7 +155,7 @@ domains:
         ops: [list, get, create, update, delete]
         filters: [InsSubNum, Ordinal, IsPending]
         create_required: [PatNum, InsSubNum]
-        permissions: {read: [FamilyModule, ClaimView, TPModule], create: [], update: [InsPlanEdit], delete: [InsPlanDropPat]}
+        permissions: {read: [FamilyModule, ClaimView, TPModule], create: [], update: [], delete: []}
         descriptions:
           list: A patient's coverage in order (`Ordinal` 1 is primary). Without coverage a patient is self-pay.
           create: >-
@@ -125,15 +166,14 @@ domains:
             appointments that are not complete, broken or notes carry the primary and secondary dental plans
             (`InsPlan1`, `InsPlan2`), as the client does. `IsPending` marks coverage a patient
             reported that staff have not yet checked. The insurance estimates of the patient's procedures that
-            are not completed are recomputed by the Open PMS client when it next opens the patient, as for
-            treatment-planned procedures; claims and the ledger do not change.
+            are not completed are recomputed; claims and the ledger do not change.
           update: >-
             `PatNum` cannot change: drop the coverage and add it again. Changing `Ordinal` reorders the patient's
-            other coverage the same way creating does.
+            other coverage the same way creating does. The patient's estimates are recomputed.
           delete: >-
             Drops the coverage ("drop" in the client). The plan and the subscriber are kept, and claims already
-            made are not affected; the dropped coverage's estimates on procedures that are not completed are
-            removed when the client next recomputes them.
+            made are not affected. The later coverages move up, and the patient's estimates and appointments are brought up to
+            date. Refused with 409 (`in_use`) while the patient has a claim for the plan dated today: delete it first.
         actions:
           - name: Summary
             scope: collection
@@ -208,7 +248,9 @@ domains:
             `Quantity`, `TreatArea` only for frequency limitations and `ToothRange` only for age limits and
             exclusions. `TimePeriod` defaults to the plan's benefit year. A field the benefit does not use is
             `null`.
-          update: The owner (`PlanNum` or `PatPlanNum`) cannot change.
+          update: >-
+            The owner (`PlanNum` or `PatPlanNum`) cannot change. The estimates of the patients covered are recomputed after every
+            write of a benefit.
 
       - path: covcats
         table: CovCat
@@ -219,7 +261,9 @@ domains:
         event: covcat
         ops: [list, get, create, update]
         filters: [IsHidden, EbenefitCat]
-        create_required: [Description]
+        reorder: CovOrder
+        field_descriptions:
+          DefaultPercent: The percentage a new plan's benefits start with, 0 to 100; -1 for none.
         permissions: {read: [], create: [Setup], update: [Setup]}
         descriptions:
           list: The practice-wide coverage categories in `CovOrder`; benefits are set per category.
@@ -229,6 +273,21 @@ domains:
           update: >-
             Applies to every benefit that uses the category. Categories are hidden (`IsHidden`), never deleted,
             because benefits refer to them.
+        actions:
+          - name: Reset
+            scope: collection
+            operationId: resetCovCats
+            summary: Set the coverage categories' order and code ranges back to the defaults.
+            description: >-
+              Deletes the spans of each electronic-benefit category and writes the default ranges (the United States' or Canada's,
+              by the practice's region; in Canada the categories `Implants` and `SC/RP` are made when missing), then puts the
+              categories in their default order, the others after them and the hidden ones last. Affects every patient whose plan
+              uses the categories. Refused with 409 (`categories_incomplete`) while a visible category is missing or given twice for
+              one of the 14 electronic-benefit categories; the message lists them. Emits `covcat.updated` without a number: read
+              the categories and the spans again.
+            permission: [Setup]
+            response: none
+            response_description: Reset.
 
       - path: covspans
         table: CovSpan
@@ -245,7 +304,8 @@ domains:
         descriptions:
           create: >-
             A range of procedure codes, `FromCode` to `ToCode` inclusive in code order, that belongs to a coverage
-            category. `FromCode` must not sort after `ToCode`; the codes need not exist.
+            category. `FromCode` must not sort after `ToCode`, compared as text; one code is a range of its own. The codes need
+            not exist.
 
       # ------------------------------------------------------------------ verification
       - path: insverifies
@@ -273,8 +333,7 @@ domains:
             directly. `FKey` needs `VerifyType`.
           update: >-
             Assigns the verification (`UserNum`), sets its status (`DefNum`, an insurance-verification status
-            definition) or its note. To record that it was verified use `Verify`. Every change is also kept in
-            `insverifyhists`.
+            definition) or its note. To record that it was verified use `Verify`, which alone writes `insverifyhists`.
         actions:
           - name: Verify
             scope: item
@@ -355,7 +414,9 @@ domains:
           - {name: DateTo, description: 'Only rows verified on or before this date.', schema: {type: string, format: date}}
         permissions: {read: [InsuranceVerification, InsPlanVerifyList]}
         descriptions:
-          list: Every change to a verification, newest first. Written by the server; never created or changed directly.
+          list: >-
+            Every time a coverage or a plan was verified, as it was assigned then, newest first. Written by the server; never
+            created or changed directly.
 
       # ------------------------------------------------------------------ claims
       - path: claims
@@ -2604,12 +2665,41 @@ domains:
         label: claim forms
         label_one: claim form
         event: claimform
-        ops: [list, get]
+        ops: [list, get, delete]
         filters: [IsHidden]
-        permissions: {read: []}
+        permissions: {read: [], save: [Setup], delete: [Setup]}
         descriptions:
-          list: The claim form layouts a plan can name; layouts themselves are set up in the client.
-
+          list: The claim form layouts a plan or a provider can name.
+          delete: >-
+            Deletes the layout with its fields. Refused with 409 (`in_use`) while an insurance plan uses it or it is a provider's
+            default; the message names the providers by abbreviation. `reassignClaimForm` moves the plans to another form first.
+        tree:
+          description: >-
+            As the program's Edit Claim Form window does. A copy of a form, a built-in one or an import is saved as a new one
+            with its fields.
+          children:
+            - {as: Items, table: ClaimFormItem, parent: ClaimFormNum, order: By `ClaimFormItemNum`.}
+        actions:
+          - name: Reassign
+            scope: item
+            operationId: reassignClaimForm
+            summary: Move the insurance plans of a claim form to another one.
+            description: >-
+              Every plan that uses this form gets `ToClaimFormNum`. Claims already made keep theirs. Emits `insplan.updated`
+              without a number when plans changed: read them again.
+            permission: [Setup]
+            request:
+              type: object
+              required: [ToClaimFormNum]
+              properties:
+                ToClaimFormNum: {type: integer, format: int64, minimum: 1, description: The form the plans get.}
+            response: ClaimFormReassigned
+        schemas:
+          ClaimFormReassigned:
+            type: object
+            required: [PlanCount]
+            properties:
+              PlanCount: {type: integer, description: How many plans were moved.}
       - path: etranss
         table: Etrans
         key: EtransNum
@@ -3217,12 +3307,22 @@ domains:
         ops: [list, get, create, update]
         filters: [IsHidden, FeeSchedNum]
         create_required: [Description, FeeSchedNum, DefNum]
-        permissions: {read: [], create: [DiscountPlanAdd], update: [DiscountPlanEdit]}
+        permissions: {read: [], create: [InsPlanEdit], update: [InsPlanEdit]}
+        field_descriptions:
+          ExamFreqLimit: How many a year; -1 for no limit.
+          XrayFreqLimit: How many a year; -1 for no limit.
+          ProphyFreqLimit: How many a year; -1 for no limit.
+          FluorideFreqLimit: How many a year; -1 for no limit.
+          PerioFreqLimit: How many a year; -1 for no limit.
+          LimitedExamFreqLimit: How many a year; -1 for no limit.
+          PAFreqLimit: How many a year; -1 for no limit.
+          AnnualMax: The most the plan discounts in a year; -1 for no maximum.
         descriptions:
           create: >-
-            A membership or discount plan: its fee schedule, the adjustment type its discounts post as (`DefNum`,
-            an adjustment type for discount plans), an annual maximum and frequency limits (`null` for none).
-          update: Plans are hidden (`IsHidden`) rather than deleted; merging plans stays in the client.
+            A membership or discount plan: its fee schedule (one that is not hidden), the adjustment type its discounts post as
+            (`DefNum`, an adjustment type for discount plans), an annual maximum and frequency limits. A limit left out is -1:
+            none.
+          update: Plans are hidden (`IsHidden`) rather than deleted. The patients on the plan keep it when it is hidden.
 
       - path: discountplansubs
         table: DiscountPlanSub
@@ -3235,11 +3335,12 @@ domains:
         filters: [DiscountPlanNum]
         create_required: [DiscountPlanNum, PatNum]
         read_only: [PatNum]
-        permissions: {read: [FamilyModule, TPModule], create: [DiscountPlanAddDrop], update: [DiscountPlanAddDrop], delete: [DiscountPlanAddDrop]}
+        permissions: {read: [FamilyModule, TPModule], create: [], update: [], delete: []}
         descriptions:
           create: >-
-            A patient has at most one discount plan, and not together with insurance. `DateEffective` `null` means
-            from the start of the current year, `DateTerm` `null` means no end.
+            A patient has at most one discount plan, and not together with insurance. `DateEffective` `null` is stored as no
+            date, `DateTerm` `null` means no end. The discounts of the patient's treatment planned procedures are worked out again
+            after every write.
 
       - path: substitutionlinks
         table: SubstitutionLink
@@ -3257,4 +3358,5 @@ domains:
           create: >-
             For this plan, estimate the procedure (`CodeNum`) as if it were `SubstitutionCode` (a procedure code,
             case-sensitive) when `SubstOnlyIf` holds (always, molars, second molars, posterior teeth, or never to
-            turn off the code's own substitution).
+            turn off the code's own substitution). The program's window saves a plan's substitutions with the plan
+            (`saveInsPlanEdit`).

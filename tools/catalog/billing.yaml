@@ -634,7 +634,7 @@ domains:
         create_required: [Amount, FeeSched, CodeNum]
         read_only: [FeeSched, CodeNum, ClinicNum, ProvNum]
         exclude: [OldCode]
-        permissions: {read: [], create: [FeeSchedEdit], update: [FeeSchedEdit], delete: [FeeSchedEdit]}
+        permissions: {read: [], create: [FeeSchedEdit, ProviderFeeEdit], update: [FeeSchedEdit, ProviderFeeEdit], delete: [FeeSchedEdit, ProviderFeeEdit]}
         descriptions:
           list: >-
             A fee is one amount for one procedure code in one fee schedule, optionally for one clinic or provider
@@ -642,10 +642,15 @@ domains:
             effective dates make a fee's history and its scheduled changes.
           create: >-
             Refused with 409 if a fee already exists for the same schedule, code, clinic, provider and effective
-            date. Clinic and provider overrides are refused on a global schedule. Changing a provider's fee also
-            needs `ProviderFeeEdit`. Existing procedures keep their fee; treatment-planned procedures are re-priced
+            date. Clinic and provider overrides are refused on a global schedule. A fee needs `FeeSchedEdit`; one with a provider
+            may be changed with `ProviderFeeEdit` instead. A user restricted to clinics changes only those clinics' fees, and the
+            default fees of a global schedule. An `Amount` of -1 says there is no fee here. Existing procedures keep their fee; treatment-planned procedures are re-priced
             only when the client updates fees.
-          update: Only `Amount` and `DateEffective` change.
+            Where the clinic is in a fee schedule group, the group's other clinics get the same fee.
+          update: >-
+            Only `Amount` changes: a fee from another day on is a row of its own. The other clinics of a fee schedule group
+            follow.
+          delete: The same fee of the other clinics of a fee schedule group goes with it.
         actions:
           - name: Lookup
             scope: collection
@@ -696,13 +701,53 @@ domains:
           - {name: SecDateTEdit, description: 'Only schedules changed at or after this time.', schema: {type: string, format: date-time}}
         create_required: [Description, FeeSchedType]
         read_only: [FeeSchedType]
+        reorder: ItemOrder
         permissions: {read: [], create: [FeeSchedEdit], update: [FeeSchedEdit]}
         descriptions:
           create: >-
             `FeeSchedType` (normal, copay, out of network, fixed benefit, manual allowed fees) cannot change later.
             `IsGlobal` (the default) allows one fee per code; otherwise clinics and providers may have their own.
-            `ItemOrder` is assigned at the end of the list.
-          update: Fee schedules are hidden, never deleted, because plans, patients and providers refer to them.
+            `ItemOrder` is assigned at the end of the list. A manual blue book schedule can be made only while the Blue Book is
+            on.
+          update: >-
+            Fee schedules are hidden, never deleted, because plans, patients and providers refer to them. Hiding is refused with
+            409 (`in_use`) while a visible provider or a patient who is not deleted uses the schedule, and `IsGlobal` while a
+            fee schedule group names it.
+        actions:
+          - name: CleanUp
+            scope: collection
+            operationId: cleanUpFeeScheds
+            summary: Delete the out-of-network fee schedules no plan uses.
+            description: >-
+              Takes the out-of-network schedule off hidden plans, then deletes the out-of-network schedules no plan names, with
+              their notes, and the fees of every schedule that is gone. Emits `feesched.deleted` for each.
+            permission: [SecurityAdmin]
+            response: FeeSchedCount
+          - name: HideUnused
+            scope: collection
+            operationId: hideUnusedFeeScheds
+            summary: Hide the fee schedules nothing uses.
+            description: >-
+              Hides those no insurance plan, provider, discount plan or patient names. Back up the database first, as the program
+              does. Emits `feesched.updated` for each.
+            permission: [FeeSchedEdit]
+            response: FeeSchedCount
+          - name: GenerateAllowed
+            scope: collection
+            operationId: generateAllowedFeeScheds
+            summary: Make the out-of-network fee schedules that are missing.
+            description: >-
+              For each carrier name with a visible category percentage plan that has no out-of-network schedule: the schedule of
+              exactly that name is found or made (global), and those plans get it. Emits `feesched.created` for each made and
+              `insplan.updated` without a number.
+            permission: [Setup]
+            response: FeeSchedCount
+        schemas:
+          FeeSchedCount:
+            type: object
+            required: [Count]
+            properties:
+              Count: {type: integer, description: 'How many schedules were deleted or hidden, or how many plans got one.'}
 
       # ------------------------------------------------------------------ computed views
       - path: accountmodules
