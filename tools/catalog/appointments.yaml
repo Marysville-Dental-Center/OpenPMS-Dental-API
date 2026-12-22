@@ -443,8 +443,9 @@ domains:
         label: appointment rules
         label_one: appointment rule
         description: >-
-          A rule that blocks double booking: while it is enabled, a patient cannot have two appointments at the same
-          time if either has a procedure in the code range `CodeStart` to `CodeEnd` (409 `double_booking`).
+          A rule that blocks double booking: while it is enabled, a provider cannot have two appointments at the same
+          time if either has a procedure in the code range `CodeStart` to `CodeEnd` (409 `double_booking`). Both codes must be
+          valid procedure codes.
         ops: [list, get, create, update, delete]
         filters: [IsEnabled]
         create_required: [RuleDesc, CodeStart, CodeEnd]

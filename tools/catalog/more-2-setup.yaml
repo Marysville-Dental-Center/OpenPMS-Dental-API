@@ -790,6 +790,24 @@ domains:
         permissions: {read: [], create: [], update: [], delete: []}
         descriptions:
           create: A user may set only their own (403 otherwise, unless they have `SecurityAdmin`); one per user and clinic (409).
+        actions:
+          - name: Set
+            scope: collection
+            operationId: setUserApptView
+            summary: Remember the appointment view the signed-in user chose, for a clinic.
+            description: >-
+              What the Appointments module does when a user picks a view: the user's one row for the clinic is changed, or made.
+              Always the caller's own. Emits `userodapptview.created` or `userodapptview.updated`.
+            permission: []
+            request:
+              type: object
+              required: [ApptViewNum]
+              properties:
+                ApptViewNum: {type: [integer, 'null'], format: int64, description: '`null` or 0 for no view: every operatory.'}
+                ClinicNum: {type: [integer, 'null'], format: int64, description: 'The clinic it is for; `null` or 0 for headquarters.'}
+            etag: true
+            response: self
+            response_description: The user's row for the clinic.
 
       - path: pharmclinics
         table: PharmClinic

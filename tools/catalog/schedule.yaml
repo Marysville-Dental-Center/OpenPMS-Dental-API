@@ -17,10 +17,14 @@ domains:
           One block of time on one date. `SchedType` says what it is: a provider's hours (`ProvNum`), an
           employee's hours (`EmployeeNum`), a blockout (`BlockoutType`, a definition in BlockoutTypes), or a
           practice note or holiday (`Status` Holiday). A block is linked to the operatories it covers through
-          `scheduleops`; `Blocks` returns blocks with their operatories, and `Blockout` and `SetOperatories` write
-          both at once. `StopTime` must be after `StartTime`; a blockout must not overlap another blockout in the
-          same operatory unless its type allows it (409 `blockout_overlap`). Writing provider, employee and practice
-          blocks needs `Schedules`; writing blockouts needs `Blockouts` (or `BlockoutAdd` and `BlockoutDelete`).
+          `scheduleops`; `Blocks` returns blocks with their operatories. Hours, notes and holidays are saved a day at a
+          time (`saveScheduleDay`) or copied and cleared over a range (`Schedules`). Blockouts are saved one at a time or
+          copied and cleared by day. A blockout type marked `NS` (no scheduling) or `DC` (no cut, copy or paste) needs
+          `BlockoutsFlagged` for everything; for any other, making one needs `BlockoutAdd`, changing one `Blockouts` and deleting one
+          `BlockoutDelete`. A blockout may not overlap another in the same operatory (`409` `blockout_overlap`), unless the
+          preference `ReplaceExistingBlockout` is on and its type blocks scheduling: then the ones in the way are deleted, after a
+          question. A question is `409` `question`; it is answered by its `code` in `Answers` on the retry, and nothing is written before the last answer.
+          A change of several blocks at once emits one `schedule.changed`, with no key.
         ops: [list, get, create, update, delete]
         filters:
           - SchedType
@@ -75,15 +79,142 @@ domains:
                 schema: {type: array, items: {type: integer, format: int64, minimum: 1}}
             response: ScheduleBlockList
             response_description: The blocks, by date and start time.
+          - name: Block
+            scope: item
+            method: GET
+            operationId: getScheduleBlock
+            summary: Get one schedule block with its operatories.
+            description: Its `ETag` is what the blockout operations take.
+            permission: [AppointmentsModule, Schedules]
+            etag: true
+            response: ScheduleBlock
+            response_description: The block.
+          - name: Day
+            scope: collection
+            method: GET
+            operationId: getScheduleDay
+            summary: Get the hours, notes and holidays of one day, with one ETag.
+            description: >-
+              What the program's Edit Day window shows: the hours and notes of the providers and employees named, the practice's
+              notes and holidays, and the clinic's (every clinic's for `ClinicNum` 0). No blockouts. Its `ETag` is what `saveScheduleDay` takes for the same people and clinic.
+            permission: [AppointmentsModule, Schedules]
+            query:
+              - {name: SchedDate, description: The day., schema: {type: string, format: date}}
+              - name: ProvNums
+                description: The providers.
+                schema: {type: array, items: {type: integer, format: int64, minimum: 1}}
+              - name: EmployeeNums
+                description: The employees.
+                schema: {type: array, items: {type: integer, format: int64, minimum: 1}}
+              - {name: ClinicNum, description: The clinic whose notes and holidays are shown; 0 for headquarters., schema: {type: integer, format: int64, minimum: 0}}
+            etag: true
+            response: ScheduleDay
+            response_description: The day's blocks, by start time.
+          - name: SaveDay
+            scope: collection
+            operationId: saveScheduleDay
+            summary: Save the hours, notes and holidays of one day.
+            description: >-
+              The blocks of the day as they are to be, as the program's Edit Day window saves them: one with its key is that block, one
+              without is new, and one left out is deleted, among those `getScheduleDay` gives for the same people and clinic.
+              Everything is checked before the first write, and an error names its block by place (`Items[3].Note`).
+              A practice has one holiday a day for itself or for each clinic (`409` `holiday_exists`). Question `ScheduleOverlap`: a provider's block that is new or
+              changed overlaps another provider block (the same provider's where neither names an operatory; any provider's in a shared operatory); `provNums` names them. Whose hours were added, changed and removed, and
+              notes and holidays, is entered in the security log. Emits `schedule.created`, `schedule.updated` or `schedule.deleted` for each block.
+            permission: [Schedules]
+            if_match: true
+            etag: true
+            request:
+              type: object
+              required: [SchedDate, Items]
+              properties:
+                SchedDate: {type: string, format: date}
+                ProvNums:
+                  type: array
+                  maxItems: 1000
+                  description: The providers the window showed.
+                  items: {type: integer, format: int64, minimum: 1}
+                EmployeeNums:
+                  type: array
+                  maxItems: 1000
+                  description: The employees the window showed.
+                  items: {type: integer, format: int64, minimum: 1}
+                ClinicNum: {type: [integer, 'null'], format: int64, description: The clinic the window showed.}
+                Items:
+                  type: array
+                  maxItems: 1000
+                  items: {$ref: '#/components/schemas/ScheduleDayItem'}
+                Answers: {$ref: '#/components/schemas/ScheduleAnswers'}
+            response: ScheduleDay
+            response_description: The day as stored.
+          - name: Clear
+            scope: collection
+            operationId: clearSchedules
+            summary: Delete the hours and notes of a week or a longer range.
+            description: >-
+              As Clear Week in the program's Schedule window, for any range: the blocks of the providers and employees named, and the notes asked
+              for, on the days `View` shows. Never a holiday and never a blockout. Entered in the security log. Emits one
+              `schedule.changed`.
+            permission: [Schedules]
+            event: schedule.changed
+            event_description: Several schedule blocks were made, changed or deleted at once; it names no block.
+            request:
+              type: object
+              required: [DateStart, DateEnd]
+              properties:
+                DateStart: {type: string, format: date}
+                DateEnd: {type: string, format: date}
+                View: {$ref: '#/components/schemas/ScheduleWeekView'}
+                ProvNums: {type: array, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+                EmployeeNums: {type: array, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+                IncludePracticeNotes: {type: boolean, default: false, description: The practice's notes (no clinic).}
+                IncludeClinicNotes: {type: boolean, default: false, description: 'The notes of `ClinicNum`; of every clinic when it is 0.'}
+                ClinicNum: {type: [integer, 'null'], format: int64}
+            response: ScheduleChangeCount
+            response_description: How many blocks were deleted.
+          - name: Copy
+            scope: collection
+            operationId: copySchedules
+            summary: Copy the hours, notes and holidays of a day or a week, repeated if asked.
+            description: >-
+              As Paste and Repeat in the program's Schedule window. `DateStart` to `DateEnd` is one day, or the week `View` shows
+              (Sunday and 6 days on; for `WorkWeek`, Monday and 4 days on); `DateTo` is the day, or the first day of the week, it is
+              copied to. Without `Repeat` it is pasted once, and not onto its own dates (`409` `same_dates`); with it, it is
+              repeated on that many days (as `View` shows them) or weeks. A day copied that has a holiday is left out, and with the notes
+              asked for a target day with a holiday is neither emptied nor filled: `CountHolidays`.
+              With `ReplaceExisting` the target days' blocks of the same people and notes are deleted first; questions
+              `ScheduleReplace` and `ScheduleReplaceMissing` (some providers named have nothing to copy, and lose what they
+              have). With `WarnOverlap`, question `ScheduleOverlap`, as `saveScheduleDay`. Entered in the security log. Emits one `schedule.changed`.
+            permission: [Schedules]
+            request:
+              type: object
+              required: [DateStart, DateEnd, DateTo]
+              properties:
+                DateStart: {type: string, format: date}
+                DateEnd: {type: string, format: date}
+                DateTo: {type: string, format: date}
+                Repeat: {type: [integer, 'null'], minimum: 1, maximum: 1250, description: 'How many times; at most 1,250 days or 250 weeks. Left out: a paste.'}
+                View: {$ref: '#/components/schemas/ScheduleWeekView'}
+                ProvNums: {type: array, maxItems: 1000, description: These providers' blocks., items: {type: integer, format: int64, minimum: 1}}
+                EmployeeNums: {type: array, maxItems: 1000, description: These employees' blocks., items: {type: integer, format: int64, minimum: 1}}
+                IncludePracticeNotes: {type: boolean, default: false}
+                IncludeClinicNotes: {type: boolean, default: false, description: 'The notes of `ClinicNum`; of every clinic when it is 0.'}
+                ClinicNum: {type: [integer, 'null'], format: int64}
+                ReplaceExisting: {type: boolean, default: false}
+                WarnOverlap: {type: boolean, default: false}
+                Answers: {$ref: '#/components/schemas/ScheduleAnswers'}
+            response: ScheduleChangeCount
+            response_description: How many blocks were made.
           - name: Blockout
             scope: collection
             operationId: createBlockout
             summary: Create a blockout in one or more operatories.
             description: >-
-              Creates the schedule block (`SchedType` Blockout) and its operatory links together. Refused with 409
-              `blockout_overlap` if it overlaps another blockout in one of the operatories, unless the type allows
-              overlap. Emits `schedule.created`.
-            permission: [Blockouts, BlockoutAdd]
+              As the program's Add Blockout, or its Paste (`Source`). Question `BlockoutReplace`: it would delete the blockouts
+              in the way, which needs the delete permission of each one's type. Entered in the security log, as is each one replaced. Emits
+              `schedule.created`, and `schedule.deleted` for each one replaced.
+            permission: [BlockoutAdd, BlockoutsFlagged]
+            etag: true
             request:
               type: object
               required: [SchedDate, StartTime, StopTime, BlockoutType, OperatoryNums]
@@ -95,11 +226,138 @@ domains:
                 OperatoryNums:
                   type: array
                   minItems: 1
+                  maxItems: 1000
                   items: {type: integer, format: int64, minimum: 1}
                 Note: {type: string}
-                ClinicNum: {type: [integer, 'null'], format: int64}
+                Source: {type: string, enum: [Create, Paste], default: Create, description: What the user did; it changes the security log's words only.}
+                Answers: {$ref: '#/components/schemas/ScheduleAnswers'}
             response: ScheduleBlock
             response_description: The new blockout.
+          - name: Blockout
+            scope: item
+            operationId: updateBlockout
+            summary: Change a blockout.
+            description: >-
+              As the program's Edit Blockout; only the fields sent change. A change of type needs the permission of both types.
+              Question `BlockoutReplace` as on create. Entered in the security log, as is each one replaced. Emits `schedule.updated`, and
+              `schedule.deleted` for each one replaced.
+            permission: [Blockouts, BlockoutsFlagged]
+            if_match: true
+            etag: true
+            request:
+              type: object
+              minProperties: 1
+              properties:
+                StartTime: {type: string, format: duration-hms, pattern: '^\d{1,2}:\d{2}:\d{2}$'}
+                StopTime: {type: string, format: duration-hms, pattern: '^\d{1,2}:\d{2}:\d{2}$'}
+                BlockoutType: {type: integer, format: int64, minimum: 1}
+                OperatoryNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items: {type: integer, format: int64, minimum: 1}
+                  description: >-
+                    The whole list as it is to be: one left out is taken off the blockout. A client that does not show all of them (a hidden one,
+                    one of a clinic the user does not see) sends those back too; one the blockout has already is always taken.
+                Note: {type: string}
+                Answers: {$ref: '#/components/schemas/ScheduleAnswers'}
+            response: ScheduleBlock
+            response_description: The blockout as stored.
+          - name: Move
+            scope: item
+            operationId: moveBlockout
+            summary: Move or resize a blockout, as dragging it on the schedule does.
+            description: >-
+              A move keeps its length and sends `SchedDate`, `StartTime`, and for another operatory `OperatoryNumFrom` (the one it was
+              grabbed in) and `OperatoryNumTo`; a resize sends `StopTime`. A place it has already changes nothing. Refused past
+              midnight, onto an operatory it covers already and onto another clinic's (`409` `blockout_place`).
+              Questions `BlockoutReplace`, as on create, and `BlockoutAppointments`: it blocks scheduling and would cover
+              appointments it did not, or would leave out appointments whose type belongs in it. Entered in the security log. Emits
+              `schedule.updated`, and `schedule.deleted` for each one replaced.
+            permission: [Blockouts, BlockoutsFlagged]
+            if_match: true
+            etag: true
+            request:
+              type: object
+              required: [Kind]
+              properties:
+                Kind: {type: string, enum: [Move, Resize]}
+                SchedDate: {type: string, format: date}
+                StartTime: {type: string, format: duration-hms, pattern: '^\d{1,2}:\d{2}:\d{2}$'}
+                StopTime: {type: string, format: duration-hms, pattern: '^\d{1,2}:\d{2}:\d{2}$'}
+                OperatoryNumFrom: {type: [integer, 'null'], format: int64}
+                OperatoryNumTo: {type: [integer, 'null'], format: int64}
+                Answers: {$ref: '#/components/schemas/ScheduleAnswers'}
+            response: ScheduleBlock
+            response_description: The blockout as stored.
+          - name: DeleteBlockout
+            scope: item
+            operationId: deleteBlockout
+            summary: Delete a blockout, or cut it.
+            description: >-
+              With its operatory links. A type marked `DC` cannot be cut (`409` `blockout_not_copied`). Entered in the security log.
+              Emits `schedule.deleted`.
+            permission: [BlockoutDelete, BlockoutsFlagged]
+            if_match: true
+            request:
+              type: object
+              properties:
+                Source: {type: string, enum: [Delete, Cut], default: Delete}
+            response: none
+            response_description: Deleted.
+          - name: LogBlockoutCopied
+            scope: item
+            operationId: logBlockoutCopied
+            summary: Enter in the security log that a blockout was copied.
+            description: Copying one blockout changes nothing until it is pasted (`createBlockout`). A type marked `DC` is refused (`409` `blockout_not_copied`).
+            permission: [BlockoutAdd, BlockoutsFlagged]
+            response: none
+            response_description: Entered.
+          - name: ClearBlockouts
+            scope: collection
+            operationId: clearBlockouts
+            summary: Clear a day's blockouts, in one operatory, a clinic or everywhere.
+            description: >-
+              Takes the blockouts of the day off the operatory, or off the clinic's operatories, and deletes those left on none;
+              with neither named, deletes the whole day's. Only the kinds of blockout the user may delete; the others stay and are
+              counted in `CountSkipped`. Entered in the security log, once for each kind. Emits one `schedule.changed`.
+            permission: [BlockoutDelete, BlockoutsFlagged]
+            request:
+              type: object
+              required: [SchedDate]
+              properties:
+                SchedDate: {type: string, format: date}
+                OperatoryNum: {type: [integer, 'null'], format: int64, description: Only this operatory.}
+                ClinicNum: {type: [integer, 'null'], format: int64, minimum: 0, description: 'Only this clinic''s operatories that are not hidden; 0 for headquarters''. Not with `OperatoryNum`.'}
+            response: ScheduleChangeCount
+            response_description: How many blockouts were cleared, and how many the user may not clear.
+          - name: CopyBlockouts
+            scope: collection
+            operationId: copyBlockouts
+            summary: Copy the blockouts of a day or a week, repeated if asked.
+            description: >-
+              As Paste and Repeat in the program's Blockout Cut-Copy-Paste window: the blockouts in the operatories of an
+              appointment view, without the types marked `DC` and the kinds the user may not make. `DateStart` to `DateEnd` is one day, or
+              a week from its Monday to its Friday or Sunday; `DateTo` is any day of the week it is copied to. A single day repeated
+              skips weekends unless `IncludeWeekends`. Not onto its own dates once (`409` `same_dates`), and onto a weekend only
+              with `IncludeWeekends` (`409` `weekend`). `ReplaceExisting` clears the target days first, and needs the delete permission.
+              Otherwise a blockout in the way refuses the whole copy (`409` `blockout_overlap`): nothing is copied. Entered in the security log, once for each
+              kind. Emits one `schedule.changed`.
+            permission: [BlockoutAdd, BlockoutsFlagged]
+            request:
+              type: object
+              required: [DateStart, DateEnd, DateTo]
+              properties:
+                ApptViewNum: {type: [integer, 'null'], format: int64, description: '`null` or 0 for no view: the operatories that are not hidden, of `ClinicNum` when it is not 0.'}
+                ClinicNum: {type: [integer, 'null'], format: int64}
+                DateStart: {type: string, format: date}
+                DateEnd: {type: string, format: date}
+                DateTo: {type: string, format: date}
+                Repeat: {type: integer, minimum: 1, maximum: 1250, default: 1}
+                IncludeWeekends: {type: boolean, default: false}
+                ReplaceExisting: {type: boolean, default: false}
+            response: ScheduleChangeCount
+            response_description: How many blockouts were made.
           - name: SetOperatories
             scope: item
             operationId: setScheduleOperatories
@@ -117,74 +375,6 @@ domains:
                   type: array
                   items: {type: integer, format: int64, minimum: 1}
             response: ScheduleBlock
-          - name: ClearBlockouts
-            scope: collection
-            operationId: clearBlockouts
-            summary: Delete the blockouts in a date range, in some operatories or a clinic.
-            description: Deletes each matching blockout and its operatory links, and enters them in the security log.
-            permission: [Blockouts, BlockoutDelete]
-            request:
-              type: object
-              required: [DateStart, DateEnd]
-              properties:
-                DateStart: {type: string, format: date}
-                DateEnd: {type: string, format: date}
-                OperatoryNums:
-                  type: array
-                  description: Only in these operatories; all when left out.
-                  items: {type: integer, format: int64, minimum: 1}
-                ClinicNum: {type: [integer, 'null'], format: int64, description: Only in this clinic's operatories.}
-                BlockoutTypes:
-                  type: array
-                  description: Only blockouts of these types.
-                  items: {type: integer, format: int64, minimum: 1}
-            response: ScheduleChangeCount
-            response_description: How many blocks were deleted.
-          - name: Copy
-            scope: collection
-            operationId: copySchedules
-            summary: Copy a day or week of schedule blocks to later dates, repeated if asked.
-            description: >-
-              Copies the blocks of `DateStart` to `DateEnd` (a day or a week) to the period starting `DateTo`, and
-              again for each of the next `Repeat - 1` periods. With `ReplaceExisting`, the target dates' blocks of
-              the same kinds and people are deleted first. Emits `schedule.created` for each block.
-            permission: [Schedules]
-            request:
-              type: object
-              required: [DateStart, DateEnd, DateTo]
-              properties:
-                DateStart: {type: string, format: date}
-                DateEnd: {type: string, format: date}
-                DateTo: {type: string, format: date}
-                Repeat: {type: integer, minimum: 1, maximum: 52, default: 1}
-                ProvNums: {type: array, description: Only these providers' blocks., items: {type: integer, format: int64}}
-                EmployeeNums: {type: array, description: Only these employees' blocks., items: {type: integer, format: int64}}
-                IncludeProviders: {type: boolean, default: true}
-                IncludeEmployees: {type: boolean, default: true}
-                IncludePractice: {type: boolean, default: true, description: Practice notes and holidays.}
-                IncludeBlockouts: {type: boolean, default: false}
-                ClinicNum: {type: [integer, 'null'], format: int64}
-                ReplaceExisting: {type: boolean, default: false}
-                SkipWeekends: {type: boolean, default: false}
-            response: ScheduleChangeCount
-            response_description: How many blocks were created.
-          - name: Clear
-            scope: collection
-            operationId: clearSchedules
-            summary: Delete the provider, employee and practice blocks in a date range.
-            permission: [Schedules]
-            request:
-              type: object
-              required: [DateStart, DateEnd]
-              properties:
-                DateStart: {type: string, format: date}
-                DateEnd: {type: string, format: date}
-                ProvNums: {type: array, items: {type: integer, format: int64}}
-                EmployeeNums: {type: array, items: {type: integer, format: int64}}
-                IncludePractice: {type: boolean, default: false}
-                ClinicNum: {type: [integer, 'null'], format: int64}
-            response: ScheduleChangeCount
-            response_description: How many blocks were deleted.
         schemas:
           ScheduleBlock:
             x-table: schedule
@@ -213,7 +403,52 @@ domains:
             description: The result of a bulk schedule change.
             required: [Count]
             properties:
-              Count: {type: integer, minimum: 0, description: How many blocks were created or deleted.}
+              Count: {type: integer, minimum: 0, description: 'How many blocks were made, or by a clear deleted.'}
+              CountDeleted: {type: integer, minimum: 0, description: How many a copy deleted first.}
+              CountSkipped: {type: integer, minimum: 0, description: How many blockouts a clear left because the user may not delete their kind.}
+              CountHolidays: {type: integer, minimum: 0, description: How many holidays the target dates have; they and their days are left as they are.}
+          ScheduleWeekView:
+            type: string
+            description: 'The days of a week that are worked on: all seven, Monday to Friday, or Saturday and Sunday.'
+            enum: [FullWeek, WorkWeek, Weekend]
+            default: FullWeek
+          ScheduleAnswers:
+            type: object
+            description: >-
+              Answers to the questions the operation asked with `409` `question`, by the question's `code`, each one of the
+              question's `choices`. A question answered here is not asked again; one answered with its refusal is `409` `cancelled`.
+            additionalProperties: {type: string, maxLength: 100}
+          ScheduleDay:
+            type: object
+            x-table: schedule
+            description: The hours, notes and holidays of one day.
+            required: [SchedDate, Items]
+            properties:
+              SchedDate: {type: string, format: date}
+              Items:
+                type: array
+                description: By start time.
+                items: {$ref: '#/components/schemas/ScheduleBlock'}
+          ScheduleDayItem:
+            type: object
+            x-table: schedule
+            description: >-
+              One block of a day as it is to be. A field left out keeps its value; on a new block it takes the program's
+              default. A provider's or an employee's note is a block of theirs with no times.
+            properties:
+              ScheduleNum: {type: [integer, 'null'], format: int64, description: The block's key; left out or `null` for a new one.}
+              SchedType: {$ref: '#/components/schemas/ScheduleType', description: '`Practice`, `Provider` or `Employee`; required on a new block and not changed after.'}
+              ProvNum: {type: [integer, 'null'], format: int64}
+              EmployeeNum: {type: [integer, 'null'], format: int64}
+              StartTime: {type: string, format: duration-hms, pattern: '^\d{1,2}:\d{2}:\d{2}$'}
+              StopTime: {type: string, format: duration-hms, pattern: '^\d{1,2}:\d{2}:\d{2}$'}
+              Status: {$ref: '#/components/schemas/SchedStatus'}
+              Note: {type: string}
+              ClinicNum: {type: [integer, 'null'], format: int64, description: Of a practice note or holiday only.}
+              OperatoryNums:
+                type: array
+                maxItems: 1000
+                items: {type: integer, format: int64, minimum: 1}
 
       - path: scheduleops
         table: ScheduleOp
@@ -239,12 +474,24 @@ domains:
         table: Operatory
         label: operatories
         label_one: operatory
+        event: operatory
         description: >-
           A chair or room: a column in the appointment book, in `ItemOrder`. An operatory is hidden rather than
           deleted. `IsWebSched` marks the operatories online booking may use (the scheduling module reads it).
         ops: [list, get, create, update]
         filters: [IsHidden, IsHygiene, IsWebSched, ProvDentist, ProvHygienist, OperatoryType]
         create_required: [OpName]
+        keyed_update: true
+        whole_list:
+          order: by `ItemOrder`
+          place: ItemOrder
+          description: >-
+            As the program's Operatories window saves on closing. An operatory is never deleted: a list that leaves one out is
+            refused (`400`, `required`), whatever is said of rows left out below. Hiding one with a future appointment that is not on the unscheduled list is
+            refused (`409` `in_use`).
+        descriptions:
+          create: Last in the list when `ItemOrder` is not sent.
+          update: '`409` `in_use` when it is to be hidden and has a future appointment that is not on the unscheduled list.'
         exclude: [IsNewPatAppt]
         permissions:
           read: []
@@ -827,12 +1074,44 @@ domains:
           A saved view of the appointment book: which operatories and providers it shows (its `apptviewitems`),
           rows per time increment, and how appointments are labeled. `ClinicNum` limits it to one clinic.
         ops: [list, get, create, update, delete]
+        reorder: ItemOrder
         create_required: [Description]
         permissions:
           read: []
           create: [Setup]
           update: [Setup]
           delete: [Setup]
+        descriptions:
+          create: >-
+            An empty view, last in its clinic's list when `ItemOrder` is not sent, with one row for each increment and the
+            schedule scrolled to 08:00.
+          update: >-
+            A view moved to another clinic is no longer the one the user's and the workstation's Appointments module opens with.
+          delete: Its items go with it. A user or workstation that opened with it opens with no view.
+        tree:
+          description: >-
+            As the program's Edit Appointment View window does. Each item is one of these: an operatory, a provider, an
+            appointment field, a patient field or an element of the program's list (`ElementDesc`). A view has at least one operatory, one
+            provider and one row in the main area, and nothing twice. A row's place is its place among the items sent for its area
+            (`ElementAlignment`). A clinic's view shows that clinic's operatories only. A view moved to another clinic is no
+            longer the one the user's and the workstation's Appointments module opens with. Items made for the mobile app are neither answered nor changed.
+          children:
+            - {as: Items, table: ApptViewItem, parent: ApptViewNum, order: 'By area, place and `ApptViewItemNum`.', exclude: [ElementOrder, IsMobile]}
+        actions:
+          - name: Copy
+            scope: item
+            operationId: copyApptView
+            summary: Copy an appointment view with its items.
+            description: >-
+              The copy has every field and item of the view and stands directly after it; the clinic's later views move down one.
+              Entered in the security log. Emits `apptview.created`, and `apptview.updated` for each view moved.
+            request:
+              type: object
+              properties:
+                Description: {type: string, minLength: 1, maxLength: 255, description: 'The copy''s name; the view''s with " (copy)" after it when left out.'}
+            etag: true
+            response: self
+            response_description: The copy.
 
       - path: apptviewitems
         table: ApptViewItem
