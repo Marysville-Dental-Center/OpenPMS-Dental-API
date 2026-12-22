@@ -146,7 +146,7 @@ domains:
               The links and settings the program expects, added where a database does not have them: a link is disabled, a setting
               has the program's default, a credential is empty. Nothing that is there changes, but that a credential is marked as
               one, that a link still pointing to a desktop program that ended is turned off, and that a link's old default
-              description becomes its new one. The API does the same when it starts.
+              description becomes its new one. The program asks for it as its setup windows open.
             permission: []
             request:
               type: object
