@@ -52,7 +52,9 @@ domains:
           A quick button in the Chart module that charts one code (`CodeValue`) on the selected tooth with the
           given surfaces, or a label (`IsLabel`) between buttons; laid out by row (`YPos`) and `ItemOrder`.
         ops: [list, get, create, update, delete]
-        create_required: [Description]
+        keyed_update: true
+        field_descriptions:
+          Description: The button's text; may be empty, for a gap between buttons.
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
 
       - path: proccodenotes
@@ -83,6 +85,7 @@ domains:
           A text colour for procedure codes in a range (`CodeRange`, for example `D1000-D1999`) on appointments,
           optionally with the date the procedure was last done (`ShowPreviousDate`).
         ops: [list, get, create, update, delete]
+        keyed_update: true
         create_required: [CodeRange]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
 
@@ -148,7 +151,9 @@ domains:
           One question of the practice's medical history questionnaire, in `ItemOrder`. Patients' answers copy
           the question's text, so it can be changed or deleted freely.
         ops: [list, get, create, update, delete]
-        create_required: [Description, QuestType]
+        keyed_update: true
+        reorder: ItemOrder
+        create_required: [QuestType]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
 
   - tag: Chart Records

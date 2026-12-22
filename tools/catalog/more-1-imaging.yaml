@@ -54,9 +54,14 @@ domains:
           A named set of brightness and contrast (windowing) and display filters the office saved, offered when
           adjusting an image. The program's built-in presets are not stored here.
         ops: [list, get, create, update, delete]
+        keyed_update: true
         filters: [IsHidden]
         create_required: [Description]
         permissions: {read: [], create: [ImageAdjustPresets], update: [ImageAdjustPresets], delete: [ImageAdjustPresets]}
+        descriptions:
+          create: Last in the list unless `ItemOrder` is sent. Entered in the security log.
+          update: A new name, and new adjustments, are entered in the security log.
+          delete: Entered in the security log.
 
       - path: imagingdevices
         table: ImagingDevice
@@ -66,9 +71,13 @@ domains:
           A sensor, camera or scanner images are acquired from, on one workstation (`ComputerName`; empty: any),
           with the scanning driver's name (`TwainName`) and whether its own window is shown.
         ops: [list, get, create, update, delete]
+        keyed_update: true
+        reorder: ItemOrder
         filters: [ComputerName, DeviceType]
         create_required: [Description, DeviceType]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          delete: Its shared capture settings go with it.
 
   - tag: HL7 Interface
     description: >-

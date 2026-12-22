@@ -36076,6 +36076,7 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: Last in the list unless `ItemOrder` is sent. Entered in the security log.
   /imageadjustpresets/{ImageAdjustPresetNum}:
     get:
       operationId: getImageAdjustPreset
@@ -36112,6 +36113,7 @@ paths:
       - ImageAdjustPresets
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -36142,6 +36144,7 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: A new name, and new adjustments, are entered in the security log.
     delete:
       operationId: deleteImageAdjustPreset
       summary: Delete a image adjustment preset.
@@ -36167,6 +36170,7 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: Entered in the security log.
     parameters:
     - name: ImageAdjustPresetNum
       in: path
@@ -36437,6 +36441,61 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /imagingdevices/Reorder:
+    post:
+      operationId: reorderImagingDevices
+      summary: Move imaging devices in their list.
+      tags:
+      - Image Display
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: Sets `ItemOrder`, the place, of each row sent; the others keep theirs. Everything is checked before the
+        first write, and an error names its item by place (`Items[3].ImagingDeviceNum`). A row already at its place is not
+        written. Emits the updated event for each row written.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Items
+              properties:
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: object
+                    required:
+                    - ImagingDeviceNum
+                    - ItemOrder
+                    properties:
+                      ImagingDeviceNum:
+                        type: integer
+                        format: int64
+                        description: The row.
+                      ItemOrder:
+                        type: integer
+                        format: int32
+                        minimum: 0
+                        description: Its place, from 0.
+      responses:
+        '204':
+          description: Moved.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /imagingdevices/{ImagingDeviceNum}:
     get:
       operationId: getImagingDevice
@@ -36473,6 +36532,7 @@ paths:
       - Setup
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -36528,6 +36588,7 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: Its shared capture settings go with it.
     parameters:
     - name: ImagingDeviceNum
       in: path
@@ -51986,6 +52047,7 @@ paths:
       - Setup
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -52334,6 +52396,7 @@ paths:
       - Setup
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -55675,6 +55738,61 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /questiondefs/Reorder:
+    post:
+      operationId: reorderQuestionDefs
+      summary: Move questionnaire questions in their list.
+      tags:
+      - Chart Setup
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: Sets `ItemOrder`, the place, of each row sent; the others keep theirs. Everything is checked before the
+        first write, and an error names its item by place (`Items[3].QuestionDefNum`). A row already at its place is not written.
+        Emits the updated event for each row written.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Items
+              properties:
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: object
+                    required:
+                    - QuestionDefNum
+                    - ItemOrder
+                    properties:
+                      QuestionDefNum:
+                        type: integer
+                        format: int64
+                        description: The row.
+                      ItemOrder:
+                        type: integer
+                        format: int32
+                        minimum: 0
+                        description: Its place, from 0.
+      responses:
+        '204':
+          description: Moved.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /questiondefs/{QuestionDefNum}:
     get:
       operationId: getQuestionDef
@@ -55711,6 +55829,7 @@ paths:
       - Setup
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -63146,6 +63265,61 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /sigbutdefs/Reorder:
+    post:
+      operationId: reorderSigButDefs
+      summary: Move messaging buttons in their list.
+      tags:
+      - Staff Messaging
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: Sets `ButtonIndex`, the place, of each row sent; the others keep theirs. Everything is checked before the
+        first write, and an error names its item by place (`Items[3].SigButDefNum`). A row already at its place is not written.
+        Emits the updated event for each row written.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Items
+              properties:
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: object
+                    required:
+                    - SigButDefNum
+                    - ButtonIndex
+                    properties:
+                      SigButDefNum:
+                        type: integer
+                        format: int64
+                        description: The row.
+                      ButtonIndex:
+                        type: integer
+                        format: int32
+                        minimum: 0
+                        description: Its place, from 0.
+      responses:
+        '204':
+          description: Moved.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /sigbutdefs/{SigButDefNum}:
     get:
       operationId: getSigButDef
@@ -63182,6 +63356,7 @@ paths:
       - Setup
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -63316,6 +63491,61 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /sigelementdefs/Reorder:
+    post:
+      operationId: reorderSigElementDefs
+      summary: Move messaging elements in their list.
+      tags:
+      - Staff Messaging
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: Sets `ItemOrder`, the place, of each row sent; the others keep theirs. Everything is checked before the
+        first write, and an error names its item by place (`Items[3].SigElementDefNum`). A row already at its place is not
+        written. Emits the updated event for each row written.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Items
+              properties:
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: object
+                    required:
+                    - SigElementDefNum
+                    - ItemOrder
+                    properties:
+                      SigElementDefNum:
+                        type: integer
+                        format: int64
+                        description: The row.
+                      ItemOrder:
+                        type: integer
+                        format: int32
+                        minimum: 0
+                        description: Its place, from 0.
+      responses:
+        '204':
+          description: Moved.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /sigelementdefs/{SigElementDefNum}:
     get:
       operationId: getSigElementDef
@@ -63352,6 +63582,7 @@ paths:
       - Setup
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -153698,7 +153929,7 @@ components:
           description: Primary Key
         Description:
           type: string
-          description: Description used for display
+          description: The button's text; may be empty, for a gap between buttons.
         CodeValue:
           type: string
           description: FK to procedurecode.ProcCode
@@ -153723,7 +153954,7 @@ components:
       properties:
         Description:
           type: string
-          description: Description used for display
+          description: The button's text; may be empty, for a gap between buttons.
         CodeValue:
           type: string
           description: FK to procedurecode.ProcCode
@@ -153741,8 +153972,6 @@ components:
         IsLabel:
           type: boolean
           description: If true, this "button" will be displayed as a label
-      required:
-      - Description
     ProcButtonQuickList:
       type: object
       required:
@@ -153765,7 +153994,7 @@ components:
       properties:
         Description:
           type: string
-          description: Description used for display
+          description: The button's text; may be empty, for a gap between buttons.
         CodeValue:
           type: string
           description: FK to procedurecode.ProcCode
@@ -157847,7 +158076,6 @@ components:
         QuestType:
           $ref: '#/components/schemas/QuestionType'
       required:
-      - Description
       - QuestType
     QuestionDefList:
       type: object
@@ -166657,7 +166885,7 @@ components:
         ButtonIndex:
           type: integer
           format: int32
-          description: 0-based index defines the order of the buttons
+          description: The button's position, 0 to 39; positions may be empty.
         SynchIcon:
           type: integer
           format: int32
@@ -166700,7 +166928,7 @@ components:
         ButtonIndex:
           type: integer
           format: int32
-          description: 0-based index defines the order of the buttons
+          description: The button's position, 0 to 39; positions may be empty.
         SynchIcon:
           type: integer
           format: int32
@@ -166761,7 +166989,7 @@ components:
         ButtonIndex:
           type: integer
           format: int32
-          description: 0-based index defines the order of the buttons
+          description: The button's position, 0 to 39; positions may be empty.
         SynchIcon:
           type: integer
           format: int32
@@ -166830,7 +167058,7 @@ components:
         ItemOrder:
           type: integer
           format: int32
-          description: The order of this element within the list of the same type
+          description: Its place among the elements of its type; last when not sent for a new one.
       x-key: SigElementDefNum
     SigElementDefCreate:
       type: object
@@ -166862,7 +167090,7 @@ components:
         ItemOrder:
           type: integer
           format: int32
-          description: The order of this element within the list of the same type
+          description: Its place among the elements of its type; last when not sent for a new one.
       required:
       - SigElementType
       - SigText
@@ -166912,7 +167140,7 @@ components:
         ItemOrder:
           type: integer
           format: int32
-          description: The order of this element within the list of the same type
+          description: Its place among the elements of its type; last when not sent for a new one.
     SigMessage:
       type: object
       description: 'One message sent with the messaging lights: the button and elements, who it is from and to, when it was

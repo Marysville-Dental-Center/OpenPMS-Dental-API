@@ -445,6 +445,20 @@ def build(catalog, tables, enums):
                     "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": f"#/components/schemas/{wl}Update"}}}},
                     "responses": responses("200", json_ok({"$ref": f"#/components/schemas/{wl}"}, "The list as stored.", etag=True),
                                            ("400", "BadRequest"), *STD_READ, ("409", "Conflict"), ("412", "PreconditionFailed"), ("422", "UnprocessableEntity"))}
+            # reorder: <field>: POST <path>/Reorder sets that field, a row's place in its list, on many rows at once (docs/style.md).
+            place = res.get("reorder")
+            if place:
+                label = res.get("label", plural)
+                paths[f"{p}/Reorder"] = {"post": {"operationId": opid("reorder" + plural), "summary": f"Move {label} in their list.", "tags": [tag], "x-since": since,
+                    "x-permission": perms.get("update", []),
+                    "description": f"Sets `{place}`, the place, of each row sent; the others keep theirs. Everything is checked before the first write, and an error names its item by "
+                        f"place (`Items[3].{key}`). A row already at its place is not written. Emits the updated event for each row written.",
+                    "parameters": [{"$ref": f"{COMMON}/parameters/IdempotencyKey"}],
+                    "requestBody": {"required": True, "content": {"application/json": {"schema": {"type": "object", "required": ["Items"], "properties": {
+                        "Items": {"type": "array", "minItems": 1, "maxItems": 1000, "items": {"type": "object", "required": [key, place], "properties": {
+                            key: {"type": "integer", "format": "int64", "description": "The row."},
+                            place: {**{k: v for k, v in update["properties"][place].items() if k in ("type", "format")}, "minimum": 0, "description": "Its place, from 0."}}}}}}}}},
+                    "responses": responses("204", {"description": "Moved."}, ("400", "BadRequest"), *STD_READ, ("422", "UnprocessableEntity"))}}
             if res.get("keyed_update") and "put" in item:  # its update takes an Idempotency-Key (style.md)
                 item["put"]["parameters"].append({"$ref": f"{COMMON}/parameters/IdempotencyKey"})
             if coll: paths[p] = coll

@@ -107,10 +107,13 @@ domains:
           One item a message can be made of: a user, an extra (such as a room) or a short message
           (`SigElementType`), with its light row, colour and sound.
         ops: [list, get, create, update, delete]
+        keyed_update: true
+        reorder: ItemOrder
         filters: [SigElementType]
         create_required: [SigElementType, SigText]
         field_descriptions:
           Sound: The sound played when the element is sent, a base64-encoded WAV file; empty for none.
+          ItemOrder: Its place among the elements of its type; last when not sent for a new one.
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
 
       - path: sigbutdefs
@@ -124,8 +127,12 @@ domains:
           One button of the messaging lights, in `ButtonIndex` order, that sends a set message made of up to
           three elements. With `ComputerName`, the button is only for that workstation.
         ops: [list, get, create, update, delete]
+        keyed_update: true
+        reorder: ButtonIndex
         filters: [ComputerName]
         create_required: [ButtonText, ButtonIndex]
+        field_descriptions:
+          ButtonIndex: The button's position, 0 to 39; positions may be empty.
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
 
       - path: sigmessages
