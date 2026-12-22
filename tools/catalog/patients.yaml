@@ -94,7 +94,7 @@ domains:
             Entered in the security log; emits `patient.updated`.
             `SameForFamily` chooses instead what is copied, as staff checked the "same for family" boxes of the edit patient
             screen: every field of each group named, as the patient has it after the change, whether the family shared it before
-            or not. An unknown name is a 422 on the field.
+            or not. An unknown name is refused (400).
           delete: >-
             A soft delete: `PatStatus` becomes `Deleted` and the patient their own guarantor, in no super family and without a chart
             number, clinic and fee schedule; the record is kept. Pending insurance is deleted, and family pop-ups stay with the
