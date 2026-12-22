@@ -480,9 +480,41 @@ domains:
           A custom patient field the practice has defined. `FieldName` is unique. A picklist's items are in
           `patfieldpickitems`; the `PickList` column is no longer used. Renaming a field renames it on every
           patient's value. A definition in use cannot be deleted (409); hide it instead.
-        ops: [list, get, create, update, delete]
+        ops: [list, get, delete]
+        reorder: ItemOrder
         filters: [FieldType, IsHidden]
         create_required: [FieldName, FieldType]
+        descriptions:
+          delete: >-
+            Deletes the definition with its picklist items and where it is hidden. Refused with 409 while a patient has a value, and for the
+            last definition of a CareCredit type.
+        tree:
+          description: >-
+            A new name of the field, or of an item, is given to every patient's value too. A new definition goes last. `PickItems`, in their
+            order, are kept only for a picklist, which needs at least one. An item left out while a patient has it is `409` `in_use`.
+          children:
+            - as: PickItems
+              table: PatFieldPickItem
+              parent: PatFieldDefNum
+              exclude: [ItemOrder]
+              order: In order.
+        actions:
+          - name: MergePickItems
+            operationId: mergePatFieldPickItems
+            summary: Merge two items of a picklist into one.
+            description: >-
+              The item kept is renamed to both names with a slash between them, and every patient's value of either becomes it; the other item is
+              deleted. It cannot be undone.
+            permission: [Setup]
+            if_match: true
+            request:
+              type: object
+              required: [PatFieldPickItemNumInto, PatFieldPickItemNumFrom]
+              properties:
+                PatFieldPickItemNumInto: {type: integer, format: int64, minimum: 1, description: 'The item kept, whose name comes first.'}
+                PatFieldPickItemNumFrom: {type: integer, format: int64, minimum: 1, description: The item merged into it and deleted.}
+            response: PatFieldDefWhole
+            etag: true
         exclude: [PickList]
         permissions:
           read: []
@@ -494,15 +526,12 @@ domains:
         table: PatFieldPickItem
         label: patient field picklist items
         label_one: patient field picklist item
-        description: One choice of a picklist patient field. An item in use is hidden rather than deleted.
-        ops: [list, get, create, update, delete]
+        description: One choice of a picklist patient field. An item in use is hidden rather than deleted. Written with its field (`savePatFieldDef`).
+        ops: [list, get]
         filters: [PatFieldDefNum, IsHidden]
         create_required: [PatFieldDefNum, Name]
         permissions:
           read: []
-          create: [Setup]
-          update: [Setup]
-          delete: [Setup]
 
       - path: patientraces
         table: PatientRace

@@ -281,6 +281,23 @@ domains:
       choices per workstation, users' last appointment views, which clinics pharmacies, providers and referral
       sources belong to, providers' supplemental IDs for payers, and procedure-code overrides per insurance plan.
     resources:
+      - path: userqueries
+        table: UserQuery
+        key: QueryNum
+        noun: UserQuery
+        plural: UserQueries
+        label: saved queries
+        label_one: saved query
+        event: userquery
+        description: >-
+          A query the practice saved as a favorite: its title, its text and whether it is released to users who may not write
+          queries. The API stores the text and never runs it. One not released is served only with UserQueryAdmin.
+        ops: [list, get, create, update, delete]
+        keyed_update: true
+        filters: [IsReleased]
+        create_required: [Description]
+        permissions: {read: [UserQuery], create: [UserQueryAdmin], update: [UserQueryAdmin], delete: [UserQueryAdmin]}
+
       - path: stateabbrs
         table: StateAbbr
         key: StateAbbrNum

@@ -52,7 +52,6 @@ excluded:
   TreatPlanParam: "removed: print options saved for the removed hosted mobile check-in app's treatment plan signing."
   TsiTransLog: "internal: the message log of one collection agency's integration; vendor adapters live with implementations."
   UpdateHistory: "internal: the program versions the database was updated to."
-  UserQuery: "superseded: saved SQL queries; the API takes no SQL, and the analytics part serves defined measures."
   UserWeb: "credentials: user names and passwords of the removed web applications."
   Utm: "removed: campaign tracking codes of the removed hosted services; no code uses it."
   WebSchedCarrierRule: "removed: rules of the removed hosted online scheduling service."

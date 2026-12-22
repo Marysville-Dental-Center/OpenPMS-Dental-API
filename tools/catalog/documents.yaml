@@ -390,10 +390,42 @@ domains:
         label: mount layouts
         label_one: mount layout
         event: mountdef
-        ops: [list, get]
-        permissions: {read: [ImagingModule]}
+        ops: [list, get, delete]
+        reorder: ItemOrder
+        permissions: {read: [ImagingModule], update: [Setup], delete: [Setup]}
+        field_descriptions:
+          ScaleValue: 'The scale of measurements: pixels per unit, decimals and, when given, the unit, separated by spaces.'
         descriptions:
-          list: The practice's mount layouts, in order; they are set up in the client.
+          list: The practice's mount layouts, in order.
+          delete: Deletes the layout with its slots and their guides. Mounts made from it stay.
+        tree:
+          description: >-
+            `IsPhotoMount` holds for the whole layout: in a photo mount every slot for a picture is a photo slot (`Intraoral` unless
+            its guide says `Extraoral`); in an X-ray mount every slot is a radiograph's, and one whose guide has no label keeps none.
+            Slots for pictures are numbered from 1 and those with text 0, in the order of `Items`; a slot's `ItemOrder` is
+            therefore not sent. A new layout goes last. Mounts already made keep the slots and guides they were made with.
+          whole:
+            IsPhotoMount: {type: boolean, description: Whether the layout is for photos; one with a photo slot is.}
+          save:
+            IsPhotoMount: {type: boolean, description: 'Whether the layout is for photos; left out, it stays what it is (a new one: X-rays).'}
+          children:
+            - as: Items
+              table: MountItemDef
+              parent: MountDefNum
+              exclude: [ItemOrder]
+              order: The slots, text first, then by `ItemOrder`.
+              whole:
+                Guide:
+                  description: What the camera should shoot in the slot; null for none.
+                  anyOf: [{$ref: '#/components/schemas/MountItemDefGuide'}, {type: 'null'}]
+              save:
+                Guide:
+                  type: [object, 'null']
+                  description: 'The slot''s guide: left out, it stays as it is; `null` for none.'
+                  properties:
+                    GuideLabel: {type: string, maxLength: 255}
+                    IsMirror: {type: boolean}
+                    SlotKind: {$ref: '#/components/schemas/MountSlotKind'}
 
       # ------------------------------------------------------------------ sheets
       - path: sheets
