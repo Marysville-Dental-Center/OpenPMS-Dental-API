@@ -508,7 +508,7 @@ A sentence or paragraph of a draft's free text, with its quotes and mark; the ki
 | `AudioSha256` | string, or null | The file's SHA-256 (hex); the service checks it before reading the file. |
 | `AudioSeconds` | number, or null | The recording's length, as the workstation measured it: at most 30 minutes, or the settings' `AmbientMaxMinutes` for `Ambient` (`422` `too_long`). |
 | `Prompt` | string, or null | The words the transcription is primed with (the practice's own terms, provider names, numbering): never anything of the patient's. |
-| `SourceText` | string, or null | For a `Document` job only: the text it is written from. |
+| `SourceText` | string, or null | For a `Document` job only: the text it is written from. It may carry the client's own tokens `[patient name]`, `[doctor]`, `[practice]` and `[practice phone]`, exactly so (decision 2026-12-22): they are not taken out as identifiers, and a draft uses one only where the source has it, for the client to fill in. `[patient]` and the words of `Placeholders` `Kinds` are blanks for a person to complete; a client never fills them by itself. |
 
 ### SpeechJobList
 

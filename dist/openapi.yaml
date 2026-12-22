@@ -168362,7 +168362,10 @@ components:
           - string
           - 'null'
           maxLength: 100000
-          description: 'For a `Document` job only: the text it is written from.'
+          description: 'For a `Document` job only: the text it is written from. It may carry the client''s own tokens `[patient
+            name]`, `[doctor]`, `[practice]` and `[practice phone]`, exactly so (decision 2026-12-22): they are not taken
+            out as identifiers, and a draft uses one only where the source has it, for the client to fill in. `[patient]`
+            and the words of `Placeholders` `Kinds` are blanks for a person to complete; a client never fills them by itself.'
     SpeechJobKind:
       type: string
       description: 'What the dictation is for. `Note`: a note, word for word or summarised. `Template`: a note template''s
