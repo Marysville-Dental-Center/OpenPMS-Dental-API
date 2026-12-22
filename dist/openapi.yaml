@@ -14639,14 +14639,14 @@ paths:
         has a claim, a claim procedure row that is not an estimate, or an `etrans` (`ValidateNoKeys`). `Carrier` (`Carriers.Combine`):
         `etrans.CarrierNum` and `etrans.CarrierNum2`. `Provider` (`Providers.Merge`): `claim.ProvTreat`, `claim.ProvBill`,
         `claim.ReferringProv`, `claim.ProvOrderOverride` and `claimproc.ProvNum`, the claim columns the program''s list names.
-        `Referral` (`Referrals.MergeReferrals`): `claim.ReferringProv`. The tables outside the area (appointments, benefits,
-        the blue book, payment plans, referral attachments) stay the program''s merge''s. Each kind needs the permission its
-        window checks: `InsPlanMerge` (`Plan`), `InsPlanEdit` or `InsPlanChangeSubsc` (`SubscriberPlan`, `InsHistPlan`, `SubscriberDeleted`;
-        with `Context` `PlanRepair`, `SubscriberDeleted` as `InsSubs.ValidatePlanNum` drops a subscriber''s rows when its
-        plan is missing, which checks no permission, needs none: any signed-in user, decision 2026-12-17, S26), `InsCarrierCombine`
-        (`Carrier`), `ProviderMerge` (`Provider`), `ReferralMerge` (`Referral`). Answers with the rows changed in each table.
-        Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the
-        area.'
+        `Referral` (`Referrals.MergeReferrals`): `claim.ReferringProv` and `claim.OrderingReferralNum`. The tables outside
+        the area (appointments, benefits, the blue book, payment plans, referral attachments) stay the program''s merge''s.
+        Each kind needs the permission its window checks: `InsPlanMerge` (`Plan`), `InsPlanEdit` or `InsPlanChangeSubsc` (`SubscriberPlan`,
+        `InsHistPlan`, `SubscriberDeleted`; with `Context` `PlanRepair`, `SubscriberDeleted` as `InsSubs.ValidatePlanNum`
+        drops a subscriber''s rows when its plan is missing, which checks no permission, needs none: any signed-in user, decision
+        2026-12-17, S26), `InsCarrierCombine` (`Carrier`), `ProviderMerge` (`Provider`), `ReferralMerge` (`Referral`). Answers
+        with the rows changed in each table. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program`
+        while the program owns the area.'
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'

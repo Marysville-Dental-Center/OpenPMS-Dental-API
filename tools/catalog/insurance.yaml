@@ -1158,7 +1158,7 @@ domains:
               `Carrier` (`Carriers.Combine`): `etrans.CarrierNum` and `etrans.CarrierNum2`.
               `Provider` (`Providers.Merge`): `claim.ProvTreat`, `claim.ProvBill`, `claim.ReferringProv`,
               `claim.ProvOrderOverride` and `claimproc.ProvNum`, the claim columns the program's list names.
-              `Referral` (`Referrals.MergeReferrals`): `claim.ReferringProv`.
+              `Referral` (`Referrals.MergeReferrals`): `claim.ReferringProv` and `claim.OrderingReferralNum`.
               The tables outside the area (appointments, benefits, the blue book, payment plans, referral attachments) stay
               the program's merge's. Each kind needs the permission its window checks: `InsPlanMerge` (`Plan`),
               `InsPlanEdit` or `InsPlanChangeSubsc` (`SubscriberPlan`, `InsHistPlan`, `SubscriberDeleted`; with `Context`
