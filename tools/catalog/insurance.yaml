@@ -109,6 +109,197 @@ domains:
             subscriber when it has one (their coverage is dropped, the patients' appointments and estimates brought up to date).
             Refused with 409 (`in_use`) while a claim, a procedure's claim record, an appointment that is complete, broken or a
             note, or a payment plan refers to the plan, and while it has more than one subscriber.
+        actions:
+          - name: Edit
+            scope: item
+            method: GET
+            operationId: getInsPlanEdit
+            summary: Read an insurance plan as its window edits it.
+            description: >-
+              The plan with what the program's Edit Insurance Plan window shows and saves together: its benefits, procedure
+              substitutions, carrier, employer and verification, and, opened from a patient's coverage (`PatPlanNum`), that
+              coverage, its subscription and the patient's own benefits. A plan picked from the list for a coverage is read with
+              the picked `PlanNum` and the coverage's `PatPlanNum`; the subscription then still names the plan it is on. The
+              `ETag` is what `saveInsPlanEdit` takes: it changes with any of them but the carrier and the count.
+            permission: [FamilyModule, ClaimView, TPModule]
+            query:
+              - {name: PatPlanNum, description: 'The patient''s coverage the window is opened from; left out from the list of plans.', schema: {type: integer, format: int64, minimum: 1}}
+            response: InsPlanEdit
+            etag: true
+          - name: Save
+            scope: collection
+            operationId: saveInsPlanEdit
+            summary: Save an insurance plan as its window does.
+            description: >-
+              The Save of the program's Edit Insurance Plan window as one operation: the coverage, the plan or a plan of this
+              subscription's own, its benefits and substitutions, the subscription, and all that follows (what points at the
+              plan through the subscription, estimates, appointments, the edit logs and the security log). A part left out is
+              not changed; a list sent is the whole list.
+
+
+              **Which plan is written.** `PlanNum` is the plan shown; another one than the subscription's was picked from the
+              list. Changed means a field of the plan, one of its benefits or a substitution; the patient's own benefits do not
+              count. Without `PatPlanNum`, or with `ForAll`, the plan shown is changed for everyone on it. Otherwise ("create new
+              plan if needed") a changed plan that other subscriptions share stays as it is, and this subscription gets a plan
+              of its own with the changes and copies of the benefits, substitutions and billing overrides; a plan no one else is
+              on is changed. With `IsNewPlan` (`addPatientInsurance` made it) the empty new plan is filled, or deleted when
+              another plan is picked and used as it is.
+
+
+              **Checked before the first write.** `If-Match` is the `ETag` of `getInsPlanEdit` for the same `PlanNum` and
+              `PatPlanNum`: 412 when the plan, its benefits, the subscription or the coverage changed since. A part sent without
+              its permission is 403: the plan, benefits, substitutions, carrier and employer need `InsPlanEdit`; new carrier details
+              also `CarrierEdit` and `CarrierCreate`; the plan's ortho fields `InsPlanOrthoEdit`; another subscriber
+              `InsPlanChangeSubsc`; `AssignBen` `InsPlanChangeAssign`; the verified dates `InsuranceVerification`; another plan for a
+              coverage that is not new `InsPlanPickListExisting`. Only what differs from what is stored counts as sent.
+
+
+              **Questions** are asked with 409 `question` and answered `Yes` or `No` in `Answers`: `blue_book_deleted` (the plan
+              stops being eligible for the Blue Book, whose rows of the plan are deleted), `carrier_received_claims` (the
+              carrier's name changes and received claims are on the plan), `hidden_fee_sched` (a hidden fee schedule stays on the
+              plan).
+
+
+              The carrier, the employer and, with Legacy Blue Book, a new plan's out-of-network schedule are found or made last,
+              after every check and answer. A save interrupted half way goes on from the step it reached when the same request is
+              sent again with the same `Idempotency-Key`.
+            permission: []
+            if_match: true
+            etag: true
+            request:
+              type: object
+              required: [PlanNum]
+              properties:
+                PlanNum: {type: integer, format: int64, minimum: 1, description: 'The plan shown.'}
+                PatPlanNum: {type: [integer, "null"], format: int64, description: 'The coverage edited; `null` from the list of plans.'}
+                IsNewPlan: {type: boolean, default: false, description: 'The subscription''s plan was made by `addPatientInsurance` for this edit.'}
+                IsNewPatPlan: {type: boolean, default: false, description: 'The coverage was made for this edit.'}
+                ForAll: {type: boolean, default: false, description: 'Change the plan for all its subscribers; false: a new plan if needed.'}
+                Plan: {$ref: '#/components/schemas/InsPlanUpdate'}
+                Carrier:
+                  description: 'The carrier as typed, found or made as `findOrCreateCarrier` does; `Plan.CarrierNum` names one instead.'
+                  oneOf:
+                    - {$ref: '#/components/schemas/InsPlanEditCarrier'}
+                    - {type: 'null'}
+                EmployerName: {type: [string, "null"], maxLength: 255, description: 'The employer by its name, made when there is none; `""` for none; `null` or left out: not changed.'}
+                Benefits:
+                  type: [array, "null"]
+                  maxItems: 1000
+                  description: The plan's benefits and the patient's own, all of them; one without a `BenefitNum` is new.
+                  items: {$ref: '#/components/schemas/InsPlanEditBenefit'}
+                SubstitutionLinks:
+                  type: [array, "null"]
+                  maxItems: 1000
+                  description: The plan's procedure substitutions, all of them.
+                  items: {$ref: '#/components/schemas/InsPlanSubstitution'}
+                InsSub: {$ref: '#/components/schemas/InsSubUpdate'}
+                PatPlan: {$ref: '#/components/schemas/PatPlanUpdate'}
+                DateBenefitsVerified: {type: [string, "null"], format: date, description: 'When the plan''s benefits were last verified.'}
+                DateEligibilityVerified: {type: [string, "null"], format: date, description: 'When the coverage was last verified.'}
+                HasInsHist: {type: boolean, default: false, description: 'Insurance history was entered for the patient on the subscription''s plan while editing: it moves to the plan picked.'}
+                Answers: {type: object, additionalProperties: {type: string, enum: ['Yes', 'No']}, description: 'The questions answered, by code.'}
+            response: InsPlanEditSaved
+          - name: SubstitutionLinks
+            scope: item
+            method: GET
+            operationId: getInsPlanSubstitutionLinks
+            summary: Read a plan's procedure substitutions as one list.
+            permission: [FamilyModule, TPModule]
+            response: InsPlanSubstitutionList
+            etag: true
+          - name: SubstitutionLinks
+            scope: item
+            method: PUT
+            operationId: replaceInsPlanSubstitutionLinks
+            summary: Replace a plan's procedure substitutions.
+            description: >-
+              The list becomes the plan's substitutions: a row whose `SubstitutionLinkNum` is sent is changed, one without is made,
+              one left out is deleted. Refused with 400 when a code is given the same substitution twice. No log and no new
+              estimates, as in the program.
+            permission: [InsPlanEdit]
+            if_match: true
+            etag: true
+            event: insplan.updated
+            request: {$ref: '#/components/schemas/InsPlanSubstitutionList'}
+            response: InsPlanSubstitutionList
+        schemas:
+          InsPlanSubstitution:
+            type: object
+            required: [CodeNum, SubstitutionCode, SubstOnlyIf]
+            properties:
+              SubstitutionLinkNum: {type: [integer, "null"], format: int64, description: '`null` or left out for a new one.'}
+              CodeNum: {type: integer, format: int64, minimum: 1}
+              SubstitutionCode: {type: string, maxLength: 255, description: 'The code estimated instead.'}
+              SubstOnlyIf: {$ref: '#/components/schemas/SubstitutionCondition'}
+          InsPlanSubstitutionList:
+            type: object
+            required: [Items]
+            properties:
+              Items: {type: array, maxItems: 1000, items: {$ref: '#/components/schemas/InsPlanSubstitution'}}
+          InsPlanEditCarrier:
+            type: object
+            required: [CarrierName]
+            properties:
+              CarrierName: {type: string, minLength: 1, maxLength: 255}
+              Address: {type: string}
+              Address2: {type: string}
+              City: {type: string}
+              State: {type: string}
+              Zip: {type: string}
+              Phone: {type: string}
+              ElectID: {type: string}
+              NoSendElect: {$ref: '#/components/schemas/NoSendElectType'}
+          InsPlanEditBenefit:
+            type: object
+            description: A benefit as the list holds it, every field with its meaning in `Benefit`.
+            required: [BenefitType, CoverageLevel]
+            properties:
+              BenefitNum: {type: [integer, "null"], format: int64, description: '`null` or left out for a new one.'}
+              IsPatientOwn: {type: boolean, default: false, description: 'An override for this patient''s coverage, not the plan''s.'}
+              CovCatNum: {type: [integer, "null"], format: int64}
+              BenefitType: {$ref: '#/components/schemas/InsBenefitType'}
+              Percent: {type: [integer, "null"], minimum: 0, maximum: 100}
+              MonetaryAmt: {type: [number, "null"], x-money: true}
+              TimePeriod: {$ref: '#/components/schemas/BenefitTimePeriod'}
+              QuantityQualifier: {$ref: '#/components/schemas/BenefitQuantity'}
+              Quantity: {type: integer, minimum: 0, maximum: 255}
+              CodeNum: {type: [integer, "null"], format: int64}
+              CoverageLevel: {$ref: '#/components/schemas/BenefitCoverageLevel'}
+              CodeGroupNum: {type: [integer, "null"], format: int64}
+              TreatArea: {$ref: '#/components/schemas/TreatmentArea'}
+              ToothRange: {type: string, maxLength: 255}
+          InsPlanEdit:
+            type: object
+            required: [Plan, Benefits, SubstitutionLinks, OtherSubscriptionCount]
+            properties:
+              Plan: {$ref: '#/components/schemas/InsPlan'}
+              Carrier:
+                oneOf:
+                  - {$ref: '#/components/schemas/Carrier'}
+                  - {type: 'null'}
+              EmployerName: {type: string}
+              Benefits: {type: array, items: {$ref: '#/components/schemas/InsPlanEditBenefit'}}
+              SubstitutionLinks: {type: array, items: {$ref: '#/components/schemas/InsPlanSubstitution'}}
+              InsSub:
+                oneOf:
+                  - {$ref: '#/components/schemas/InsSub'}
+                  - {type: 'null'}
+              PatPlan:
+                oneOf:
+                  - {$ref: '#/components/schemas/PatPlan'}
+                  - {type: 'null'}
+              OtherSubscriptionCount: {type: integer, description: 'The subscriptions on the plan besides this one.'}
+              DateBenefitsVerified: {type: [string, "null"], format: date}
+              DateEligibilityVerified: {type: [string, "null"], format: date}
+          InsPlanEditSaved:
+            type: object
+            required: [Edit, Written, PatNumsRecomputed, Warnings]
+            properties:
+              Edit: {$ref: '#/components/schemas/InsPlanEdit'}
+              Written: {type: string, enum: [None, Update, InsertCopy, FillNewPlan], description: 'What became of the plan: not written, changed, a plan of this subscription''s own made, or the empty new plan filled.'}
+              PatNumsRecomputed: {type: array, items: {type: integer, format: int64}, description: 'The patients whose estimates were worked out again.'}
+              SetBillingType: {type: [integer, "null"], format: int64, description: 'The billing type the plan gives a patient with new primary coverage, when it is another one than the patient''s: the client saves it on the patient.'}
+              Warnings: {type: array, items: {type: string}, description: 'What was saved but not finished, in words to show.'}
 
       - path: inssubs
         table: InsSub
@@ -175,6 +366,43 @@ domains:
             made are not affected. The later coverages move up, and the patient's estimates and appointments are brought up to
             date. Refused with 409 (`in_use`) while the patient has a claim for the plan dated today: delete it first.
         actions:
+          - name: Add
+            scope: collection
+            operationId: addPatientInsurance
+            summary: Add insurance to a patient, to be completed in its window.
+            description: >-
+              What the program's Add Insurance writes before it opens Edit Insurance Plan: with `InsSubNum`, the patient covered
+              through that subscription of the subscriber, last in the order, `Relationship` `Self`; without it, first a new plan
+              with the subscriber's employer and the practice's default benefits, and the subscription (`SubscriberID` the
+              subscriber's `MedicaidID`). Finish with `saveInsPlanEdit` (`IsNewPatPlan`, and `IsNewPlan` when a plan was made), or
+              take it back with `cancelNewInsPlanEdit`; the log entry, estimates and appointments come with the save. Refused with
+              409 (`has_discount_plan`) while the patient has a discount plan.
+            permission: []
+            request:
+              type: object
+              required: [PatNum]
+              properties:
+                PatNum: {type: integer, format: int64, minimum: 1}
+                Subscriber: {type: [integer, "null"], format: int64, description: 'The subscriber''s `PatNum`; the patient when left out.'}
+                InsSubNum: {type: [integer, "null"], format: int64, description: 'A subscription the subscriber has; `null` for a new plan.'}
+            response: InsPlanEdit
+            etag: true
+          - name: CancelNew
+            scope: item
+            operationId: cancelNewInsPlanEdit
+            summary: Take back insurance that was being added.
+            description: >-
+              The Cancel of Edit Insurance Plan for coverage `addPatientInsurance` made: with `IsNewPlan` the subscription, the
+              plan with its benefits and the plan's edit log rows, else the coverage alone; the patient's other coverage moves up and
+              the estimates are worked out again. Refused with 409 (`in_use`), nothing taken back, when something refers to the new
+              plan or subscription already.
+            permission: []
+            request:
+              type: object
+              properties:
+                IsNewPlan: {type: boolean, default: false, description: 'The plan was made with the coverage.'}
+            response: none
+            response_description: Taken back.
           - name: Summary
             scope: collection
             method: GET
