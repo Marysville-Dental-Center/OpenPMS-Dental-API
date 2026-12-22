@@ -28,7 +28,9 @@ x-tags:
       Recording itself is the workstation's own state: a job exists once the recording is written and sent.
 
       **Who sees a job:** its author, and the users the settings' `ReviewAssistants` allow for the author's provider
-      (both with `SpeechDictate`); the transcription service. Nobody else, whatever their other permissions.
+      (both with `SpeechDictate`); the transcription service. Nobody else, whatever their other permissions. With Feature
+      `SpeakingProvider` on `/speech/jobs`, the job's provider is the one who spoke, whom the client may name
+      (`SpeechJobCreate.ProvNum`): the users allowed for that provider see it, and so does the user who is that provider.
 
       **Its events** (`speech.job.*`) reach the same people only, worked out per job as each event is sent: the job's
       reviewers (the audience `SpeechReviewers`: its author and the users `ReviewAssistants` allow for the author's
@@ -44,7 +46,8 @@ x-tags:
       retried key runs the request again.
   - name: Speech phrases
     description: |
-      **Live phrases**, for speech that fills a chart as it is spoken (perio charting): the workstation cuts the
+      **Live phrases**, for speech that fills a chart as it is spoken (perio charting, an exam called out onto the
+      tooth chart; several rooms may send at once): the workstation cuts the
       audio at each pause and sends the phrase itself, a few seconds of 16 kHz 16-bit mono WAV, at most 128 KiB.
       The API holds it in memory only, announces it on the event stream (`speech.phrase.queued`) to the
       transcription service, which claims it, transcribes it and posts the text; the workstation's request is
@@ -120,12 +123,25 @@ x-tags:
       The patient's answer, before a conversation is recorded (ambient recording): agreed or declined, when, by
       whom, and the version of the practice's consent text they were shown. The latest record is the answer in
       force; a patient whose latest answer is a decline cannot be recorded.
+  - name: Speech transcriber
+    description: >-
+      What the transcription service last said of itself (decision 2026-12-21), so a client can say before anyone
+      speaks that the transcription computer is busy with another program or off.
+  - name: Speech devices
+    description: >-
+      The microphones and button devices the practice's providers wear, and what each button does (decision 2026-12-21).
+      Kept once for the practice, because a provider moves between rooms: whichever workstation a device is connected
+      to finds here whose it is.
   - name: Speech settings
     description: >-
       The practice's dictation settings that are not per workstation, edited in the Open PMS client's setup:
       drafts on or off and the model, ambient recording and the appointment types it is offered on, the consent
       text and announcements, how long unreviewed jobs are kept, who may review for whom, and the transcription
-      queue's lease and live phrase timeout.
+      queue's lease and live phrase timeout. They are entries of the settings catalog (`getSettingsCatalog`, part
+      `Speech`). Two of them (decision 2026-12-21) are what a workstation needs before it can record, readable like the
+      part's others by anyone signed in: `Speech.Enabled` (dictation is offered, off by default) and
+      `Speech.DictationFolder` (the shared folder recordings are written to, a UNC path of at most 260 characters; empty
+      by default, and no recording is made while it is). The workstation writes to the folder itself; the API never opens it.
 x-events:
   - {Type: speech.job.queued, Resource: /speech/jobs, Description: 'A job is waiting for the transcription service: created, retried, or its lease lapsed. Only to the job''s reviewers and the transcription service; no PatNum.', Permission: [SpeechReviewers, SpeechTranscriber]}
   - {Type: speech.job.claimed, Resource: /speech/jobs, Description: The transcription service claimed a job (it is transcribing). Only to the job's reviewers and the transcription service; no PatNum., Permission: [SpeechReviewers, SpeechTranscriber]}
@@ -134,6 +150,8 @@ x-events:
   - {Type: speech.job.drafted, Resource: /speech/jobs, Description: A draft was made on a job. Only to the job's reviewers; no PatNum., Permission: [SpeechReviewers]}
   - {Type: speech.job.closed, Resource: /speech/jobs, Description: 'A job was accepted, discarded or expired: its audio is to be deleted. Only to the job''s reviewers and the transcription service; no PatNum.', Permission: [SpeechReviewers, SpeechTranscriber]}
   - {Type: speech.phrase.queued, Resource: /speech/phrases, Description: 'A live phrase is waiting for the transcription service. Sent only to clients registered with TranscribesSpeech, acting with no user.', Permission: [SpeechTranscriber]}
+  - {Type: speech.transcriber.changed, Resource: /speech/transcriber, Description: 'The transcription service''s state changed (ready, loading, paused for another program, or not heard from).', Permission: [SpeechDictate]}
+  - {Type: speech.devices.updated, Resource: /speech/devices, Description: 'The providers'' microphones and button devices, or what a button does, changed.', Permission: [SpeechDictate]}
   - {Type: speech.consent.recorded, Resource: /speech/consents, Description: A patient's answer on recording a conversation was recorded., Permission: [SpeechDictate]}
   - {Type: speech.settings.updated, Resource: /speech/settings, Description: The speech settings changed., Permission: []}
 paths:
@@ -177,7 +195,8 @@ paths:
       description: |
         Made by the workstation once the recording is written to the dictation folder. The author is the signed-in
         user (a staff session only: `403` `staff_only`); their provider is recorded with the job, for review by an
-        assistant. `AudioFileName` is the file's name in the folder, a random 128-bit ID in hex and `.wav`; it must
+        assistant, unless the client names the provider who spoke (`ProvNum`, Feature `SpeakingProvider` on
+        `/speech/jobs`): often an assistant is signed in while the doctor speaks. `AudioFileName` is the file's name in the folder, a random 128-bit ID in hex and `.wav`; it must
         be new (`409` `audio_name_taken`). The job starts `Waiting` and `speech.job.queued` is emitted.
 
         A `Document` job has no recording: it carries the text it is written from (`SourceText`: the chart's
@@ -735,6 +754,105 @@ paths:
         "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /speech/transcriber:
+    get:
+      operationId: getSpeechTranscriber
+      summary: Get the transcription service's state.
+      description: >-
+        What a client shows before and while someone dictates. `State` is `Offline` when nothing was heard from a
+        transcription service within the time it was given (`PostWithinSeconds`), or never; the rest is then as last
+        posted. Where several services are registered, the most able one is described (`Ready`, then `Loading`, then
+        `PausedForOtherProgram`). Readable by anyone signed in.
+      tags: [Speech transcriber]
+      x-since: "1.0"
+      x-permission: []
+      responses:
+        "200":
+          description: The state.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpeechTranscriber'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /speech/transcriber/State:
+    post:
+      operationId: postSpeechTranscriberState
+      summary: Say how the transcription service is (the transcription service).
+      description: >-
+        Posted when it starts, whenever its state changes, and again within `PostWithinSeconds` of the last answer while
+        nothing changes. `speech.transcriber.changed` is emitted when `State` changes, including when the API stops
+        hearing from it. Claiming a job or phrase does not stand in for it. Only a client registered with
+        `TranscribesSpeech` (`403` `not_a_transcriber`).
+      tags: [Speech transcriber]
+      x-since: "1.0"
+      x-permission: []
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SpeechTranscriberState'}
+      responses:
+        "200":
+          description: Kept; when to post again.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpeechTranscriberNext'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /speech/devices:
+    get:
+      operationId: listSpeechDevices
+      summary: List the providers' microphones and button devices.
+      description: >-
+        Every device the practice has assigned, by provider. Readable by anyone signed in: every workstation needs to know
+        whose the device connected to it is.
+      tags: [Speech devices]
+      x-since: "1.0"
+      x-permission: []
+      responses:
+        "200":
+          description: The devices.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpeechDeviceList'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    put:
+      operationId: setSpeechDevices
+      summary: Replace the list of devices.
+      description: >-
+        The whole list, with the `ETag` from `listSpeechDevices` in `If-Match` (`412` when it changed since). A `DeviceKey`
+        appears once, a button of a device once, and providers must exist (`422`). Emits `speech.devices.updated`.
+      tags: [Speech devices]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SpeechDevicesUpdate'}
+      responses:
+        "200":
+          description: The list as saved.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SpeechDeviceList'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /speech/reviewassistants:
     get:
       operationId: listSpeechReviewAssistants
@@ -836,6 +954,13 @@ components:
         Kind: {$ref: '#/components/schemas/SpeechJobKind'}
         PatNum: {type: integer, format: int64, minimum: 1}
         AptNum: {type: [integer, 'null'], format: int64, description: 'The appointment, when there is one; required for `Ambient`.'}
+        ProvNum:
+          type: [integer, 'null']
+          format: int64
+          description: >-
+            The provider who spoke, when the client knows it (the microphone is assigned to them, or it was chosen on
+            screen); null or left out, the signed-in user's provider, as before. It must be a provider who is not hidden
+            (`422`). Feature `SpeakingProvider` on `/speech/jobs`.
         Place: {$ref: '#/components/schemas/SpeechPlace'}
         AudioFileName: {type: [string, 'null'], pattern: '^[0-9a-f]{32}\.wav$', description: 'The recording in the dictation folder: a random 128-bit ID in hex. Required for every kind but `Document`.'}
         AudioSha256: {type: [string, 'null'], pattern: '^[0-9a-f]{64}$', description: The file's SHA-256 (hex); the service checks it before reading the file.}
@@ -853,7 +978,7 @@ components:
         AptNum: {type: [integer, 'null'], format: int64}
         Place: {$ref: '#/components/schemas/SpeechPlace'}
         AuthorUserNum: {type: integer, format: int64, description: The user who spoke.}
-        ProvNum: {type: [integer, 'null'], format: int64, description: 'The author''s provider when the job was made, for review by an assistant.'}
+        ProvNum: {type: [integer, 'null'], format: int64, description: 'The provider who spoke, when the client named one (Feature `SpeakingProvider`); else the author''s provider when the job was made. For review by an assistant.'}
         AudioFileName: {type: [string, 'null']}
         AudioSha256: {type: [string, 'null']}
         AudioSeconds: {type: [number, 'null']}
@@ -1389,6 +1514,70 @@ components:
               UserNum: {type: integer, format: int64}
               ProvNums: {type: array, items: {type: integer, format: int64}}
         DateTimeModified: {type: [string, 'null'], format: date-time, readOnly: true}
+    SpeechTranscriberState:
+      type: object
+      required: [State]
+      properties:
+        State:
+          type: string
+          enum: [Ready, Loading, PausedForOtherProgram]
+          description: >-
+            `Ready`: it claims work. `Loading`: started, the model not loaded yet. `PausedForOtherProgram`: another program
+            the practice puts first is using the GPU, so it claims nothing and work under way waits.
+        Device: {type: string, enum: [Gpu, Cpu], description: What it transcribes on.}
+        DeviceName: {type: [string, 'null'], maxLength: 100, description: The GPU's name.}
+        Model: {type: [string, 'null'], maxLength: 100, description: 'The model, for the record (`large-v3-q5_0`).'}
+        Version: {type: [string, 'null'], maxLength: 50, description: The service's version.}
+        DateTimeStarted: {type: [string, 'null'], format: date-time, description: Running since.}
+    SpeechTranscriberNext:
+      type: object
+      required: [PostWithinSeconds]
+      properties:
+        PostWithinSeconds: {type: integer, minimum: 5, maximum: 600, description: 'Post again within this many seconds, or be shown as `Offline`.'}
+    SpeechTranscriber:
+      type: object
+      required: [State, ServerDateTime]
+      properties:
+        State: {type: string, enum: [Ready, Loading, PausedForOtherProgram, Offline]}
+        Device: {type: [string, 'null'], enum: [Gpu, Cpu, null]}
+        DeviceName: {type: [string, 'null']}
+        Model: {type: [string, 'null']}
+        Version: {type: [string, 'null']}
+        DateTimeStarted: {type: [string, 'null'], format: date-time}
+        DateTimeLastHeard: {type: [string, 'null'], format: date-time, description: When it last posted its state; null when none ever has.}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    SpeechDeviceButton:
+      type: object
+      required: [Button, Action]
+      properties:
+        Button: {type: string, minLength: 1, maxLength: 40, pattern: '^[A-Za-z0-9_.:-]+$', description: 'The button, as the client recognizes it (`Key.F13`); the client''s own names, kept as given.'}
+        Action:
+          type: string
+          enum: [Perio, Observations, Treatment, Note, Pause, Undo, Back, NextTooth]
+          description: >-
+            What pressing it does in the client: start or end perio charting, observations on the tooth chart, a treatment
+            dictation or a note, or act on the one under way. Nothing here saves to a chart.
+    SpeechDevice:
+      type: object
+      required: [Kind, DeviceKey, Name, ProvNum, Buttons]
+      properties:
+        Kind: {type: string, enum: [Microphone, Buttons]}
+        DeviceKey: {type: string, minLength: 1, maxLength: 200, description: 'What identifies the device at every workstation (a Bluetooth address, a serial number); the client''s own form, kept as given.'}
+        Name: {type: string, minLength: 1, maxLength: 100, description: 'As staff know it.'}
+        ProvNum: {type: integer, format: int64, minimum: 1, description: The provider who wears it.}
+        Buttons: {type: array, maxItems: 40, items: {$ref: '#/components/schemas/SpeechDeviceButton'}, description: 'What its buttons do; a microphone may have buttons too.'}
+    SpeechDeviceList:
+      type: object
+      required: [Items, Next, ServerDateTime]
+      properties:
+        Items: {type: array, maxItems: 200, items: {$ref: '#/components/schemas/SpeechDevice'}}
+        Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    SpeechDevicesUpdate:
+      type: object
+      required: [Items]
+      properties:
+        Items: {type: array, maxItems: 200, items: {$ref: '#/components/schemas/SpeechDevice'}}
     SpeechReviewAssistant:
       type: object
       required: [UserNum, ProvNums]

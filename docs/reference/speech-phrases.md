@@ -2,7 +2,7 @@
 
 # Speech phrases
 
-**Live phrases**, for speech that fills a chart as it is spoken (perio charting): the workstation cuts the audio at each pause and sends the phrase itself, a few seconds of 16 kHz 16-bit mono WAV, at most 128 KiB. The API holds it in memory only, announces it on the event stream (`speech.phrase.queued`) to the transcription service, which claims it, transcribes it and posts the text; the workstation's request is answered with that text, about 1 to 2 seconds after the speaker stopped. Nothing is written to the share or to a database. A phrase not answered within the settings' `PhraseTimeoutMs` is answered `503` (`transcriber_offline` when no service claimed it, `phrase_timeout` when one did), so the workstation can say so at once and offer another way to chart.
+**Live phrases**, for speech that fills a chart as it is spoken (perio charting, an exam called out onto the tooth chart; several rooms may send at once): the workstation cuts the audio at each pause and sends the phrase itself, a few seconds of 16 kHz 16-bit mono WAV, at most 128 KiB. The API holds it in memory only, announces it on the event stream (`speech.phrase.queued`) to the transcription service, which claims it, transcribes it and posts the text; the workstation's request is answered with that text, about 1 to 2 seconds after the speaker stopped. Nothing is written to the share or to a database. A phrase not answered within the settings' `PhraseTimeoutMs` is answered `503` (`transcriber_offline` when no service claimed it, `phrase_timeout` when one did), so the workstation can say so at once and offer another way to chart.
 
 [Reference index](README.md)
 

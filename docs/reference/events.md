@@ -977,6 +977,8 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `speech.job.drafted` | `/speech/jobs` | A draft was made on a job. Only to the job's reviewers; no PatNum. | `SpeechReviewers` |
 | `speech.job.closed` | `/speech/jobs` | A job was accepted, discarded or expired: its audio is to be deleted. Only to the job's reviewers and the transcription service; no PatNum. | `SpeechReviewers`, `SpeechTranscriber` |
 | `speech.phrase.queued` | `/speech/phrases` | A live phrase is waiting for the transcription service. Sent only to clients registered with TranscribesSpeech, acting with no user. | `SpeechTranscriber` |
+| `speech.transcriber.changed` | `/speech/transcriber` | The transcription service's state changed (ready, loading, paused for another program, or not heard from). | `SpeechDictate` |
+| `speech.devices.updated` | `/speech/devices` | The providers' microphones and button devices, or what a button does, changed. | `SpeechDictate` |
 | `speech.consent.recorded` | `/speech/consents` | A patient's answer on recording a conversation was recorded. | `SpeechDictate` |
 | `speech.settings.updated` | `/speech/settings` | The speech settings changed. | any signed-in user |
 | `payments.intent.created` | `/payments/intents` | A payment was started. | `AccountModule` |

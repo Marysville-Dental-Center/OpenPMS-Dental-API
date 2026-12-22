@@ -306,9 +306,11 @@ audio, which stays on the practice's file share until the service deletes it.
 | Resource | Purpose |
 |---|---|
 | `speech/jobs` | Dictation jobs: kind, patient, where the result goes, author, the recording's random file name and SHA-256; the queue, claims with a lease, the transcript or the failure (the transcription service only), retry, accept and discard (the author, or an assistant allowed for their provider), expiry after the practice's retention days |
-| `speech/phrases` | Live phrases (perio charting): a few seconds of audio in the request, relayed to the transcription service over the event stream and answered with the text |
+| `speech/phrases` | Live phrases (perio charting, an exam called out onto the tooth chart): a few seconds of audio in the request, relayed to the transcription service over the event stream and answered with the text |
 | `speech/jobs/{id}/Drafts` | A structured draft of a kind from a job's transcript, made by a language model provider's API with the kind's schema and the practice's own lists; the transcript and lists only, the patient's identifiers taken out; off until the practice turns it on |
 | `speech/consents` | A patient's answer before a conversation is recorded |
+| `speech/transcriber` | The transcription service's state: ready, loading, paused for another program, or offline (added 2026-12-21) |
+| `speech/devices` | The microphones and button devices providers wear, whose each is and what each button does (added 2026-12-21) |
 | `speech/settings` | Drafts on or off and the model, ambient recording and its appointment types, the consent text, retention, who may review for whom |
 
 ## 5. Conventions

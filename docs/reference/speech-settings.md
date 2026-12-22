@@ -2,7 +2,7 @@
 
 # Speech settings
 
-The practice's dictation settings that are not per workstation, edited in the Open PMS client's setup: drafts on or off and the model, ambient recording and the appointment types it is offered on, the consent text and announcements, how long unreviewed jobs are kept, who may review for whom, and the transcription queue's lease and live phrase timeout.
+The practice's dictation settings that are not per workstation, edited in the Open PMS client's setup: drafts on or off and the model, ambient recording and the appointment types it is offered on, the consent text and announcements, how long unreviewed jobs are kept, who may review for whom, and the transcription queue's lease and live phrase timeout. They are entries of the settings catalog (`getSettingsCatalog`, part `Speech`). Two of them (decision 2026-12-21) are what a workstation needs before it can record, readable like the part's others by anyone signed in: `Speech.Enabled` (dictation is offered, off by default) and `Speech.DictationFolder` (the shared folder recordings are written to, a UNC path of at most 260 characters; empty by default, and no recording is made while it is). The workstation writes to the folder itself; the API never opens it.
 
 [Reference index](README.md)
 
