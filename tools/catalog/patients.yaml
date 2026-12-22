@@ -64,6 +64,7 @@ domains:
                     ImageFolder]
         exclude: [PatNumCloneFrom, DiscountPlanNum, EmploymentNote]
         create_request: PatientNew
+        update_request: PatientChange
         permissions:
           read: [FamilyModule, AppointmentsModule, ChartModule, AccountModule, TPModule]
           create: [PatientEdit]
@@ -91,6 +92,9 @@ domains:
             holds is refused with 409 `email_taken`: an address belongs to one chart, except on non-patient,
             archived and deleted charts (it signs a patient in to the practice's portal).
             Entered in the security log; emits `patient.updated`.
+            `SameForFamily` chooses instead what is copied, as staff checked the "same for family" boxes of the edit patient
+            screen: every field of each group named, as the patient has it after the change, whether the family shared it before
+            or not. An unknown name is a 422 on the field.
           delete: >-
             A soft delete: `PatStatus` becomes `Deleted` and the patient their own guarantor, in no super family and without a chart
             number, clinic and fee schedule; the record is kept. Pending insurance is deleted, and family pop-ups stay with the
@@ -478,6 +482,21 @@ domains:
                     enum: [Api, SelectPatient, FamilyModule, Hl7, Ins834, EForm, Clone]
                     default: Api
                     description: Where the patient comes from, for the security log.
+          PatientChange:
+            allOf:
+              - {$ref: '#/components/schemas/PatientUpdate'}
+              - type: object
+                properties:
+                  SameForFamily:
+                    type: array
+                    uniqueItems: true
+                    items:
+                      type: string
+                      enum: [ArriveEarly, Address, AddressSuperFamily, BillingAndProviders, Notes, Phones]
+                    description: >-
+                      The groups of `PatientEditBoxes` to copy to the family (`AddressSuperFamily`: to the super family, by its head
+                      only), and no others. Left out, the shared fields that change are copied as described above. An
+                      empty list copies nothing.
           PatientEditNote:
             type: object
             description: The parts of the patient's note the edit patient screen has.
