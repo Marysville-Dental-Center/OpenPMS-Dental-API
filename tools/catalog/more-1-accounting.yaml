@@ -122,7 +122,7 @@ domains:
         read_only: [DateEntry]
         permissions: {read: [], create: [EquipmentSetup], update: [EquipmentSetup], delete: [EquipmentDelete]}
         descriptions:
-          create: A serial number another item has is refused (422); an empty one is saved empty. `DateEntry` is today.
+          create: A serial number another item has is refused (400); an empty one is saved empty. `DateEntry` is today.
           delete: The permission holds for the item's `DateEntry`, as the practice limited it by date.
 
       - path: dispsupplies

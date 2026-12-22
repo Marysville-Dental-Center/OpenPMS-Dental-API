@@ -276,7 +276,7 @@ domains:
         descriptions:
           create: >-
             Adds a word, as any user does from the spelling check. White space, punctuation and symbols other than
-            `'` and `-` are taken out; a word of nothing else, or already in the dictionary, is refused (422).
+            `'` and `-` are taken out; a word of nothing else, or already in the dictionary, is refused (400).
 
       - path: fielddeflinks
         table: FieldDefLink
@@ -292,7 +292,7 @@ domains:
           order: by key
           description: >-
             Where each patient field and appointment field is hidden. An appointment field that an appointment view shows cannot
-            newly be hidden (422).
+            newly be hidden (400).
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
 
       - path: counties

@@ -49,7 +49,7 @@ domains:
           delete: [DefEdit]
         descriptions:
           create: >-
-            Refused (422) for a category of fixed rows, and when `ItemValue` is not one its category takes. `Supp` is only an
+            Refused (400) for a category of fixed rows, and when `ItemValue` is not one its category takes. `Supp` is only an
             adjustment type's default percent.
           update: >-
             Hiding a definition (`IsHidden`) is refused as in `hideDefinition`. An adjustment type's `ItemValue` does not change.
@@ -75,7 +75,7 @@ domains:
           - name: ShowForClaimAttach
             operationId: setImageCategoryShownForClaimAttach
             summary: Choose whether an image category shows when images are attached to a claim.
-            description: For an image category. While none is chosen, every one shows.
+            description: For an image category. While none is chosen, every one shows. It is one of the client's own settings, so it needs `Setup` too.
             permission: [DefEdit]
             request:
               type: object
@@ -106,7 +106,7 @@ domains:
             description: >-
               Everything that names `DefNumFrom` names `DefNumInto` afterwards, and `DefNumFrom` is hidden. Both are billing types,
               or both image categories. It cannot be undone. An image category that keeps the attachments of tasks is asked about:
-              `task_attachment_category`; the preference keeps naming it.
+              `task_attachment_category`; the preference keeps naming it, and new attachments still go there.
             permission: [DefEdit]
             query:
               - {name: Confirm, description: 'The questions answered yes: the `Reason` of each `confirm_required` refusal.', schema: {type: array, items: {type: string, enum: [task_attachment_category]}}, style: form, explode: false}
@@ -359,7 +359,7 @@ domains:
             description: >-
               The category's rows become those sent, in order, with new keys. `IsDefault` (the list equals the client's own default,
               which only the client knows) leaves none. No two rows share a `Description`, and none has another row's `InternalName`
-              as its description. `None` holds the chart views' columns, and `OrthoChart` its own fields: neither is saved here (422).
+              as its description. `None` holds the chart views' columns, and `OrthoChart` its own fields: neither is saved here (400).
             path_params: *displayfieldcategory
             permission: [Setup]
             if_match: true

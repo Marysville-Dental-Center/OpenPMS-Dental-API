@@ -329,6 +329,7 @@ domains:
             description: >-
               One of `PrefName` and `EFormFieldDefNum`. The translation of that text into `Language` becomes `Translation`,
               added when there is none. An empty one is kept for a preference and deletes that of an eForm field.
+              The practice's own language is refused (400): that text is the preference itself.
             permission: [Setup, EFormEdit]
             request:
               type: object
