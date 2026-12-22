@@ -24,11 +24,13 @@ domains:
         create_request: ClaimAttachCreateRequest
         field_descriptions:
           ImageReferenceId: The image's ID at the clearinghouse once sent electronically, used to remove it there; 0 if never sent.
-        permissions: {read: [ClaimView], create: [ClaimEdit, ClaimSend], delete: [ClaimEdit]}
+        permissions: {read: [ClaimView], create: [], delete: [ClaimEdit]}
         billing_write: [create, delete]
         descriptions:
           create: >-
-            Adds the row; the file is already in the practice's claim attachment folder under `ActualFileName`. With
+            Adds the row; the file is already in the practice's claim attachment folder under `ActualFileName`. As in Edit
+            Claim, any signed-in user may for a claim not yet sent; a sent or received claim needs `ClaimSentEdit`
+            (`PreAuthSentEdit` for a preauthorization) for its `DateSent`, and a medical EOB `ClaimSend`, else 403. With
             `MedicalEob` (decision 2026-12-17, G26), as `ClaimAttaches.AttachFileToClaim` attaches a medical EOB the user
             picked: the row added, `EoB` put first in the claim's `AttachedFlags` when it is not there (`AddEobFlag`), the
             claim saved, and the security log `ClaimEdit` "Medical EOB attached to the claim from {date of service}:
