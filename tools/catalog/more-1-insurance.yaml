@@ -366,6 +366,7 @@ domains:
         description: >-
           A group of clinics (`ClinicNums`, separated by commas) that share one fee schedule's clinic fees, so a
           fee changed for one clinic of the group changes for all.
+        also_emits: [created]
         ops: [list, get, delete]
         filters: [FeeSchedNum]
         field_descriptions:

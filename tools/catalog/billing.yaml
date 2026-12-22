@@ -693,6 +693,7 @@ domains:
         label: fee schedules
         label_one: fee schedule
         event: feesched
+        also_emits: [deleted]
         ops: [list, get, create, update]
         filters:
           - FeeSchedType

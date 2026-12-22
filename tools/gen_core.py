@@ -399,7 +399,8 @@ def build(catalog, tables, enums):
                     item["parameters"] = [kp]
             evname = res.get("event") or res["path"].strip("/").split("/")[0].rstrip("s")
             for verb, needs in (("created", "create"), ("updated", "update"), ("deleted", "delete")):
-                if not composite and (needs in ops or (verb == "updated" and (res.get("actions") or res.get("whole_list"))) or (verb != "deleted" and res.get("tree"))):
+                if not composite and (needs in ops or (verb == "updated" and (res.get("actions") or res.get("whole_list"))) or (verb != "deleted" and res.get("tree"))
+                                      or verb in res.get("also_emits", [])):  # also_emits: a verb only an action does
                     events.append({"Type": f"{evname}.{verb}", "Resource": p, "Description": f"A {res.get('label_one', noun)} was {verb}.",
                                    "Permission": perms.get("read", [])})
             # descriptions: {list|create|get|update|delete: text}; billing_write: [ops] or {op: true | "when ..."}
