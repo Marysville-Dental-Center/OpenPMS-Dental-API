@@ -344,6 +344,7 @@ Operation: `discardSpeechJob` · since 1.0 · permission: `SpeechDictate`
 | `Attempt` | integer | Claims so far; the latest one's number. |
 | `LeaseExpires` | string (date-time), or null |  |
 | `Transcript` | string, or null | The text, once `Ready`; removed when the job closes. Left out of lists and of the service's reads. |
+| `Segments` | array of object, or null | The transcript's passages with their times, as the transcription service posted them (`SpeechTranscript.Segments`), so a reviewer can play from one; null when it posted none. Left out of lists and of the service's reads, and removed when the job closes. Feature `Segments` on `/speech/jobs`. |
 | `Drafts` | array of [SpeechDraft](#speechdraft) | The drafts made; removed when the job closes. Left out of lists. |
 | `Failure` | [SpeechFailure](#speechfailure) or null |  |
 | `AcceptedDraftKind` | [SpeechDraftKind](enums.md#speechdraftkind) or null |  |
@@ -389,7 +390,7 @@ Operation: `discardSpeechJob` · since 1.0 · permission: `SpeechDictate`
 |---|---|---|
 | `Title` | string | **required** |
 | `Text` | string | **required** · `Paragraphs` joined with a blank line. |
-| `Paragraphs` | array of [SpeechDraftUnit](#speechdraftunit) | The text paragraph by paragraph, each marked against the job's source text. |
+| `Paragraphs` | array of [SpeechDraftUnit](#speechdraftunit) | The text paragraph by paragraph, each marked against the job's source text. A paragraph of general aftercare (`SpeechDraftContext.Aftercare`) has `Aftercare` true, no quotes, and is never `Verified`. |
 | `Questions` | array of string | **required** |
 
 ### SpeechDraftLabSlip
@@ -492,6 +493,7 @@ A sentence or paragraph of a draft's free text, with its quotes and mark; the ki
 | `Text` | string | **required** |
 | `Quotes` | array of [SpeechDraftQuote](#speechdraftquote) |  |
 | `Verified` | boolean |  |
+| `Aftercare` | boolean | General advice, not from the source: only in a `PatientSummary` that asked for it (Feature `Aftercare`). |
 
 ### SpeechJobCreate
 

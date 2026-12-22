@@ -993,6 +993,19 @@ components:
         Attempt: {type: integer, description: 'Claims so far; the latest one''s number.'}
         LeaseExpires: {type: [string, 'null'], format: date-time}
         Transcript: {type: [string, 'null'], description: 'The text, once `Ready`; removed when the job closes. Left out of lists and of the service''s reads.'}
+        Segments:
+          type: [array, 'null']
+          description: >-
+            The transcript's passages with their times, as the transcription service posted them (`SpeechTranscript.Segments`), so a reviewer
+            can play from one; null when it posted none. Left out of lists and of the service's reads, and removed when the job closes.
+            Feature `Segments` on `/speech/jobs`.
+          items:
+            type: object
+            required: [Text, Start, End]
+            properties:
+              Text: {type: string}
+              Start: {type: number, minimum: 0, description: Seconds from the recording's start.}
+              End: {type: number, minimum: 0}
         Drafts: {type: array, items: {$ref: '#/components/schemas/SpeechDraft'}, description: 'The drafts made; removed when the job closes. Left out of lists.'}
         Failure: {oneOf: [{$ref: '#/components/schemas/SpeechFailure'}, {type: 'null'}]}
         AcceptedDraftKind: {oneOf: [{$ref: '#/components/schemas/SpeechDraftKind'}, {type: 'null'}]}
@@ -1185,6 +1198,12 @@ components:
               Name: {type: string, minLength: 1, maxLength: 255}
               Strengths: {type: array, maxItems: 20, items: {type: string, maxLength: 100}, description: 'The strengths the practice prescribes it in; a prescription draft''s `Strength` is one of them, or null when none was said.'}
         DocumentType: {type: [string, 'null'], enum: [ClaimNarrative, ReferralLetter, PatientSummary, null], description: 'For a `Document` draft.'}
+        Aftercare:
+          type: [boolean, 'null']
+          description: >-
+            For a `PatientSummary` only (else `400`): the draft may add general aftercare for the procedures the source says were completed,
+            in paragraphs marked `Aftercare`. It names no drug, dose or prescription the source does not, and says when to call the
+            practice. False or left out: none. Feature `Aftercare` on `/speech/jobs`.
         Priorities:
           type: array
           maxItems: 200
@@ -1251,6 +1270,7 @@ components:
         Text: {type: string}
         Quotes: {type: array, items: {$ref: '#/components/schemas/SpeechDraftQuote'}}
         Verified: {type: boolean}
+        Aftercare: {type: boolean, description: 'General advice, not from the source: only in a `PatientSummary` that asked for it (Feature `Aftercare`).'}
     SpeechDraftSummary:
       type: object
       description: '`Summary`: the dictation as a note.'
@@ -1392,7 +1412,7 @@ components:
       properties:
         Title: {type: string}
         Text: {type: string, description: '`Paragraphs` joined with a blank line.'}
-        Paragraphs: {type: array, items: {$ref: '#/components/schemas/SpeechDraftUnit'}, description: 'The text paragraph by paragraph, each marked against the job''s source text.'}
+        Paragraphs: {type: array, items: {$ref: '#/components/schemas/SpeechDraftUnit'}, description: 'The text paragraph by paragraph, each marked against the job''s source text. A paragraph of general aftercare (`SpeechDraftContext.Aftercare`) has `Aftercare` true, no quotes, and is never `Verified`.'}
         Questions: {type: array, items: {type: string}}
     SpeechDraftAmbientNote:
       type: object

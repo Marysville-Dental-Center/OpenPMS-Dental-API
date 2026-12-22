@@ -92,7 +92,7 @@ Request body (`application/json`): [SpeechDraftRequest](#speechdraftrequest)
 |---|---|---|
 | `Title` | string | **required** |
 | `Text` | string | **required** · `Paragraphs` joined with a blank line. |
-| `Paragraphs` | array of [SpeechDraftUnit](#speechdraftunit) | The text paragraph by paragraph, each marked against the job's source text. |
+| `Paragraphs` | array of [SpeechDraftUnit](#speechdraftunit) | The text paragraph by paragraph, each marked against the job's source text. A paragraph of general aftercare (`SpeechDraftContext.Aftercare`) has `Aftercare` true, no quotes, and is never `Verified`. |
 | `Questions` | array of string | **required** |
 
 ### SpeechDraftLabSlip
@@ -186,6 +186,7 @@ The practice's own lists the draft must choose from, sent by the client from the
 | `TemplatePrompts` | array of object |  |
 | `Drugs` | array of object |  |
 | `DocumentType` | one of `ClaimNarrative`, `ReferralLetter`, `PatientSummary`, `None`, or null | For a `Document` draft. |
+| `Aftercare` | boolean, or null | For a `PatientSummary` only (else `400`): the draft may add general aftercare for the procedures the source says were completed, in paragraphs marked `Aftercare`. It names no drug, dose or prescription the source does not, and says when to call the practice. False or left out: none. Feature `Aftercare` on `/speech/jobs`. |
 | `Priorities` | array of [SpeechDraftDefinition](#speechdraftdefinition) | The practice's Treatment Priority definitions, in its order, for a procedures draft's `PriorityDefNum`. |
 | `Prognoses` | array of [SpeechDraftDefinition](#speechdraftdefinition) | The practice's Prognosis definitions, in its order, for a procedures draft's `PrognosisDefNum`. |
 | `ConditionCodeNum` | integer (int64), or null | The practice's code for a finding without treatment (a condition on the chart), if it has one: a `Finding` item takes it. |
@@ -225,3 +226,4 @@ A sentence or paragraph of a draft's free text, with its quotes and mark; the ki
 | `Text` | string | **required** |
 | `Quotes` | array of [SpeechDraftQuote](#speechdraftquote) |  |
 | `Verified` | boolean |  |
+| `Aftercare` | boolean | General advice, not from the source: only in a `PatientSummary` that asked for it (Feature `Aftercare`). |
