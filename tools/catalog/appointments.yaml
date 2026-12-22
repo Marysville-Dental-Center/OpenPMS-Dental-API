@@ -258,6 +258,13 @@ domains:
                   description: >-
                     Whether procedures already complete take the appointment's provider. Left out, the operation asks when
                     it matters.
+                Source:
+                  type: string
+                  enum: [Appointments, Chart]
+                  default: Appointments
+                  description: >-
+                    The module it is done in. From the chart the family's aging is not stored and the billing list not
+                    refreshed, as the program's.
             response: AppointmentCompleted
           - name: Note
             scope: item
