@@ -2811,7 +2811,7 @@ Operation: `listInsPlans` · since 1.0 · permission: `FamilyModule` or `ClaimVi
 
 **Create a insurance plan.**
 
-A plan is shared by everyone the employer or group covers; a subscriber joins it through an `inssubs` record. Fields left out take the practice's defaults (claim form, coordination-of-benefits rule, whether claims show the usual fee). `PlanType` is `""` (category percentage), `p` (PPO), `f` (flat copay) or `c` (capitation). `AllowedFeeSched` must be an out-of-network fee schedule and `BillingType` a billing-type definition; ortho auto-claim fields are refused unless ortho is turned on and `OrthoType` is `InitialPlusPeriodic`. An insurance-benefit verification record is created for the plan.
+A plan is shared by everyone the employer or group covers; a subscriber joins it through an `inssubs` record. Fields left out take the practice's defaults (claim form, coordination-of-benefits rule, whether claims show the usual fee). `PlanType` is `""` (category percentage), `p` (PPO), `f` (flat copay) or `c` (capitation). `AllowedFeeSched` must be an out-of-network fee schedule and `BillingType` a billing-type definition; ortho auto-claim fields are refused unless ortho is turned on and `OrthoType` is `InitialPlusPeriodic`. An insurance-benefit verification record is created for the plan. A staff user needs `InsPlanEdit`; an application acting on its own may instead be registered for `InsPlanCreate`, which lets it add a plan and change none.
 
 Operation: `createInsPlan` · since 1.0 · permission: `InsPlanEdit`
 

@@ -66,7 +66,8 @@ domains:
             (flat copay) or `c` (capitation). `AllowedFeeSched` must be an out-of-network fee schedule and
             `BillingType` a billing-type definition; ortho auto-claim fields are refused unless ortho is turned on
             and `OrthoType` is `InitialPlusPeriodic`. An insurance-benefit verification record is created for the
-            plan.
+            plan. A staff user needs `InsPlanEdit`; an application acting on its own may instead be registered for
+            `InsPlanCreate`, which lets it add a plan and change none.
           update: >-
             Changes apply to every subscriber of the plan. The insurance estimates of procedures that are not yet
             completed are recomputed by the Open PMS client the next time it opens them; nothing posted to the
