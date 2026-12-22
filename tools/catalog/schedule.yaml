@@ -471,6 +471,7 @@ domains:
         table: Operatory
         label: operatories
         label_one: operatory
+        event: operatory
         description: >-
           A chair or room: a column in the appointment book, in `ItemOrder`. An operatory is hidden rather than
           deleted. `IsWebSched` marks the operatories online booking may use (the scheduling module reads it).
