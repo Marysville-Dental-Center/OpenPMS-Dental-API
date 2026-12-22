@@ -813,7 +813,8 @@ paths:
 
         Preferred times are checked against the request slots (at most `MaxPreferredTimes`, from tomorrow to
         `MaxDaysAhead`); they are not held. One open request per patient and reason (409 `request_open`).
-        Emits `scheduling.request.created`.
+        A patient's own request is refused (409 `patient_restricted`) when their chart may not be scheduled, or holds a
+        phone number or email address the practice does not take online bookings from. Emits `scheduling.request.created`.
       tags: [SchedulingRequests]
       x-since: "1.0"
       x-permission: [AppointmentCreate]
@@ -1064,7 +1065,8 @@ paths:
         is the earliest scheduled appointment more than `Waitlist.MinDaysOut` away, which is flagged ASAP
         (`Priority`) with a note stamp and history row; without one, the open request carries the
         availability. One open entry per patient (a new one replaces it; of two joins at once, one wins and
-        the other is 409 `waitlist_changed`). Staff see the ASAP list in their client, and
+        the other is 409 `waitlist_changed`). A patient joining by themselves is refused (409 `patient_restricted`) as for
+        `createSchedulingRequest`. Staff see the ASAP list in their client, and
         workflow may offer earlier openings by one-time link; Files a staff task when the rule set's `StaffTasks.WaitlistJoined` is on (on by default). Emits
         `scheduling.waitlist.joined`.
       tags: [SchedulingWaitlist]

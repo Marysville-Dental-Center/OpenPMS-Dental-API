@@ -936,7 +936,7 @@ paths:
       description: >-
         The value of every `Setting` entry of the part, by key; an entry never changed reads as its `Default`. `Derived` and `Constant`
         entries are not included (the catalog gives their values). Needs the part's `ReadPermission` when the catalog names one (`403`
-        otherwise).
+        otherwise). An entry whose value holds personal details is left out for a caller without the entry's `Permission`.
       tags: [Settings]
       x-since: "1.0"
       x-permission: []

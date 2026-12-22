@@ -2173,7 +2173,8 @@ paths:
       summary: Get the values of one part's settings.
       description: The value of every `Setting` entry of the part, by key; an entry never changed reads as its `Default`.
         `Derived` and `Constant` entries are not included (the catalog gives their values). Needs the part's `ReadPermission`
-        when the catalog names one (`403` otherwise).
+        when the catalog names one (`403` otherwise). An entry whose value holds personal details is left out for a caller
+        without the entry's `Permission`.
       tags:
       - Settings
       x-since: '1.0'
@@ -74515,7 +74516,9 @@ paths:
 
         `MaxDaysAhead`); they are not held. One open request per patient and reason (409 `request_open`).
 
-        Emits `scheduling.request.created`.
+        A patient''s own request is refused (409 `patient_restricted`) when their chart may not be scheduled, or holds a
+
+        phone number or email address the practice does not take online bookings from. Emits `scheduling.request.created`.
 
         '
       tags:
@@ -74860,8 +74863,9 @@ paths:
         or an open request (422 `nothing_to_move_up`). The target is the earliest scheduled appointment more than `Waitlist.MinDaysOut`
         away, which is flagged ASAP (`Priority`) with a note stamp and history row; without one, the open request carries
         the availability. One open entry per patient (a new one replaces it; of two joins at once, one wins and the other
-        is 409 `waitlist_changed`). Staff see the ASAP list in their client, and workflow may offer earlier openings by one-time
-        link; Files a staff task when the rule set's `StaffTasks.WaitlistJoined` is on (on by default). Emits `scheduling.waitlist.joined`.
+        is 409 `waitlist_changed`). A patient joining by themselves is refused (409 `patient_restricted`) as for `createSchedulingRequest`.
+        Staff see the ASAP list in their client, and workflow may offer earlier openings by one-time link; Files a staff task
+        when the rule set's `StaffTasks.WaitlistJoined` is on (on by default). Emits `scheduling.waitlist.joined`.
       tags:
       - SchedulingWaitlist
       x-since: '1.0'
@@ -78482,14 +78486,16 @@ paths:
         \ answer is recorded.\n5. **One task** for staff to verify and activate the chart, in the patient settings' `Registration`\
         \ task list\n   at the new-patient priority (`Registration.TaskPriorities.NewPatient`), with the booking (an intake's\
         \ booking files no booking task of its own), the coverage, the possible duplicates, and the insurance checks to make\n\
-        \   before the visit (none when the settings name no list).\nEverything is checked before the chart is made: the person,\
-        \ the coverage, and the whole `Booking` or\n`Request` as far as it can be without the chart (its form, the time, the\
-        \ visit type and operatory offered to\nnew patients, the rules for the day, the request's reason and times; a new\
-        \ patient names no procedures or\nrecall). Only whether the time is still open is found once the chart exists. Anything\
-        \ that fails after the\nchart is made still records the intake (`CreatedNotBooked`), so a retry reuses the chart.\
-        \ A chart made\nwith the email by another request meanwhile answers `EmailInUse` too. The writes are\nentered under\
-        \ the user the application acts as (403 `user_required` without one). Rate limited per caller\n(`Intake.PerCallerPerHour`,\
-        \ 20; 429). Emits `patient.intake.created`.\n"
+        \   before the visit (none when the settings name no list).\nA practice may keep a list of phone numbers and email\
+        \ addresses that can't book online: an intake giving one of\nthem is refused before a chart is made (409 `patient_restricted`),\
+        \ and the application asks the person to call\nthe practice, without saying why.\nEverything is checked before the\
+        \ chart is made: the person, the coverage, and the whole `Booking` or\n`Request` as far as it can be without the chart\
+        \ (its form, the time, the visit type and operatory offered to\nnew patients, the rules for the day, the request's\
+        \ reason and times; a new patient names no procedures or\nrecall). Only whether the time is still open is found once\
+        \ the chart exists. Anything that fails after the\nchart is made still records the intake (`CreatedNotBooked`), so\
+        \ a retry reuses the chart. A chart made\nwith the email by another request meanwhile answers `EmailInUse` too. The\
+        \ writes are\nentered under the user the application acts as (403 `user_required` without one). Rate limited per caller\n\
+        (`Intake.PerCallerPerHour`, 20; 429). Emits `patient.intake.created`.\n"
       tags:
       - PatientIntake
       x-since: '1.0'
