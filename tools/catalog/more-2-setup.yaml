@@ -845,11 +845,12 @@ domains:
         label: referral clinic links
         label_one: referral clinic link
         event: referralcliniclink
-        description: Limits a referral source to the clinics linked here; one with no links is offered in every clinic.
-        ops: [list, get, create, delete]
+        description: >-
+          Limits a referral source to the clinics linked here; one with no links is offered in every clinic. Written with the
+          referral source (`ClinicNums`).
+        ops: [list, get]
         filters: [ReferralNum]
-        create_required: [ReferralNum, ClinicNum]
-        permissions: {read: [], create: [ReferralEdit], delete: [ReferralEdit]}
+        permissions: {read: []}
 
       - path: provideridents
         table: ProviderIdent

@@ -430,47 +430,90 @@ domains:
           The longer notes kept for each patient (medical summary, service notes, treatment notes, emergency contact),
           one per patient, keyed by `PatNum`. It exists for every patient: reading a patient without one returns empty
           notes, and an update creates it. The family financial note is shared by the family and stored with the
-          guarantor; change it with `FamilyFinancial`. Each field sent replaces the stored text.
+          guarantor; change it with `FamilyFinancial`. Each field sent replaces the stored text; the others keep theirs.
         ops: [list, get, update]
         filters:
           - name: PatNums
             description: Only these patients' notes (at most 1000); each patient listed has one.
             schema: {type: array, items: {type: integer, format: int64}, maxItems: 1000}
         read_only: [UserNumOrthoLocked]
-        exclude: [ApptPhone, Consent]
+        exclude: [ApptPhone]
         permissions:
           read: [FamilyModule, ChartModule, AppointmentsModule, AccountModule]
-          update: [PatientEdit]
+          update: [PatientEdit, ChartModule, AccountModule]
+        descriptions:
+          update: >-
+            Each field needs the permission of the screen it is on, or `PatientEdit`: `Treatment`, `Medical`, `Service` and
+            `MedicalComp` `ChartModule`; `OrthoMonthsTreatOverride` and `DateOrthoPlacementOverride` `AccountModule`; the
+            others `PatientEdit`. A text that differs only in its line ends is no change. Emits `patientnote.updated`.
         actions:
           - name: FamilyFinancial
             scope: item
             operationId: setPatientNoteFamilyFinancial
             summary: Replace the family's financial note.
-            description: The note is stored on the guarantor's patient note, whichever family member is named.
-            permission: [PatientEdit]
+            description: >-
+              The note is stored on the guarantor's patient note, whichever family member is named. A text that differs only in
+              its line ends is no change. Emits `patientnote.updated` for the guarantor.
+            permission: [PatientEdit, AccountModule]
             request:
               type: object
               required: [FamFinancial]
               properties:
                 FamFinancial: {type: string, description: 'The note''s new text; empty clears it.'}
             response: self
+          - name: OrthoLock
+            scope: item
+            method: GET
+            operationId: getOrthoChartLock
+            summary: Get who has the patient's orthodontic chart open.
+            description: An open orthodontic chart asks every few seconds. Reading writes nothing.
+            permission: [ChartModule]
+            response: OrthoChartLock
+          - name: SetOrthoLock
+            scope: item
+            operationId: setOrthoChartLock
+            summary: Take, hand over or free the patient's orthodontic chart.
+            description: >-
+              `User` takes it for the signed-in user, `Free` lets it go, `SameUserTakeover` tells the same user's other computer
+              that it is taken over, and `LocalSwitch` holds it while another user signs on the same computer. The last one asked wins.
+            permission: [ChartModule]
+            request:
+              type: object
+              required: [Holder]
+              properties:
+                Holder: {type: string, enum: [User, Free, SameUserTakeover, LocalSwitch]}
+            response: OrthoChartLock
+        schemas:
+          OrthoChartLock:
+            type: object
+            description: Who has a patient's orthodontic chart open for changes.
+            required: [PatNum, Holder, UserNum]
+            properties:
+              PatNum: {type: integer, format: int64}
+              Holder: {type: string, enum: [User, Free, SameUserTakeover, LocalSwitch]}
+              UserNum: {type: [integer, 'null'], format: int64, description: 'The user who has it, with `Holder` `User`.'}
 
       - path: patfields
         table: PatField
         label: patient field values
         label_one: patient field value
         description: >-
-          The value of one custom patient field for one patient. `FieldName` names a `patfielddefs` entry; the value
-          is validated against the definition's type (a picklist item, a date as `yyyy-MM-dd`, `1` for a ticked
-          checkbox, an amount). A patient has at most one value per field: creating a second is 409.
+          The value of one custom patient field for one patient. `FieldName` names a `patfielddefs` entry. The value is text,
+          kept as it was typed: a picklist item's name, a date or an amount as the practice writes them, `1` for a ticked
+          checkbox. A patient has at most one value per field: creating a second is `409` `duplicate`. A field left empty has no
+          row: delete it.
         ops: [list, get, create, update, delete]
         filters: [FieldName]
         create_required: [PatNum, FieldName, FieldValue]
         permissions:
           read: [FamilyModule, AppointmentsModule, ChartModule]
-          create: [PatientFieldEdit]
-          update: [PatientFieldEdit]
-          delete: [PatientFieldEdit]
+          create: []
+          update: []
+          delete: []
+        read_only: [PatNum, FieldName]
+        descriptions:
+          update: The old and the new value are entered in the security log. Emits `patfield.updated`.
+          delete: The value is entered in the security log. Emits `patfield.deleted`.
 
       - path: patfielddefs
         table: PatFieldDef
@@ -539,14 +582,29 @@ domains:
         label_one: patient race or ethnicity
         description: >-
           One race or ethnicity of a patient, as a CDC race and ethnicity code (`CdcrecCode`). A patient may have
-          several. The old `Race` column is kept for reading only.
-        ops: [list, get, create, delete]
+          several, and all of them are saved at once. The old `Race` column is kept for reading only.
+        ops: [list, get]
         create_required: [PatNum, CdcrecCode]
         read_only: [Race]
         permissions:
           read: [FamilyModule]
-          create: [PatientEdit]
-          delete: [PatientEdit]
+        actions:
+          - name: Replace
+            scope: collection
+            operationId: replacePatientRaces
+            summary: Save all of a patient's races and ethnicities.
+            description: >-
+              The patient has these codes afterwards and no other, each once; an empty list removes all. Rows whose code stays keep
+              their number. Emits `patient.updated` when something changed.
+            permission: [PatientEdit]
+            request:
+              type: object
+              required: [PatNum, CdcrecCodes]
+              properties:
+                PatNum: {type: integer, format: int64, minimum: 1}
+                CdcrecCodes: {type: array, maxItems: 100, items: {type: string, minLength: 1, maxLength: 255}}
+            response: list
+            response_description: The patient's races and ethnicities.
 
       - path: patrestrictions
         table: PatRestriction
@@ -554,8 +612,10 @@ domains:
         label_one: patient restriction
         description: >-
           A restriction on a patient. `ApptSchedule` blocks new appointments for the patient until it is removed;
-          appointment writes check it (409 `patient_restricted`). A patient has at most one of each type.
+          appointment writes check it (409 `patient_restricted`). A patient has at most one of each type. Each change is
+          entered in the security log.
         ops: [list, get, create, delete]
+        create_existing: The patient had this restriction already.
         filters: [PatRestrictType]
         create_required: [PatNum, PatRestrictType]
         permissions:
@@ -574,6 +634,7 @@ domains:
         ops: [list, get, create, update, delete]
         filters: [PatNumChild, PatNumGuardian, IsGuardian]
         create_required: [PatNumChild, PatNumGuardian, Relationship]
+        read_only: [PatNumChild, PatNumGuardian]
         permissions:
           read: [FamilyModule]
           create: [PatientEdit]
@@ -585,8 +646,8 @@ domains:
         label: employers
         label_one: employer
         description: >-
-          An employer, linked from patients and insurance plans. Names are unique, ignoring case. An employer in use
-          by a patient or a plan cannot be deleted (409).
+          An employer, linked from patients and insurance plans. Two may have the same name. An employer in use by a
+          patient or a plan cannot be deleted (`409` `in_use`): combine it with another. Changes are kept in the insurance edit log.
         ops: [list, get, create, update, delete]
         filters:
           - name: EmpName
@@ -595,9 +656,36 @@ domains:
         create_required: [EmpName]
         permissions:
           read: []
-          create: [EmployerCreate]
-          update: [EmployerCreate, InsPlanEdit]
-          delete: [EmployerCreate]
+          create: []
+          update: []
+          delete: []
+        actions:
+          - name: Combine
+            scope: collection
+            operationId: combineEmployers
+            summary: Combine several employers into the first.
+            description: >-
+              Every patient and insurance plan of the others gets the first, and the others are deleted. It cannot be undone.
+            permission: []
+            request:
+              type: object
+              required: [EmployerNums]
+              properties:
+                EmployerNums: {type: array, minItems: 2, maxItems: 500, uniqueItems: true, items: {type: integer, format: int64, minimum: 1}, description: The first is kept.}
+            response: self
+            response_description: The employer kept.
+          - name: FindOrCreate
+            scope: collection
+            operationId: findOrCreateEmployer
+            summary: Find an employer by its name, or add it.
+            description: The first employer with this name (case ignored); a new one when none has it.
+            permission: []
+            request:
+              type: object
+              required: [EmpName]
+              properties:
+                EmpName: {type: string, minLength: 1, maxLength: 255}
+            response: self
 
       - path: ehrpatients
         table: EhrPatient
@@ -611,7 +699,9 @@ domains:
         ops: [list, get, update]
         permissions:
           read: [FamilyModule, ChartModule]
-          update: [PatientEdit]
+          update: [PatientEdit, ChartModule]
+        descriptions:
+          update: '`VacShareOk` needs `ChartModule` or `PatientEdit`, the other fields `PatientEdit`. Emits `ehrpatient.updated`.'
 
       - path: familymodules
         composite: true

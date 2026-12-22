@@ -11,6 +11,7 @@ excluded:
   ApptReminderRule: "removed: eServices automated messaging rules; the workflow part's job types and templates replace them."
   ApptReminderSent: "removed: eServices automated messaging send log; automated messages are the workflow part's sending."
   ApptThankYouSent: "removed: eServices automated messaging send log; automated messages are the workflow part's sending."
+  Address: "removed: a second, physical address of a patient for sales tax; nothing in the program reads or writes it."
   AutoCommExcludeDate: "removed: holiday exclusions of eServices automated messaging; the workflow calendar replaces them."
   Branding: "removed: branding of Open Dental's hosted patient apps; schema compatibility only, nothing reads it."
   BugSubmission: "hq: crash reports sent to Open Dental's bugs database; telemetry is removed."
