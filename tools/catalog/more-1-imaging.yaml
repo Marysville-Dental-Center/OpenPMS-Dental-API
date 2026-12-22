@@ -78,6 +78,60 @@ domains:
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
           delete: Its shared capture settings go with it.
+        actions:
+          - name: Settings
+            method: GET
+            operationId: getImagingDeviceSettings
+            summary: Get an imaging device's shared capture settings.
+            description: >-
+              The settings every workstation captures with on this device, in the order they were added. The `ETag` is their
+              signature: the SHA-256, in hexadecimal, of each row's number, key, value and edit time (`yyyy-MM-dd HH:mm:ss`, the practice's
+              time), each followed by a line feed.
+            permission: []
+            response: ImagingDeviceSettings
+            etag: true
+          - name: Settings
+            method: PUT
+            operationId: saveImagingDeviceSettings
+            summary: Save an imaging device's shared capture settings as a whole.
+            description: >-
+              Replaces the device's settings under the lock older programs also take, and enters `LogText` in the security log, unchanged and
+              under the device, which capturing compares the settings with. A setting left out is deleted. `409`
+              `record_busy` while another workstation saves them.
+            permission: [Setup]
+            if_match: true
+            request:
+              type: object
+              required: [Items, LogText]
+              properties:
+                Items:
+                  type: array
+                  maxItems: 200
+                  items:
+                    type: object
+                    required: [SettingKey, SettingValue]
+                    properties:
+                      SettingKey: {type: string, minLength: 1, maxLength: 255, description: 'The setting; no two alike, whatever their case.'}
+                      SettingValue: {type: string, maxLength: 4000}
+                LogText: {type: string, description: 'The record of the save that capturing checks the settings against: `Capture device settings saved (`, with `Device=` this device.'}
+            response: ImagingDeviceSettings
+            etag: true
+        schemas:
+          ImagingDeviceSettings:
+            type: object
+            description: The shared capture settings of an imaging device.
+            required: [Items]
+            properties:
+              Items:
+                type: array
+                items:
+                  type: object
+                  required: [ImagingDeviceSettingNum, SettingKey, SettingValue, DateTEdit]
+                  properties:
+                    ImagingDeviceSettingNum: {type: integer, format: int64}
+                    SettingKey: {type: string}
+                    SettingValue: {type: string}
+                    DateTEdit: {type: [string, 'null'], format: date-time, description: When it last changed.}
 
   - tag: HL7 Interface
     description: >-
@@ -94,20 +148,46 @@ domains:
         description: >-
           One HL7 interface: how messages travel (`ModeTx`: file folders, a TCP port, or SFTP), the folders,
           ports and separators, which modules the client shows for patients that come from it, and whether it
-          is enabled. Only one definition is enabled at a time. Built-in definitions (`IsInternal`) are copied
-          before they can be changed. SFTP sign-in details stay with the HL7 service.
-        ops: [list, get, create, update, delete]
+          is enabled. Only one definition is enabled at a time, and beside it one for laboratory results. A built-in definition
+          (`IsInternal`) is stored only while it is enabled, without its messages, which are part of the client.
+        ops: [list, get, delete]
         filters: [IsEnabled, IsInternal]
-        create_required: [Description, ModeTx]
-        read_only: [IsInternal]
-        exclude: [SftpUsername, SftpPassword, InternalType, InternalTypeVersion]
+        create_required: [Description, ModeTx, InternalType]
+        exclude: [SftpPassword]
         field_descriptions:
+          InternalType: The built-in definition it is, or was copied from.
+          InternalTypeVersion: The version of the built-in definition when it was copied; empty for a built-in one.
+          SftpUsername: The user name at the SFTP server.
           IsQuadAsToothNum: Send the quadrant in the tooth number component instead of the surface component of FT1-26 in outgoing DFT messages, for systems that expect it.
           HasLongDCodes: Send procedure codes longer than 5 characters whole in outgoing DFT messages; when false they are cut to 5.
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
-          update: Enabling a definition disables the one enabled before. Built-in definitions can only be enabled or disabled.
           delete: Deletes the definition with its messages, segments and fields.
+        tree:
+          description: >-
+            Enabling a definition while another is enabled is refused with `409`; the other is not disabled. An enabled one must
+            say where its messages go. What the way of transmission does not use is emptied. A built-in one (`IsInternal`) is stored
+            by enabling it and deleted by disabling it (the answer then has the key 0); its `Messages` are checked, not stored. The
+            messages and segments of a copy of the laboratory definition are fixed; their fields are not.
+          whole:
+            SftpPasswordIsSet: {type: boolean, description: Whether a password for the SFTP server is stored.}
+          save:
+            SftpPassword: {type: string, writeOnly: true, maxLength: 100, description: 'The password at the SFTP server, never answered; left out, the stored one stays.'}
+          children:
+            - as: Messages
+              table: HL7DefMessage
+              parent: HL7DefNum
+              order: By `ItemOrder`.
+              children:
+                - as: Segments
+                  table: HL7DefSegment
+                  parent: HL7DefMessageNum
+                  order: By `ItemOrder`; the first is MSH.
+                  children:
+                    - as: Fields
+                      table: HL7DefField
+                      parent: HL7DefSegmentNum
+                      order: By `OrdinalPos`.
 
       - path: hl7defmessages
         table: HL7DefMessage
@@ -115,15 +195,15 @@ domains:
         label: HL7 message definitions
         label_one: HL7 message definition
         event: hl7defmessage
-        description: One message type and event of an HL7 definition, in or out, with its segments.
-        ops: [list, get, create, update, delete]
+        description: One message type and event of an HL7 definition, in or out, with its segments. Written with its definition (`saveHL7Def`).
+        ops: [list, get]
         filters: [HL7DefNum, MessageType, InOrOut]
         create_required: [HL7DefNum, MessageType, EventType, InOrOut]
         field_descriptions:
           MessageType: The HL7 message type, for example ADT.
           EventType: The HL7 event type, for example A04.
           MessageStructure: The HL7 message structure, for example ADT_A01 (used by A01, A04, A08 and A13).
-        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        permissions: {read: []}
 
       - path: hl7defsegments
         table: HL7DefSegment
@@ -131,13 +211,13 @@ domains:
         label: HL7 segment definitions
         label_one: HL7 segment definition
         event: hl7defsegment
-        description: One segment of an HL7 message definition, in order, and whether it can repeat or be left out.
-        ops: [list, get, create, update, delete]
+        description: One segment of an HL7 message definition, in order, and whether it can repeat or be left out. Written with its definition (`saveHL7Def`).
+        ops: [list, get]
         filters: [HL7DefMessageNum]
         create_required: [HL7DefMessageNum, SegmentName]
         field_descriptions:
           SegmentName: The HL7 segment, for example PID.
-        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        permissions: {read: []}
 
       - path: hl7deffields
         table: HL7DefField
@@ -145,13 +225,13 @@ domains:
         label: HL7 field definitions
         label_one: HL7 field definition
         event: hl7deffield
-        description: One field of an HL7 segment definition, at its position, with its data type and the program value or fixed text it carries.
-        ops: [list, get, create, update, delete]
+        description: One field of an HL7 segment definition, at its position, with its data type and the program value or fixed text it carries. Written with its definition (`saveHL7Def`).
+        ops: [list, get]
         filters: [HL7DefSegmentNum]
         create_required: [HL7DefSegmentNum, OrdinalPos, DataType]
         field_descriptions:
           DataType: The field's HL7 data type.
-        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        permissions: {read: []}
 
       - path: hl7msgs
         table: HL7Msg
@@ -180,6 +260,20 @@ domains:
         descriptions:
           create: Queues a message, as the client does when an appointment or procedure it carries changes. Any signed-in user may.
           update: Sets the state and note, as the HL7 service does after sending or failing.
+        actions:
+          - name: Note
+            method: PUT
+            operationId: setHL7MsgNote
+            summary: Set the note of an HL7 message.
+            permission: [Setup]
+            if_match: true
+            request:
+              type: object
+              required: [Note]
+              properties:
+                Note: {type: string}
+            response: self
+            etag: true
 
       - path: hl7procattaches
         table: HL7ProcAttach

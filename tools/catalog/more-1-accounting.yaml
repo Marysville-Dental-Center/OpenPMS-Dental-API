@@ -116,12 +116,14 @@ domains:
           One piece of equipment with its serial number, purchase and sale dates, cost and market value (for
           property tax), its location, and whom it is checked out to and until when.
         ops: [list, get, create, update, delete]
+        keyed_update: true
         filters: [SerialNumber, Status, ProvNumCheckedOut]
-        create_required: [Description]
+        create_required: [Description, DatePurchased]
         read_only: [DateEntry]
         permissions: {read: [], create: [EquipmentSetup], update: [EquipmentSetup], delete: [EquipmentDelete]}
         descriptions:
-          create: An empty `SerialNumber` gets a new unique one. A serial number already used returns 409.
+          create: A serial number another item has is refused (400); an empty one is saved empty. `DateEntry` is today.
+          delete: The permission holds for the item's `DateEntry`, as the practice limited it by date.
 
       - path: dispsupplies
         table: DispSupply
@@ -155,11 +157,15 @@ domains:
           A certification an employee may complete, in a category (`CertCategoryNum`, a definition in
           CertificationCategories), with a link to the office's page about it. Hidden ones are not offered.
         ops: [list, get, create, update, delete]
+        keyed_update: true
         filters: [CertCategoryNum, IsHidden]
         create_required: [Description]
+        reorder: ItemOrder
+        field_descriptions:
+          ItemOrder: Its place in its category, from 0. The API puts a new one, or one moved to another category, last there.
         permissions: {read: [], create: [CertificationSetup], update: [CertificationSetup], delete: [CertificationSetup]}
         descriptions:
-          delete: Refused with 409 while an employee has completed it; hide it instead.
+          delete: Refused with 409 `in_use` while an employee has completed it; hide it instead.
 
       - path: certemployees
         table: CertEmployee
@@ -167,9 +173,13 @@ domains:
         label_one: completed certification
         description: That an employee completed a certification on a date, with a note and the user who recorded it.
         ops: [list, get, create, update, delete]
+        keyed_update: true
         filters: [CertNum, EmployeeNum]
         create_required: [CertNum, EmployeeNum, DateCompleted]
         read_only: [UserNum]
         field_descriptions:
           UserNum: The user who recorded it, set by the API.
         permissions: {read: [], create: [CertificationEmployee], update: [CertificationEmployee], delete: [CertificationEmployee]}
+        descriptions:
+          create: One for a certification and employee. `DateCompleted` is not after today.
+          update: The user who saves it becomes its `UserNum`.

@@ -31,7 +31,213 @@ domains:
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
           create: Adds a link of the practice's own; built-in links already exist and are enabled with an update.
-          delete: Deletes a link the practice added, with its toolbar buttons; built-in links are disabled instead (409).
+          delete: Deletes a link the practice added, with its toolbar buttons and settings; built-in links are disabled instead (409).
+        actions:
+          - name: Whole
+            method: GET
+            operationId: getProgramWhole
+            summary: Get one program link with its settings and buttons.
+            description: >-
+              The link, its toolbar buttons and every setting it has, for the practice and for each clinic. A credential's value
+              is null; `IsSet` says whether there is one. The `ETag` is what `saveProgramLink` takes; it does not follow a credential's value.
+              Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics.
+            permission: [Setup]
+            etag: true
+            response: ProgramWhole
+          - name: Save
+            scope: collection
+            operationId: saveProgramLink
+            summary: Save a program link with its settings, credentials and buttons.
+            description: >-
+              What a program link's setup window saves, in one request. `ProgramNum` 0 or left out adds a link of the practice's
+              own; otherwise `If-Match` is the `ETag` of `getProgramWhole`, or of the last save. What is left out stays as it is.
+              `eClinicalWorks` needs `SecurityAdmin` in place of `Setup`; a credential or a high security setting also needs
+              `ManageHighSecurityProgProperties`, and each one changed is entered in the security log, never with its value. A
+              credential is stored as the program reads it and, for a link whose outside calls the API makes, in the API's key
+              store; one that only the API uses is kept in the key store alone. X-Charge's `AuthKey` is always marked high security.
+              Refused: a discontinued link enabled, a web address that is not a full `https://` one, and Headquarters' `Location ID`
+              of `XDR` from a user restricted to clinics (403 `clinic_not_allowed`). Emits `program.updated`, or `program.created`.
+            permission: []
+            if_match: optional
+            request:
+              type: object
+              properties:
+                ProgramNum: {type: [integer, 'null'], format: int64}
+                ProgDesc: {type: string, maxLength: 100}
+                Enabled: {type: boolean}
+                Path: {type: string, maxLength: 65535}
+                CommandLine: {type: string, maxLength: 65535}
+                Note: {type: string, maxLength: 65535}
+                PluginDllName: {type: string, maxLength: 255}
+                ButtonImage: {type: string, description: 'The buttons'' picture, a base64-encoded 22 by 22 image; empty for none.'}
+                FileTemplate: {type: string, maxLength: 65535}
+                FilePath: {type: string, maxLength: 255}
+                ButtonText: {type: string, maxLength: 255, description: The text of every button of the link.}
+                ToolBars: {type: array, maxItems: 20, items: {$ref: '#/components/schemas/EnumToolBar'}, description: The toolbars with a button; the others lose theirs.}
+                PathOverride:
+                  type: object
+                  description: One computer's own path of the program; an empty `Path` is none.
+                  required: [ComputerName, Path]
+                  properties:
+                    ComputerName: {type: string, minLength: 1, maxLength: 255}
+                    Path: {type: string, maxLength: 65535}
+                Properties:
+                  type: array
+                  maxItems: 5000
+                  description: The settings to change, or to add for a clinic; one that is not listed stays.
+                  items: {$ref: '#/components/schemas/ProgramSettingSave'}
+                Secrets:
+                  type: array
+                  maxItems: 500
+                  description: The passwords and keys to change; an empty `Value` takes the credential away. No answer, log or event repeats a value.
+                  items: {$ref: '#/components/schemas/ProgramSettingSave'}
+                RemoveClinicNums:
+                  type: array
+                  maxItems: 1000
+                  items: {type: integer, format: int64, minimum: 1}
+                  description: The clinics that follow the practice's settings again; their own settings of the link, credentials included, are deleted.
+                TurnOffOnlinePayments:
+                  type: array
+                  maxItems: 1000
+                  description: The other payment links whose online payments end for a clinic, as only one may take them.
+                  items:
+                    type: object
+                    required: [ProgramNum, ClinicNum]
+                    properties:
+                      ProgramNum: {type: integer, format: int64}
+                      ClinicNum: {type: integer, format: int64, minimum: 0}
+            etag: true
+            response: ProgramWhole
+          - name: SetHiddenClinics
+            operationId: setProgramLinkHiddenClinics
+            summary: Set the clinics that do not see a program link's buttons.
+            description: >-
+              Of the clinics the caller may use (and the practice without a clinic, 0), those listed are hidden from and the others
+              are not. Clinics the caller may not use stay as they are.
+            permission: [Setup]
+            event: program.updated
+            request:
+              type: object
+              required: [ClinicNums]
+              properties:
+                ClinicNums: {type: array, maxItems: 1000, items: {type: integer, format: int64, minimum: 0}}
+            response: none
+            response_description: Set.
+          - name: RotateSecret
+            operationId: rotateProgramLinkSecret
+            summary: Store the next refresh token of a program link, if the last one is still the one read.
+            description: >-
+              A refresh token that its vendor replaces at each use (`Refresh Token` of QuickBooks Online). Written only while the
+              stored one is still `ValueOld`: `409` `changed_elsewhere` when another computer was first, and that one's is then
+              the token to use. Neither value is repeated in an answer, a log or an event.
+            permission: []
+            request:
+              type: object
+              required: [PropertyDesc, ValueOld, ValueNew]
+              properties:
+                PropertyDesc: {type: string, enum: [Refresh Token]}
+                ValueOld: {type: string, maxLength: 4000}
+                ValueNew: {type: string, minLength: 1, maxLength: 4000}
+            response: none
+            response_description: Stored.
+          - name: Ensure
+            scope: collection
+            operationId: ensureProgramLinks
+            summary: Add the built-in program links and settings that are missing.
+            description: >-
+              The links and settings the program expects, added where a database does not have them: a link is disabled, a setting
+              has the program's default, a credential is empty. Nothing that is there changes, but that a credential is marked as
+              one, that a link still pointing to a desktop program that ended is turned off, and that a link's old default
+              description becomes its new one. The program asks for it as its setup windows open.
+            permission: []
+            request:
+              type: object
+              properties:
+                ProgNames: {type: array, maxItems: 100, items: {type: string, maxLength: 100}, description: 'Only these built-in links; left out, all of them.'}
+            response: ProgramLinksEnsured
+          - name: CopyToClinics
+            scope: collection
+            operationId: copyProgramPropertiesToClinics
+            summary: Give clinics without settings of a payment link a copy of the practice's.
+            description: >-
+              For PayConnect and X-Charge: each clinic listed that has no setting of the link gets the practice's, with their
+              marks; a setting that is only the practice's is left out.
+            permission: [Setup]
+            request:
+              type: object
+              required: [ClinicNums]
+              properties:
+                ClinicNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+            response: ProgramLinksEnsured
+          - name: MaintenanceCheck
+            scope: collection
+            operationId: runProgramLinksMaintenanceCheck
+            summary: Run one of the program's database maintenance checks of program links, auto codes, procedure buttons and message buttons.
+            description: >-
+              The checks of the program's Database Maintenance whose fixes write these tables, each the program's own: `Check`
+              counts and writes nothing; `Fix` fixes. The log is the program's text.
+            permission: [Setup]
+            request:
+              type: object
+              required: [Check, Mode]
+              properties:
+                Check: {$ref: '#/components/schemas/ProgramLinksMaintenanceCheckName'}
+                Mode: {type: string, enum: [Check, Fix]}
+                Verbose: {type: boolean, default: false, description: A line even when nothing is found.}
+            response: ProgramLinksMaintenanceCheckResult
+        schemas:
+          ProgramSetting:
+            type: object
+            required: [PropertyDesc, ClinicNum, Value, IsSet, IsMasked, IsHighSecurity]
+            properties:
+              PropertyDesc: {type: string}
+              ClinicNum: {type: integer, format: int64}
+              Value: {type: [string, 'null'], description: Null for a credential.}
+              IsSet: {type: boolean, description: Whether there is a value that is not empty.}
+              IsMasked: {type: boolean, description: A credential.}
+              IsHighSecurity: {type: boolean}
+          ProgramSettingSave:
+            type: object
+            required: [PropertyDesc, Value]
+            properties:
+              PropertyDesc: {type: string, minLength: 1, maxLength: 255}
+              ClinicNum: {type: integer, format: int64, minimum: 0, default: 0, description: 0 for the practice.}
+              Value: {type: string, maxLength: 65535}
+              IsHighSecurity: {type: boolean, description: 'Whether changing it needs `ManageHighSecurityProgProperties`; left out, as it is.'}
+          ProgramWhole:
+            allOf:
+              - {$ref: '#/components/schemas/Program'}
+              - type: object
+                properties:
+                  ButtonText: {type: string}
+                  ToolBars: {type: array, items: {$ref: '#/components/schemas/EnumToolBar'}}
+                  PathOverrides:
+                    type: array
+                    items: {type: object, properties: {ComputerName: {type: string}, Path: {type: string}}}
+                  Properties: {type: array, items: {$ref: '#/components/schemas/ProgramSetting'}}
+          ProgramLinksEnsured:
+            type: object
+            required: [Changed]
+            properties:
+              Changed: {type: array, items: {type: string}, description: 'The links (`ProgName`) something was added to or changed in.'}
+          ProgramLinksMaintenanceCheckName:
+            type: string
+            description: A database maintenance check of the program, by its method name.
+            enum:
+              - ProgramPropertiesDuplicateLocalPath
+              - ProgramPropertiesDuplicatesForHQ
+              - ProgramPropertiesMissingForClinic
+              - AutoCodesDeleteWithNoItems
+              - ProcButtonItemsDeleteWithInvalidAutoCode
+              - MessageButtonDuplicateButtonIndex
+          ProgramLinksMaintenanceCheckResult:
+            type: object
+            required: [Check, Mode, NumberFound, Log]
+            properties:
+              Check: {$ref: '#/components/schemas/ProgramLinksMaintenanceCheckName'}
+              Mode: {type: string, enum: [Check, Fix]}
+              NumberFound: {type: integer, minimum: 0}
+              Log: {type: string}
 
       - path: programproperties
         table: ProgramProperty
@@ -45,6 +251,7 @@ domains:
           One setting of a program link (`PropertyDesc`, fixed by the bridge), practice-wide, for one clinic, or a
           workstation's override of the program's path (`ComputerName`). Properties marked `IsMasked` hold
           credentials: their `PropertyValue` is always returned as null and cannot be written through the API.
+          Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics.
         ops: [list, get, update]
         filters: [ProgramNum, PropertyDesc, ComputerName]
         read_only: [ProgramNum, PropertyDesc, IsMasked, IsHighSecurity]
@@ -89,6 +296,24 @@ domains:
           IsEpcs: Whether the provider has completed enrollment for electronic prescribing of controlled substances.
           ErxType: Which electronic prescribing integration the enrollment is for.
         permissions: {read: [Setup], update: [Setup]}
+        actions:
+          - name: SetEnabled
+            scope: collection
+            operationId: setProviderErxEnabled
+            summary: Let a provider prescribe electronically through one integration, or not.
+            description: >-
+              By national provider ID; the enrollment is added when there is none. Enabling and disabling are the practice's own
+              decision, so the permission is that of the security administrator.
+            permission: [SecurityAdmin]
+            event: providererx.updated
+            request:
+              type: object
+              required: [NationalProviderID, IsEnabled, ErxType]
+              properties:
+                NationalProviderID: {type: string, maxLength: 255, description: Ten digits; other characters are ignored.}
+                IsEnabled: {type: boolean}
+                ErxType: {$ref: '#/components/schemas/ErxOption'}
+            response: ProviderErx
 
   - tag: Staff Messaging
     description: >-
@@ -190,8 +415,8 @@ domains:
         event: letter
         description: A simple letter template with its body text, used to write letters to patients.
         ops: [list, get, create, update, delete]
-        create_required: [Description]
-        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        keyed_update: true
+        permissions: {read: [], create: [], update: [], delete: []}
 
       - path: lettermerges
         table: LetterMerge
@@ -203,13 +428,22 @@ domains:
         description: >-
           A letter merge: the word processor template and the data file it merges from, in a category (a
           definition), and the image category the merged letter is saved to. Its fields are `lettermergefields`.
-        ops: [list, get, create, update, delete]
+        ops: [list, get, delete]
         filters: [Category]
         create_required: [Description, TemplateName, DataFileName, Category]
         field_descriptions:
           TemplateName: The file name of the word processor template, in the letter merge folder.
           ImageFolder: The image category (a definition) the merged letter is saved to as a patient document; null for none.
-        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        permissions: {read: [], create: [], update: [], delete: []}
+        descriptions:
+          delete: Deletes the letter merge with its fields.
+        tree:
+          description: At least one field is of the patient or the referral; the fields of the letter itself alone are refused.
+          children:
+            - as: Fields
+              table: LetterMergeField
+              parent: LetterMergeNum
+              order: By `FieldNum`.
 
       - path: lettermergefields
         table: LetterMergeField
@@ -218,11 +452,11 @@ domains:
         label: letter merge fields
         label_one: letter merge field
         event: lettermergefield
-        description: One field a letter merge writes to its data file.
-        ops: [list, get, create, delete]
+        description: One field a letter merge writes to its data file. Written with its letter merge (`saveLetterMerge`).
+        ops: [list, get]
         filters: [LetterMergeNum, FieldName]
         create_required: [LetterMergeNum, FieldName]
-        permissions: {read: [], create: [Setup], delete: [Setup]}
+        permissions: {read: []}
 
       - path: languages
         table: Language
@@ -241,6 +475,49 @@ domains:
         permissions: {read: [], create: []}
         descriptions:
           create: Returns the existing phrase with 409 when the same class and English text are already there.
+        actions:
+          - name: Add
+            scope: collection
+            operationId: createLanguages
+            summary: Add the phrases the client showed for the first time.
+            description: Those already there, by class and English text, are skipped.
+            permission: []
+            request:
+              type: object
+              required: [Items]
+              properties:
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [ClassType, English]
+                    properties:
+                      ClassType: {type: string, maxLength: 255}
+                      English: {type: string}
+            response: none
+          - name: Delete
+            scope: collection
+            operationId: deleteLanguages
+            summary: Delete phrases from the list.
+            description: By class and English text. Their translations stay.
+            permission: [Setup]
+            request:
+              type: object
+              required: [Items]
+              properties:
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [ClassType, English]
+                    properties:
+                      ClassType: {type: string, maxLength: 255}
+                      English: {type: string}
+            response: none
 
       - path: languageforeigns
         table: LanguageForeign
@@ -251,9 +528,13 @@ domains:
         event: languageforeign
         description: The translation of one phrase of the client's text into one culture (for example `es-MX`), with a translator's comment.
         ops: [list, get, create, update, delete]
+        keyed_update: true
         filters: [Culture, ClassType]
-        create_required: [ClassType, English, Culture, Translation]
+        create_required: [ClassType, English, Culture]
         read_only: [ClassType, English, Culture]
+        descriptions:
+          create: One translation for a phrase and culture. `Translation` and `Comments` are not both empty.
+          update: A translation left with neither text nor comment is refused; delete it instead.
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
 
       - path: languagepats
@@ -274,6 +555,25 @@ domains:
         permissions: {read: [], create: [Setup, EFormEdit], update: [Setup, EFormEdit], delete: [Setup, EFormEdit]}
         descriptions:
           create: Set exactly one of `PrefName` and `EFormFieldDefNum`; one translation per text and language (409).
+        actions:
+          - name: Set
+            scope: collection
+            operationId: setLanguagePat
+            summary: Set the translation of a text shown to patients.
+            description: >-
+              One of `PrefName` and `EFormFieldDefNum`. The translation of that text into `Language` becomes `Translation`,
+              added when there is none. An empty one is kept for a preference and deletes that of an eForm field.
+              The practice's own language is refused (400): that text is the preference itself.
+            permission: [Setup, EFormEdit]
+            request:
+              type: object
+              required: [Language, Translation]
+              properties:
+                PrefName: {type: [string, 'null'], maxLength: 255}
+                EFormFieldDefNum: {type: [integer, 'null'], format: int64}
+                Language: {type: string, minLength: 1, maxLength: 255}
+                Translation: {type: string}
+            response: none
 
   - tag: Practice Lists
     description: >-
@@ -281,6 +581,48 @@ domains:
       choices per workstation, users' last appointment views, which clinics pharmacies, providers and referral
       sources belong to, providers' supplemental IDs for payers, and procedure-code overrides per insurance plan.
     resources:
+      - path: userqueries
+        table: UserQuery
+        key: QueryNum
+        noun: UserQuery
+        plural: UserQueries
+        label: saved queries
+        label_one: saved query
+        event: userquery
+        description: >-
+          A query the practice saved as a favorite: its title, its text and whether it is released to users who may not write
+          queries. The API stores the text and never runs it. One not released is served only with UserQueryAdmin.
+        ops: [list, get, create, update, delete]
+        keyed_update: true
+        filters: [IsReleased]
+        create_required: [Description]
+        permissions: {read: [UserQuery], create: [UserQueryAdmin], update: [UserQueryAdmin], delete: [UserQueryAdmin]}
+
+      - path: scheduledprocesses
+        table: ScheduledProcess
+        key: ScheduledProcessNum
+        noun: ScheduledProcess
+        plural: ScheduledProcesses
+        label: scheduled processes
+        label_one: scheduled process
+        event: scheduledprocess
+        description: >-
+          The time of day a background job of the practice runs (`ScheduledAction`): recall synchronization, the batch insurance
+          verification or statements. The workflow part's jobs `RecallSync`, `InsuranceCheck` and `Statements` follow these rows;
+          when a job last ran is the job's to say.
+        ops: [list, get, create, update, delete]
+        keyed_update: true
+        filters: [ScheduledAction]
+        create_required: [ScheduledAction, FrequencyToRun, TimeToRun]
+        read_only: [LastRanDateTime]
+        field_descriptions:
+          TimeToRun: The time of day it runs, in the practice's time zone; the date has no meaning.
+          LastRanDateTime: Written by earlier versions of the program; null for a row added since.
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          create: Refused (400 `duplicate`) when the same action already runs at that time and frequency.
+          update: Refused (400 `duplicate`) when another row has the same action, time and frequency.
+
       - path: stateabbrs
         table: StateAbbr
         key: StateAbbrNum
@@ -292,7 +634,12 @@ domains:
           A state or province and its abbreviation, offered when entering addresses, with the length of its
           Medicaid ID. Patients' records copy the abbreviation, so the list can change freely.
         ops: [list, get, create, update, delete]
+        keyed_update: true
         create_required: [Description, Abbr]
+        field_descriptions:
+          MedicaidIDLength: >-
+            The length of the state's Medicaid IDs, 0 for any. Written only while the preference `EnforceMedicaidIDLength`
+            is on; otherwise it keeps what it was.
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
 
       - path: requiredfields
@@ -309,9 +656,80 @@ domains:
         ops: [list, get, create, delete]
         filters: [FieldType, FieldName]
         create_required: [FieldType, FieldName]
-        permissions: {read: [], create: [RequiredFields], delete: [RequiredFields]}
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
           delete: Deletes the requirement with its conditions.
+        actions:
+          - name: Add
+            scope: collection
+            operationId: addRequiredFields
+            summary: Require several fields at once.
+            description: One row for each name not yet required on that window. Answers every required field of the window.
+            permission: [Setup]
+            request:
+              type: object
+              required: [FieldType, FieldNames]
+              properties:
+                FieldType: {$ref: '#/components/schemas/RequiredFieldType'}
+                FieldNames: {type: array, minItems: 1, maxItems: 200, items: {$ref: '#/components/schemas/RequiredFieldName'}}
+            response: &requiredfieldrows
+              type: object
+              required: [Items]
+              properties:
+                Items: {type: array, items: {$ref: '#/components/schemas/RequiredField'}}
+          - name: Remove
+            scope: collection
+            operationId: removeRequiredFields
+            summary: Stop requiring several fields at once.
+            description: Deletes the rows with their conditions. A row already gone is skipped.
+            permission: [Setup]
+            request:
+              type: object
+              required: [RequiredFieldNums]
+              properties:
+                RequiredFieldNums: {type: array, minItems: 1, maxItems: 200, items: {type: integer, format: int64, minimum: 1}}
+            response: none
+          - name: Conditions/{ConditionType}
+            method: GET
+            operationId: getRequiredFieldConditions
+            summary: The conditions of one kind of a required field, with one ETag.
+            path_params: &requiredfieldconditiontype
+              - {name: ConditionType, schema: {$ref: '#/components/schemas/RequiredFieldName'}}
+            permission: []
+            response: &requiredfieldconditionrows
+              type: object
+              required: [Items]
+              properties:
+                Items: {type: array, items: {$ref: '#/components/schemas/RequiredFieldCondition'}}
+            etag: true
+          - name: Conditions/{ConditionType}
+            method: PUT
+            operationId: setRequiredFieldConditions
+            summary: Save the conditions of one kind of a required field.
+            description: >-
+              The field's conditions of that type become those sent; an empty list removes them. `Birthdate` (an age),
+              `AdmitDate`, `DischargeDate` and `DateTimeDeceased` take one comparison, or two joined by `And` or `Or`; the other
+              types one row for each value, all `Equals` or all `NotEquals`. Everything is checked before the first write.
+            path_params: *requiredfieldconditiontype
+            permission: [Setup]
+            if_match: true
+            keyed: true
+            request:
+              type: object
+              required: [Items]
+              properties:
+                Items:
+                  type: array
+                  maxItems: 1000
+                  items:
+                    type: object
+                    required: [Operator, ConditionValue]
+                    properties:
+                      Operator: {$ref: '#/components/schemas/ConditionOperator'}
+                      ConditionValue: {type: string}
+                      ConditionRelationship: {$ref: '#/components/schemas/LogicalOperator'}
+            response: *requiredfieldconditionrows
+            etag: true
 
       - path: requiredfieldconditions
         table: RequiredFieldCondition
@@ -327,7 +745,7 @@ domains:
         filters: [RequiredFieldNum, ConditionType]
         create_required: [RequiredFieldNum, ConditionType, Operator]
         read_only: [RequiredFieldNum]
-        permissions: {read: [], create: [RequiredFields], update: [RequiredFields], delete: [RequiredFields]}
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
 
       - path: printers
         table: Printer
@@ -346,6 +764,44 @@ domains:
         permissions: {read: [], create: [PrinterSetup], update: [PrinterSetup], delete: [PrinterSetup]}
         descriptions:
           create: One per workstation and print situation (409).
+        actions:
+          - name: Set
+            scope: collection
+            operationId: setPrinter
+            summary: Set the printer a workstation uses for one print situation.
+            description: >-
+              By the workstation's name. A choice with no printer, no question and no file is none: its row is deleted. A
+              workstation that is not known is left as it is.
+            permission: [PrinterSetup]
+            request:
+              type: object
+              required: [CompName, PrintSit, PrinterName, DisplayPrompt]
+              properties:
+                CompName: {type: string, minLength: 1, maxLength: 255}
+                PrintSit: {$ref: '#/components/schemas/PrintSituation'}
+                PrinterName: {type: string, maxLength: 255}
+                DisplayPrompt: {type: boolean}
+                IsVirtualPrinter: {type: boolean, default: false}
+                FileExtension: {type: string, maxLength: 255, default: ''}
+            response: none
+          - name: UseSimple
+            scope: collection
+            operationId: useSimplePrinterSetup
+            summary: Turn the simple printer setup on or off.
+            description: >-
+              Turned on, it deletes the printer choices of every workstation, gives each one default choice that asks, and
+              `CompName` the default sent. Sets the preference `EasyHidePrinters`.
+            permission: [PrinterSetup]
+            request:
+              type: object
+              required: [IsSimple, CompName]
+              properties:
+                IsSimple: {type: boolean}
+                CompName: {type: string, minLength: 1, maxLength: 255}
+                PrinterName: {type: string, maxLength: 255, default: ''}
+                IsVirtualPrinter: {type: boolean, default: false}
+                FileExtension: {type: string, maxLength: 255, default: ''}
+            response: none
 
       - path: userodapptviews
         table: UserodApptView
@@ -362,6 +818,24 @@ domains:
         permissions: {read: [], create: [], update: [], delete: []}
         descriptions:
           create: A user may set only their own (403 otherwise, unless they have `SecurityAdmin`); one per user and clinic (409).
+        actions:
+          - name: Set
+            scope: collection
+            operationId: setUserApptView
+            summary: Remember the appointment view the signed-in user chose, for a clinic.
+            description: >-
+              What the Appointments module does when a user picks a view: the user's one row for the clinic is changed, or made.
+              Always the caller's own. Emits `userodapptview.created` or `userodapptview.updated`.
+            permission: []
+            request:
+              type: object
+              required: [ApptViewNum]
+              properties:
+                ApptViewNum: {type: [integer, 'null'], format: int64, description: '`null` or 0 for no view: every operatory.'}
+                ClinicNum: {type: [integer, 'null'], format: int64, description: 'The clinic it is for; `null` or 0 for headquarters.'}
+            etag: true
+            response: self
+            response_description: The user's row for the clinic.
 
       - path: pharmclinics
         table: PharmClinic
@@ -373,8 +847,9 @@ domains:
         description: Links a pharmacy to a clinic, so the clinic's prescriptions offer it.
         ops: [list, get, create, delete]
         filters: [PharmacyNum]
+        create_existing: The link was there already.
         create_required: [PharmacyNum, ClinicNum]
-        permissions: {read: [], create: [Setup], delete: [Setup]}
+        permissions: {read: [], create: [], delete: []}
 
       - path: providercliniclinks
         table: ProviderClinicLink
@@ -430,12 +905,32 @@ domains:
           An override of a setting for one insurance plan, for one item (`FKeyType`, `FKey`): today, whether
           procedures with a given procedure code are billed to that plan.
         ops: [list, get, create, update, delete]
+        keyed_update: true
         filters: [PlanNum, FKeyType, FKey]
         create_required: [PlanNum, FKeyType, FKey, ValueString]
         read_only: [PlanNum, FKeyType, FKey]
         field_descriptions:
           ValueString: The override's value; for a no-bill-insurance override, `1` (do not bill) or `0`.
+        create_existing: The plan had an override for the item; its value is the one sent.
         permissions: {read: [], create: [ProcCodeEdit, InsPlanEdit], update: [ProcCodeEdit, InsPlanEdit], delete: [ProcCodeEdit, InsPlanEdit]}
+        actions:
+          - name: Set
+            scope: collection
+            operationId: setInsPlanPreferences
+            summary: Set or remove an override on several plans at once.
+            description: >-
+              For each plan in `PlanNums`, the override of the item (`FKeyType`, `FKey`) becomes `ValueString`; `null` removes it.
+              Everything is checked before the first write.
+            permission: [ProcCodeEdit, InsPlanEdit]
+            request:
+              type: object
+              required: [PlanNums, FKeyType, FKey, ValueString]
+              properties:
+                PlanNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+                FKeyType: {$ref: '#/components/schemas/InsPlanPrefFKeyType'}
+                FKey: {type: integer, format: int64, minimum: 1, description: 'The item, by its type: the procedure code''s `CodeNum`.'}
+                ValueString: {type: [string, 'null'], description: 'The value; `null` removes the override.'}
+            response: none
 
   - tag: Task History
     description: Attachments to tasks and the saved copies of a task before each edit.

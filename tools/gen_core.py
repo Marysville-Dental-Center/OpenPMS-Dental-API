@@ -308,6 +308,7 @@ def build(catalog, tables, enums):
     paths, schemas, warnings, used_enums, tags = {}, {}, [], set(), []
     events = []
     seen_ops = set()
+    trees = []
     def opid(x):
         if x in seen_ops:
             warnings.append(f"duplicate operationId {x}")
@@ -365,11 +366,16 @@ def build(catalog, tables, enums):
             if "create" in ops:
                 coll["post"] = {"operationId": opid("create" + noun), "summary": f"Create a {res.get('label_one', noun)}.",
                                 "tags": [tag], "x-since": since, "x-permission": perms.get("create", []),
-                                "parameters": [{"$ref": f"{COMMON}/parameters/IdempotencyKey"}],
+                                "parameters": [{"$ref": f"{COMMON}/parameters/IdempotencyKey"}] + (
+                                    # create_if_match: a create that can save over a row that is there; the header's description.
+                                    [{"name": "If-Match", "in": "header", "required": False, "schema": {"type": "string"}, "description": res["create_if_match"]}]
+                                    if res.get("create_if_match") else []),
                                 "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/" + res.get("create_request", cls + "Create")}}}},  # create_request: a schema in `schemas:` (e.g. allOf the Create schema plus options)
                                 "responses": responses("201", {"description": "Created.", "headers": {"ETag": {"$ref": f"{COMMON}/headers/ETag"}, "Location": {"$ref": f"{COMMON}/headers/Location"}},
                                                                "content": {"application/json": {"schema": {"$ref": f"#/components/schemas/{cls}"}}}},
-                                                       ("400", "BadRequest"), *STD_READ, ("409", "Conflict"), ("422", "UnprocessableEntity"))}
+                                                       ("400", "BadRequest"), *STD_READ, ("409", "Conflict"), *([("412", "PreconditionFailed")] if res.get("create_if_match") else []), ("422", "UnprocessableEntity"))}
+                if res.get("create_existing"):  # when a create answers a row that is there already, instead of 409
+                    coll["post"]["responses"]["200"] = json_ok({"$ref": f"#/components/schemas/{cls}"}, res["create_existing"], etag=True)
             if key and any(o in ops for o in ("get", "update", "delete")):
                 kp = {"name": key, "in": "path", "required": True, "schema": {"type": "integer", "format": "int64", "minimum": 1}}
                 if "get" in ops:
@@ -380,9 +386,9 @@ def build(catalog, tables, enums):
                     item["put"] = {"operationId": opid("update" + noun), "summary": f"Update a {res.get('label_one', noun)}: only the fields sent change.",
                                    "tags": [tag], "x-since": since, "x-permission": perms.get("update", []),
                                    "parameters": [{"$ref": f"{COMMON}/parameters/IfMatch"}],
-                                   "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": f"#/components/schemas/{cls}Update"}}}},
+                                   "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/" + res.get("update_request", cls + "Update")}}}},  # update_request: as create_request; such an update may be refused
                                    "responses": responses("200", json_ok({"$ref": f"#/components/schemas/{cls}"}, "The updated item.", etag=True),
-                                                          ("400", "BadRequest"), *STD_READ, ("404", "NotFound"), ("412", "PreconditionFailed"), ("422", "UnprocessableEntity"))}
+                                                          ("400", "BadRequest"), *STD_READ, ("404", "NotFound"), *([("409", "Conflict")] if res.get("update_request") else []), ("412", "PreconditionFailed"), ("422", "UnprocessableEntity"))}
                 if "delete" in ops:
                     item["delete"] = {"operationId": opid("delete" + noun), "summary": f"Delete a {res.get('label_one', noun)}.",
                                       "tags": [tag], "x-since": since, "x-permission": perms.get("delete", []),
@@ -392,7 +398,7 @@ def build(catalog, tables, enums):
                     item["parameters"] = [kp]
             evname = res.get("event") or res["path"].strip("/").split("/")[0].rstrip("s")
             for verb, needs in (("created", "create"), ("updated", "update"), ("deleted", "delete")):
-                if not composite and (needs in ops or (verb == "updated" and res.get("actions"))):
+                if not composite and (needs in ops or (verb == "updated" and (res.get("actions") or res.get("whole_list"))) or (verb != "deleted" and res.get("tree"))):
                     events.append({"Type": f"{evname}.{verb}", "Resource": p, "Description": f"A {res.get('label_one', noun)} was {verb}.",
                                    "Permission": perms.get("read", [])})
             # descriptions: {list|create|get|update|delete: text}; billing_write: [ops] or {op: true | "when ..."}
@@ -461,6 +467,10 @@ def build(catalog, tables, enums):
                             key: {"type": "integer", "format": "int64", "description": "The row."},
                             place: {**{k: v for k, v in update["properties"][place].items() if k in ("type", "format")}, "minimum": 0, "description": "Its place, from 0."}}}}}}}}},
                     "responses": responses("204", {"description": "Moved."}, ("400", "BadRequest"), *STD_READ, ("422", "UnprocessableEntity"))}}
+            # tree: {description, save, whole, children: [{as, table, parent, order, save, whole, children}]}: a row the program saves with the rows
+            # below it (docs/style.md, "A record saved with its rows"): GET <path>/{key}/Whole and POST <path>/Save. Built after every resource is read.
+            if res.get("tree") is not None:
+                trees.append((res["tree"], cls, key, noun, p, tag, perms, res))
             if res.get("keyed_update") and "put" in item:  # its update takes an Idempotency-Key (style.md)
                 item["put"]["parameters"].append({"$ref": f"{COMMON}/parameters/IdempotencyKey"})
             if coll: paths[p] = coll
@@ -487,12 +497,17 @@ def build(catalog, tables, enums):
                 params = []
                 if on_item:
                     params.append({"name": key, "in": "path", "required": True, "schema": {"type": "integer", "format": "int64", "minimum": 1}})
+                for q in a.get("path_params", []):  # what the action's name has in braces beside the key (`Categories/{Category}`)
+                    params.append({"name": q["name"], "in": "path", "required": True, "schema": q["schema"]})
                 for q in a.get("query", []):
                     fp = filter_param(q, props)
                     if fp: params.append(fp)
-                if method == "post":
+                if method == "post" or a.get("keyed"):  # keyed: a PUT that takes an Idempotency-Key (style.md)
                     params.append({"$ref": f"{COMMON}/parameters/IdempotencyKey"})
-                if a.get("if_match"):  # an action that changes something read first: If-Match of the ETag it was read with (412 when it moved)
+                if a.get("if_match") == "optional":  # one that also makes a new record, which has no ETag yet
+                    params.append({"name": "If-Match", "in": "header", "required": False, "schema": {"type": "string"},
+                                   "description": "The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since."})
+                elif a.get("if_match"):  # an action that changes something read first: If-Match of the ETag it was read with (412 when it moved)
                     params.append({"$ref": f"{COMMON}/parameters/IfMatch"})
                 if params: op["parameters"] = params
                 req = schema_from(a.get("request"), cls, key)
@@ -512,6 +527,45 @@ def build(catalog, tables, enums):
                 paths.setdefault(ap, {})[method] = op
             for s_name, s in (res.get("schemas") or {}).items():
                 schemas[s_name] = dict(s, **{"x-core": True}) if isinstance(s, dict) and "$ref" not in s else s
+    def level(node, cls, key, what):
+        """The `<cls>Whole` and `<cls>Save` schemas of one level of a tree, and of the levels below it."""
+        whole, save = dict(node.get("whole") or {}), dict(node.get("save") or {})
+        for child in node.get("children", []):
+            c = child["table"]
+            ckey = schemas[c]["x-key"]
+            level(child, c, ckey, f"One row of `{child['as']}`")
+            deep = child.get("children") or child.get("whole")
+            whole[child["as"]] = {"type": "array", "items": {"$ref": f"#/components/schemas/{c}" + ("Whole" if deep else "")}, "description": child.get("order", "Its rows.")}
+            save[child["as"]] = {"type": "array", "maxItems": 1000, "items": {"$ref": f"#/components/schemas/{c}Save"},
+                                 "description": "Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted."}
+        if whole:
+            schemas[cls + "Whole"] = {"x-core": True, "description": f"{what}, with the rows below it.",
+                                      "allOf": [{"$ref": f"#/components/schemas/{cls}"}, {"type": "object", "properties": whole}]}
+        fields = {n: v for n, v in schemas[cls + "Update"]["properties"].items() if n not in (node.get("parent"), key) and n not in node.get("exclude", [])}
+        schemas[cls + "Save"] = {"type": "object", "x-core": True, "description": f"{what} as it is to be. A field left out keeps its value; on a new row it takes the program's default.",
+            "required": [ch["as"] for ch in node.get("children", [])] + node.get("required", []),
+            "properties": {key: {"type": ["integer", "null"], "format": "int64", "description": "The row's key; left out, `null` or 0 for a new one."}, **fields, **save}}
+        if not schemas[cls + "Save"]["required"]: del schemas[cls + "Save"]["required"]
+    for node, cls, key, noun, p, tag, perms, res in trees:
+        one = res.get("label_one", noun)
+        level(node, cls, key, f"A {one}")
+        since = str(node.get("since", res.get("since", "1.0")))
+        paths[f"{p}/{{{key}}}/Whole"] = {"get": {"operationId": opid(f"get{noun}Whole"), "summary": f"Get one {one} with its rows.", "tags": [tag], "x-since": since,
+            "x-permission": perms.get("read", []), "description": f"The {one} and every row it is saved with; its `ETag` is what `save{noun}` takes.",
+            "parameters": [{"name": key, "in": "path", "required": True, "schema": {"type": "integer", "format": "int64", "minimum": 1}}],
+            "responses": responses("200", json_ok({"$ref": f"#/components/schemas/{cls}Whole"}, "The record with its rows.", etag=True), *STD_READ, ("404", "NotFound"))}}
+        paths[f"{p}/Save"] = {"post": {"operationId": opid(f"save{noun}"), "summary": f"Save a {one} with its rows.", "tags": [tag], "x-since": since,
+            "x-permission": perms.get("update", perms.get("save", [])),
+            "description": (node.get("description", "").strip() + " " if node.get("description") else "")
+                + f"`{key}` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `get{noun}Whole`, or of the last save. Everything is checked before the first write, "
+                  "and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save "
+                  "stop part-way, the record has changed: the same request is then refused with `412`.",
+            "parameters": [{"$ref": f"{COMMON}/parameters/IdempotencyKey"},
+                           {"name": "If-Match", "in": "header", "required": False, "schema": {"type": "string"},
+                            "description": f"The `ETag` of the record with its rows as last read; required unless `{key}` is 0 or left out. The save is refused with 412 if it has changed since."}],
+            "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": f"#/components/schemas/{cls}Save"}}}},
+            "responses": responses("200", json_ok({"$ref": f"#/components/schemas/{cls}Whole"}, "The record as stored.", etag=True),
+                                   ("400", "BadRequest"), *STD_READ, ("404", "NotFound"), ("409", "Conflict"), ("412", "PreconditionFailed"), ("422", "UnprocessableEntity"))}}
     for e in sorted(used_enums):
         if e == "__Interval":
             schemas["Interval"] = {"type": "object", "x-core": True, "description": "A length of time in years, months, weeks and days, as a recall interval is.",

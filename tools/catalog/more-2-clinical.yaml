@@ -18,14 +18,58 @@ domains:
           A button in the Chart module, in a category (a definition), that charts the procedure codes and auto
           codes listed in its items. With `IsMultiVisit`, the procedures it charts are grouped as one
           multiple-visit procedure.
-        ops: [list, get, create, update, delete]
+        ops: [list, get, delete]
+        reorder: ItemOrder
         filters: [Category]
         create_required: [Description, Category]
         field_descriptions:
           ButtonImage: The button's picture, a base64-encoded image; empty for none.
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
-          delete: Deletes the button with its items.
+          delete: Deletes the button with its items and their visits.
+        tree:
+          description: >-
+            A new button goes last; one moved to another category goes last there, unless its `ItemOrder` is sent too. An auto
+            code with no items is refused.
+          required: [Codes, AutoCodeNums]
+          whole:
+            Codes:
+              type: array
+              description: The procedure codes the button charts, in order.
+              items:
+                type: object
+                properties:
+                  CodeNum: {type: integer, format: int64, x-references: procedurecode.CodeNum}
+                  Visit: {type: [integer, 'null'], format: int32, description: The visit of the treatment the code is done at; null for none.}
+            AutoCodeNums: {type: array, items: {type: integer, format: int64}, description: 'The auto codes the button charts, in order, after its codes.'}
+          save:
+            Codes:
+              type: array
+              maxItems: 1000
+              description: Every procedure code the button is to chart, in order.
+              items:
+                type: object
+                required: [CodeNum]
+                properties:
+                  CodeNum: {type: integer, format: int64, minimum: 1, x-references: procedurecode.CodeNum}
+                  Visit: {type: [integer, 'null'], format: int32, minimum: 0, maximum: 99, description: 'The visit of the treatment the code is done at; 0, `null` or left out for none.'}
+            AutoCodeNums: {type: array, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}, description: 'Every auto code the button is to chart, in order.'}
+        actions:
+          - name: Reset
+            scope: collection
+            operationId: resetProcButtons
+            summary: Replace every procedure button with the default ones.
+            description: >-
+              As the program's Procedure Code Tools does: deletes every procedure button, quick button and button category
+              (definitions of the category ProcButtonCats) and adds the default ones of the country's code set. A button is added
+              when the practice has a code or a visible auto code of it, so reset the auto codes first (`resetAutoCodes`).
+            permission: [SecurityAdmin]
+            request:
+              type: object
+              required: [CodeSystem]
+              properties:
+                CodeSystem: {type: string, enum: [CDT, CDA], description: 'The code set the defaults are for: CDT (United States) or CDA (Canada).'}
+            response: none
 
       - path: procbuttonitems
         table: ProcButtonItem
@@ -34,12 +78,12 @@ domains:
         label: procedure button items
         label_one: procedure button item
         event: procbuttonitem
-        description: One procedure code (`CodeNum`) or auto code (`AutoCodeNum`) a procedure button charts, in `ItemOrder`; exactly one of the two is set.
-        ops: [list, get, create, update, delete]
+        description: One procedure code (`CodeNum`) or auto code (`AutoCodeNum`) a procedure button charts, in `ItemOrder`; exactly one of the two is set. Written with its button (`saveProcButton`).
+        ops: [list, get]
         filters: [ProcButtonNum, CodeNum, AutoCodeNum]
         create_required: [ProcButtonNum]
         exclude: [OldCode]
-        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        permissions: {read: []}
 
       - path: procbuttonquicks
         table: ProcButtonQuick
@@ -99,9 +143,14 @@ domains:
         description: >-
           A prescription template: drug, directions, quantity, refills, notes and the RxNorm code. Prescriptions
           copy it, so it can be changed or deleted freely.
-        ops: [list, get, create, update, delete]
+        ops: [list, get, delete]
         filters: [IsControlled, RxCui]
-        create_required: [Drug]
+        tree:
+          children:
+            - as: Alerts
+              table: RxAlert
+              parent: RxDefNum
+              order: By `RxAlertNum`.
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
           delete: Deletes the template with its alerts.
@@ -109,14 +158,17 @@ domains:
           - name: Merge
             scope: collection
             operationId: mergeRxDefs
-            summary: Merge two prescription templates.
-            description: Moves the alerts of `RxDefNumFrom` to `RxDefNumInto` and deletes `RxDefNumFrom`. Entered in the security log.
+            summary: Merge prescription templates into one.
+            description: >-
+              Moves the alerts of every template named by `RxDefNumsFrom` (or the one of `RxDefNumFrom`) to `RxDefNumInto` and
+              deletes them. Each is entered in the security log.
             permission: [RxMerge]
             request:
               type: object
-              required: [RxDefNumFrom, RxDefNumInto]
+              required: [RxDefNumInto]
               properties:
-                RxDefNumFrom: {type: integer, format: int64, minimum: 1}
+                RxDefNumFrom: {type: integer, format: int64, minimum: 1, description: One template to merge.}
+                RxDefNumsFrom: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}, description: 'The templates to merge, when more than one.'}
                 RxDefNumInto: {type: integer, format: int64, minimum: 1}
             response: self
 
@@ -130,15 +182,15 @@ domains:
         description: >-
           An alert shown when a prescription template is used for a patient who has a problem
           (`DiseaseDefNum`), an allergy (`AllergyDefNum`) or a medication (`MedicationNum`); exactly one of the
-          three is set.
-        ops: [list, get, create, update, delete]
+          three is set. Written with its template (`saveRxDef`).
+        ops: [list, get]
         filters: [RxDefNum, DiseaseDefNum, AllergyDefNum, MedicationNum]
         create_required: [RxDefNum]
         field_descriptions:
           DiseaseDefNum: A problem; the alert shows when the patient has it (a drug-problem interaction). Null unless this is a problem alert.
           AllergyDefNum: An allergy; the alert shows when the patient has it (a drug-allergy interaction). Null unless this is an allergy alert.
           MedicationNum: A medication; the alert shows when the patient takes it (a drug-drug interaction). Null unless this is a medication alert.
-        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        permissions: {read: []}
 
       - path: questiondefs
         table: QuestionDef
@@ -259,7 +311,7 @@ domains:
         exclude: [GlidewellProduct]
         create_required: [LabCaseNum, PatNum]
         read_only: [LabCaseNum, PatNum]
-        permissions: {read: [AppointmentsModule, ChartModule], create: [AppointmentsModule, ChartModule], update: [AppointmentsModule, ChartModule], delete: [AppointmentsModule, ChartModule]}
+        permissions: {read: [AppointmentsModule, ChartModule, TPModule], create: [AppointmentsModule, ChartModule, TPModule], update: [AppointmentsModule, ChartModule, TPModule], delete: [AppointmentsModule, ChartModule, TPModule]}
 
   - tag: Mount Layouts
     description: >-
@@ -274,14 +326,13 @@ domains:
         label: mount layout slots
         label_one: mount layout slot
         event: mountitemdef
-        description: 'One slot of a mount layout (`mountdefs`): position, size, order, rotation on capture, teeth and the text shown.'
-        ops: [list, get, create, update, delete]
+        description: 'One slot of a mount layout (`mountdefs`): position, size, order, rotation on capture, teeth and the text shown. Written with its layout (`saveMountDef`).'
+        ops: [list, get]
         filters: [MountDefNum]
-        create_required: [MountDefNum, Width, Height]
-        read_only: [MountDefNum]
-        permissions: {read: [ImagingModule], create: [Setup], update: [Setup], delete: [Setup]}
-        descriptions:
-          delete: Deletes the slot with its guide; patients' mounts made from the layout keep their own slots.
+        create_required: [Width, Height]
+        field_descriptions:
+          ToothNumbers: The teeth the slot shows, as American numbers separated by commas; a save also takes ranges such as `6-11`.
+        permissions: {read: [ImagingModule]}
 
       - path: mountitemdefguides
         table: MountItemDefGuide
@@ -292,14 +343,11 @@ domains:
         event: mountitemdefguide
         description: >-
           The photo guide of one slot of a mount layout: what to shoot, whether it is a mirror shot and whether it
-          is intraoral or extraoral. At most one per slot; copied to each new mount made from the layout.
-        ops: [list, get, create, update, delete]
+          is intraoral or extraoral. At most one per slot; copied to each new mount made from the layout. Written with the
+          layout (`saveMountDef`).
+        ops: [list, get]
         filters: [MountItemDefNum, SlotKind]
-        create_required: [MountItemDefNum, GuideLabel]
-        read_only: [MountItemDefNum]
-        permissions: {read: [ImagingModule], create: [Setup], update: [Setup], delete: [Setup]}
-        descriptions:
-          create: At most one guide per slot (409).
+        permissions: {read: [ImagingModule]}
 
       - path: mountitemguides
         table: MountItemGuide
