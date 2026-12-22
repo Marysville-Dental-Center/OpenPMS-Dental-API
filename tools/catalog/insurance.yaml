@@ -670,7 +670,9 @@ domains:
               nothing: `422` `claims_invalid` when a claim fails validation (`validateClaims`; the problem's `errors` name
               each claim), `409` `attachments_incomplete` when a procedure on a claim needs attachments its provider has not
               completed, naming the procedures (no send-anyway; the claim goes by itself once they are completed,
-              decision 2026-12-16). The `ClaimSubmission` job sends the same
+              decision 2026-12-16). **Once** (decision 2026-12-22): `409` `already_sent`, naming the claim, while it is being entered at its
+              payer, and when it is `S` and its last delivery went electronically or by fax; it is sent again on purpose
+              with `resendClaim`. A claim whose delivery failed is sent. The `ClaimSubmission` job sends the same
               way. **Received as no payment** (decision 2026-12-16): each claim that ends sent (`S`) is then received as
               the program's `Claims.ReceiveAsNoPaymentIfNeeded` receives it when its clinic's `InsAutoReceiveNoAssign`
               is on: not a pre-authorization, benefits not assigned to the provider, not a rejected Canadian claim, and no
@@ -719,7 +721,8 @@ domains:
             description: >-
               As the program's Resend: `AsReplacement` sets the claim's `CorrectionType` to replacement; otherwise it
               stays original and `DateResent` and `DateSent` become today. Then the claim is sent as `sendClaims` sends
-              it, with the same refusals (`422` `claims_invalid`, `409` `attachments_incomplete`). Then, as Edit Claim's
+              it, with the same refusals (`422` `claims_invalid`, `409` `attachments_incomplete`; `409` `already_sent` only
+              while the claim is being entered at its payer). Then, as Edit Claim's
               save after the send (`SaveCleanup`, `ReceiveAsNoPaymentIfNeeded`; decision 2026-12-17, S14): when the claim was
               not `S` before and is `S` now, it is received as no payment as `sendClaims` states it, and the next insurance's
               question follows as there (`next_insurance_claims` or `primary_claims`, `409` `question` asked before anything
@@ -814,6 +817,9 @@ domains:
               estimate, deductible, paid and write-off totals are saved. A sent claim needs `ClaimSentEdit` (within its date limit), a sent
               pre-authorization `PreAuthSentEdit`, a change of history `ClaimHistoryEdit`. A change to the narrative or
               the attached images reopens the completed attachments of the claim's procedures (`getProcedureAttachments`).
+              **A claim sent meanwhile** (decision 2026-12-22): `ClaimStatus` `W` on a claim `S` or `R` is left out, with the
+              sent dates, and the rest saved, when the window opened before the claim was sent: `IsNew`, or the claim is
+              being entered at its payer or went within the minutes an Edit Claim lock counts.
               **`Context` `NextInsuranceRecalc`** (decision 2026-12-17, S12): Edit Claim's OK after a payment recalculating
               the next insurance's claims (`Claims.CalculateAndUpdate`, which checks nothing): only the recalculation, with
               `Recalculate` true and no other change (`422` otherwise), no `ClaimSentEdit` or `PreAuthSentEdit` check and no
@@ -1851,7 +1857,8 @@ domains:
                     filling an appointment from a recall and adding the per-visit procedures do: the
                     procedure's existing claim procedures are not looked at, so none is removed and each of the plans
                     gets a new estimate; only when one was added are the patient's claim procedures read again and
-                    computed. Ortho Auto Claims passes an empty list too.
+                    computed. Ortho Auto Claims passes an empty list too. With `Cumulative` it holds for the last of `ProcNums`
+                    only: those before it are computed over their own claim procedures (2026-12-22).
                 ProcedureOptions:
                   type: array
                   maxItems: 1000
