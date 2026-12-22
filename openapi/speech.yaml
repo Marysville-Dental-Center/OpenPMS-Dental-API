@@ -53,8 +53,12 @@ x-tags:
       transcription service, which claims it, transcribes it and posts the text; the workstation's request is
       answered with that text, about 1 to 2 seconds after the speaker stopped. Nothing is written to the share or
       to a database. A phrase not answered within the settings' `PhraseTimeoutMs` is answered `503`
-      (`transcriber_offline` when no service claimed it, `phrase_timeout` when one did), so the workstation can say
-      so at once and offer another way to chart.
+      `phrase_timeout`, so the workstation can say so and offer another way to chart. With Feature `TranscriberState`
+      on `/speech/transcriber`, a phrase is refused at once when nothing would answer it: `503` `transcriber_offline`
+      when the transcription service is `Offline`, `transcriber_paused` when it is `Loading` or
+      `PausedForOtherProgram`; and a phrase still queued behind other rooms' when its time ran out is a
+      `phrase_timeout`, not `transcriber_offline`. Without the feature, `transcriber_offline` also means that no
+      service claimed it in time.
   - name: Speech drafts
     description: |
       A **draft** of a job's result made from its transcript by a language model: a summary of a dictated note,
@@ -565,8 +569,9 @@ paths:
       description: >-
         The phrase's audio is in the request (`Audio`, base64 of a WAV file, 16 kHz 16-bit mono, at most 131,072
         bytes: `422` `phrase_too_long`). The answer comes once the transcription service has posted the text, or
-        after `PhraseTimeoutMs` with `503` (`transcriber_offline`: no service took it; `phrase_timeout`: one took it
-        but did not answer in time). At most 32 phrases wait at once (`503` `transcriber_busy`). The audio is held in
+        after `PhraseTimeoutMs` with `503` `phrase_timeout`. When the service is known not to be ready it is refused at
+        once (`503` `transcriber_offline` or `transcriber_paused`; see the tag). One service transcribes one phrase at a
+        time, so a client waits for a phrase's answer before it sends the next. At most 32 phrases wait at once (`503` `transcriber_busy`). The audio is held in
         memory only and dropped when answered. A staff session only (`403` `staff_only`).
       tags: [Speech phrases]
       x-since: "1.0"
@@ -762,7 +767,7 @@ paths:
         What a client shows before and while someone dictates. `State` is `Offline` when nothing was heard from a
         transcription service within the time it was given (`PostWithinSeconds`), or never; the rest is then as last
         posted. Where several services are registered, the most able one is described (`Ready`, then `Loading`, then
-        `PausedForOtherProgram`). Readable by anyone signed in.
+        `PausedForOtherProgram`). Readable by anyone signed in. Feature `TranscriberState` on `/speech/transcriber`.
       tags: [Speech transcriber]
       x-since: "1.0"
       x-permission: []
@@ -781,7 +786,8 @@ paths:
       description: >-
         Posted when it starts, whenever its state changes, and again within `PostWithinSeconds` of the last answer while
         nothing changes. `speech.transcriber.changed` is emitted when `State` changes, including when the API stops
-        hearing from it. Claiming a job or phrase does not stand in for it. Only a client registered with
+        hearing from it. Claiming a job or phrase does not stand in for it. An
+        implementation may keep the state in memory: the service posts again when its event stream reopens. Only a client registered with
         `TranscribesSpeech` (`403` `not_a_transcriber`).
       tags: [Speech transcriber]
       x-since: "1.0"
@@ -1502,7 +1508,7 @@ components:
         RetentionDays: {type: integer, minimum: 1, maximum: 90, default: 7, description: 'An open job expires this long after it was made; a closed job''s record is deleted this long after it closed.'}
         LeaseSeconds: {type: integer, minimum: 30, maximum: 7200, default: 900, description: How long a claim lasts unless renewed.}
         MaxAttempts: {type: integer, minimum: 1, maximum: 10, default: 3, description: Claims that may lapse before a job fails (`lease_lapsed`).}
-        PhraseTimeoutMs: {type: integer, minimum: 500, maximum: 30000, default: 5000, description: How long a live phrase waits for its text.}
+        PhraseTimeoutMs: {type: integer, minimum: 500, maximum: 30000, default: 10000, description: 'How long a live phrase waits for its text: long enough for the phrases of a few rooms ahead of it (5000 until 2026-12-21).'}
         ReviewAssistants:
           type: array
           maxItems: 200
@@ -1520,11 +1526,18 @@ components:
       properties:
         State:
           type: string
-          enum: [Ready, Loading, PausedForOtherProgram]
+          enum: [Ready, Loading, PausedForOtherProgram, Stopping]
           description: >-
-            `Ready`: it claims work. `Loading`: started, the model not loaded yet. `PausedForOtherProgram`: another program
-            the practice puts first is using the GPU, so it claims nothing and work under way waits.
-        Device: {type: string, enum: [Gpu, Cpu], description: What it transcribes on.}
+            `Ready`: it claims work. `Loading`: the model is not loaded (at its start, or again after a pause).
+            `PausedForOtherProgram`: another program the practice puts first is using the GPU, so it claims nothing and
+            work under way waits. `Stopping`: it is ending; it is shown as `Offline` at once.
+        Problem:
+          type: [string, 'null']
+          enum: [FolderUnreachable, null]
+          description: >-
+            Why recordings would fail although it runs: `FolderUnreachable`, it cannot reach the dictation folder. Live
+            phrases, which use no file, still work. Null: nothing known.
+        Device: {type: [string, 'null'], enum: [Gpu, Cpu, null], description: 'What it transcribes on; not known while the model is not loaded.'}
         DeviceName: {type: [string, 'null'], maxLength: 100, description: The GPU's name.}
         Model: {type: [string, 'null'], maxLength: 100, description: 'The model, for the record (`large-v3-q5_0`).'}
         Version: {type: [string, 'null'], maxLength: 50, description: The service's version.}
@@ -1539,6 +1552,7 @@ components:
       required: [State, ServerDateTime]
       properties:
         State: {type: string, enum: [Ready, Loading, PausedForOtherProgram, Offline]}
+        Problem: {type: [string, 'null'], enum: [FolderUnreachable, null], description: 'As posted: why recordings would fail although the service runs.'}
         Device: {type: [string, 'null'], enum: [Gpu, Cpu, null]}
         DeviceName: {type: [string, 'null']}
         Model: {type: [string, 'null']}

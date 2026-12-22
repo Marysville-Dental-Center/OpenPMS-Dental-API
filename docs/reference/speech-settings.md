@@ -135,6 +135,6 @@ The server's time when the response was produced; use it as the next `DateTStamp
 | `RetentionDays` | integer | An open job expires this long after it was made; a closed job's record is deleted this long after it closed. |
 | `LeaseSeconds` | integer | How long a claim lasts unless renewed. |
 | `MaxAttempts` | integer | Claims that may lapse before a job fails (`lease_lapsed`). |
-| `PhraseTimeoutMs` | integer | How long a live phrase waits for its text. |
+| `PhraseTimeoutMs` | integer | How long a live phrase waits for its text: long enough for the phrases of a few rooms ahead of it (5000 until 2026-12-21). |
 | `ReviewAssistants` | array of object | Users who may review the jobs of the providers named, besides each job's author. |
 | `DateTimeModified` | string (date-time), or null | read-only |

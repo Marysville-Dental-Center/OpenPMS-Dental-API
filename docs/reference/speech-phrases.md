@@ -2,7 +2,7 @@
 
 # Speech phrases
 
-**Live phrases**, for speech that fills a chart as it is spoken (perio charting, an exam called out onto the tooth chart; several rooms may send at once): the workstation cuts the audio at each pause and sends the phrase itself, a few seconds of 16 kHz 16-bit mono WAV, at most 128 KiB. The API holds it in memory only, announces it on the event stream (`speech.phrase.queued`) to the transcription service, which claims it, transcribes it and posts the text; the workstation's request is answered with that text, about 1 to 2 seconds after the speaker stopped. Nothing is written to the share or to a database. A phrase not answered within the settings' `PhraseTimeoutMs` is answered `503` (`transcriber_offline` when no service claimed it, `phrase_timeout` when one did), so the workstation can say so at once and offer another way to chart.
+**Live phrases**, for speech that fills a chart as it is spoken (perio charting, an exam called out onto the tooth chart; several rooms may send at once): the workstation cuts the audio at each pause and sends the phrase itself, a few seconds of 16 kHz 16-bit mono WAV, at most 128 KiB. The API holds it in memory only, announces it on the event stream (`speech.phrase.queued`) to the transcription service, which claims it, transcribes it and posts the text; the workstation's request is answered with that text, about 1 to 2 seconds after the speaker stopped. Nothing is written to the share or to a database. A phrase not answered within the settings' `PhraseTimeoutMs` is answered `503` `phrase_timeout`, so the workstation can say so and offer another way to chart. With Feature `TranscriberState` on `/speech/transcriber`, a phrase is refused at once when nothing would answer it: `503` `transcriber_offline` when the transcription service is `Offline`, `transcriber_paused` when it is `Loading` or `PausedForOtherProgram`; and a phrase still queued behind other rooms' when its time ran out is a `phrase_timeout`, not `transcriber_offline`. Without the feature, `transcriber_offline` also means that no service claimed it in time.
 
 [Reference index](README.md)
 
@@ -12,7 +12,7 @@
 
 **Transcribe a live phrase and wait for its text.**
 
-The phrase's audio is in the request (`Audio`, base64 of a WAV file, 16 kHz 16-bit mono, at most 131,072 bytes: `422` `phrase_too_long`). The answer comes once the transcription service has posted the text, or after `PhraseTimeoutMs` with `503` (`transcriber_offline`: no service took it; `phrase_timeout`: one took it but did not answer in time). At most 32 phrases wait at once (`503` `transcriber_busy`). The audio is held in memory only and dropped when answered. A staff session only (`403` `staff_only`).
+The phrase's audio is in the request (`Audio`, base64 of a WAV file, 16 kHz 16-bit mono, at most 131,072 bytes: `422` `phrase_too_long`). The answer comes once the transcription service has posted the text, or after `PhraseTimeoutMs` with `503` `phrase_timeout`. When the service is known not to be ready it is refused at once (`503` `transcriber_offline` or `transcriber_paused`; see the tag). One service transcribes one phrase at a time, so a client waits for a phrase's answer before it sends the next. At most 32 phrases wait at once (`503` `transcriber_busy`). The audio is held in memory only and dropped when answered. A staff session only (`403` `staff_only`).
 
 Operation: `transcribeSpeechPhrase` · since 1.0 · permission: `SpeechDictate`
 

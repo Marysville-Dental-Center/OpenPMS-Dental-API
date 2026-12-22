@@ -12,7 +12,7 @@ What the transcription service last said of itself (decision 2026-12-21), so a c
 
 **Get the transcription service's state.**
 
-What a client shows before and while someone dictates. `State` is `Offline` when nothing was heard from a transcription service within the time it was given (`PostWithinSeconds`), or never; the rest is then as last posted. Where several services are registered, the most able one is described (`Ready`, then `Loading`, then `PausedForOtherProgram`). Readable by anyone signed in.
+What a client shows before and while someone dictates. `State` is `Offline` when nothing was heard from a transcription service within the time it was given (`PostWithinSeconds`), or never; the rest is then as last posted. Where several services are registered, the most able one is described (`Ready`, then `Loading`, then `PausedForOtherProgram`). Readable by anyone signed in. Feature `TranscriberState` on `/speech/transcriber`.
 
 Operation: `getSpeechTranscriber` · since 1.0 · permission: any signed-in user
 
@@ -26,7 +26,7 @@ Operation: `getSpeechTranscriber` · since 1.0 · permission: any signed-in user
 
 **Say how the transcription service is (the transcription service).**
 
-Posted when it starts, whenever its state changes, and again within `PostWithinSeconds` of the last answer while nothing changes. `speech.transcriber.changed` is emitted when `State` changes, including when the API stops hearing from it. Claiming a job or phrase does not stand in for it. Only a client registered with `TranscribesSpeech` (`403` `not_a_transcriber`).
+Posted when it starts, whenever its state changes, and again within `PostWithinSeconds` of the last answer while nothing changes. `speech.transcriber.changed` is emitted when `State` changes, including when the API stops hearing from it. Claiming a job or phrase does not stand in for it. An implementation may keep the state in memory: the service posts again when its event stream reopens. Only a client registered with `TranscribesSpeech` (`403` `not_a_transcriber`).
 
 Operation: `postSpeechTranscriberState` · since 1.0 · permission: any signed-in user
 
@@ -51,6 +51,7 @@ Request body (`application/json`): [SpeechTranscriberState](#speechtranscriberst
 | Field | Type | Notes |
 |---|---|---|
 | `State` | one of `Ready`, `Loading`, `PausedForOtherProgram`, `Offline` | **required** |
+| `Problem` | one of `FolderUnreachable`, `None`, or null | As posted: why recordings would fail although the service runs. |
 | `Device` | one of `Gpu`, `Cpu`, `None`, or null |  |
 | `DeviceName` | string, or null |  |
 | `Model` | string, or null |  |
@@ -73,8 +74,9 @@ The server's time when the response was produced; use it as the next `DateTStamp
 
 | Field | Type | Notes |
 |---|---|---|
-| `State` | one of `Ready`, `Loading`, `PausedForOtherProgram` | **required** · `Ready`: it claims work. `Loading`: started, the model not loaded yet. `PausedForOtherProgram`: another program the practice puts first is using the GPU, so it claims nothing and work under way waits. |
-| `Device` | one of `Gpu`, `Cpu` | What it transcribes on. |
+| `State` | one of `Ready`, `Loading`, `PausedForOtherProgram`, `Stopping` | **required** · `Ready`: it claims work. `Loading`: the model is not loaded (at its start, or again after a pause). `PausedForOtherProgram`: another program the practice puts first is using the GPU, so it claims nothing and work under way waits. `Stopping`: it is ending; it is shown as `Offline` at once. |
+| `Problem` | one of `FolderUnreachable`, `None`, or null | Why recordings would fail although it runs: `FolderUnreachable`, it cannot reach the dictation folder. Live phrases, which use no file, still work. Null: nothing known. |
+| `Device` | one of `Gpu`, `Cpu`, `None`, or null | What it transcribes on; not known while the model is not loaded. |
 | `DeviceName` | string, or null | The GPU's name. |
 | `Model` | string, or null | The model, for the record (`large-v3-q5_0`). |
 | `Version` | string, or null | The service's version. |

@@ -745,9 +745,17 @@ tags:
 
     to a database. A phrase not answered within the settings'' `PhraseTimeoutMs` is answered `503`
 
-    (`transcriber_offline` when no service claimed it, `phrase_timeout` when one did), so the workstation can say
+    `phrase_timeout`, so the workstation can say so and offer another way to chart. With Feature `TranscriberState`
 
-    so at once and offer another way to chart.
+    on `/speech/transcriber`, a phrase is refused at once when nothing would answer it: `503` `transcriber_offline`
+
+    when the transcription service is `Offline`, `transcriber_paused` when it is `Loading` or
+
+    `PausedForOtherProgram`; and a phrase still queued behind other rooms'' when its time ran out is a
+
+    `phrase_timeout`, not `transcriber_offline`. Without the feature, `transcriber_offline` also means that no
+
+    service claimed it in time.
 
     '
 - name: Speech drafts
@@ -90162,9 +90170,10 @@ paths:
       summary: Transcribe a live phrase and wait for its text.
       description: 'The phrase''s audio is in the request (`Audio`, base64 of a WAV file, 16 kHz 16-bit mono, at most 131,072
         bytes: `422` `phrase_too_long`). The answer comes once the transcription service has posted the text, or after `PhraseTimeoutMs`
-        with `503` (`transcriber_offline`: no service took it; `phrase_timeout`: one took it but did not answer in time).
-        At most 32 phrases wait at once (`503` `transcriber_busy`). The audio is held in memory only and dropped when answered.
-        A staff session only (`403` `staff_only`).'
+        with `503` `phrase_timeout`. When the service is known not to be ready it is refused at once (`503` `transcriber_offline`
+        or `transcriber_paused`; see the tag). One service transcribes one phrase at a time, so a client waits for a phrase''s
+        answer before it sends the next. At most 32 phrases wait at once (`503` `transcriber_busy`). The audio is held in
+        memory only and dropped when answered. A staff session only (`403` `staff_only`).'
       tags:
       - Speech phrases
       x-since: '1.0'
@@ -90416,7 +90425,7 @@ paths:
       description: What a client shows before and while someone dictates. `State` is `Offline` when nothing was heard from
         a transcription service within the time it was given (`PostWithinSeconds`), or never; the rest is then as last posted.
         Where several services are registered, the most able one is described (`Ready`, then `Loading`, then `PausedForOtherProgram`).
-        Readable by anyone signed in.
+        Readable by anyone signed in. Feature `TranscriberState` on `/speech/transcriber`.
       tags:
       - Speech transcriber
       x-since: '1.0'
@@ -90436,10 +90445,10 @@ paths:
     post:
       operationId: postSpeechTranscriberState
       summary: Say how the transcription service is (the transcription service).
-      description: Posted when it starts, whenever its state changes, and again within `PostWithinSeconds` of the last answer
+      description: 'Posted when it starts, whenever its state changes, and again within `PostWithinSeconds` of the last answer
         while nothing changes. `speech.transcriber.changed` is emitted when `State` changes, including when the API stops
-        hearing from it. Claiming a job or phrase does not stand in for it. Only a client registered with `TranscribesSpeech`
-        (`403` `not_a_transcriber`).
+        hearing from it. Claiming a job or phrase does not stand in for it. An implementation may keep the state in memory:
+        the service posts again when its event stream reopens. Only a client registered with `TranscribesSpeech` (`403` `not_a_transcriber`).'
       tags:
       - Speech transcriber
       x-since: '1.0'
@@ -168651,8 +168660,9 @@ components:
           type: integer
           minimum: 500
           maximum: 30000
-          default: 5000
-          description: How long a live phrase waits for its text.
+          default: 10000
+          description: 'How long a live phrase waits for its text: long enough for the phrases of a few rooms ahead of it
+            (5000 until 2026-12-21).'
         ReviewAssistants:
           type: array
           maxItems: 200
@@ -168697,6 +168707,14 @@ components:
           - Loading
           - PausedForOtherProgram
           - Offline
+        Problem:
+          type:
+          - string
+          - 'null'
+          enum:
+          - FolderUnreachable
+          - null
+          description: 'As posted: why recordings would fail although the service runs.'
         Device:
           type:
           - string
@@ -168751,14 +168769,28 @@ components:
           - Ready
           - Loading
           - PausedForOtherProgram
-          description: '`Ready`: it claims work. `Loading`: started, the model not loaded yet. `PausedForOtherProgram`: another
-            program the practice puts first is using the GPU, so it claims nothing and work under way waits.'
+          - Stopping
+          description: '`Ready`: it claims work. `Loading`: the model is not loaded (at its start, or again after a pause).
+            `PausedForOtherProgram`: another program the practice puts first is using the GPU, so it claims nothing and work
+            under way waits. `Stopping`: it is ending; it is shown as `Offline` at once.'
+        Problem:
+          type:
+          - string
+          - 'null'
+          enum:
+          - FolderUnreachable
+          - null
+          description: 'Why recordings would fail although it runs: `FolderUnreachable`, it cannot reach the dictation folder.
+            Live phrases, which use no file, still work. Null: nothing known.'
         Device:
-          type: string
+          type:
+          - string
+          - 'null'
           enum:
           - Gpu
           - Cpu
-          description: What it transcribes on.
+          - null
+          description: What it transcribes on; not known while the model is not loaded.
         DeviceName:
           type:
           - string
