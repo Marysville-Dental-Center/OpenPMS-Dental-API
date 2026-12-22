@@ -896,7 +896,11 @@ tags:
     what a workstation needs before it can record, readable like the part''s others by anyone signed in: `Speech.Enabled`
     (dictation is offered, off by default) and `Speech.DictationFolder` (the shared folder recordings are written to, a UNC
     path of at most 260 characters; empty by default, and no recording is made while it is). The workstation writes to the
-    folder itself; the API never opens it.'
+    folder itself; the API never opens it. Two more (decision 2026-12-22) are how long a workstation waits while a visit is
+    recorded: `Speech.Ambient.AgreeSeconds` (after the announcement, for the answer to "Did everyone agree?"; without one
+    the recording is deleted; 30 to 600, default 120) and `Speech.Ambient.OtherPatientSeconds` (when another patient is opened,
+    before the recording is paused; 10 to 600, default 60). The API only keeps them; a client uses its own defaults while
+    the catalog lacks them.'
 - name: Payments
   description: 'Processor-neutral payments. **Card and bank details never reach the API:** a processor''s hosted
 
