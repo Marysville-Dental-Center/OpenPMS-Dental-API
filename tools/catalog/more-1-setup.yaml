@@ -137,35 +137,64 @@ domains:
           the number of surfaces, anterior or posterior, primary or permanent tooth and the other conditions of
           its items. `LessIntrusive` lets the client change a procedure's code without asking. Hidden auto codes
           are not offered.
-        ops: [list, get, create, update, delete]
+        ops: [list, get, delete]
         filters: [IsHidden]
         create_required: [Description]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
           delete: Deletes the auto code with its items and their conditions. Refused with 409 while a procedure button uses it.
+        tree:
+          description: >-
+            Every item has a number of conditions, the same for all of them, each from another category (tooth position, number of
+            surfaces, first or additional unit, arch, pontic or retainer, primary or permanent); together the items cover the
+            categories used, each combination once. A code belongs to one auto code: `409` `code_in_use` when another has it. An item another
+            auto code left behind when it was deleted is taken away.
+          children:
+            - as: Items
+              table: AutoCodeItem
+              parent: AutoCodeNum
+              order: By `AutoCodeItemNum`.
+              whole:
+                Conditions: {type: array, items: {$ref: '#/components/schemas/AutoCondition'}, description: 'What must hold for the item''s code to be the one picked, in the enum''s order.'}
+              save:
+                Conditions: {type: array, uniqueItems: true, items: {$ref: '#/components/schemas/AutoCondition'}, description: Its conditions as they are to be; none for an auto code of one code.}
+        actions:
+          - name: Reset
+            scope: collection
+            operationId: resetAutoCodes
+            summary: Replace every auto code with the default ones.
+            description: >-
+              As the program's Procedure Code Tools does: deletes every auto code with its items and conditions and adds the
+              default ones of the country's code set. An item whose code the practice's list lacks is left out.
+              Procedure buttons name auto codes by number, so reset them after this (`resetProcButtons`).
+            permission: [SecurityAdmin]
+            request:
+              type: object
+              required: [CodeSystem]
+              properties:
+                CodeSystem: {type: string, enum: [CDT, CDA], description: 'The code set the defaults are for: CDT (United States) or CDA (Canada).'}
+            response: none
 
       - path: autocodeitems
         table: AutoCodeItem
         label: auto code items
         label_one: auto code item
-        description: One procedure code of an auto code, chosen when all of its conditions hold.
-        ops: [list, get, create, update, delete]
+        description: One procedure code of an auto code, chosen when all of its conditions hold. Written with its auto code (`saveAutoCode`).
+        ops: [list, get]
         filters: [AutoCodeNum, CodeNum]
         create_required: [AutoCodeNum, CodeNum]
         exclude: [OldCode]
-        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
-        descriptions:
-          delete: Deletes the item and its conditions.
+        permissions: {read: []}
 
       - path: autocodeconds
         table: AutoCodeCond
         label: auto code conditions
         label_one: auto code condition
-        description: One condition of an auto code item (a number of surfaces, anterior or posterior, primary or permanent, and the like).
-        ops: [list, get, create, update, delete]
+        description: One condition of an auto code item (a number of surfaces, anterior or posterior, primary or permanent, and the like). Written with its auto code (`saveAutoCode`).
+        ops: [list, get]
         filters: [AutoCodeItemNum]
         create_required: [AutoCodeItemNum, Cond]
-        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        permissions: {read: []}
 
   - tag: Setup Lists
     description: >-
