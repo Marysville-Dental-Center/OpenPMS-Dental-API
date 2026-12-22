@@ -369,6 +369,7 @@ domains:
         ops: [list, get, create, update, delete]
         create_required: [FieldName]
         keyed_update: true
+        reorder: ItemOrder
         whole_list:
           order: by `ItemOrder`
           place: ItemOrder
