@@ -31,13 +31,81 @@ domains:
         billing_write: [create, update, delete]
         descriptions:
           create: >-
-            Creates the case and its production schedule (`orthoschedules`, linked through `orthoplanlinks`).
-            Link the banding procedure with `orthoproclinks`. A new active case deactivates the patient's other
-            cases. Recomputes the estimates of the linked procedures, so it changes insurance.
+            Not served by the reference implementation: a case is made whole, with its schedule and its banding
+            procedure, by `saveOrthoCase`.
           update: >-
-            Changing the fee portions or dates recomputes the estimates of the linked procedures that are not
-            complete. Setting `IsActive` false closes the case. Entered in the security log.
-          delete: Deletes the case with its production schedule and its links to procedures and payment plans; the procedures and plans themselves stay.
+            Not served by the reference implementation: a case is saved with its schedule by `saveOrthoCase`, and made
+            active by `activateOrthoCase`.
+          delete: >-
+            Deletes the case with its production schedule and its links to procedures and payment plans; the procedures
+            and plans themselves stay, and so do their estimates. Only an active case is deleted (409 `inactive_case`).
+        actions:
+          - name: Save
+            scope: collection
+            method: POST
+            operationId: saveOrthoCase
+            summary: Save an ortho case with its schedule and its links.
+            description: >-
+              As the Edit Ortho Case window. Without `OrthoCaseNum` a new, active case is made (409 `active_case` when the
+              patient has one). With it, the case is saved as sent (`If-Match`): the banding procedure linked, exchanged or,
+              for a transfer, unlinked; the procedures of `DetachedProcNums` detached; closed when `IsClosed`. A banding
+              procedure on an appointment gives `BandingDate` its date. The three amounts and the portions must each add up
+              to `Fee` (409 `fee_portions`, `schedule_total`; also `date_order`, `visit_amount`, `visit_count`, `transfer`,
+              `incomplete`, with the window's words). Once a visit is linked or the banding or debond is complete, the fees,
+              the amounts, the banding and the transfer do not change (409 `treatment_started`). Of a case that is not
+              active only the payment plan is taken. No estimate is computed: a procedure linked or detached keeps its
+              estimates until they are next computed.
+            permission: [AccountModule]
+            billing_write: true
+            if_match: true
+            etag: true
+            event: orthocase.updated
+            request:
+              type: object
+              required: [PatNum, Fee, FeeInsPrimary, FeePat, BandingDate, DebondDateExpected, AllVisitsAmount, VisitAmount, DebondAmount]
+              properties:
+                PatNum: {type: integer, format: int64, minimum: 1}
+                OrthoCaseNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The case saved; a new one if left out.'}
+                Fee: {type: number, x-money: true, minimum: 0}
+                FeeInsPrimary: {type: number, x-money: true, minimum: 0}
+                FeeInsSecondary: {type: number, x-money: true, minimum: 0, default: 0}
+                FeePat: {type: number, x-money: true, minimum: 0}
+                BandingDate: {type: string, format: date, description: 'The transfer date of a transfer.'}
+                DebondDateExpected: {type: string, format: date}
+                IsTransfer: {type: boolean, default: false}
+                BandingAmount: {type: number, x-money: true, minimum: 0, default: 0}
+                AllVisitsAmount: {type: number, x-money: true, minimum: 0, description: 'What all visits come to; checked, not stored.'}
+                VisitAmount: {type: number, x-money: true, minimum: 0, description: 'One visit.'}
+                DebondAmount: {type: number, x-money: true, minimum: 0}
+                BandingProcNum:
+                  type: [integer, 'null']
+                  format: int64
+                  minimum: 1
+                  description: A planned procedure of a banding code, with no discount; required unless a transfer.
+                DetachedProcNums: {type: array, items: {type: integer, format: int64, minimum: 1}, description: 'Visits and the debond to detach.'}
+                PayPlanNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The patient''s payment plan to link to a case that has none; needs `PayPlanEdit`.'}
+                IsClosed: {type: boolean, default: false, description: 'Closes the case, with its schedule.'}
+            response: OrthoCase
+          - name: Activate
+            scope: item
+            method: POST
+            operationId: activateOrthoCase
+            summary: Make an ortho case the patient's active one.
+            description: >-
+              The case, its schedule and the schedule's link become active; the patient's other cases, with their schedules
+              and plan links, do not. `Warnings` says when the case has a debond procedure, which must be detached before
+              others can be added.
+            permission: [AccountModule]
+            billing_write: true
+            event: orthocase.updated
+            response: OrthoCaseActivated
+        schemas:
+          OrthoCaseActivated:
+            type: object
+            required: [OrthoCase, Warnings]
+            properties:
+              OrthoCase: {$ref: '#/components/schemas/OrthoCase'}
+              Warnings: {type: array, items: {type: string}}
 
       - path: orthoproclinks
         table: OrthoProcLink

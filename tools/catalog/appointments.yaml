@@ -232,16 +232,33 @@ domains:
             operationId: completeAppointment
             summary: Set an appointment complete, with its procedures.
             description: >-
-              Sets the appointment and its attached procedures complete, stamps the patient's plans in `InsPlan1`
-              and `InsPlan2`, updates recalls, and creates insurance estimates. It changes the ledger and insurance,
-              so the reference implementation leaves it to the Open PMS client until the billing engine exists.
+              As the Appointments module's and the chart's Set Complete. The appointment becomes `Complete`, with the
+              patient's primary and secondary dental plans now in `InsPlan1` and `InsPlan2`; the procedures of the
+              primary plan's amounts per visit are planned on it (`PerVisitPatAmountProcCode`,
+              `PerVisitInsAmountProcCode`); then each procedure not deleted is completed on the appointment's date, with
+              its clinic and providers, its estimates, discounts, payment plan charges and orthodontic case. After them:
+              the default notes in the visit's group note, the sales tax, the recalls, the family's aging. A patient note
+              only becomes `PtNoteCompleted`. A complete appointment is completed again when procedures were added to it.
+              Everything is checked before the first write: `AppointmentEdit`; the status (409 `appointment_status` for
+              `Planned` and `UnschedList`); a date after today (`future_appointment`, `future_date`, by the practice's
+              settings); codes in a hidden category (`hidden_code`); no procedures (`no_procedures`); `ProcComplCreate` on
+              the appointment's date; providers past their term (`provider_term`). Procedures already complete under
+              another provider are left alone, with the reason in `Warnings`, or, when they may change, asked about:
+              `409` `question` `completed_provider`, answered by `ChangeCompletedProviders`. If a completion broke off, the
+              same request finishes it: `If-Match` is not looked at while a complete appointment has unfinished procedures.
             billing_write: true
-            permission: [AppointmentEdit, ProcComplCreate]
+            permission: [AppointmentEdit]
+            if_match: true
+            event: appointment.updated
             request:
               type: object
               properties:
-                DateTimeDismissed: {type: [string, 'null'], format: date-time, description: When the patient left; defaults to now when unset.}
-            response: self
+                ChangeCompletedProviders:
+                  type: [boolean, 'null']
+                  description: >-
+                    Whether procedures already complete take the appointment's provider. Left out, the operation asks when
+                    it matters.
+            response: AppointmentCompleted
           - name: Note
             scope: item
             operationId: appendAppointmentNote
@@ -306,6 +323,16 @@ domains:
               properties:
                 DateTime: {type: [string, 'null'], format: date-time}
             response: self
+        schemas:
+          AppointmentCompleted:
+            type: object
+            required: [Appointment, Procedures, ProcNumsCompleted, GroupNoteProcNums, Warnings]
+            properties:
+              Appointment: {$ref: '#/components/schemas/Appointment'}
+              Procedures: {type: array, items: {$ref: '#/components/schemas/Procedure'}, description: 'All the procedures of the appointment, as stored.'}
+              ProcNumsCompleted: {type: array, items: {type: integer, format: int64}, description: 'Those this call completed.'}
+              GroupNoteProcNums: {type: array, items: {type: integer, format: int64}, description: 'The group notes the default notes went into.'}
+              Warnings: {type: array, items: {type: string}, description: 'What was left undone and why, in words, no patient data.'}
 
       - path: appointmenttypes
         table: AppointmentType

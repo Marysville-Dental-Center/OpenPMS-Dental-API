@@ -229,6 +229,77 @@ domains:
                 ProvNum: {type: integer, format: int64, minimum: 1, description: 'The provider they become (a dictated treatment''s speaker).'}
                 Answers: {$ref: '#/components/schemas/ProcedureAnswers'}
             response: ProceduresWritten
+          - name: Lock
+            scope: collection
+            method: POST
+            operationId: lockProcedures
+            summary: Lock the completed procedures and group notes of some dates.
+            description: >-
+              As the Procedure Lock Tool: they can then only be invalidated or appended to, for good. More than 7 days needs
+              `SecurityAdmin` too. Entered in the security log.
+            permission: [Setup]
+            request:
+              type: object
+              required: [DateFrom, DateTo]
+              properties:
+                DateFrom: {type: string, format: date}
+                DateTo: {type: string, format: date}
+            response: ProceduresLocked
+          - name: Cpoe
+            scope: collection
+            method: POST
+            operationId: setProceduresCpoe
+            summary: Approve radiology orders.
+            description: >-
+              Marks procedures as entered by a provider (`IsCpoe`), never the other way. Only a provider who enters orders in
+              the computer may (403 `not_cpoe`).
+            permission: [ChartModule]
+            event: procedure.updated
+            request:
+              type: object
+              required: [ProcNums]
+              properties:
+                ProcNums: {type: array, minItems: 1, maxItems: 500, items: {type: integer, format: int64, minimum: 1}}
+            response: ProceduresApproved
+          - name: UpdateFees
+            scope: collection
+            method: POST
+            operationId: updateTreatPlanFees
+            summary: Bring a patient's planned procedures to today's fees.
+            description: >-
+              As the Treatment Plan module's Update Fees: the fee, the estimates and the discount plan's amount of every
+              planned procedure of the patient, on active and inactive plans. `TreatPlanNum` is the plan it is asked from; a
+              saved one is refused (409 `saved_plan`).
+            permission: [TPModule]
+            billing_write: true
+            event: procedure.updated
+            request:
+              type: object
+              required: [PatNum]
+              properties:
+                PatNum: {type: integer, format: int64, minimum: 1}
+                TreatPlanNum: {type: [integer, 'null'], format: int64, minimum: 1}
+            response: ProceduresWritten
+          - name: Discount
+            scope: collection
+            method: POST
+            operationId: discountProcedures
+            summary: Give planned procedures of a patient a percent discount.
+            description: >-
+              As the Treatment Plan module's Discount: `Percent` of each fee; 0 clears it. Needs `AdjustmentCreate` today, and
+              the practice's treatment plan discount type open to the user. Procedures of an ortho case are skipped, with
+              their number in `Warnings`. `409` `question` `discount_exists` when one has a discount already.
+            permission: [TPModule]
+            billing_write: true
+            event: procedure.updated
+            request:
+              type: object
+              required: [ProcNums, Percent]
+              properties:
+                ProcNums: {type: array, minItems: 1, maxItems: 500, items: {type: integer, format: int64, minimum: 1}}
+                Percent: {type: number}
+                Answers: {$ref: '#/components/schemas/ProcedureAnswers'}
+            response: ProceduresWritten
           - name: Remove
             scope: collection
             method: POST
@@ -620,6 +691,16 @@ domains:
             properties:
               Items: {type: array, items: {$ref: '#/components/schemas/Procedure'}, description: 'The procedures as stored, in the order sent.'}
               Warnings: {type: array, items: {type: string}, description: 'What was left undone and why, in words, no patient data.'}
+          ProceduresLocked:
+            type: object
+            required: [Locked]
+            properties:
+              Locked: {type: integer, description: 'How many became locked.'}
+          ProceduresApproved:
+            type: object
+            required: [ProcNums]
+            properties:
+              ProcNums: {type: array, items: {type: integer, format: int64}, description: 'Those newly marked.'}
           ProceduresDeleted:
             type: object
             required: [Deleted, Skipped, AptNumsDeleted]
