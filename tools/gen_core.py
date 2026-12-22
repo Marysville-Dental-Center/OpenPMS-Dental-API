@@ -374,6 +374,8 @@ def build(catalog, tables, enums):
                                 "responses": responses("201", {"description": "Created.", "headers": {"ETag": {"$ref": f"{COMMON}/headers/ETag"}, "Location": {"$ref": f"{COMMON}/headers/Location"}},
                                                                "content": {"application/json": {"schema": {"$ref": f"#/components/schemas/{cls}"}}}},
                                                        ("400", "BadRequest"), *STD_READ, ("409", "Conflict"), *([("412", "PreconditionFailed")] if res.get("create_if_match") else []), ("422", "UnprocessableEntity"))}
+                if res.get("create_existing"):  # when a create answers a row that is there already, instead of 409
+                    coll["post"]["responses"]["200"] = json_ok({"$ref": f"#/components/schemas/{cls}"}, res["create_existing"], etag=True)
             if key and any(o in ops for o in ("get", "update", "delete")):
                 kp = {"name": key, "in": "path", "required": True, "schema": {"type": "integer", "format": "int64", "minimum": 1}}
                 if "get" in ops:
@@ -495,10 +497,12 @@ def build(catalog, tables, enums):
                 params = []
                 if on_item:
                     params.append({"name": key, "in": "path", "required": True, "schema": {"type": "integer", "format": "int64", "minimum": 1}})
+                for q in a.get("path_params", []):  # what the action's name has in braces beside the key (`Categories/{Category}`)
+                    params.append({"name": q["name"], "in": "path", "required": True, "schema": q["schema"]})
                 for q in a.get("query", []):
                     fp = filter_param(q, props)
                     if fp: params.append(fp)
-                if method == "post":
+                if method == "post" or a.get("keyed"):  # keyed: a PUT that takes an Idempotency-Key (style.md)
                     params.append({"$ref": f"{COMMON}/parameters/IdempotencyKey"})
                 if a.get("if_match") == "optional":  # one that also makes a new record, which has no ETag yet
                     params.append({"name": "If-Match", "in": "header", "required": False, "schema": {"type": "string"},

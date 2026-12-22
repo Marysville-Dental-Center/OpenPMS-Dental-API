@@ -57,12 +57,6 @@ createRepeatCharge
 deleteRepeatCharge
 # RepeatChargeUpdate
 updateRepeatCharge
-# RequiredFields
-createRequiredField
-createRequiredFieldCondition
-deleteRequiredField
-deleteRequiredFieldCondition
-updateRequiredFieldCondition
 # SupplyPurchases
 createSupply
 createSupplyOrder

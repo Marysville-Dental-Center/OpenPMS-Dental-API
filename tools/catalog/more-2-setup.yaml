@@ -412,8 +412,8 @@ domains:
         event: letter
         description: A simple letter template with its body text, used to write letters to patients.
         ops: [list, get, create, update, delete]
-        create_required: [Description]
-        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        keyed_update: true
+        permissions: {read: [], create: [], update: [], delete: []}
 
       - path: lettermerges
         table: LetterMerge
@@ -425,13 +425,22 @@ domains:
         description: >-
           A letter merge: the word processor template and the data file it merges from, in a category (a
           definition), and the image category the merged letter is saved to. Its fields are `lettermergefields`.
-        ops: [list, get, create, update, delete]
+        ops: [list, get, delete]
         filters: [Category]
         create_required: [Description, TemplateName, DataFileName, Category]
         field_descriptions:
           TemplateName: The file name of the word processor template, in the letter merge folder.
           ImageFolder: The image category (a definition) the merged letter is saved to as a patient document; null for none.
-        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        permissions: {read: [], create: [], update: [], delete: []}
+        descriptions:
+          delete: Deletes the letter merge with its fields.
+        tree:
+          description: At least one field is of the patient or the referral; the fields of the letter itself alone are refused.
+          children:
+            - as: Fields
+              table: LetterMergeField
+              parent: LetterMergeNum
+              order: By `FieldNum`.
 
       - path: lettermergefields
         table: LetterMergeField
@@ -440,11 +449,11 @@ domains:
         label: letter merge fields
         label_one: letter merge field
         event: lettermergefield
-        description: One field a letter merge writes to its data file.
-        ops: [list, get, create, delete]
+        description: One field a letter merge writes to its data file. Written with its letter merge (`saveLetterMerge`).
+        ops: [list, get]
         filters: [LetterMergeNum, FieldName]
         create_required: [LetterMergeNum, FieldName]
-        permissions: {read: [], create: [Setup], delete: [Setup]}
+        permissions: {read: []}
 
       - path: languages
         table: Language
@@ -463,6 +472,49 @@ domains:
         permissions: {read: [], create: []}
         descriptions:
           create: Returns the existing phrase with 409 when the same class and English text are already there.
+        actions:
+          - name: Add
+            scope: collection
+            operationId: createLanguages
+            summary: Add the phrases the client showed for the first time.
+            description: Those already there, by class and English text, are skipped.
+            permission: []
+            request:
+              type: object
+              required: [Items]
+              properties:
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [ClassType, English]
+                    properties:
+                      ClassType: {type: string, maxLength: 255}
+                      English: {type: string}
+            response: none
+          - name: Delete
+            scope: collection
+            operationId: deleteLanguages
+            summary: Delete phrases from the list.
+            description: By class and English text. Their translations stay.
+            permission: [Setup]
+            request:
+              type: object
+              required: [Items]
+              properties:
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [ClassType, English]
+                    properties:
+                      ClassType: {type: string, maxLength: 255}
+                      English: {type: string}
+            response: none
 
       - path: languageforeigns
         table: LanguageForeign
@@ -473,9 +525,13 @@ domains:
         event: languageforeign
         description: The translation of one phrase of the client's text into one culture (for example `es-MX`), with a translator's comment.
         ops: [list, get, create, update, delete]
+        keyed_update: true
         filters: [Culture, ClassType]
-        create_required: [ClassType, English, Culture, Translation]
+        create_required: [ClassType, English, Culture]
         read_only: [ClassType, English, Culture]
+        descriptions:
+          create: One translation for a phrase and culture. `Translation` and `Comments` are not both empty.
+          update: A translation left with neither text nor comment is refused; delete it instead.
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
 
       - path: languagepats
@@ -496,6 +552,25 @@ domains:
         permissions: {read: [], create: [Setup, EFormEdit], update: [Setup, EFormEdit], delete: [Setup, EFormEdit]}
         descriptions:
           create: Set exactly one of `PrefName` and `EFormFieldDefNum`; one translation per text and language (409).
+        actions:
+          - name: Set
+            scope: collection
+            operationId: setLanguagePat
+            summary: Set the translation of a text shown to patients.
+            description: >-
+              One of `PrefName` and `EFormFieldDefNum`. The translation of that text into `Language` becomes `Translation`,
+              added when there is none. An empty one is kept for a preference and deletes that of an eForm field.
+              The practice's own language is refused (400): that text is the preference itself.
+            permission: [Setup, EFormEdit]
+            request:
+              type: object
+              required: [Language, Translation]
+              properties:
+                PrefName: {type: [string, 'null'], maxLength: 255}
+                EFormFieldDefNum: {type: [integer, 'null'], format: int64}
+                Language: {type: string, minLength: 1, maxLength: 255}
+                Translation: {type: string}
+            response: none
 
   - tag: Practice Lists
     description: >-
@@ -531,7 +606,12 @@ domains:
           A state or province and its abbreviation, offered when entering addresses, with the length of its
           Medicaid ID. Patients' records copy the abbreviation, so the list can change freely.
         ops: [list, get, create, update, delete]
+        keyed_update: true
         create_required: [Description, Abbr]
+        field_descriptions:
+          MedicaidIDLength: >-
+            The length of the state's Medicaid IDs, 0 for any. Written only while the preference `EnforceMedicaidIDLength`
+            is on; otherwise it keeps what it was.
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
 
       - path: requiredfields
@@ -548,9 +628,80 @@ domains:
         ops: [list, get, create, delete]
         filters: [FieldType, FieldName]
         create_required: [FieldType, FieldName]
-        permissions: {read: [], create: [RequiredFields], delete: [RequiredFields]}
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
           delete: Deletes the requirement with its conditions.
+        actions:
+          - name: Add
+            scope: collection
+            operationId: addRequiredFields
+            summary: Require several fields at once.
+            description: One row for each name not yet required on that window. Answers every required field of the window.
+            permission: [Setup]
+            request:
+              type: object
+              required: [FieldType, FieldNames]
+              properties:
+                FieldType: {$ref: '#/components/schemas/RequiredFieldType'}
+                FieldNames: {type: array, minItems: 1, maxItems: 200, items: {$ref: '#/components/schemas/RequiredFieldName'}}
+            response: &requiredfieldrows
+              type: object
+              required: [Items]
+              properties:
+                Items: {type: array, items: {$ref: '#/components/schemas/RequiredField'}}
+          - name: Remove
+            scope: collection
+            operationId: removeRequiredFields
+            summary: Stop requiring several fields at once.
+            description: Deletes the rows with their conditions. A row already gone is skipped.
+            permission: [Setup]
+            request:
+              type: object
+              required: [RequiredFieldNums]
+              properties:
+                RequiredFieldNums: {type: array, minItems: 1, maxItems: 200, items: {type: integer, format: int64, minimum: 1}}
+            response: none
+          - name: Conditions/{ConditionType}
+            method: GET
+            operationId: getRequiredFieldConditions
+            summary: The conditions of one kind of a required field, with one ETag.
+            path_params: &requiredfieldconditiontype
+              - {name: ConditionType, schema: {$ref: '#/components/schemas/RequiredFieldName'}}
+            permission: []
+            response: &requiredfieldconditionrows
+              type: object
+              required: [Items]
+              properties:
+                Items: {type: array, items: {$ref: '#/components/schemas/RequiredFieldCondition'}}
+            etag: true
+          - name: Conditions/{ConditionType}
+            method: PUT
+            operationId: setRequiredFieldConditions
+            summary: Save the conditions of one kind of a required field.
+            description: >-
+              The field's conditions of that type become those sent; an empty list removes them. `Birthdate` (an age),
+              `AdmitDate`, `DischargeDate` and `DateTimeDeceased` take one comparison, or two joined by `And` or `Or`; the other
+              types one row for each value, all `Equals` or all `NotEquals`. Everything is checked before the first write.
+            path_params: *requiredfieldconditiontype
+            permission: [Setup]
+            if_match: true
+            keyed: true
+            request:
+              type: object
+              required: [Items]
+              properties:
+                Items:
+                  type: array
+                  maxItems: 1000
+                  items:
+                    type: object
+                    required: [Operator, ConditionValue]
+                    properties:
+                      Operator: {$ref: '#/components/schemas/ConditionOperator'}
+                      ConditionValue: {type: string}
+                      ConditionRelationship: {$ref: '#/components/schemas/LogicalOperator'}
+            response: *requiredfieldconditionrows
+            etag: true
 
       - path: requiredfieldconditions
         table: RequiredFieldCondition
@@ -566,7 +717,7 @@ domains:
         filters: [RequiredFieldNum, ConditionType]
         create_required: [RequiredFieldNum, ConditionType, Operator]
         read_only: [RequiredFieldNum]
-        permissions: {read: [], create: [RequiredFields], update: [RequiredFields], delete: [RequiredFields]}
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
 
       - path: printers
         table: Printer
@@ -585,6 +736,44 @@ domains:
         permissions: {read: [], create: [PrinterSetup], update: [PrinterSetup], delete: [PrinterSetup]}
         descriptions:
           create: One per workstation and print situation (409).
+        actions:
+          - name: Set
+            scope: collection
+            operationId: setPrinter
+            summary: Set the printer a workstation uses for one print situation.
+            description: >-
+              By the workstation's name. A choice with no printer, no question and no file is none: its row is deleted. A
+              workstation that is not known is left as it is.
+            permission: [PrinterSetup]
+            request:
+              type: object
+              required: [CompName, PrintSit, PrinterName, DisplayPrompt]
+              properties:
+                CompName: {type: string, minLength: 1, maxLength: 255}
+                PrintSit: {$ref: '#/components/schemas/PrintSituation'}
+                PrinterName: {type: string, maxLength: 255}
+                DisplayPrompt: {type: boolean}
+                IsVirtualPrinter: {type: boolean, default: false}
+                FileExtension: {type: string, maxLength: 255, default: ''}
+            response: none
+          - name: UseSimple
+            scope: collection
+            operationId: useSimplePrinterSetup
+            summary: Turn the simple printer setup on or off.
+            description: >-
+              Turned on, it deletes the printer choices of every workstation, gives each one default choice that asks, and
+              `CompName` the default sent. Sets the preference `EasyHidePrinters`.
+            permission: [PrinterSetup]
+            request:
+              type: object
+              required: [IsSimple, CompName]
+              properties:
+                IsSimple: {type: boolean}
+                CompName: {type: string, minLength: 1, maxLength: 255}
+                PrinterName: {type: string, maxLength: 255, default: ''}
+                IsVirtualPrinter: {type: boolean, default: false}
+                FileExtension: {type: string, maxLength: 255, default: ''}
+            response: none
 
       - path: userodapptviews
         table: UserodApptView
@@ -612,8 +801,9 @@ domains:
         description: Links a pharmacy to a clinic, so the clinic's prescriptions offer it.
         ops: [list, get, create, delete]
         filters: [PharmacyNum]
+        create_existing: The link was there already.
         create_required: [PharmacyNum, ClinicNum]
-        permissions: {read: [], create: [Setup], delete: [Setup]}
+        permissions: {read: [], create: [], delete: []}
 
       - path: providercliniclinks
         table: ProviderClinicLink
@@ -669,12 +859,32 @@ domains:
           An override of a setting for one insurance plan, for one item (`FKeyType`, `FKey`): today, whether
           procedures with a given procedure code are billed to that plan.
         ops: [list, get, create, update, delete]
+        keyed_update: true
         filters: [PlanNum, FKeyType, FKey]
         create_required: [PlanNum, FKeyType, FKey, ValueString]
         read_only: [PlanNum, FKeyType, FKey]
         field_descriptions:
           ValueString: The override's value; for a no-bill-insurance override, `1` (do not bill) or `0`.
+        create_existing: The plan had an override for the item; its value is the one sent.
         permissions: {read: [], create: [ProcCodeEdit, InsPlanEdit], update: [ProcCodeEdit, InsPlanEdit], delete: [ProcCodeEdit, InsPlanEdit]}
+        actions:
+          - name: Set
+            scope: collection
+            operationId: setInsPlanPreferences
+            summary: Set or remove an override on several plans at once.
+            description: >-
+              For each plan in `PlanNums`, the override of the item (`FKeyType`, `FKey`) becomes `ValueString`; `null` removes it.
+              Everything is checked before the first write.
+            permission: [ProcCodeEdit, InsPlanEdit]
+            request:
+              type: object
+              required: [PlanNums, FKeyType, FKey, ValueString]
+              properties:
+                PlanNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+                FKeyType: {$ref: '#/components/schemas/InsPlanPrefFKeyType'}
+                FKey: {type: integer, format: int64, minimum: 1, description: 'The item, by its type: the procedure code''s `CodeNum`.'}
+                ValueString: {type: [string, 'null'], description: 'The value; `null` removes the override.'}
+            response: none
 
   - tag: Task History
     description: Attachments to tasks and the saved copies of a task before each edit.

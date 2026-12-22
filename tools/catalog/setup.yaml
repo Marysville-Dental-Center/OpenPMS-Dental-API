@@ -19,9 +19,12 @@ domains:
           One entry of one of the practice's lists (`Category`): appointment confirmation statuses, billing types,
           commlog types, blockout types, image categories, task priorities, provider specialties and the others.
           Other records refer to a definition by `DefNum`. What `ItemValue` and `ItemColor` hold depends on the
-          category. Definitions are hidden rather than deleted; only a few categories allow deleting an unused
-          one (409 otherwise). Changes are entered in the security log.
+          category. Definitions are hidden rather than deleted. Changes are entered in the security log. Account,
+          progress note, appointment, miscellaneous, chart graphic and fee colors are the client's own rows: only
+          their color changes. A question the server asks is `409` `confirm_required` with a `Reason`; the same request
+          with that reason in `Confirm` is the answer yes.
         ops: [list, get, create, update, delete]
+        keyed_update: true
         filters:
           - Category
           - IsHidden
@@ -30,11 +33,90 @@ domains:
             description: Only definitions in these categories.
             schema: {type: array, items: {$ref: '#/components/schemas/DefCat'}}
         create_required: [Category, ItemName]
+        read_only: [Category, ItemOrder]
+        field_descriptions:
+          ItemOrder: Its place in its category, from 0. A new definition goes last; `setDefinitionOrder` moves them.
+          Category: The list it belongs to; it never changes.
+        op_query:
+          update:
+            - {name: Confirm, description: 'The questions answered yes: the `Reason` of each `confirm_required` refusal.', schema: {type: array, items: {type: string, enum: [definition_in_use, billing_type_in_use, task_attachment_category]}}, style: form, explode: false}
+          delete:
+            - {name: Confirm, description: 'The questions answered yes: the `Reason` of each `confirm_required` refusal.', schema: {type: array, items: {type: string, enum: [auto_notes_uncategorized]}}, style: form, explode: false}
         permissions:
           read: []
           create: [DefEdit]
           update: [DefEdit]
           delete: [DefEdit]
+        descriptions:
+          create: >-
+            Refused (400) for a category of fixed rows, and when `ItemValue` is not one its category takes. `Supp` is only an
+            adjustment type's default percent.
+          update: >-
+            Hiding a definition (`IsHidden`) is refused as in `hideDefinition`. An adjustment type's `ItemValue` does not change.
+            When the hidden one is the preference `TpUnearnedType`, the preference moves to another shown one.
+          delete: >-
+            Only claim custom tracking, claim error codes, insurance payment types, supply categories, account quick charges,
+            auto note categories, employee titles, online booking appointment types and eClipboard images: any other category is
+            `409` `not_allowed_for_category`. `409` `last_one` for the last of a category that needs one, and `in_use` for one in
+            use. The auto notes of a deleted category stay, without one, after the question `auto_notes_uncategorized`.
+        actions:
+          - name: Hide
+            operationId: hideDefinition
+            summary: Hide a definition.
+            description: >-
+              Refused with 409 for a category whose rows are not hidden (`not_allowed_for_category`), the last shown one of a category
+              that needs one (`last_one`), and one a preference or a provider uses (`in_use`). One in use elsewhere is asked about:
+              `definition_in_use`, `billing_type_in_use`.
+            permission: [DefEdit]
+            query:
+              - {name: Confirm, description: 'The questions answered yes: the `Reason` of each `confirm_required` refusal.', schema: {type: array, items: {type: string, enum: [definition_in_use, billing_type_in_use, task_attachment_category]}}, style: form, explode: false}
+            response: self
+            etag: true
+          - name: ShowForClaimAttach
+            operationId: setImageCategoryShownForClaimAttach
+            summary: Choose whether an image category shows when images are attached to a claim.
+            description: For an image category. While none is chosen, every one shows. It is one of the client's own settings, so it needs `Setup` too.
+            permission: [DefEdit]
+            request:
+              type: object
+              required: [IsShown]
+              properties:
+                IsShown: {type: boolean}
+            response: none
+          - name: SetOrder
+            scope: collection
+            operationId: setDefinitionOrder
+            summary: Put the definitions of a category in order.
+            description: >-
+              Takes every definition of the category in order, hidden ones too. When they are no longer the ones sent, `409`
+              `list_changed`: read them again. Refused for a category of fixed rows (`not_allowed_for_category`). Each one that
+              moves is entered in the security log.
+            permission: [DefEdit]
+            request:
+              type: object
+              required: [Category, DefNums]
+              properties:
+                Category: {$ref: '#/components/schemas/DefCat'}
+                DefNums: {type: array, maxItems: 5000, items: {type: integer, format: int64, minimum: 1}}
+            response: none
+          - name: Merge
+            scope: collection
+            operationId: mergeDefinitions
+            summary: Merge one billing type or image category into another.
+            description: >-
+              Everything that names `DefNumFrom` names `DefNumInto` afterwards, and `DefNumFrom` is hidden. Both are billing types,
+              or both image categories. It cannot be undone. An image category that keeps the attachments of tasks is asked about:
+              `task_attachment_category`; the preference keeps naming it, and new attachments still go there.
+            permission: [DefEdit]
+            query:
+              - {name: Confirm, description: 'The questions answered yes: the `Reason` of each `confirm_required` refusal.', schema: {type: array, items: {type: string, enum: [task_attachment_category]}}, style: form, explode: false}
+            request:
+              type: object
+              required: [DefNumFrom, DefNumInto]
+              properties:
+                DefNumFrom: {type: integer, format: int64, minimum: 1}
+                DefNumInto: {type: integer, format: int64, minimum: 1}
+            response: none
 
       - path: preferences
         table: Pref
@@ -148,14 +230,31 @@ domains:
         permissions:
           read: []
           delete: [Setup]
+        descriptions:
+          delete: Deletes the workstation with its printer choices; its settings (`computerprefs`) stay.
         actions:
+          - name: ClearHeartbeats
+            scope: collection
+            operationId: clearComputerHeartbeats
+            summary: Tell every other workstation to close the client.
+            description: >-
+              Signals the clients to close, as Shutdown Workstations does, and clears the heartbeat of every workstation but
+              `ExceptCompName`. Entered in the security log.
+            permission: [Setup]
+            request:
+              type: object
+              required: [ExceptCompName]
+              properties:
+                ExceptCompName: {type: string, minLength: 1, maxLength: 255}
+            response: none
           - name: Heartbeat
             scope: collection
             operationId: recordComputerHeartbeat
             summary: Record that a workstation is running.
             description: >-
               Adds the workstation if it is new and sets its `LastHeartBeat` to now. The Open PMS client calls it
-              at start and every few minutes; with `Stopping`, it clears the heartbeat as the client closes.
+              at start and every few minutes; with `Stopping`, it clears the heartbeat as the client closes. A new
+              workstation gets a default printer choice while the preference `EasyHidePrinters` is on.
             permission: []
             request:
               type: object
@@ -163,6 +262,11 @@ domains:
               properties:
                 CompName: {type: string, minLength: 1, maxLength: 255}
                 Stopping: {type: boolean, default: false}
+                CopyPrintersFrom:
+                  type: [string, 'null']
+                  maxLength: 255
+                  description: >-
+                    For a remote desktop client that is new, the name of the computer it runs on, whose printer choices it takes.
             response: self
 
       - path: computerprefs
@@ -173,8 +277,11 @@ domains:
         description: >-
           Settings for one workstation (`ComputerName`): tooth chart graphics, scanning, the task list's position,
           zoom, the last clinic and appointment view used, the patient search mode. Any signed-in user may change
-          their own workstation's settings.
+          them; the tooth chart graphics (`GraphicsSimple`, `GraphicsUseDirectX11`) of a saved row need `GraphicsEdit`.
         ops: [list, get, create, update]
+        keyed_update: true
+        read_only: [ComputerName]
+        create_existing: The workstation had settings already; they are answered as they are.
         filters: [ComputerName]
         create_required: [ComputerName]
         exclude: [SensorType, SensorBinned, SensorPort, SensorExposure, PreferredPixelFormatNum, GraphicsDoubleBuffering,
@@ -183,6 +290,21 @@ domains:
           read: []
           create: []
           update: []
+        actions:
+          - name: SimpleGraphics
+            operationId: simplifyComputerGraphics
+            summary: Switch a workstation to simple graphics.
+            description: Its tooth chart is the simple one from the client's next start there. Entered in the security log.
+            permission: [GraphicsEdit]
+            response: self
+            etag: true
+          - name: ResetZoom
+            operationId: resetComputerZoom
+            summary: Set a workstation's zoom back to none.
+            description: Entered in the security log.
+            permission: [Setup]
+            response: self
+            etag: true
 
       - path: sites
         table: Site
@@ -192,12 +314,15 @@ domains:
           A place patients are seen or belong to outside the office (a school or care home, for public health and
           mobile dentistry), with its default provider and place of service. Patients refer to it by `SiteNum`.
         ops: [list, get, create, update, delete]
+        keyed_update: true
         create_required: [Description]
         permissions:
           read: []
           create: [Setup]
           update: [Setup]
           delete: [Setup]
+        descriptions:
+          delete: Refused with 409 `in_use` while a patient belongs to the site.
 
       - path: zipcodes
         table: ZipCode
@@ -206,15 +331,17 @@ domains:
         noun: ZipCode
         description: >-
           A ZIP or postal code with its city and state, offered when entering an address (`IsFrequent` ones first).
-          Codes are copied into addresses, never linked.
+          Codes are copied into addresses, never linked. Any user may
+          change the list: codes are added while a patient is entered.
         ops: [list, get, create, update, delete]
+        keyed_update: true
         filters: [ZipCodeDigits, IsFrequent]
         create_required: [ZipCodeDigits, City, State]
         permissions:
           read: []
-          create: [Setup]
-          update: [Setup]
-          delete: [Setup]
+          create: []
+          update: []
+          delete: []
 
       - path: deflinks
         table: DefLink
@@ -230,6 +357,27 @@ domains:
           read: []
           create: [Setup]
           delete: [Setup]
+        actions:
+          - name: Set
+            scope: collection
+            operationId: setDefLinks
+            summary: Set the definitions linked to one record.
+            description: >-
+              The record's links of the type become exactly these; none removes them. A clinic's specialties need `ClinicEdit`, a
+              patient's definition (at most one) `PatientEdit`, and an operatory's or recall type's `Setup`. Answers the links.
+            permission: [ClinicEdit, PatientEdit, Setup]
+            request:
+              type: object
+              required: [LinkType, FKey, DefNums]
+              properties:
+                LinkType: {$ref: '#/components/schemas/DefLinkType'}
+                FKey: {type: integer, format: int64, minimum: 1}
+                DefNums: {type: array, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+            response:
+              type: object
+              required: [Items]
+              properties:
+                Items: {type: array, items: {$ref: '#/components/schemas/DefLink'}}
 
       - path: displayfields
         table: DisplayField
@@ -246,3 +394,55 @@ domains:
           create: [Setup]
           update: [Setup]
           delete: [Setup]
+        actions:
+          - name: Categories/{Category}
+            scope: collection
+            method: GET
+            operationId: getDisplayFieldsOfCategory
+            summary: The display fields of one category, with one ETag.
+            description: The rows of the category in order; none when it shows its default columns.
+            path_params: &displayfieldcategory
+              - {name: Category, schema: {$ref: '#/components/schemas/DisplayFieldCategory'}}
+            permission: []
+            response: DisplayFieldWholeList
+            etag: true
+          - name: Categories/{Category}
+            scope: collection
+            method: PUT
+            operationId: setDisplayFields
+            summary: Save the display fields of one category as a whole.
+            description: >-
+              The category's rows become those sent, in order, with new keys. `IsDefault` (the list equals the client's own default,
+              which only the client knows) leaves none. No two rows share a `Description`, and none has another row's `InternalName`
+              as its description. `None` holds the chart views' columns, and `OrthoChart` its own fields: neither is saved here (400).
+            path_params: *displayfieldcategory
+            permission: [Setup]
+            if_match: true
+            keyed: true
+            request: DisplayFieldWholeListUpdate
+            response: DisplayFieldWholeList
+            etag: true
+        schemas:
+          DisplayFieldWholeList:
+            type: object
+            required: [Items]
+            description: The display fields of one category, in order.
+            properties:
+              Items: {type: array, maxItems: 1000, items: {$ref: '#/components/schemas/DisplayField'}}
+          DisplayFieldWholeListUpdate:
+            type: object
+            description: The display fields a category is to show, in order, or that it shows its default ones.
+            properties:
+              IsDefault: {type: boolean, default: false, description: 'The category shows its default columns; `Items` is then not looked at.'}
+              Items:
+                type: array
+                maxItems: 1000
+                items:
+                  type: object
+                  required: [InternalName]
+                  properties:
+                    InternalName: {type: string}
+                    Description: {type: string}
+                    ColumnWidth: {type: integer, format: int32}
+                    PickList: {type: string}
+                    DescriptionOverride: {type: string}

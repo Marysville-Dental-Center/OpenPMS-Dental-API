@@ -111,22 +111,35 @@ domains:
           print or fill a sheet, change an appointment's status or type, or change the patient's status.
           `ProcCodes` lists the procedure codes that trigger it, for procedure triggers. All of an automation's
           conditions must hold. The client runs automations; the API stores them.
-        ops: [list, get, create, update, delete]
+        ops: [list, get, delete]
         filters: [Autotrigger, AutoAction]
         create_required: [Description, Autotrigger, AutoAction]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
           delete: Deletes the automation and its conditions.
+        tree:
+          description: >-
+            What the trigger and the action do not use is cleared: `ProcCodes` but for the triggers ProcedureComplete and
+            ProcSchedule, and the message, sheet, commlog type and appointment type but for the actions that take them. Of a
+            condition, the comparison and the text are cleared where its field takes none.
+          exclude: [AptStatus]
+          children:
+            - as: Conditions
+              table: AutomationCondition
+              parent: AutomationNum
+              order: By `AutomationConditionNum`.
 
       - path: automationconditions
         table: AutomationCondition
         label: automation conditions
         label_one: automation condition
-        description: One condition of an automation, comparing a patient or appointment field with a value. Conditions are ANDed.
-        ops: [list, get, create, update, delete]
+        description: >-
+          One condition of an automation, comparing a patient or appointment field with a value. Conditions are ANDed. Written with
+          its automation (`saveAutomation`).
+        ops: [list, get]
         filters: [AutomationNum]
-        create_required: [AutomationNum, CompareField, Comparison]
-        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        create_required: [AutomationNum, CompareField]
+        permissions: {read: []}
 
       - path: autocodes
         table: AutoCode
@@ -210,12 +223,39 @@ domains:
           A saved view of the chart module's procedure list: which procedure statuses and other items show,
           which dates, whether notes show, and whether only the selected teeth show. The client shows the views
           in `ItemOrder`.
-        ops: [list, get, create, update, delete]
+        ops: [list, get, delete]
         create_required: [Description]
         exclude: [OrionStatusFlags]
         permissions: {read: [], create: [ChartViewsEdit], update: [ChartViewsEdit], delete: [ChartViewsEdit]}
         descriptions:
-          update: Changing `ItemOrder` reorders the views. Changes are entered in the security log.
+          delete: Deletes the view with its columns. Entered in the security log.
+        tree:
+          description: >-
+            Entered in the security log with every setting that changed. A new view goes last; `setChartViewOrder` moves views. No
+            columns means the chart's default ones.
+          exclude: [ItemOrder]
+          children:
+            - as: DisplayFields
+              table: DisplayField
+              parent: ChartViewNum
+              exclude: [ItemOrder, Category]
+              order: The view's columns, in order.
+        actions:
+          - name: SetOrder
+            scope: collection
+            operationId: setChartViewOrder
+            summary: Put the chart views in order.
+            description: >-
+              Takes every view, in order. When the views are no longer the ones sent, `409` `list_changed`: read them again.
+              `MovedChartViewNum` is the one the user moved, which is entered in the security log with its old and new position.
+            permission: [ChartViewsEdit]
+            request:
+              type: object
+              required: [ChartViewNums]
+              properties:
+                ChartViewNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+                MovedChartViewNum: {type: [integer, 'null'], format: int64}
+            response: none
 
       - path: displayreports
         table: DisplayReport
@@ -229,6 +269,52 @@ domains:
         filters: [Category, IsHidden, InternalName]
         read_only: [InternalName]
         permissions: {read: [], update: [Setup]}
+        actions:
+          - name: All
+            scope: collection
+            method: GET
+            operationId: getAllDisplayReports
+            summary: Every entry of the reports menu, with one ETag.
+            description: By category and place. Its `ETag` is what `setDisplayReports` takes.
+            permission: []
+            response: DisplayReportWholeList
+            etag: true
+          - name: ''
+            scope: collection
+            method: PUT
+            operationId: setDisplayReports
+            summary: Save how the reports menu shows its entries.
+            description: >-
+              Changes the entries sent; the others keep theirs, and none is added or deleted. A hidden entry is not on the submenu:
+              one sent with both is refused.
+            permission: [Setup]
+            if_match: true
+            keyed: true
+            request:
+              type: object
+              required: [Items]
+              properties:
+                Items:
+                  type: array
+                  maxItems: 1000
+                  items:
+                    type: object
+                    required: [DisplayReportNum]
+                    properties:
+                      DisplayReportNum: {type: integer, format: int64}
+                      Description: {type: string}
+                      ItemOrder: {type: integer, format: int32, minimum: 0, description: 'Its place in its category, from 0.'}
+                      IsHidden: {type: boolean}
+                      IsVisibleInSubMenu: {type: boolean}
+            response: DisplayReportWholeList
+            etag: true
+        schemas:
+          DisplayReportWholeList:
+            type: object
+            required: [Items]
+            description: The entries of the reports menu.
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/DisplayReport'}}
 
       - path: dictcustoms
         table: DictCustom
@@ -236,11 +322,14 @@ domains:
         label_one: custom dictionary word
         description: A word added to the office's shared spelling dictionary, so the spelling check accepts it everywhere.
         ops: [list, get, create, update, delete]
+        keyed_update: true
         filters: [WordText]
         create_required: [WordText]
-        permissions: {read: [], create: [], update: [Setup], delete: [Setup]}
+        permissions: {read: [], create: [], update: [], delete: []}
         descriptions:
-          create: Adds a word, as any user does from the spelling check. A word already in the dictionary returns 409.
+          create: >-
+            Adds a word, as any user does from the spelling check. White space, punctuation and symbols other than
+            `'` and `-` are taken out; a word of nothing else, or already in the dictionary, is refused (400).
 
       - path: fielddeflinks
         table: FieldDefLink
@@ -252,7 +341,12 @@ domains:
         ops: [list, get, create, delete]
         filters: [FieldDefNum, FieldDefType, FieldLocation]
         create_required: [FieldDefNum, FieldDefType, FieldLocation]
-        permissions: {read: [], create: [Setup], delete: [Setup]}
+        whole_list:
+          order: by key
+          description: >-
+            Where each patient field and appointment field is hidden. An appointment field that an appointment view shows cannot
+            newly be hidden (400).
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
 
       - path: counties
         table: County
@@ -263,10 +357,12 @@ domains:
         event: county
         description: A county a patient can live in, for public health reporting. Patients store the county's name.
         ops: [list, get, create, update, delete]
+        keyed_update: true
         create_required: [CountyName]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
-          delete: Refused with 409 while a patient or screening group uses the county.
+          delete: Refused with 409 `in_use` while a patient lives in the county.
+          update: Patients who live in the county get its new name.
 
       - path: contacts
         table: Contact
@@ -308,9 +404,84 @@ domains:
         ops: [list, get, create, update, delete]
         filters: [UserNum, UserGroupNum, DashboardGroupName]
         create_required: [DashboardTabName, DashboardGroupName]
-        permissions: {read: [DashboardWidget], create: [DashboardWidget], update: [DashboardWidget], delete: [DashboardWidget]}
+        permissions: {read: [GraphicalReports], create: [GraphicalReportSetup], update: [GraphicalReportSetup], delete: [GraphicalReportSetup]}
         descriptions:
           delete: Deletes the tab and its cells.
+        actions:
+          - name: Groups/{DashboardGroupName}
+            scope: collection
+            method: GET
+            operationId: getDashboardGroup
+            summary: The tabs of one dashboard with their cells, with one ETag.
+            description: The tabs in order, each with its cells; none for a dashboard that is not there.
+            path_params: &dashboardgroupname
+              - {name: DashboardGroupName, schema: {type: string, minLength: 1, maxLength: 255}}
+            permission: [GraphicalReports]
+            response: DashboardGroup
+            etag: true
+          - name: Groups/{DashboardGroupName}
+            scope: collection
+            method: PUT
+            operationId: setDashboardGroup
+            summary: Save the tabs of one dashboard as a whole.
+            description: >-
+              The dashboard's tabs and cells are replaced by those sent and get new keys. The name is compared without regard to
+              case; the tabs keep it as it is sent in the path.
+            path_params: *dashboardgroupname
+            permission: [GraphicalReportSetup]
+            if_match: true
+            keyed: true
+            request: DashboardGroupUpdate
+            response: DashboardGroup
+            etag: true
+        schemas:
+          DashboardGroup:
+            type: object
+            required: [Items]
+            description: The tabs of one dashboard.
+            properties:
+              Items:
+                type: array
+                maxItems: 1000
+                items:
+                  allOf:
+                    - $ref: '#/components/schemas/DashboardLayout'
+                    - type: object
+                      required: [Cells]
+                      properties:
+                        Cells: {type: array, items: {$ref: '#/components/schemas/DashboardCell'}}
+          DashboardGroupUpdate:
+            type: object
+            required: [Items]
+            description: The tabs of one dashboard as they are to be.
+            properties:
+              Items:
+                type: array
+                maxItems: 1000
+                items:
+                  type: object
+                  required: [DashboardTabName, Cells]
+                  properties:
+                    UserNum: {type: [integer, 'null'], format: int64}
+                    UserGroupNum: {type: [integer, 'null'], format: int64}
+                    DashboardTabName: {type: string}
+                    DashboardTabOrder: {type: integer, format: int32}
+                    DashboardRows: {type: integer, format: int32}
+                    DashboardColumns: {type: integer, format: int32}
+                    Cells:
+                      type: array
+                      maxItems: 1000
+                      items:
+                        type: object
+                        required: [CellType]
+                        properties:
+                          CellRow: {type: integer, format: int32}
+                          CellColumn: {type: integer, format: int32}
+                          CellType: {$ref: '#/components/schemas/DashboardCellType'}
+                          CellSettings: {type: string, description: 'The client''s own settings of the cell, kept as sent.'}
+                          LastQueryTime: {type: [string, 'null'], format: date-time}
+                          LastQueryData: {type: string}
+                          RefreshRateSeconds: {type: integer, format: int32}
 
       - path: dashboardcells
         table: DashboardCell
@@ -323,4 +494,4 @@ domains:
         filters: [DashboardLayoutNum, CellType]
         create_required: [DashboardLayoutNum, CellType]
         read_only: [LastQueryTime, LastQueryData]
-        permissions: {read: [DashboardWidget], create: [DashboardWidget], update: [DashboardWidget], delete: [DashboardWidget]}
+        permissions: {read: [GraphicalReports], create: [GraphicalReportSetup], update: [GraphicalReportSetup], delete: [GraphicalReportSetup]}
