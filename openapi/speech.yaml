@@ -514,7 +514,8 @@ paths:
       summary: Make a draft of a kind from a job's transcript.
       description: |
         For a `Ready` job (`409` `wrong_state`), by its author or a user who reviews for the author's provider. The
-        kinds a job takes: `Summary` for `Note`, `Template` and `Ambient` jobs; each other kind for the job of the
+        kinds a job takes: `Summary` for `Note`, `Template` and `Ambient` jobs; `Template` for `Template` jobs and, with
+        Feature `TemplateAnswers` on `/speech/jobs`, for `Note` jobs; each other kind for the job of the
         same name (`TreatmentPlan`, `CompleteProcedure`, `NextSteps`, `LabSlip`, `Prescription`, `MedHistory`,
         `Document`), `AmbientNote` for `Ambient`; none for `Perio`, `Conditions` and `Measurements`, which the
         client's own readers turn into data (`409` `no_draft_for_kind`). The lists a kind chooses from are required
@@ -1187,6 +1188,11 @@ components:
             properties:
               Name: {type: string, minLength: 1, maxLength: 255}
               Options: {type: array, maxItems: 100, items: {type: string, maxLength: 255}, description: The choices a pick-list prompt allows; empty for free text.}
+              Several:
+                type: [boolean, 'null']
+                description: >-
+                  A pick list that takes several of its `Options` (they are then required): the draft's field answers with `Values`.
+                  Feature `TemplateAnswers` on `/speech/jobs`.
         Drugs:
           type: array
           maxItems: 2000
@@ -1291,7 +1297,10 @@ components:
             required: [Prompt, Value, Uncertain]
             properties:
               Prompt: {type: string}
-              Value: {type: [string, 'null']}
+              Index: {type: [integer, 'null'], minimum: 0, description: 'The prompt''s place in the `TemplatePrompts` sent, from 0: the field is matched by it, since `Prompt` may have had an identifier taken out. Feature `TemplateAnswers`.'}
+              Value: {type: [string, 'null'], description: 'One answer; null when not said, and for a prompt with `Several`.'}
+              Values: {type: [array, 'null'], items: {type: string}, description: 'For a prompt with `Several`: each option said, as sent; empty when none was. Null for any other. Feature `TemplateAnswers`.'}
+              OptionIndexes: {type: [array, 'null'], items: {type: integer, minimum: 0}, description: 'For a pick list: the places in its `Options`, from 0, of what `Value` or `Values` name. Feature `TemplateAnswers`.'}
               Uncertain: {type: boolean}
               Quotes: {type: array, items: {$ref: '#/components/schemas/SpeechDraftQuote'}}
               Verified: {type: boolean, description: 'False for a prompt not spoken about too: it has no quote.'}

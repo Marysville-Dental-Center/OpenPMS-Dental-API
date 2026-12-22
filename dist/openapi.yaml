@@ -90082,7 +90082,9 @@ paths:
       description: 'For a `Ready` job (`409` `wrong_state`), by its author or a user who reviews for the author''s provider.
         The
 
-        kinds a job takes: `Summary` for `Note`, `Template` and `Ambient` jobs; each other kind for the job of the
+        kinds a job takes: `Summary` for `Note`, `Template` and `Ambient` jobs; `Template` for `Template` jobs and, with
+
+        Feature `TemplateAnswers` on `/speech/jobs`, for `Note` jobs; each other kind for the job of the
 
         same name (`TreatmentPlan`, `CompleteProcedure`, `NextSteps`, `LabSlip`, `Prescription`, `MedHistory`,
 
@@ -167492,6 +167494,12 @@ components:
                   type: string
                   maxLength: 255
                 description: The choices a pick-list prompt allows; empty for free text.
+              Several:
+                type:
+                - boolean
+                - 'null'
+                description: 'A pick list that takes several of its `Options` (they are then required): the draft''s field
+                  answers with `Values`. Feature `TemplateAnswers` on `/speech/jobs`.'
         Drugs:
           type: array
           maxItems: 2000
@@ -168018,10 +168026,35 @@ components:
             properties:
               Prompt:
                 type: string
+              Index:
+                type:
+                - integer
+                - 'null'
+                minimum: 0
+                description: 'The prompt''s place in the `TemplatePrompts` sent, from 0: the field is matched by it, since
+                  `Prompt` may have had an identifier taken out. Feature `TemplateAnswers`.'
               Value:
                 type:
                 - string
                 - 'null'
+                description: One answer; null when not said, and for a prompt with `Several`.
+              Values:
+                type:
+                - array
+                - 'null'
+                items:
+                  type: string
+                description: 'For a prompt with `Several`: each option said, as sent; empty when none was. Null for any other.
+                  Feature `TemplateAnswers`.'
+              OptionIndexes:
+                type:
+                - array
+                - 'null'
+                items:
+                  type: integer
+                  minimum: 0
+                description: 'For a pick list: the places in its `Options`, from 0, of what `Value` or `Values` name. Feature
+                  `TemplateAnswers`.'
               Uncertain:
                 type: boolean
               Quotes:

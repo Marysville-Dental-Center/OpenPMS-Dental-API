@@ -13,7 +13,8 @@ A **draft** of a job's result made from its transcript by a language model: a su
 **Make a draft of a kind from a job's transcript.**
 
 For a `Ready` job (`409` `wrong_state`), by its author or a user who reviews for the author's provider. The
-kinds a job takes: `Summary` for `Note`, `Template` and `Ambient` jobs; each other kind for the job of the
+kinds a job takes: `Summary` for `Note`, `Template` and `Ambient` jobs; `Template` for `Template` jobs and, with
+Feature `TemplateAnswers` on `/speech/jobs`, for `Note` jobs; each other kind for the job of the
 same name (`TreatmentPlan`, `CompleteProcedure`, `NextSteps`, `LabSlip`, `Prescription`, `MedHistory`,
 `Document`), `AmbientNote` for `Ambient`; none for `Perio`, `Conditions` and `Measurements`, which the
 client's own readers turn into data (`409` `no_draft_for_kind`). The lists a kind chooses from are required
