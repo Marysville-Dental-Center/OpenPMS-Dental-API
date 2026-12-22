@@ -114640,6 +114640,7 @@ components:
           description: Number of Procedures allowed for a discount plans Periapical X-Ray category
         AnnualMax:
           type: number
+          x-money: true
           description: Annual discount maximum for frequency limitations. -1 indicates blank or no annual max limitation
       x-key: DiscountPlanNum
     DiscountPlanCreate:
@@ -114699,6 +114700,7 @@ components:
           description: Number of Procedures allowed for a discount plans Periapical X-Ray category
         AnnualMax:
           type: number
+          x-money: true
           description: Annual discount maximum for frequency limitations. -1 indicates blank or no annual max limitation
       required:
       - Description
@@ -114897,6 +114899,7 @@ components:
           description: Number of Procedures allowed for a discount plans Periapical X-Ray category
         AnnualMax:
           type: number
+          x-money: true
           description: Annual discount maximum for frequency limitations. -1 indicates blank or no annual max limitation
     Disease:
       type: object
@@ -123387,9 +123390,6 @@ components:
         FailReason:
           type: string
           description: Why the message could not be sent; empty when it was sent.
-        IsAutomated:
-          type: boolean
-          description: Returns true if message was automated
       x-key: EmailMessageNum
       x-excluded-fields:
       - ProvNumWebMail
@@ -123480,9 +123480,6 @@ components:
         FailReason:
           type: string
           description: Why the message could not be sent; empty when it was sent.
-        IsAutomated:
-          type: boolean
-          description: Returns true if message was automated
       required:
       - SentOrReceived
     EmailMessageList:
@@ -123743,9 +123740,6 @@ components:
         FailReason:
           type: string
           description: Why the message could not be sent; empty when it was sent.
-        IsAutomated:
-          type: boolean
-          description: Returns true if message was automated
     EmailMessageWithAttachments:
       description: A message to record, with its attachments.
       allOf:
@@ -125656,6 +125650,7 @@ components:
           x-money: true
         MarketValue:
           type: number
+          x-money: true
         Location:
           type: string
           description: Freeform text
@@ -125723,6 +125718,7 @@ components:
           x-money: true
         MarketValue:
           type: number
+          x-money: true
         Location:
           type: string
           description: Freeform text
@@ -125800,6 +125796,7 @@ components:
           x-money: true
         MarketValue:
           type: number
+          x-money: true
         Location:
           type: string
           description: Freeform text
@@ -131629,10 +131626,6 @@ components:
           description: The time to export CCD
         IsEnabled:
           type: boolean
-        TimeOfDayExportCCDEnd:
-          type: string
-          format: duration-hms
-          pattern: ^-?\d{1,3}:\d{2}:\d{2}$
       x-key: HieClinicNum
     HieClinicCreate:
       type: object
@@ -131660,10 +131653,6 @@ components:
           description: The time to export CCD
         IsEnabled:
           type: boolean
-        TimeOfDayExportCCDEnd:
-          type: string
-          format: duration-hms
-          pattern: ^-?\d{1,3}:\d{2}:\d{2}$
       required:
       - PathExportCCD
     HieClinicList:
@@ -131708,10 +131697,6 @@ components:
           description: The time to export CCD
         IsEnabled:
           type: boolean
-        TimeOfDayExportCCDEnd:
-          type: string
-          format: duration-hms
-          pattern: ^-?\d{1,3}:\d{2}:\d{2}$
     HistAppointment:
       type: object
       description: 'A copy of an appointment as it was after a change: created, changed, missed, cancelled or deleted, with
@@ -147712,6 +147697,7 @@ components:
             on the account yet and will not affect the balance
         Principal:
           type: number
+          x-money: true
           description: For Debits, this is the principal charge amount. For Credits (version 2 only), then this is the credit
             amount
         Interest:
@@ -147818,6 +147804,7 @@ components:
             on the account yet and will not affect the balance
         Principal:
           type: number
+          x-money: true
           description: For Debits, this is the principal charge amount. For Credits (version 2 only), then this is the credit
             amount
         Interest:
@@ -147926,6 +147913,7 @@ components:
             on the account yet and will not affect the balance
         Principal:
           type: number
+          x-money: true
           description: For Debits, this is the principal charge amount. For Credits (version 2 only), then this is the credit
             amount
         Interest:
@@ -154638,7 +154626,7 @@ components:
           type:
           - string
           - 'null'
-          format: date-time
+          format: date
           description: Holds the DateTP for this procedure
         ClinicNum:
           type:
@@ -154749,7 +154737,7 @@ components:
           type:
           - string
           - 'null'
-          format: date-time
+          format: date
           description: Holds the DateTP for this procedure
         ClinicNum:
           type:
@@ -154862,7 +154850,7 @@ components:
           type:
           - string
           - 'null'
-          format: date-time
+          format: date
           description: Holds the DateTP for this procedure
         ClinicNum:
           type:
@@ -155100,7 +155088,7 @@ components:
           type:
           - string
           - 'null'
-          format: date-time
+          format: date
           description: The date that the procedure was originally treatment planned. Does not change when marked complete
         SiteNum:
           type:
@@ -156125,7 +156113,7 @@ components:
           type:
           - string
           - 'null'
-          format: date-time
+          format: date
           description: The date that the procedure was originally treatment planned. Does not change when marked complete
         SiteNum:
           type:
@@ -156638,7 +156626,7 @@ components:
           type:
           - string
           - 'null'
-          format: date-time
+          format: date
           description: The date that the procedure was originally treatment planned. Does not change when marked complete
         SiteNum:
           type:
@@ -173944,7 +173932,7 @@ components:
           type:
           - string
           - 'null'
-          format: date-time
+          format: date
           description: Optional. Set to 0001-01-01 for no date. If a date is assigned, then this list will also be available
             from the date section
         IsRepeating:
@@ -174048,7 +174036,7 @@ components:
           type:
           - string
           - 'null'
-          format: date-time
+          format: date
           description: Optional. Set to 0001-01-01 for no date. If a date is assigned, then this list will also be available
             from the date section
         IsRepeating:
@@ -174125,7 +174113,7 @@ components:
           type:
           - string
           - 'null'
-          format: date-time
+          format: date
           description: Optional. Set to 0001-01-01 for no date. If a date is assigned, then this list will also be available
             from the date section
         IsRepeating:
@@ -175484,7 +175472,7 @@ components:
           type:
           - string
           - 'null'
-          format: date-time
+          format: date
           description: The date of the treatment plan
         Heading:
           type: string
@@ -175703,7 +175691,7 @@ components:
           type:
           - string
           - 'null'
-          format: date-time
+          format: date
           description: The date of the treatment plan
         Heading:
           type: string
@@ -175841,7 +175829,7 @@ components:
           type:
           - string
           - 'null'
-          format: date-time
+          format: date
           description: The date of the treatment plan
         Heading:
           type: string

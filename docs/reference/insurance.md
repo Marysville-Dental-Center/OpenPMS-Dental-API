@@ -1525,7 +1525,7 @@ Request body (`application/json`): [ClaimPaymentEntry](#claimpaymententry)
 
 Feature `ClaimSeatDate` (decision 2026-12-19). What the implementation does by itself when a seat code is completed, done now by a person, or a person's choice to send the claim without the seat. `On` `Seat`: a seat procedure of the hold's code group, completed, of the same patient, its teeth overlapping the held procedures' and dated on or after their preparation (`SeatProcNum`, or the one that matches); `409` `seat_not_completed` when none does. `On` `PrepDate`: the claims keep their dates, the preparation's. `ProcNums` releases only those of the hold's procedures (a crown seated before the others); left out, all that match (`Seat`) or all (`PrepDate`). **The release**, the same by hand and by the implementation: the released procedures are split onto claims of their own first when their claims hold others still waiting (`splitClaim`, the program's `InsertSplitClaim`, on each of their claims); then each claim of them that is not a pre-authorization and is `U`, `W`, `H` or `I` is dated and set as the program's multi-visit groups do it when their last procedure is completed (`ProcMultiVisits.UpdateGroupForProc`): for `Seat`, every row's `ProcDate` and the claim's `DateService` the seat procedure's date; the status `W` (with `DateSent` today, as a new claim waiting to send has it), or `H` for a claim not primary when a primary claim is on the same procedures; its estimates computed again for its new date as Edit Claim's OK recalculates them (`Claims.CalculateAndUpdate`), so a seat in another benefit year counts there; and the security log Edit Claim's save writes ("Claim saved for", the claim's edit permission) under the caller. The chart's and the ledger's procedure dates do not change. The hold is released for those procedures and its alerts resolved. The `ClaimSubmission` job then sends the claim waiting to send. `409` `claim_not_held` when the claim has no waiting procedures. Emits `claim.seathold.released` and `claim.updated` for each claim written. A claim another user holds open in Edit Claim is refused (`409` `claim_in_edit`), as the implementation's own release skips it until the next pass; the caller's own open Edit Claim (the window that calls this, after saving its changes with `saveClaimEdit`) is never refused.
 
-Operation: `releaseClaimSeatHold` · since 1.0 · permission: `ClaimEdit` · billing write (see the proposal, section 8)
+Operation: `releaseClaimSeatHold` · since 1.0 · permission: `ClaimSend` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1660,9 +1660,9 @@ Request body (`application/json`): object
 
 **Move some of a claim's procedures to a new claim.**
 
-The listed procedures leave this claim for a new claim of the same type, coverage and dates; both claims' totals are recomputed. Refused with 409 if a listed procedure is not on the claim, has a payment attached, or would leave the claim empty. With the feature `ClaimsArea`, as the program's `InsertSplitClaim` does it, step for step. Then, as Edit Claim's Split does right after (decision 2026-12-17, S13), inside this operation: `ProcMultiVisits.UpdateGroupForProc` for each procedure of the patient's rows, moved and remaining (each claim of a group's procedures in `U`, `W`, `I` or `H` and not a preauthorization set `I` while a procedure of it is in process, else `W` or `H`, with its rows' `ProcDate` and its `DateService`), and the new claim's `ClaimStatus` `I` set to `W` when none of its procedures is in process, the one field the program's following `Claims.Update` of the new claim changes; so no follow-up save is needed and none is made (no security log, as the program writes none). The original claim's own `I` to `W` stays the window's, saved at its OK.
+The listed procedures leave this claim for a new claim of the same type, coverage and dates; both claims' totals are recomputed. Refused with 409 if a listed procedure is not on the claim, has a payment attached, or would leave the claim empty. With the feature `ClaimsArea`, as the program's `InsertSplitClaim` does it, step for step. Then, as Edit Claim's Split does right after (decision 2026-12-17, S13), inside this operation: `ProcMultiVisits.UpdateGroupForProc` for each procedure of the patient's rows, moved and remaining (each claim of a group's procedures in `U`, `W`, `I` or `H` and not a preauthorization set `I` while a procedure of it is in process, else `W` or `H`, with its rows' `ProcDate` and its `DateService`), and the new claim's `ClaimStatus` `I` set to `W` when none of its procedures is in process, the one field the program's following `Claims.Update` of the new claim changes; so no follow-up save is needed and none is made (no security log, as the program writes none). The original claim's own `I` to `W` stays the window's, saved at its OK. Any signed-in user may split a claim not yet sent, as in the program; a sent or received claim needs `ClaimSentEdit` (`PreAuthSentEdit` for a preauthorization) for its `DateSent`, else 403.
 
-Operation: `splitClaim` · since 1.0 · permission: `ClaimEdit` · billing write (see the proposal, section 8)
+Operation: `splitClaim` · since 1.0 · permission: any signed-in user · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1688,7 +1688,7 @@ Request body (`application/json`): object
 
 Feature `ClaimSeatDate` (decision 2026-12-19). A person's answer to the not-booked or seat-missed alert when the patient will come back for the seat later: the hold's `WaitFrom` becomes today, the appointment it last saw booked is forgotten, and its open alert is resolved; the not-booked alert is raised again only when `Workflow.SeatDate.NotBookedDays` more days pass with no seat booked. Writes nothing in the practice database. `409` `claim_not_held` when the claim has no waiting procedures. Emits `claim.seathold.updated`.
 
-Operation: `waitClaimSeatHold` · since 1.0 · permission: `ClaimEdit`
+Operation: `waitClaimSeatHold` · since 1.0 · permission: `ClaimSend`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2813,7 +2813,7 @@ Operation: `listInsPlans` · since 1.0 · permission: `FamilyModule` or `ClaimVi
 
 A plan is shared by everyone the employer or group covers; a subscriber joins it through an `inssubs` record. Fields left out take the practice's defaults (claim form, coordination-of-benefits rule, whether claims show the usual fee). `PlanType` is `""` (category percentage), `p` (PPO), `f` (flat copay) or `c` (capitation). `AllowedFeeSched` must be an out-of-network fee schedule and `BillingType` a billing-type definition; ortho auto-claim fields are refused unless ortho is turned on and `OrthoType` is `InitialPlusPeriodic`. An insurance-benefit verification record is created for the plan.
 
-Operation: `createInsPlan` · since 1.0 · permission: `InsPlanCreate`
+Operation: `createInsPlan` · since 1.0 · permission: `InsPlanEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2929,7 +2929,7 @@ Operation: `listInsSubs` · since 1.0 · permission: `FamilyModule` or `ClaimVie
 
 Records that a person (`Subscriber`, a `PatNum`) holds a plan with this member ID. It gives nobody coverage until a `patplans` record attaches a patient. `ReleaseInfo` defaults to true and `AssignBen` to the practice's setting.
 
-Operation: `createInsSub` · since 1.0 · permission: `InsPlanCreateSub`
+Operation: `createInsSub` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -3213,7 +3213,7 @@ Operation: `listPatPlans` · since 1.0 · permission: `FamilyModule` or `ClaimVi
 
 Covers a patient under a subscriber's plan, with the patient's `Relationship` to the subscriber. `Ordinal` defaults to the next free position; giving the position of an existing coverage moves that coverage and the ones after it down. Refused with 409 if the patient is already covered through this subscriber. An enrollment verification record is created. The patient's `HasIns` is set and their appointments that are not complete, broken or notes carry the primary and secondary dental plans (`InsPlan1`, `InsPlan2`), as the client does. `IsPending` marks coverage a patient reported that staff have not yet checked. The insurance estimates of the patient's procedures that are not completed are recomputed by the Open PMS client when it next opens the patient, as for treatment-planned procedures; claims and the ledger do not change.
 
-Operation: `createPatPlan` · since 1.0 · permission: `InsPlanAddPat` or `PatPlanCreate`
+Operation: `createPatPlan` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -4382,7 +4382,7 @@ Discount plans will automatically create adjustments when procedures are complet
 | `PerioFreqLimit` | integer (int32) | Number of Procedures allowed for a discount plans Periodontal category |
 | `LimitedExamFreqLimit` | integer (int32) | Number of Procedures allowed for a discount plans Limited Exam category |
 | `PAFreqLimit` | integer (int32) | Number of Procedures allowed for a discount plans Periapical X-Ray category |
-| `AnnualMax` | number | Annual discount maximum for frequency limitations. -1 indicates blank or no annual max limitation |
+| `AnnualMax` | number, money | Annual discount maximum for frequency limitations. -1 indicates blank or no annual max limitation |
 
 ### DiscountPlanCreate
 
@@ -4402,7 +4402,7 @@ Fields for a new DiscountPlan.
 | `PerioFreqLimit` | integer (int32) | Number of Procedures allowed for a discount plans Periodontal category |
 | `LimitedExamFreqLimit` | integer (int32) | Number of Procedures allowed for a discount plans Limited Exam category |
 | `PAFreqLimit` | integer (int32) | Number of Procedures allowed for a discount plans Periapical X-Ray category |
-| `AnnualMax` | number | Annual discount maximum for frequency limitations. -1 indicates blank or no annual max limitation |
+| `AnnualMax` | number, money | Annual discount maximum for frequency limitations. -1 indicates blank or no annual max limitation |
 
 ### DiscountPlanList
 
@@ -4474,7 +4474,7 @@ The DiscountPlan fields to change; fields left out keep their value.
 | `PerioFreqLimit` | integer (int32) | Number of Procedures allowed for a discount plans Periodontal category |
 | `LimitedExamFreqLimit` | integer (int32) | Number of Procedures allowed for a discount plans Limited Exam category |
 | `PAFreqLimit` | integer (int32) | Number of Procedures allowed for a discount plans Periapical X-Ray category |
-| `AnnualMax` | number | Annual discount maximum for frequency limitations. -1 indicates blank or no annual max limitation |
+| `AnnualMax` | number, money | Annual discount maximum for frequency limitations. -1 indicates blank or no annual max limitation |
 
 ### EobAttach
 

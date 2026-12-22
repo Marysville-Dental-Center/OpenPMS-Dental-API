@@ -22,7 +22,7 @@ COMMON = "common.yaml#/components"
 CREDENTIAL = re.compile(r"^(Password|.*PassHash|.*PasswordHash|.*KeyHash|.*ApiKey|.*APIKey|.*Secret.*|.*Token|"
                         r"SecurityHash|LogHash|ChartLetterHash|.*PrivateKey.*|.*Salt)$")
 MONEY = re.compile(r"(Fee|Amt|Amount|Price|Charge|Bal|Balance|Pay(?!Plan|Type|Num)|WriteOff|InsEst|Copay|Deductible|"
-                   r"Cost|Discount|Est$|Total|Paid|Owed|Due)", re.I)
+                   r"Cost|Discount|Est$|Total|Paid|Owed|Due|^MarketValue$|^Principal$|^AnnualMax$)", re.I)
 INT32 = {"int": (None, None), "short": (-32768, 32767), "byte": (0, 255), "sbyte": (-128, 127)}
 
 # ---------------------------------------------------------------- reading C#
@@ -105,7 +105,7 @@ def read_tables(opms):
                         attrs.append(s)
                         continue
                     code = re.sub(r"\s*//(?!/).*$", "", s)
-                    fm = re.match(r"^public\s+([\w<>\[\],\. ?]+?)\s+(\w+)\s*(=.*)?;$", code)
+                    fm = re.match(r"^public\s+([\w<>\[\],\. ?]+?)\s+(\w+)\s*(=(?!>).*)?;$", code)  # `=>` is computed, no column
                     if fm and "(" not in fm.group(1):
                         fields.append({"type": fm.group(1).strip(), "name": fm.group(2),
                                        "summary": strip_xml(" ".join(doc)), "attrs": " ".join(attrs)})
@@ -150,7 +150,9 @@ def field_schema(f, enums, used_enums, warnings, cls):
     elif base in ("string", "String"):
         sch = {"type": "string"}
     elif base == "DateTime":
-        dt = special in ("DateT", "DateTEntry", "DateTEntryEditable", "TimeStamp") or re.search(r"DateT(?![a-z])|DateTime|TStamp", name)
+        # DateTP (treatment planned) and DateTL (task list) are dates: their T is a word's, not "time".
+        dt = special in ("DateT", "DateTEntry", "DateTEntryEditable", "TimeStamp") or (
+            name not in ("DateTP", "DateTL") and re.search(r"DateT(?![a-z])|DateTime|TStamp", name))
         sch = {"type": "string", "format": "date-time" if dt else "date"}
         nullable = True
     elif base == "TimeSpan":

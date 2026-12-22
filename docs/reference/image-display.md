@@ -140,6 +140,8 @@ Operation: `listImageAdjustPresets` · since 1.0 · permission: any signed-in us
 
 **Create a image adjustment preset.**
 
+Last in the list unless `ItemOrder` is sent. Entered in the security log.
+
 Operation: `createImageAdjustPreset` · since 1.0 · permission: `ImageAdjustPresets`
 
 | Parameter | In | Type | Notes |
@@ -180,12 +182,15 @@ Operation: `getImageAdjustPreset` · since 1.0 · permission: any signed-in user
 
 **Update a image adjustment preset: only the fields sent change.**
 
+A new name, and new adjustments, are entered in the security log.
+
 Operation: `updateImageAdjustPreset` · since 1.0 · permission: `ImageAdjustPresets`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ImageAdjustPresetNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ImageAdjustPresetUpdate](#imageadjustpresetupdate)
 
@@ -203,6 +208,8 @@ Request body (`application/json`): [ImageAdjustPresetUpdate](#imageadjustpresetu
 ### `DELETE /imageadjustpresets/{ImageAdjustPresetNum}`
 
 **Delete a image adjustment preset.**
+
+Entered in the security log.
 
 Operation: `deleteImageAdjustPreset` · since 1.0 · permission: `ImageAdjustPresets`
 
@@ -373,6 +380,29 @@ Request body (`application/json`): [ImagingDeviceCreate](#imagingdevicecreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /imagingdevices/Reorder`
+
+**Move imaging devices in their list.**
+
+Sets `ItemOrder`, the place, of each row sent; the others keep theirs. Everything is checked before the first write, and an error names its item by place (`Items[3].ImagingDeviceNum`). A row already at its place is not written. Emits the updated event for each row written.
+
+Operation: `reorderImagingDevices` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Moved. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /imagingdevices/{ImagingDeviceNum}`
 
 **Get one imaging device.**
@@ -401,6 +431,7 @@ Operation: `updateImagingDevice` · since 1.0 · permission: `Setup`
 |---|---|---|---|
 | `ImagingDeviceNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ImagingDeviceUpdate](#imagingdeviceupdate)
 
@@ -418,6 +449,8 @@ Request body (`application/json`): [ImagingDeviceUpdate](#imagingdeviceupdate)
 ### `DELETE /imagingdevices/{ImagingDeviceNum}`
 
 **Delete a imaging device.**
+
+Its shared capture settings go with it.
 
 Operation: `deleteImagingDevice` · since 1.0 · permission: `Setup`
 

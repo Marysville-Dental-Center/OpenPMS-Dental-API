@@ -285,9 +285,9 @@ Operation: `deleteInsPending` · since 1.0 · permission: `InsPlanEdit`
 
 **Turn pending insurance into a plan, a subscriber and the patient's coverage.**
 
-Uses the carrier and plan given, or creates them (a `CarrierNum` of 0 creates a carrier from the entry's name and phone; a `PlanNum` of 0 creates a plan with its group, employer and default benefits), reuses the subscriber's subscription to the plan or creates one with the entry's member ID, and covers the patient at `Ordinal`, moving other coverage down. Entries of family members for the same insurance (`AlsoInsPendingNums`) are covered on the same subscription. The entries are then deleted. Needs `PatPlanCreate`, plus `CarrierCreate` to create a carrier, `InsPlanCreate` to create a plan, or `InsPlanEdit` to use an existing one. 409 if the entry was already converted; 422 if the entry is not usable (no carrier name for a new carrier, no member ID). Emits `inspending.deleted` and the created and updated events of the records it makes.
+Uses the carrier and plan given, or creates them (a `CarrierNum` of 0 creates a carrier from the entry's name and phone; a `PlanNum` of 0 creates a plan with its group, employer and default benefits), reuses the subscriber's subscription to the plan or creates one with the entry's member ID, and covers the patient at `Ordinal`, moving other coverage down. Entries of family members for the same insurance (`AlsoInsPendingNums`) are covered on the same subscription. The entries are then deleted. Needs `InsPlanEdit`, plus `CarrierCreate` to create a carrier. 409 if the entry was already converted; 422 if the entry is not usable (no carrier name for a new carrier, no member ID). Emits `inspending.deleted` and the created and updated events of the records it makes.
 
-Operation: `convertInsPending` · since 1.0 · permission: `PatPlanCreate`
+Operation: `convertInsPending` · since 1.0 · permission: `InsPlanEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

@@ -1849,7 +1849,7 @@ These are copies of procedures that are attached to saved treatment plans. The P
 | `FeeAllowed` | number, money | The amount primary insurance allows. Should be the exact amount in the FormClaimProc allowed amount field. May be either the PPO fee or the out of network allowed fee |
 | `TaxAmt` | number, money | Holds the Sales Tax estimate for this procedure. Used to review history when being reviewed by accounting. In the Treatment Plan, this represents an estimate and a record for pre-payments |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Holds the ProvNum for this procedure's provider |
-| `DateTP` | string (date-time), or null | Holds the DateTP for this procedure |
+| `DateTP` | string (date), or null | Holds the DateTP for this procedure |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Holds the ClinicNum for this procedure's clinic |
 | `CatPercUCR` | number | The UCR fee for the procedure. Cannot be changed by the user |
 
@@ -1878,7 +1878,7 @@ Fields for a new ProcTP.
 | `FeeAllowed` | number, money | The amount primary insurance allows. Should be the exact amount in the FormClaimProc allowed amount field. May be either the PPO fee or the out of network allowed fee |
 | `TaxAmt` | number, money | Holds the Sales Tax estimate for this procedure. Used to review history when being reviewed by accounting. In the Treatment Plan, this represents an estimate and a record for pre-payments |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Holds the ProvNum for this procedure's provider |
-| `DateTP` | string (date-time), or null | Holds the DateTP for this procedure |
+| `DateTP` | string (date), or null | Holds the DateTP for this procedure |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Holds the ClinicNum for this procedure's clinic |
 | `CatPercUCR` | number | The UCR fee for the procedure. Cannot be changed by the user |
 
@@ -1913,7 +1913,7 @@ The ProcTP fields to change; fields left out keep their value.
 | `FeeAllowed` | number, money | The amount primary insurance allows. Should be the exact amount in the FormClaimProc allowed amount field. May be either the PPO fee or the out of network allowed fee |
 | `TaxAmt` | number, money | Holds the Sales Tax estimate for this procedure. Used to review history when being reviewed by accounting. In the Treatment Plan, this represents an estimate and a record for pre-payments |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Holds the ProvNum for this procedure's provider |
-| `DateTP` | string (date-time), or null | Holds the DateTP for this procedure |
+| `DateTP` | string (date), or null | Holds the DateTP for this procedure |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Holds the ClinicNum for this procedure's clinic |
 | `CatPercUCR` | number | The UCR fee for the procedure. Cannot be changed by the user |
 
@@ -1958,7 +1958,7 @@ Database table is procedurelog. A procedure for a patient. Can be treatment plan
 | `BaseUnits` | integer (int32) | Base units used for some billing codes. Default is 0. No UI for this field. It is only edited in the ProcedureCode window. The database maint tool changes BaseUnits of all procedures to match that of the procCode. Not sure yet what it's for |
 | `StartTime` | integer (int32) | Start time in military. Doesn't seem to affect sorting in the ProgressNotes, although we could do that some day |
 | `StopTime` | integer (int32) | Stop time in military. No longer used, but not deleting just in case someone has critical information stored here |
-| `DateTP` | string (date-time), or null | The date that the procedure was originally treatment planned. Does not change when marked complete |
+| `DateTP` | string (date), or null | The date that the procedure was originally treatment planned. Does not change when marked complete |
 | `SiteNum` | integer (int64), or null | refers to `site.SiteNum` · FK to site.SiteNum |
 | `HideGraphics` | boolean | Set to true to hide the chart graphics for this procedure. For example, a crown was done, but then tooth extracted |
 | `CanadianTypeCodes` | string | F16, up to 5 char. One or more of the following: A=Repair of a prior service, B=Temporary placement, C=TMJ, E=Implant, L=Appliance lost, S=Appliance stolen, X=none of the above. Blank is equivalent to X for claim output, but one value will not be automatically converted to the other in this table. That will allow us to track user entry for procedurecode.IsProsth |
@@ -2308,7 +2308,7 @@ Fields for a new Procedure.
 | `BaseUnits` | integer (int32) | Base units used for some billing codes. Default is 0. No UI for this field. It is only edited in the ProcedureCode window. The database maint tool changes BaseUnits of all procedures to match that of the procCode. Not sure yet what it's for |
 | `StartTime` | integer (int32) | Start time in military. Doesn't seem to affect sorting in the ProgressNotes, although we could do that some day |
 | `StopTime` | integer (int32) | Stop time in military. No longer used, but not deleting just in case someone has critical information stored here |
-| `DateTP` | string (date-time), or null | The date that the procedure was originally treatment planned. Does not change when marked complete |
+| `DateTP` | string (date), or null | The date that the procedure was originally treatment planned. Does not change when marked complete |
 | `SiteNum` | integer (int64), or null | refers to `site.SiteNum` · FK to site.SiteNum |
 | `HideGraphics` | boolean | Set to true to hide the chart graphics for this procedure. For example, a crown was done, but then tooth extracted |
 | `CanadianTypeCodes` | string | F16, up to 5 char. One or more of the following: A=Repair of a prior service, B=Temporary placement, C=TMJ, E=Implant, L=Appliance lost, S=Appliance stolen, X=none of the above. Blank is equivalent to X for claim output, but one value will not be automatically converted to the other in this table. That will allow us to track user entry for procedurecode.IsProsth |
@@ -2377,7 +2377,7 @@ The Procedure fields to change; fields left out keep their value.
 | `BaseUnits` | integer (int32) | Base units used for some billing codes. Default is 0. No UI for this field. It is only edited in the ProcedureCode window. The database maint tool changes BaseUnits of all procedures to match that of the procCode. Not sure yet what it's for |
 | `StartTime` | integer (int32) | Start time in military. Doesn't seem to affect sorting in the ProgressNotes, although we could do that some day |
 | `StopTime` | integer (int32) | Stop time in military. No longer used, but not deleting just in case someone has critical information stored here |
-| `DateTP` | string (date-time), or null | The date that the procedure was originally treatment planned. Does not change when marked complete |
+| `DateTP` | string (date), or null | The date that the procedure was originally treatment planned. Does not change when marked complete |
 | `SiteNum` | integer (int64), or null | refers to `site.SiteNum` · FK to site.SiteNum |
 | `HideGraphics` | boolean | Set to true to hide the chart graphics for this procedure. For example, a crown was done, but then tooth extracted |
 | `CanadianTypeCodes` | string | F16, up to 5 char. One or more of the following: A=Repair of a prior service, B=Temporary placement, C=TMJ, E=Implant, L=Appliance lost, S=Appliance stolen, X=none of the above. Blank is equivalent to X for claim output, but one value will not be automatically converted to the other in this table. That will allow us to track user entry for procedurecode.IsProsth |
@@ -2466,7 +2466,7 @@ Stores all treatment plans, including Active, Inactive, and Saved treatment plan
 |---|---|---|
 | `TreatPlanNum` | integer (int64) | read-only · Primary key |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
-| `DateTP` | string (date-time), or null | The date of the treatment plan |
+| `DateTP` | string (date), or null | The date of the treatment plan |
 | `Heading` | string | The heading that shows at the top of the treatment plan. Usually 'Proposed Treatment Plan' |
 | `Note` | string | A note specific to this treatment plan that shows at the bottom |
 | `Signature` | string | read-only · The encrypted and bound signature in base64 format. The signature is bound to the concatenation of the tp Note, DateTP, and to each proctp Descript and PatAmt |
@@ -2530,7 +2530,7 @@ Fields for a new TreatPlan.
 | Field | Type | Notes |
 |---|---|---|
 | `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
-| `DateTP` | string (date-time), or null | The date of the treatment plan |
+| `DateTP` | string (date), or null | The date of the treatment plan |
 | `Heading` | string | The heading that shows at the top of the treatment plan. Usually 'Proposed Treatment Plan' |
 | `Note` | string | A note specific to this treatment plan that shows at the bottom |
 | `ResponsParty` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. Can be 0. The patient responsible for approving the treatment. Public health field not visible to everyone else |
@@ -2567,7 +2567,7 @@ The TreatPlan fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
-| `DateTP` | string (date-time), or null | The date of the treatment plan |
+| `DateTP` | string (date), or null | The date of the treatment plan |
 | `Heading` | string | The heading that shows at the top of the treatment plan. Usually 'Proposed Treatment Plan' |
 | `Note` | string | A note specific to this treatment plan that shows at the bottom |
 | `ResponsParty` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. Can be 0. The patient responsible for approving the treatment. Public health field not visible to everyone else |

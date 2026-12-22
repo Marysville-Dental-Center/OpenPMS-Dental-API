@@ -2123,7 +2123,7 @@ A folder of tasks, which may hold other lists (`Parent`; none for the main trunk
 | `TaskListNum` | integer (int64) | read-only · Primary key |
 | `Descript` | string | The description of this tasklist. Might be very long, but not usually |
 | `Parent` | integer (int64), or null | refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum The parent task list to which this task list is assigned. If zero, then this task list is on the main trunk of one of the sections |
-| `DateTL` | string (date-time), or null | Optional. Set to 0001-01-01 for no date. If a date is assigned, then this list will also be available from the date section |
+| `DateTL` | string (date), or null | Optional. Set to 0001-01-01 for no date. If a date is assigned, then this list will also be available from the date section |
 | `IsRepeating` | boolean | True if it is to show in the repeating section. There should be no date. All children should also be set to IsRepeating=true |
 | `DateType` | [TaskDateType](enums.md#taskdatetype) | None, Day, Week, Month. If IsRepeating, then setting to None effectively disables the repeating feature |
 | `FromNum` | integer (int64), or null | read-only · refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum If this is derived from a repeating list, then this will hold the TaskListNum of that list. It helps automate the adding and deleting of lists. It might be deleted automatically if no tasks are marked complete |
@@ -2158,7 +2158,7 @@ Fields for a new TaskList.
 |---|---|---|
 | `Descript` | string | **required** · The description of this tasklist. Might be very long, but not usually |
 | `Parent` | integer (int64), or null | refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum The parent task list to which this task list is assigned. If zero, then this task list is on the main trunk of one of the sections |
-| `DateTL` | string (date-time), or null | Optional. Set to 0001-01-01 for no date. If a date is assigned, then this list will also be available from the date section |
+| `DateTL` | string (date), or null | Optional. Set to 0001-01-01 for no date. If a date is assigned, then this list will also be available from the date section |
 | `IsRepeating` | boolean | True if it is to show in the repeating section. There should be no date. All children should also be set to IsRepeating=true |
 | `DateType` | [TaskDateType](enums.md#taskdatetype) | None, Day, Week, Month. If IsRepeating, then setting to None effectively disables the repeating feature |
 | `ObjectType` | [TaskObjectType](enums.md#taskobjecttype) | 0=none, 1=Patient, 2=Appointment. More will be added later. If a type is selected, then this list will be visible in the appropriate places for attaching the correct type of object. The type is not copied to a task when created. Tasks in this list do not have to be of the same type. You can only attach an object to a task, not a tasklist |
@@ -2181,7 +2181,7 @@ The TaskList fields to change; fields left out keep their value.
 |---|---|---|
 | `Descript` | string | The description of this tasklist. Might be very long, but not usually |
 | `Parent` | integer (int64), or null | refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum The parent task list to which this task list is assigned. If zero, then this task list is on the main trunk of one of the sections |
-| `DateTL` | string (date-time), or null | Optional. Set to 0001-01-01 for no date. If a date is assigned, then this list will also be available from the date section |
+| `DateTL` | string (date), or null | Optional. Set to 0001-01-01 for no date. If a date is assigned, then this list will also be available from the date section |
 | `IsRepeating` | boolean | True if it is to show in the repeating section. There should be no date. All children should also be set to IsRepeating=true |
 | `DateType` | [TaskDateType](enums.md#taskdatetype) | None, Day, Week, Month. If IsRepeating, then setting to None effectively disables the repeating feature |
 | `ObjectType` | [TaskObjectType](enums.md#taskobjecttype) | 0=none, 1=Patient, 2=Appointment. More will be added later. If a type is selected, then this list will be visible in the appropriate places for attaching the correct type of object. The type is not copied to a task when created. Tasks in this list do not have to be of the same type. You can only attach an object to a task, not a tasklist |

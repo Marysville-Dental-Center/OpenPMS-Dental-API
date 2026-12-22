@@ -1143,7 +1143,6 @@ For one clinic, whether summaries of care are exported automatically for a healt
 | `PathExportCCD` | string | The path to export CCD. This field will not be blank when enabled |
 | `TimeOfDayExportCCD` | string (duration-hms) | The time to export CCD |
 | `IsEnabled` | boolean |  |
-| `TimeOfDayExportCCDEnd` | string (duration-hms) |  |
 
 ### HieClinicCreate
 
@@ -1156,7 +1155,6 @@ Fields for a new HieClinic.
 | `PathExportCCD` | string | **required** · The path to export CCD. This field will not be blank when enabled |
 | `TimeOfDayExportCCD` | string (duration-hms) | The time to export CCD |
 | `IsEnabled` | boolean |  |
-| `TimeOfDayExportCCDEnd` | string (duration-hms) |  |
 
 ### HieClinicList
 
@@ -1177,7 +1175,6 @@ The HieClinic fields to change; fields left out keep their value.
 | `PathExportCCD` | string | The path to export CCD. This field will not be blank when enabled |
 | `TimeOfDayExportCCD` | string (duration-hms) | The time to export CCD |
 | `IsEnabled` | boolean |  |
-| `TimeOfDayExportCCDEnd` | string (duration-hms) |  |
 
 ### NextLink
 

@@ -285,7 +285,7 @@ One piece of equipment with its serial number, purchase and sale dates, cost and
 | `DatePurchased` | string (date), or null | Date when this corporation obtained the equipment. Always has a valid value |
 | `DateSold` | string (date), or null | Normally 01-01-0001 if equipment still in possession. Once sold, a date will be present |
 | `PurchaseCost` | number, money |  |
-| `MarketValue` | number |  |
+| `MarketValue` | number, money |  |
 | `Location` | string | Freeform text |
 | `DateEntry` | string (date), or null | read-only · Security uses this date to lock older entries from accidental deletion. Date, no time |
 | `ProvNumCheckedOut` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Only filled in if equipment has been checked out, otherwise 0 |
@@ -306,7 +306,7 @@ Fields for a new Equipment.
 | `DatePurchased` | string (date), or null | Date when this corporation obtained the equipment. Always has a valid value |
 | `DateSold` | string (date), or null | Normally 01-01-0001 if equipment still in possession. Once sold, a date will be present |
 | `PurchaseCost` | number, money |  |
-| `MarketValue` | number |  |
+| `MarketValue` | number, money |  |
 | `Location` | string | Freeform text |
 | `ProvNumCheckedOut` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Only filled in if equipment has been checked out, otherwise 0 |
 | `DateCheckedOut` | string (date), or null | Only used when equipment has been checked out |
@@ -334,7 +334,7 @@ The Equipment fields to change; fields left out keep their value.
 | `DatePurchased` | string (date), or null | Date when this corporation obtained the equipment. Always has a valid value |
 | `DateSold` | string (date), or null | Normally 01-01-0001 if equipment still in possession. Once sold, a date will be present |
 | `PurchaseCost` | number, money |  |
-| `MarketValue` | number |  |
+| `MarketValue` | number, money |  |
 | `Location` | string | Freeform text |
 | `ProvNumCheckedOut` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Only filled in if equipment has been checked out, otherwise 0 |
 | `DateCheckedOut` | string (date), or null | Only used when equipment has been checked out |

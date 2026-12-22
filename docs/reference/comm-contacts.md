@@ -326,7 +326,7 @@ appeared since, the request is refused with `409` `duplicates_changed` so staff 
 contact already linked is `409`. The contact becomes a converted prospect (`LinkedHow: Created`).
 Emits `patient.created` and `comm.contact.updated`.
 
-Operation: `createCommContactPatient` · since 1.0 · permission: `PatientCreate`
+Operation: `createCommContactPatient` · since 1.0 · permission: `PatientEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

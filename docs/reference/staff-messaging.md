@@ -50,6 +50,29 @@ Request body (`application/json`): [SigButDefCreate](#sigbutdefcreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /sigbutdefs/Reorder`
+
+**Move messaging buttons in their list.**
+
+Sets `ButtonIndex`, the place, of each row sent; the others keep theirs. Everything is checked before the first write, and an error names its item by place (`Items[3].SigButDefNum`). A row already at its place is not written. Emits the updated event for each row written.
+
+Operation: `reorderSigButDefs` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Moved. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /sigbutdefs/{SigButDefNum}`
 
 **Get one messaging button.**
@@ -78,6 +101,7 @@ Operation: `updateSigButDef` · since 1.0 · permission: `Setup`
 |---|---|---|---|
 | `SigButDefNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SigButDefUpdate](#sigbutdefupdate)
 
@@ -155,6 +179,29 @@ Request body (`application/json`): [SigElementDefCreate](#sigelementdefcreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /sigelementdefs/Reorder`
+
+**Move messaging elements in their list.**
+
+Sets `ItemOrder`, the place, of each row sent; the others keep theirs. Everything is checked before the first write, and an error names its item by place (`Items[3].SigElementDefNum`). A row already at its place is not written. Emits the updated event for each row written.
+
+Operation: `reorderSigElementDefs` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Moved. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /sigelementdefs/{SigElementDefNum}`
 
 **Get one messaging element.**
@@ -183,6 +230,7 @@ Operation: `updateSigElementDef` · since 1.0 · permission: `Setup`
 |---|---|---|---|
 | `SigElementDefNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SigElementDefUpdate](#sigelementdefupdate)
 
@@ -341,7 +389,7 @@ One button of the messaging lights, in `ButtonIndex` order, that sends a set mes
 |---|---|---|
 | `SigButDefNum` | integer (int64) | read-only · Primary key |
 | `ButtonText` | string | The text on the button |
-| `ButtonIndex` | integer (int32) | 0-based index defines the order of the buttons |
+| `ButtonIndex` | integer (int32) | The button's position, 0 to 39; positions may be empty. |
 | `SynchIcon` | integer (int32) | 0=none, or 1-9. The cell in the 3x3 tic-tac-toe main program icon that is to be synched with this button. It will light up or clear whenever this button lights or clears |
 | `ComputerName` | string | Blank for the default buttons. Or contains the computer name for the buttons that override the defaults |
 | `SigElementDefNumUser` | integer (int64), or null | refers to `sigelementdef.SigElementDefNum` · FK to sigelementdef.SigElementDefNum |
@@ -355,7 +403,7 @@ Fields for a new SigButDef.
 | Field | Type | Notes |
 |---|---|---|
 | `ButtonText` | string | **required** · The text on the button |
-| `ButtonIndex` | integer (int32) | **required** · 0-based index defines the order of the buttons |
+| `ButtonIndex` | integer (int32) | **required** · The button's position, 0 to 39; positions may be empty. |
 | `SynchIcon` | integer (int32) | 0=none, or 1-9. The cell in the 3x3 tic-tac-toe main program icon that is to be synched with this button. It will light up or clear whenever this button lights or clears |
 | `ComputerName` | string | Blank for the default buttons. Or contains the computer name for the buttons that override the defaults |
 | `SigElementDefNumUser` | integer (int64), or null | refers to `sigelementdef.SigElementDefNum` · FK to sigelementdef.SigElementDefNum |
@@ -385,7 +433,7 @@ The SigButDef fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `ButtonText` | string | The text on the button |
-| `ButtonIndex` | integer (int32) | 0-based index defines the order of the buttons |
+| `ButtonIndex` | integer (int32) | The button's position, 0 to 39; positions may be empty. |
 | `SynchIcon` | integer (int32) | 0=none, or 1-9. The cell in the 3x3 tic-tac-toe main program icon that is to be synched with this button. It will light up or clear whenever this button lights or clears |
 | `ComputerName` | string | Blank for the default buttons. Or contains the computer name for the buttons that override the defaults |
 | `SigElementDefNumUser` | integer (int64), or null | refers to `sigelementdef.SigElementDefNum` · FK to sigelementdef.SigElementDefNum |
@@ -404,7 +452,7 @@ One item a message can be made of: a user, an extra (such as a room) or a short 
 | `SigElementType` | [SignalElementType](enums.md#signalelementtype) | 0=User,1=Extra,2=Message |
 | `SigText` | string | The text that shows for the element, like the user name or the two word message. No long text is stored here |
 | `Sound` | string | The sound played when the element is sent, a base64-encoded WAV file; empty for none. |
-| `ItemOrder` | integer (int32) | The order of this element within the list of the same type |
+| `ItemOrder` | integer (int32) | Its place among the elements of its type; last when not sent for a new one. |
 
 ### SigElementDefCreate
 
@@ -417,7 +465,7 @@ Fields for a new SigElementDef.
 | `SigElementType` | [SignalElementType](enums.md#signalelementtype) | **required** · 0=User,1=Extra,2=Message |
 | `SigText` | string | **required** · The text that shows for the element, like the user name or the two word message. No long text is stored here |
 | `Sound` | string | The sound played when the element is sent, a base64-encoded WAV file; empty for none. |
-| `ItemOrder` | integer (int32) | The order of this element within the list of the same type |
+| `ItemOrder` | integer (int32) | Its place among the elements of its type; last when not sent for a new one. |
 
 ### SigElementDefList
 
@@ -438,7 +486,7 @@ The SigElementDef fields to change; fields left out keep their value.
 | `SigElementType` | [SignalElementType](enums.md#signalelementtype) | 0=User,1=Extra,2=Message |
 | `SigText` | string | The text that shows for the element, like the user name or the two word message. No long text is stored here |
 | `Sound` | string | The sound played when the element is sent, a base64-encoded WAV file; empty for none. |
-| `ItemOrder` | integer (int32) | The order of this element within the list of the same type |
+| `ItemOrder` | integer (int32) | Its place among the elements of its type; last when not sent for a new one. |
 
 ### SigMessage
 

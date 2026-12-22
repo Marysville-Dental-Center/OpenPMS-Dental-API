@@ -77,6 +77,7 @@ Operation: `updateProcApptColor` · since 1.0 · permission: `Setup`
 |---|---|---|---|
 | `ProcApptColorNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ProcApptColorUpdate](#procapptcolorupdate)
 
@@ -288,6 +289,7 @@ Operation: `updateProcButtonQuick` · since 1.0 · permission: `Setup`
 |---|---|---|---|
 | `ProcButtonQuickNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ProcButtonQuickUpdate](#procbuttonquickupdate)
 
@@ -578,6 +580,29 @@ Request body (`application/json`): [QuestionDefCreate](#questiondefcreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /questiondefs/Reorder`
+
+**Move questionnaire questions in their list.**
+
+Sets `ItemOrder`, the place, of each row sent; the others keep theirs. Everything is checked before the first write, and an error names its item by place (`Items[3].QuestionDefNum`). A row already at its place is not written. Emits the updated event for each row written.
+
+Operation: `reorderQuestionDefs` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Moved. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /questiondefs/{QuestionDefNum}`
 
 **Get one questionnaire question.**
@@ -606,6 +631,7 @@ Operation: `updateQuestionDef` · since 1.0 · permission: `Setup`
 |---|---|---|---|
 | `QuestionDefNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [QuestionDefUpdate](#questiondefupdate)
 
@@ -1011,7 +1037,7 @@ A quick button in the Chart module that charts one code (`CodeValue`) on the sel
 | Field | Type | Notes |
 |---|---|---|
 | `ProcButtonQuickNum` | integer (int64) | read-only · Primary Key |
-| `Description` | string | Description used for display |
+| `Description` | string | The button's text; may be empty, for a gap between buttons. |
 | `CodeValue` | string | FK to procedurecode.ProcCode |
 | `Surf` | string | Surfaces |
 | `YPos` | integer (int32) | Zero based YPos, row number within panel |
@@ -1024,7 +1050,7 @@ Fields for a new ProcButtonQuick.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | **required** · Description used for display |
+| `Description` | string | The button's text; may be empty, for a gap between buttons. |
 | `CodeValue` | string | FK to procedurecode.ProcCode |
 | `Surf` | string | Surfaces |
 | `YPos` | integer (int32) | Zero based YPos, row number within panel |
@@ -1045,7 +1071,7 @@ The ProcButtonQuick fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | Description used for display |
+| `Description` | string | The button's text; may be empty, for a gap between buttons. |
 | `CodeValue` | string | FK to procedurecode.ProcCode |
 | `Surf` | string | Surfaces |
 | `YPos` | integer (int32) | Zero based YPos, row number within panel |
@@ -1126,7 +1152,7 @@ Fields for a new QuestionDef.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | **required** · The question as presented to the patient |
+| `Description` | string | The question as presented to the patient |
 | `ItemOrder` | integer (int32) | The order that the Questions will show |
 | `QuestType` | [QuestionType](enums.md#questiontype) | **required** |
 

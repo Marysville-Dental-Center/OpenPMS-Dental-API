@@ -1492,7 +1492,6 @@ One email sent, received or being written (`SentOrReceived`), with its addresses
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
 | `MsgType` | [EmailMessageSource](enums.md#emailmessagesource) | This is used to identify where in the program this message originated from. This is used for sent email messages |
 | `FailReason` | string | Why the message could not be sent; empty when it was sent. |
-| `IsAutomated` | boolean | Returns true if message was automated |
 
 Never returned: `ProvNumWebMail`.
 
@@ -1563,7 +1562,6 @@ The EmailMessage fields to change; fields left out keep their value.
 | `HtmlType` | [EmailType](enums.md#emailtype) |  |
 | `MsgType` | [EmailMessageSource](enums.md#emailmessagesource) | This is used to identify where in the program this message originated from. This is used for sent email messages |
 | `FailReason` | string | Why the message could not be sent; empty when it was sent. |
-| `IsAutomated` | boolean | Returns true if message was automated |
 
 ### EmailMessageWithAttachments
 
@@ -1598,7 +1596,6 @@ Fields for a new EmailMessage.
 | `HtmlType` | [EmailType](enums.md#emailtype) |  |
 | `MsgType` | [EmailMessageSource](enums.md#emailmessagesource) | This is used to identify where in the program this message originated from. This is used for sent email messages |
 | `FailReason` | string | Why the message could not be sent; empty when it was sent. |
-| `IsAutomated` | boolean | Returns true if message was automated |
 
 ### EmailOAuthClientList
 

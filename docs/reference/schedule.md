@@ -593,7 +593,7 @@ Operation: `listRecalls` · since 1.0 · permission: `AppointmentsModule` or `Fa
 
 Adds a recall, as the Open PMS program's Edit Recall window does. `RecallInterval` is the type's default interval when it is not sent; the dates stay blank until the patient's recalls are next synced (`synchRecalls`), which a client asks for after adding one. Entered in the security log; emits `recall.created`.
 
-Operation: `createRecall` · since 1.0 · permission: `RecallEdit`
+Operation: `createRecall` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -646,7 +646,7 @@ Operation: `listRecallList` · since 1.0 · permission: `AppointmentsModule`
 
 After a client changed the patient's `PatStatus` (it sends what the status was before; the API reads the status now). When it is now `Archived`, `Deceased`, `Inactive`, `NonPatient`, `Prospective` or `Deleted`, each of the patient's recalls that is enabled or has a due date is disabled with `DateDue` blank ("Recall disabled from the <From>."). When it became `Patient` from another status, each disabled recall is enabled again ("Recall re-enabled from the <From>.") and then the patient's recalls are synced (`synchRecalls`). Otherwise nothing changes. This is the Open PMS program's `Patients.UpdateRecalls`, and what its Family module does when it deletes a patient; the API does the same itself after its own writes of `PatStatus`. Each recall changed is entered in the security log (`RecallEdit`) and emits `recall.updated`. Feature `RecallsArea`.
 
-Operation: `applyPatientStatusToRecalls` · since 1.0 · permission: `PatientEdit` or `RecallEdit` or `AppointmentsModule`
+Operation: `applyPatientStatusToRecalls` · since 1.0 · permission: `PatientEdit` or `AppointmentsModule` or `FamilyModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -716,7 +716,7 @@ calls it after such changes it made itself. Each recall added or changed is ente
 (`RecallEdit`: "Recall added by Recall Sync.", "Recall updated by Recall Sync.", and the switch's
 lines) and emits `recall.created` or `recall.updated`.
 
-Operation: `synchRecalls` · since 1.0 · permission: `RecallEdit` or `AppointmentsModule`
+Operation: `synchRecalls` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -781,7 +781,7 @@ Operation: `synchAllRecalls` · since 1.0 · permission: `Setup`
 
 Each recall of the patient gets as `DateScheduled` the date of the patient's earliest `Scheduled` appointment starting after the start of today (practice time) that holds a procedure with a trigger code of the recall's type, else none, as the Open PMS program's `Recalls.SynchScheduledApptFull` sets it. An archived patient's recalls are left alone. The API does this itself after each of its own appointment writes (and as the last step of `synchRecalls`); a client calls it after appointment changes it made itself (an appointment made, moved, broken, deleted, set complete or sent to the unscheduled list, or procedures attached or detached). Emits `recall.updated` for each recall whose date changed; not entered in the security log, as in the program. Feature `RecallsArea`.
 
-Operation: `synchRecallsScheduled` · since 1.0 · permission: `RecallEdit` or `AppointmentsModule`
+Operation: `synchRecallsScheduled` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -824,7 +824,7 @@ Operation: `getRecall` · since 1.0 · permission: `AppointmentsModule` or `Fami
 
 Only the fields sent change. A new `RecallInterval` moves `DateDueCalc` on from `DatePrevious`, and `DateDue` with it when it was the calculated date and is not sent. Entered in the security log when anything changed; emits `recall.updated`.
 
-Operation: `updateRecall` · since 1.0 · permission: `RecallEdit`
+Operation: `updateRecall` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -850,7 +850,7 @@ Request body (`application/json`): [RecallUpdate](#recallupdate)
 
 Deletes the recall. Entered in the security log with its type and interval; emits `recall.deleted`. A recall that has a previous date is normally disabled instead; the program asks before deleting one.
 
-Operation: `deleteRecall` · since 1.0 · permission: `RecallEdit`
+Operation: `deleteRecall` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -873,7 +873,7 @@ Operation: `deleteRecall` · since 1.0 · permission: `RecallEdit`
 
 Sets `RecallStatus` (a definition in RecallUnschedStatus, or null for none) and, when `CommlogMode` is sent, adds a recall commlog for the patient with `CommlogNote`. Emits `recall.updated`, and `commlog.created` for the commlog. The practice's contact statuses combine as the Open PMS program's recall list combines them (`Recalls.UpdateStatus`; the preferences `RecallStatusEmailed`, `RecallStatusTexted` and `RecallStatusEmailedTexted`): the e-mailed status sent for a recall that is texted, or the texted status for one that is e-mailed, sets the e-mailed-and-texted status; a recall that is e-mailed and texted keeps it when one of those three, or none, is sent; an e-mailed recall keeps its status when none is sent (a text that failed after the e-mail went). A status the recall already has changes nothing and emits nothing. Not entered in the security log, as in the program.
 
-Operation: `setRecallStatus` · since 1.0 · permission: `RecallEdit`
+Operation: `setRecallStatus` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -899,7 +899,7 @@ Request body (`application/json`): object
 
 Changes the recall to `RecallTypeNum`, or, when it is left out, to the other of the practice's prophy and perio types (preferences), as the Set Perio and Set Prophy buttons of the Open PMS program's Recalls for Patient window do. The interval becomes the new type's default, and the patient's recalls are then synced (`synchRecalls`), which recalculates the dates. Refused with 409 if the patient already has a recall of the new type, and with 422 `recall_types_not_set_up` when the practice's prophy and perio types are not both set with at least one trigger each. A patient with neither recall gets a perio recall with `createRecall` (the perio type, its default interval). Entered in the security log.
 
-Operation: `switchRecallType` · since 1.0 · permission: `RecallEdit`
+Operation: `switchRecallType` · since 1.0 · permission: `AppointmentsModule` or `FamilyModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

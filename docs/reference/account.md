@@ -1994,7 +1994,7 @@ One of the dated charges attached to a payment plan. This has nothing to do with
 | `Guarantor` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum. The guarantor account that each charge will affect. Does not have to match the guarantor of the payment plan. This column doesn't even have to point to a guarantor at all. E.g. Credits and Closeout debits will be linked to the patient, not guarantor |
 | `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum. The patient account that the principal gets removed from |
 | `ChargeDate` | string (date), or null | The date that the charge will show on the patient account. Any charge with a future date will not show on the account yet and will not affect the balance |
-| `Principal` | number | For Debits, this is the principal charge amount. For Credits (version 2 only), then this is the credit amount |
+| `Principal` | number, money | For Debits, this is the principal charge amount. For Credits (version 2 only), then this is the credit amount |
 | `Interest` | number, money | For Debits, this is the interest portion of this payment. Always 0 for Credits |
 | `Note` | string | Any note about this particular payment plan charge |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Since there is no ProvNum field at the payplan level, the provider must be the same for all payplancharges. It's initially assigned as the patient priProv. Payments applied should be to this provnum, although the current user interface does not help with this |
@@ -2017,7 +2017,7 @@ Fields for a new PayPlanCharge.
 |---|---|---|
 | `PayPlanNum` | integer (int64), or null | **required** · set on create only · refers to `payplan.PayPlanNum` · FK to payplan.PayPlanNum |
 | `ChargeDate` | string (date), or null | **required** · The date that the charge will show on the patient account. Any charge with a future date will not show on the account yet and will not affect the balance |
-| `Principal` | number | **required** · For Debits, this is the principal charge amount. For Credits (version 2 only), then this is the credit amount |
+| `Principal` | number, money | **required** · For Debits, this is the principal charge amount. For Credits (version 2 only), then this is the credit amount |
 | `Interest` | number, money | For Debits, this is the interest portion of this payment. Always 0 for Credits |
 | `Note` | string | Any note about this particular payment plan charge |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Since there is no ProvNum field at the payplan level, the provider must be the same for all payplancharges. It's initially assigned as the patient priProv. Payments applied should be to this provnum, although the current user interface does not help with this |
@@ -2044,7 +2044,7 @@ The PayPlanCharge fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `ChargeDate` | string (date), or null | The date that the charge will show on the patient account. Any charge with a future date will not show on the account yet and will not affect the balance |
-| `Principal` | number | For Debits, this is the principal charge amount. For Credits (version 2 only), then this is the credit amount |
+| `Principal` | number, money | For Debits, this is the principal charge amount. For Credits (version 2 only), then this is the credit amount |
 | `Interest` | number, money | For Debits, this is the interest portion of this payment. Always 0 for Credits |
 | `Note` | string | Any note about this particular payment plan charge |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Since there is no ProvNum field at the payplan level, the provider must be the same for all payplancharges. It's initially assigned as the patient priProv. Payments applied should be to this provnum, although the current user interface does not help with this |

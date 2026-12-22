@@ -580,7 +580,7 @@ Operation: `listAppointmentTypes` · since 1.0 · permission: any signed-in user
 
 **Create a appointment type.**
 
-Operation: `createAppointmentType` · since 1.0 · permission: `AppointmentTypeEdit`
+Operation: `createAppointmentType` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -596,6 +596,48 @@ Request body (`application/json`): [AppointmentTypeCreate](#appointmenttypecreat
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `PUT /appointmenttypes`
+
+**Save the appointment types as a whole.**
+
+As the program's Appointment Types window saves on closing, with the two prompts it shows. A change to a type's blockout types, procedures or required procedures is entered in the security log. `ItemOrder` is each item's place. An item with its key is that row, one without is new, and a row left out is deleted. Everything is checked before the first write, and an error names its item by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. `409` `in_use` when a row left out is in use. The answer is the list as stored, in the order sent. Should a save stop part-way, the list has changed: the same request is then refused with `412`, and never adds a row twice.
+
+Operation: `replaceAppointmentTypes` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [AppointmentTypeWholeListUpdate](#appointmenttypewholelistupdate)
+
+| Response | Meaning |
+|---|---|
+| `200` | The list as stored. (application/json: [AppointmentTypeWholeList](#appointmenttypewholelist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /appointmenttypes/All`
+
+**All appointment types at once, with one ETag.**
+
+Every one of the appointment types, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is what `replaceAppointmentTypes` takes. `409` `list_too_large` above 1,000.
+
+Operation: `getAllAppointmentTypes` · since 1.0 · permission: any signed-in user
+
+| Response | Meaning |
+|---|---|
+| `200` | The whole list. (application/json: [AppointmentTypeWholeList](#appointmenttypewholelist)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
 
 ### `GET /appointmenttypes/{AppointmentTypeNum}`
@@ -620,12 +662,13 @@ Operation: `getAppointmentType` · since 1.0 · permission: any signed-in user
 
 **Update a appointment type: only the fields sent change.**
 
-Operation: `updateAppointmentType` · since 1.0 · permission: `AppointmentTypeEdit`
+Operation: `updateAppointmentType` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AppointmentTypeNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [AppointmentTypeUpdate](#appointmenttypeupdate)
 
@@ -644,7 +687,7 @@ Request body (`application/json`): [AppointmentTypeUpdate](#appointmenttypeupdat
 
 **Delete a appointment type.**
 
-Operation: `deleteAppointmentType` · since 1.0 · permission: `AppointmentTypeEdit`
+Operation: `deleteAppointmentType` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -702,6 +745,48 @@ Request body (`application/json`): [ApptFieldDefCreate](#apptfielddefcreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `PUT /apptfielddefs`
+
+**Save the appointment field definitions as a whole.**
+
+`ItemOrder` is each item's place. An item with its key is that row, one without is new, and a row left out is deleted. Everything is checked before the first write, and an error names its item by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. `409` `in_use` when a row left out is in use. The answer is the list as stored, in the order sent. Should a save stop part-way, the list has changed: the same request is then refused with `412`, and never adds a row twice.
+
+Operation: `replaceApptFieldDefs` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [ApptFieldDefWholeListUpdate](#apptfielddefwholelistupdate)
+
+| Response | Meaning |
+|---|---|
+| `200` | The list as stored. (application/json: [ApptFieldDefWholeList](#apptfielddefwholelist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /apptfielddefs/All`
+
+**All appointment field definitions at once, with one ETag.**
+
+Every one of the appointment field definitions, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is what `replaceApptFieldDefs` takes. `409` `list_too_large` above 1,000.
+
+Operation: `getAllApptFieldDefs` · since 1.0 · permission: any signed-in user
+
+| Response | Meaning |
+|---|---|
+| `200` | The whole list. (application/json: [ApptFieldDefWholeList](#apptfielddefwholelist)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `default` | An error. |
+
 ### `GET /apptfielddefs/{ApptFieldDefNum}`
 
 **Get one appointment field definition.**
@@ -730,6 +815,7 @@ Operation: `updateApptFieldDef` · since 1.0 · permission: `Setup`
 |---|---|---|---|
 | `ApptFieldDefNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ApptFieldDefUpdate](#apptfielddefupdate)
 
@@ -1196,6 +1282,43 @@ The AppointmentType fields to change; fields left out keep their value.
 | `RequiredProcCodesNeeded` | [EnumRequiredProcCodesNeeded](enums.md#enumrequiredproccodesneeded) | 0=None,1=AtLeastOne,2=All |
 | `BlockoutTypes` | string | Comma delimited list of Blockout Types (definition.DefNums where definition.Category=25) this appointment type can be associated to |
 
+### AppointmentTypeWholeList
+
+All appointment types, hidden ones too, by `ItemOrder`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [AppointmentType](#appointmenttype) | **required** |
+| `AppointmentTypeShowPrompt` | boolean | **required** · Whether a new appointment asks for its type. |
+| `AppointmentTypeShowWarning` | boolean | **required** · Whether changing an appointment's type warns first. |
+
+### AppointmentTypeWholeListUpdate
+
+The appointment types as they are to be, by `ItemOrder`. A field beside `Items` left out does not change.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [AppointmentTypeListItem](#appointmenttypelistitem) | **required** |
+| `AppointmentTypeShowPrompt` | boolean | Whether a new appointment asks for its type. |
+| `AppointmentTypeShowWarning` | boolean | Whether changing an appointment's type warns first. |
+
+### AppointmentTypeListItem
+
+One of the appointment types in `replaceAppointmentTypes`: every field it writes, and its key, left out or `null` for a new one.
+
+| Field | Type | Notes |
+|---|---|---|
+| `AppointmentTypeNum` | integer (int64), or null | The row's key; left out or `null` for a new one. |
+| `AppointmentTypeName` | string | **required** |
+| `AppointmentTypeColor` | integer (int32) | **required** |
+| `IsHidden` | boolean | **required** |
+| `Pattern` | string | **required** · Time pattern, X for Dr time, / for assist time. Stored in 5 minute increments. Convert as needed to 10 or 15 minute representations for display. Will be blank if the pattern should be dynamically calculated via the procedures found in CodeStr |
+| `CodeStr` | string | **required** · Comma delimited list of procedure codes. E.g. T1234,T4321,N3214 |
+| `CodeStrRequired` | string | **required** · Comma delimited list of procedure codes that are required for this appt type. E.g. T1234,T4321,N3214 |
+| `RequiredProcCodesNeeded` | [EnumRequiredProcCodesNeeded](enums.md#enumrequiredproccodesneeded) | **required** · 0=None,1=AtLeastOne,2=All |
+| `BlockoutTypes` | string | **required** · Comma delimited list of Blockout Types (definition.DefNums where definition.Category=25) this appointment type can be associated to |
+| `UpdateFutureAppointmentColor` | boolean | Also gives every appointment of this type from today on its new color, as the program's Edit Appointment Type offers when the color changes. Written after the list is saved. |
+
 ### AppointmentUpdate
 
 The Appointment fields to change; fields left out keep their value.
@@ -1291,6 +1414,33 @@ The ApptFieldDef fields to change; fields left out keep their value.
 | `FieldType` | [ApptFieldType](enums.md#apptfieldtype) | Text=0,PickList=1 |
 | `PickList` | string | The text that contains pick list values, each separated by \r\n. Length 4000 |
 | `ItemOrder` | integer (int32) | Zero based ordering for the items |
+
+### ApptFieldDefWholeList
+
+All appointment field definitions, hidden ones too, by `ItemOrder`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ApptFieldDef](#apptfielddef) | **required** |
+
+### ApptFieldDefWholeListUpdate
+
+The appointment field definitions as they are to be, by `ItemOrder`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ApptFieldDefListItem](#apptfielddeflistitem) | **required** |
+
+### ApptFieldDefListItem
+
+One of the appointment field definitions in `replaceApptFieldDefs`: every field it writes, and its key, left out or `null` for a new one.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ApptFieldDefNum` | integer (int64), or null | The row's key; left out or `null` for a new one. |
+| `FieldName` | string | **required** · The name of the field that the user will be allowed to fill in the appt edit window. Duplicates are prevented |
+| `FieldType` | [ApptFieldType](enums.md#apptfieldtype) | **required** · Text=0,PickList=1 |
+| `PickList` | string | **required** · The text that contains pick list values, each separated by \r\n. Length 4000 |
 
 ### ApptFieldList
 

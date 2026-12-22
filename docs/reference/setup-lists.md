@@ -185,6 +185,7 @@ Operation: `updateContact` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `ContactNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ContactUpdate](#contactupdate)
 
