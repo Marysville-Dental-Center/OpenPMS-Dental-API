@@ -632,9 +632,10 @@ domains:
           - {name: SecDateTEdit, description: 'Only fees changed at or after this time.', schema: {type: string, format: date-time}}
           - {name: EffectiveOn, description: 'Only the fee rows in effect on this day (the latest row dated on or before it, for each schedule, code, clinic and provider).', schema: {type: string, format: date}}
         create_required: [Amount, FeeSched, CodeNum]
-        read_only: [FeeSched, CodeNum, ClinicNum, ProvNum]
+        read_only: [FeeSched, CodeNum, ClinicNum, ProvNum, DateEffective, UseDefaultFee, UseDefaultCov]
+        create_writable: [ClinicNum, ProvNum, DateEffective]
         exclude: [OldCode]
-        permissions: {read: [], create: [FeeSchedEdit, ProviderFeeEdit], update: [FeeSchedEdit, ProviderFeeEdit], delete: [FeeSchedEdit, ProviderFeeEdit]}
+        permissions: {read: [], create: [FeeSchedEdit], update: [FeeSchedEdit], delete: [FeeSchedEdit]}
         descriptions:
           list: >-
             A fee is one amount for one procedure code in one fee schedule, optionally for one clinic or provider
@@ -642,11 +643,10 @@ domains:
             effective dates make a fee's history and its scheduled changes.
           create: >-
             Refused with 409 if a fee already exists for the same schedule, code, clinic, provider and effective
-            date. Clinic and provider overrides are refused on a global schedule. A fee needs `FeeSchedEdit`; one with a provider
-            may be changed with `ProviderFeeEdit` instead. A user restricted to clinics changes only those clinics' fees, and the
+            date. Clinic and provider overrides are refused on a global schedule. A fee needs `FeeSchedEdit`, and one with a
+            provider `ProviderFeeEdit` too. A user restricted to clinics changes only those clinics' fees, and the
             default fees of a global schedule. An `Amount` of -1 says there is no fee here. Existing procedures keep their fee; treatment-planned procedures are re-priced
-            only when the client updates fees.
-            Where the clinic is in a fee schedule group, the group's other clinics get the same fee.
+            only when the client updates fees. Where the clinic is in a fee schedule group, the group's other clinics get the same fee.
           update: >-
             Only `Amount` changes: a fee from another day on is a row of its own. The other clinics of a fee schedule group
             follow.

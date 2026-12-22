@@ -382,7 +382,7 @@ domains:
               Without `FeeSchedGroupNum` a new group is made. The clinics of a new group, of one that had none, and of one moved
               to another fee schedule all get the fees of `CopyFromClinicNum` (one of them), or the schedule's default fees when
               that is `null`. Clinics added to a group get its first clinic's fees; clinics removed keep theirs. The fees copied
-              are those always in effect, without a provider; each is in the audit trail. Then the group is stored. For users who
+              are those in effect today, without a provider; the copies are always in effect, and each is in the audit trail. Then the group is stored. For users who
               are not restricted to clinics. Refused with 422 when a clinic is in another group of the fee schedule. Emits
               `feeschedgroup.created` or `.updated`, and `fee.updated` without a number when fees were copied.
             permission: [FeeSchedEdit]

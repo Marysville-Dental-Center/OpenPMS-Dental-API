@@ -217,8 +217,9 @@ def table_schemas(cls, t, res, enums, used_enums, warnings):
         pass
     for name in res.get("read_only", []) if isinstance(res.get("read_only"), list) else []:
         if name in props:
-            # A field a create requires but nothing changes later (the patient an allergy is for) is written once.
-            if name in res.get("create_required", []):
+            # A field a create requires but nothing changes later (the patient an allergy is for) is written once, and so is
+            # one it only may give (create_writable: the clinic a fee is for).
+            if name in res.get("create_required", []) or name in res.get("create_writable", []):
                 props[name] = dict(props[name], **{"x-write-once": True})
             else:
                 props[name] = dict(props[name], readOnly=True)
