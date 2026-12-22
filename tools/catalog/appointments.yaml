@@ -232,12 +232,13 @@ domains:
             operationId: completeAppointment
             summary: Set an appointment complete, with its procedures.
             description: >-
-              As the Appointments module's and the chart's Set Complete. The appointment becomes `Complete`, with the
+              The one Set Complete, of the Appointments module and of the chart. The appointment becomes `Complete`, with the
               patient's primary and secondary dental plans now in `InsPlan1` and `InsPlan2`; the procedures of the
               primary plan's amounts per visit are planned on it (`PerVisitPatAmountProcCode`,
               `PerVisitInsAmountProcCode`); then each procedure not deleted is completed on the appointment's date, with
               its clinic and providers, its estimates, discounts, payment plan charges and orthodontic case. After them:
-              the default notes in the visit's group note, the sales tax, the recalls, the family's aging. A patient note
+              the default notes in the visit's group note, the sales tax, the recalls, and, wherever it is done, the
+              family's aging and the billing list are brought up to date. A patient note
               only becomes `PtNoteCompleted`. A complete appointment is completed again when procedures were added to it.
               Everything is checked before the first write: `AppointmentEdit`; the status (409 `appointment_status` for
               `Planned` and `UnschedList`); a date after today (`future_appointment`, `future_date`, by the practice's
@@ -258,13 +259,6 @@ domains:
                   description: >-
                     Whether procedures already complete take the appointment's provider. Left out, the operation asks when
                     it matters.
-                Source:
-                  type: string
-                  enum: [Appointments, Chart]
-                  default: Appointments
-                  description: >-
-                    The module it is done in. From the chart the family's aging is not stored and the billing list not
-                    refreshed, as the program's.
             response: AppointmentCompleted
           - name: Note
             scope: item

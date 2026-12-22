@@ -117,8 +117,8 @@ domains:
               `provider_fee` and `auto_code` (with `CodeNum`, the code suggested; with the practice's setting to require
               it, No is refused). A No to any but `provider_fee` and `auto_code` saves nothing (`409` `cancelled`).
               `note_merge` and `signature_cleared` are answered as in `saveProcedureNote`.
-              A procedure completed here, or entered as completed (`IsNew`), dates the patient's first visit on its own
-              `ProcDate`, unless the patient has another completed procedure or a first visit more than a week ago;
+              A procedure completed here, or entered as completed in this window (`createProcedures` with `Edited`), dates
+              the patient's first visit on its own `ProcDate`, unless the patient has another completed procedure or a first visit more than a week ago;
               `D9986` and `D9987` never do. An entry of the chart (`createProcedures`, `createProcedure`) dates it today.
               Permissions follow the fields changed: a completed procedure needs `ProcCompleteEdit`,
               `ProcCompleteStatusEdit`, `ProcCompleteNote` or `ProcCompleteEditMisc`, existing work `ProcExistingEdit`,
@@ -140,7 +140,6 @@ domains:
                 NoteMerged: {type: string}
                 ConfirmSignaturesCleared: {type: boolean, default: false}
                 Signature: {$ref: '#/components/schemas/ProcNoteSignature'}
-                IsNew: {type: boolean, default: false, description: 'The procedure was just made for this window (by createProcedures or createProcedure): a completed one is logged, and dates the first visit, as one completed here.'}
                 IsQuickAdd: {type: boolean, default: false, description: 'A quick charge of the account: no completion permission of its own, and no sales tax.'}
                 IsFeeTyped: {type: boolean, default: false, description: 'A person typed the fee (rather than the provider or the code changing it).'}
                 ClaimNumsSeen: {type: array, items: {type: integer, format: int64}, description: 'The claims the procedure was on when the window opened. Its estimates are left alone when they are others now.'}
@@ -157,10 +156,11 @@ domains:
               gets its discount, sales tax and group note, and is linked to the patient's active ortho case; a planned one
               goes on `TreatPlanNums`, else on the active plan, which is made when there is none. This is the chart's quick
               entry: whatever the status, the first visit is dated today when the patient has none and no completed
-              procedure (never by `D9986` or `D9987`). A procedure entered through the Edit Procedure window is saved
-              with `saveProcedure` and `IsNew` after this, which dates the visit by the procedure. When a practice's auto
+              procedure (never by `D9986` or `D9987`). A new procedure that went through the Edit Procedure window is sent
+              once, at its Save, as the one entry with `Edited`: it is then checked, asked about, dated and logged as
+              `saveProcedure` does, and nothing is written before; cancelling the window sends nothing. When a practice's auto
               code suggests another code, `409` `question` `auto_code` names the entry (`Entry`) and the code
-              (`CodeNum`), answered with the entry's `AutoCode`.
+              (`CodeNum`), answered with the entry's `AutoCode` (with `Edited`, in its `Answers`).
             permission: [ChartModule, TPModule, AppointmentsModule, AccountModule]
             billing_write: true
             event: procedure.created
@@ -180,6 +180,7 @@ domains:
                   minItems: 1
                   maxItems: 200
                   items: {$ref: '#/components/schemas/ProcedureEntry'}
+                Edited: {$ref: '#/components/schemas/ProcedureEntryEdited'}
             response: ProceduresWritten
           - name: EditAll
             scope: collection
@@ -685,6 +686,17 @@ domains:
                   ProcCode: {type: string, description: 'The procedure code as text, instead of `CodeNum`.'}
                   Note: {type: string, description: 'The first procedure note.'}
                   AutoCode: {type: string, enum: ['Yes', 'No'], description: 'The answer to `auto_code` for this entry.'}
+          ProcedureEntryEdited:
+            type: object
+            description: >-
+              The one entry is a new Edit Procedure window's, sent with every field the window shows. Its fee is `ProcFee`
+              as shown; left out, the fee of its code and provider.
+            properties:
+              ProvNumOpened: {type: integer, format: int64, minimum: 1, description: 'The provider the window opened with, when the person picked another: the fee may then follow (`provider_fee`). Left out: not changed.'}
+              Signature: {$ref: '#/components/schemas/ProcNoteSignature'}
+              IsQuickAdd: {type: boolean, default: false, description: 'A quick charge of the account: no completion permission of its own, and no sales tax.'}
+              IsFeeTyped: {type: boolean, default: false, description: 'A person typed the fee.'}
+              Answers: {$ref: '#/components/schemas/ProcedureAnswers'}
           ProceduresWritten:
             type: object
             required: [Items, Warnings]
@@ -933,6 +945,27 @@ domains:
             treatment area. `MedicalCode` and `SubstitutionCode` name existing codes. `DiagnosticCodes` holds up to
             four ICD-10 codes, comma-separated; one the practice's list does not hold is taken. Fees are set in `fees`.
           update: Changes apply to future procedures; existing procedures keep what they were charted with.
+        actions:
+          - name: ClearTCodes
+            scope: collection
+            method: POST
+            operationId: clearTCodes
+            summary: Delete the unused codes that start with T, and put the others away.
+            description: >-
+              As Procedure Code Tools' T Codes. A code that starts with `T` and is in no procedure, auto code, procedure
+              button, recall type, benefit or CDT encounter is deleted, with its fees and providers' notes. The others in a
+              shown category move to the category `Obsolete`, which is made when missing and hidden; the category
+              `Never Used` is hidden too. Running it again changes nothing more. Entered in the security log. Needs
+              `SecurityAdmin` besides.
+            permission: [ProcCodeEdit]
+            event: procedurecode.updated
+            request: null
+            response:
+              type: object
+              required: [CountDeleted, CountMoved]
+              properties:
+                CountDeleted: {type: integer}
+                CountMoved: {type: integer, description: 'Moved to the category `Obsolete`.'}
 
       - path: procnotes
         table: ProcNote
