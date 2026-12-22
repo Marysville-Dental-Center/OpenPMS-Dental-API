@@ -320,6 +320,230 @@ domains:
             permission: [SuperFamilyDisband]
             response: PatientFamily
             response_description: The family after the change.
+          - name: Clone
+            scope: item
+            operationId: createPatientClone
+            summary: Make a clone of the patient.
+            description: >-
+              A second chart for the same person, so that another provider, clinic or specialty is accounted for on its own. For a clone,
+              its original is cloned. The clone gets the names in capitals and everything `syncPatientClones` copies; with the preference
+              `CloneCreateSuperFamily` it is a family of its own in the original's super family (made when there is none), else a
+              member of the original's family. Its e-mail address stays empty, and its insurance is not copied: the client adds it. Entered in the security log;
+              emits `patient.created`, and `patient.updated` for each patient put into a new super family.
+            permission: [PatientEdit]
+            request:
+              type: object
+              properties:
+                PriProv: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The primary provider; left out, the practice''s default.'}
+                ClinicNum: {type: [integer, 'null'], format: int64, minimum: 1}
+                SpecialtyDefNum: {type: [integer, 'null'], format: int64, minimum: 1, description: The specialty of the clone (definitions of clinic specialties).}
+            response: self
+            response_description: The clone.
+          - name: SyncClones
+            scope: item
+            operationId: syncPatientClones
+            summary: Copy the patient's demographics to the clones.
+            description: >-
+              Copies the selected patient's names (capitals for a clone), title, birth date, responsible party, status, gender, language,
+              SSN, position, address, county, phones, texting consent, billing type, fee schedule, credit type, Medicaid ID and urgent
+              medical note to every other chart of the clone group, the original among them. Never the e-mail address: each chart
+              keeps its own; a chart whose copied status brings it under the rule of one address for each patient loses an address that
+              is this patient's too, and an address of anyone else is a 409 `email_taken` before anything is changed. Insurance is not
+              copied. Entered in the security log; emits `patient.updated` for each chart changed.
+            permission: [PatientEdit]
+            response: PatientCloneSync
+            response_description: What was changed, chart by chart; empty when they were alike.
+          - name: BreakClones
+            scope: item
+            operationId: breakPatientClones
+            summary: Take the patient out of the clone group.
+            description: >-
+              A clone leaves its group; for the original, every link of the group ends. The charts stay. Nothing to break changes
+              nothing. Entered in the security log.
+            permission: [PatientEdit]
+            response: none
+            response_description: Done.
+          - name: AddFamily
+            scope: collection
+            operationId: addFamily
+            summary: Add a family of up to five at once.
+            description: >-
+              Every check comes before the first patient is made. The first member is the guarantor. Left out, `PriProv` is the clinic's
+              or the practice's default (required with `PriProvDefaultToSelectProv`), `BillingType` the default one, `PatStatus` `Patient`,
+              and `Position` `Child` from the third member on. Refused with 409: `email_taken` (an address two members share, or another
+              patient has), `duplicate_patient` until `DuplicateOk`. Insurance is entered after it. Entered in the security log; emits `patient.created`
+              for each member.
+            permission: [PatientEdit]
+            request:
+              type: object
+              required: [Members]
+              properties:
+                Shared:
+                  type: object
+                  description: What the whole family gets.
+                  properties:
+                    HmPhone: {type: string, maxLength: 30}
+                    Address: {type: string, maxLength: 100}
+                    Address2: {type: string, maxLength: 100}
+                    City: {type: string, maxLength: 100}
+                    State: {type: string, maxLength: 100}
+                    Zip: {type: string, maxLength: 100}
+                    Country: {type: string, maxLength: 255}
+                    AddrNote: {type: string}
+                Members:
+                  type: array
+                  minItems: 1
+                  maxItems: 5
+                  items:
+                    type: object
+                    required: [LName, FName]
+                    description: >-
+                      `LName`, `FName`, `Birthdate`, `Gender`, `Position`, `PriProv`, `SecProv`, `SSN`, `Email`, `WirelessPhone`,
+                      `TxtMsgOk`, `PatStatus`, `BillingType` and `ClinicNum`, as in `PatientCreate`.
+                ReferralNum: {type: [integer, 'null'], format: int64, minimum: 1, description: Who referred them; attached to each member.}
+                CommlogNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'A communication entered before the family was, given to the guarantor.'}
+                DuplicateOk: {type: boolean, default: false}
+                SavedWithRequiredFieldsMissing: {type: boolean, default: false, description: Staff saved with required fields left out; entered in the security log.}
+            response: PatientFamily
+            response_description: The new family.
+          - name: SetStatus
+            scope: item
+            operationId: setPatientStatus
+            summary: Change the patient's status because of something else that was done.
+            description: >-
+              For a status that follows from an appointment or an automation; `Reason` says from what, and is entered in the
+              security log. The patient's recalls follow. The same status changes nothing. Refused with 409: `patient_merged`,
+              `email_taken`, `status_changed` (an appointment gives `Patient` only to a `Prospective` patient), `patient_deleted`, and `future_appointments` for a patient who died, until `DeleteFutureAppointments`;
+              the client then deletes them.
+            permission: [PatientEdit, AppointmentsModule, ChartModule, AccountModule]
+            request:
+              type: object
+              required: [PatStatus, Reason]
+              properties:
+                PatStatus: {$ref: '#/components/schemas/PatientStatus'}
+                Reason:
+                  type: string
+                  enum: [OtherAppointments, NewAppointment, AppointmentMoved, Automation, AppointmentForDeleted]
+                  description: >-
+                    An appointment made from the patient's other appointments, one made for a new patient, or one moved (`Prospective`, or `Patient`
+                    from `Prospective`); an automation (any status but `Deleted`); an appointment made for a patient who
+                    was deleted meanwhile (`Archived`; changes nothing for anyone else).
+                DeleteFutureAppointments: {type: boolean, default: false}
+            response: self
+          - name: SetStatuses
+            scope: collection
+            operationId: setPatientStatuses
+            summary: Give many patients a status.
+            description: >-
+              One patient after the other, each with the recalls and the security log entry before the next. One who cannot have the status
+              stays as they are and is in `Refused`; the others go on.
+            permission: [SecurityAdmin]
+            request:
+              type: object
+              required: [PatNums, StatusBefore, PatStatus]
+              properties:
+                PatNums: {type: array, minItems: 1, maxItems: 10000, items: {type: integer, format: int64, minimum: 1}}
+                StatusBefore: {$ref: '#/components/schemas/PatientStatus'}
+                PatStatus: {$ref: '#/components/schemas/PatientStatus'}
+            response: PatientStatusesResult
+            response_description: Who was changed and who was not.
+          - name: SetFamilyBillingType
+            scope: item
+            operationId: setFamilyBillingType
+            summary: Give the patient's family a billing type because of a collection agency.
+            description: >-
+              Every member, archived ones too. Entered in the security log for each whose billing type changes; emits
+              `patient.updated` for each.
+            permission: [Billing, PatientBillingEdit]
+            request:
+              type: object
+              required: [BillingType, Reason]
+              properties:
+                BillingType: {type: integer, format: int64, minimum: 1}
+                Reason: {type: string, enum: [MarkedExcluded, MarkedNotExcluded], description: 'The account was marked as excluded, or as no longer excluded, from being sent.'}
+            response: PatientsChanged
+            response_description: The patients changed.
+          - name: RestrictFamilySchedules
+            scope: collection
+            operationId: restrictFamilySchedules
+            summary: Restrict scheduling for whole families.
+            description: Every member who is not restricted yet. Entered in the security log for each.
+            permission: [Billing, PatientApptRestrict]
+            request:
+              type: object
+              required: [Guarantors]
+              properties:
+                Guarantors: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+            response: PatientsChanged
+            response_description: The patients restricted now.
+          - name: MoveToProvider
+            scope: collection
+            operationId: movePatientsToProvider
+            summary: Give all patients of some providers to another.
+            description: >-
+              Every patient, whatever their status. `Primary` needs `PatPriProvEdit` too. Entered in the security log for each
+              provider; emits `patient.updated` for each patient.
+            permission: [SecurityAdmin]
+            request:
+              type: object
+              required: [From, To, Kind]
+              properties:
+                From: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+                To: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The provider they get; null, for `Secondary` only, takes the provider away.'}
+                Kind: {type: string, enum: [Primary, Secondary]}
+            response: PatientsChanged
+            response_description: The patients moved.
+          - name: ReassignPrimaryProviders
+            scope: collection
+            operationId: reassignPrimaryProviders
+            summary: Give each patient of some providers the provider they saw most.
+            description: >-
+              Counts the completed procedures of providers who are people, not hidden and not secondary. Without `Run` it only answers who
+              would be changed; a patient who already has the provider seen most is not among them. Needs `PatPriProvEdit`
+              too. Entered in the security log for each patient; emits `patient.updated` for each.
+            permission: [SecurityAdmin]
+            request:
+              type: object
+              required: [From]
+              properties:
+                From: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+                Run: {type: boolean, default: false}
+            response: PatientProviderChanges
+            response_description: The patients and their providers before and after.
+          - name: MoveToClinic
+            scope: collection
+            operationId: movePatientsToClinic
+            summary: Move all patients of some clinics to another.
+            description: >-
+              Every patient, whatever their status. Clinic 0 is no clinic. Entered in the security log for each patient and each
+              clinic; emits `patient.updated` for each patient.
+            permission: [ClinicEdit]
+            request:
+              type: object
+              required: [From, To]
+              properties:
+                From: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 0}}
+                To: {type: integer, format: int64, minimum: 0}
+            response: PatientsChanged
+            response_description: The patients moved.
+          - name: ReformatPhoneNumbers
+            scope: collection
+            operationId: reformatPhoneNumbers
+            summary: Write every phone number in the usual form.
+            description: >-
+              Patients' phones, their emergency contacts' and the insurance carriers', as (503)555-0123. A number of another form
+              stays. Entered in the security log; emits an event for each record changed.
+            permission: [Setup]
+            response: PhoneNumbersReformatted
+            response_description: How many records were changed.
+          - name: RebuildPhoneIndex
+            scope: collection
+            operationId: rebuildPatientPhoneIndex
+            summary: Make the phone search table again from the patients' phones.
+            description: For a practice that has just turned the table on. The other numbers kept in it stay.
+            permission: [Setup]
+            response: none
+            response_description: Done.
           - name: Merge
             scope: collection
             operationId: mergePatients
@@ -665,6 +889,73 @@ domains:
                 items: {$ref: '#/components/schemas/PatientSimple'}
               Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
               ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+          PatientsChanged:
+            type: object
+            x-table: patient
+            required: [PatNums]
+            properties:
+              PatNums: {type: array, items: {type: integer, format: int64}, description: The patients changed; one that was so already is not among them.}
+          PatientStatusesResult:
+            type: object
+            x-table: patient
+            required: [PatNums, Refused]
+            properties:
+              PatNums: {type: array, items: {type: integer, format: int64}, description: The patients changed.}
+              Refused:
+                type: array
+                items:
+                  type: object
+                  required: [PatNum, Code]
+                  properties:
+                    PatNum: {type: integer, format: int64}
+                    Code:
+                      type: string
+                      enum: [email_taken, patient_merged, status_changed]
+                      description: 'Another patient has the e-mail address; the patient was merged into another; the status is no longer `StatusBefore`.'
+          PatientProviderChanges:
+            type: object
+            x-table: patient
+            required: [Run, Patients]
+            properties:
+              Run: {type: boolean, description: Whether they were changed.}
+              Patients:
+                type: array
+                items:
+                  type: object
+                  required: [PatNum, PriProv, SeenMost]
+                  properties:
+                    PatNum: {type: integer, format: int64}
+                    PriProv: {type: integer, format: int64, description: The primary provider before.}
+                    SeenMost: {type: integer, format: int64, description: The provider the patient saw most.}
+          PatientCloneSync:
+            type: object
+            x-table: patient
+            required: [Patients]
+            properties:
+              Patients:
+                type: array
+                items:
+                  type: object
+                  required: [PatNum, Changes]
+                  properties:
+                    PatNum: {type: integer, format: int64}
+                    Changes:
+                      type: array
+                      items:
+                        type: object
+                        required: [Field, Was, Now]
+                        properties:
+                          Field: {type: string, description: The field of `Patient`.}
+                          Was: {description: 'As served before, masked where the caller may not see it.'}
+                          Now: {description: 'As served after, masked where the caller may not see it.'}
+          PhoneNumbersReformatted:
+            type: object
+            x-table: patient
+            required: [Patients, EmergencyContacts, Carriers]
+            properties:
+              Patients: {type: integer}
+              EmergencyContacts: {type: integer}
+              Carriers: {type: integer}
           PatientFamily:
             type: object
             x-table: patient
