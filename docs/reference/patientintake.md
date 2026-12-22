@@ -51,9 +51,8 @@ Scope `intake`. In order:
 5. **One task** for staff to verify and activate the chart, in the patient settings' `Registration` task list
    at the new-patient priority (`Registration.TaskPriorities.NewPatient`), with the booking (an intake's booking files no booking task of its own), the coverage, the possible duplicates, and the insurance checks to make
    before the visit (none when the settings name no list).
-A practice may keep a list of phone numbers and email addresses that can't book online: an intake giving one of
-them is refused before a chart is made (409 `patient_restricted`), and the application asks the person to call
-the practice, without saying why.
+A practice may keep a list of people who can't book online: an intake by one of them is refused before a chart
+is made (409 `patient_restricted`), and the application asks the person to call the practice, without saying why.
 Everything is checked before the chart is made: the person, the coverage, and the whole `Booking` or
 `Request` as far as it can be without the chart (its form, the time, the visit type and operatory offered to
 new patients, the rules for the day, the request's reason and times; a new patient names no procedures or

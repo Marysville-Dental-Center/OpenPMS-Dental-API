@@ -74516,9 +74516,9 @@ paths:
 
         `MaxDaysAhead`); they are not held. One open request per patient and reason (409 `request_open`).
 
-        A patient''s own request is refused (409 `patient_restricted`) when their chart may not be scheduled, or holds a
+        A patient''s own request is refused (409 `patient_restricted`) when their chart may not be scheduled, or they
 
-        phone number or email address the practice does not take online bookings from. Emits `scheduling.request.created`.
+        are on the practice''s list of people who can''t book online. Emits `scheduling.request.created`.
 
         '
       tags:
@@ -78486,16 +78486,16 @@ paths:
         \ answer is recorded.\n5. **One task** for staff to verify and activate the chart, in the patient settings' `Registration`\
         \ task list\n   at the new-patient priority (`Registration.TaskPriorities.NewPatient`), with the booking (an intake's\
         \ booking files no booking task of its own), the coverage, the possible duplicates, and the insurance checks to make\n\
-        \   before the visit (none when the settings name no list).\nA practice may keep a list of phone numbers and email\
-        \ addresses that can't book online: an intake giving one of\nthem is refused before a chart is made (409 `patient_restricted`),\
-        \ and the application asks the person to call\nthe practice, without saying why.\nEverything is checked before the\
-        \ chart is made: the person, the coverage, and the whole `Booking` or\n`Request` as far as it can be without the chart\
-        \ (its form, the time, the visit type and operatory offered to\nnew patients, the rules for the day, the request's\
-        \ reason and times; a new patient names no procedures or\nrecall). Only whether the time is still open is found once\
-        \ the chart exists. Anything that fails after the\nchart is made still records the intake (`CreatedNotBooked`), so\
-        \ a retry reuses the chart. A chart made\nwith the email by another request meanwhile answers `EmailInUse` too. The\
-        \ writes are\nentered under the user the application acts as (403 `user_required` without one). Rate limited per caller\n\
-        (`Intake.PerCallerPerHour`, 20; 429). Emits `patient.intake.created`.\n"
+        \   before the visit (none when the settings name no list).\nA practice may keep a list of people who can't book online:\
+        \ an intake by one of them is refused before a chart\nis made (409 `patient_restricted`), and the application asks\
+        \ the person to call the practice, without saying why.\nEverything is checked before the chart is made: the person,\
+        \ the coverage, and the whole `Booking` or\n`Request` as far as it can be without the chart (its form, the time, the\
+        \ visit type and operatory offered to\nnew patients, the rules for the day, the request's reason and times; a new\
+        \ patient names no procedures or\nrecall). Only whether the time is still open is found once the chart exists. Anything\
+        \ that fails after the\nchart is made still records the intake (`CreatedNotBooked`), so a retry reuses the chart.\
+        \ A chart made\nwith the email by another request meanwhile answers `EmailInUse` too. The writes are\nentered under\
+        \ the user the application acts as (403 `user_required` without one). Rate limited per caller\n(`Intake.PerCallerPerHour`,\
+        \ 20; 429). Emits `patient.intake.created`.\n"
       tags:
       - PatientIntake
       x-since: '1.0'

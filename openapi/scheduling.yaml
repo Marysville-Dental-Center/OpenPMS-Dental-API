@@ -813,8 +813,8 @@ paths:
 
         Preferred times are checked against the request slots (at most `MaxPreferredTimes`, from tomorrow to
         `MaxDaysAhead`); they are not held. One open request per patient and reason (409 `request_open`).
-        A patient's own request is refused (409 `patient_restricted`) when their chart may not be scheduled, or holds a
-        phone number or email address the practice does not take online bookings from. Emits `scheduling.request.created`.
+        A patient's own request is refused (409 `patient_restricted`) when their chart may not be scheduled, or they
+        are on the practice's list of people who can't book online. Emits `scheduling.request.created`.
       tags: [SchedulingRequests]
       x-since: "1.0"
       x-permission: [AppointmentCreate]
