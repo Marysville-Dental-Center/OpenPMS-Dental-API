@@ -366,11 +366,14 @@ def build(catalog, tables, enums):
             if "create" in ops:
                 coll["post"] = {"operationId": opid("create" + noun), "summary": f"Create a {res.get('label_one', noun)}.",
                                 "tags": [tag], "x-since": since, "x-permission": perms.get("create", []),
-                                "parameters": [{"$ref": f"{COMMON}/parameters/IdempotencyKey"}],
+                                "parameters": [{"$ref": f"{COMMON}/parameters/IdempotencyKey"}] + (
+                                    # create_if_match: a create that can save over a row that is there; the header's description.
+                                    [{"name": "If-Match", "in": "header", "required": False, "schema": {"type": "string"}, "description": res["create_if_match"]}]
+                                    if res.get("create_if_match") else []),
                                 "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/" + res.get("create_request", cls + "Create")}}}},  # create_request: a schema in `schemas:` (e.g. allOf the Create schema plus options)
                                 "responses": responses("201", {"description": "Created.", "headers": {"ETag": {"$ref": f"{COMMON}/headers/ETag"}, "Location": {"$ref": f"{COMMON}/headers/Location"}},
                                                                "content": {"application/json": {"schema": {"$ref": f"#/components/schemas/{cls}"}}}},
-                                                       ("400", "BadRequest"), *STD_READ, ("409", "Conflict"), ("422", "UnprocessableEntity"))}
+                                                       ("400", "BadRequest"), *STD_READ, ("409", "Conflict"), *([("412", "PreconditionFailed")] if res.get("create_if_match") else []), ("422", "UnprocessableEntity"))}
             if key and any(o in ops for o in ("get", "update", "delete")):
                 kp = {"name": key, "in": "path", "required": True, "schema": {"type": "integer", "format": "int64", "minimum": 1}}
                 if "get" in ops:
@@ -381,9 +384,9 @@ def build(catalog, tables, enums):
                     item["put"] = {"operationId": opid("update" + noun), "summary": f"Update a {res.get('label_one', noun)}: only the fields sent change.",
                                    "tags": [tag], "x-since": since, "x-permission": perms.get("update", []),
                                    "parameters": [{"$ref": f"{COMMON}/parameters/IfMatch"}],
-                                   "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": f"#/components/schemas/{cls}Update"}}}},
+                                   "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/" + res.get("update_request", cls + "Update")}}}},  # update_request: as create_request; such an update may be refused
                                    "responses": responses("200", json_ok({"$ref": f"#/components/schemas/{cls}"}, "The updated item.", etag=True),
-                                                          ("400", "BadRequest"), *STD_READ, ("404", "NotFound"), ("412", "PreconditionFailed"), ("422", "UnprocessableEntity"))}
+                                                          ("400", "BadRequest"), *STD_READ, ("404", "NotFound"), *([("409", "Conflict")] if res.get("update_request") else []), ("412", "PreconditionFailed"), ("422", "UnprocessableEntity"))}
                 if "delete" in ops:
                     item["delete"] = {"operationId": opid("delete" + noun), "summary": f"Delete a {res.get('label_one', noun)}.",
                                       "tags": [tag], "x-since": since, "x-permission": perms.get("delete", []),

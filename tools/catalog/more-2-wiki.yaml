@@ -29,28 +29,88 @@ domains:
           - {name: SearchContent, description: 'With Search, also search the content.', schema: {type: boolean, default: false}}
           - {name: LinksTo, description: 'Only pages that link to the page with this title (incoming links).', schema: {type: string, maxLength: 255}}
         create_required: [PageTitle, PageContent]
-        read_only: [UserNum, DateTimeSaved, IsDeleted, PageContentPlainText]
+        read_only: [UserNum, DateTimeSaved, KeyWords, IsDeleted, PageContentPlainText]
+        create_request: WikiPageSave
+        create_if_match: The `ETag` of the page saved over, as it was read; refused with 412 if it was saved since. Without it the page is saved whatever is there now.
+        update_request: WikiPageDraftSave
         permissions: {read: [], create: [], update: [], delete: []}
         descriptions:
+          list: >-
+            In pages, by key. `Search` looks for each of its words in one place: the keywords, the title or, with
+            `SearchContent`, the text; it leaves out drafts and pages whose title starts with an underscore.
           create: >-
-            Saves a page under `PageTitle` (letters, digits, spaces and the allowed punctuation; 422 otherwise).
-            With `IsDraft` false and a page of that title already there, the current version moves to the
-            history and this becomes the current version (the same `WikiPageNum`); a deleted page of that title
-            comes back. With `IsDraft` true it adds a draft of the page. Saving a locked page needs `WikiAdmin`
-            (403). Emits `wikipage.created` or `wikipage.updated`.
+            Saves a page under `PageTitle`. When a page has that title (upper and lower case are the same), the
+            version it replaces goes to the history and the page keeps its `WikiPageNum`, which other pages' links
+            use; an archived page of that title comes back; otherwise it is new, and its title is checked: not
+            blank, no `#`, no double quote, no line break, no underscore first (`_Master` has its own operation).
+            `IsDraft` true adds a draft of a page that exists (409 `no_page` otherwise). The keywords are those of
+            the first `[[keywords:...]]` of the content. A locked page, and a change of `IsLocked`, need
+            `WikiAdmin` (403). Emits `wikipage.created` or `wikipage.updated`.
           update: >-
-            Changes a draft (409 for a published version: save a new version with `POST /wikipages` instead).
-            Setting `IsLocked` needs `WikiAdmin`.
+            Changes a draft (409 `not_a_draft` for a published page: save it with `POST /wikipages`). A draft of a
+            locked page, and a change of `IsLocked`, need `WikiAdmin`.
           delete: >-
-            A draft is deleted. A published page is archived: its last version and a deletion entry go to the
-            history and the page is marked deleted. Deleting a locked page needs `WikiAdmin`.
+            A draft is deleted. A published page is archived: the page and an entry of who archived it go to the
+            history, the page is marked deleted, and it is no user's home page any more. `Home` and `_Master`
+            are not archived (409 `required_page`). A locked page needs `WikiAdmin`.
+        schemas:
+          WikiPageSave:
+            type: object
+            required: [PageTitle, PageContent]
+            properties:
+              PageTitle: {type: string, minLength: 1, maxLength: 255}
+              PageContent: {type: string, description: 'The page in wiki markup. A link to a page is `[[WikiPageNum]]`, or `[[Title]]` with `LinksAreTitles`.'}
+              IsLocked: {type: boolean, description: 'Only users with `WikiAdmin` may change the page. Left out, a page keeps what it has.'}
+              IsDraft: {type: boolean, default: false}
+              LinksAreTitles: {type: boolean, default: false, description: 'The links in `PageContent` are titles, as people write them; they are stored as page numbers, and one to no page as `[[0]]`.'}
+              CreateMissingPages: {type: boolean, default: false, description: 'With `LinksAreTitles`, makes a page for each linked title that has none, with a link back to this page. Not for a draft.'}
+              FromDraftNum: {type: integer, format: int64, minimum: 1, description: 'The draft this was, of the same title; it is deleted once the page is saved.'}
+          WikiPageDraftSave:
+            type: object
+            properties:
+              PageContent: {type: string}
+              IsLocked: {type: boolean}
+              LinksAreTitles: {type: boolean, default: false, description: 'As in `WikiPageSave`.'}
+          WikiMasterPageSave:
+            type: object
+            required: [PageContent]
+            properties:
+              PageContent: {type: string, description: The HTML around every page.}
+          WikiPageLinkReplace:
+            type: object
+            required: [WikiPageNumNew]
+            properties:
+              WikiPageNumNew: {type: integer, format: int64, minimum: 1, description: The page the link goes to.}
+              WikiPageNumOld: {type: integer, format: int64, minimum: 1, description: 'Every link to this page is changed.'}
+              MissingLink: {type: integer, format: int32, minimum: 1, description: 'Only this link is changed: its place, from 1, among the page''s links to no page.'}
+          WikiTextRebuilt:
+            type: object
+            required: [NumberChanged]
+            properties:
+              NumberChanged: {type: integer, format: int32, description: The pages whose text for searching was not what their content gives.}
+          WikiHistoryDelete:
+            type: object
+            required: [DateTimeTo]
+            properties:
+              DateTimeTo: {type: string, format: date-time, description: Versions saved on or before this moment are deleted.}
+              Pages: {type: boolean, default: false}
+              Lists: {type: boolean, default: false}
+          WikiHistoryDeleted:
+            type: object
+            required: [NumberPages, NumberLists]
+            properties:
+              NumberPages: {type: integer, format: int64}
+              NumberLists: {type: integer, format: int64}
         actions:
           - name: Rename
             operationId: renameWikiPage
             summary: Rename a wiki page.
             description: >-
-              Saves the page under a new title that no other page has (409), keeping its history, and updates the
-              links to it in other pages. Locked pages need `WikiAdmin`.
+              Gives the page, its drafts and its history a new title that no other page has (409 `title_in_use`),
+              checked as for a new page. Its content stays as it is now, with the version so far in the history.
+              Links hold page numbers, so other pages do not change; it stays the home page of those who chose it.
+              `Home` and `_Master` keep their titles (409 `required_page`). A locked page needs `WikiAdmin`.
+              Emits `wikipage.updated`.
             permission: []
             request:
               type: object
@@ -58,6 +118,55 @@ domains:
               properties:
                 PageTitle: {type: string, minLength: 1, maxLength: 255}
             response: self
+            etag: true
+          - name: Restore
+            operationId: restoreWikiPage
+            summary: Restore an archived wiki page.
+            description: >-
+              Brings an archived page back as it was. 409 `title_in_use` when a page has its title by now, or it is
+              not archived. A locked page needs `WikiAdmin`. Emits `wikipage.updated`.
+            permission: []
+            response: self
+            etag: true
+          - name: ReplaceLink
+            operationId: replaceWikiPageLink
+            summary: Point a wiki page's link to another page.
+            description: >-
+              Changes links in the page's content as it is now, without a new version in the history: every link to
+              `WikiPageNumOld` (an archived page whose title exists again), or the one missing link `MissingLink`
+              (for which the page was just made). Send one of the two. Emits `wikipage.updated`.
+            permission: []
+            request: WikiPageLinkReplace
+            response: self
+            etag: true
+          - name: SaveMaster
+            scope: collection
+            operationId: saveWikiMasterPage
+            summary: Save the wiki's master page.
+            description: >-
+              Saves `_Master`, the page around every page, its version so far going to the history. Emits
+              `wikipage.updated`.
+            permission: [WikiAdmin]
+            request: WikiMasterPageSave
+            response: self
+            etag: true
+          - name: RebuildText
+            scope: collection
+            operationId: rebuildWikiPageText
+            summary: Rebuild the text the wiki is searched by.
+            description: Makes `PageContentPlainText` of every page again from its content.
+            permission: [SecurityAdmin]
+            response: WikiTextRebuilt
+          - name: DeleteHistory
+            scope: collection
+            operationId: deleteWikiHistory
+            summary: Delete old versions of wiki pages and wiki lists.
+            description: >-
+              Deletes the versions saved on or before `DateTimeTo`, of pages, of lists or of both; the pages and
+              lists themselves stay. Written to the security log.
+            permission: [SecurityAdmin]
+            request: WikiHistoryDelete
+            response: WikiHistoryDeleted
 
       - path: wikipagehists
         table: WikiPageHist
@@ -77,14 +186,14 @@ domains:
           - UserNum
         permissions: {read: []}
         descriptions:
-          list: Versions newest first. `PageContent` is left out of the list (null); get a version for its content.
+          list: Versions newest first. `PageContent` is blank in the list; get a version for its content.
         actions:
           - name: Restore
             operationId: restoreWikiPageHist
             summary: Restore an earlier version of a wiki page.
             description: >-
               Saves this version's content as the page's current version (the current one moving to the history),
-              which also brings back a deleted page. Locked pages need `WikiAdmin`. Emits `wikipage.updated`.
+              which also brings back an archived page. A locked page needs `WikiAdmin`. Emits `wikipage.updated`.
             permission: []
             response: {$ref: '#/components/schemas/WikiPage'}
 
