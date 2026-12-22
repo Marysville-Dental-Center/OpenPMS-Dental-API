@@ -117,6 +117,9 @@ domains:
               `provider_fee` and `auto_code` (with `CodeNum`, the code suggested; with the practice's setting to require
               it, No is refused). A No to any but `provider_fee` and `auto_code` saves nothing (`409` `cancelled`).
               `note_merge` and `signature_cleared` are answered as in `saveProcedureNote`.
+              A procedure completed here, or entered as completed (`IsNew`), dates the patient's first visit on its own
+              `ProcDate`, unless the patient has another completed procedure or a first visit more than a week ago;
+              `D9986` and `D9987` never do. An entry of the chart (`createProcedures`, `createProcedure`) dates it today.
               Permissions follow the fields changed: a completed procedure needs `ProcCompleteEdit`,
               `ProcCompleteStatusEdit`, `ProcCompleteNote` or `ProcCompleteEditMisc`, existing work `ProcExistingEdit`,
               each within its date limit; a completion `ProcComplCreate`; a fee typed on a planned procedure
@@ -137,7 +140,7 @@ domains:
                 NoteMerged: {type: string}
                 ConfirmSignaturesCleared: {type: boolean, default: false}
                 Signature: {$ref: '#/components/schemas/ProcNoteSignature'}
-                IsNew: {type: boolean, default: false, description: 'The procedure was just made for this window: its completion is logged as a new one.'}
+                IsNew: {type: boolean, default: false, description: 'The procedure was just made for this window (by createProcedures or createProcedure): a completed one is logged, and dates the first visit, as one completed here.'}
                 IsQuickAdd: {type: boolean, default: false, description: 'A quick charge of the account: no completion permission of its own, and no sales tax.'}
                 IsFeeTyped: {type: boolean, default: false, description: 'A person typed the fee (rather than the provider or the code changing it).'}
                 ClaimNumsSeen: {type: array, items: {type: integer, format: int64}, description: 'The claims the procedure was on when the window opened. Its estimates are left alone when they are others now.'}
@@ -152,7 +155,10 @@ domains:
               One call for one entry of the chart: each procedure with its code, tooth and area, in order. Every entry is
               checked before any is written. An entry's defaults are those of `createProcedure`; a completed one also
               gets its discount, sales tax and group note, and is linked to the patient's active ortho case; a planned one
-              goes on `TreatPlanNums`, else on the active plan, which is made when there is none. When a practice's auto
+              goes on `TreatPlanNums`, else on the active plan, which is made when there is none. This is the chart's quick
+              entry: whatever the status, the first visit is dated today when the patient has none and no completed
+              procedure (never by `D9986` or `D9987`). A procedure entered through the Edit Procedure window is saved
+              with `saveProcedure` and `IsNew` after this, which dates the visit by the procedure. When a practice's auto
               code suggests another code, `409` `question` `auto_code` names the entry (`Entry`) and the code
               (`CodeNum`), answered with the entry's `AutoCode`.
             permission: [ChartModule, TPModule, AppointmentsModule, AccountModule]
