@@ -379,6 +379,46 @@ domains:
           create: [AutoNoteQuickNoteEdit]
           update: [AutoNoteQuickNoteEdit]
           delete: [AutoNoteQuickNoteEdit]
+        actions:
+          - name: Import
+            scope: collection
+            operationId: importAutoNotes
+            summary: Add auto notes and prompts exported from another practice.
+            description: >-
+              The notes are added without a category. A prompt with the name, type and options of one that is there is not added;
+              one with the name only is added as `{name}_1` (or the next number free), and the notes' prompts follow. Entered
+              in the security log.
+            permission: [AutoNoteQuickNoteEdit]
+            request:
+              type: object
+              required: [AutoNotes, AutoNoteControls]
+              properties:
+                AutoNotes:
+                  type: array
+                  maxItems: 5000
+                  items:
+                    type: object
+                    required: [AutoNoteName, MainText]
+                    properties:
+                      AutoNoteName: {type: string}
+                      MainText: {type: string}
+                AutoNoteControls:
+                  type: array
+                  maxItems: 5000
+                  items:
+                    type: object
+                    required: [Descript, ControlType]
+                    properties:
+                      Descript: {type: string}
+                      ControlType: {type: string}
+                      ControlLabel: {type: string}
+                      ControlOptions: {type: string}
+            response:
+              type: object
+              required: [AutoNotes, AutoNoteControls]
+              properties:
+                AutoNotes: {type: integer, format: int32, description: 'How many notes were added.'}
+                AutoNoteControls: {type: integer, format: int32, description: 'How many prompts were added.'}
 
       - path: autonotecontrols
         table: AutoNoteControl
@@ -387,9 +427,10 @@ domains:
         description: >-
           A prompt used in auto notes: free text, one answer from a list, or several (`ControlType` Text,
           OneResponse or MultiResponse), with its label and options (one per line). Auto notes refer to it by
-          `Descript`.
+          `Descript`: letters, numbers, underscore and space, and not the built-in prompt "Completed Procedures".
         ops: [list, get, create, update, delete]
-        create_required: [Descript, ControlType, ControlLabel]
+        keyed_update: true
+        create_required: [Descript, ControlType]
         permissions:
           read: []
           create: [AutoNoteQuickNoteEdit]
@@ -410,13 +451,84 @@ domains:
           create: [AutoNoteQuickNoteEdit]
           update: [AutoNoteQuickNoteEdit]
           delete: [AutoNoteQuickNoteEdit]
+        actions:
+          - name: All
+            scope: collection
+            method: GET
+            operationId: getAllQuickPasteNotes
+            summary: Every quick paste category with its notes, with one ETag.
+            description: The categories in order, each with its notes in order. Its `ETag` is what `setQuickPasteNotes` takes.
+            permission: []
+            response: QuickPasteWholeList
+            etag: true
+          - name: ''
+            scope: collection
+            method: PUT
+            operationId: setQuickPasteNotes
+            summary: Save the quick paste categories and their notes as a whole.
+            description: >-
+              The categories in order, each with its notes in order: a row with its key is that row, one without is new, and one
+              left out is deleted. A note may be sent under another category than it is in, which moves it. `ItemOrder` is set by
+              the API. An abbreviation has no `?` or `*`; one that two notes would share is `409` `confirm_required` with `Reason`
+              `abbreviation_in_use`, and saved when the request is repeated with that reason in `Confirm`. Entered in the security
+              log once when anything changed.
+            permission: [AutoNoteQuickNoteEdit]
+            if_match: true
+            keyed: true
+            query:
+              - {name: Confirm, description: 'The questions answered yes: the `Reason` of each `confirm_required` refusal.', schema: {type: array, items: {type: string, enum: [abbreviation_in_use]}}, style: form, explode: false}
+            request: QuickPasteWholeListUpdate
+            response: QuickPasteWholeList
+            etag: true
+        schemas:
+          QuickPasteWholeList:
+            type: object
+            required: [Items]
+            description: The quick paste categories in order, each with its notes.
+            properties:
+              Items:
+                type: array
+                maxItems: 1000
+                items:
+                  allOf:
+                    - $ref: '#/components/schemas/QuickPasteCat'
+                    - type: object
+                      required: [Notes]
+                      properties:
+                        Notes: {type: array, items: {$ref: '#/components/schemas/QuickPasteNote'}}
+          QuickPasteWholeListUpdate:
+            type: object
+            required: [Items]
+            description: The quick paste categories and notes as they are to be, in order.
+            properties:
+              Items:
+                type: array
+                maxItems: 1000
+                items:
+                  type: object
+                  required: [Description, DefaultForTypes, Notes]
+                  properties:
+                    QuickPasteCatNum: {type: [integer, 'null'], format: int64, description: 'The category; left out or `null` for a new one.'}
+                    Description: {type: string}
+                    DefaultForTypes: {type: string, description: 'The kinds of text box it is the default for, as the table keeps them.'}
+                    Notes:
+                      type: array
+                      maxItems: 5000
+                      items:
+                        type: object
+                        required: [Note, Abbreviation]
+                        properties:
+                          QuickPasteNoteNum: {type: [integer, 'null'], format: int64, description: 'The note; left out or `null` for a new one.'}
+                          Note: {type: string}
+                          Abbreviation: {type: string}
 
       - path: quickpastenotes
         table: QuickPasteNote
         label: quick paste notes
         label_one: quick paste note
         description: >-
-          A saved piece of text staff paste into notes, or expand by typing `?` and its `Abbreviation` (unique).
+          A saved piece of text staff paste into notes, or expand by typing `?` and its `Abbreviation`. The client
+          saves the notes with their categories, as a whole: `setQuickPasteNotes`.
         ops: [list, get, create, update, delete]
         filters: [QuickPasteCatNum, Abbreviation]
         create_required: [QuickPasteCatNum, Note]
