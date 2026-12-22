@@ -61,12 +61,13 @@ domains:
             schema: {type: string, format: date}
         create_required: [LName, FName]
         read_only: [EstBalance, Bal_0_30, Bal_31_60, Bal_61_90, BalOver90, BalTotal, InsEst, PayPlanDue, HasIns,
-                    ImageFolder, SmokingSnoMed]
-        exclude: [TrophyFolder, PatNumCloneFrom, DiscountPlanNum, EmploymentNote]
+                    ImageFolder]
+        exclude: [PatNumCloneFrom, DiscountPlanNum, EmploymentNote]
+        create_request: PatientNew
         permissions:
           read: [FamilyModule, AppointmentsModule, ChartModule, AccountModule, TPModule]
           create: [PatientEdit]
-          update: [PatientEdit]
+          update: [PatientEdit, AppointmentsModule, ChartModule, AccountModule]
           delete: [PatientEdit]
         descriptions:
           create: >-
@@ -75,14 +76,17 @@ domains:
             with the same first name, last name and birth date as an existing one is refused with 409
             `duplicate_patient`, except a `NonPatient` (a subscriber entered for an insurance plan): that person is not
             entered twice, and the answer is 200 with the existing person, to link as the subscriber, as the program
-            links an existing subscriber. An `Email` another chart already holds is refused with 409 `email_taken`,
+            links an existing subscriber. `DuplicateOk` `true` adds the patient all the same. An `Email` another chart already holds is refused with 409 `email_taken`,
             as for an update. Entered in the security log; emits `patient.created`.
           update: >-
             Changes only the fields sent. Aging, balances and other computed fields cannot be written. Changing
             `Guarantor` moves only this patient (use `Move` and `SetGuarantor` for family changes), and a head of
             household whose family has other members cannot change it (409 `guarantor_has_family`); `SuperFamily`
-            null takes the family out of its super family. Address, phone and billing changes the practice shares
-            across the family (by preference) are copied to the other members, never the `Email`. An `Email` another chart already
+            null takes the family out of its super family. Nothing is copied to the rest of the family: `Save` does that, for the
+            boxes staff checked. `ApptModNote` and `PlannedIsDone` need `AppointmentsModule` or `ChartModule`; `FamFinUrgNote` and
+            `BillingCycleDay` `AccountModule`; `SmokingSnoMed`, `Premed`, `MedUrgNote` and `PreferContactConfidential` `ChartModule`;
+            `PatientEdit` covers these, and every other field needs it. When the patient is also a referral source, its name, address,
+            phone, SSN and e-mail address follow. An `Email` another chart already
             holds is refused with 409 `email_taken`: an address belongs to one chart, except on non-patient,
             archived and deleted charts (it signs a patient in to the practice's portal).
             Entered in the security log; emits `patient.updated`.
@@ -91,6 +95,79 @@ domains:
             Refused with 409 while the patient has procedures, appointments, claims, payments or adjustments, or
             heads a family with other members.
         actions:
+          - name: Start
+            scope: collection
+            operationId: startPatient
+            summary: Make the row of a new patient, before staff fill it in.
+            description: >-
+              The row is made with the status `Deleted`, so nothing lists it, and is finished by `Save` with `IsNew` or given up with
+              `CancelNew`: referrals and images can be added to it meanwhile. From `SelectPatient` it has the names (each with a capital),
+              the birth date, the clinic, its billing type and default provider, and is its own guarantor. From `FamilyModule` it joins
+              the family of `JoinPatNum` at once, with that patient's last name, address, phones (never the e-mail address), billing,
+              providers, fee schedule, note and clinic. The provider is left empty while the practice wants staff to choose one
+              (`PriProvDefaultToSelectProv`). Entered in the security log; `patient.created` comes with the save.
+            permission: [PatientEdit]
+            request:
+              type: object
+              required: [From]
+              properties:
+                From: {type: string, enum: [SelectPatient, FamilyModule], description: Where staff add the patient.}
+                JoinPatNum: {type: integer, format: int64, minimum: 1, description: 'With `FamilyModule`: the patient whose family it joins.'}
+                LName: {type: string, maxLength: 100, description: 'With `SelectPatient`: the last name searched for.'}
+                FName: {type: string, maxLength: 100, description: 'With `SelectPatient`: the first name searched for.'}
+                Birthdate: {type: [string, 'null'], format: date, description: 'With `SelectPatient`: the birth date searched for.'}
+                ClinicNum: {type: [integer, 'null'], format: int64, description: 'With `SelectPatient`: the clinic; none, no clinic.'}
+                PriProv: {type: [integer, 'null'], format: int64, description: 'With `SelectPatient`: the primary provider, instead of the default.'}
+            response: self
+            response_description: The new row.
+          - name: CancelNew
+            scope: item
+            operationId: cancelNewPatient
+            summary: Give up a new patient that was started.
+            description: >-
+              Its referrals and pending insurance are deleted, it leaves the family, and it stays with the status `Deleted`. A patient that
+              was saved, or not made by `Start`, is refused with 409 `not_new`. Entered in the security log.
+            permission: [PatientEdit]
+            response: none
+          - name: Edit
+            scope: item
+            method: GET
+            operationId: getPatientEdit
+            summary: Get everything the edit patient screen shows, to save it as one.
+            description: >-
+              The patient's own fields, employer, emergency contact, EHR details, races, relationships of the family, scheduling
+              restriction, specialty and opt-outs, with which "same for family" boxes start checked. Fields other screens and the ledger
+              write (balances, `HasIns`, appointment and medical notes, the orthodontic chart's lock) are not in it, so they do
+              not get in the way of a save. `SSN` and `Birthdate` are sent as on the patient.
+            permission: [PatientEdit]
+            etag: true
+            response: PatientEdit
+            response_description: The parts, with one `ETag` for them all.
+          - name: Save
+            scope: item
+            operationId: savePatientEdit
+            summary: Save the edit patient screen.
+            description: |
+              Everything is checked before the first write. A part or field left out is unchanged, and a field sent as it was read is no
+              change. `PatientEdit`; an archived patient also needs `ArchivedPatientEdit`, `BillingType` and `HasSuperBilling`
+              `PatientBillingEdit`, a `PriProv` other than the one there is `PatPriProvEdit`, the restriction `PatientApptRestrict`.
+
+              Refused with 409: `patient_deleted`; `not_new` (`IsNew` on a patient that was not started, or is saved);
+              `chart_number_taken`; `email_taken`; `patient_merged` (the status of an archived patient who was merged into another).
+              Questions to ask staff, 409 until answered: `duplicate_patient` (a new patient with the name of another and the same birth
+              date, or when either has none; `DuplicateOk`), and `future_appointments` (a patient set to `Deceased` with scheduled
+              appointments, listed in `AptNums`; `DeleteFutureAppointments`: the client deletes them after the save).
+
+              `SameForFamily` copies a group of fields to every member of the family, or the super family, as staff checked the boxes;
+              archived members only with `ArchivedPatientEdit`, providers only with `PatPriProvEdit`, never the e-mail address. The
+              security log has the program's lines for the patient and each member changed. The patient's referral source, recalls and
+              health information exchange follow. Emits `patient.updated` for each patient changed (`patient.created` for a new one).
+            permission: [PatientEdit]
+            if_match: true
+            etag: true
+            request: PatientEditSave
+            response: PatientEdit
+            response_description: The parts after the save, with `MembersChanged`.
           - name: Simple
             scope: collection
             method: GET
@@ -333,6 +410,113 @@ domains:
             response: PatientCommOptOuts
             response_description: The patient's opt-outs after the change.
         schemas:
+          PatientNew:
+            allOf:
+              - {$ref: '#/components/schemas/PatientCreate'}
+              - type: object
+                properties:
+                  DuplicateOk: {type: boolean, default: false, description: '`true` adds the patient even when one with the same name and birth date exists.'}
+                  Source:
+                    type: string
+                    enum: [Api, SelectPatient, FamilyModule, Hl7, Ins834, EForm, Clone]
+                    default: Api
+                    description: Where the patient comes from, for the security log.
+          PatientEditNote:
+            type: object
+            description: The parts of the patient's note the edit patient screen has.
+            properties:
+              ICEName: {type: string, description: The emergency contact.}
+              ICEPhone: {type: string}
+              Pronoun: {$ref: '#/components/schemas/PronounPreferred'}
+              Consent: {type: array, items: {$ref: '#/components/schemas/PatConsentFlags'}}
+          PatientEditEhr:
+            type: object
+            description: The EHR details the edit patient screen has.
+            properties:
+              MotherMaidenFname: {type: string}
+              MotherMaidenLname: {type: string}
+              MedicaidState: {type: string}
+              SexualOrientation: {type: string, description: 'A SNOMED CT code, or `OTH`, `UNK`, `ASKU`; `OTH` needs `SexualOrientationNote`.'}
+              SexualOrientationNote: {type: string}
+              GenderIdentity: {type: string, description: 'A SNOMED CT code, or `OTH`, `ASKU`; `OTH` needs `GenderIdentityNote`.'}
+              GenderIdentityNote: {type: string}
+              DischargeDate: {type: [string, 'null'], format: date-time}
+          PatientEditGuardian:
+            type: object
+            description: A relationship between two patients.
+            required: [PatNumChild, PatNumGuardian, Relationship]
+            properties:
+              GuardianNum: {type: integer, format: int64, minimum: 1, description: Left out for a new one.}
+              PatNumChild: {type: integer, format: int64, minimum: 1, description: A member of the family.}
+              PatNumGuardian: {type: integer, format: int64, minimum: 1}
+              Relationship: {$ref: '#/components/schemas/GuardianRelationship'}
+              IsGuardian: {type: boolean, default: false}
+          PatientEditOptOuts:
+            type: object
+            description: The kinds of automated texts and email the patient opted out of, as `CommOptOuts` has them.
+            properties:
+              Text: {type: array, maxItems: 12, items: {$ref: '#/components/schemas/PatientCommOptOutType'}}
+              Email: {type: array, maxItems: 12, items: {$ref: '#/components/schemas/PatientCommOptOutType'}}
+          PatientEditBoxes:
+            type: object
+            description: The "same for family" boxes, each a group of fields.
+            properties:
+              ArriveEarly: {type: boolean, description: '`AskToArriveEarly`.'}
+              Address: {type: boolean, description: 'The address and the home phone.'}
+              AddressSuperFamily: {type: boolean, description: 'The same for the whole super family; only its head has this box.'}
+              BillingAndProviders: {type: boolean, description: '`CreditType`, `BillingType`, `FeeSched`, `SecProv` and `PriProv`.'}
+              Notes: {type: boolean, description: '`AddrNote`.'}
+              Phones: {type: boolean, description: '`WirelessPhone`, `WkPhone` and `TxtMsgOk`.'}
+          PatientEdit:
+            type: object
+            x-table: patient
+            description: What the edit patient screen shows and saves as one.
+            required: [Patient, EmployerName, Note, EhrPatient, Races, Guardians, IsApptScheduleRestricted, SpecialtyDefNum, CommOptOuts, SameForFamily]
+            properties:
+              Patient:
+                description: The patient, with the fields of this screen only.
+                allOf: [{$ref: '#/components/schemas/Patient'}]
+              EmployerName: {type: string}
+              Note: {$ref: '#/components/schemas/PatientEditNote'}
+              EhrPatient: {$ref: '#/components/schemas/PatientEditEhr'}
+              Races: {type: array, items: {type: string}, description: CDC race and ethnicity codes.}
+              Guardians:
+                type: array
+                description: The relationships of every member of the family.
+                items: {$ref: '#/components/schemas/PatientEditGuardian'}
+              IsApptScheduleRestricted: {type: boolean, description: Appointments may not be made for the patient.}
+              SpecialtyDefNum: {type: [integer, 'null'], format: int64, description: The patient's specialty (a definition of ClinicSpecialty).}
+              CommOptOuts: {$ref: '#/components/schemas/PatientEditOptOuts'}
+              SameForFamily:
+                description: Which boxes start checked. `AddressSuperFamily` is there only for the head of a super family that keeps its addresses alike.
+                allOf: [{$ref: '#/components/schemas/PatientEditBoxes'}]
+              MembersChanged:
+                type: array
+                description: After a save, the other patients a "same for family" box changed.
+                items: {type: integer, format: int64}
+          PatientEditSave:
+            type: object
+            properties:
+              Patient:
+                description: The fields to change, those of this screen only; the employer is changed by its name.
+                allOf: [{$ref: '#/components/schemas/PatientUpdate'}]
+              EmployerName: {type: string, maxLength: 255, description: 'The employer by name: found, or added; empty for none.'}
+              Note: {$ref: '#/components/schemas/PatientEditNote'}
+              EhrPatient: {$ref: '#/components/schemas/PatientEditEhr'}
+              Races: {type: array, maxItems: 100, items: {type: string, minLength: 1, maxLength: 255}, description: All the patient's codes.}
+              Guardians:
+                type: array
+                maxItems: 1000
+                description: All the relationships of the family's members; one left out is deleted.
+                items: {$ref: '#/components/schemas/PatientEditGuardian'}
+              IsApptScheduleRestricted: {type: boolean}
+              SpecialtyDefNum: {type: [integer, 'null'], format: int64}
+              CommOptOuts: {$ref: '#/components/schemas/PatientEditOptOuts'}
+              SameForFamily: {$ref: '#/components/schemas/PatientEditBoxes'}
+              IsNew: {type: boolean, default: false, description: 'The save that finishes a patient made with `Start`, with the status `Patient` unless another is sent.'}
+              DuplicateOk: {type: boolean, default: false}
+              DeleteFutureAppointments: {type: boolean, default: false}
+              SavedWithRequiredFieldsMissing: {type: boolean, default: false, description: 'Staff saved although fields the practice requires are missing, which the security log says.'}
           PatientCommOptOutType:
             type: string
             description: >-
