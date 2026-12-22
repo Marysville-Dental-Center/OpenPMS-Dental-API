@@ -150,8 +150,8 @@ domains:
               `PatPlanNum`: 412 when the plan, its benefits, the subscription or the coverage changed since. A part sent without
               its permission is 403: the plan, benefits, substitutions, carrier and employer need `InsPlanEdit`; new carrier details
               also `CarrierEdit` and `CarrierCreate`; the plan's ortho fields `InsPlanOrthoEdit`; another subscriber
-              `InsPlanChangeSubsc`; `AssignBen` `InsPlanChangeAssign`; the verified dates `InsuranceVerification`; another plan for a
-              coverage that is not new `InsPlanPickListExisting`. Only what differs from what is stored counts as sent.
+              `InsPlanChangeSubsc`; `AssignBen` `InsPlanChangeAssign`; the verified dates `InsuranceVerification`; another plan
+              than one just made `InsPlanPickListExisting`. Only what differs from what is stored counts as sent.
 
 
               **Questions** are asked with 409 `question` and answered `Yes` or `No` in `Answers`: `blue_book_deleted` (the plan
@@ -465,6 +465,7 @@ domains:
           - {name: SecDateTEdit, description: 'Only benefits changed at or after this time.', schema: {type: string, format: date-time}}
         create_required: [BenefitType, CoverageLevel]
         read_only: [PlanNum, PatPlanNum]
+        create_writable: [PlanNum, PatPlanNum]
         permissions: {read: [FamilyModule, TPModule, ClaimView], create: [InsPlanEdit], update: [InsPlanEdit], delete: [InsPlanEdit]}
         descriptions:
           list: Give `PlanNum` for a plan's benefits or `PatPlanNum` for the overrides that apply to one patient's coverage.
