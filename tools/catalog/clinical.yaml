@@ -123,7 +123,7 @@ domains:
               Permissions follow the fields changed: a completed procedure needs `ProcCompleteEdit`,
               `ProcCompleteStatusEdit`, `ProcCompleteNote` or `ProcCompleteEditMisc`, existing work `ProcExistingEdit`,
               each within its date limit; a completion `ProcComplCreate`; a fee typed on a planned procedure
-              `ProcTPEditFee`; the code, date, provider, fee or status of one on a sent claim `ClaimSentEdit` or
+              `ProcTPEditFee`; a discount `AdjustmentCreate` and the treatment plan discount's adjustment type; the code, date, provider, fee or status of one on a sent claim `ClaimSentEdit` or
               `PreAuthSentEdit`.
             permission: [ChartModule, TPModule, AppointmentsModule, AccountModule]
             billing_write: true
@@ -955,8 +955,8 @@ domains:
               As Procedure Code Tools' T Codes. A code that starts with `T` and is in no procedure, auto code, procedure
               button, recall type, benefit or CDT encounter is deleted, with its fees and providers' notes. The others in a
               shown category move to the category `Obsolete`, which is made when missing and hidden; the category
-              `Never Used` is hidden too. Running it again changes nothing more. Entered in the security log. Needs
-              `SecurityAdmin` besides.
+              `Never Used` is hidden too. Running it again changes nothing more. Entered in the security log.
+              `procedurecode.updated` names the deleted codes too. Needs `SecurityAdmin` besides.
             permission: [ProcCodeEdit]
             event: procedurecode.updated
             request: null
