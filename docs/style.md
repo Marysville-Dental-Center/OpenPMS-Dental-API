@@ -90,6 +90,12 @@ serves the same list.
 - **Moving rows in a list** (2026-12-22): the catalog entry's `reorder: <field>` adds `POST /<resource>/Reorder`, which sets
   that field, a row's place, on the rows sent (`Items` of key and place). The client sends only the rows that move; places may
   have gaps, so it also serves lists of fixed positions. Rows already in place are not written.
+- **A record saved with its rows** (2026-12-22): where the program's window saves a record together with the rows below it (a
+  prescription template and its alerts), the catalog entry's `tree:` adds `GET /<resource>/{key}/Whole` (the record with those rows, and
+  one `ETag` for them all) and `POST /<resource>/Save` (`If-Match` that `ETag`, unless the record is new; the record and its rows as
+  they are to be). `children:` names each list (`as`), its class (`table`), the column that names the record (`parent`), and what a
+  save does not take (`exclude`, such as a place counted by the server); lists may have lists below them. `whole:` and `save:` add
+  what is not a column. Such a resource has no create or update of its own, and its rows are only read.
 - **In use** (2026-12-22): a delete refused because other records use the row is `409` `in_use`, with `count` and the first
   of those records in `detail` and `references`. A name is only ever in `references`.
 - Single-object responses carry `ETag`. Lists return the envelope `{ "Items": [...], "Next": ..., "ServerDateTime": ... }`.
