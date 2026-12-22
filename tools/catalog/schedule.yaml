@@ -1085,6 +1085,15 @@ domains:
           update: >-
             A view moved to another clinic is no longer the one the user's and the workstation's Appointments module opens with.
           delete: Its items go with it. A user or workstation that opened with it opens with no view.
+        tree:
+          description: >-
+            As the program's Edit Appointment View window does. Each item is one of these: an operatory, a provider, an
+            appointment field, a patient field or an element of the program's list (`ElementDesc`). A view has at least one operatory, one
+            provider and one row in the main area, and nothing twice. A row's place is its place among the items sent for its area
+            (`ElementAlignment`). A clinic's view shows that clinic's operatories only. A view moved to another clinic is no
+            longer the one the user's and the workstation's Appointments module opens with. Items made for the mobile app are neither answered nor changed.
+          children:
+            - {as: Items, table: ApptViewItem, parent: ApptViewNum, order: 'By area, place and `ApptViewItemNum`.', exclude: [ElementOrder, IsMobile]}
         actions:
           - name: Copy
             scope: item

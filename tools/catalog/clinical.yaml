@@ -1139,6 +1139,14 @@ domains:
           delete: >-
             Its products go with it. `409` `in_use` while a lab slip refers to the case, or when it was sent to the laboratory
             electronically.
+        tree:
+          description: >-
+            As the program's Edit Lab Case window does; its checks are those of `createLabCase` and `updateLabCase`. A product is of
+            the case's patient.
+          save:
+            PatNum: {type: integer, format: int64, minimum: 1, x-references: patient.PatNum, description: The patient; required for a new case and not changed on one that is stored.}
+          children:
+            - {as: Products, table: LabCaseProduct, parent: LabCaseNum, order: By `LabCaseProductNum`.}
         actions:
           - name: Attach
             scope: collection
@@ -1180,6 +1188,10 @@ domains:
         descriptions:
           create: '`Slip` names the lab slip sheet definition (`null` for the built-in one).'
           delete: Its turnaround times go with it. `409` `in_use` while any lab case uses it; hide it instead.
+        tree:
+          description: As the program's Edit Laboratory window does.
+          children:
+            - {as: Turnarounds, table: LabTurnaround, parent: LaboratoryNum, order: By `LabTurnaroundNum`.}
 
       - path: labturnarounds
         table: LabTurnaround
