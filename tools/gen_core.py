@@ -497,7 +497,10 @@ def build(catalog, tables, enums):
                     if fp: params.append(fp)
                 if method == "post":
                     params.append({"$ref": f"{COMMON}/parameters/IdempotencyKey"})
-                if a.get("if_match"):  # an action that changes something read first: If-Match of the ETag it was read with (412 when it moved)
+                if a.get("if_match") == "optional":  # one that also makes a new record, which has no ETag yet
+                    params.append({"name": "If-Match", "in": "header", "required": False, "schema": {"type": "string"},
+                                   "description": "The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since."})
+                elif a.get("if_match"):  # an action that changes something read first: If-Match of the ETag it was read with (412 when it moved)
                     params.append({"$ref": f"{COMMON}/parameters/IfMatch"})
                 if params: op["parameters"] = params
                 req = schema_from(a.get("request"), cls, key)

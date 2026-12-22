@@ -31,7 +31,210 @@ domains:
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
           create: Adds a link of the practice's own; built-in links already exist and are enabled with an update.
-          delete: Deletes a link the practice added, with its toolbar buttons; built-in links are disabled instead (409).
+          delete: Deletes a link the practice added, with its toolbar buttons and settings; built-in links are disabled instead (409).
+        actions:
+          - name: Whole
+            method: GET
+            operationId: getProgramWhole
+            summary: Get one program link with its settings and buttons.
+            description: >-
+              The link, its toolbar buttons and every setting it has, for the practice and for each clinic. A credential's value
+              is null; `IsSet` says whether there is one. The `ETag` is what `saveProgramLink` takes; it does not follow a credential's value.
+            permission: [Setup]
+            etag: true
+            response: ProgramWhole
+          - name: Save
+            scope: collection
+            operationId: saveProgramLink
+            summary: Save a program link with its settings, credentials and buttons.
+            description: >-
+              What a program link's setup window saves, in one request. `ProgramNum` 0 or left out adds a link of the practice's
+              own; otherwise `If-Match` is the `ETag` of `getProgramWhole`, or of the last save. What is left out stays as it is.
+              `eClinicalWorks` needs `SecurityAdmin` in place of `Setup`; a credential or a high security setting also needs
+              `ManageHighSecurityProgProperties`, and each one changed is entered in the security log, never with its value. A
+              credential is stored as the program reads it and, for a link whose outside calls the API makes, in the API's key
+              store; one that only the API uses is kept in the key store alone. Refused: a discontinued link enabled, and a web
+              address that is not a full `https://` one. Emits `program.updated`, or `program.created`.
+            permission: []
+            if_match: optional
+            request:
+              type: object
+              properties:
+                ProgramNum: {type: [integer, 'null'], format: int64}
+                ProgDesc: {type: string, maxLength: 100}
+                Enabled: {type: boolean}
+                Path: {type: string, maxLength: 65535}
+                CommandLine: {type: string, maxLength: 65535}
+                Note: {type: string, maxLength: 65535}
+                PluginDllName: {type: string, maxLength: 255}
+                ButtonImage: {type: string, description: 'The buttons'' picture, a base64-encoded 22 by 22 image; empty for none.'}
+                FileTemplate: {type: string, maxLength: 65535}
+                FilePath: {type: string, maxLength: 255}
+                ButtonText: {type: string, maxLength: 255, description: The text of every button of the link.}
+                ToolBars: {type: array, maxItems: 20, items: {$ref: '#/components/schemas/EnumToolBar'}, description: The toolbars with a button; the others lose theirs.}
+                PathOverride:
+                  type: object
+                  description: One computer's own path of the program; an empty `Path` is none.
+                  required: [ComputerName, Path]
+                  properties:
+                    ComputerName: {type: string, minLength: 1, maxLength: 255}
+                    Path: {type: string, maxLength: 65535}
+                Properties:
+                  type: array
+                  maxItems: 5000
+                  description: The settings to change, or to add for a clinic; one that is not listed stays.
+                  items: {$ref: '#/components/schemas/ProgramSettingSave'}
+                Secrets:
+                  type: array
+                  maxItems: 500
+                  description: The passwords and keys to change; an empty `Value` takes the credential away. No answer, log or event repeats a value.
+                  items: {$ref: '#/components/schemas/ProgramSettingSave'}
+                RemoveClinicNums:
+                  type: array
+                  maxItems: 1000
+                  items: {type: integer, format: int64, minimum: 1}
+                  description: The clinics that follow the practice's settings again; their own settings of the link, credentials included, are deleted.
+                TurnOffOnlinePayments:
+                  type: array
+                  maxItems: 1000
+                  description: The other payment links whose online payments end for a clinic, as only one may take them.
+                  items:
+                    type: object
+                    required: [ProgramNum, ClinicNum]
+                    properties:
+                      ProgramNum: {type: integer, format: int64}
+                      ClinicNum: {type: integer, format: int64, minimum: 0}
+            etag: true
+            response: ProgramWhole
+          - name: SetHiddenClinics
+            operationId: setProgramLinkHiddenClinics
+            summary: Set the clinics that do not see a program link's buttons.
+            description: >-
+              Of the clinics the caller may use (and the practice without a clinic, 0), those listed are hidden from and the others
+              are not. Clinics the caller may not use stay as they are.
+            permission: [Setup]
+            event: program.updated
+            request:
+              type: object
+              required: [ClinicNums]
+              properties:
+                ClinicNums: {type: array, maxItems: 1000, items: {type: integer, format: int64, minimum: 0}}
+            response: none
+            response_description: Set.
+          - name: RotateSecret
+            operationId: rotateProgramLinkSecret
+            summary: Store the next refresh token of a program link, if the last one is still the one read.
+            description: >-
+              A refresh token that its vendor replaces at each use (`Refresh Token` of QuickBooks Online). Written only while the
+              stored one is still `ValueOld`: `409` `changed_elsewhere` when another computer was first, and that one's is then
+              the token to use. Neither value is repeated in an answer, a log or an event.
+            permission: []
+            request:
+              type: object
+              required: [PropertyDesc, ValueOld, ValueNew]
+              properties:
+                PropertyDesc: {type: string, enum: [Refresh Token]}
+                ValueOld: {type: string, maxLength: 4000}
+                ValueNew: {type: string, minLength: 1, maxLength: 4000}
+            response: none
+            response_description: Stored.
+          - name: Ensure
+            scope: collection
+            operationId: ensureProgramLinks
+            summary: Add the built-in program links and settings that are missing.
+            description: >-
+              The links and settings the program expects, added where a database does not have them: a link is disabled, a setting
+              has the program's default, a credential is empty. Nothing that is there changes, but that a credential is marked as
+              one, and that a link still pointing to a desktop program that ended is turned off. The API does the same when it starts.
+            permission: []
+            request:
+              type: object
+              properties:
+                ProgNames: {type: array, maxItems: 100, items: {type: string, maxLength: 100}, description: 'Only these built-in links; left out, all of them.'}
+            response: ProgramLinksEnsured
+          - name: CopyToClinics
+            scope: collection
+            operationId: copyProgramPropertiesToClinics
+            summary: Give clinics without settings of a payment link a copy of the practice's.
+            description: >-
+              For PayConnect and X-Charge: each clinic listed that has no setting of the link gets the practice's, with their
+              marks; a setting that is only the practice's is left out.
+            permission: [Setup]
+            request:
+              type: object
+              required: [ClinicNums]
+              properties:
+                ClinicNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+            response: ProgramLinksEnsured
+          - name: MaintenanceCheck
+            scope: collection
+            operationId: runProgramLinksMaintenanceCheck
+            summary: Run one of the program's database maintenance checks of program links, auto codes, procedure buttons and message buttons.
+            description: >-
+              The checks of the program's Database Maintenance whose fixes write these tables, each the program's own: `Check`
+              counts and writes nothing; `Fix` fixes. The log is the program's text.
+            permission: [Setup]
+            request:
+              type: object
+              required: [Check, Mode]
+              properties:
+                Check: {$ref: '#/components/schemas/ProgramLinksMaintenanceCheckName'}
+                Mode: {type: string, enum: [Check, Fix]}
+                Verbose: {type: boolean, default: false, description: A line even when nothing is found.}
+            response: ProgramLinksMaintenanceCheckResult
+        schemas:
+          ProgramSetting:
+            type: object
+            required: [PropertyDesc, ClinicNum, Value, IsSet, IsMasked, IsHighSecurity]
+            properties:
+              PropertyDesc: {type: string}
+              ClinicNum: {type: integer, format: int64}
+              Value: {type: [string, 'null'], description: Null for a credential.}
+              IsSet: {type: boolean, description: Whether there is a value that is not empty.}
+              IsMasked: {type: boolean, description: A credential.}
+              IsHighSecurity: {type: boolean}
+          ProgramSettingSave:
+            type: object
+            required: [PropertyDesc, Value]
+            properties:
+              PropertyDesc: {type: string, minLength: 1, maxLength: 255}
+              ClinicNum: {type: integer, format: int64, minimum: 0, default: 0, description: 0 for the practice.}
+              Value: {type: string, maxLength: 65535}
+              IsHighSecurity: {type: boolean, description: 'Whether changing it needs `ManageHighSecurityProgProperties`; left out, as it is.'}
+          ProgramWhole:
+            allOf:
+              - {$ref: '#/components/schemas/Program'}
+              - type: object
+                properties:
+                  ButtonText: {type: string}
+                  ToolBars: {type: array, items: {$ref: '#/components/schemas/EnumToolBar'}}
+                  PathOverrides:
+                    type: array
+                    items: {type: object, properties: {ComputerName: {type: string}, Path: {type: string}}}
+                  Properties: {type: array, items: {$ref: '#/components/schemas/ProgramSetting'}}
+          ProgramLinksEnsured:
+            type: object
+            required: [Changed]
+            properties:
+              Changed: {type: array, items: {type: string}, description: 'The links (`ProgName`) something was added to or changed in.'}
+          ProgramLinksMaintenanceCheckName:
+            type: string
+            description: A database maintenance check of the program, by its method name.
+            enum:
+              - ProgramPropertiesDuplicateLocalPath
+              - ProgramPropertiesDuplicatesForHQ
+              - ProgramPropertiesMissingForClinic
+              - AutoCodesDeleteWithNoItems
+              - ProcButtonItemsDeleteWithInvalidAutoCode
+              - MessageButtonDuplicateButtonIndex
+          ProgramLinksMaintenanceCheckResult:
+            type: object
+            required: [Check, Mode, NumberFound, Log]
+            properties:
+              Check: {$ref: '#/components/schemas/ProgramLinksMaintenanceCheckName'}
+              Mode: {type: string, enum: [Check, Fix]}
+              NumberFound: {type: integer, minimum: 0}
+              Log: {type: string}
 
       - path: programproperties
         table: ProgramProperty
@@ -89,6 +292,24 @@ domains:
           IsEpcs: Whether the provider has completed enrollment for electronic prescribing of controlled substances.
           ErxType: Which electronic prescribing integration the enrollment is for.
         permissions: {read: [Setup], update: [Setup]}
+        actions:
+          - name: SetEnabled
+            scope: collection
+            operationId: setProviderErxEnabled
+            summary: Let a provider prescribe electronically through one integration, or not.
+            description: >-
+              By national provider ID; the enrollment is added when there is none. Enabling and disabling are the practice's own
+              decision, so the permission is that of the security administrator.
+            permission: [SecurityAdmin]
+            event: providererx.updated
+            request:
+              type: object
+              required: [NationalProviderID, IsEnabled, ErxType]
+              properties:
+                NationalProviderID: {type: string, maxLength: 255, description: Ten digits; other characters are ignored.}
+                IsEnabled: {type: boolean}
+                ErxType: {$ref: '#/components/schemas/ErxOption'}
+            response: ProviderErx
 
   - tag: Staff Messaging
     description: >-

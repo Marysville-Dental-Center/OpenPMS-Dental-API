@@ -63,6 +63,61 @@ domains:
             Sets `ValueString`, validated for the preference's type. A security preference also needs
             `SecurityAdmin`; a credential preference cannot be written (403). Entered in the security log; emits
             `preference.updated`, on which clients reread it.
+        actions:
+          - name: UpdateProgramSettings
+            scope: collection
+            operationId: updateProgramSettings
+            summary: Change settings of the program's own table.
+            description: >-
+              The settings the program keeps beside Open Dental's preferences (`forksetting`), by name: the CRM's refresh, the
+              Camera button, the wiki's read-only copy, and so on. The API knows each setting it writes: the permission it needs
+              (Setup, or as the setting says), what its value may be, and how the security log names it. An unknown setting is
+              refused with `422` `unknown_setting`; one changed by an operation of its own or in the API's settings catalog with
+              `409` `use_other_operation`. Everything is checked before the first write; only a value that differs is written, and
+              then there is one line in the security log for each group of settings, and the program's computers read them again.
+              Turning on `InventoryTrackingEnabled` for the first time also grants Inventory Adjust to the groups with Supplier Edit.
+            permission: []
+            request:
+              type: object
+              required: [Items]
+              properties:
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 20
+                  items:
+                    type: object
+                    required: [SettingKey, SettingValue]
+                    properties:
+                      SettingKey: {type: string, maxLength: 64, description: 'The setting''s name, for example `CrmRefreshSeconds`.'}
+                      SettingValue: {type: string, maxLength: 4000}
+                      ValueOld:
+                        type: [string, 'null']
+                        description: 'The value as last read, `null` when there was none: when the setting has another by now, nothing is written (`409` `changed_elsewhere`). Left out, the last save wins.'
+            response: ProgramSettingsChanged
+          - name: UpdateUserProgramSetting
+            scope: collection
+            operationId: updateUserProgramSetting
+            summary: Change one of the caller's own program settings.
+            description: >-
+              A setting that is the signed-in user's own, on every computer: whether Dictate records while it is held
+              (`DictationHoldToTalk`), what the user sees first of a text to check (`DictationShowFirst`) and the auto note they
+              filled last (`DictationTemplate`). As in the program, there is no line in the security log.
+            permission: []
+            request:
+              type: object
+              required: [Setting, SettingValue]
+              properties:
+                Setting: {type: string, enum: [DictationHoldToTalk, DictationShowFirst, DictationTemplate]}
+                SettingValue: {type: string, maxLength: 4000}
+                ValueOld: {type: [string, 'null'], description: 'The value as last read, `null` when there was none; as in `updateProgramSettings`.'}
+            response: ProgramSettingsChanged
+        schemas:
+          ProgramSettingsChanged:
+            type: object
+            required: [Changed]
+            properties:
+              Changed: {type: array, items: {type: string}, description: The names of the settings whose value changed.}
 
       - path: clinicprefs
         table: ClinicPref
