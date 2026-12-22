@@ -40,6 +40,7 @@ domains:
             description: >-
               The link, its toolbar buttons and every setting it has, for the practice and for each clinic. A credential's value
               is null; `IsSet` says whether there is one. The `ETag` is what `saveProgramLink` takes; it does not follow a credential's value.
+              Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics.
             permission: [Setup]
             etag: true
             response: ProgramWhole
@@ -53,8 +54,9 @@ domains:
               `eClinicalWorks` needs `SecurityAdmin` in place of `Setup`; a credential or a high security setting also needs
               `ManageHighSecurityProgProperties`, and each one changed is entered in the security log, never with its value. A
               credential is stored as the program reads it and, for a link whose outside calls the API makes, in the API's key
-              store; one that only the API uses is kept in the key store alone. Refused: a discontinued link enabled, and a web
-              address that is not a full `https://` one. Emits `program.updated`, or `program.created`.
+              store; one that only the API uses is kept in the key store alone. X-Charge's `AuthKey` is always marked high security.
+              Refused: a discontinued link enabled, a web address that is not a full `https://` one, and Headquarters' `Location ID`
+              of `XDR` from a user restricted to clinics (403 `clinic_not_allowed`). Emits `program.updated`, or `program.created`.
             permission: []
             if_match: optional
             request:
@@ -249,6 +251,7 @@ domains:
           One setting of a program link (`PropertyDesc`, fixed by the bridge), practice-wide, for one clinic, or a
           workstation's override of the program's path (`ComputerName`). Properties marked `IsMasked` hold
           credentials: their `PropertyValue` is always returned as null and cannot be written through the API.
+          Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics.
         ops: [list, get, update]
         filters: [ProgramNum, PropertyDesc, ComputerName]
         read_only: [ProgramNum, PropertyDesc, IsMasked, IsHighSecurity]
@@ -594,6 +597,31 @@ domains:
         filters: [IsReleased]
         create_required: [Description]
         permissions: {read: [UserQuery], create: [UserQueryAdmin], update: [UserQueryAdmin], delete: [UserQueryAdmin]}
+
+      - path: scheduledprocesses
+        table: ScheduledProcess
+        key: ScheduledProcessNum
+        noun: ScheduledProcess
+        plural: ScheduledProcesses
+        label: scheduled processes
+        label_one: scheduled process
+        event: scheduledprocess
+        description: >-
+          The time of day a background job of the practice runs (`ScheduledAction`): recall synchronization, the batch insurance
+          verification or statements. The workflow part's jobs `RecallSync`, `InsuranceCheck` and `Statements` follow these rows;
+          when a job last ran is the job's to say.
+        ops: [list, get, create, update, delete]
+        keyed_update: true
+        filters: [ScheduledAction]
+        create_required: [ScheduledAction, FrequencyToRun, TimeToRun]
+        read_only: [LastRanDateTime]
+        field_descriptions:
+          TimeToRun: The time of day it runs, in the practice's time zone; the date has no meaning.
+          LastRanDateTime: Written by earlier versions of the program; null for a row added since.
+        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          create: Refused (400 `duplicate`) when the same action already runs at that time and frequency.
+          update: Refused (400 `duplicate`) when another row has the same action, time and frequency.
 
       - path: stateabbrs
         table: StateAbbr

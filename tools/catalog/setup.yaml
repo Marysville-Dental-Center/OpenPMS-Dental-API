@@ -56,10 +56,12 @@ domains:
             When the hidden one is the preference `TpUnearnedType`, the preference moves to the first other shown one marked `X`,
             else to the first shown one.
           delete: >-
-            Only claim custom tracking, claim error codes, insurance payment types, supply categories, account quick charges,
-            auto note categories, employee titles, online booking appointment types and eClipboard images: any other category is
-            `409` `not_allowed_for_category`. `409` `last_one` for the last of a category that needs one, and `in_use` for one in
-            use. The auto notes of a deleted category stay, without one, after the question `auto_notes_uncategorized`.
+            Only claim custom tracking, claim error codes, insurance payment types, supply categories, account quick
+            charges, auto note categories, employee titles, online booking appointment types, eClipboard images, auto
+            deposit accounts, task categories and operatory types: any other category is `409`
+            `not_allowed_for_category`. `409` `last_one` for the last of a category that needs one, and `in_use` for one
+            in use. The auto notes of a deleted category stay, without one, after the question
+            `auto_notes_uncategorized`.
         actions:
           - name: Hide
             operationId: hideDefinition
