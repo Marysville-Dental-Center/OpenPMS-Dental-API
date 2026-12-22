@@ -66,6 +66,10 @@ serves the same list.
   suffices), or `[]` when any signed-in user may call it. An operation for patient tokens is marked
   `x-patient-scope: true`: with `x-permission: []` it is for patient tokens only, and reaches only the
   token's patient and the family members they may act for.
+  At least one of them must be one the program's Security window can grant (`tools/grantable.txt`, generated): the
+  program has permission names it only writes in its security log, and an operation that asked for one of those alone
+  would refuse everyone an administrator never gave every permission. `tools/check.py` refuses a new one;
+  `tools/ungrantable-known.txt` lists those still to be corrected and only gets shorter.
 - `x-billing-write: true` on a write that changes the ledger or insurance (proposal section 8), and
   `x-billing-write-when` with the condition when only some calls are (for example "when the broken
   appointment is charged").

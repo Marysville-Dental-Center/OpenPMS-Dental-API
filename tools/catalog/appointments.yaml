@@ -338,9 +338,9 @@ domains:
                 Type offers when the color changes. Written after the list is saved.
         permissions:
           read: []
-          create: [AppointmentTypeEdit]
-          update: [AppointmentTypeEdit]
-          delete: [AppointmentTypeEdit]
+          create: [Setup]
+          update: [Setup]
+          delete: [Setup]
 
       - path: apptfields
         table: ApptField

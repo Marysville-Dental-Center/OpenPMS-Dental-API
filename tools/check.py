@@ -16,6 +16,16 @@ PASCAL = re.compile(r"^[A-Z][A-Za-z0-9]*$")
 COLUMN = re.compile(r"^[A-Z][A-Za-z0-9_]*$")  # core fields keep their database column names
 CAMEL = re.compile(r"^[a-z][A-Za-z0-9]*$")
 
+# Granted to an implementation's own service accounts, never to staff in the Security window.
+SERVICE_PERMISSIONS = {"PatientPortal"}
+# Granted in another of the program's windows than the Security window (FormDashboardWidgetSetup, one per widget).
+GRANTED_ELSEWHERE = {"DashboardWidget"}
+
+def names_in(path):
+    """The names of a list file: one a line, `#` starts a comment."""
+    with open(os.path.join(ROOT, "tools", path), encoding="utf-8") as fh:
+        return {l.split("#")[0].strip() for l in fh} - {""}
+
 def resolve(doc, ref):
     if not ref.startswith("#/"):
         return None
@@ -50,6 +60,7 @@ def main():
         tables = gen_core.read_tables(os.path.join(os.path.dirname(ROOT), "OpenPMS-Dental"))
         core_names = {n + s for n in tables for s in ("", "Create", "Update", "List")}
     errors, warnings = [], []
+    grantable, known, ungrantable = names_in("grantable.txt") | SERVICE_PERMISSIONS | GRANTED_ELSEWHERE, names_in("ungrantable-known.txt"), set()
     E, W = errors.append, warnings.append
 
     if doc.get("openapi") != "3.1.0": E("openapi must be 3.1.0")
@@ -128,7 +139,11 @@ def main():
             else: op_ids[oid] = w
             for k in ("summary", "tags", "x-since", "x-permission", "responses"):
                 if k not in op: E(f"{w}: no {k}")
-            if not isinstance(op.get("x-permission", []), list): E(f"{w}: x-permission must be a list")
+            perms = op.get("x-permission", [])
+            if not isinstance(perms, list): E(f"{w}: x-permission must be a list")
+            elif perms and not grantable.intersection(perms):
+                ungrantable.add(oid)
+                if oid not in known: E(f"{w}: nobody can be granted {' or '.join(perms)}: the program only writes it in its security log (tools/grantable.txt)")
             for t in op.get("tags", []):
                 if t not in tags: E(f"{w}: tag {t} is not declared")
             if "default" not in op.get("responses", {}): E(f"{w}: no default response")
@@ -146,6 +161,9 @@ def main():
                 E(f"{w}: POST must accept Idempotency-Key")
             if m in ("post", "put", "patch") and "requestBody" not in op and not op.get("x-no-body"):
                 W(f"{w}: no requestBody")
+
+    for oid in sorted(known - ungrantable):
+        E(f"tools/ungrantable-known.txt: {oid} is right now, or gone: take it off the list")
 
     # schemas
     for name, s in doc["components"].get("schemas", {}).items():

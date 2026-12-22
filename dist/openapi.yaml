@@ -7431,7 +7431,7 @@ paths:
       - Appointments
       x-since: '1.0'
       x-permission:
-      - AppointmentTypeEdit
+      - Setup
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -7471,7 +7471,7 @@ paths:
       - Appointments
       x-since: '1.0'
       x-permission:
-      - AppointmentTypeEdit
+      - Setup
       description: 'As the program''s Appointment Types window saves on closing, with the two prompts it shows. A change to
         a type''s blockout types, procedures or required procedures is entered in the security log. `ItemOrder` is each item''s
         place. An item with its key is that row, one without is new, and a row left out is deleted. Everything is checked
@@ -7573,7 +7573,7 @@ paths:
       - Appointments
       x-since: '1.0'
       x-permission:
-      - AppointmentTypeEdit
+      - Setup
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -7614,7 +7614,7 @@ paths:
       - Appointments
       x-since: '1.0'
       x-permission:
-      - AppointmentTypeEdit
+      - Setup
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       responses:
@@ -56530,7 +56530,8 @@ paths:
       - Schedule
       x-since: '1.0'
       x-permission:
-      - RecallEdit
+      - AppointmentsModule
+      - FamilyModule
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -56665,8 +56666,8 @@ paths:
       x-since: '1.0'
       x-permission:
       - PatientEdit
-      - RecallEdit
       - AppointmentsModule
+      - FamilyModule
       description: After a client changed the patient's `PatStatus` (it sends what the status was before; the API reads the
         status now). When it is now `Archived`, `Deceased`, `Inactive`, `NonPatient`, `Prospective` or `Deleted`, each of
         the patient's recalls that is enabled or has a due date is disabled with `DateDue` blank ("Recall disabled from the
@@ -56729,8 +56730,8 @@ paths:
       - Schedule
       x-since: '1.0'
       x-permission:
-      - RecallEdit
       - AppointmentsModule
+      - FamilyModule
       description: "Adds the recalls the patient's completed procedures call for, and recalculates `DatePrevious`,\n`DateDueCalc`,\
         \ `DateDue` (unless changed by hand) and `DateScheduled`. This is the one recall rule (the\nOpen PMS program's `Recalls.Synch`,\
         \ with its scheduled dates; feature `RecallsArea`):\n\n1. Only for a patient whose `PatStatus` is `Patient`; for another\
@@ -56879,8 +56880,8 @@ paths:
       - Schedule
       x-since: '1.0'
       x-permission:
-      - RecallEdit
       - AppointmentsModule
+      - FamilyModule
       description: Each recall of the patient gets as `DateScheduled` the date of the patient's earliest `Scheduled` appointment
         starting after the start of today (practice time) that holds a procedure with a trigger code of the recall's type,
         else none, as the Open PMS program's `Recalls.SynchScheduledApptFull` sets it. An archived patient's recalls are left
@@ -56959,7 +56960,8 @@ paths:
       - Schedule
       x-since: '1.0'
       x-permission:
-      - RecallEdit
+      - AppointmentsModule
+      - FamilyModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -57002,7 +57004,8 @@ paths:
       - Schedule
       x-since: '1.0'
       x-permission:
-      - RecallEdit
+      - AppointmentsModule
+      - FamilyModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       responses:
@@ -57038,7 +57041,8 @@ paths:
       - Schedule
       x-since: '1.0'
       x-permission:
-      - RecallEdit
+      - AppointmentsModule
+      - FamilyModule
       description: 'Sets `RecallStatus` (a definition in RecallUnschedStatus, or null for none) and, when `CommlogMode` is
         sent, adds a recall commlog for the patient with `CommlogNote`. Emits `recall.updated`, and `commlog.created` for
         the commlog. The practice''s contact statuses combine as the Open PMS program''s recall list combines them (`Recalls.UpdateStatus`;
@@ -57101,7 +57105,8 @@ paths:
       - Schedule
       x-since: '1.0'
       x-permission:
-      - RecallEdit
+      - AppointmentsModule
+      - FamilyModule
       description: Changes the recall to `RecallTypeNum`, or, when it is left out, to the other of the practice's prophy and
         perio types (preferences), as the Set Perio and Set Prophy buttons of the Open PMS program's Recalls for Patient window
         do. The interval becomes the new type's default, and the patient's recalls are then synced (`synchRecalls`), which

@@ -365,9 +365,9 @@ domains:
             recall that has a previous date is normally disabled instead; the program asks before deleting one.
         permissions:
           read: [AppointmentsModule, FamilyModule]
-          create: [RecallEdit]
-          update: [RecallEdit]
-          delete: [RecallEdit]
+          create: [AppointmentsModule, FamilyModule]
+          update: [AppointmentsModule, FamilyModule]
+          delete: [AppointmentsModule, FamilyModule]
         actions:
           - name: List
             scope: collection
@@ -424,7 +424,7 @@ domains:
               that is e-mailed and texted keeps it when one of those three, or none, is sent; an e-mailed recall keeps
               its status when none is sent (a text that failed after the e-mail went). A status the recall already
               has changes nothing and emits nothing. Not entered in the security log, as in the program.
-            permission: [RecallEdit]
+            permission: [AppointmentsModule, FamilyModule]
             request:
               type: object
               properties:
@@ -444,7 +444,7 @@ domains:
               has a recall of the new type, and with 422 `recall_types_not_set_up` when the practice's prophy and
               perio types are not both set with at least one trigger each. A patient with neither recall gets a
               perio recall with `createRecall` (the perio type, its default interval). Entered in the security log.
-            permission: [RecallEdit]
+            permission: [AppointmentsModule, FamilyModule]
             request:
               type: object
               properties:
@@ -501,7 +501,7 @@ domains:
               calls it after such changes it made itself. Each recall added or changed is entered in the security log
               (`RecallEdit`: "Recall added by Recall Sync.", "Recall updated by Recall Sync.", and the switch's
               lines) and emits `recall.created` or `recall.updated`.
-            permission: [RecallEdit, AppointmentsModule]
+            permission: [AppointmentsModule, FamilyModule]
             request:
               type: object
               required: [PatNum]
@@ -522,7 +522,7 @@ domains:
               itself (an appointment made, moved, broken, deleted, set complete or sent to the unscheduled list, or
               procedures attached or detached). Emits `recall.updated` for each recall whose date changed; not entered
               in the security log, as in the program. Feature `RecallsArea`.
-            permission: [RecallEdit, AppointmentsModule]
+            permission: [AppointmentsModule, FamilyModule]
             request:
               type: object
               required: [PatNum]
@@ -544,7 +544,7 @@ domains:
               what its Family module does when it deletes a patient; the API does the same itself after its own writes
               of `PatStatus`. Each recall changed is entered in the security log (`RecallEdit`) and emits
               `recall.updated`. Feature `RecallsArea`.
-            permission: [PatientEdit, RecallEdit, AppointmentsModule]
+            permission: [PatientEdit, AppointmentsModule, FamilyModule]
             request:
               type: object
               required: [PatNum, PatStatusBefore, From]

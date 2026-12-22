@@ -32,7 +32,7 @@ jobs:
 
       # The core part is generated from the Open PMS - Dental table classes. Regenerating it here proves
       # the committed file matches the catalog and the current source.
-      - name: Check out Open PMS - Dental (table classes and enums)
+      - name: Check out Open PMS - Dental (table classes, enums and the Security window)
         uses: actions/checkout@v4
         with:
           repository: Marysville-Dental-Center/OpenPMS-Dental
@@ -40,13 +40,14 @@ jobs:
           sparse-checkout: |
             OpenPmsDentalBusiness
             CodeBase
+            OpenPmsDental/User Controls
           persist-credentials: false
 
       - name: Generated files are current
         run: |
           python3 tools/gen_core.py --opms OpenPMS-Dental
           python3 tools/bundle.py
-          git diff --exit-code -- openapi/core.gen.yaml dist/openapi.yaml \
+          git diff --exit-code -- openapi/core.gen.yaml dist/openapi.yaml tools/grantable.txt \
             || { echo "::error::Generated files are stale: run tools/gen_core.py and tools/bundle.py and commit"; exit 1; }
 
       - name: House rules

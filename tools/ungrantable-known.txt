@@ -1,0 +1,97 @@
+# Operations whose x-permission names only permissions no window of the program can grant. Each is corrected when its
+# area moves, from what the program's windows check. This list only gets shorter.
+# ApiSubscription
+createSubscription
+deleteSubscription
+getSubscription
+listSubscriptions
+updateSubscription
+# ClaimEdit
+createClaim
+createClaimCondCodeLog
+createClaimValCodeLog
+deleteClaimAttach
+deleteClaimValCodeLog
+releaseClaimSeatHold
+splitClaim
+updateClaimCondCodeLog
+updateClaimValCodeLog
+waitClaimSeatHold
+# CreditCardEdit
+createPaymentsMethod
+deletePaymentsMethod
+updatePaymentsMethod
+# CreditCardTerminal
+listPaymentsTerminals
+# DiscountPlanAdd
+createDiscountPlan
+# DiscountPlanAddDrop
+createDiscountPlanSub
+deleteDiscountPlanSub
+updateDiscountPlanSub
+# DiscountPlanEdit
+updateDiscountPlan
+# EmployerCreate
+createEmployer
+deleteEmployer
+# InsPlanAddPat,PatPlanCreate
+createPatPlan
+# InsPlanCreate
+createInsPlan
+# InsPlanCreateSub
+createInsSub
+# InsPlanDropPat
+deletePatPlan
+# InsPlanEditSub
+deleteInsSub
+updateInsSub
+# PatFamilyHealthEdit
+createFamilyHealth
+deleteFamilyHealth
+updateFamilyHealth
+# PatPlanCreate
+convertInsPending
+# PatientCreate
+createCommContactPatient
+createPatient
+# PatientFieldEdit
+createPatField
+deletePatField
+updatePatField
+# PayPlanChargeEdit
+createPayPlanCharge
+deletePayPlanCharge
+# ProcEdit
+createProcGroupItem
+deleteProcMultiVisit
+groupProcMultiVisits
+# RepeatChargeCreate
+createRepeatCharge
+# RepeatChargeDelete
+deleteRepeatCharge
+# RepeatChargeUpdate
+updateRepeatCharge
+# RequiredFields
+createRequiredField
+createRequiredFieldCondition
+deleteRequiredField
+deleteRequiredFieldCondition
+updateRequiredFieldCondition
+# SupplyPurchases
+createSupply
+createSupplyOrder
+createSupplyOrderItem
+createSupplySetting
+deleteSupply
+deleteSupplyOrder
+deleteSupplyOrderItem
+deleteSupplySetting
+getSupplyOrder
+getSupplyOrderItem
+listSupplyOrderItems
+listSupplyOrders
+receiveSupplies
+updateSupply
+updateSupplyOrder
+updateSupplyOrderItem
+updateSupplySetting
