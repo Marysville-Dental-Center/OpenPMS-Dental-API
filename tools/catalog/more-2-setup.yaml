@@ -203,13 +203,22 @@ domains:
         description: >-
           A letter merge: the word processor template and the data file it merges from, in a category (a
           definition), and the image category the merged letter is saved to. Its fields are `lettermergefields`.
-        ops: [list, get, create, update, delete]
+        ops: [list, get, delete]
         filters: [Category]
         create_required: [Description, TemplateName, DataFileName, Category]
         field_descriptions:
           TemplateName: The file name of the word processor template, in the letter merge folder.
           ImageFolder: The image category (a definition) the merged letter is saved to as a patient document; null for none.
-        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        permissions: {read: [], create: [], update: [], delete: []}
+        descriptions:
+          delete: Deletes the letter merge with its fields.
+        tree:
+          description: At least one field is of the patient or the referral; the fields of the letter itself alone are refused.
+          children:
+            - as: Fields
+              table: LetterMergeField
+              parent: LetterMergeNum
+              order: By `FieldNum`.
 
       - path: lettermergefields
         table: LetterMergeField
@@ -218,11 +227,11 @@ domains:
         label: letter merge fields
         label_one: letter merge field
         event: lettermergefield
-        description: One field a letter merge writes to its data file.
-        ops: [list, get, create, delete]
+        description: One field a letter merge writes to its data file. Written with its letter merge (`saveLetterMerge`).
+        ops: [list, get]
         filters: [LetterMergeNum, FieldName]
         create_required: [LetterMergeNum, FieldName]
-        permissions: {read: [], create: [Setup], delete: [Setup]}
+        permissions: {read: []}
 
       - path: languages
         table: Language

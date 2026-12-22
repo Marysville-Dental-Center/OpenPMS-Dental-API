@@ -111,22 +111,35 @@ domains:
           print or fill a sheet, change an appointment's status or type, or change the patient's status.
           `ProcCodes` lists the procedure codes that trigger it, for procedure triggers. All of an automation's
           conditions must hold. The client runs automations; the API stores them.
-        ops: [list, get, create, update, delete]
+        ops: [list, get, delete]
         filters: [Autotrigger, AutoAction]
         create_required: [Description, Autotrigger, AutoAction]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
           delete: Deletes the automation and its conditions.
+        tree:
+          description: >-
+            What the trigger and the action do not use is cleared: `ProcCodes` but for the triggers ProcedureComplete and
+            ProcSchedule, and the message, sheet, commlog type and appointment type but for the actions that take them. Of a
+            condition, the comparison and the text are cleared where its field takes none.
+          exclude: [AptStatus]
+          children:
+            - as: Conditions
+              table: AutomationCondition
+              parent: AutomationNum
+              order: By `AutomationConditionNum`.
 
       - path: automationconditions
         table: AutomationCondition
         label: automation conditions
         label_one: automation condition
-        description: One condition of an automation, comparing a patient or appointment field with a value. Conditions are ANDed.
-        ops: [list, get, create, update, delete]
+        description: >-
+          One condition of an automation, comparing a patient or appointment field with a value. Conditions are ANDed. Written with
+          its automation (`saveAutomation`).
+        ops: [list, get]
         filters: [AutomationNum]
-        create_required: [AutomationNum, CompareField, Comparison]
-        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        create_required: [AutomationNum, CompareField]
+        permissions: {read: []}
 
       - path: autocodes
         table: AutoCode
@@ -210,12 +223,23 @@ domains:
           A saved view of the chart module's procedure list: which procedure statuses and other items show,
           which dates, whether notes show, and whether only the selected teeth show. The client shows the views
           in `ItemOrder`.
-        ops: [list, get, create, update, delete]
+        ops: [list, get, delete]
         create_required: [Description]
         exclude: [OrionStatusFlags]
         permissions: {read: [], create: [ChartViewsEdit], update: [ChartViewsEdit], delete: [ChartViewsEdit]}
         descriptions:
-          update: Changes are entered in the security log.
+          delete: Deletes the view with its columns. Entered in the security log.
+        tree:
+          description: >-
+            Entered in the security log with every setting that changed. A new view goes last; `setChartViewOrder` moves views. No
+            columns means the chart's default ones.
+          exclude: [ItemOrder]
+          children:
+            - as: DisplayFields
+              table: DisplayField
+              parent: ChartViewNum
+              exclude: [ItemOrder, Category]
+              order: The view's columns, in order.
         actions:
           - name: SetOrder
             scope: collection

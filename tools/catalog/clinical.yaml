@@ -1089,9 +1089,17 @@ domains:
           - {name: Phone, description: 'Only pharmacies with this phone or fax number (digits compared, formatting ignored).', schema: {type: string}}
         create_required: [StoreName]
         keyed_update: true
-        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        permissions: {read: [], create: [], update: [], delete: []}
         descriptions:
-          delete: Prescriptions that named the pharmacy keep its number; the pharmacy is then shown as unknown.
+          delete: Deletes the pharmacy with its links to clinics. Prescriptions that named it keep its number; it is then shown as unknown.
+        tree:
+          description: The pharmacy's own create and update leave its clinics as they are.
+          exclude: [PharmID]
+          children:
+            - as: Clinics
+              table: PharmClinic
+              parent: PharmacyNum
+              order: By `PharmClinicNum`.
 
       - path: vitalsigns
         table: Vitalsign
