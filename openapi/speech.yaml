@@ -1204,6 +1204,27 @@ components:
               Name: {type: string, minLength: 1, maxLength: 255}
               Strengths: {type: array, maxItems: 20, items: {type: string, maxLength: 100}, description: 'The strengths the practice prescribes it in; a prescription draft''s `Strength` is one of them, or null when none was said.'}
         DocumentType: {type: [string, 'null'], enum: [ClaimNarrative, ReferralLetter, PatientSummary, null], description: 'For a `Document` draft.'}
+        Change:
+          type: [string, 'null']
+          maxLength: 500
+          description: >-
+            For a `Document` draft (else `400`): what the user wants different from the draft before ("shorter, and leave out the X-ray"), an
+            instruction to the model, unlike the source text. The patient's identifiers are taken out of it as from the source. It never
+            widens what the draft may say: every rule of the kind and the check against the source stay. Feature `DocumentChange` on
+            `/speech/jobs`.
+        Previous:
+          type: [string, 'null']
+          maxLength: 20000
+          description: >-
+            With `Change`: the draft as the user has it now, to be changed. Not a source: words found only in it are not found in the source.
+            Feature `DocumentChange` on `/speech/jobs`.
+        Placeholders:
+          type: [string, 'null']
+          enum: [Patient, Kinds, null]
+          description: >-
+            How an identifier taken out is written in a draft: `Patient` (the default), `[patient]` for each; `Kinds`, one word for each kind:
+            `[patient]` for a name, `[birth date]`, `[phone]`, `[email]`, `[address]`, `[number]` for a chart, subscriber, Medicaid or social
+            security number, so the client can put each back, or leave it out, by what it was. Feature `PlaceholderKinds` on `/speech/jobs`.
         Aftercare:
           type: [boolean, 'null']
           description: >-
