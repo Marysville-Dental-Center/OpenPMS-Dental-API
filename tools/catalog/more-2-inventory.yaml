@@ -23,6 +23,7 @@ domains:
         field_descriptions:
           CustomerId: The practice's customer number with the supplier.
           Website: The supplier's website address.
+        keyed_update: true
         permissions: {read: [], create: [SupplierEdit], update: [SupplierEdit], delete: [SupplierEdit]}
         descriptions:
           delete: Refused with 409 while a supply or an order refers to it.

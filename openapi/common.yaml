@@ -102,11 +102,17 @@ components:
           type: string
           description: >-
             A stable, machine-readable code clients branch on, such as `not_found`, `validation_failed`,
-            `precondition_failed`, `slot_taken`, `consent_required`, `plan_changed`, `idempotency_mismatch`.
+            `precondition_failed`, `slot_taken`, `consent_required`, `plan_changed`, `idempotency_mismatch`, `in_use`.
         errors:
           type: array
           description: Field-level validation errors.
           items: {$ref: '#/components/schemas/FieldError'}
+        count:
+          type: integer
+          description: >-
+            For `409` with `code` `in_use` (a record that cannot be deleted because others use it): how many records use it.
+            `detail` and `references` name the first of them, as many as the Open PMS program lists. Added 2026-12-22
+            within `v1`.
         question:
           type: object
           description: >-

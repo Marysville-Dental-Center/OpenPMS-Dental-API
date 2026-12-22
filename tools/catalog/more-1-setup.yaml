@@ -250,6 +250,7 @@ domains:
         ops: [list, get, create, update, delete]
         filters: [Category, LName]
         create_required: [Category, LName]
+        keyed_update: true
         permissions: {read: [], create: [], update: [], delete: []}
 
       - path: eformimportrules

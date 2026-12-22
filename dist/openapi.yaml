@@ -7464,6 +7464,82 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+    put:
+      operationId: replaceAppointmentTypes
+      summary: Save the appointment types as a whole.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission:
+      - AppointmentTypeEdit
+      description: 'As the program''s Appointment Types window saves on closing, with the two prompts it shows. A change to
+        a type''s blockout types, procedures or required procedures is entered in the security log. `ItemOrder` is each item''s
+        place. An item with its key is that row, one without is new, and a row left out is deleted. Everything is checked
+        before the first write, and an error names its item by place (`Items[3].Name`). A field sent as it is served is neither
+        checked nor written. `409` `in_use` when a row left out is in use. The answer is the list as stored, in the order
+        sent. Should a save stop part-way, the list has changed: the same request is then refused with `412`, and never adds
+        a row twice.'
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppointmentTypeWholeListUpdate'
+      responses:
+        '200':
+          description: The list as stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentTypeWholeList'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /appointmenttypes/All:
+    get:
+      operationId: getAllAppointmentTypes
+      summary: All appointment types at once, with one ETag.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission: []
+      description: Every one of the appointment types, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is what `replaceAppointmentTypes`
+        takes. `409` `list_too_large` above 1,000.
+      responses:
+        '200':
+          description: The whole list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentTypeWholeList'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/Problem'
   /appointmenttypes/{AppointmentTypeNum}:
     get:
       operationId: getAppointmentType
@@ -7500,6 +7576,7 @@ paths:
       - AppointmentTypeEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -7629,6 +7706,80 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+    put:
+      operationId: replaceApptFieldDefs
+      summary: Save the appointment field definitions as a whole.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: '`ItemOrder` is each item''s place. An item with its key is that row, one without is new, and a row left
+        out is deleted. Everything is checked before the first write, and an error names its item by place (`Items[3].Name`).
+        A field sent as it is served is neither checked nor written. `409` `in_use` when a row left out is in use. The answer
+        is the list as stored, in the order sent. Should a save stop part-way, the list has changed: the same request is then
+        refused with `412`, and never adds a row twice.'
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApptFieldDefWholeListUpdate'
+      responses:
+        '200':
+          description: The list as stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApptFieldDefWholeList'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /apptfielddefs/All:
+    get:
+      operationId: getAllApptFieldDefs
+      summary: All appointment field definitions at once, with one ETag.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission: []
+      description: Every one of the appointment field definitions, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is
+        what `replaceApptFieldDefs` takes. `409` `list_too_large` above 1,000.
+      responses:
+        '200':
+          description: The whole list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApptFieldDefWholeList'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/Problem'
   /apptfielddefs/{ApptFieldDefNum}:
     get:
       operationId: getApptFieldDef
@@ -7665,6 +7816,7 @@ paths:
       - Setup
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -17970,6 +18122,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -39583,6 +39736,7 @@ paths:
       - Setup
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -50963,6 +51117,7 @@ paths:
       - Setup
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -65149,6 +65304,7 @@ paths:
       - SupplierEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -96221,6 +96377,59 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    AppointmentTypeListItem:
+      type: object
+      x-core: true
+      required:
+      - AppointmentTypeName
+      - AppointmentTypeColor
+      - IsHidden
+      - Pattern
+      - CodeStr
+      - CodeStrRequired
+      - RequiredProcCodesNeeded
+      - BlockoutTypes
+      description: 'One of the appointment types in `replaceAppointmentTypes`: every field it writes, and its key, left out
+        or `null` for a new one.'
+      properties:
+        AppointmentTypeNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The row's key; left out or `null` for a new one.
+        AppointmentTypeName:
+          type: string
+        AppointmentTypeColor:
+          type: integer
+          format: int32
+          x-color: ARGB
+        IsHidden:
+          type: boolean
+        Pattern:
+          type: string
+          description: Time pattern, X for Dr time, / for assist time. Stored in 5 minute increments. Convert as needed to
+            10 or 15 minute representations for display. Will be blank if the pattern should be dynamically calculated via
+            the procedures found in CodeStr
+        CodeStr:
+          type: string
+          description: Comma delimited list of procedure codes. E.g. T1234,T4321,N3214
+        CodeStrRequired:
+          type: string
+          description: Comma delimited list of procedure codes that are required for this appt type. E.g. T1234,T4321,N3214
+        RequiredProcCodesNeeded:
+          allOf:
+          - $ref: '#/components/schemas/EnumRequiredProcCodesNeeded'
+          description: 0=None,1=AtLeastOne,2=All
+        BlockoutTypes:
+          type: string
+          description: Comma delimited list of Blockout Types (definition.DefNums where definition.Category=25) this appointment
+            type can be associated to
+        UpdateFutureAppointmentColor:
+          type: boolean
+          default: false
+          description: Also gives every appointment of this type from today on its new color, as the program's Edit Appointment
+            Type offers when the color changes. Written after the list is saved.
     AppointmentTypeUpdate:
       type: object
       description: The AppointmentType fields to change; fields left out keep their value.
@@ -96257,6 +96466,44 @@ components:
           type: string
           description: Comma delimited list of Blockout Types (definition.DefNums where definition.Category=25) this appointment
             type can be associated to
+    AppointmentTypeWholeList:
+      type: object
+      x-core: true
+      required:
+      - Items
+      - AppointmentTypeShowPrompt
+      - AppointmentTypeShowWarning
+      description: All appointment types, hidden ones too, by `ItemOrder`.
+      properties:
+        Items:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/AppointmentType'
+        AppointmentTypeShowPrompt:
+          type: boolean
+          description: Whether a new appointment asks for its type.
+        AppointmentTypeShowWarning:
+          type: boolean
+          description: Whether changing an appointment's type warns first.
+    AppointmentTypeWholeListUpdate:
+      type: object
+      x-core: true
+      required:
+      - Items
+      description: The appointment types as they are to be, by `ItemOrder`. A field beside `Items` left out does not change.
+      properties:
+        Items:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/AppointmentTypeListItem'
+        AppointmentTypeShowPrompt:
+          type: boolean
+          description: Whether a new appointment asks for its type.
+        AppointmentTypeShowWarning:
+          type: boolean
+          description: Whether changing an appointment's type warns first.
     AppointmentUpdate:
       type: object
       description: The Appointment fields to change; fields left out keep their value.
@@ -96525,6 +96772,33 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    ApptFieldDefListItem:
+      type: object
+      x-core: true
+      required:
+      - FieldName
+      - FieldType
+      - PickList
+      description: 'One of the appointment field definitions in `replaceApptFieldDefs`: every field it writes, and its key,
+        left out or `null` for a new one.'
+      properties:
+        ApptFieldDefNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The row's key; left out or `null` for a new one.
+        FieldName:
+          type: string
+          description: The name of the field that the user will be allowed to fill in the appt edit window. Duplicates are
+            prevented
+        FieldType:
+          allOf:
+          - $ref: '#/components/schemas/ApptFieldType'
+          description: Text=0,PickList=1
+        PickList:
+          type: string
+          description: The text that contains pick list values, each separated by \r\n. Length 4000
     ApptFieldDefUpdate:
       type: object
       description: The ApptFieldDef fields to change; fields left out keep their value.
@@ -96545,6 +96819,30 @@ components:
           type: integer
           format: int32
           description: Zero based ordering for the items
+    ApptFieldDefWholeList:
+      type: object
+      x-core: true
+      required:
+      - Items
+      description: All appointment field definitions, hidden ones too, by `ItemOrder`.
+      properties:
+        Items:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/ApptFieldDef'
+    ApptFieldDefWholeListUpdate:
+      type: object
+      x-core: true
+      required:
+      - Items
+      description: The appointment field definitions as they are to be, by `ItemOrder`.
+      properties:
+        Items:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/ApptFieldDefListItem'
     ApptFieldList:
       type: object
       required:
@@ -153024,12 +153322,17 @@ components:
         code:
           type: string
           description: A stable, machine-readable code clients branch on, such as `not_found`, `validation_failed`, `precondition_failed`,
-            `slot_taken`, `consent_required`, `plan_changed`, `idempotency_mismatch`.
+            `slot_taken`, `consent_required`, `plan_changed`, `idempotency_mismatch`, `in_use`.
         errors:
           type: array
           description: Field-level validation errors.
           items:
             $ref: '#/components/schemas/FieldError'
+        count:
+          type: integer
+          description: 'For `409` with `code` `in_use` (a record that cannot be deleted because others use it): how many records
+            use it. `detail` and `references` name the first of them, as many as the Open PMS program lists. Added 2026-12-22
+            within `v1`.'
         question:
           type: object
           description: 'For `409` with `code` `question`: something the operation needs a person to answer before it goes

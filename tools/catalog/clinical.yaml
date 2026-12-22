@@ -1088,6 +1088,7 @@ domains:
           - StoreName
           - {name: Phone, description: 'Only pharmacies with this phone or fax number (digits compared, formatting ignored).', schema: {type: string}}
         create_required: [StoreName]
+        keyed_update: true
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
           delete: Prescriptions that named the pharmacy keep its number; the pharmacy is then shown as unknown.
@@ -1145,6 +1146,7 @@ domains:
         ops: [list, get, create, update, delete]
         filters: [IsHidden]
         create_required: [Description]
+        keyed_update: true
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
           create: '`Slip` names the lab slip sheet definition (`null` for the built-in one).'

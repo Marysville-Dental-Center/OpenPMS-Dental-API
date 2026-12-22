@@ -411,6 +411,42 @@ def build(catalog, tables, enums):
                     fp = filter_param(q, props)
                     if fp: op["parameters"].append(fp)
                     else: warnings.append(f"{p}: op_query {verb} {q} is not a field")
+            # whole_list: {order: text, place: field, fields: {name: schema}, item_fields: {name: schema}, description: text}: a list the
+            # program saves whole (docs/style.md, "Lists saved whole"): GET <path>/All and PUT <path>. `place` is the field an
+            # item's place in the list sets, which is therefore not sent.
+            whole = res.get("whole_list")
+            if whole is not None:
+                label, wl, item_name = res.get("label", plural), cls + "WholeList", cls + "ListItem"
+                fields = {k: v for k, v in update["properties"].items() if k != whole.get("place")}
+                schemas[item_name] = {"type": "object", "x-core": True, "required": list(fields),
+                    "description": f"One of the {label} in `replace{plural}`: every field it writes, and its key, left out or `null` for a new one.",
+                    "properties": {key: {"type": ["integer", "null"], "format": "int64", "description": "The row's key; left out or `null` for a new one."},
+                                   **fields, **(whole.get("item_fields") or {})}}
+                extra = whole.get("fields") or {}
+                schemas[wl] = {"type": "object", "x-core": True, "required": ["Items", *extra], "description": f"All {label}, hidden ones too, {whole['order']}.",
+                    "properties": {"Items": {"type": "array", "maxItems": 1000, "items": {"$ref": f"#/components/schemas/{cls}"}}, **extra}}
+                schemas[wl + "Update"] = {"type": "object", "x-core": True, "required": ["Items"],
+                    "description": f"The {label} as they are to be, {whole['order']}." + (" A field beside `Items` left out does not change." if extra else ""),
+                    "properties": {"Items": {"type": "array", "maxItems": 1000, "items": {"$ref": f"#/components/schemas/{item_name}"}}, **extra}}
+                w_since = str(whole.get("since", since))
+                paths[f"{p}/All"] = {"get": {"operationId": opid("getAll" + plural), "summary": f"All {label} at once, with one ETag.", "tags": [tag], "x-since": w_since,
+                    "x-permission": perms.get("read", []),
+                    "description": f"Every one of the {label}, hidden ones too, {whole['order']}, unpaged; its `ETag` is what `replace{plural}` takes. `409` `list_too_large` above 1,000.",
+                    "responses": responses("200", json_ok({"$ref": f"#/components/schemas/{wl}"}, "The whole list.", etag=True), *STD_READ, ("409", "Conflict"))}}
+                coll["put"] = {"operationId": opid("replace" + plural), "summary": f"Save the {label} as a whole.", "tags": [tag], "x-since": w_since,
+                    "x-permission": perms.get("update", []),
+                    "description": (whole.get("description", "").strip() + " " if whole.get("description") else "")
+                        + (f"`{whole['place']}` is each item's place. " if whole.get("place") else "")
+                        + "An item with its key is that row, one without is new, and a row left out is deleted. Everything is checked before the first write, and "
+                          "an error names its item by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. `409` `in_use` when a "
+                          "row left out is in use. The answer is the list as stored, in the order sent. Should a save stop part-way, the list has changed: "
+                          "the same request is then refused with `412`, and never adds a row twice.",
+                    "parameters": [{"$ref": f"{COMMON}/parameters/IfMatch"}, {"$ref": f"{COMMON}/parameters/IdempotencyKey"}],
+                    "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": f"#/components/schemas/{wl}Update"}}}},
+                    "responses": responses("200", json_ok({"$ref": f"#/components/schemas/{wl}"}, "The list as stored.", etag=True),
+                                           ("400", "BadRequest"), *STD_READ, ("409", "Conflict"), ("412", "PreconditionFailed"), ("422", "UnprocessableEntity"))}
+            if res.get("keyed_update") and "put" in item:  # its update takes an Idempotency-Key (style.md)
+                item["put"]["parameters"].append({"$ref": f"{COMMON}/parameters/IdempotencyKey"})
             if coll: paths[p] = coll
             if item: paths[f"{p}/{{{key}}}"] = item
             for a in res.get("actions", []):

@@ -319,6 +319,23 @@ domains:
         ops: [list, get, create, update, delete]
         filters: [IsHidden, AppointmentTypeName]
         create_required: [AppointmentTypeName]
+        keyed_update: true
+        whole_list:
+          order: by `ItemOrder`
+          place: ItemOrder
+          description: >-
+            As the program's Appointment Types window saves on closing, with the two prompts it shows. A change to a type's blockout types, procedures or required procedures
+            is entered in the security log.
+          fields:
+            AppointmentTypeShowPrompt: {type: boolean, description: Whether a new appointment asks for its type.}
+            AppointmentTypeShowWarning: {type: boolean, description: 'Whether changing an appointment''s type warns first.'}
+          item_fields:
+            UpdateFutureAppointmentColor:
+              type: boolean
+              default: false
+              description: >-
+                Also gives every appointment of this type from today on its new color, as the program's Edit Appointment
+                Type offers when the color changes. Written after the list is saved.
         permissions:
           read: []
           create: [AppointmentTypeEdit]
@@ -351,6 +368,10 @@ domains:
           appointment's value. A field in use cannot be deleted (409).
         ops: [list, get, create, update, delete]
         create_required: [FieldName]
+        keyed_update: true
+        whole_list:
+          order: by `ItemOrder`
+          place: ItemOrder
         permissions:
           read: []
           create: [Setup]
