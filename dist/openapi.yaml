@@ -167546,7 +167546,8 @@ components:
           - 'null'
           maxLength: 20000
           description: 'With `Change`: the draft as the user has it now, to be changed. Not a source: words found only in
-            it are not found in the source. Feature `DocumentChange` on `/speech/jobs`.'
+            it are not found in the source. The patient''s identifiers are taken out of it as from the source, since the client
+            may have put them back; the new draft then has the placeholders again. Feature `DocumentChange` on `/speech/jobs`.'
         Placeholders:
           type:
           - string
