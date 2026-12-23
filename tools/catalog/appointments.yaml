@@ -79,8 +79,10 @@ domains:
             Creates the appointment. A scheduled one needs `AptDateTime` and `Op`, must not overlap another in the
             operatory (409 `slot_taken`, unless the practice allows overlaps), and the patient must not be restricted from scheduling (409
             `patient_restricted`). With `AppointmentTypeNum`, the type's procedures are added as treatment-planned
-            and its pattern and color are used unless sent. Records a `Created` history row; emits
-            `appointment.created`.
+            and its pattern and color are used unless sent. `AptStatus` is `Scheduled`, `UnschedList`, `PtNote` or `PtNoteCompleted`. What
+            is not sent is the program's own for a new appointment: the patient's providers and clinic, or those the operatory and the schedule give at
+            that time. Also refused with `409`: `blockout`, `provider_term`, `patient_status` (archived or deceased); with `422` `two_days`.
+            Records a `Created` history row; emits `appointment.created`.
           update: >-
             Changes only the fields sent. `AptStatus` cannot be set to `Complete` or `Broken` here (use `Complete`
             and `Break`); setting `UnschedList` clears `Op`. Moving the appointment, or giving it to another patient,
@@ -124,10 +126,12 @@ domains:
             summary: Create a planned appointment from treatment-planned procedures or an appointment type.
             description: >-
               A planned appointment records the next visit the patient needs, before it is scheduled. Send
-              `ProcNums` (treatment-planned procedures of the patient, which are attached), or an
+              `ProcNums` (treatment-planned procedures of the patient on no other planned appointment, which are attached), or an
               `AppointmentTypeNum` (whose procedures are added as treatment-planned procedures, priced from the fee
               schedule), or both. `Pattern` defaults to the procedures' times. The plan's order among the patient's
-              planned appointments (`ItemOrderPlanned`) is set to last. Emits `appointment.created`.
+              planned appointments (`ItemOrderPlanned`) is set to last. Without a hygienist, one whose procedures are all hygiene gets
+              the patient's secondary provider. The patient's `PlannedIsDone` is cleared. Refused with `409` `patient_restricted` and `patient_status`
+              (archived or deceased). Emits `appointment.created`.
             permission: [AppointmentCreate]
             request:
               type: object
@@ -227,7 +231,8 @@ domains:
               appointments. The broken procedure is completed today with what `Broken` says, else at the fee the
               program works out; the prepayments on the visit's procedures pay it when the practice says so, and what is left of
               each goes back to unearned income. The adjustment and the commlog entry of a broken appointment are their own operations.
-              `409` `broken_type_required` when the practice charts both kinds and `BreakType` is not sent.
+              `409` `broken_type_required` when the practice charts both kinds and `BreakType` is not sent, `not_set_up` when it
+              makes adjustments for broken appointments and has chosen no adjustment type.
             billing_write: when the practice charts a broken-appointment procedure
             permission: [AppointmentEdit]
             if_match: true
@@ -241,8 +246,9 @@ domains:
                   enum: [Stay, Unscheduled, Pinboard]
                   default: Stay
                   description: >-
-                    Where the appointment goes: it stays on the schedule as broken, or to the unscheduled list (`Pinboard`: the same, to
-                    be put on the schedule again). Both are checked as `unscheduleAppointment` is, before the break is written.
+                    Where the appointment goes: it stays on the schedule as broken, or to the unscheduled list. `Pinboard`: it stays
+                    broken where it is until it is put on the schedule again, with `moveAppointment`. The last two are checked as
+                    `unscheduleAppointment` is, before the break is written.
                 Note: {type: string, description: Appended to the appointment's note.}
                 Answers: {$ref: '#/components/schemas/AppointmentAnswers'}
             response: AppointmentPlaced
@@ -370,7 +376,9 @@ domains:
             scope: item
             operationId: seatAppointment
             summary: Mark the patient seated in the chair.
-            description: Stamps `DateTimeSeated` and sets the practice's seated status, if it has one.
+            description: >-
+              Stamps `DateTimeSeated` (now, or `DateTime`) and sets the practice's seated status, if it has one. Only for an appointment on
+              the schedule (`409` `appointment_status`), at a time on its day (`422` `not_today`).
             permission: [AppointmentEdit, ApptConfirmStatusEdit]
             request:
               type: object
@@ -381,7 +389,9 @@ domains:
             scope: item
             operationId: dismissAppointment
             summary: Mark the patient dismissed from the chair.
-            description: Stamps `DateTimeDismissed` and sets the practice's dismissed status, if it has one.
+            description: >-
+              Stamps `DateTimeDismissed` (now, or `DateTime`) and sets the practice's dismissed status, if it has one. Only for an appointment on
+              the schedule (`409` `appointment_status`), at a time on its day (`422` `not_today`).
             permission: [AppointmentEdit, ApptConfirmStatusEdit]
             request:
               type: object
@@ -397,7 +407,8 @@ domains:
               Saves a new appointment, or an existing one (`AptNum`, with `If-Match`), with everything that goes with it, in one call: the
               procedures attached and detached, their provider, clinic and date, the links to planned appointments, the amounts per
               visit, what completing, breaking or unscheduling it brings, the recalls, the
-              history and the security log. Every check and every question comes before the first write.
+              history and the security log. Every check and every question comes before the first write. An existing one keeps its
+              patient, time and operatory (`moveAppointment` changes those), a planned one stays planned and a patient note a note; `NextAptNum` follows from the procedures.
               Permissions follow what changes: `AppointmentCreate` for a new one, `AppointmentEdit`, or
               `AppointmentCompleteEdit` for one that is complete, `AppointmentMove` to the unscheduled list,
               `AppointmentResize` for another length, `ApptConfirmStatusEdit` for the confirmation status, and `ProcComplCreate` on its date for one set complete.
@@ -405,8 +416,8 @@ domains:
               from a complete appointment), `patient_restricted`, `specialty_conflict`, `future_appointment`, `future_date`, `hidden_code`,
               `completed_procedures`, `provider_term`, `broken_required`; with `422` `two_days`. Questions, one at a time, answered in
               `Answers`: `appointments_deleted` (another appointment is left without procedures; needs `AppointmentDelete`),
-              `procedures_moved`, `specialty`, `recall_unscheduled`, `insurance_plans`, `provider_fee`, `completed_provider` and
-              `frequency`. A No to any but `provider_fee` and `completed_provider` saves nothing (`409` `cancelled`).
+              `procedures_moved`, `specialty`, `recall_unscheduled`, `insurance_plans`, `frequency`, and, which only choose, `prospective` and
+              `not_prospective` (a new one's operatory), `provider_fee` and `completed_provider`. A No to any of the others saves nothing (`409` `cancelled`).
             permission: [AppointmentCreate, AppointmentEdit, AppointmentCompleteEdit]
             billing_write: when it is set complete or a broken procedure is charted
             if_match: optional
@@ -418,6 +429,8 @@ domains:
                 AptNum: {type: [integer, 'null'], format: int64, description: 'Left out, `null` or 0 for a new one.'}
                 Appointment: {$ref: '#/components/schemas/AppointmentUpdate'}
                 ProcNums: {type: array, maxItems: 500, items: {type: integer, format: int64, minimum: 1}, description: 'All the procedures it is to have; the others are detached.'}
+                InsPlan1: {type: [integer, 'null'], format: int64, description: 'The plan staff picked for one that was complete, broken or a patient note. Every other gets the patient''s own of today.'}
+                InsPlan2: {type: [integer, 'null'], format: int64}
                 Broken: {$ref: '#/components/schemas/AppointmentBroken'}
                 Then: {type: string, enum: [Stay, Unscheduled, Pinboard], default: Stay, description: 'Where one set to `Broken` goes, as in `breakAppointment`.'}
                 FitPlace:
@@ -620,9 +633,8 @@ domains:
             method: POST
             operationId: lockAllAppointmentTimes
             summary: Lock the length of every appointment.
-            description: Sets `TimeLocked` on every appointment, as the preference's window offers. No history.
+            description: Sets `TimeLocked` on every appointment, as the preference's window offers. No history and no event.
             permission: [Setup]
-            event: appointment.updated
             response: AppointmentsCounted
           - name: SyncInsPlans
             scope: collection
