@@ -381,7 +381,7 @@ Operation: `deleteProcMultiVisit` · since 1.0 · permission: `ProcEdit`
 
 **List questionnaire answers.**
 
-Operation: `listQuestions` · since 1.0 · permission: `ChartModule` or `FamilyModule`
+Operation: `listQuestions` · since 1.0 · permission: `ChartModule` or `FamilyModule` or `AccountModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -398,33 +398,11 @@ Operation: `listQuestions` · since 1.0 · permission: `ChartModule` or `FamilyM
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
-### `POST /questions`
-
-**Create a questionnaire answer.**
-
-Operation: `createQuestion` · since 1.0 · permission: `PatientEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-
-Request body (`application/json`): [QuestionCreate](#questioncreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Question](#question)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `GET /questions/{QuestionNum}`
 
 **Get one questionnaire answer.**
 
-Operation: `getQuestion` · since 1.0 · permission: `ChartModule` or `FamilyModule`
+Operation: `getQuestion` · since 1.0 · permission: `ChartModule` or `FamilyModule` or `AccountModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -442,7 +420,7 @@ Operation: `getQuestion` · since 1.0 · permission: `ChartModule` or `FamilyMod
 
 **Update a questionnaire answer: only the fields sent change.**
 
-Operation: `updateQuestion` · since 1.0 · permission: `PatientEdit`
+Operation: `updateQuestion` · since 1.0 · permission: `ChartModule` or `AccountModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -614,23 +592,11 @@ One answered question of a patient's medical history questionnaire, with a copy 
 | Field | Type | Notes |
 |---|---|---|
 | `QuestionNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `ItemOrder` | integer (int32) | The order that this question shows in the list |
-| `Description` | string | The original question |
+| `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `ItemOrder` | integer (int32) | read-only · The order that this question shows in the list |
+| `Description` | string | read-only · The original question |
 | `Answer` | string | The answer to the question in text form |
-| `FormPatNum` | integer (int64), or null | refers to `formpat.FormPatNum` · FK to formpat.FormPatNum |
-
-### QuestionCreate
-
-Fields for a new Question.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `ItemOrder` | integer (int32) | The order that this question shows in the list |
-| `Description` | string | **required** · The original question |
-| `Answer` | string | The answer to the question in text form |
-| `FormPatNum` | integer (int64), or null | refers to `formpat.FormPatNum` · FK to formpat.FormPatNum |
+| `FormPatNum` | integer (int64), or null | read-only · refers to `formpat.FormPatNum` · FK to formpat.FormPatNum |
 
 ### QuestionList
 
@@ -646,10 +612,7 @@ The Question fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `ItemOrder` | integer (int32) | The order that this question shows in the list |
-| `Description` | string | The original question |
 | `Answer` | string | The answer to the question in text form |
-| `FormPatNum` | integer (int64), or null | refers to `formpat.FormPatNum` · FK to formpat.FormPatNum |
 
 ### ServerDateTime
 

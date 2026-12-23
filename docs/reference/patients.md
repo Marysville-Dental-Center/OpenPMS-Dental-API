@@ -49,7 +49,9 @@ Operation: `getEhrPatient` · since 1.0 · permission: `FamilyModule` or `ChartM
 
 **Update a EHR patient details: only the fields sent change.**
 
-Operation: `updateEhrPatient` · since 1.0 · permission: `PatientEdit`
+`VacShareOk` needs `ChartModule` or `PatientEdit`, the other fields `PatientEdit`. Emits `ehrpatient.updated`.
+
+Operation: `updateEhrPatient` · since 1.0 · permission: `PatientEdit` or `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -93,7 +95,7 @@ Operation: `listEmployers` · since 1.0 · permission: any signed-in user
 
 **Create a employer.**
 
-Operation: `createEmployer` · since 1.0 · permission: `EmployerCreate`
+Operation: `createEmployer` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -107,6 +109,56 @@ Request body (`application/json`): [EmployerCreate](#employercreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /employers/Combine`
+
+**Combine several employers into the first.**
+
+Every patient and insurance plan of the others gets the first, and the others are deleted. It cannot be undone.
+
+Operation: `combineEmployers` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The employer kept. (application/json: [Employer](#employer)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /employers/FindOrCreate`
+
+**Find an employer by its name, or add it.**
+
+The first employer with this name (case ignored); a new one when none has it.
+
+Operation: `findOrCreateEmployer` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [Employer](#employer)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -133,7 +185,7 @@ Operation: `getEmployer` · since 1.0 · permission: any signed-in user
 
 **Update a employer: only the fields sent change.**
 
-Operation: `updateEmployer` · since 1.0 · permission: `EmployerCreate` or `InsPlanEdit`
+Operation: `updateEmployer` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -157,7 +209,7 @@ Request body (`application/json`): [EmployerUpdate](#employerupdate)
 
 **Delete a employer.**
 
-Operation: `deleteEmployer` · since 1.0 · permission: `EmployerCreate`
+Operation: `deleteEmployer` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -547,7 +599,7 @@ Operation: `listPatFields` · since 1.0 · permission: `FamilyModule` or `Appoin
 
 **Create a patient field value.**
 
-Operation: `createPatField` · since 1.0 · permission: `PatientFieldEdit`
+Operation: `createPatField` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -587,7 +639,9 @@ Operation: `getPatField` · since 1.0 · permission: `FamilyModule` or `Appointm
 
 **Update a patient field value: only the fields sent change.**
 
-Operation: `updatePatField` · since 1.0 · permission: `PatientFieldEdit`
+The old and the new value are entered in the security log. Emits `patfield.updated`.
+
+Operation: `updatePatField` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -611,7 +665,9 @@ Request body (`application/json`): [PatFieldUpdate](#patfieldupdate)
 
 **Delete a patient field value.**
 
-Operation: `deletePatField` · since 1.0 · permission: `PatientFieldEdit`
+The value is entered in the security log. Emits `patfield.deleted`.
+
+Operation: `deletePatField` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -670,7 +726,9 @@ Operation: `getPatientNote` · since 1.0 · permission: `FamilyModule` or `Chart
 
 **Update a patient note: only the fields sent change.**
 
-Operation: `updatePatientNote` · since 1.0 · permission: `PatientEdit`
+Each field needs the permission of the screen it is on, or `PatientEdit`: `Treatment`, `Medical`, `Service` and `MedicalComp` `ChartModule`; `OrthoMonthsTreatOverride` and `DateOrthoPlacementOverride` `AccountModule`; the others `PatientEdit`. A text that differs only in its line ends is no change. Emits `patientnote.updated`.
+
+Operation: `updatePatientNote` · since 1.0 · permission: `PatientEdit` or `ChartModule` or `AccountModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -694,9 +752,9 @@ Request body (`application/json`): [PatientNoteUpdate](#patientnoteupdate)
 
 **Replace the family's financial note.**
 
-The note is stored on the guarantor's patient note, whichever family member is named.
+The note is stored on the guarantor's patient note, whichever family member is named. A text that differs only in its line ends is no change. Emits `patientnote.updated` for the guarantor.
 
-Operation: `setPatientNoteFamilyFinancial` · since 1.0 · permission: `PatientEdit`
+Operation: `setPatientNoteFamilyFinancial` · since 1.0 · permission: `PatientEdit` or `AccountModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -708,6 +766,53 @@ Request body (`application/json`): object
 | Response | Meaning |
 |---|---|
 | `200` | The result. (application/json: [PatientNote](#patientnote)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /patientnotes/{PatNum}/OrthoLock`
+
+**Get who has the patient's orthodontic chart open.**
+
+An open orthodontic chart asks every few seconds. Reading writes nothing.
+
+Operation: `getOrthoChartLock` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [OrthoChartLock](#orthochartlock)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /patientnotes/{PatNum}/SetOrthoLock`
+
+**Take, hand over or free the patient's orthodontic chart.**
+
+`User` takes it for the signed-in user, `Free` lets it go, `SameUserTakeover` tells the same user's other computer that it is taken over, and `LocalSwitch` holds it while another user signs on the same computer. The last one asked wins.
+
+Operation: `setOrthoChartLock` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [OrthoChartLock](#orthochartlock)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -736,24 +841,27 @@ Operation: `listPatientRaces` · since 1.0 · permission: `FamilyModule`
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
-### `POST /patientraces`
+### `POST /patientraces/Replace`
 
-**Create a patient race or ethnicity.**
+**Save all of a patient's races and ethnicities.**
 
-Operation: `createPatientRace` · since 1.0 · permission: `PatientEdit`
+The patient has these codes afterwards and no other, each once; an empty list removes all. Rows whose code stays keep their number. Emits `patient.updated` when something changed.
+
+Operation: `replacePatientRaces` · since 1.0 · permission: `PatientEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): [PatientRaceCreate](#patientracecreate)
+Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `201` | Created. (application/json: [PatientRace](#patientrace)) |
+| `200` | The patient's races and ethnicities. (application/json: [PatientRaceList](#patientracelist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -774,27 +882,6 @@ Operation: `getPatientRace` · since 1.0 · permission: `FamilyModule`
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `DELETE /patientraces/{PatientRaceNum}`
-
-**Delete a patient race or ethnicity.**
-
-Operation: `deletePatientRace` · since 1.0 · permission: `PatientEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatientRaceNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /patients`
@@ -840,7 +927,7 @@ Operation: `listPatients` · since 1.0 · permission: `FamilyModule` or `Appoint
 
 **Create a patient.**
 
-Creates the patient (and their empty patient note). Without `Guarantor` the patient heads a new family; with one (a family's head), they join it. `PriProv` and `BillingType` default from the clinic and the practice. A patient with the same first name, last name and birth date as an existing one is refused with 409 `duplicate_patient`, except a `NonPatient` (a subscriber entered for an insurance plan): that person is not entered twice, and the answer is 200 with the existing person, to link as the subscriber, as the program links an existing subscriber. An `Email` another chart already holds is refused with 409 `email_taken`, as for an update. Entered in the security log; emits `patient.created`.
+Creates the patient (and their empty patient note). Without `Guarantor` the patient heads a new family; with one (a family's head), they join it. `PriProv` and `BillingType` default from the clinic and the practice. A patient with the same first name, last name and birth date as an existing one is refused with 409 `duplicate_patient`, except a `NonPatient` (a subscriber entered for an insurance plan): that person is not entered twice, and the answer is 200 with the existing person, to link as the subscriber, as the program links an existing subscriber. `DuplicateOk` `true` adds the patient all the same. An `Email` another chart already holds is refused with 409 `email_taken`, as for an update. Entered in the security log; emits `patient.created`.
 
 Operation: `createPatient` · since 1.0 · permission: `PatientEdit`
 
@@ -848,7 +935,7 @@ Operation: `createPatient` · since 1.0 · permission: `PatientEdit`
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): [PatientCreate](#patientcreate)
+Request body (`application/json`): [PatientNew](#patientnew)
 
 | Response | Meaning |
 |---|---|
@@ -856,6 +943,31 @@ Request body (`application/json`): [PatientCreate](#patientcreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /patients/AddFamily`
+
+**Add a family of up to five at once.**
+
+Every check comes before the first patient is made. The first member is the guarantor. Left out, `PriProv` is the clinic's or the practice's default (required with `PriProvDefaultToSelectProv`), `BillingType` the default one, `PatStatus` `Patient`, and `Position` `Child` from the third member on. Refused with 409: `email_taken` (an address two members share, or another patient has), `duplicate_patient` until `DuplicateOk`. Insurance is entered after it. Entered in the security log; emits `patient.created` for each member.
+
+Operation: `addFamily` · since 1.0 · permission: `PatientEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The new family. (application/json: [PatientFamily](#patientfamily)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -967,6 +1079,177 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /patients/MoveToClinic`
+
+**Move all patients of some clinics to another.**
+
+Every patient, whatever their status. Clinic 0 is no clinic. Entered in the security log for each patient and each clinic; emits `patient.updated` for each patient.
+
+Operation: `movePatientsToClinic` · since 1.0 · permission: `ClinicEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The patients moved. (application/json: [PatientsChanged](#patientschanged)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /patients/MoveToProvider`
+
+**Give all patients of some providers to another.**
+
+Every patient, whatever their status. `Primary` needs `PatPriProvEdit` too. Entered in the security log for each provider; emits `patient.updated` for each patient.
+
+Operation: `movePatientsToProvider` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The patients moved. (application/json: [PatientsChanged](#patientschanged)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /patients/ReassignPrimaryProviders`
+
+**Give each patient of some providers the provider they saw most.**
+
+Counts the completed procedures of providers who are people, not hidden and not secondary. Without `Run` it only answers who would be changed; a patient who already has the provider seen most is not among them. Needs `PatPriProvEdit` too. Entered in the security log for each patient; emits `patient.updated` for each.
+
+Operation: `reassignPrimaryProviders` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The patients and their providers before and after. (application/json: [PatientProviderChanges](#patientproviderchanges)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /patients/RebuildPhoneIndex`
+
+**Make the phone search table again from the patients' phones.**
+
+For a practice that has just turned the table on. The other numbers kept in it stay.
+
+Operation: `rebuildPatientPhoneIndex` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /patients/ReformatPhoneNumbers`
+
+**Write every phone number in the usual form.**
+
+Patients' phones, their emergency contacts' and the insurance carriers', as (503)555-0123. A number of another form stays. Entered in the security log; emits an event for each record changed.
+
+Operation: `reformatPhoneNumbers` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | How many records were changed. (application/json: [PhoneNumbersReformatted](#phonenumbersreformatted)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /patients/RestrictFamilySchedules`
+
+**Restrict scheduling for whole families.**
+
+Every member who is not restricted yet. Entered in the security log for each.
+
+Operation: `restrictFamilySchedules` · since 1.0 · permission: `Billing` or `PatientApptRestrict`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The patients restricted now. (application/json: [PatientsChanged](#patientschanged)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /patients/SetStatuses`
+
+**Give many patients a status.**
+
+One patient after the other, each with the recalls and the security log entry before the next. One who cannot have the status stays as they are and is in `Refused`; the others go on.
+
+Operation: `setPatientStatuses` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | Who was changed and who was not. (application/json: [PatientStatusesResult](#patientstatusesresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /patients/Simple`
 
 **Search patients quickly by name, phone, birth date or chart number, for a patient picker.**
@@ -999,6 +1282,31 @@ Operation: `searchPatientsSimple` · since 1.0 · permission: `PatientEdit`
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
+### `POST /patients/Start`
+
+**Make the row of a new patient, before staff fill it in.**
+
+The row is made with the status `Deleted`, so nothing lists it, and is finished by `Save` with `IsNew` or given up with `CancelNew`: referrals and images can be added to it meanwhile. From `SelectPatient` it has the names (each with a capital), the birth date, the clinic, its billing type and default provider, and is its own guarantor. From `FamilyModule` it joins the family of `JoinPatNum` at once, with that patient's last name, address, phones (never the e-mail address), billing, providers, fee schedule, note and clinic. The provider is left empty while the practice wants staff to choose one (`PriProvDefaultToSelectProv`). Entered in the security log; `patient.created` comes with the save.
+
+Operation: `startPatient` · since 1.0 · permission: `PatientEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The new row. (application/json: [Patient](#patient)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /patients/{PatNum}`
 
 **Get one patient.**
@@ -1021,16 +1329,16 @@ Operation: `getPatient` · since 1.0 · permission: `FamilyModule` or `Appointme
 
 **Update a patient: only the fields sent change.**
 
-Changes only the fields sent. Aging, balances and other computed fields cannot be written. Changing `Guarantor` moves only this patient (use `Move` and `SetGuarantor` for family changes), and a head of household whose family has other members cannot change it (409 `guarantor_has_family`); `SuperFamily` null takes the family out of its super family. Address, phone and billing changes the practice shares across the family (by preference) are copied to the other members, never the `Email`. An `Email` another chart already holds is refused with 409 `email_taken`: an address belongs to one chart, except on non-patient, archived and deleted charts (it signs a patient in to the practice's portal). Entered in the security log; emits `patient.updated`.
+Changes only the fields sent. Aging, balances and other computed fields cannot be written. Changing `Guarantor` moves only this patient (use `Move` and `SetGuarantor` for family changes), and a head of household whose family has other members cannot change it (409 `guarantor_has_family`); `SuperFamily` null takes the family out of its super family. Address, phone and billing changes the practice shares across the family (by preference) are copied to the other members, never the `Email`; `Save` copies only what staff checked. `ApptModNote` and `PlannedIsDone` need `AppointmentsModule` or `ChartModule`; `FamFinUrgNote` and `BillingCycleDay` `AccountModule`; `SmokingSnoMed`, `Premed`, `MedUrgNote` and `PreferContactConfidential` `ChartModule`; `PatientEdit` covers these, and every other field needs it. When the patient is also a referral source, its name, address, phone, SSN and e-mail address follow. An `Email` another chart already holds is refused with 409 `email_taken`: an address belongs to one chart, except on non-patient, archived and deleted charts (it signs a patient in to the practice's portal). Entered in the security log; emits `patient.updated`. `SameForFamily` chooses instead what is copied, as staff checked the "same for family" boxes of the edit patient screen: every field of each group named, as the patient has it after the change, whether the family shared it before or not. An unknown name is refused (400).
 
-Operation: `updatePatient` · since 1.0 · permission: `PatientEdit`
+Operation: `updatePatient` · since 1.0 · permission: `PatientEdit` or `AppointmentsModule` or `ChartModule` or `AccountModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
-Request body (`application/json`): [PatientUpdate](#patientupdate)
+Request body (`application/json`): [PatientChange](#patientchange)
 
 | Response | Meaning |
 |---|---|
@@ -1039,6 +1347,7 @@ Request body (`application/json`): [PatientUpdate](#patientupdate)
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -1047,7 +1356,7 @@ Request body (`application/json`): [PatientUpdate](#patientupdate)
 
 **Delete a patient.**
 
-A soft delete: `PatStatus` becomes `Deleted` and the patient their own guarantor; the record is kept. Refused with 409 while the patient has procedures, appointments, claims, payments or adjustments, or heads a family with other members.
+A soft delete: `PatStatus` becomes `Deleted` and the patient their own guarantor, in no super family and without a chart number, clinic and fee schedule; the record is kept. Pending insurance is deleted, and family pop-ups stay with the family. Refused with 409 `in_use` while the patient has anything the program asks to delete first (procedures, appointments, claims, payments, insurance, images, eForms and the rest), all of it in `Kinds` (each with `Kind` and `Count`; a mount is one image), and with 409 `guarantor_has_family` for a guarantor with other members. Entered in the security log.
 
 Operation: `deletePatient` · since 1.0 · permission: `PatientEdit`
 
@@ -1064,6 +1373,106 @@ Operation: `deletePatient` · since 1.0 · permission: `PatientEdit`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /patients/{PatNum}/AddToSuperFamily`
+
+**Add the patient's family to a super family, or start one with it.**
+
+With `SuperFamily`, the whole family joins that patient's super family; without it, the family's guarantor becomes the head of a new one. Super billing is turned on for its members. 409 `already_in_super_family` when nothing would change, `no_super_family` when the patient named is in none, and `heads_super_family` when the family heads a super family of several families, until `WhenHeadOfAnother` says what becomes of it. The insurance of the head is not added. Entered in the security log; emits `patient.updated` for each patient changed.
+
+Operation: `addToSuperFamily` · since 1.0 · permission: `PatientEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The family after the change. (application/json: [PatientFamily](#patientfamily)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /patients/{PatNum}/BreakClones`
+
+**Take the patient out of the clone group.**
+
+A clone leaves its group; for the original, every link of the group ends. The charts stay. Nothing to break changes nothing. Entered in the security log.
+
+Operation: `breakPatientClones` · since 1.0 · permission: `PatientEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /patients/{PatNum}/CancelNew`
+
+**Give up a new patient that was started.**
+
+Its referrals and pending insurance are deleted, it leaves the family, and it stays with the status `Deleted`. A patient that was saved, or not made by `Start`, is refused with 409 `not_new`. Entered in the security log.
+
+Operation: `cancelNewPatient` · since 1.0 · permission: `PatientEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /patients/{PatNum}/Clone`
+
+**Make a clone of the patient.**
+
+A second chart for the same person, so that another provider, clinic or specialty is accounted for on its own. For a clone, its original is cloned. The clone gets the names in capitals and everything `syncPatientClones` copies; with the preference `CloneCreateSuperFamily` it is a family of its own in the original's super family (made when there is none), else a member of the original's family. Its e-mail address stays empty, and its insurance is not copied: the client adds it. Entered in the security log; emits `patient.created`, and `patient.updated` for each patient put into a new super family.
+
+Operation: `createPatientClone` · since 1.0 · permission: `PatientEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The clone. (application/json: [Patient](#patient)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /patients/{PatNum}/CommOptOuts`
@@ -1114,6 +1523,51 @@ Request body (`application/json`): [PatientCommOptOutsUpdate](#patientcommoptout
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `POST /patients/{PatNum}/DisbandSuperFamily`
+
+**End the patient's super family.**
+
+Every member leaves it, and its pop-ups become their families'. Needs `PatientEdit` as well. A patient in none changes nothing. Entered in the security log; emits `patient.updated` for each patient changed.
+
+Operation: `disbandSuperFamily` · since 1.0 · permission: `SuperFamilyDisband`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The family after the change. (application/json: [PatientFamily](#patientfamily)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /patients/{PatNum}/Edit`
+
+**Get everything the edit patient screen shows, to save it as one.**
+
+The patient's own fields, employer, emergency contact, EHR details, races, relationships of the family, scheduling restriction, specialty and opt-outs, with which "same for family" boxes start checked. Fields other screens and the ledger write (balances, `HasIns`, appointment and medical notes, the orthodontic chart's lock) are not in it, so they do not get in the way of a save. `SSN` and `Birthdate` are sent as on the patient.
+
+Operation: `getPatientEdit` · since 1.0 · permission: `PatientEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The parts, with one `ETag` for them all. (application/json: [PatientEdit](#patientedit)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /patients/{PatNum}/Family`
 
 **Get the patient's family and super family.**
@@ -1139,7 +1593,8 @@ Operation: `getPatientFamily` · since 1.0 · permission: `FamilyModule`
 
 **Move the patient to another family, or into a family of their own.**
 
-With `Guarantor`, the patient joins that patient's family; without it (null), the patient becomes their own guarantor. A guarantor whose family has other members cannot be moved until another member is made guarantor (409 `guarantor_has_family`). Insurance and the ledger stay with the patient.
+With `Guarantor`, the patient joins that patient's family and super family; without it (null), the patient becomes their own guarantor and stays in the super family. Family pop-ups are copied, so both families keep them. A guarantor can be moved only when every other member was merged into another chart (they go along); the two families' financial notes are then joined on the new guarantor. The stored aging of both families is computed again. Insurance and the ledger stay with the patient. The same family changes nothing.
+Refused with 409: `guarantor_has_family`; `super_family_head` (the head of a super family with others in it); `sent_to_collections` (the family is with a collection agency, and moving could change its balance), until `ConfirmedCollections`. Entered in the security log; emits `patient.updated` for each patient changed.
 
 Operation: `movePatient` · since 1.0 · permission: `PatientEdit`
 
@@ -1161,11 +1616,102 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /patients/{PatNum}/RemoveFromSuperFamily`
+
+**Take the patient's family out of its super family.**
+
+The super family's pop-ups are copied once, to the family's guarantor, and the family's own stay with both. 409 `super_family_head` for the head's family. A family in none changes nothing. Entered in the security log; emits `patient.updated` for each member.
+
+Operation: `removeFromSuperFamily` · since 1.0 · permission: `PatientEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The family after the change. (application/json: [PatientFamily](#patientfamily)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /patients/{PatNum}/Save`
+
+**Save the edit patient screen.**
+
+Everything is checked before the first write. A part or field left out is unchanged, and a field sent as it was read is no
+change. `PatientEdit`; an archived patient also needs `ArchivedPatientEdit`, `BillingType` and `HasSuperBilling`
+`PatientBillingEdit`, a `PriProv` other than the one there is `PatPriProvEdit`, the restriction `PatientApptRestrict`.
+
+Refused with 409: `patient_deleted`; `not_new` (`IsNew` on a patient that was not started, or is saved);
+`chart_number_taken`; `email_taken`; `patient_merged` (the status of an archived patient who was merged into another).
+Questions to ask staff, 409 until answered: `duplicate_patient` (a new patient with the name of another and the same birth
+date, or when either has none; `DuplicateOk`), and `future_appointments` (a patient set to `Deceased` with scheduled
+appointments, listed in `AptNums`; `DeleteFutureAppointments`: the client deletes them after the save).
+
+`SameForFamily` copies a group of fields to every member of the family, or the super family, as staff checked the boxes;
+archived members only with `ArchivedPatientEdit`, providers only with `PatPriProvEdit`, never the e-mail address. The
+security log has the program's lines for the patient and each member changed. The patient's referral source, recalls and
+health information exchange follow. Emits `patient.updated` for each patient changed (`patient.created` for a new one).
+
+Operation: `savePatientEdit` · since 1.0 · permission: `PatientEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [PatientEditSave](#patienteditsave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The parts after the save, with `MembersChanged`. (application/json: [PatientEdit](#patientedit)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /patients/{PatNum}/SetFamilyBillingType`
+
+**Give the patient's family a billing type because of a collection agency.**
+
+Every member, archived ones too. Entered in the security log for each whose billing type changes; emits `patient.updated` for each.
+
+Operation: `setFamilyBillingType` · since 1.0 · permission: `Billing` or `PatientBillingEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The patients changed. (application/json: [PatientsChanged](#patientschanged)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /patients/{PatNum}/SetGuarantor`
 
 **Make this patient the head of household of their family.**
 
-Every member of the family gets this patient as `Guarantor`; the family financial note and the family's aging move to the new guarantor. Emits `patient.updated` for each member.
+Every member of the family gets this patient as `Guarantor`; the family's financial notes and stored aging move to the new guarantor, and a super family the old one headed gets this patient as its head. 409 `already_guarantor` for the guarantor. Entered in the security log; emits `patient.updated` for each patient changed.
 
 Operation: `setPatientGuarantor` · since 1.0 · permission: `PatientEdit`
 
@@ -1179,6 +1725,56 @@ Request body (`application/json`): object
 | Response | Meaning |
 |---|---|
 | `200` | The family after the change. (application/json: [PatientFamily](#patientfamily)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /patients/{PatNum}/SetStatus`
+
+**Change the patient's status because of something else that was done.**
+
+For a status that follows from an appointment or an automation; `Reason` says from what, and is entered in the security log. The patient's recalls follow. The same status changes nothing. Refused with 409: `patient_merged`, `email_taken`, `status_changed` (an appointment gives `Patient` only to a `Prospective` patient), `patient_deleted`, and `future_appointments` for a patient who died, until `DeleteFutureAppointments`; the client then deletes them.
+
+Operation: `setPatientStatus` · since 1.0 · permission: `PatientEdit` or `AppointmentsModule` or `ChartModule` or `AccountModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [Patient](#patient)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /patients/{PatNum}/SyncClones`
+
+**Copy the patient's demographics to the clones.**
+
+Copies the selected patient's names (capitals for a clone), title, birth date, responsible party, status, gender, language, SSN, position, address, county, phones, texting consent, billing type, fee schedule, credit type, Medicaid ID and urgent medical note to every other chart of the clone group, the original among them. Never the e-mail address: each chart keeps its own; a chart whose copied status brings it under the rule of one address for each patient loses an address that is this patient's too, and an address of anyone else is a 409 `email_taken` before anything is changed. Insurance is not copied. Entered in the security log; emits `patient.updated` for each chart changed.
+
+Operation: `syncPatientClones` · since 1.0 · permission: `PatientEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | What was changed, chart by chart; empty when they were alike. (application/json: [PatientCloneSync](#patientclonesync)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -1229,6 +1825,7 @@ Request body (`application/json`): [PatRestrictionCreate](#patrestrictioncreate)
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
+| `200` | The patient had this restriction already. (application/json: [PatRestriction](#patrestriction)) |
 
 ### `GET /patrestrictions/{PatRestrictionNum}`
 
@@ -1314,7 +1911,7 @@ The EhrPatient fields to change; fields left out keep their value.
 
 ### Employer
 
-An employer, linked from patients and insurance plans. Names are unique, ignoring case. An employer in use by a patient or a plan cannot be deleted (409).
+An employer, linked from patients and insurance plans. Two may have the same name. An employer in use by a patient or a plan cannot be deleted (`409` `in_use`): combine it with another. Changes are kept in the insurance edit log.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1395,8 +1992,8 @@ A relationship between two patients (mother, spouse, caregiver...), usually in t
 | Field | Type | Notes |
 |---|---|---|
 | `GuardianNum` | integer (int64) | read-only · Primary key |
-| `PatNumChild` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. If Relationship is "Mother", then this PatNum is the child of the mother |
-| `PatNumGuardian` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. If Relationship is "Mother", then this is the PatNum of the mother |
+| `PatNumChild` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum. If Relationship is "Mother", then this PatNum is the child of the mother |
+| `PatNumGuardian` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum. If Relationship is "Mother", then this is the PatNum of the mother |
 | `Relationship` | [GuardianRelationship](enums.md#guardianrelationship) |  |
 | `IsGuardian` | boolean | True if this specifies a guardian relationship, or false if any other relationship. When this flag is true, the relationship will show in the "Guardians" appointment view field and in the family module "Guardians" display field for the patient. This also grants PHI access in the patient portal to the specific patient designated via PatNumChild |
 
@@ -1406,8 +2003,8 @@ Fields for a new Guardian.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PatNumChild` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum. If Relationship is "Mother", then this PatNum is the child of the mother |
-| `PatNumGuardian` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum. If Relationship is "Mother", then this is the PatNum of the mother |
+| `PatNumChild` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum. If Relationship is "Mother", then this PatNum is the child of the mother |
+| `PatNumGuardian` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum. If Relationship is "Mother", then this is the PatNum of the mother |
 | `Relationship` | [GuardianRelationship](enums.md#guardianrelationship) | **required** |
 | `IsGuardian` | boolean | True if this specifies a guardian relationship, or false if any other relationship. When this flag is true, the relationship will show in the "Guardians" appointment view field and in the family module "Guardians" display field for the patient. This also grants PHI access in the patient portal to the specific patient designated via PatNumChild |
 
@@ -1425,8 +2022,6 @@ The Guardian fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PatNumChild` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. If Relationship is "Mother", then this PatNum is the child of the mother |
-| `PatNumGuardian` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. If Relationship is "Mother", then this is the PatNum of the mother |
 | `Relationship` | [GuardianRelationship](enums.md#guardianrelationship) |  |
 | `IsGuardian` | boolean | True if this specifies a guardian relationship, or false if any other relationship. When this flag is true, the relationship will show in the "Guardians" appointment view field and in the family module "Guardians" display field for the patient. This also grants PHI access in the patient portal to the specific patient designated via PatNumChild |
 
@@ -1434,15 +2029,25 @@ The Guardian fields to change; fields left out keep their value.
 
 The URL of the next page, or null on the last page.
 
+### OrthoChartLock
+
+Who has a patient's orthodontic chart open for changes.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `Holder` | one of `User`, `Free`, `SameUserTakeover`, `LocalSwitch` | **required** |
+| `UserNum` | integer (int64), or null | **required** · The user who has it, with `Holder` `User`. |
+
 ### PatField
 
-The value of one custom patient field for one patient. `FieldName` names a `patfielddefs` entry; the value is validated against the definition's type (a picklist item, a date as `yyyy-MM-dd`, `1` for a ticked checkbox, an amount). A patient has at most one value per field: creating a second is 409.
+The value of one custom patient field for one patient. `FieldName` names a `patfielddefs` entry. The value is text, kept as it was typed: a picklist item's name, a date or an amount as the practice writes them, `1` for a ticked checkbox. A patient has at most one value per field: creating a second is `409` `duplicate`. A field left empty has no row: delete it.
 
 | Field | Type | Notes |
 |---|---|---|
 | `PatFieldNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
-| `FieldName` | string | FK to patfielddef.FieldName. The full name is shown here for ease of use when running queries. But the user is only allowed to change fieldNames in the patFieldDef setup window |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `FieldName` | string | set on create only · FK to patfielddef.FieldName. The full name is shown here for ease of use when running queries. But the user is only allowed to change fieldNames in the patFieldDef setup window |
 | `FieldValue` | string | Any text that the user types in. For picklists, this will contain the picked text. For dates, this is stored as the user typed it, after validating that it could be parsed. So queries that involve dates won't work very well. If we want better handling of date fields, we should add a column to this table. Checkbox will either have a value of 1, or else the row will be deleted from the db. Currency is handled in a culture neutral way, just like other currency in the db |
 | `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. Set to the user logged in when the row was inserted at SecDateEntry date and time |
 | `SecDateEntry` | string (date), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
@@ -1454,8 +2059,8 @@ Fields for a new PatField.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
-| `FieldName` | string | **required** · FK to patfielddef.FieldName. The full name is shown here for ease of use when running queries. But the user is only allowed to change fieldNames in the patFieldDef setup window |
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `FieldName` | string | **required** · set on create only · FK to patfielddef.FieldName. The full name is shown here for ease of use when running queries. But the user is only allowed to change fieldNames in the patFieldDef setup window |
 | `FieldValue` | string | **required** · Any text that the user types in. For picklists, this will contain the picked text. For dates, this is stored as the user typed it, after validating that it could be parsed. So queries that involve dates won't work very well. If we want better handling of date fields, we should add a column to this table. Checkbox will either have a value of 1, or else the row will be deleted from the db. Currency is handled in a culture neutral way, just like other currency in the db |
 
 ### PatFieldDef
@@ -1549,13 +2154,11 @@ The PatField fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
-| `FieldName` | string | FK to patfielddef.FieldName. The full name is shown here for ease of use when running queries. But the user is only allowed to change fieldNames in the patFieldDef setup window |
 | `FieldValue` | string | Any text that the user types in. For picklists, this will contain the picked text. For dates, this is stored as the user typed it, after validating that it could be parsed. So queries that involve dates won't work very well. If we want better handling of date fields, we should add a column to this table. Checkbox will either have a value of 1, or else the row will be deleted from the db. Currency is handled in a culture neutral way, just like other currency in the db |
 
 ### PatRestriction
 
-A restriction on a patient. `ApptSchedule` blocks new appointments for the patient until it is removed; appointment writes check it (409 `patient_restricted`). A patient has at most one of each type.
+A restriction on a patient. `ApptSchedule` blocks new appointments for the patient until it is removed; appointment writes check it (409 `patient_restricted`). A patient has at most one of each type. Each change is entered in the security log.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1635,6 +2238,7 @@ One patient, including prospective, inactive, archived and deceased ones. A pati
 | `DateFirstVisit` | string (date), or null | The date that the patient first visited the office. Automated |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Can be zero if not attached to a clinic or no clinics set up |
 | `HasIns` | string | read-only · For now, an 'I' indicates that the patient has insurance. This is only used when displaying appointments. It will later be expanded. User can't edit |
+| `TrophyFolder` | string | The Trophy bridge is inadequate, this attempts to make it usable for offices that have invested in Trophy hardware |
 | `PlannedIsDone` | boolean | This simply indicates whether the 'done' box is checked in the chart module. Used to be handled as a -1 in the NextAptNum field, but now that field is unsigned |
 | `Premed` | boolean | Set to true if patient needs to be premedicated for appointments, includes PAC, halcion, etc |
 | `Ward` | string | Only used in hospitals |
@@ -1656,7 +2260,7 @@ One patient, including prospective, inactive, archived and deceased ones. A pati
 | `PreferContactConfidential` | [ContactMethod](enums.md#contactmethod) | Used for EHR |
 | `SuperFamily` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. If this is the same as PatNum, then this is a SuperHead. If zero, then not part of a superfamily. Synched for entire family. If family is part of a superfamily, then the guarantor for this family will show in the superfamily list in the Family module for anyone else who is in the superfamily. Only a guarantor can be a superfamily head |
 | `TxtMsgOk` | [YN](enums.md#yn) |  |
-| `SmokingSnoMed` | string | read-only · EHR smoking status as a SNOMED code. Will always be the most recent smoking status for the patient |
+| `SmokingSnoMed` | string | EHR smoking status as a SNOMED code. Will always be the most recent smoking status for the patient |
 | `Country` | string | Country name. Only used by HQ to add country names to statements |
 | `DateTimeDeceased` | string (date-time), or null | Needed for EHR syndromic surveillance messaging. Used in HL7 PID-29. Also for feature request #3040. Date and time because we need precision to the minute in syndromic surveillence messging |
 | `BillingCycleDay` | integer (int32) | A number between 1 and 31 that is the day of month that repeat charges should be applied to this account. Previously this was determined by the start date of the repeate charges |
@@ -1666,7 +2270,21 @@ One patient, including prospective, inactive, archived and deceased ones. A pati
 | `HasSignedTil` | boolean | Signed Truth in Lending, relates to client permission to be charged interest on a payment plan |
 | `ShortCodeOptIn` | [YN](enums.md#yn) | Indicates if the patient has opted in, out, or not yet to using Short Codes for Appointment Texts |
 
-Never returned: `DiscountPlanNum`, `EmploymentNote`, `PatNumCloneFrom`, `SecurityHash`, `TrophyFolder`.
+Never returned: `DiscountPlanNum`, `EmploymentNote`, `PatNumCloneFrom`, `SecurityHash`.
+
+### PatientChange
+
+All of: [PatientUpdate](#patientupdate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SameForFamily` | array of one of `ArriveEarly`, `Address`, `AddressSuperFamily`, `BillingAndProviders`, `Notes`, `Phones` | The groups of `PatientEditBoxes` to copy to the family (`AddressSuperFamily`: to the super family, by its head only), and no others. Left out, the shared fields that change are copied as described above. An empty list copies nothing. |
+
+### PatientCloneSync
+
+| Field | Type | Notes |
+|---|---|---|
+| `Patients` | array of object | **required** |
 
 ### PatientCommOptOuts
 
@@ -1684,6 +2302,131 @@ The kinds of automated texts and email a patient opted out of (`commoptout`).
 |---|---|---|
 | `Text` | array of [PatientCommOptOutType](enums.md#patientcommoptouttype) | The kinds of texts opted out of; empty for none. |
 | `Email` | array of [PatientCommOptOutType](enums.md#patientcommoptouttype) | The kinds of email opted out of; empty for none. |
+
+### PatientEdit
+
+What the edit patient screen shows and saves as one.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Patient` | [Patient](#patient) | **required** · The patient, with the fields of this screen only. |
+| `EmployerName` | string | **required** |
+| `Note` | [PatientEditNote](#patienteditnote) | **required** |
+| `EhrPatient` | [PatientEditEhr](#patienteditehr) | **required** |
+| `Races` | array of string | **required** · CDC race and ethnicity codes. |
+| `Guardians` | array of [PatientEditGuardian](#patienteditguardian) | **required** · The relationships of every member of the family. |
+| `IsApptScheduleRestricted` | boolean | **required** · Appointments may not be made for the patient. |
+| `SpecialtyDefNum` | integer (int64), or null | **required** · The patient's specialty (a definition of ClinicSpecialty). |
+| `CommOptOuts` | [PatientEditOptOuts](#patienteditoptouts) | **required** |
+| `SameForFamily` | [PatientEditBoxes](#patienteditboxes) | **required** · Which boxes start checked. `AddressSuperFamily` is there only for the head of a super family that keeps its addresses alike. |
+| `MembersChanged` | array of integer (int64) | After a save, the other patients a "same for family" box changed. |
+
+### PatientEditBoxes
+
+The "same for family" boxes, each a group of fields.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ArriveEarly` | boolean | `AskToArriveEarly`. |
+| `Address` | boolean | The address and the home phone. |
+| `AddressSuperFamily` | boolean | The same for the whole super family; only its head has this box. |
+| `BillingAndProviders` | boolean | `CreditType`, `BillingType`, `FeeSched`, `SecProv` and `PriProv`. |
+| `Notes` | boolean | `AddrNote`. |
+| `Phones` | boolean | `WirelessPhone`, `WkPhone` and `TxtMsgOk`. |
+
+### PatientEditEhr
+
+The EHR details the edit patient screen has.
+
+| Field | Type | Notes |
+|---|---|---|
+| `MotherMaidenFname` | string |  |
+| `MotherMaidenLname` | string |  |
+| `MedicaidState` | string |  |
+| `SexualOrientation` | string | A SNOMED CT code, or `OTH`, `UNK`, `ASKU`; `OTH` needs `SexualOrientationNote`. |
+| `SexualOrientationNote` | string |  |
+| `GenderIdentity` | string | A SNOMED CT code, or `OTH`, `ASKU`; `OTH` needs `GenderIdentityNote`. |
+| `GenderIdentityNote` | string |  |
+| `DischargeDate` | string (date-time), or null |  |
+
+### PatientEditGuardian
+
+A relationship between two patients.
+
+| Field | Type | Notes |
+|---|---|---|
+| `GuardianNum` | integer (int64) | Left out for a new one. |
+| `PatNumChild` | integer (int64) | **required** · A member of the family. |
+| `PatNumGuardian` | integer (int64) | **required** |
+| `Relationship` | [GuardianRelationship](enums.md#guardianrelationship) | **required** |
+| `IsGuardian` | boolean |  |
+
+### PatientEditNote
+
+The parts of the patient's note the edit patient screen has.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ICEName` | string | The emergency contact. |
+| `ICEPhone` | string |  |
+| `Pronoun` | [PronounPreferred](enums.md#pronounpreferred) |  |
+| `Consent` | array of [PatConsentFlags](enums.md#patconsentflags) |  |
+
+### PatientEditOptOuts
+
+The kinds of automated texts and email the patient opted out of, as `CommOptOuts` has them.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Text` | array of [PatientCommOptOutType](enums.md#patientcommoptouttype) |  |
+| `Email` | array of [PatientCommOptOutType](enums.md#patientcommoptouttype) |  |
+
+### PatientEditSave
+
+| Field | Type | Notes |
+|---|---|---|
+| `Patient` | [PatientUpdate](#patientupdate) | The fields to change, those of this screen only; the employer is changed by its name. |
+| `EmployerName` | string | The employer by name: found, or added; empty for none. |
+| `Note` | [PatientEditNote](#patienteditnote) |  |
+| `EhrPatient` | [PatientEditEhr](#patienteditehr) |  |
+| `Races` | array of string | All the patient's codes. |
+| `Guardians` | array of [PatientEditGuardian](#patienteditguardian) | All the relationships of the family's members; one left out is deleted. |
+| `IsApptScheduleRestricted` | boolean |  |
+| `SpecialtyDefNum` | integer (int64), or null |  |
+| `CommOptOuts` | [PatientEditOptOuts](#patienteditoptouts) |  |
+| `SameForFamily` | [PatientEditBoxes](#patienteditboxes) |  |
+| `IsNew` | boolean | The save that finishes a patient made with `Start`, with the status `Patient` unless another is sent. |
+| `DuplicateOk` | boolean |  |
+| `DeleteFutureAppointments` | boolean |  |
+| `SavedWithRequiredFieldsMissing` | boolean | Staff saved although fields the practice requires are missing, which the security log says. |
+
+### PatientFamily
+
+A family (every patient sharing a guarantor), and its super family.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Guarantor` | integer (int64) | **required** · The head of household. |
+| `SuperFamily` | integer (int64), or null | The super family head, or null. |
+| `Members` | array of [Patient](#patient) | **required** · The family's members, guarantor first. |
+| `SuperFamilyGuarantors` | array of [PatientSimple](#patientsimple) | The guarantors of every family in the super family, when there is one. |
+
+### PatientList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [Patient](#patient) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### PatientNew
+
+All of: [PatientCreate](#patientcreate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `DuplicateOk` | boolean | `true` adds the patient even when one with the same name and birth date exists. |
+| `Source` | one of `Api`, `SelectPatient`, `FamilyModule`, `Hl7`, `Ins834`, `EForm`, `Clone` | Where the patient comes from, for the security log. |
 
 ### PatientCreate
 
@@ -1730,6 +2473,7 @@ Fields for a new Patient.
 | `Urgency` | [TreatmentUrgency](enums.md#treatmenturgency) | Used in public health screenings |
 | `DateFirstVisit` | string (date), or null | The date that the patient first visited the office. Automated |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Can be zero if not attached to a clinic or no clinics set up |
+| `TrophyFolder` | string | The Trophy bridge is inadequate, this attempts to make it usable for offices that have invested in Trophy hardware |
 | `PlannedIsDone` | boolean | This simply indicates whether the 'done' box is checked in the chart module. Used to be handled as a -1 in the NextAptNum field, but now that field is unsigned |
 | `Premed` | boolean | Set to true if patient needs to be premedicated for appointments, includes PAC, halcion, etc |
 | `Ward` | string | Only used in hospitals |
@@ -1749,6 +2493,7 @@ Fields for a new Patient.
 | `PreferContactConfidential` | [ContactMethod](enums.md#contactmethod) | Used for EHR |
 | `SuperFamily` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. If this is the same as PatNum, then this is a SuperHead. If zero, then not part of a superfamily. Synched for entire family. If family is part of a superfamily, then the guarantor for this family will show in the superfamily list in the Family module for anyone else who is in the superfamily. Only a guarantor can be a superfamily head |
 | `TxtMsgOk` | [YN](enums.md#yn) |  |
+| `SmokingSnoMed` | string | EHR smoking status as a SNOMED code. Will always be the most recent smoking status for the patient |
 | `Country` | string | Country name. Only used by HQ to add country names to statements |
 | `DateTimeDeceased` | string (date-time), or null | Needed for EHR syndromic surveillance messaging. Used in HL7 PID-29. Also for feature request #3040. Date and time because we need precision to the minute in syndromic surveillence messging |
 | `BillingCycleDay` | integer (int32) | A number between 1 and 31 that is the day of month that repeat charges should be applied to this account. Previously this was determined by the start date of the repeate charges |
@@ -1756,28 +2501,9 @@ Fields for a new Patient.
 | `HasSignedTil` | boolean | Signed Truth in Lending, relates to client permission to be charged interest on a payment plan |
 | `ShortCodeOptIn` | [YN](enums.md#yn) | Indicates if the patient has opted in, out, or not yet to using Short Codes for Appointment Texts |
 
-### PatientFamily
-
-A family (every patient sharing a guarantor), and its super family.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Guarantor` | integer (int64) | **required** · The head of household. |
-| `SuperFamily` | integer (int64), or null | The super family head, or null. |
-| `Members` | array of [Patient](#patient) | **required** · The family's members, guarantor first. |
-| `SuperFamilyGuarantors` | array of [PatientSimple](#patientsimple) | The guarantors of every family in the super family, when there is one. |
-
-### PatientList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Patient](#patient) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### PatientNote
 
-The longer notes kept for each patient (medical summary, service notes, treatment notes, emergency contact), one per patient, keyed by `PatNum`. It exists for every patient: reading a patient without one returns empty notes, and an update creates it. The family financial note is shared by the family and stored with the guarantor; change it with `FamilyFinancial`. Each field sent replaces the stored text.
+The longer notes kept for each patient (medical summary, service notes, treatment notes, emergency contact), one per patient, keyed by `PatNum`. It exists for every patient: reading a patient without one returns empty notes, and an update creates it. The family financial note is shared by the family and stored with the guarantor; change it with `FamilyFinancial`. Each field sent replaces the stored text; the others keep theirs.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1793,10 +2519,11 @@ The longer notes kept for each patient (medical summary, service notes, treatmen
 | `DateOrthoPlacementOverride` | string (date), or null | Overrides the date of the first ortho procedure for this patient to use for ortho case patients. If MinDate, then the date is derived by looking at the first ortho procedure for this patient |
 | `SecDateTEntry` | string (date-time), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed |
+| `Consent` | array of [PatConsentFlags](enums.md#patconsentflags) | None=0,ShareMedicationHistoryErx=1, Indicates if the patient consents for DoseSpot to access their medication history, bitwise |
 | `UserNumOrthoLocked` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum. A real-time flag of which user is currently editing the Orth Chart. Prevents concurrency issues. 0 indicates unlocked |
 | `Pronoun` | [PronounPreferred](enums.md#pronounpreferred) | Patient Pronoun override. None indicates no override |
 
-Never returned: `ApptPhone`, `Consent`.
+Never returned: `ApptPhone`.
 
 ### PatientNoteList
 
@@ -1820,11 +2547,19 @@ The PatientNote fields to change; fields left out keep their value.
 | `ICEPhone` | string | In Case of Emergency Phone |
 | `OrthoMonthsTreatOverride` | integer (int32) | -1 by default. Overrides the default number of months for an ortho treatment for this patient. Gets automatically set to the current value found in the pref OrthoDefaultMonthsTreat when the first placement procedure has been completed and this value is -1. This column is an integer instead of a byte because it needs to store -1 so that users can override with the value of 0. When set to -1 the default practice value for the pref OrthoDefaultMonthsTreat is used |
 | `DateOrthoPlacementOverride` | string (date), or null | Overrides the date of the first ortho procedure for this patient to use for ortho case patients. If MinDate, then the date is derived by looking at the first ortho procedure for this patient |
+| `Consent` | array of [PatConsentFlags](enums.md#patconsentflags) | None=0,ShareMedicationHistoryErx=1, Indicates if the patient consents for DoseSpot to access their medication history, bitwise |
 | `Pronoun` | [PronounPreferred](enums.md#pronounpreferred) | Patient Pronoun override. None indicates no override |
+
+### PatientProviderChanges
+
+| Field | Type | Notes |
+|---|---|---|
+| `Run` | boolean | **required** · Whether they were changed. |
+| `Patients` | array of object | **required** |
 
 ### PatientRace
 
-One race or ethnicity of a patient, as a CDC race and ethnicity code (`CdcrecCode`). A patient may have several. The old `Race` column is kept for reading only.
+One race or ethnicity of a patient, as a CDC race and ethnicity code (`CdcrecCode`). A patient may have several, and all of them are saved at once. The old `Race` column is kept for reading only.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1832,15 +2567,6 @@ One race or ethnicity of a patient, as a CDC race and ethnicity code (`CdcrecCod
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `Race` | [PatRace](enums.md#patrace) | read-only · Deprecated. CdcrecCode should be used exclusively |
 | `CdcrecCode` | string | FK to cdcrec.CdcrecCode. Example 2054-5. The value 'Declined to Specify' is stored as ASKU-ETHNICITY for ethnicity and ASKU-RACE as race |
-
-### PatientRaceCreate
-
-Fields for a new PatientRace.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
-| `CdcrecCode` | string | **required** · FK to cdcrec.CdcrecCode. Example 2054-5. The value 'Declined to Specify' is stored as ASKU-ETHNICITY for ethnicity and ASKU-RACE as race |
 
 ### PatientRaceList
 
@@ -1885,6 +2611,13 @@ A patient as a picker shows them, from the patient table.
 | `Items` | array of [PatientSimple](#patientsimple) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### PatientStatusesResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNums` | array of integer (int64) | **required** · The patients changed. |
+| `Refused` | array of object | **required** |
 
 ### PatientUpdate
 
@@ -1931,6 +2664,7 @@ The Patient fields to change; fields left out keep their value.
 | `Urgency` | [TreatmentUrgency](enums.md#treatmenturgency) | Used in public health screenings |
 | `DateFirstVisit` | string (date), or null | The date that the patient first visited the office. Automated |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Can be zero if not attached to a clinic or no clinics set up |
+| `TrophyFolder` | string | The Trophy bridge is inadequate, this attempts to make it usable for offices that have invested in Trophy hardware |
 | `PlannedIsDone` | boolean | This simply indicates whether the 'done' box is checked in the chart module. Used to be handled as a -1 in the NextAptNum field, but now that field is unsigned |
 | `Premed` | boolean | Set to true if patient needs to be premedicated for appointments, includes PAC, halcion, etc |
 | `Ward` | string | Only used in hospitals |
@@ -1950,12 +2684,27 @@ The Patient fields to change; fields left out keep their value.
 | `PreferContactConfidential` | [ContactMethod](enums.md#contactmethod) | Used for EHR |
 | `SuperFamily` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. If this is the same as PatNum, then this is a SuperHead. If zero, then not part of a superfamily. Synched for entire family. If family is part of a superfamily, then the guarantor for this family will show in the superfamily list in the Family module for anyone else who is in the superfamily. Only a guarantor can be a superfamily head |
 | `TxtMsgOk` | [YN](enums.md#yn) |  |
+| `SmokingSnoMed` | string | EHR smoking status as a SNOMED code. Will always be the most recent smoking status for the patient |
 | `Country` | string | Country name. Only used by HQ to add country names to statements |
 | `DateTimeDeceased` | string (date-time), or null | Needed for EHR syndromic surveillance messaging. Used in HL7 PID-29. Also for feature request #3040. Date and time because we need precision to the minute in syndromic surveillence messging |
 | `BillingCycleDay` | integer (int32) | A number between 1 and 31 that is the day of month that repeat charges should be applied to this account. Previously this was determined by the start date of the repeate charges |
 | `HasSuperBilling` | boolean | 0 by default. If true, this guarantor should be included in superbilling statements |
 | `HasSignedTil` | boolean | Signed Truth in Lending, relates to client permission to be charged interest on a payment plan |
 | `ShortCodeOptIn` | [YN](enums.md#yn) | Indicates if the patient has opted in, out, or not yet to using Short Codes for Appointment Texts |
+
+### PatientsChanged
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNums` | array of integer (int64) | **required** · The patients changed; one that was so already is not among them. |
+
+### PhoneNumbersReformatted
+
+| Field | Type | Notes |
+|---|---|---|
+| `Patients` | integer | **required** |
+| `EmergencyContacts` | integer | **required** |
+| `Carriers` | integer | **required** |
 
 ### Recall
 
@@ -1999,7 +2748,7 @@ A referral of a patient, from a source (`RefType` RefFrom) or out to one (RefTo,
 |---|---|---|
 | `RefAttachNum` | integer (int64) | read-only · Primary key |
 | `ReferralNum` | integer (int64), or null | refers to `referral.ReferralNum` · FK to referral.ReferralNum |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `ItemOrder` | integer (int32) | read-only · Order to display in patient info. One-based. Will be automated more in future |
 | `RefDate` | string (date), or null | Date of referral |
 | `RefType` | [ReferralType](enums.md#referraltype) | 0=RefTo,1=RefFrom,2=RefCustom |

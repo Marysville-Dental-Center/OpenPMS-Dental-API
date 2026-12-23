@@ -429,11 +429,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `inspending.created` | `/inspendings` | A pending insurance entry was created. | `FamilyModule` |
 | `inspending.updated` | `/inspendings` | A pending insurance entry was updated. | `FamilyModule` |
 | `inspending.deleted` | `/inspendings` | A pending insurance entry was deleted. | `FamilyModule` |
-| `address.created` | `/addresses` | A tax address was created. | `FamilyModule` |
-| `address.updated` | `/addresses` | A tax address was updated. | `FamilyModule` |
-| `address.deleted` | `/addresses` | A tax address was deleted. | `FamilyModule` |
-| `formpat.created` | `/formpats` | A questionnaire was created. | `ChartModule` |
-| `formpat.deleted` | `/formpats` | A questionnaire was deleted. | `ChartModule` |
+| `formpat.deleted` | `/formpats` | A questionnaire was deleted. | `ChartModule`, `AccountModule` |
 | `evaluationdef.created` | `/evaluationdefs` | A evaluation form was created. | any signed-in user |
 | `evaluationdef.updated` | `/evaluationdefs` | A evaluation form was updated. | any signed-in user |
 | `evaluationdef.deleted` | `/evaluationdefs` | A evaluation form was deleted. | any signed-in user |
@@ -540,8 +536,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `procmultivisit.updated` | `/procmultivisits` | A multiple-visit procedure link was updated. | `ChartModule` |
 | `procmultivisit.deleted` | `/procmultivisits` | A multiple-visit procedure link was deleted. | `ChartModule` |
 | `plannedappt.updated` | `/plannedappts` | A planned appointment link was updated. | `ChartModule`, `AppointmentsModule` |
-| `question.created` | `/questions` | A questionnaire answer was created. | `ChartModule`, `FamilyModule` |
-| `question.updated` | `/questions` | A questionnaire answer was updated. | `ChartModule`, `FamilyModule` |
+| `question.updated` | `/questions` | A questionnaire answer was updated. | `ChartModule`, `FamilyModule`, `AccountModule` |
 | `labcaseproduct.created` | `/labcaseproducts` | A lab case product was created. | `AppointmentsModule`, `ChartModule`, `TPModule` |
 | `labcaseproduct.updated` | `/labcaseproducts` | A lab case product was updated. | `AppointmentsModule`, `ChartModule`, `TPModule` |
 | `labcaseproduct.deleted` | `/labcaseproducts` | A lab case product was deleted. | `AppointmentsModule`, `ChartModule`, `TPModule` |
@@ -554,9 +549,10 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `screen.created` | `/screens` | A screening was created. | any signed-in user |
 | `screen.updated` | `/screens` | A screening was updated. | any signed-in user |
 | `screen.deleted` | `/screens` | A screening was deleted. | any signed-in user |
-| `payortype.created` | `/payortypes` | A payor type was created. | `FamilyModule` |
-| `payortype.updated` | `/payortypes` | A payor type was updated. | `FamilyModule` |
-| `payortype.deleted` | `/payortypes` | A payor type was deleted. | `FamilyModule` |
+| `payortype.created` | `/payortypes` | A payor type was created. | `FamilyModule`, `ChartModule` |
+| `payortype.updated` | `/payortypes` | A payor type was updated. | `FamilyModule`, `ChartModule` |
+| `payortype.deleted` | `/payortypes` | A payor type was deleted. | `FamilyModule`, `ChartModule` |
+| `patientlink.updated` | `/patientlinks` | A patient link was updated. | `FamilyModule` |
 | `reactivation.created` | `/reactivations` | A reactivation record was created. | any signed-in user |
 | `reactivation.updated` | `/reactivations` | A reactivation record was updated. | any signed-in user |
 | `reactivation.deleted` | `/reactivations` | A reactivation record was deleted. | any signed-in user |
@@ -725,8 +721,6 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `pharmclinic.deleted` | `/pharmclinics` | A pharmacy clinic was deleted. | any signed-in user |
 | `providercliniclink.created` | `/providercliniclinks` | A provider clinic link was created. | any signed-in user |
 | `providercliniclink.deleted` | `/providercliniclinks` | A provider clinic link was deleted. | any signed-in user |
-| `referralcliniclink.created` | `/referralcliniclinks` | A referral clinic link was created. | any signed-in user |
-| `referralcliniclink.deleted` | `/referralcliniclinks` | A referral clinic link was deleted. | any signed-in user |
 | `providerident.created` | `/provideridents` | A provider supplemental ID was created. | any signed-in user |
 | `providerident.updated` | `/provideridents` | A provider supplemental ID was updated. | any signed-in user |
 | `providerident.deleted` | `/provideridents` | A provider supplemental ID was deleted. | any signed-in user |
@@ -753,8 +747,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `patfielddef.created` | `/patfielddefs` | A patient field definition was created. | any signed-in user |
 | `patfielddef.updated` | `/patfielddefs` | A patient field definition was updated. | any signed-in user |
 | `patfielddef.deleted` | `/patfielddefs` | A patient field definition was deleted. | any signed-in user |
-| `patientrace.created` | `/patientraces` | A patient race or ethnicity was created. | `FamilyModule` |
-| `patientrace.deleted` | `/patientraces` | A patient race or ethnicity was deleted. | `FamilyModule` |
+| `patientrace.updated` | `/patientraces` | A patient race or ethnicity was updated. | `FamilyModule` |
 | `patrestriction.created` | `/patrestrictions` | A patient restriction was created. | `FamilyModule`, `AppointmentsModule` |
 | `patrestriction.deleted` | `/patrestrictions` | A patient restriction was deleted. | `FamilyModule`, `AppointmentsModule` |
 | `guardian.created` | `/guardians` | A patient relationship was created. | `FamilyModule` |

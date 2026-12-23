@@ -2,118 +2,11 @@
 
 # Patient Extras
 
-Smaller patient records: a physical address kept for sales tax, the earlier versions of commlog entries, and the old questionnaire records.
+Smaller patient records: the earlier versions of commlog entries, and the old questionnaire records.
 
 [Reference index](README.md)
 
 ## Operations
-
-### `GET /addresses`
-
-**List tax addresses.**
-
-Operation: `listAddresses` · since 1.0 · permission: `FamilyModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Offset` | query | integer | Number of items to skip. |
-| `Limit` | query | integer | Maximum number of items to return. |
-| `PatNumTaxPhysical` | query | integer (int64) | Only items whose PatNumTaxPhysical is this value. |
-
-| Response | Meaning |
-|---|---|
-| `200` | A page of items. (application/json: [AddressList](#addresslist)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /addresses`
-
-**Create a tax address.**
-
-Refused with 409 if the patient already has one.
-
-Operation: `createAddress` · since 1.0 · permission: `PatientEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-
-Request body (`application/json`): [AddressCreate](#addresscreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Address](#address)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `GET /addresses/{AddressNum}`
-
-**Get one tax address.**
-
-Operation: `getAddress` · since 1.0 · permission: `FamilyModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AddressNum` | path | integer (int64) | **required** ·  |
-
-| Response | Meaning |
-|---|---|
-| `200` | The item. (application/json: [Address](#address)) |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /addresses/{AddressNum}`
-
-**Update a tax address: only the fields sent change.**
-
-Operation: `updateAddress` · since 1.0 · permission: `PatientEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AddressNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-Request body (`application/json`): [AddressUpdate](#addressupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Address](#address)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /addresses/{AddressNum}`
-
-**Delete a tax address.**
-
-Operation: `deleteAddress` · since 1.0 · permission: `PatientEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AddressNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
 
 ### `GET /commloghists`
 
@@ -160,7 +53,7 @@ Operation: `getCommlogHist` · since 1.0 · permission: `FamilyModule` or `Chart
 
 **List questionnaires.**
 
-Operation: `listFormPats` · since 1.0 · permission: `ChartModule`
+Operation: `listFormPats` · since 1.0 · permission: `ChartModule` or `AccountModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -176,33 +69,11 @@ Operation: `listFormPats` · since 1.0 · permission: `ChartModule`
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
-### `POST /formpats`
-
-**Create a questionnaire.**
-
-Operation: `createFormPat` · since 1.0 · permission: `ChartModule`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-
-Request body (`application/json`): [FormPatCreate](#formpatcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [FormPat](#formpat)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `GET /formpats/{FormPatNum}`
 
 **Get one questionnaire.**
 
-Operation: `getFormPat` · since 1.0 · permission: `ChartModule`
+Operation: `getFormPat` · since 1.0 · permission: `ChartModule` or `AccountModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -222,7 +93,7 @@ Operation: `getFormPat` · since 1.0 · permission: `ChartModule`
 
 Deletes the questionnaire and its answers.
 
-Operation: `deleteFormPat` · since 1.0 · permission: `ChartModule`
+Operation: `deleteFormPat` · since 1.0 · permission: `ChartModule` or `AccountModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -240,54 +111,6 @@ Operation: `deleteFormPat` · since 1.0 · permission: `ChartModule`
 | `default` | An error. |
 
 ## Schemas
-
-### Address
-
-The physical address of a patient (`PatNumTaxPhysical`) where it differs from the mailing address on the patient, used to work out sales tax. At most one per patient.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AddressNum` | integer (int64) | read-only |
-| `Address1` | string | Address line one |
-| `Address2` | string | Address line two |
-| `City` | string |  |
-| `State` | string |  |
-| `Zip` | string |  |
-| `PatNumTaxPhysical` | integer (int64), or null | refers to `patient.PatNum` · The patient (`PatNum`) whose physical address this is. |
-
-### AddressCreate
-
-Fields for a new Address.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Address1` | string | **required** · Address line one |
-| `Address2` | string | Address line two |
-| `City` | string | **required** |
-| `State` | string | **required** |
-| `Zip` | string | **required** |
-| `PatNumTaxPhysical` | integer (int64), or null | **required** · refers to `patient.PatNum` · The patient (`PatNum`) whose physical address this is. |
-
-### AddressList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Address](#address) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### AddressUpdate
-
-The Address fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Address1` | string | Address line one |
-| `Address2` | string | Address line two |
-| `City` | string |  |
-| `State` | string |  |
-| `Zip` | string |  |
-| `PatNumTaxPhysical` | integer (int64), or null | refers to `patient.PatNum` · The patient (`PatNum`) whose physical address this is. |
 
 ### CommlogHist
 
@@ -333,15 +156,6 @@ A questionnaire a patient filled out with the program's old questionnaire featur
 | `FormPatNum` | integer (int64) | read-only · Primary key |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `FormDateTime` | string (date-time), or null | The date and time that this questionnaire was filled out |
-
-### FormPatCreate
-
-Fields for a new FormPat.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
-| `FormDateTime` | string (date-time), or null | **required** · The date and time that this questionnaire was filled out |
 
 ### FormPatList
 

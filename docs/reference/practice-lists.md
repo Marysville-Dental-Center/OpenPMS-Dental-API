@@ -592,28 +592,6 @@ Operation: `listReferralClinicLinks` · since 1.0 · permission: any signed-in u
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
-### `POST /referralcliniclinks`
-
-**Create a referral clinic link.**
-
-Operation: `createReferralClinicLink` · since 1.0 · permission: `ReferralEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-
-Request body (`application/json`): [ReferralClinicLinkCreate](#referralcliniclinkcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [ReferralClinicLink](#referralcliniclink)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `GET /referralcliniclinks/{ReferralClinicLinkNum}`
 
 **Get one referral clinic link.**
@@ -630,27 +608,6 @@ Operation: `getReferralClinicLink` · since 1.0 · permission: any signed-in use
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `DELETE /referralcliniclinks/{ReferralClinicLinkNum}`
-
-**Delete a referral clinic link.**
-
-Operation: `deleteReferralClinicLink` · since 1.0 · permission: `ReferralEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ReferralClinicLinkNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /requiredfieldconditions`
@@ -1587,22 +1544,13 @@ The ProviderIdent fields to change; fields left out keep their value.
 
 ### ReferralClinicLink
 
-Limits a referral source to the clinics linked here; one with no links is offered in every clinic.
+Limits a referral source to the clinics linked here; one with no links is offered in every clinic. Written with the referral source (`ClinicNums`).
 
 | Field | Type | Notes |
 |---|---|---|
 | `ReferralClinicLinkNum` | integer (int64) | read-only · Primary key |
 | `ReferralNum` | integer (int64), or null | refers to `referral.ReferralNum` · FK to referral.ReferralNum |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-
-### ReferralClinicLinkCreate
-
-Fields for a new ReferralClinicLink.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ReferralNum` | integer (int64), or null | **required** · refers to `referral.ReferralNum` · FK to referral.ReferralNum |
-| `ClinicNum` | integer (int64), or null | **required** · refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
 
 ### ReferralClinicLinkList
 

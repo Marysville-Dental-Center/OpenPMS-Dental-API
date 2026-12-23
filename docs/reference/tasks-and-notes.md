@@ -387,7 +387,9 @@ Operation: `listPopups` · since 1.0 · permission: `FamilyModule` or `Appointme
 
 **Create a popup.**
 
-Operation: `createPopup` · since 1.0 · permission: `PopupEdit`
+Anyone may add one. Without `DateTimeDisabled` it ends after the time in the `PopupsDisableTimeSpan` preference, or never when that is empty (send `null` for never). `SuperFamily` needs a patient in a super family.
+
+Operation: `createPopup` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -427,9 +429,9 @@ Operation: `getPopup` · since 1.0 · permission: `FamilyModule` or `Appointment
 
 **Update a popup: only the fields sent change.**
 
-A change of `Description` first saves the old text as an archived copy; setting `IsArchived` retires the popup. Emits `popup.updated`.
+A popup is changed by the user who wrote it, or with `PopupEdit`. A change of `Description` first saves the old text as an archived copy, and the popup is then the caller's; `DateTimeEntry` stays. `IsArchived` `true` retires the popup, and an archived one is not changed (`409` `popup_archived`). Emits `popup.updated`.
 
-Operation: `updatePopup` · since 1.0 · permission: `PopupEdit`
+Operation: `updatePopup` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -776,6 +778,8 @@ Operation: `getRefAttach` · since 1.0 · permission: `FamilyModule` or `ChartMo
 
 **Update a patient referral: only the fields sent change.**
 
+Only a referral out (`RefTo`) keeps a `ProvNum`. The change is entered in the security log. Emits `refattache.updated`.
+
 Operation: `updateRefAttach` · since 1.0 · permission: `RefAttachAdd`
 
 | Parameter | In | Type | Notes |
@@ -800,6 +804,8 @@ Request body (`application/json`): [RefAttachUpdate](#refattachupdate)
 
 **Delete a patient referral.**
 
+Those after it on the patient's list move up one. Emits `refattache.deleted`.
+
 Operation: `deleteRefAttach` · since 1.0 · permission: `RefAttachDelete`
 
 | Parameter | In | Type | Notes |
@@ -815,6 +821,32 @@ Operation: `deleteRefAttach` · since 1.0 · permission: `RefAttachDelete`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /refattaches/{RefAttachNum}/Move`
+
+**Move a referral up or down on the patient's list.**
+
+It changes places with the one before or after it; the first does not move up, nor the last down.
+
+Operation: `moveRefAttach` · since 1.0 · permission: `RefAttachAdd`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `RefAttachNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [RefAttach](#refattach)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /referrals`
@@ -852,13 +884,15 @@ Operation: `listReferrals` · since 1.0 · permission: any signed-in user
 
 **Create a referral source.**
 
+A `Telephone` of ten digits with the usual punctuation is stored as the ten digits; any other as typed, at most 30 characters. Emits `referral.created`.
+
 Operation: `createReferral` · since 1.0 · permission: `ReferralAdd`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): [ReferralCreate](#referralcreate)
+Request body (`application/json`): [ReferralNew](#referralnew)
 
 | Response | Meaning |
 |---|---|
@@ -874,7 +908,7 @@ Request body (`application/json`): [ReferralCreate](#referralcreate)
 
 **Merge one referral source into another.**
 
-Moves every patient attachment and claim reference of `ReferralNumFrom` to `ReferralNumInto`, then deletes `ReferralNumFrom`. It cannot be undone.
+Claims, procedures, patient attachments and commlog entries that name `ReferralNumFrom` name `ReferralNumInto` afterwards; `ReferralNumFrom` is deleted with its clinics. It cannot be undone.
 
 Operation: `mergeReferrals` · since 1.0 · permission: `ReferralMerge`
 
@@ -917,6 +951,8 @@ Operation: `getReferral` · since 1.0 · permission: any signed-in user
 
 **Update a referral source: only the fields sent change.**
 
+`Telephone` as on a create. A patient's referral (`PatNum`) keeps its `Specialty` and `IsDoctor`. Emits `referral.updated`.
+
 Operation: `updateReferral` · since 1.0 · permission: `ReferralEdit`
 
 | Parameter | In | Type | Notes |
@@ -924,7 +960,7 @@ Operation: `updateReferral` · since 1.0 · permission: `ReferralEdit`
 | `ReferralNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
-Request body (`application/json`): [ReferralUpdate](#referralupdate)
+Request body (`application/json`): [ReferralChange](#referralchange)
 
 | Response | Meaning |
 |---|---|
@@ -933,6 +969,7 @@ Request body (`application/json`): [ReferralUpdate](#referralupdate)
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -940,6 +977,8 @@ Request body (`application/json`): [ReferralUpdate](#referralupdate)
 ### `DELETE /referrals/{ReferralNum}`
 
 **Delete a referral source.**
+
+Refused with `409` `in_use` while a patient, a claim or a procedure names it. Its clinics and its commlog entries go with it. Emits `referral.deleted`.
 
 Operation: `deleteReferral` · since 1.0 · permission: `ReferralEdit`
 
@@ -1812,13 +1851,13 @@ A message shown when a patient is opened, for that patient or, by its level, the
 | Field | Type | Notes |
 |---|---|---|
 | `PopupNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `Description` | string | The text of the popup |
 | `IsDisabled` | boolean | read-only · Deprecated. Use DateTimeDisabled instead |
 | `PopupLevel` | [EnumPopupLevel](enums.md#enumpopuplevel) | 0=Patient, 1=Family, 2=Superfamily. If Family, then this Popup will apply to the entire family. If Superfamily, then this popup will apply to the entire superfamily |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
+| `UserNum` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum |
 | `DateTimeEntry` | string (date-time), or null | read-only · The server time that this note was entered. Cannot be changed by user. Does not get changed automatically when level or isDisabled gets changed. If note itself changes, then a new popup is created along with a new DateTimeEntry. Current popup's edit date gets set to the previous entry's DateTimeEntry |
-| `IsArchived` | boolean | Indicates that this is not the most current popup and that it is an archive. True for any archived or "deleted" popups |
+| `IsArchived` | boolean | read-only · Indicates that this is not the most current popup and that it is an archive. True for any archived or "deleted" popups |
 | `PopupNumArchive` | integer (int64), or null | read-only · This will be zero for current popups that show when a patient is selected. Archived popups will have a value which is the FK to its parent Popup. The parent popup could be the most recent popup or another archived popup. Will be zero for current and "deleted" popups |
 | `DateTimeDisabled` | string (date-time), or null | The DateTime at which this popup will be disabled. If this is DateTime.MinValue, then it will never be disabled |
 
@@ -1828,11 +1867,9 @@ Fields for a new Popup.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `Description` | string | **required** · The text of the popup |
 | `PopupLevel` | [EnumPopupLevel](enums.md#enumpopuplevel) | 0=Patient, 1=Family, 2=Superfamily. If Family, then this Popup will apply to the entire family. If Superfamily, then this popup will apply to the entire superfamily |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
-| `IsArchived` | boolean | Indicates that this is not the most current popup and that it is an archive. True for any archived or "deleted" popups |
 | `DateTimeDisabled` | string (date-time), or null | The DateTime at which this popup will be disabled. If this is DateTime.MinValue, then it will never be disabled |
 
 ### PopupList
@@ -1849,12 +1886,10 @@ The Popup fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `Description` | string | The text of the popup |
 | `PopupLevel` | [EnumPopupLevel](enums.md#enumpopuplevel) | 0=Patient, 1=Family, 2=Superfamily. If Family, then this Popup will apply to the entire family. If Superfamily, then this popup will apply to the entire superfamily |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
-| `IsArchived` | boolean | Indicates that this is not the most current popup and that it is an archive. True for any archived or "deleted" popups |
 | `DateTimeDisabled` | string (date-time), or null | The DateTime at which this popup will be disabled. If this is DateTime.MinValue, then it will never be disabled |
+| `IsArchived` | boolean | Indicates that this is not the most current popup and that it is an archive. True for any archived or "deleted" popups |
 
 ### QuickPasteCat
 
@@ -1961,7 +1996,7 @@ A referral of a patient, from a source (`RefType` RefFrom) or out to one (RefTo,
 |---|---|---|
 | `RefAttachNum` | integer (int64) | read-only · Primary key |
 | `ReferralNum` | integer (int64), or null | refers to `referral.ReferralNum` · FK to referral.ReferralNum |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `ItemOrder` | integer (int32) | read-only · Order to display in patient info. One-based. Will be automated more in future |
 | `RefDate` | string (date), or null | Date of referral |
 | `RefType` | [ReferralType](enums.md#referraltype) | 0=RefTo,1=RefFrom,2=RefCustom |
@@ -1980,7 +2015,7 @@ Fields for a new RefAttach.
 | Field | Type | Notes |
 |---|---|---|
 | `ReferralNum` | integer (int64), or null | **required** · refers to `referral.ReferralNum` · FK to referral.ReferralNum |
-| `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `RefDate` | string (date), or null | Date of referral |
 | `RefType` | [ReferralType](enums.md#referraltype) | **required** · 0=RefTo,1=RefFrom,2=RefCustom |
 | `RefToStatus` | [ReferralToStatus](enums.md#referraltostatus) | 0=None,1=Declined,2=Scheduled,3=Consulted,4=InTreatment,5=Complete |
@@ -2005,7 +2040,6 @@ The RefAttach fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `ReferralNum` | integer (int64), or null | refers to `referral.ReferralNum` · FK to referral.ReferralNum |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `RefDate` | string (date), or null | Date of referral |
 | `RefType` | [ReferralType](enums.md#referraltype) | 0=RefTo,1=RefFrom,2=RefCustom |
 | `RefToStatus` | [ReferralToStatus](enums.md#referraltostatus) | 0=None,1=Declined,2=Scheduled,3=Consulted,4=InTreatment,5=Complete |
@@ -2050,6 +2084,32 @@ Someone who refers patients to the practice or receives them: another dentist or
 | `BusinessName` | string | Represents the name of the business that the referral works for |
 | `DisplayNote` | string | This is a global field used for Scheduling Notes that will show in the family module patient info grid |
 
+### ReferralChange
+
+All of: [ReferralUpdate](#referralupdate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClinicNums` | array of integer (int64) | The clinics it is offered in, in place of those it has; empty, every clinic. Links to clinics that are hidden, or that the user may not work in, stay. |
+
+### ReferralList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [Referral](#referral) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### ReferralNew
+
+All of: [ReferralCreate](#referralcreate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClinicNums` | array of integer (int64) | The clinics it is offered in; left out or empty, every clinic. |
+| `CommlogNums` | array of integer (int64) | Commlog entries written about it before it was saved; those of no referral yet become its own. |
+| `DuplicateOk` | boolean | `false` refuses a referral with the same last and first name as another (`409` `duplicate_referral`), so staff can be asked. Left out or `true`, it is added. |
+
 ### ReferralCreate
 
 Fields for a new Referral.
@@ -2082,14 +2142,6 @@ Fields for a new Referral.
 | `IsPreferred` | boolean | True if the referral is a preferred referral. The only purpose is to allow filtering in the list of referrals so that the list can be much shorter |
 | `BusinessName` | string | Represents the name of the business that the referral works for |
 | `DisplayNote` | string | This is a global field used for Scheduling Notes that will show in the family module patient info grid |
-
-### ReferralList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Referral](#referral) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### ReferralUpdate
 

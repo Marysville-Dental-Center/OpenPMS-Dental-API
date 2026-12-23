@@ -3361,6 +3361,15 @@ A procedures type as it relates to an Ortho Case
 | `Debond` | 1 |
 | `Visit` | 2 |
 
+## PatConsentFlags
+
+
+
+| Value | Stored as |
+|---|---|
+| `None` | 0 |
+| `ShareMedicationHistoryErx` | 1 |
+
 ## PatFieldType
 
 
