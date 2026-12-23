@@ -119,6 +119,15 @@ components:
             For `409` with `code` `confirm_required`: which question `detail` asks, for example `definition_in_use`. The client asks the
             user and, on yes, sends the same request again with it in `Confirm`. Nothing was written. An operation that asks
             this way names its reasons at `Confirm`. Added 2026-12-22 within `v1`.
+        PregnancyExams:
+          type: object
+          description: >-
+            For `409` with `code` `pregnancy_exams` (a problem that vital-sign records are linked to as a pregnancy): how many of
+            them stand in the way, and their dates. Added 2026-12-22 within `v1`.
+          required: [Count, Dates]
+          properties:
+            Count: {type: integer}
+            Dates: {type: array, items: {type: string, format: date}}
         question:
           type: object
           description: >-

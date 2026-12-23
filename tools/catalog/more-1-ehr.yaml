@@ -66,10 +66,13 @@ domains:
         table: FamilyHealth
         label: family health history
         label_one: family health history entry
-        description: A problem (`DiseaseDefNum`) of a relative of the patient, by relationship and an optional name; the relative is usually not a patient.
+        description: A problem (`DiseaseDefNum`) of a relative of the patient, by relationship and name; the relative is usually not a patient.
         ops: [list, get, create, update, delete]
-        create_required: [PatNum, Relationship, DiseaseDefNum]
-        permissions: {read: [ChartModule], create: [PatFamilyHealthEdit], update: [PatFamilyHealthEdit], delete: [PatFamilyHealthEdit]}
+        create_required: [PatNum, Relationship, PersonName, DiseaseDefNum]
+        read_only: [PatNum]
+        permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+        descriptions:
+          create: Each entry added, changed or deleted enters the security log.
 
       - path: ehrnotperformeds
         table: EhrNotPerformed
