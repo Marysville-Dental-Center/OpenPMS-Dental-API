@@ -2285,7 +2285,7 @@ domains:
               Medications: {type: array, items: {$ref: '#/components/schemas/HealthImportDone'}, description: 'One for each item sent, in its order.'}
               VitalsignNum: {type: [integer, 'null'], format: int64, description: The vital signs added.}
               VitalsAlreadyThere: {type: boolean, description: 'The same vital signs were on file already.'}
-              Changes: {type: array, items: {type: string}, description: 'What changed, in the program''s words.'}
+              Changes: {type: array, items: {type: string}, description: 'What changed, in the program''s words: with `Sheet` a line of its import window (`Latex changed from '''' to ''Y''`).'}
               NotImported: {type: array, items: {type: string}, description: 'What was left out, in the program''s words.'}
           HealthImportDone:
             type: object
