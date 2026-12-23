@@ -154,8 +154,7 @@ domains:
               One call for one entry of the chart: each procedure with its code, tooth and area, in order. Every entry is
               checked before any is written. An entry's defaults are those of `createProcedure`; a completed one also
               gets its discount, sales tax and group note, and is linked to the patient's active ortho case; a planned one
-              goes on `TreatPlanNums`, else on the active plan, which is made when there is none. From the
-              treatment plan (`Source` `TreatmentPlan`) that is the active plan alone (409 `not_active_plan`). This is the chart's quick
+              goes on `TreatPlanNums`, else on the active plan, which is made when there is none. This is the chart's quick
               entry: whatever the status, the first visit is dated today when the patient has none and no completed
               procedure (never by `D9986` or `D9987`). A new procedure that went through the Edit Procedure window is sent
               once, at its Save, as the one entry with `Edited`: it is then checked, asked about, dated and logged as
@@ -1192,7 +1191,8 @@ domains:
           update: >-
             Changes only the fields sent. Of an active or inactive plan: `Heading`, `Note` and `TPType` (its procedures with
             `saveTreatPlanEdit`); the heading of the plan of unassigned procedures cannot change (409 `unassigned_plan`). Of a
-            saved plan every field, as its edit window: `TreatPlanEdit` within its date limit at the plan's `DateTP`; for the
+            saved plan `DateTP`, `Heading`, `Note`, `ResponsParty`, `DocNum` and `UserNumPresenter`, as its edit window:
+            `TreatPlanEdit` within its date limit at the plan's `DateTP`; for the
             heading alone `TreatPlanSign` is enough, and a new `UserNumPresenter` (0: none) needs `TreatPlanPresenterEdit`.
             `DocNum` 0 detaches the stored copy. A saved plan that the patient or the practice signed does not change (409
             `plan_signed`); `ClearSignatures` empties both signatures, typed names and dates first, in the same save. The plan as
