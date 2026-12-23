@@ -37,7 +37,7 @@ Operation: `listOrthoCases` · since 1.0 · permission: `AccountModule` or `Char
 
 **Create a ortho case.**
 
-Creates the case and its production schedule (`orthoschedules`, linked through `orthoplanlinks`). Link the banding procedure with `orthoproclinks`. A new active case deactivates the patient's other cases. Recomputes the estimates of the linked procedures, so it changes insurance.
+Not served by the reference implementation: a case is made whole, with its schedule and its banding procedure, by `saveOrthoCase`.
 
 Operation: `createOrthoCase` · since 1.0 · permission: `AccountModule` · billing write (see the proposal, section 8)
 
@@ -55,6 +55,33 @@ Request body (`application/json`): [OrthoCaseCreate](#orthocasecreate)
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /orthocases/Save`
+
+**Save an ortho case with its schedule and its links.**
+
+As the Edit Ortho Case window. Without `OrthoCaseNum` a new, active case is made (409 `active_case` when the patient has one). With it, the case is saved as sent (`If-Match`): the banding procedure linked, exchanged or, for a transfer, unlinked; the procedures of `DetachedProcNums` detached; closed when `IsClosed`. A banding procedure on an appointment gives `BandingDate` its date. The three amounts and the portions must each add up to `Fee` (409 `fee_portions`, `schedule_total`; also `date_order`, `visit_amount`, `visit_count`, `transfer`, `incomplete`, with the window's words). Once a visit is linked or the banding or debond is complete, the fees, the amounts, the banding and the transfer do not change (409 `treatment_started`). Of a case that is not active only the payment plan is taken. No estimate is computed: a procedure linked or detached keeps its estimates until they are next computed.
+
+Operation: `saveOrthoCase` · since 1.0 · permission: `AccountModule` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [OrthoCase](#orthocase)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /orthocases/{OrthoCaseNum}`
@@ -79,7 +106,7 @@ Operation: `getOrthoCase` · since 1.0 · permission: `AccountModule` or `ChartM
 
 **Update a ortho case: only the fields sent change.**
 
-Changing the fee portions or dates recomputes the estimates of the linked procedures that are not complete. Setting `IsActive` false closes the case. Entered in the security log.
+Not served by the reference implementation: a case is saved with its schedule by `saveOrthoCase`, and made active by `activateOrthoCase`.
 
 Operation: `updateOrthoCase` · since 1.0 · permission: `AccountModule` · billing write (see the proposal, section 8)
 
@@ -105,7 +132,7 @@ Request body (`application/json`): [OrthoCaseUpdate](#orthocaseupdate)
 
 **Delete a ortho case.**
 
-Deletes the case with its production schedule and its links to procedures and payment plans; the procedures and plans themselves stay.
+Deletes the case with its production schedule and its links to procedures and payment plans; the procedures and plans themselves stay, and so do their estimates. Only an active case is deleted (409 `inactive_case`).
 
 Operation: `deleteOrthoCase` · since 1.0 · permission: `AccountModule` · billing write (see the proposal, section 8)
 
@@ -122,6 +149,30 @@ Operation: `deleteOrthoCase` · since 1.0 · permission: `AccountModule` · bill
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /orthocases/{OrthoCaseNum}/Activate`
+
+**Make an ortho case the patient's active one.**
+
+The case, its schedule and the schedule's link become active; the patient's other cases, with their schedules and plan links, do not. `Warnings` says when the case has a debond procedure, which must be detached before others can be added.
+
+Operation: `activateOrthoCase` · since 1.0 · permission: `AccountModule` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `OrthoCaseNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [OrthoCaseActivated](#orthocaseactivated)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /orthochartrows`
@@ -1167,6 +1218,13 @@ One orthodontic case of a patient: the total fee split into the primary and seco
 | `SecDateTEdit` | string (date-time), or null | read-only · Timestamp of the last modification to the ortho case. Not editable by user |
 | `IsActive` | boolean | Determines whether or not this is an active ortho case |
 | `FeeInsSecondary` | number, money | The amount that secondary insurance will cover for the entire ortho case. Will be set to zero if patient doesn't have secondary insurance |
+
+### OrthoCaseActivated
+
+| Field | Type | Notes |
+|---|---|---|
+| `OrthoCase` | [OrthoCase](#orthocase) | **required** |
+| `Warnings` | array of string | **required** |
 
 ### OrthoCaseCreate
 

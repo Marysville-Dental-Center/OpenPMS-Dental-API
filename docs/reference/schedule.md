@@ -54,6 +54,8 @@ Operation: `listApptViews` · since 1.0 · permission: any signed-in user
 
 **Create a appointment view.**
 
+An empty view, last in its clinic's list when `ItemOrder` is not sent, with one row for each increment and the schedule scrolled to 08:00.
+
 Operation: `createApptView` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -69,6 +71,56 @@ Request body (`application/json`): [ApptViewCreate](#apptviewcreate)
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /apptviews/Reorder`
+
+**Move appointment views in their list.**
+
+Sets `ItemOrder`, the place, of each row sent; the others keep theirs. Everything is checked before the first write, and an error names its item by place (`Items[3].ApptViewNum`). A row already at its place is not written. Emits the updated event for each row written.
+
+Operation: `reorderApptViews` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Moved. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /apptviews/Save`
+
+**Save a appointment view with its rows.**
+
+As the program's Edit Appointment View window does. Each item is one of these: an operatory, a provider, an appointment field, a patient field or an element of the program's list (`ElementDesc`). A view has at least one operatory, one provider and one row in the main area, and nothing twice. A row's place is its place among the items sent for its area (`ElementAlignment`). A clinic's view shows that clinic's operatories only. A view moved to another clinic is no longer the one the user's and the workstation's Appointments module opens with. Items made for the mobile app are neither answered nor changed. `ApptViewNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getApptViewWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
+
+Operation: `saveApptView` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `ApptViewNum` is 0 or left out. The save is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [ApptViewSave](#apptviewsave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The record as stored. (application/json: [ApptViewWhole](#apptviewwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -94,6 +146,8 @@ Operation: `getApptView` · since 1.0 · permission: any signed-in user
 
 **Update a appointment view: only the fields sent change.**
 
+A view moved to another clinic is no longer the one the user's and the workstation's Appointments module opens with.
+
 Operation: `updateApptView` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -118,6 +172,8 @@ Request body (`application/json`): [ApptViewUpdate](#apptviewupdate)
 
 **Delete a appointment view.**
 
+Its items go with it. A user or workstation that opened with it opens with no view.
+
 Operation: `deleteApptView` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -133,6 +189,52 @@ Operation: `deleteApptView` · since 1.0 · permission: `Setup`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /apptviews/{ApptViewNum}/Copy`
+
+**Copy an appointment view with its items.**
+
+The copy has every field and item of the view and stands directly after it; the clinic's later views move down one. Entered in the security log. Emits `apptview.created`, and `apptview.updated` for each view moved.
+
+Operation: `copyApptView` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ApptViewNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The copy. (application/json: [ApptView](#apptview)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /apptviews/{ApptViewNum}/Whole`
+
+**Get one appointment view with its rows.**
+
+The appointment view and every row it is saved with; its `ETag` is what `saveApptView` takes.
+
+Operation: `getApptViewWhole` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ApptViewNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The record with its rows. (application/json: [ApptViewWhole](#apptviewwhole)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /clinics`
@@ -274,6 +376,8 @@ Operation: `listOperatorys` · since 1.0 · permission: any signed-in user
 
 **Create a operatory.**
 
+Last in the list when `ItemOrder` is not sent.
+
 Operation: `createOperatory` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -290,6 +394,48 @@ Request body (`application/json`): [OperatoryCreate](#operatorycreate)
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `PUT /operatories`
+
+**Save the operatories as a whole.**
+
+As the program's Operatories window saves on closing. An operatory is never deleted: a list that leaves one out is refused (`400`, `required`), whatever is said of rows left out below. Hiding one with a future appointment that is not on the unscheduled list is refused (`409` `in_use`). `ItemOrder` is each item's place. An item with its key is that row, one without is new, and a row left out is deleted. Everything is checked before the first write, and an error names its item by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. `409` `in_use` when a row left out is in use. The answer is the list as stored, in the order sent. Should a save stop part-way, the list has changed: the same request is then refused with `412`, and never adds a row twice.
+
+Operation: `replaceOperatorys` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [OperatoryWholeListUpdate](#operatorywholelistupdate)
+
+| Response | Meaning |
+|---|---|
+| `200` | The list as stored. (application/json: [OperatoryWholeList](#operatorywholelist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /operatories/All`
+
+**All operatories at once, with one ETag.**
+
+Every one of the operatories, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is what `replaceOperatorys` takes. `409` `list_too_large` above 1,000.
+
+Operation: `getAllOperatorys` · since 1.0 · permission: any signed-in user
+
+| Response | Meaning |
+|---|---|
+| `200` | The whole list. (application/json: [OperatoryWholeList](#operatorywholelist)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
 
 ### `GET /operatories/{OperatoryNum}`
@@ -314,12 +460,15 @@ Operation: `getOperatory` · since 1.0 · permission: any signed-in user
 
 **Update a operatory: only the fields sent change.**
 
+`409` `in_use` when it is to be hidden and has a future appointment that is not on the unscheduled list.
+
 Operation: `updateOperatory` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `OperatoryNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [OperatoryUpdate](#operatoryupdate)
 
@@ -1350,9 +1499,9 @@ Request body (`application/json`): [ScheduleCreate](#schedulecreate)
 
 **Create a blockout in one or more operatories.**
 
-Creates the schedule block (`SchedType` Blockout) and its operatory links together. Refused with 409 `blockout_overlap` if it overlaps another blockout in one of the operatories, unless the type allows overlap. Emits `schedule.created`.
+As the program's Add Blockout, or its Paste (`Source`). Question `BlockoutReplace`: it would delete the blockouts in the way, which needs the delete permission of each one's type. Entered in the security log, as is each one replaced. Emits `schedule.created`, and `schedule.deleted` for each one replaced.
 
-Operation: `createBlockout` · since 1.0 · permission: `Blockouts` or `BlockoutAdd`
+Operation: `createBlockout` · since 1.0 · permission: `BlockoutAdd` or `BlockoutsFlagged`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1398,7 +1547,9 @@ Operation: `listScheduleBlocks` · since 1.0 · permission: `AppointmentsModule`
 
 ### `POST /schedules/Clear`
 
-**Delete the provider, employee and practice blocks in a date range.**
+**Delete the hours and notes of a week or a longer range.**
+
+As Clear Week in the program's Schedule window, for any range: the blocks of the providers and employees named, and the notes asked for, on the days `View` shows. Never a holiday and never a blockout. Entered in the security log. Emits one `schedule.changed`.
 
 Operation: `clearSchedules` · since 1.0 · permission: `Schedules`
 
@@ -1421,11 +1572,11 @@ Request body (`application/json`): object
 
 ### `POST /schedules/ClearBlockouts`
 
-**Delete the blockouts in a date range, in some operatories or a clinic.**
+**Clear a day's blockouts, in one operatory, a clinic or everywhere.**
 
-Deletes each matching blockout and its operatory links, and enters them in the security log.
+Takes the blockouts of the day off the operatory, or off the clinic's operatories, and deletes those left on none; with neither named, deletes the whole day's. Only the kinds of blockout the user may delete; the others stay and are counted in `CountSkipped`. Entered in the security log, once for each kind. Emits one `schedule.changed`.
 
-Operation: `clearBlockouts` · since 1.0 · permission: `Blockouts` or `BlockoutDelete`
+Operation: `clearBlockouts` · since 1.0 · permission: `BlockoutDelete` or `BlockoutsFlagged`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1435,7 +1586,7 @@ Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `200` | How many blocks were deleted. (application/json: [ScheduleChangeCount](#schedulechangecount)) |
+| `200` | How many blockouts were cleared, and how many the user may not clear. (application/json: [ScheduleChangeCount](#schedulechangecount)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -1446,9 +1597,9 @@ Request body (`application/json`): object
 
 ### `POST /schedules/Copy`
 
-**Copy a day or week of schedule blocks to later dates, repeated if asked.**
+**Copy the hours, notes and holidays of a day or a week, repeated if asked.**
 
-Copies the blocks of `DateStart` to `DateEnd` (a day or a week) to the period starting `DateTo`, and again for each of the next `Repeat - 1` periods. With `ReplaceExisting`, the target dates' blocks of the same kinds and people are deleted first. Emits `schedule.created` for each block.
+As Paste and Repeat in the program's Schedule window. `DateStart` to `DateEnd` is one day, or the week `View` shows (Sunday and 6 days on; for `WorkWeek`, Monday and 4 days on); `DateTo` is the day, or the first day of the week, it is copied to. Without `Repeat` it is pasted once, and not onto its own dates (`409` `same_dates`); with it, it is repeated on that many days (as `View` shows them) or weeks. A day copied that has a holiday is left out, and with the notes asked for a target day with a holiday is neither emptied nor filled: `CountHolidays`. With `ReplaceExisting` the target days' blocks of the same people and notes are deleted first; questions `ScheduleReplace` and `ScheduleReplaceMissing` (some providers named have nothing to copy, and lose what they have). With `WarnOverlap`, question `ScheduleOverlap`, as `saveScheduleDay`. Entered in the security log. Emits one `schedule.changed`.
 
 Operation: `copySchedules` · since 1.0 · permission: `Schedules`
 
@@ -1460,13 +1611,89 @@ Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `200` | How many blocks were created. (application/json: [ScheduleChangeCount](#schedulechangecount)) |
+| `200` | How many blocks were made. (application/json: [ScheduleChangeCount](#schedulechangecount)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /schedules/CopyBlockouts`
+
+**Copy the blockouts of a day or a week, repeated if asked.**
+
+As Paste and Repeat in the program's Blockout Cut-Copy-Paste window: the blockouts in the operatories of an appointment view, without the types marked `DC` and the kinds the user may not make. `DateStart` to `DateEnd` is one day, or a week from its Monday to its Friday or Sunday; `DateTo` is any day of the week it is copied to. A single day repeated skips weekends unless `IncludeWeekends`. Not onto its own dates once (`409` `same_dates`), and onto a weekend only with `IncludeWeekends` (`409` `weekend`). `ReplaceExisting` clears the target days first, and needs the delete permission. Otherwise a blockout in the way refuses the whole copy (`409` `blockout_overlap`): nothing is copied. Entered in the security log, once for each kind. Emits one `schedule.changed`.
+
+Operation: `copyBlockouts` · since 1.0 · permission: `BlockoutAdd` or `BlockoutsFlagged`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | How many blockouts were made. (application/json: [ScheduleChangeCount](#schedulechangecount)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /schedules/Day`
+
+**Get the hours, notes and holidays of one day, with one ETag.**
+
+What the program's Edit Day window shows: the hours and notes of the providers and employees named, the practice's notes and holidays, and the clinic's (every clinic's for `ClinicNum` 0). No blockouts. Its `ETag` is what `saveScheduleDay` takes for the same people and clinic.
+
+Operation: `getScheduleDay` · since 1.0 · permission: `AppointmentsModule` or `Schedules`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `SchedDate` | query | string (date) | The day. |
+| `ProvNums` | query | array of integer (int64) | The providers. |
+| `EmployeeNums` | query | array of integer (int64) | The employees. |
+| `ClinicNum` | query | integer (int64) | The clinic whose notes and holidays are shown; 0 for headquarters. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The day's blocks, by start time. (application/json: [ScheduleDay](#scheduleday)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /schedules/SaveDay`
+
+**Save the hours, notes and holidays of one day.**
+
+The blocks of the day as they are to be, as the program's Edit Day window saves them: one with its key is that block, one without is new, and one left out is deleted, among those `getScheduleDay` gives for the same people and clinic. Everything is checked before the first write, and an error names its block by place (`Items[3].Note`). A practice has one holiday a day for itself or for each clinic (`409` `holiday_exists`). Question `ScheduleOverlap`: a provider's block that is new or changed overlaps another provider block (the same provider's where neither names an operatory; any provider's in a shared operatory); `provNums` names them. Whose hours were added, changed and removed, and notes and holidays, is entered in the security log. Emits `schedule.created`, `schedule.updated` or `schedule.deleted` for each block.
+
+Operation: `saveScheduleDay` · since 1.0 · permission: `Schedules`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The day as stored. (application/json: [ScheduleDay](#scheduleday)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /schedules/{ScheduleNum}`
@@ -1529,6 +1756,135 @@ Operation: `deleteSchedule` · since 1.0 · permission: `Schedules` or `Blockout
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /schedules/{ScheduleNum}/Block`
+
+**Get one schedule block with its operatories.**
+
+Its `ETag` is what the blockout operations take.
+
+Operation: `getScheduleBlock` · since 1.0 · permission: `AppointmentsModule` or `Schedules`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ScheduleNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The block. (application/json: [ScheduleBlock](#scheduleblock)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /schedules/{ScheduleNum}/Blockout`
+
+**Change a blockout.**
+
+As the program's Edit Blockout; only the fields sent change. A change of type needs the permission of both types. Question `BlockoutReplace` as on create. Entered in the security log, as is each one replaced. Emits `schedule.updated`, and `schedule.deleted` for each one replaced.
+
+Operation: `updateBlockout` · since 1.0 · permission: `Blockouts` or `BlockoutsFlagged`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ScheduleNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The blockout as stored. (application/json: [ScheduleBlock](#scheduleblock)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /schedules/{ScheduleNum}/DeleteBlockout`
+
+**Delete a blockout, or cut it.**
+
+With its operatory links. A type marked `DC` cannot be cut (`409` `blockout_not_copied`). Entered in the security log. Emits `schedule.deleted`.
+
+Operation: `deleteBlockout` · since 1.0 · permission: `BlockoutDelete` or `BlockoutsFlagged`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ScheduleNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Deleted. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /schedules/{ScheduleNum}/LogBlockoutCopied`
+
+**Enter in the security log that a blockout was copied.**
+
+Copying one blockout changes nothing until it is pasted (`createBlockout`). A type marked `DC` is refused (`409` `blockout_not_copied`).
+
+Operation: `logBlockoutCopied` · since 1.0 · permission: `BlockoutAdd` or `BlockoutsFlagged`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ScheduleNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `204` | Entered. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /schedules/{ScheduleNum}/Move`
+
+**Move or resize a blockout, as dragging it on the schedule does.**
+
+A move keeps its length and sends `SchedDate`, `StartTime`, and for another operatory `OperatoryNumFrom` (the one it was grabbed in) and `OperatoryNumTo`; a resize sends `StopTime`. A place it has already changes nothing. Refused past midnight, onto an operatory it covers already and onto another clinic's (`409` `blockout_place`). Questions `BlockoutReplace`, as on create, and `BlockoutAppointments`: it blocks scheduling and would cover appointments it did not, or would leave out appointments whose type belongs in it. Entered in the security log. Emits `schedule.updated`, and `schedule.deleted` for each one replaced.
+
+Operation: `moveBlockout` · since 1.0 · permission: `Blockouts` or `BlockoutsFlagged`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ScheduleNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The blockout as stored. (application/json: [ScheduleBlock](#scheduleblock)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
@@ -1641,6 +1997,46 @@ One item of an appointment view: an operatory or provider it shows, or a field d
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### ApptViewSave
+
+A appointment view as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ApptViewNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `Description` | string | Description of this view. Gets displayed in Appt module |
+| `ItemOrder` | integer (int32) | 0-based order to display in lists. This is unique per clinic. So this does allow duplicate numbers if they are in different clinics |
+| `RowsPerIncr` | integer (int32) | Number of rows per time increment. Usually 1 or 2. Programming note: Value updated to ApptDrawing.RowsPerIncr to track current state |
+| `OnlyScheduledProvs` | boolean | If set to true, then the only operatories that will show will be for providers that have schedules for the day, ops with no provs assigned |
+| `OnlySchedBeforeTime` | string (duration-hms) | If OnlyScheduledProvs is set to true, and this time is not 0:00, then only provider schedules with start or stop time before this time will be included |
+| `OnlySchedAfterTime` | string (duration-hms) | If OnlyScheduledProvs is set to true, and this time is not 0:00, then only provider schedules with start or stop time after this time will be included |
+| `StackBehavUR` | [ApptViewStackBehavior](enums.md#apptviewstackbehavior) |  |
+| `StackBehavLR` | [ApptViewStackBehavior](enums.md#apptviewstackbehavior) |  |
+| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0=All clinics. This appointment view will only be visible when the current clinic showing is set to this clinic. Within the appointment edit window, this setting is used to filter the list of available operatories. Also used in conjunction with 'OnlyScheduledProvs' (when enabled) in order to filter the visible operatories within the Appt module |
+| `ApptTimeScrollStart` | string (duration-hms) | Time the appointment module's view will scroll to on load |
+| `IsScrollStartDynamic` | boolean | If set to true, the appointment view scrolls to the first scheduled operatory start time or the first scheduled appointment |
+| `IsApptBubblesDisabled` | boolean | If set to true, the appointment view will not show appointment bubbles |
+| `WidthOpMinimum` | integer (int32) | Zero is default and old behavior. For any larger number, appointments won't shrink past that number but they may be wider. Instead of getting narrower, a horizontal scrollbar shows up |
+| `WaitingRmName` | [EnumWaitingRmName](enums.md#enumwaitingrmname) | - Shows how patient name is displayed in the waiting room. Defaults to Last, First |
+| `OnlyScheduledProvDays` | boolean | If set to true, then the only days that will show in Week view will be days that have providers scheduled or an appointment scheduled |
+| `ShowMirroredAppts` | boolean | Added in Open Dental 25.2 (schema): whether this view draws mirrored copies of appointments (see appointment.IsMirrored) |
+| `Items` | array of [ApptViewItemSave](#apptviewitemsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
+
+### ApptViewItemSave
+
+One row of `Items` as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ApptViewItemNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `OpNum` | integer (int64), or null | refers to `operatory.OperatoryNum` · FK to operatory.OperatoryNum |
+| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
+| `ElementDesc` | string | Must be one of the hard coded strings picked from the available list |
+| `ElementColor` | integer (int32) | If this is an element, then this is the color |
+| `ElementAlignment` | [ApptViewAlignment](enums.md#apptviewalignment) | If this is an element, then this is the alignment of the element within the appointment |
+| `ApptFieldDefNum` | integer (int64), or null | refers to `apptfielddef.ApptFieldDefNum` · FK to apptfielddef.ApptFieldDefNum. If this is an element, and the element is an appt field, then this tells us which one |
+| `PatFieldDefNum` | integer (int64), or null | refers to `patfielddef.PatFieldDefNum` · FK to patfielddef.PatFieldDefNum. If this is an element, and the element is an pat field, then this tells us which one |
+
 ### ApptViewUpdate
 
 The ApptView fields to change; fields left out keep their value.
@@ -1663,6 +2059,16 @@ The ApptView fields to change; fields left out keep their value.
 | `WaitingRmName` | [EnumWaitingRmName](enums.md#enumwaitingrmname) | - Shows how patient name is displayed in the waiting room. Defaults to Last, First |
 | `OnlyScheduledProvDays` | boolean | If set to true, then the only days that will show in Week view will be days that have providers scheduled or an appointment scheduled |
 | `ShowMirroredAppts` | boolean | Added in Open Dental 25.2 (schema): whether this view draws mirrored copies of appointments (see appointment.IsMirrored) |
+
+### ApptViewWhole
+
+A appointment view, with the rows below it.
+
+All of: [ApptView](#apptview), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ApptViewItem](#apptviewitem) | By area, place and `ApptViewItemNum`. |
 
 ### Clinic
 
@@ -1873,6 +2279,40 @@ The Operatory fields to change; fields left out keep their value.
 | `SetProspective` | boolean | If true patients put into this operatory will have status set to prospective |
 | `IsWebSched` | boolean | Operatories with IsWebSched set to true will be the ONLY operatories considered when searching for available time slots |
 | `OperatoryType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. The type of the Operatory. This value is not normally used, but rather to just mark which type the Operatory is |
+
+### OperatoryWholeList
+
+All operatories, hidden ones too, by `ItemOrder`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [Operatory](#operatory) | **required** |
+
+### OperatoryWholeListUpdate
+
+The operatories as they are to be, by `ItemOrder`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [OperatoryListItem](#operatorylistitem) | **required** |
+
+### OperatoryListItem
+
+One of the operatories in `replaceOperatorys`: every field it writes, and its key, left out or `null` for a new one.
+
+| Field | Type | Notes |
+|---|---|---|
+| `OperatoryNum` | integer (int64), or null | The row's key; left out or `null` for a new one. |
+| `OpName` | string | **required** · The full name to show in the column |
+| `Abbrev` | string | **required** · 5 char or less. Not used much |
+| `IsHidden` | boolean | **required** · Used instead of deleting to hide an op that is no longer used |
+| `ProvDentist` | integer (int64), or null | **required** · refers to `provider.ProvNum` · FK to provider.ProvNum. The dentist assigned to this op. If more than one dentist might be assigned to an op, then create a second op and use one for each dentist. If 0, then no dentist is assigned |
+| `ProvHygienist` | integer (int64), or null | **required** · refers to `provider.ProvNum` · FK to provider.ProvNum. The hygienist assigned to this op. If 0, then no hygienist is assigned |
+| `IsHygiene` | boolean | **required** · Set true if this is a hygiene operatory. The hygienist will then be considered the main provider for this op |
+| `ClinicNum` | integer (int64), or null | **required** · refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0 if no clinic |
+| `SetProspective` | boolean | **required** · If true patients put into this operatory will have status set to prospective |
+| `IsWebSched` | boolean | **required** · Operatories with IsWebSched set to true will be the ONLY operatories considered when searching for available time slots |
+| `OperatoryType` | integer (int64), or null | **required** · refers to `definition.DefNum` · FK to definition.DefNum. The type of the Operatory. This value is not normally used, but rather to just mark which type the Operatory is |
 
 ### Provider
 
@@ -2279,7 +2719,7 @@ The Recall fields to change; fields left out keep their value.
 
 ### Schedule
 
-One block of time on one date. `SchedType` says what it is: a provider's hours (`ProvNum`), an employee's hours (`EmployeeNum`), a blockout (`BlockoutType`, a definition in BlockoutTypes), or a practice note or holiday (`Status` Holiday). A block is linked to the operatories it covers through `scheduleops`; `Blocks` returns blocks with their operatories, and `Blockout` and `SetOperatories` write both at once. `StopTime` must be after `StartTime`; a blockout must not overlap another blockout in the same operatory unless its type allows it (409 `blockout_overlap`). Writing provider, employee and practice blocks needs `Schedules`; writing blockouts needs `Blockouts` (or `BlockoutAdd` and `BlockoutDelete`).
+One block of time on one date. `SchedType` says what it is: a provider's hours (`ProvNum`), an employee's hours (`EmployeeNum`), a blockout (`BlockoutType`, a definition in BlockoutTypes), or a practice note or holiday (`Status` Holiday). A block is linked to the operatories it covers through `scheduleops`; `Blocks` returns blocks with their operatories. Hours, notes and holidays are saved a day at a time (`saveScheduleDay`) or copied and cleared over a range (`Schedules`). Blockouts are saved one at a time or copied and cleared by day. A blockout type marked `NS` (no scheduling) or `DC` (no cut, copy or paste) needs `BlockoutsFlagged` for everything; for any other, making one needs `BlockoutAdd`, changing one `Blockouts` and deleting one `BlockoutDelete`. A blockout may not overlap another in the same operatory (`409` `blockout_overlap`), unless the preference `ReplaceExistingBlockout` is on and its type blocks scheduling: then the ones in the way are deleted, after a question. A question is `409` `question`; it is answered by its `code` in `Answers` on the retry, and nothing is written before the last answer. A change of several blocks at once emits one `schedule.changed`, with no key.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -2320,7 +2760,10 @@ The result of a bulk schedule change.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Count` | integer | **required** · How many blocks were created or deleted. |
+| `Count` | integer | **required** · How many blocks were made, or by a clear deleted. |
+| `CountDeleted` | integer | How many a copy deleted first. |
+| `CountSkipped` | integer | How many blockouts a clear left because the user may not delete their kind. |
+| `CountHolidays` | integer | How many holidays the target dates have; they and their days are left as they are. |
 
 ### ScheduleCreate
 
@@ -2338,6 +2781,15 @@ Fields for a new Schedule.
 | `Status` | [SchedStatus](enums.md#schedstatus) | enumeration 0=Open,1=Closed,2=Holiday. All blocks have a status of Open, but user doesn't see the status. The "closed" status was previously used to override the defaults when the last timeblock was deleted. But it's nearly phased out now. Still used by blockouts. Holidays are a special type of practice schedule item which do not have providers attached. Used to differentiate between Practice SchedType Holidays and Notes |
 | `EmployeeNum` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum if SchedType.Practice (holidays and practice notes) and applies to one clinic (operatories for one clinic). If SchedType.Practice and this applies to all clinics, or if any other SchedType, ClinicNum will be 0. There won't be any scheduleop rows linking this schedule to operatories when the type is SchedType.Practice. Instead, the linkage is implied based on the operatory.ClinicNum and applies to all operatories for the clinic |
+
+### ScheduleDay
+
+The hours, notes and holidays of one day.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SchedDate` | string (date) | **required** |
+| `Items` | array of [ScheduleBlock](#scheduleblock) | **required** · By start time. |
 
 ### ScheduleList
 

@@ -461,7 +461,7 @@ Operation: `deleteDisease` · since 1.0 · permission: `PatProblemListEdit`
 
 **List lab cases.**
 
-Operation: `listLabCases` · since 1.0 · permission: `AppointmentsModule` or `ChartModule`
+Operation: `listLabCases` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -489,9 +489,9 @@ Operation: `listLabCases` · since 1.0 · permission: `AppointmentsModule` or `C
 
 **Create a lab case.**
 
-`AptNum` must be a scheduled appointment of the patient and `PlannedAptNum` a planned one. The dates record when it was sent, received and checked. `LabFee` is for information; nothing posts.
+As the program's Lab Case window. `DateTimeCreated` is now when it is not sent. `AptNum` must be an appointment of the patient that is not planned, and `PlannedAptNum` a planned one. The dates record when it was sent, received and checked. `LabFee` is for information; nothing posts.
 
-Operation: `createLabCase` · since 1.0 · permission: `AppointmentsModule` or `ChartModule`
+Operation: `createLabCase` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -509,11 +509,63 @@ Request body (`application/json`): [LabCaseCreate](#labcasecreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /labcases/Attach`
+
+**Attach lab cases to an appointment.**
+
+Sets `AptNum`, or `PlannedAptNum`, on each case, as the program's Edit Appointment does with the cases picked. Send one of the two. The cases must be the appointment's patient's; one attached to another appointment is refused (`409` `lab_case_attached`: a planned appointment takes only cases attached to nothing), and one attached to this appointment already is left as it is. Everything is checked before the first write. Emits `labcase.updated` for each case changed.
+
+Operation: `attachLabCases` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Attached. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /labcases/Save`
+
+**Save a lab case with its rows.**
+
+As the program's Edit Lab Case window does; its checks are those of `createLabCase` and `updateLabCase`. A product is of the case's patient. `LabCaseNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getLabCaseWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
+
+Operation: `saveLabCase` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `LabCaseNum` is 0 or left out. The save is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [LabCaseSave](#labcasesave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The record as stored. (application/json: [LabCaseWhole](#labcasewhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /labcases/{LabCaseNum}`
 
 **Get one lab case.**
 
-Operation: `getLabCase` · since 1.0 · permission: `AppointmentsModule` or `ChartModule`
+Operation: `getLabCase` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -531,7 +583,9 @@ Operation: `getLabCase` · since 1.0 · permission: `AppointmentsModule` or `Cha
 
 **Update a lab case: only the fields sent change.**
 
-Operation: `updateLabCase` · since 1.0 · permission: `AppointmentsModule` or `ChartModule`
+`AptNum` or `PlannedAptNum` `null` detaches it. An appointment sent must be one of the patient's, as on create.
+
+Operation: `updateLabCase` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -555,9 +609,9 @@ Request body (`application/json`): [LabCaseUpdate](#labcaseupdate)
 
 **Delete a lab case.**
 
-Refused with 409 while a lab slip refers to the case.
+Its products go with it. `409` `in_use` while a lab slip refers to the case, or when it was sent to the laboratory electronically.
 
-Operation: `deleteLabCase` · since 1.0 · permission: `AppointmentsModule` or `ChartModule`
+Operation: `deleteLabCase` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -572,6 +626,26 @@ Operation: `deleteLabCase` · since 1.0 · permission: `AppointmentsModule` or `
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /labcases/{LabCaseNum}/Whole`
+
+**Get one lab case with its rows.**
+
+The lab case and every row it is saved with; its `ETag` is what `saveLabCase` takes.
+
+Operation: `getLabCaseWhole` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `LabCaseNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The record with its rows. (application/json: [LabCaseWhole](#labcasewhole)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /laboratories`
@@ -615,6 +689,33 @@ Request body (`application/json`): [LaboratoryCreate](#laboratorycreate)
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /laboratories/Save`
+
+**Save a laboratory with its rows.**
+
+As the program's Edit Laboratory window does. `LaboratoryNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getLaboratoryWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
+
+Operation: `saveLaboratory` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `LaboratoryNum` is 0 or left out. The save is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [LaboratorySave](#laboratorysave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The record as stored. (application/json: [LaboratoryWhole](#laboratorywhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -665,7 +766,7 @@ Request body (`application/json`): [LaboratoryUpdate](#laboratoryupdate)
 
 **Delete a laboratory.**
 
-Refused with 409 while any lab case uses it; hide it instead.
+Its turnaround times go with it. `409` `in_use` while any lab case uses it; hide it instead.
 
 Operation: `deleteLaboratory` · since 1.0 · permission: `Setup`
 
@@ -682,6 +783,26 @@ Operation: `deleteLaboratory` · since 1.0 · permission: `Setup`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /laboratories/{LaboratoryNum}/Whole`
+
+**Get one laboratory with its rows.**
+
+The laboratory and every row it is saved with; its `ETag` is what `saveLaboratory` takes.
+
+Operation: `getLaboratoryWhole` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `LaboratoryNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The record with its rows. (application/json: [LaboratoryWhole](#laboratorywhole)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /labturnarounds`
@@ -793,7 +914,7 @@ Operation: `deleteLabTurnaround` · since 1.0 · permission: `Setup`
 
 **Work out when a case sent on a day will be due back.**
 
-Counts `DaysActual` business days from the day sent, skipping weekends and the practice's holidays; due at the end of the day.
+Counts `DaysActual` business days from the day sent, skipping weekends and the holidays of the practice and of the clinic; due at 17:00.
 
 Operation: `getLabTurnaroundDueDate` · since 1.0 · permission: any signed-in user
 
@@ -801,6 +922,7 @@ Operation: `getLabTurnaroundDueDate` · since 1.0 · permission: any signed-in u
 |---|---|---|---|
 | `LabTurnaroundNum` | path | integer (int64) | **required** ·  |
 | `DateSent` | query | string (date) | The day the case is sent; today if left out. |
+| `ClinicNum` | query | integer (int64) | The clinic whose holidays count too; 0, the default, for the practice's only. |
 
 | Response | Meaning |
 |---|---|
@@ -1064,7 +1186,7 @@ Operation: `listPharmacies` · since 1.0 · permission: any signed-in user
 
 **Create a pharmacy.**
 
-Operation: `createPharmacy` · since 1.0 · permission: `Setup`
+Operation: `createPharmacy` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1079,6 +1201,33 @@ Request body (`application/json`): [PharmacyCreate](#pharmacycreate)
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /pharmacies/Save`
+
+**Save a pharmacy with its rows.**
+
+The pharmacy's own create and update leave its clinics as they are. `PharmacyNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getPharmacyWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
+
+Operation: `savePharmacy` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `PharmacyNum` is 0 or left out. The save is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [PharmacySave](#pharmacysave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The record as stored. (application/json: [PharmacyWhole](#pharmacywhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -1104,7 +1253,7 @@ Operation: `getPharmacy` · since 1.0 · permission: any signed-in user
 
 **Update a pharmacy: only the fields sent change.**
 
-Operation: `updatePharmacy` · since 1.0 · permission: `Setup`
+Operation: `updatePharmacy` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1129,9 +1278,9 @@ Request body (`application/json`): [PharmacyUpdate](#pharmacyupdate)
 
 **Delete a pharmacy.**
 
-Prescriptions that named the pharmacy keep its number; the pharmacy is then shown as unknown.
+Deletes the pharmacy with its links to clinics. Prescriptions that named it keep its number; it is then shown as unknown.
 
-Operation: `deletePharmacy` · since 1.0 · permission: `Setup`
+Operation: `deletePharmacy` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1146,6 +1295,26 @@ Operation: `deletePharmacy` · since 1.0 · permission: `Setup`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /pharmacies/{PharmacyNum}/Whole`
+
+**Get one pharmacy with its rows.**
+
+The pharmacy and every row it is saved with; its `ETag` is what `savePharmacy` takes.
+
+Operation: `getPharmacyWhole` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PharmacyNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The record with its rows. (application/json: [PharmacyWhole](#pharmacywhole)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /rxpats`
@@ -1583,7 +1752,7 @@ A lab case.
 | `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. This is how a lab case is attached to a scheduled appointment. Multiple labcases can be attached to any appointment. Labcase can exist without being attached to any appointments at all, making this zero |
 | `PlannedAptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. This is how a lab case is attached to a planned appointment in addition to the scheduled appointment |
 | `DateTimeDue` | string (date-time), or null | The due date that is put on the labslip. NOT when you really need the labcase back, which is usually a day or two later and is the date of the appointment this case is attached to |
-| `DateTimeCreated` | string (date-time), or null | read-only · When this lab case was created. User can edit |
+| `DateTimeCreated` | string (date-time), or null | When this lab case was created. User can edit |
 | `DateTimeSent` | string (date-time), or null | Time that it actually went out to the lab |
 | `DateTimeRecd` | string (date-time), or null | Date/time received back from the lab. If this is filled, then the case is considered received |
 | `DateTimeChecked` | string (date-time), or null | Date/time that quality was checked. It is now completely ready for the patient |
@@ -1604,6 +1773,7 @@ Fields for a new LabCase.
 | `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. This is how a lab case is attached to a scheduled appointment. Multiple labcases can be attached to any appointment. Labcase can exist without being attached to any appointments at all, making this zero |
 | `PlannedAptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. This is how a lab case is attached to a planned appointment in addition to the scheduled appointment |
 | `DateTimeDue` | string (date-time), or null | The due date that is put on the labslip. NOT when you really need the labcase back, which is usually a day or two later and is the date of the appointment this case is attached to |
+| `DateTimeCreated` | string (date-time), or null | When this lab case was created. User can edit |
 | `DateTimeSent` | string (date-time), or null | Time that it actually went out to the lab |
 | `DateTimeRecd` | string (date-time), or null | Date/time received back from the lab. If this is filled, then the case is considered received |
 | `DateTimeChecked` | string (date-time), or null | Date/time that quality was checked. It is now completely ready for the patient |
@@ -1620,6 +1790,40 @@ Fields for a new LabCase.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### LabCaseSave
+
+A lab case as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `LabCaseNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `LaboratoryNum` | integer (int64), or null | refers to `laboratory.LaboratoryNum` · FK to laboratory.LaboratoryNum. The lab that the case gets sent to. Required |
+| `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. This is how a lab case is attached to a scheduled appointment. Multiple labcases can be attached to any appointment. Labcase can exist without being attached to any appointments at all, making this zero |
+| `PlannedAptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. This is how a lab case is attached to a planned appointment in addition to the scheduled appointment |
+| `DateTimeDue` | string (date-time), or null | The due date that is put on the labslip. NOT when you really need the labcase back, which is usually a day or two later and is the date of the appointment this case is attached to |
+| `DateTimeCreated` | string (date-time), or null | When this lab case was created. User can edit |
+| `DateTimeSent` | string (date-time), or null | Time that it actually went out to the lab |
+| `DateTimeRecd` | string (date-time), or null | Date/time received back from the lab. If this is filled, then the case is considered received |
+| `DateTimeChecked` | string (date-time), or null | Date/time that quality was checked. It is now completely ready for the patient |
+| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
+| `Instructions` | string | The text instructions for this labcase |
+| `LabFee` | number, money | This is used for tracking and informational purposes only. The fee is not used in any calculation |
+| `InvoiceNum` | string | Optional invoice number |
+| `PatNum` | integer (int64) | refers to `patient.PatNum` · The patient; required for a new case and not changed on one that is stored. |
+| `Products` | array of [LabCaseProductSave](#labcaseproductsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
+
+### LabCaseProductSave
+
+One row of `Products` as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `LabCaseProductNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `Material` | string | The material the product is made of, for example "BruxZir" |
+| `Shade` | string | The shade of the material, for example "A1" |
+| `ToothRange` | string | The teeth the product is for, from procedurelog.ToothRange, formatted for display |
+| `Notes` | string | Notes about the product for the lab |
+
 ### LabCaseUpdate
 
 The LabCase fields to change; fields left out keep their value.
@@ -1630,6 +1834,7 @@ The LabCase fields to change; fields left out keep their value.
 | `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. This is how a lab case is attached to a scheduled appointment. Multiple labcases can be attached to any appointment. Labcase can exist without being attached to any appointments at all, making this zero |
 | `PlannedAptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. This is how a lab case is attached to a planned appointment in addition to the scheduled appointment |
 | `DateTimeDue` | string (date-time), or null | The due date that is put on the labslip. NOT when you really need the labcase back, which is usually a day or two later and is the date of the appointment this case is attached to |
+| `DateTimeCreated` | string (date-time), or null | When this lab case was created. User can edit |
 | `DateTimeSent` | string (date-time), or null | Time that it actually went out to the lab |
 | `DateTimeRecd` | string (date-time), or null | Date/time received back from the lab. If this is filled, then the case is considered received |
 | `DateTimeChecked` | string (date-time), or null | Date/time that quality was checked. It is now completely ready for the patient |
@@ -1637,6 +1842,32 @@ The LabCase fields to change; fields left out keep their value.
 | `Instructions` | string | The text instructions for this labcase |
 | `LabFee` | number, money | This is used for tracking and informational purposes only. The fee is not used in any calculation |
 | `InvoiceNum` | string | Optional invoice number |
+
+### LabCaseWhole
+
+A lab case, with the rows below it.
+
+All of: [LabCase](#labcase), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Products` | array of [LabCaseProduct](#labcaseproduct) | By `LabCaseProductNum`. |
+
+### LabCaseProduct
+
+One product of a lab case (for example a crown or a night guard) with its material, shade, teeth and notes.
+
+| Field | Type | Notes |
+|---|---|---|
+| `LabCaseProductNum` | integer (int64) | read-only · Primary key |
+| `LabCaseNum` | integer (int64), or null | set on create only · refers to `labcase.LabCaseNum` · FK to labcase.LabCaseNum |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `Material` | string | The material the product is made of, for example "BruxZir" |
+| `Shade` | string | The shade of the material, for example "A1" |
+| `ToothRange` | string | The teeth the product is for, from procedurelog.ToothRange, formatted for display |
+| `Notes` | string | Notes about the product for the lab |
+
+Never returned: `GlidewellProduct`.
 
 ### LabTurnaround
 
@@ -1724,6 +1955,37 @@ Fields for a new Laboratory.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### LaboratorySave
+
+A laboratory as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `LaboratoryNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `Description` | string | Description of lab |
+| `Phone` | string | Freeform text includes punctuation |
+| `Notes` | string | Any notes. No practical limit to amount of text |
+| `Slip` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum. Lab slips can be set for individual laboratories. If zero, then the default internal lab slip will be used instead of a custom lab slip |
+| `Address` | string |  |
+| `City` | string |  |
+| `State` | string |  |
+| `Zip` | string |  |
+| `Email` | string |  |
+| `WirelessPhone` | string |  |
+| `IsHidden` | boolean |  |
+| `Turnarounds` | array of [LabTurnaroundSave](#labturnaroundsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
+
+### LabTurnaroundSave
+
+One row of `Turnarounds` as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `LabTurnaroundNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `Description` | string | The description of the service that the lab is performing |
+| `DaysPublished` | integer (int32) | The number of days that the lab publishes as the turnaround time for the service |
+| `DaysActual` | integer (int32) | The actual number of days. Might be longer than DaysPublished due to travel time. This is what the actual calculations will be done on |
+
 ### LaboratoryUpdate
 
 The Laboratory fields to change; fields left out keep their value.
@@ -1741,6 +2003,16 @@ The Laboratory fields to change; fields left out keep their value.
 | `Email` | string |  |
 | `WirelessPhone` | string |  |
 | `IsHidden` | boolean |  |
+
+### LaboratoryWhole
+
+A laboratory, with the rows below it.
+
+All of: [Laboratory](#laboratory), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Turnarounds` | array of [LabTurnaround](#labturnaround) | By `LabTurnaroundNum`. |
 
 ### Medication
 
@@ -1894,6 +2166,33 @@ Fields for a new Pharmacy.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### PharmacySave
+
+A pharmacy as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PharmacyNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `StoreName` | string | For now, it can just be a common description. Later, it might have to be an official designation |
+| `Phone` | string | Includes all punctuation |
+| `Fax` | string | Includes all punctuation |
+| `Address` | string |  |
+| `Address2` | string | Optional |
+| `City` | string |  |
+| `State` | string | Two char, uppercase |
+| `Zip` | string |  |
+| `Note` | string | A freeform note for any info that is needed about the pharmacy, such as hours |
+| `Clinics` | array of [PharmClinicSave](#pharmclinicsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
+
+### PharmClinicSave
+
+One row of `Clinics` as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PharmClinicNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
+
 ### PharmacyUpdate
 
 The Pharmacy fields to change; fields left out keep their value.
@@ -1910,6 +2209,26 @@ The Pharmacy fields to change; fields left out keep their value.
 | `State` | string | Two char, uppercase |
 | `Zip` | string |  |
 | `Note` | string | A freeform note for any info that is needed about the pharmacy, such as hours |
+
+### PharmacyWhole
+
+A pharmacy, with the rows below it.
+
+All of: [Pharmacy](#pharmacy), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Clinics` | array of [PharmClinic](#pharmclinic) | By `PharmClinicNum`. |
+
+### PharmClinic
+
+Links a pharmacy to a clinic, so the clinic's prescriptions offer it.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PharmClinicNum` | integer (int64) | read-only · Primary key |
+| `PharmacyNum` | integer (int64), or null | refers to `pharmacy.PharmacyNum` · FK to pharmacy.PharmacyNum |
+| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
 
 ### RxPat
 

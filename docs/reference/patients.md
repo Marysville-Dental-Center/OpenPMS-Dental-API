@@ -344,25 +344,53 @@ Operation: `listPatFieldDefs` · since 1.0 · permission: any signed-in user
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
-### `POST /patfielddefs`
+### `POST /patfielddefs/Reorder`
 
-**Create a patient field definition.**
+**Move patient field definitions in their list.**
 
-Operation: `createPatFieldDef` · since 1.0 · permission: `Setup`
+Sets `ItemOrder`, the place, of each row sent; the others keep theirs. Everything is checked before the first write, and an error names its item by place (`Items[3].PatFieldDefNum`). A row already at its place is not written. Emits the updated event for each row written.
+
+Operation: `reorderPatFieldDefs` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): [PatFieldDefCreate](#patfielddefcreate)
+Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `201` | Created. (application/json: [PatFieldDef](#patfielddef)) |
+| `204` | Moved. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /patfielddefs/Save`
+
+**Save a patient field definition with its rows.**
+
+A new name of the field, or of an item, is given to every patient's value too. A new definition goes last. `PickItems`, in their order, are kept only for a picklist, which needs at least one. An item left out while a patient has it is `409` `in_use`. `PatFieldDefNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getPatFieldDefWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
+
+Operation: `savePatFieldDef` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `PatFieldDefNum` is 0 or left out. The save is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [PatFieldDefSave](#patfielddefsave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The record as stored. (application/json: [PatFieldDefWhole](#patfielddefwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -384,33 +412,11 @@ Operation: `getPatFieldDef` · since 1.0 · permission: any signed-in user
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `PUT /patfielddefs/{PatFieldDefNum}`
-
-**Update a patient field definition: only the fields sent change.**
-
-Operation: `updatePatFieldDef` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatFieldDefNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-Request body (`application/json`): [PatFieldDefUpdate](#patfielddefupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [PatFieldDef](#patfielddef)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `DELETE /patfielddefs/{PatFieldDefNum}`
 
 **Delete a patient field definition.**
+
+Deletes the definition with its picklist items and where it is hidden. Refused with 409 while a patient has a value, and for the last definition of a CareCredit type.
 
 Operation: `deletePatFieldDef` · since 1.0 · permission: `Setup`
 
@@ -427,6 +433,54 @@ Operation: `deletePatFieldDef` · since 1.0 · permission: `Setup`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /patfielddefs/{PatFieldDefNum}/MergePickItems`
+
+**Merge two items of a picklist into one.**
+
+The item kept is renamed to both names with a slash between them, and every patient's value of either becomes it; the other item is deleted. It cannot be undone.
+
+Operation: `mergePatFieldPickItems` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatFieldDefNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [PatFieldDefWhole](#patfielddefwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /patfielddefs/{PatFieldDefNum}/Whole`
+
+**Get one patient field definition with its rows.**
+
+The patient field definition and every row it is saved with; its `ETag` is what `savePatFieldDef` takes.
+
+Operation: `getPatFieldDefWhole` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatFieldDefNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The record with its rows. (application/json: [PatFieldDefWhole](#patfielddefwhole)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /patfieldpickitems`
@@ -450,28 +504,6 @@ Operation: `listPatFieldPickItems` · since 1.0 · permission: any signed-in use
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
-### `POST /patfieldpickitems`
-
-**Create a patient field picklist item.**
-
-Operation: `createPatFieldPickItem` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-
-Request body (`application/json`): [PatFieldPickItemCreate](#patfieldpickitemcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [PatFieldPickItem](#patfieldpickitem)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `GET /patfieldpickitems/{PatFieldPickItemNum}`
 
 **Get one patient field picklist item.**
@@ -488,51 +520,6 @@ Operation: `getPatFieldPickItem` · since 1.0 · permission: any signed-in user
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /patfieldpickitems/{PatFieldPickItemNum}`
-
-**Update a patient field picklist item: only the fields sent change.**
-
-Operation: `updatePatFieldPickItem` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatFieldPickItemNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-Request body (`application/json`): [PatFieldPickItemUpdate](#patfieldpickitemupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [PatFieldPickItem](#patfieldpickitem)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /patfieldpickitems/{PatFieldPickItemNum}`
-
-**Delete a patient field picklist item.**
-
-Operation: `deletePatFieldPickItem` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `PatFieldPickItemNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /patfields`
@@ -1485,17 +1472,6 @@ A custom patient field the practice has defined. `FieldName` is unique. A pickli
 
 Never returned: `PickList`.
 
-### PatFieldDefCreate
-
-Fields for a new PatFieldDef.
-
-| Field | Type | Notes |
-|---|---|---|
-| `FieldName` | string | **required** · This is treated as the key. The name of the field that the user will be allowed to fill in the patient info window |
-| `FieldType` | [PatFieldType](enums.md#patfieldtype) | **required** · Text=0,PickList=1,Date=2,Checkbox=3,Currency=4 |
-| `ItemOrder` | integer (int32) |  |
-| `IsHidden` | boolean | Hides this PatField for any patient where it's currently blank. If already in use by a patient, then it still shows |
-
 ### PatFieldDefList
 
 | Field | Type | Notes |
@@ -1504,16 +1480,28 @@ Fields for a new PatFieldDef.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### PatFieldDefUpdate
+### PatFieldDefSave
 
-The PatFieldDef fields to change; fields left out keep their value.
+A patient field definition as it is to be. A field left out keeps its value; on a new row it takes the program's default.
 
 | Field | Type | Notes |
 |---|---|---|
+| `PatFieldDefNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
 | `FieldName` | string | This is treated as the key. The name of the field that the user will be allowed to fill in the patient info window |
 | `FieldType` | [PatFieldType](enums.md#patfieldtype) | Text=0,PickList=1,Date=2,Checkbox=3,Currency=4 |
 | `ItemOrder` | integer (int32) |  |
 | `IsHidden` | boolean | Hides this PatField for any patient where it's currently blank. If already in use by a patient, then it still shows |
+| `PickItems` | array of [PatFieldPickItemSave](#patfieldpickitemsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
+
+### PatFieldDefWhole
+
+A patient field definition, with the rows below it.
+
+All of: [PatFieldDef](#patfielddef), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PickItems` | array of [PatFieldPickItem](#patfieldpickitem) | In order. |
 
 ### PatFieldList
 
@@ -1525,25 +1513,13 @@ The PatFieldDef fields to change; fields left out keep their value.
 
 ### PatFieldPickItem
 
-One choice of a picklist patient field. An item in use is hidden rather than deleted.
+One choice of a picklist patient field. An item in use is hidden rather than deleted. Written with its field (`savePatFieldDef`).
 
 | Field | Type | Notes |
 |---|---|---|
 | `PatFieldPickItemNum` | integer (int64) | read-only · Primary key |
 | `PatFieldDefNum` | integer (int64), or null | refers to `patfielddef.PatFieldDefNum` · FK to patfielddef.PatFieldDefNum |
 | `Name` | string | Full text of PickList item |
-| `Abbreviation` | string | Abbr to show when PickList item is displayed in cramped spaces like columns. Only implemented in Superfamily grid so far |
-| `IsHidden` | boolean | False for normal PickList items. Even if true/hidden, this item will still show in all the various windows where patient fields show. A hidden item will not normally show when picking from list for a patient unless the patient has already been assigned this item |
-| `ItemOrder` | integer (int32) | 0-based |
-
-### PatFieldPickItemCreate
-
-Fields for a new PatFieldPickItem.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatFieldDefNum` | integer (int64), or null | **required** · refers to `patfielddef.PatFieldDefNum` · FK to patfielddef.PatFieldDefNum |
-| `Name` | string | **required** · Full text of PickList item |
 | `Abbreviation` | string | Abbr to show when PickList item is displayed in cramped spaces like columns. Only implemented in Superfamily grid so far |
 | `IsHidden` | boolean | False for normal PickList items. Even if true/hidden, this item will still show in all the various windows where patient fields show. A hidden item will not normally show when picking from list for a patient unless the patient has already been assigned this item |
 | `ItemOrder` | integer (int32) | 0-based |
@@ -1556,17 +1532,16 @@ Fields for a new PatFieldPickItem.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### PatFieldPickItemUpdate
+### PatFieldPickItemSave
 
-The PatFieldPickItem fields to change; fields left out keep their value.
+One row of `PickItems` as it is to be. A field left out keeps its value; on a new row it takes the program's default.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PatFieldDefNum` | integer (int64), or null | refers to `patfielddef.PatFieldDefNum` · FK to patfielddef.PatFieldDefNum |
+| `PatFieldPickItemNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
 | `Name` | string | Full text of PickList item |
 | `Abbreviation` | string | Abbr to show when PickList item is displayed in cramped spaces like columns. Only implemented in Superfamily grid so far |
 | `IsHidden` | boolean | False for normal PickList items. Even if true/hidden, this item will still show in all the various windows where patient fields show. A hidden item will not normally show when picking from list for a patient unless the patient has already been assigned this item |
-| `ItemOrder` | integer (int32) | 0-based |
 
 ### PatFieldUpdate
 

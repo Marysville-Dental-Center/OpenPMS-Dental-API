@@ -77,6 +77,7 @@ Operation: `updateAutoNoteControl` · since 1.0 · permission: `AutoNoteQuickNot
 |---|---|---|---|
 | `AutoNoteControlNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [AutoNoteControlUpdate](#autonotecontrolupdate)
 
@@ -151,6 +152,31 @@ Request body (`application/json`): [AutoNoteCreate](#autonotecreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /autonotes/Import`
+
+**Add auto notes and prompts exported from another practice.**
+
+The notes are added without a category. A prompt with the name, type and options of one that is there is not added; one with the name only is added as `{name}_1` (or the next number free), and the notes' prompts follow. Entered in the security log.
+
+Operation: `importAutoNotes` · since 1.0 · permission: `AutoNoteQuickNoteEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -462,6 +488,51 @@ Request body (`application/json`): [QuickPasteCatCreate](#quickpastecatcreate)
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `PUT /quickpastecats`
+
+**Save the quick paste categories and their notes as a whole.**
+
+The categories in order, each with its notes in order: a row with its key is that row, one without is new, and one left out is deleted. A note may be sent under another category than it is in, which moves it. `ItemOrder` is set by the API. An abbreviation has no `?` or `*`; one that two notes would share is `409` `confirm_required` with `Reason` `abbreviation_in_use`, and saved when the request is repeated with that reason in `Confirm`. Entered in the security log once when anything changed.
+
+Operation: `setQuickPasteNotes` · since 1.0 · permission: `AutoNoteQuickNoteEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Confirm` | query | array of one of `abbreviation_in_use` | The questions answered yes: the `Reason` of each `confirm_required` refusal. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [QuickPasteWholeListUpdate](#quickpastewholelistupdate)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [QuickPasteWholeList](#quickpastewholelist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /quickpastecats/All`
+
+**Every quick paste category with its notes, with one ETag.**
+
+The categories in order, each with its notes in order. Its `ETag` is what `setQuickPasteNotes` takes.
+
+Operation: `getAllQuickPasteNotes` · since 1.0 · permission: any signed-in user
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [QuickPasteWholeList](#quickpastewholelist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /quickpastecats/{QuickPasteCatNum}`
@@ -1589,7 +1660,7 @@ A note template: text with prompts (`[Prompt:"<prompt description>"]`, naming `a
 
 ### AutoNoteControl
 
-A prompt used in auto notes: free text, one answer from a list, or several (`ControlType` Text, OneResponse or MultiResponse), with its label and options (one per line). Auto notes refer to it by `Descript`.
+A prompt used in auto notes: free text, one answer from a list, or several (`ControlType` Text, OneResponse or MultiResponse), with its label and options (one per line). Auto notes refer to it by `Descript`: letters, numbers, underscore and space, and not the built-in prompt "Completed Procedures".
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1607,7 +1678,7 @@ Fields for a new AutoNoteControl.
 |---|---|---|
 | `Descript` | string | **required** · The description of the prompt as it will be referred to from other windows |
 | `ControlType` | string | **required** · 'Text', 'OneResponse', or 'MultiResponse'. More types to be added later |
-| `ControlLabel` | string | **required** · The prompt text |
+| `ControlLabel` | string | The prompt text |
 | `ControlOptions` | string | For TextBox, this is the default text. For a ComboBox, this is the list of possible responses, one per line |
 
 ### AutoNoteControlList
@@ -1826,7 +1897,7 @@ The QuickPasteCat fields to change; fields left out keep their value.
 
 ### QuickPasteNote
 
-A saved piece of text staff paste into notes, or expand by typing `?` and its `Abbreviation` (unique).
+A saved piece of text staff paste into notes, or expand by typing `?` and its `Abbreviation`. The client saves the notes with their categories, as a whole: `setQuickPasteNotes`.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1865,6 +1936,22 @@ The QuickPasteNote fields to change; fields left out keep their value.
 | `ItemOrder` | integer (int32) | The order of this note within it's category. 0-based |
 | `Note` | string | The actual note. Can be multiple lines and possibly very long |
 | `Abbreviation` | string | The abbreviation which will automatically substitute when preceded by a ? |
+
+### QuickPasteWholeList
+
+The quick paste categories in order, each with its notes.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [QuickPasteCat](#quickpastecat) and object | **required** |
+
+### QuickPasteWholeListUpdate
+
+The quick paste categories and notes as they are to be, in order.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of object | **required** |
 
 ### RefAttach
 

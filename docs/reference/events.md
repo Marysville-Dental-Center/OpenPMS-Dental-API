@@ -73,10 +73,10 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `procedure.updated` | `/procedurelogs` | A procedure was updated. | `ChartModule`, `TPModule`, `AccountModule` |
 | `procedure.deleted` | `/procedurelogs` | A procedure was deleted. | `ChartModule`, `TPModule`, `AccountModule` |
 | `procedure.completed` | `/procedurelogs` | A procedure was set complete. | `ChartModule`, `TPModule`, `AccountModule` |
+| `procnote.created` | `/procedurelogs` | A procedure note was written (a new row; the newest is the procedure's note). | `ChartModule`, `TPModule`, `AccountModule` |
 | `procedureattachments.updated` | `/procedurelogs` | A procedure's attachments entry changed: it became needed, a draft was saved, its provider completed it, or an edit reopened it. | `ChartModule`, `TPModule`, `AccountModule` |
 | `procedurecode.created` | `/procedurecodes` | A procedure code was created. | any signed-in user |
 | `procedurecode.updated` | `/procedurecodes` | A procedure code was updated. | any signed-in user |
-| `procnote.created` | `/procnotes` | A procedure note was created. | `ChartModule` |
 | `codegroup.created` | `/codegroups` | A procedure code group was created. | any signed-in user |
 | `codegroup.updated` | `/codegroups` | A procedure code group was updated. | any signed-in user |
 | `codegroup.deleted` | `/codegroups` | A procedure code group was deleted. | any signed-in user |
@@ -126,9 +126,9 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `vitalsign.created` | `/vitalsigns` | A vital sign record was created. | `ChartModule` |
 | `vitalsign.updated` | `/vitalsigns` | A vital sign record was updated. | `ChartModule` |
 | `vitalsign.deleted` | `/vitalsigns` | A vital sign record was deleted. | `ChartModule` |
-| `labcase.created` | `/labcases` | A lab case was created. | `AppointmentsModule`, `ChartModule` |
-| `labcase.updated` | `/labcases` | A lab case was updated. | `AppointmentsModule`, `ChartModule` |
-| `labcase.deleted` | `/labcases` | A lab case was deleted. | `AppointmentsModule`, `ChartModule` |
+| `labcase.created` | `/labcases` | A lab case was created. | `AppointmentsModule`, `ChartModule`, `TPModule` |
+| `labcase.updated` | `/labcases` | A lab case was updated. | `AppointmentsModule`, `ChartModule`, `TPModule` |
+| `labcase.deleted` | `/labcases` | A lab case was deleted. | `AppointmentsModule`, `ChartModule`, `TPModule` |
 | `laboratory.created` | `/laboratories` | A laboratory was created. | any signed-in user |
 | `laboratory.updated` | `/laboratories` | A laboratory was updated. | any signed-in user |
 | `laboratory.deleted` | `/laboratories` | A laboratory was deleted. | any signed-in user |
@@ -182,6 +182,9 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `mountitem.created` | `/mountitems` | A mount position was created. | `ImagingModule` |
 | `mountitem.updated` | `/mountitems` | A mount position was updated. | `ImagingModule` |
 | `mountitem.deleted` | `/mountitems` | A mount position was deleted. | `ImagingModule` |
+| `mountdef.created` | `/mountdefs` | A mount layout was created. | `ImagingModule` |
+| `mountdef.updated` | `/mountdefs` | A mount layout was updated. | `ImagingModule` |
+| `mountdef.deleted` | `/mountdefs` | A mount layout was deleted. | `ImagingModule` |
 | `sheet.created` | `/sheets` | A sheet was created. | `FamilyModule`, `ChartModule` |
 | `sheet.updated` | `/sheets` | A sheet was updated. | `FamilyModule`, `ChartModule` |
 | `sheet.deleted` | `/sheets` | A sheet was deleted. | `FamilyModule`, `ChartModule` |
@@ -385,15 +388,6 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `hl7def.created` | `/hl7defs` | A HL7 definition was created. | any signed-in user |
 | `hl7def.updated` | `/hl7defs` | A HL7 definition was updated. | any signed-in user |
 | `hl7def.deleted` | `/hl7defs` | A HL7 definition was deleted. | any signed-in user |
-| `hl7defmessage.created` | `/hl7defmessages` | A HL7 message definition was created. | any signed-in user |
-| `hl7defmessage.updated` | `/hl7defmessages` | A HL7 message definition was updated. | any signed-in user |
-| `hl7defmessage.deleted` | `/hl7defmessages` | A HL7 message definition was deleted. | any signed-in user |
-| `hl7defsegment.created` | `/hl7defsegments` | A HL7 segment definition was created. | any signed-in user |
-| `hl7defsegment.updated` | `/hl7defsegments` | A HL7 segment definition was updated. | any signed-in user |
-| `hl7defsegment.deleted` | `/hl7defsegments` | A HL7 segment definition was deleted. | any signed-in user |
-| `hl7deffield.created` | `/hl7deffields` | A HL7 field definition was created. | any signed-in user |
-| `hl7deffield.updated` | `/hl7deffields` | A HL7 field definition was updated. | any signed-in user |
-| `hl7deffield.deleted` | `/hl7deffields` | A HL7 field definition was deleted. | any signed-in user |
 | `hl7msg.created` | `/hl7msgs` | A HL7 message was created. | `Setup` |
 | `hl7msg.updated` | `/hl7msgs` | A HL7 message was updated. | `Setup` |
 | `hl7procattach.created` | `/hl7procattaches` | A procedure sent by HL7 was created. | `Setup` |
@@ -474,18 +468,9 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `automation.created` | `/automations` | A automation was created. | any signed-in user |
 | `automation.updated` | `/automations` | A automation was updated. | any signed-in user |
 | `automation.deleted` | `/automations` | A automation was deleted. | any signed-in user |
-| `automationcondition.created` | `/automationconditions` | A automation condition was created. | any signed-in user |
-| `automationcondition.updated` | `/automationconditions` | A automation condition was updated. | any signed-in user |
-| `automationcondition.deleted` | `/automationconditions` | A automation condition was deleted. | any signed-in user |
 | `autocode.created` | `/autocodes` | A auto code was created. | any signed-in user |
 | `autocode.updated` | `/autocodes` | A auto code was updated. | any signed-in user |
 | `autocode.deleted` | `/autocodes` | A auto code was deleted. | any signed-in user |
-| `autocodeitem.created` | `/autocodeitems` | A auto code item was created. | any signed-in user |
-| `autocodeitem.updated` | `/autocodeitems` | A auto code item was updated. | any signed-in user |
-| `autocodeitem.deleted` | `/autocodeitems` | A auto code item was deleted. | any signed-in user |
-| `autocodecond.created` | `/autocodeconds` | A auto code condition was created. | any signed-in user |
-| `autocodecond.updated` | `/autocodeconds` | A auto code condition was updated. | any signed-in user |
-| `autocodecond.deleted` | `/autocodeconds` | A auto code condition was deleted. | any signed-in user |
 | `chartview.created` | `/chartviews` | A chart view was created. | any signed-in user |
 | `chartview.updated` | `/chartviews` | A chart view was updated. | any signed-in user |
 | `chartview.deleted` | `/chartviews` | A chart view was deleted. | any signed-in user |
@@ -494,6 +479,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `dictcustom.updated` | `/dictcustoms` | A custom dictionary word was updated. | any signed-in user |
 | `dictcustom.deleted` | `/dictcustoms` | A custom dictionary word was deleted. | any signed-in user |
 | `fielddeflink.created` | `/fielddeflinks` | A field hiding rule was created. | any signed-in user |
+| `fielddeflink.updated` | `/fielddeflinks` | A field hiding rule was updated. | any signed-in user |
 | `fielddeflink.deleted` | `/fielddeflinks` | A field hiding rule was deleted. | any signed-in user |
 | `county.created` | `/counties` | A county was created. | any signed-in user |
 | `county.updated` | `/counties` | A county was updated. | any signed-in user |
@@ -504,12 +490,12 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `eformimportrule.created` | `/eformimportrules` | A form import rule was created. | any signed-in user |
 | `eformimportrule.updated` | `/eformimportrules` | A form import rule was updated. | any signed-in user |
 | `eformimportrule.deleted` | `/eformimportrules` | A form import rule was deleted. | any signed-in user |
-| `dashboardlayout.created` | `/dashboardlayouts` | A dashboard layout was created. | `DashboardWidget` |
-| `dashboardlayout.updated` | `/dashboardlayouts` | A dashboard layout was updated. | `DashboardWidget` |
-| `dashboardlayout.deleted` | `/dashboardlayouts` | A dashboard layout was deleted. | `DashboardWidget` |
-| `dashboardcell.created` | `/dashboardcells` | A dashboard cell was created. | `DashboardWidget` |
-| `dashboardcell.updated` | `/dashboardcells` | A dashboard cell was updated. | `DashboardWidget` |
-| `dashboardcell.deleted` | `/dashboardcells` | A dashboard cell was deleted. | `DashboardWidget` |
+| `dashboardlayout.created` | `/dashboardlayouts` | A dashboard layout was created. | `GraphicalReports` |
+| `dashboardlayout.updated` | `/dashboardlayouts` | A dashboard layout was updated. | `GraphicalReports` |
+| `dashboardlayout.deleted` | `/dashboardlayouts` | A dashboard layout was deleted. | `GraphicalReports` |
+| `dashboardcell.created` | `/dashboardcells` | A dashboard cell was created. | `GraphicalReports` |
+| `dashboardcell.updated` | `/dashboardcells` | A dashboard cell was updated. | `GraphicalReports` |
+| `dashboardcell.deleted` | `/dashboardcells` | A dashboard cell was deleted. | `GraphicalReports` |
 | `transaction.created` | `/transactions` | A accounting transaction was created. | `Accounting` |
 | `transaction.updated` | `/transactions` | A accounting transaction was updated. | `Accounting` |
 | `transaction.deleted` | `/transactions` | A accounting transaction was deleted. | `Accounting` |
@@ -534,9 +520,6 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `procbutton.created` | `/procbuttons` | A procedure button was created. | any signed-in user |
 | `procbutton.updated` | `/procbuttons` | A procedure button was updated. | any signed-in user |
 | `procbutton.deleted` | `/procbuttons` | A procedure button was deleted. | any signed-in user |
-| `procbuttonitem.created` | `/procbuttonitems` | A procedure button item was created. | any signed-in user |
-| `procbuttonitem.updated` | `/procbuttonitems` | A procedure button item was updated. | any signed-in user |
-| `procbuttonitem.deleted` | `/procbuttonitems` | A procedure button item was deleted. | any signed-in user |
 | `procbuttonquick.created` | `/procbuttonquicks` | A quick procedure button was created. | any signed-in user |
 | `procbuttonquick.updated` | `/procbuttonquicks` | A quick procedure button was updated. | any signed-in user |
 | `procbuttonquick.deleted` | `/procbuttonquicks` | A quick procedure button was deleted. | any signed-in user |
@@ -549,9 +532,6 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `rxdef.created` | `/rxdefs` | A prescription template was created. | any signed-in user |
 | `rxdef.updated` | `/rxdefs` | A prescription template was updated. | any signed-in user |
 | `rxdef.deleted` | `/rxdefs` | A prescription template was deleted. | any signed-in user |
-| `rxalert.created` | `/rxalerts` | A prescription alert was created. | any signed-in user |
-| `rxalert.updated` | `/rxalerts` | A prescription alert was updated. | any signed-in user |
-| `rxalert.deleted` | `/rxalerts` | A prescription alert was deleted. | any signed-in user |
 | `questiondef.created` | `/questiondefs` | A questionnaire question was created. | any signed-in user |
 | `questiondef.updated` | `/questiondefs` | A questionnaire question was updated. | any signed-in user |
 | `questiondef.deleted` | `/questiondefs` | A questionnaire question was deleted. | any signed-in user |
@@ -562,15 +542,9 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `plannedappt.updated` | `/plannedappts` | A planned appointment link was updated. | `ChartModule`, `AppointmentsModule` |
 | `question.created` | `/questions` | A questionnaire answer was created. | `ChartModule`, `FamilyModule` |
 | `question.updated` | `/questions` | A questionnaire answer was updated. | `ChartModule`, `FamilyModule` |
-| `labcaseproduct.created` | `/labcaseproducts` | A lab case product was created. | `AppointmentsModule`, `ChartModule` |
-| `labcaseproduct.updated` | `/labcaseproducts` | A lab case product was updated. | `AppointmentsModule`, `ChartModule` |
-| `labcaseproduct.deleted` | `/labcaseproducts` | A lab case product was deleted. | `AppointmentsModule`, `ChartModule` |
-| `mountitemdef.created` | `/mountitemdefs` | A mount layout slot was created. | `ImagingModule` |
-| `mountitemdef.updated` | `/mountitemdefs` | A mount layout slot was updated. | `ImagingModule` |
-| `mountitemdef.deleted` | `/mountitemdefs` | A mount layout slot was deleted. | `ImagingModule` |
-| `mountitemdefguide.created` | `/mountitemdefguides` | A mount layout slot guide was created. | `ImagingModule` |
-| `mountitemdefguide.updated` | `/mountitemdefguides` | A mount layout slot guide was updated. | `ImagingModule` |
-| `mountitemdefguide.deleted` | `/mountitemdefguides` | A mount layout slot guide was deleted. | `ImagingModule` |
+| `labcaseproduct.created` | `/labcaseproducts` | A lab case product was created. | `AppointmentsModule`, `ChartModule`, `TPModule` |
+| `labcaseproduct.updated` | `/labcaseproducts` | A lab case product was updated. | `AppointmentsModule`, `ChartModule`, `TPModule` |
+| `labcaseproduct.deleted` | `/labcaseproducts` | A lab case product was deleted. | `AppointmentsModule`, `ChartModule`, `TPModule` |
 | `screengroup.created` | `/screengroups` | A screening group was created. | any signed-in user |
 | `screengroup.updated` | `/screengroups` | A screening group was updated. | any signed-in user |
 | `screengroup.deleted` | `/screengroups` | A screening group was deleted. | any signed-in user |
@@ -718,19 +692,25 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `lettermerge.created` | `/lettermerges` | A letter merge template was created. | any signed-in user |
 | `lettermerge.updated` | `/lettermerges` | A letter merge template was updated. | any signed-in user |
 | `lettermerge.deleted` | `/lettermerges` | A letter merge template was deleted. | any signed-in user |
-| `lettermergefield.created` | `/lettermergefields` | A letter merge field was created. | any signed-in user |
-| `lettermergefield.deleted` | `/lettermergefields` | A letter merge field was deleted. | any signed-in user |
 | `language.created` | `/languages` | A translatable phrase was created. | any signed-in user |
+| `language.updated` | `/languages` | A translatable phrase was updated. | any signed-in user |
 | `languageforeign.created` | `/languageforeigns` | A translation was created. | any signed-in user |
 | `languageforeign.updated` | `/languageforeigns` | A translation was updated. | any signed-in user |
 | `languageforeign.deleted` | `/languageforeigns` | A translation was deleted. | any signed-in user |
 | `languagepat.created` | `/languagepats` | A patient text translation was created. | any signed-in user |
 | `languagepat.updated` | `/languagepats` | A patient text translation was updated. | any signed-in user |
 | `languagepat.deleted` | `/languagepats` | A patient text translation was deleted. | any signed-in user |
+| `userquery.created` | `/userqueries` | A saved query was created. | `UserQuery` |
+| `userquery.updated` | `/userqueries` | A saved query was updated. | `UserQuery` |
+| `userquery.deleted` | `/userqueries` | A saved query was deleted. | `UserQuery` |
+| `scheduledprocess.created` | `/scheduledprocesses` | A scheduled process was created. | any signed-in user |
+| `scheduledprocess.updated` | `/scheduledprocesses` | A scheduled process was updated. | any signed-in user |
+| `scheduledprocess.deleted` | `/scheduledprocesses` | A scheduled process was deleted. | any signed-in user |
 | `stateabbr.created` | `/stateabbrs` | A state abbreviation was created. | any signed-in user |
 | `stateabbr.updated` | `/stateabbrs` | A state abbreviation was updated. | any signed-in user |
 | `stateabbr.deleted` | `/stateabbrs` | A state abbreviation was deleted. | any signed-in user |
 | `requiredfield.created` | `/requiredfields` | A required field was created. | any signed-in user |
+| `requiredfield.updated` | `/requiredfields` | A required field was updated. | any signed-in user |
 | `requiredfield.deleted` | `/requiredfields` | A required field was deleted. | any signed-in user |
 | `requiredfieldcondition.created` | `/requiredfieldconditions` | A required field condition was created. | any signed-in user |
 | `requiredfieldcondition.updated` | `/requiredfieldconditions` | A required field condition was updated. | any signed-in user |
@@ -773,9 +753,6 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `patfielddef.created` | `/patfielddefs` | A patient field definition was created. | any signed-in user |
 | `patfielddef.updated` | `/patfielddefs` | A patient field definition was updated. | any signed-in user |
 | `patfielddef.deleted` | `/patfielddefs` | A patient field definition was deleted. | any signed-in user |
-| `patfieldpickitem.created` | `/patfieldpickitems` | A patient field picklist item was created. | any signed-in user |
-| `patfieldpickitem.updated` | `/patfieldpickitems` | A patient field picklist item was updated. | any signed-in user |
-| `patfieldpickitem.deleted` | `/patfieldpickitems` | A patient field picklist item was deleted. | any signed-in user |
 | `patientrace.created` | `/patientraces` | A patient race or ethnicity was created. | `FamilyModule` |
 | `patientrace.deleted` | `/patientraces` | A patient race or ethnicity was deleted. | `FamilyModule` |
 | `patrestriction.created` | `/patrestrictions` | A patient restriction was created. | `FamilyModule`, `AppointmentsModule` |
@@ -790,10 +767,11 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `schedule.created` | `/schedules` | A schedule block was created. | `AppointmentsModule`, `Schedules` |
 | `schedule.updated` | `/schedules` | A schedule block was updated. | `AppointmentsModule`, `Schedules` |
 | `schedule.deleted` | `/schedules` | A schedule block was deleted. | `AppointmentsModule`, `Schedules` |
+| `schedule.changed` | `/schedules` | Several schedule blocks were made, changed or deleted at once; it names no block. | `AppointmentsModule`, `Schedules` |
 | `scheduleop.created` | `/scheduleops` | A schedule block operatory was created. | `AppointmentsModule`, `Schedules` |
 | `scheduleop.deleted` | `/scheduleops` | A schedule block operatory was deleted. | `AppointmentsModule`, `Schedules` |
-| `operatorie.created` | `/operatories` | A operatory was created. | any signed-in user |
-| `operatorie.updated` | `/operatories` | A operatory was updated. | any signed-in user |
+| `operatory.created` | `/operatories` | A operatory was created. | any signed-in user |
+| `operatory.updated` | `/operatories` | A operatory was updated. | any signed-in user |
 | `provider.created` | `/providers` | A provider was created. | any signed-in user |
 | `provider.updated` | `/providers` | A provider was updated. | any signed-in user |
 | `providerclinic.created` | `/providerclinics` | A provider clinic details was created. | any signed-in user |
@@ -830,6 +808,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `zipcode.updated` | `/zipcodes` | A ZIP code was updated. | any signed-in user |
 | `zipcode.deleted` | `/zipcodes` | A ZIP code was deleted. | any signed-in user |
 | `deflink.created` | `/deflinks` | A definition link was created. | any signed-in user |
+| `deflink.updated` | `/deflinks` | A definition link was updated. | any signed-in user |
 | `deflink.deleted` | `/deflinks` | A definition link was deleted. | any signed-in user |
 | `displayfield.created` | `/displayfields` | A display field was created. | any signed-in user |
 | `displayfield.updated` | `/displayfields` | A display field was updated. | any signed-in user |

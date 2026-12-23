@@ -139,7 +139,7 @@ Operation: `revertWikiListHist` · since 1.0 · permission: `WikiListSetup`
 
 **List wiki page history.**
 
-Versions newest first. `PageContent` is left out of the list (null); get a version for its content.
+Versions newest first. `PageContent` is blank in the list; get a version for its content.
 
 Operation: `listWikiPageHists` · since 1.0 · permission: any signed-in user
 
@@ -181,7 +181,7 @@ Operation: `getWikiPageHist` · since 1.0 · permission: any signed-in user
 
 **Restore an earlier version of a wiki page.**
 
-Saves this version's content as the page's current version (the current one moving to the history), which also brings back a deleted page. Locked pages need `WikiAdmin`. Emits `wikipage.updated`.
+Saves this version's content as the page's current version (the current one moving to the history), which also brings back an archived page. A locked page needs `WikiAdmin`. Emits `wikipage.updated`.
 
 Operation: `restoreWikiPageHist` · since 1.0 · permission: any signed-in user
 
@@ -204,6 +204,8 @@ Operation: `restoreWikiPageHist` · since 1.0 · permission: any signed-in user
 ### `GET /wikipages`
 
 **List wiki pages.**
+
+In pages, by key. `Search` looks for each of its words in one place: the keywords, the title or, with `SearchContent`, the text; it leaves out drafts and pages whose title starts with an underscore.
 
 Operation: `listWikiPages` · since 1.0 · permission: any signed-in user
 
@@ -231,15 +233,16 @@ Operation: `listWikiPages` · since 1.0 · permission: any signed-in user
 
 **Create a wiki page.**
 
-Saves a page under `PageTitle` (letters, digits, spaces and the allowed punctuation; 422 otherwise). With `IsDraft` false and a page of that title already there, the current version moves to the history and this becomes the current version (the same `WikiPageNum`); a deleted page of that title comes back. With `IsDraft` true it adds a draft of the page. Saving a locked page needs `WikiAdmin` (403). Emits `wikipage.created` or `wikipage.updated`.
+Saves a page under `PageTitle`. When a page has that title (upper and lower case are the same), the version it replaces goes to the history and the page keeps its `WikiPageNum`, which other pages' links use; an archived page of that title comes back; otherwise it is new, and its title is checked: not blank, no `#`, no double quote, no line break, no underscore first (`_Master` has its own operation). `IsDraft` true adds a draft of a page that exists (409 `no_page` otherwise). The keywords are those of the first `[[keywords:...]]` of the content. A locked page, and a change of `IsLocked`, need `WikiAdmin` (403). Emits `wikipage.created` or `wikipage.updated`.
 
 Operation: `createWikiPage` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` of the page saved over, as it was read; refused with 412 if it was saved since. Without it the page is saved whatever is there now. |
 
-Request body (`application/json`): [WikiPageCreate](#wikipagecreate)
+Request body (`application/json`): [WikiPageSave](#wikipagesave)
 
 | Response | Meaning |
 |---|---|
@@ -247,6 +250,80 @@ Request body (`application/json`): [WikiPageCreate](#wikipagecreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /wikipages/DeleteHistory`
+
+**Delete old versions of wiki pages and wiki lists.**
+
+Deletes the versions saved on or before `DateTimeTo`, of pages, of lists or of both; the pages and lists themselves stay. Written to the security log.
+
+Operation: `deleteWikiHistory` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [WikiHistoryDelete](#wikihistorydelete)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [WikiHistoryDeleted](#wikihistorydeleted)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /wikipages/RebuildText`
+
+**Rebuild the text the wiki is searched by.**
+
+Makes `PageContentPlainText` of every page again from its content.
+
+Operation: `rebuildWikiPageText` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [WikiTextRebuilt](#wikitextrebuilt)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /wikipages/SaveMaster`
+
+**Save the wiki's master page.**
+
+Saves `_Master`, the page around every page, its version so far going to the history. Emits `wikipage.updated`.
+
+Operation: `saveWikiMasterPage` · since 1.0 · permission: `WikiAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [WikiMasterPageSave](#wikimasterpagesave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [WikiPage](#wikipage)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -273,7 +350,7 @@ Operation: `getWikiPage` · since 1.0 · permission: any signed-in user
 
 **Update a wiki page: only the fields sent change.**
 
-Changes a draft (409 for a published version: save a new version with `POST /wikipages` instead). Setting `IsLocked` needs `WikiAdmin`.
+Changes a draft (409 `not_a_draft` for a published page: save it with `POST /wikipages`). A draft of a locked page, and a change of `IsLocked`, need `WikiAdmin`.
 
 Operation: `updateWikiPage` · since 1.0 · permission: any signed-in user
 
@@ -282,7 +359,7 @@ Operation: `updateWikiPage` · since 1.0 · permission: any signed-in user
 | `WikiPageNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
-Request body (`application/json`): [WikiPageUpdate](#wikipageupdate)
+Request body (`application/json`): [WikiPageDraftSave](#wikipagedraftsave)
 
 | Response | Meaning |
 |---|---|
@@ -291,6 +368,7 @@ Request body (`application/json`): [WikiPageUpdate](#wikipageupdate)
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -299,7 +377,7 @@ Request body (`application/json`): [WikiPageUpdate](#wikipageupdate)
 
 **Delete a wiki page.**
 
-A draft is deleted. A published page is archived: its last version and a deletion entry go to the history and the page is marked deleted. Deleting a locked page needs `WikiAdmin`.
+A draft is deleted. A published page is archived: the page and an entry of who archived it go to the history, the page is marked deleted, and it is no user's home page any more. `Home` and `_Master` are not archived (409 `required_page`). A locked page needs `WikiAdmin`.
 
 Operation: `deleteWikiPage` · since 1.0 · permission: any signed-in user
 
@@ -322,7 +400,7 @@ Operation: `deleteWikiPage` · since 1.0 · permission: any signed-in user
 
 **Rename a wiki page.**
 
-Saves the page under a new title that no other page has (409), keeping its history, and updates the links to it in other pages. Locked pages need `WikiAdmin`.
+Gives the page, its drafts and its history a new title that no other page has (409 `title_in_use`), checked as for a new page. Its content stays as it is now, with the version so far in the history. Links hold page numbers, so other pages do not change; it stays the home page of those who chose it. `Home` and `_Master` keep their titles (409 `required_page`). A locked page needs `WikiAdmin`. Emits `wikipage.updated`.
 
 Operation: `renameWikiPage` · since 1.0 · permission: any signed-in user
 
@@ -344,7 +422,72 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /wikipages/{WikiPageNum}/ReplaceLink`
+
+**Point a wiki page's link to another page.**
+
+Changes links in the page's content as it is now, without a new version in the history: every link to `WikiPageNumOld` (an archived page whose title exists again), or the one missing link `MissingLink` (for which the page was just made). Send one of the two. 409 `links_changed` when the page's links are not `LinksShown` any more, so that the place may be another link's. Emits `wikipage.updated`.
+
+Operation: `replaceWikiPageLink` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `WikiPageNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [WikiPageLinkReplace](#wikipagelinkreplace)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [WikiPage](#wikipage)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /wikipages/{WikiPageNum}/Restore`
+
+**Restore an archived wiki page.**
+
+Brings an archived page back as it was. 409 `title_in_use` when a page has its title by now, or it is not archived. A locked page needs `WikiAdmin`. Emits `wikipage.updated`.
+
+Operation: `restoreWikiPage` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `WikiPageNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [WikiPage](#wikipage)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ## Schemas
+
+### WikiHistoryDelete
+
+| Field | Type | Notes |
+|---|---|---|
+| `DateTimeTo` | string (date-time) | **required** · Versions saved on or before this moment are deleted. |
+| `Pages` | boolean |  |
+| `Lists` | boolean |  |
+
+### WikiHistoryDeleted
+
+| Field | Type | Notes |
+|---|---|---|
+| `NumberPages` | integer (int64) | **required** |
+| `NumberLists` | integer (int64) | **required** |
 
 ### WikiListHeaderWidth
 
@@ -406,6 +549,12 @@ A saved version of a whole wiki list (its columns and rows as text), with who sa
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### WikiMasterPageSave
+
+| Field | Type | Notes |
+|---|---|---|
+| `PageContent` | string | **required** · The HTML around every page. |
+
 ### WikiPage
 
 The current version of one wiki page, by its unique title, or a draft of it (`IsDraft`). Saving a page keeps the version it replaces in `wikipagehists`. A locked page (`IsLocked`) can only be changed by users with `WikiAdmin`. `PageContentPlainText` is the content without markup, for searching.
@@ -415,7 +564,7 @@ The current version of one wiki page, by its unique title, or a draft of it (`Is
 | `WikiPageNum` | integer (int64) | read-only · Primary key |
 | `UserNum` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum |
 | `PageTitle` | string | Must be unique. Any character is allowed except: \r, \n, and ". Needs to be tested, especially with apostrophes |
-| `KeyWords` | string | Automatically filled from the [[Keywords:]] tab in the PageContent field as page is being saved |
+| `KeyWords` | string | read-only · Automatically filled from the [[Keywords:]] tab in the PageContent field as page is being saved |
 | `PageContent` | string | Content of page stored in "wiki markup language". This should never be updated, unless it is a draft. Medtext (16M) |
 | `DateTimeSaved` | string (date-time), or null | read-only · The DateTime that the page was saved to the DB. User can't directly edit |
 | `IsDeleted` | boolean | read-only · This flag will be set when the user archives the WikiPage |
@@ -423,17 +572,13 @@ The current version of one wiki page, by its unique title, or a draft of it (`Is
 | `IsLocked` | boolean | Records if a wiki page is locked. If it is locked, only user swith the WikiAdmin permission are allowed to edit the page |
 | `PageContentPlainText` | string | read-only · Content of page stored without any HTML markup or wiki page links. This plain text allows for easier searching |
 
-### WikiPageCreate
-
-Fields for a new WikiPage.
+### WikiPageDraftSave
 
 | Field | Type | Notes |
 |---|---|---|
-| `PageTitle` | string | **required** · Must be unique. Any character is allowed except: \r, \n, and ". Needs to be tested, especially with apostrophes |
-| `KeyWords` | string | Automatically filled from the [[Keywords:]] tab in the PageContent field as page is being saved |
-| `PageContent` | string | **required** · Content of page stored in "wiki markup language". This should never be updated, unless it is a draft. Medtext (16M) |
-| `IsDraft` | boolean | Signifies that the wiki page is a draft, and will only show in the Wiki Drafts form |
-| `IsLocked` | boolean | Records if a wiki page is locked. If it is locked, only user swith the WikiAdmin permission are allowed to edit the page |
+| `PageContent` | string |  |
+| `IsLocked` | boolean |  |
+| `LinksAreTitles` | boolean | As in `WikiPageSave`. |
 
 ### WikiPageHist
 
@@ -456,6 +601,15 @@ One earlier version of a wiki page, by title, with who saved it and when; an ent
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### WikiPageLinkReplace
+
+| Field | Type | Notes |
+|---|---|---|
+| `WikiPageNumNew` | integer (int64) | **required** · The page the link goes to. |
+| `WikiPageNumOld` | integer (int64) | Every link to this page is changed. |
+| `MissingLink` | integer (int32) | Only this link is changed: its place, from 1, among the page's links to no page. Needs `LinksShown`. |
+| `LinksShown` | array of integer (int64) | With `MissingLink`: the numbers in the page's links, in order, as the page was shown. |
+
 ### WikiPageList
 
 | Field | Type | Notes |
@@ -464,14 +618,20 @@ One earlier version of a wiki page, by title, with who saved it and when; an ent
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### WikiPageUpdate
-
-The WikiPage fields to change; fields left out keep their value.
+### WikiPageSave
 
 | Field | Type | Notes |
 |---|---|---|
-| `PageTitle` | string | Must be unique. Any character is allowed except: \r, \n, and ". Needs to be tested, especially with apostrophes |
-| `KeyWords` | string | Automatically filled from the [[Keywords:]] tab in the PageContent field as page is being saved |
-| `PageContent` | string | Content of page stored in "wiki markup language". This should never be updated, unless it is a draft. Medtext (16M) |
-| `IsDraft` | boolean | Signifies that the wiki page is a draft, and will only show in the Wiki Drafts form |
-| `IsLocked` | boolean | Records if a wiki page is locked. If it is locked, only user swith the WikiAdmin permission are allowed to edit the page |
+| `PageTitle` | string | **required** |
+| `PageContent` | string | **required** · The page in wiki markup. A link to a page is `[[WikiPageNum]]`, or `[[Title]]` with `LinksAreTitles`. |
+| `IsLocked` | boolean | Only users with `WikiAdmin` may change the page. Left out, a page keeps what it has. |
+| `IsDraft` | boolean |  |
+| `LinksAreTitles` | boolean | The links in `PageContent` are titles, as people write them; they are stored as page numbers, and one to no page as `[[0]]`. |
+| `CreateMissingPages` | boolean | With `LinksAreTitles`, makes a page for each linked title that has none, with a link back to this page. Not for a draft. |
+| `FromDraftNum` | integer (int64) | The draft this was, of the same title; it is deleted once the page is saved. |
+
+### WikiTextRebuilt
+
+| Field | Type | Notes |
+|---|---|---|
+| `NumberChanged` | integer (int32) | **required** · The pages whose text for searching was not what their content gives. |

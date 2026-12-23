@@ -839,7 +839,7 @@ Operation: `deleteEForm` · since 1.0 · permission: `EFormDelete`
 
 **List mount layouts.**
 
-The practice's mount layouts, in order; they are set up in the client.
+The practice's mount layouts, in order.
 
 Operation: `listMountDefs` · since 1.0 · permission: `ImagingModule`
 
@@ -856,6 +856,56 @@ Operation: `listMountDefs` · since 1.0 · permission: `ImagingModule`
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
+### `POST /mountdefs/Reorder`
+
+**Move mount layouts in their list.**
+
+Sets `ItemOrder`, the place, of each row sent; the others keep theirs. Everything is checked before the first write, and an error names its item by place (`Items[3].MountDefNum`). A row already at its place is not written. Emits the updated event for each row written.
+
+Operation: `reorderMountDefs` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Moved. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /mountdefs/Save`
+
+**Save a mount layout with its rows.**
+
+`IsPhotoMount` holds for the whole layout: in a photo mount every slot for a picture is a photo slot (`Intraoral` unless its guide says `Extraoral`); in an X-ray mount every slot is a radiograph's, and one whose guide has no label keeps none. Slots for pictures are numbered from 1 and those with text 0, in the order of `Items`; a slot's `ItemOrder` is therefore not sent. A new layout goes last. Mounts already made keep the slots and guides they were made with. `MountDefNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getMountDefWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
+
+Operation: `saveMountDef` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `MountDefNum` is 0 or left out. The save is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [MountDefSave](#mountdefsave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The record as stored. (application/json: [MountDefWhole](#mountdefwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /mountdefs/{MountDefNum}`
 
 **Get one mount layout.**
@@ -869,6 +919,49 @@ Operation: `getMountDef` · since 1.0 · permission: `ImagingModule`
 | Response | Meaning |
 |---|---|
 | `200` | The item. (application/json: [MountDef](#mountdef)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `DELETE /mountdefs/{MountDefNum}`
+
+**Delete a mount layout.**
+
+Deletes the layout with its slots and their guides. Mounts made from it stay.
+
+Operation: `deleteMountDef` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `MountDefNum` | path | integer (int64) | **required** ·  |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+| Response | Meaning |
+|---|---|
+| `204` | Deleted. |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /mountdefs/{MountDefNum}/Whole`
+
+**Get one mount layout with its rows.**
+
+The mount layout and every row it is saved with; its `ETag` is what `saveMountDef` takes.
+
+Operation: `getMountDefWhole` · since 1.0 · permission: `ImagingModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `MountDefNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The record with its rows. (application/json: [MountDefWhole](#mountdefwhole)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
@@ -2207,7 +2300,7 @@ Template for each new mount. But there is no linking of the mount back to this m
 | `ColorBack` | integer (int32) | Color of the mount background. Typically white for photos and black for radiographs |
 | `ColorFore` | integer (int32) | Color of drawings and text. Typically black for photos and white for radiographs |
 | `ColorTextBack` | integer (int32) | Color of drawing text background. Typically white for photos and black for radiographs. Transparent is allowed |
-| `ScaleValue` | string | Scale, decimal places, and units, separated by spaces. Example: "123.4 0 mm". The first two are required; units is optional. When a mount is created, and if this isn't blank, then this is converted into an ImageDraw of type ScaleValue |
+| `ScaleValue` | string | The scale of measurements: pixels per unit, decimals and, when given, the unit, separated by spaces. |
 | `DefaultCat` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. If set, a new mount will go into this category, regardless of which category is currently selected |
 | `FlipOnAcquire` | boolean | If true, each image will be flipped as it's acquired. Because ScanX images are backwards |
 | `AdjModeAfterSeries` | boolean | If true, then it will switch to Adj mode instead of the usual Pan mode |
@@ -2219,6 +2312,38 @@ Template for each new mount. But there is no linking of the mount back to this m
 | `Items` | array of [MountDef](#mountdef) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### MountDefSave
+
+A mount layout as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `MountDefNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `Description` | string |  |
+| `ItemOrder` | integer (int32) | The order that the mount defs will show in various lists |
+| `Width` | integer (int32) | The width of the mount, in pixels |
+| `Height` | integer (int32) | Height of the mount, in pixels |
+| `ColorBack` | integer (int32) | Color of the mount background. Typically white for photos and black for radiographs |
+| `ColorFore` | integer (int32) | Color of drawings and text. Typically black for photos and white for radiographs |
+| `ColorTextBack` | integer (int32) | Color of drawing text background. Typically white for photos and black for radiographs. Transparent is allowed |
+| `ScaleValue` | string | The scale of measurements: pixels per unit, decimals and, when given, the unit, separated by spaces. |
+| `DefaultCat` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. If set, a new mount will go into this category, regardless of which category is currently selected |
+| `FlipOnAcquire` | boolean | If true, each image will be flipped as it's acquired. Because ScanX images are backwards |
+| `AdjModeAfterSeries` | boolean | If true, then it will switch to Adj mode instead of the usual Pan mode |
+| `IsPhotoMount` | boolean | Whether the layout is for photos; left out, it stays what it is (a new one: X-rays). |
+| `Items` | array of [MountItemDefSave](#mountitemdefsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
+
+### MountDefWhole
+
+A mount layout, with the rows below it.
+
+All of: [MountDef](#mountdef), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `IsPhotoMount` | boolean | Whether the layout is for photos; one with a photo slot is. |
+| `Items` | array of [MountItemDefWhole](#mountitemdefwhole) | The slots, text first, then by `ItemOrder`. |
 
 ### MountItem
 
@@ -2254,6 +2379,63 @@ Fields for a new MountItem.
 | `ToothNumbers` | string | An optional list of tooth numbers. In Db, rigorously formatted as American numbers, and separated by commas. For display, uses hyphens for sequences. Very likely supports international tooth numbers, but not tested for that. These tooth numbers are initially copied here from the MountItemDef. They are then copied to the document (image) that gets put in this mount item. So mountitem.ToothNumbers is not actually used to indicate the final tooth numbers. use document.ToothNumbers instead |
 | `TextShowing` | string | Instead of an image, a mount item can show text. In this case, ItemOrder=0. Text color and background will be the mount default |
 | `FontSize` | number | This could vary significantly based on the size of the mount. It's always relative to mount pixels |
+
+### MountItemDefSave
+
+One row of `Items` as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `MountItemDefNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `Xpos` | integer (int32) | The x position, in pixels, of the item on the mount |
+| `Ypos` | integer (int32) | The y position, in pixels, of the item on the mount |
+| `Width` | integer (int32) | Width, in pixels, of the item rectangle on the mount. Any cropping, rotating, etc, will all be defined in the original image itself |
+| `Height` | integer (int32) | Height, in pixels, of the item rectangle on the mount. Any cropping, rotating, etc, will all be defined in the original image itself |
+| `RotateOnAcquire` | integer (int32) | 0,90,180,or 270 |
+| `ToothNumbers` | string | The teeth the slot shows, as American numbers separated by commas; a save also takes ranges such as `6-11`. |
+| `TextShowing` | string | Instead of an image, a mount item can show text. In this case, ItemOrder=0. Text color and background will be the mount default |
+| `FontSize` | number | This could vary significantly based on the size of the mount. It's always relative to mount pixels |
+| `Guide` | object, or null | The slot's guide: left out, it stays as it is; `null` for none. |
+
+### MountItemDefWhole
+
+One row of `Items`, with the rows below it.
+
+All of: [MountItemDef](#mountitemdef), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Guide` | [MountItemDefGuide](#mountitemdefguide) or null | What the camera should shoot in the slot; null for none. |
+
+### MountItemDef
+
+One slot of a mount layout (`mountdefs`): position, size, order, rotation on capture, teeth and the text shown. Written with its layout (`saveMountDef`).
+
+| Field | Type | Notes |
+|---|---|---|
+| `MountItemDefNum` | integer (int64) | read-only · Primary key |
+| `MountDefNum` | integer (int64), or null | refers to `mountdef.MountDefNum` · FK to mountdef.MountDefNum |
+| `Xpos` | integer (int32) | The x position, in pixels, of the item on the mount |
+| `Ypos` | integer (int32) | The y position, in pixels, of the item on the mount |
+| `Width` | integer (int32) | Width, in pixels, of the item rectangle on the mount. Any cropping, rotating, etc, will all be defined in the original image itself |
+| `Height` | integer (int32) | Height, in pixels, of the item rectangle on the mount. Any cropping, rotating, etc, will all be defined in the original image itself |
+| `ItemOrder` | integer (int32) | The ordinal position of the item on the mount. 1-indexed because users see it. 0 if TestShowing has a value |
+| `RotateOnAcquire` | integer (int32) | 0,90,180,or 270 |
+| `ToothNumbers` | string | The teeth the slot shows, as American numbers separated by commas; a save also takes ranges such as `6-11`. |
+| `TextShowing` | string | Instead of an image, a mount item can show text. In this case, ItemOrder=0. Text color and background will be the mount default |
+| `FontSize` | number | This could vary significantly based on the size of the mount. It's always relative to mount pixels |
+
+### MountItemDefGuide
+
+The photo guide of one slot of a mount layout: what to shoot, whether it is a mirror shot and whether it is intraoral or extraoral. At most one per slot; copied to each new mount made from the layout. Written with the layout (`saveMountDef`).
+
+| Field | Type | Notes |
+|---|---|---|
+| `MountItemDefGuideNum` | integer (int64) | read-only · Primary key |
+| `MountItemDefNum` | integer (int64), or null | refers to `mountitemdef.MountItemDefNum` · FK to mountitemdef.MountItemDefNum. Unique: one row per slot |
+| `GuideLabel` | string | What the camera should shoot in the slot, for example "Upper occlusal" |
+| `IsMirror` | boolean | True when the slot takes a mirror shot |
+| `SlotKind` | [MountSlotKind](enums.md#mountslotkind) | Whether the slot takes a radiograph, an intraoral photo or an extraoral photo |
 
 ### MountItemList
 

@@ -29,30 +29,6 @@ Operation: `listMountItemDefGuides` · since 1.0 · permission: `ImagingModule`
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
-### `POST /mountitemdefguides`
-
-**Create a mount layout slot guide.**
-
-At most one guide per slot (409).
-
-Operation: `createMountItemDefGuide` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-
-Request body (`application/json`): [MountItemDefGuideCreate](#mountitemdefguidecreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [MountItemDefGuide](#mountitemdefguide)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `GET /mountitemdefguides/{MountItemDefGuideNum}`
 
 **Get one mount layout slot guide.**
@@ -69,51 +45,6 @@ Operation: `getMountItemDefGuide` · since 1.0 · permission: `ImagingModule`
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /mountitemdefguides/{MountItemDefGuideNum}`
-
-**Update a mount layout slot guide: only the fields sent change.**
-
-Operation: `updateMountItemDefGuide` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MountItemDefGuideNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-Request body (`application/json`): [MountItemDefGuideUpdate](#mountitemdefguideupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [MountItemDefGuide](#mountitemdefguide)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /mountitemdefguides/{MountItemDefGuideNum}`
-
-**Delete a mount layout slot guide.**
-
-Operation: `deleteMountItemDefGuide` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MountItemDefGuideNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /mountitemdefs`
@@ -136,28 +67,6 @@ Operation: `listMountItemDefs` · since 1.0 · permission: `ImagingModule`
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
-### `POST /mountitemdefs`
-
-**Create a mount layout slot.**
-
-Operation: `createMountItemDef` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-
-Request body (`application/json`): [MountItemDefCreate](#mountitemdefcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [MountItemDef](#mountitemdef)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `GET /mountitemdefs/{MountItemDefNum}`
 
 **Get one mount layout slot.**
@@ -174,53 +83,6 @@ Operation: `getMountItemDef` · since 1.0 · permission: `ImagingModule`
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /mountitemdefs/{MountItemDefNum}`
-
-**Update a mount layout slot: only the fields sent change.**
-
-Operation: `updateMountItemDef` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MountItemDefNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-Request body (`application/json`): [MountItemDefUpdate](#mountitemdefupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [MountItemDef](#mountitemdef)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /mountitemdefs/{MountItemDefNum}`
-
-**Delete a mount layout slot.**
-
-Deletes the slot with its guide; patients' mounts made from the layout keep their own slots.
-
-Operation: `deleteMountItemDef` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `MountItemDefNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /mountitemguides`
@@ -266,59 +128,31 @@ Operation: `getMountItemGuide` · since 1.0 · permission: `ImagingModule`
 
 ### MountItemDef
 
-One slot of a mount layout (`mountdefs`): position, size, order, rotation on capture, teeth and the text shown.
+One slot of a mount layout (`mountdefs`): position, size, order, rotation on capture, teeth and the text shown. Written with its layout (`saveMountDef`).
 
 | Field | Type | Notes |
 |---|---|---|
 | `MountItemDefNum` | integer (int64) | read-only · Primary key |
-| `MountDefNum` | integer (int64), or null | set on create only · refers to `mountdef.MountDefNum` · FK to mountdef.MountDefNum |
+| `MountDefNum` | integer (int64), or null | refers to `mountdef.MountDefNum` · FK to mountdef.MountDefNum |
 | `Xpos` | integer (int32) | The x position, in pixels, of the item on the mount |
 | `Ypos` | integer (int32) | The y position, in pixels, of the item on the mount |
 | `Width` | integer (int32) | Width, in pixels, of the item rectangle on the mount. Any cropping, rotating, etc, will all be defined in the original image itself |
 | `Height` | integer (int32) | Height, in pixels, of the item rectangle on the mount. Any cropping, rotating, etc, will all be defined in the original image itself |
 | `ItemOrder` | integer (int32) | The ordinal position of the item on the mount. 1-indexed because users see it. 0 if TestShowing has a value |
 | `RotateOnAcquire` | integer (int32) | 0,90,180,or 270 |
-| `ToothNumbers` | string | An optional list of tooth numbers. In Db, rigorously formatted as American numbers, and separated by commas. For display, uses hyphens for sequences. Very likely supports international tooth numbers, but not tested for that |
-| `TextShowing` | string | Instead of an image, a mount item can show text. In this case, ItemOrder=0. Text color and background will be the mount default |
-| `FontSize` | number | This could vary significantly based on the size of the mount. It's always relative to mount pixels |
-
-### MountItemDefCreate
-
-Fields for a new MountItemDef.
-
-| Field | Type | Notes |
-|---|---|---|
-| `MountDefNum` | integer (int64), or null | **required** · set on create only · refers to `mountdef.MountDefNum` · FK to mountdef.MountDefNum |
-| `Xpos` | integer (int32) | The x position, in pixels, of the item on the mount |
-| `Ypos` | integer (int32) | The y position, in pixels, of the item on the mount |
-| `Width` | integer (int32) | **required** · Width, in pixels, of the item rectangle on the mount. Any cropping, rotating, etc, will all be defined in the original image itself |
-| `Height` | integer (int32) | **required** · Height, in pixels, of the item rectangle on the mount. Any cropping, rotating, etc, will all be defined in the original image itself |
-| `ItemOrder` | integer (int32) | The ordinal position of the item on the mount. 1-indexed because users see it. 0 if TestShowing has a value |
-| `RotateOnAcquire` | integer (int32) | 0,90,180,or 270 |
-| `ToothNumbers` | string | An optional list of tooth numbers. In Db, rigorously formatted as American numbers, and separated by commas. For display, uses hyphens for sequences. Very likely supports international tooth numbers, but not tested for that |
+| `ToothNumbers` | string | The teeth the slot shows, as American numbers separated by commas; a save also takes ranges such as `6-11`. |
 | `TextShowing` | string | Instead of an image, a mount item can show text. In this case, ItemOrder=0. Text color and background will be the mount default |
 | `FontSize` | number | This could vary significantly based on the size of the mount. It's always relative to mount pixels |
 
 ### MountItemDefGuide
 
-The photo guide of one slot of a mount layout: what to shoot, whether it is a mirror shot and whether it is intraoral or extraoral. At most one per slot; copied to each new mount made from the layout.
+The photo guide of one slot of a mount layout: what to shoot, whether it is a mirror shot and whether it is intraoral or extraoral. At most one per slot; copied to each new mount made from the layout. Written with the layout (`saveMountDef`).
 
 | Field | Type | Notes |
 |---|---|---|
 | `MountItemDefGuideNum` | integer (int64) | read-only · Primary key |
-| `MountItemDefNum` | integer (int64), or null | set on create only · refers to `mountitemdef.MountItemDefNum` · FK to mountitemdef.MountItemDefNum. Unique: one row per slot |
+| `MountItemDefNum` | integer (int64), or null | refers to `mountitemdef.MountItemDefNum` · FK to mountitemdef.MountItemDefNum. Unique: one row per slot |
 | `GuideLabel` | string | What the camera should shoot in the slot, for example "Upper occlusal" |
-| `IsMirror` | boolean | True when the slot takes a mirror shot |
-| `SlotKind` | [MountSlotKind](enums.md#mountslotkind) | Whether the slot takes a radiograph, an intraoral photo or an extraoral photo |
-
-### MountItemDefGuideCreate
-
-Fields for a new MountItemDefGuide.
-
-| Field | Type | Notes |
-|---|---|---|
-| `MountItemDefNum` | integer (int64), or null | **required** · set on create only · refers to `mountitemdef.MountItemDefNum` · FK to mountitemdef.MountItemDefNum. Unique: one row per slot |
-| `GuideLabel` | string | **required** · What the camera should shoot in the slot, for example "Upper occlusal" |
 | `IsMirror` | boolean | True when the slot takes a mirror shot |
 | `SlotKind` | [MountSlotKind](enums.md#mountslotkind) | Whether the slot takes a radiograph, an intraoral photo or an extraoral photo |
 
@@ -330,16 +164,6 @@ Fields for a new MountItemDefGuide.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### MountItemDefGuideUpdate
-
-The MountItemDefGuide fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `GuideLabel` | string | What the camera should shoot in the slot, for example "Upper occlusal" |
-| `IsMirror` | boolean | True when the slot takes a mirror shot |
-| `SlotKind` | [MountSlotKind](enums.md#mountslotkind) | Whether the slot takes a radiograph, an intraoral photo or an extraoral photo |
-
 ### MountItemDefList
 
 | Field | Type | Notes |
@@ -347,22 +171,6 @@ The MountItemDefGuide fields to change; fields left out keep their value.
 | `Items` | array of [MountItemDef](#mountitemdef) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### MountItemDefUpdate
-
-The MountItemDef fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Xpos` | integer (int32) | The x position, in pixels, of the item on the mount |
-| `Ypos` | integer (int32) | The y position, in pixels, of the item on the mount |
-| `Width` | integer (int32) | Width, in pixels, of the item rectangle on the mount. Any cropping, rotating, etc, will all be defined in the original image itself |
-| `Height` | integer (int32) | Height, in pixels, of the item rectangle on the mount. Any cropping, rotating, etc, will all be defined in the original image itself |
-| `ItemOrder` | integer (int32) | The ordinal position of the item on the mount. 1-indexed because users see it. 0 if TestShowing has a value |
-| `RotateOnAcquire` | integer (int32) | 0,90,180,or 270 |
-| `ToothNumbers` | string | An optional list of tooth numbers. In Db, rigorously formatted as American numbers, and separated by commas. For display, uses hyphens for sequences. Very likely supports international tooth numbers, but not tested for that |
-| `TextShowing` | string | Instead of an image, a mount item can show text. In this case, ItemOrder=0. Text color and background will be the mount default |
-| `FontSize` | number | This could vary significantly based on the size of the mount. It's always relative to mount pixels |
 
 ### MountItemGuide
 

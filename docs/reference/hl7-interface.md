@@ -28,28 +28,6 @@ Operation: `listHL7DefFields` · since 1.0 · permission: any signed-in user
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
-### `POST /hl7deffields`
-
-**Create a HL7 field definition.**
-
-Operation: `createHL7DefField` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-
-Request body (`application/json`): [HL7DefFieldCreate](#hl7deffieldcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [HL7DefField](#hl7deffield)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `GET /hl7deffields/{HL7DefFieldNum}`
 
 **Get one HL7 field definition.**
@@ -66,51 +44,6 @@ Operation: `getHL7DefField` · since 1.0 · permission: any signed-in user
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /hl7deffields/{HL7DefFieldNum}`
-
-**Update a HL7 field definition: only the fields sent change.**
-
-Operation: `updateHL7DefField` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `HL7DefFieldNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-Request body (`application/json`): [HL7DefFieldUpdate](#hl7deffieldupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [HL7DefField](#hl7deffield)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /hl7deffields/{HL7DefFieldNum}`
-
-**Delete a HL7 field definition.**
-
-Operation: `deleteHL7DefField` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `HL7DefFieldNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /hl7defmessages`
@@ -135,28 +68,6 @@ Operation: `listHL7DefMessages` · since 1.0 · permission: any signed-in user
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
-### `POST /hl7defmessages`
-
-**Create a HL7 message definition.**
-
-Operation: `createHL7DefMessage` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-
-Request body (`application/json`): [HL7DefMessageCreate](#hl7defmessagecreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [HL7DefMessage](#hl7defmessage)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `GET /hl7defmessages/{HL7DefMessageNum}`
 
 **Get one HL7 message definition.**
@@ -173,51 +84,6 @@ Operation: `getHL7DefMessage` · since 1.0 · permission: any signed-in user
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /hl7defmessages/{HL7DefMessageNum}`
-
-**Update a HL7 message definition: only the fields sent change.**
-
-Operation: `updateHL7DefMessage` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `HL7DefMessageNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-Request body (`application/json`): [HL7DefMessageUpdate](#hl7defmessageupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [HL7DefMessage](#hl7defmessage)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /hl7defmessages/{HL7DefMessageNum}`
-
-**Delete a HL7 message definition.**
-
-Operation: `deleteHL7DefMessage` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `HL7DefMessageNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /hl7defs`
@@ -241,25 +107,30 @@ Operation: `listHL7Defs` · since 1.0 · permission: any signed-in user
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
-### `POST /hl7defs`
+### `POST /hl7defs/Save`
 
-**Create a HL7 definition.**
+**Save a HL7 definition with its rows.**
 
-Operation: `createHL7Def` · since 1.0 · permission: `Setup`
+Enabling a definition while another is enabled is refused with `409`; the other is not disabled. An enabled one must say where its messages go. What the way of transmission does not use is emptied. A built-in one (`IsInternal`) is stored by enabling it and deleted by disabling it (the answer then has the key 0); its `Messages` are checked, not stored. The messages and segments of a copy of the laboratory definition are fixed; their fields are not. `HL7DefNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getHL7DefWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
+
+Operation: `saveHL7Def` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `HL7DefNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
-Request body (`application/json`): [HL7DefCreate](#hl7defcreate)
+Request body (`application/json`): [HL7DefSave](#hl7defsave)
 
 | Response | Meaning |
 |---|---|
-| `201` | Created. (application/json: [HL7Def](#hl7def)) |
+| `200` | The record as stored. (application/json: [HL7DefWhole](#hl7defwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -279,32 +150,6 @@ Operation: `getHL7Def` · since 1.0 · permission: any signed-in user
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /hl7defs/{HL7DefNum}`
-
-**Update a HL7 definition: only the fields sent change.**
-
-Enabling a definition disables the one enabled before. Built-in definitions can only be enabled or disabled.
-
-Operation: `updateHL7Def` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `HL7DefNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-Request body (`application/json`): [HL7DefUpdate](#hl7defupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [HL7Def](#hl7def)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `DELETE /hl7defs/{HL7DefNum}`
@@ -330,6 +175,26 @@ Operation: `deleteHL7Def` · since 1.0 · permission: `Setup`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `GET /hl7defs/{HL7DefNum}/Whole`
+
+**Get one HL7 definition with its rows.**
+
+The HL7 definition and every row it is saved with; its `ETag` is what `saveHL7Def` takes.
+
+Operation: `getHL7DefWhole` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `HL7DefNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The record with its rows. (application/json: [HL7DefWhole](#hl7defwhole)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /hl7defsegments`
 
 **List HL7 segment definitions.**
@@ -350,28 +215,6 @@ Operation: `listHL7DefSegments` · since 1.0 · permission: any signed-in user
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
-### `POST /hl7defsegments`
-
-**Create a HL7 segment definition.**
-
-Operation: `createHL7DefSegment` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-
-Request body (`application/json`): [HL7DefSegmentCreate](#hl7defsegmentcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [HL7DefSegment](#hl7defsegment)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `GET /hl7defsegments/{HL7DefSegmentNum}`
 
 **Get one HL7 segment definition.**
@@ -388,51 +231,6 @@ Operation: `getHL7DefSegment` · since 1.0 · permission: any signed-in user
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /hl7defsegments/{HL7DefSegmentNum}`
-
-**Update a HL7 segment definition: only the fields sent change.**
-
-Operation: `updateHL7DefSegment` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `HL7DefSegmentNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-Request body (`application/json`): [HL7DefSegmentUpdate](#hl7defsegmentupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [HL7DefSegment](#hl7defsegment)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /hl7defsegments/{HL7DefSegmentNum}`
-
-**Delete a HL7 segment definition.**
-
-Operation: `deleteHL7DefSegment` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `HL7DefSegmentNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /hl7msgs`
@@ -528,6 +326,31 @@ Request body (`application/json`): [HL7MsgUpdate](#hl7msgupdate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `PUT /hl7msgs/{HL7MsgNum}/Note`
+
+**Set the note of an HL7 message.**
+
+Operation: `setHL7MsgNote` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `HL7MsgNum` | path | integer (int64) | **required** ·  |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [HL7Msg](#hl7msg)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
 ### `GET /hl7procattaches`
 
 **List procedures sent by HL7.**
@@ -614,7 +437,7 @@ Operation: `deleteHL7ProcAttach` · since 1.0 · permission: `Setup`
 
 ### HL7Def
 
-One HL7 interface: how messages travel (`ModeTx`: file folders, a TCP port, or SFTP), the folders, ports and separators, which modules the client shows for patients that come from it, and whether it is enabled. Only one definition is enabled at a time. Built-in definitions (`IsInternal`) are copied before they can be changed. SFTP sign-in details stay with the HL7 service.
+One HL7 interface: how messages travel (`ModeTx`: file folders, a TCP port, or SFTP), the folders, ports and separators, which modules the client shows for patients that come from it, and whether it is enabled. Only one definition is enabled at a time, and beside it one for laboratory results. A built-in definition (`IsInternal`) is stored only while it is enabled, without its messages, which are part of the client.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -630,7 +453,9 @@ One HL7 interface: how messages travel (`ModeTx`: file folders, a TCP port, or S
 | `SubcomponentSeparator` | string | Only relevant for outgoing. Incoming field separators are defined in MSH. Default &amp; |
 | `RepetitionSeparator` | string | Only relevant for outgoing. Incoming field separators are defined in MSH. Default ~ |
 | `EscapeCharacter` | string | Only relevant for outgoing. Incoming field separators are defined in MSH. Default \ |
-| `IsInternal` | boolean | read-only · If this is set, then there will be no child tables. Internal types are fully defined within the C# code rather than in the database |
+| `IsInternal` | boolean | If this is set, then there will be no child tables. Internal types are fully defined within the C# code rather than in the database |
+| `InternalType` | [HL7InternalType](enums.md#hl7internaltype) | The built-in definition it is, or was copied from. |
+| `InternalTypeVersion` | string | The version of the built-in definition when it was copied; empty for a built-in one. |
 | `IsEnabled` | boolean |  |
 | `Note` | string |  |
 | `HL7Server` | string | The machine name of the computer where the OpenPmsDentalHL7 service for this def is running |
@@ -640,45 +465,16 @@ One HL7 interface: how messages travel (`ModeTx`: file folders, a TCP port, or S
 | `ShowAccount` | boolean | Show Account module |
 | `IsQuadAsToothNum` | boolean | Send the quadrant in the tooth number component instead of the surface component of FT1-26 in outgoing DFT messages, for systems that expect it. |
 | `LabResultImageCat` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Image category used by MedLab HL7 interfaces when storing PDFs received via inbound HL7 messages |
+| `SftpUsername` | string | The user name at the SFTP server. |
 | `SftpInSocket` | string | The socket used to connect to the Sftp server for retrieving inbound HL7 messages. Currently only used by MedLabv2_3 interfaces. This will be the address:port of the Sftp server to connect to for retrieving lab results. Example: server.address.com:20020 |
 | `HasLongDCodes` | boolean | Send procedure codes longer than 5 characters whole in outgoing DFT messages; when false they are cut to 5. |
 | `IsProcApptEnforced` | boolean | If true a message box will warn users if they try to send procedures from the chart module that are not attached to an appointment |
 
-Never returned: `InternalType`, `InternalTypeVersion`, `SftpPassword`, `SftpUsername`.
-
-### HL7DefCreate
-
-Fields for a new HL7Def.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string | **required** |
-| `ModeTx` | [ModeTxHL7](enums.md#modetxhl7) | **required** · File, TcpIp |
-| `IncomingFolder` | string | Used for File mode and for SFTP mode. For file mode, this is the folder for inbound HL7 messages. For SFTP mode, this is the relative path from the SFTP root directory to the directory where the result messages can be found. The root or home directory '.' can be included in the path but is not necessary. Examples: /./results or /results or results |
-| `OutgoingFolder` | string | Only used for File mode |
-| `IncomingPort` | string | Only used for tcpip mode. Example: 1461 |
-| `OutgoingIpPort` | string | Only used for tcpip mode. Example: 192.168.0.23:1462 |
-| `FieldSeparator` | string | Only relevant for outgoing. Incoming field separators are defined in MSH. Default \| |
-| `ComponentSeparator` | string | Only relevant for outgoing. Incoming field separators are defined in MSH. Default ^ |
-| `SubcomponentSeparator` | string | Only relevant for outgoing. Incoming field separators are defined in MSH. Default &amp; |
-| `RepetitionSeparator` | string | Only relevant for outgoing. Incoming field separators are defined in MSH. Default ~ |
-| `EscapeCharacter` | string | Only relevant for outgoing. Incoming field separators are defined in MSH. Default \ |
-| `IsEnabled` | boolean |  |
-| `Note` | string |  |
-| `HL7Server` | string | The machine name of the computer where the OpenPmsDentalHL7 service for this def is running |
-| `HL7ServiceName` | string | The name of the HL7 service for this def. Must begin with OpenDent |
-| `ShowDemographics` | [HL7ShowDemographics](enums.md#hl7showdemographics) | Hide,Show,Change,ChangeAndAdd |
-| `ShowAppts` | boolean | Show Appointments module |
-| `ShowAccount` | boolean | Show Account module |
-| `IsQuadAsToothNum` | boolean | Send the quadrant in the tooth number component instead of the surface component of FT1-26 in outgoing DFT messages, for systems that expect it. |
-| `LabResultImageCat` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Image category used by MedLab HL7 interfaces when storing PDFs received via inbound HL7 messages |
-| `SftpInSocket` | string | The socket used to connect to the Sftp server for retrieving inbound HL7 messages. Currently only used by MedLabv2_3 interfaces. This will be the address:port of the Sftp server to connect to for retrieving lab results. Example: server.address.com:20020 |
-| `HasLongDCodes` | boolean | Send procedure codes longer than 5 characters whole in outgoing DFT messages; when false they are cut to 5. |
-| `IsProcApptEnforced` | boolean | If true a message box will warn users if they try to send procedures from the chart module that are not attached to an appointment |
+Never returned: `SftpPassword`.
 
 ### HL7DefField
 
-One field of an HL7 segment definition, at its position, with its data type and the program value or fixed text it carries.
+One field of an HL7 segment definition, at its position, with its data type and the program value or fixed text it carries. Written with its definition (`saveHL7Def`).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -690,19 +486,6 @@ One field of an HL7 segment definition, at its position, with its data type and 
 | `FieldName` | string | User will get to pick from a list of fields that we will maintain. Example: guar.nameLFM, prov.provIdName, or pat.addressCityStateZip. See below for the full list. This will be blank if this is a fixed text field |
 | `FixedText` | string | User will need to insert fixed text for some fields. Either FixedText or FieldName will have a value, not both |
 
-### HL7DefFieldCreate
-
-Fields for a new HL7DefField.
-
-| Field | Type | Notes |
-|---|---|---|
-| `HL7DefSegmentNum` | integer (int64), or null | **required** · refers to `hl7deffield.HL7DefSegmentNum` · FK to hl7deffield.HL7DefSegmentNum |
-| `OrdinalPos` | integer (int32) | **required** · Position within the segment |
-| `TableId` | string | HL7 table Id, if applicable. Example: 0234. Example: 1234/2345. DataType will be ID |
-| `DataType` | [DataTypeHL7](enums.md#datatypehl7) | **required** · The field's HL7 data type. |
-| `FieldName` | string | User will get to pick from a list of fields that we will maintain. Example: guar.nameLFM, prov.provIdName, or pat.addressCityStateZip. See below for the full list. This will be blank if this is a fixed text field |
-| `FixedText` | string | User will need to insert fixed text for some fields. Either FixedText or FieldName will have a value, not both |
-
 ### HL7DefFieldList
 
 | Field | Type | Notes |
@@ -710,19 +493,6 @@ Fields for a new HL7DefField.
 | `Items` | array of [HL7DefField](#hl7deffield) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### HL7DefFieldUpdate
-
-The HL7DefField fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `HL7DefSegmentNum` | integer (int64), or null | refers to `hl7deffield.HL7DefSegmentNum` · FK to hl7deffield.HL7DefSegmentNum |
-| `OrdinalPos` | integer (int32) | Position within the segment |
-| `TableId` | string | HL7 table Id, if applicable. Example: 0234. Example: 1234/2345. DataType will be ID |
-| `DataType` | [DataTypeHL7](enums.md#datatypehl7) | The field's HL7 data type. |
-| `FieldName` | string | User will get to pick from a list of fields that we will maintain. Example: guar.nameLFM, prov.provIdName, or pat.addressCityStateZip. See below for the full list. This will be blank if this is a fixed text field |
-| `FixedText` | string | User will need to insert fixed text for some fields. Either FixedText or FieldName will have a value, not both |
 
 ### HL7DefList
 
@@ -734,7 +504,7 @@ The HL7DefField fields to change; fields left out keep their value.
 
 ### HL7DefMessage
 
-One message type and event of an HL7 definition, in or out, with its segments.
+One message type and event of an HL7 definition, in or out, with its segments. Written with its definition (`saveHL7Def`).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -747,20 +517,6 @@ One message type and event of an HL7 definition, in or out, with its segments.
 | `Note` | string |  |
 | `MessageStructure` | [MessageStructureHL7](enums.md#messagestructurehl7) | The HL7 message structure, for example ADT_A01 (used by A01, A04, A08 and A13). |
 
-### HL7DefMessageCreate
-
-Fields for a new HL7DefMessage.
-
-| Field | Type | Notes |
-|---|---|---|
-| `HL7DefNum` | integer (int64), or null | **required** · refers to `hl7def.HL7DefNum` · FK to hl7def.HL7DefNum |
-| `MessageType` | [MessageTypeHL7](enums.md#messagetypehl7) | **required** · The HL7 message type, for example ADT. |
-| `EventType` | [EventTypeHL7](enums.md#eventtypehl7) | **required** · The HL7 event type, for example A04. |
-| `InOrOut` | [InOutHL7](enums.md#inouthl7) | **required** · Incoming, Outgoing |
-| `ItemOrder` | integer (int32) | The only purpose of this column is to let you change the order in the HL7 Def windows. It's just for convenience |
-| `Note` | string |  |
-| `MessageStructure` | [MessageStructureHL7](enums.md#messagestructurehl7) | The HL7 message structure, for example ADT_A01 (used by A01, A04, A08 and A13). |
-
 ### HL7DefMessageList
 
 | Field | Type | Notes |
@@ -769,74 +525,13 @@ Fields for a new HL7DefMessage.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### HL7DefMessageUpdate
+### HL7DefSave
 
-The HL7DefMessage fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `HL7DefNum` | integer (int64), or null | refers to `hl7def.HL7DefNum` · FK to hl7def.HL7DefNum |
-| `MessageType` | [MessageTypeHL7](enums.md#messagetypehl7) | The HL7 message type, for example ADT. |
-| `EventType` | [EventTypeHL7](enums.md#eventtypehl7) | The HL7 event type, for example A04. |
-| `InOrOut` | [InOutHL7](enums.md#inouthl7) | Incoming, Outgoing |
-| `ItemOrder` | integer (int32) | The only purpose of this column is to let you change the order in the HL7 Def windows. It's just for convenience |
-| `Note` | string |  |
-| `MessageStructure` | [MessageStructureHL7](enums.md#messagestructurehl7) | The HL7 message structure, for example ADT_A01 (used by A01, A04, A08 and A13). |
-
-### HL7DefSegment
-
-One segment of an HL7 message definition, in order, and whether it can repeat or be left out.
+A HL7 definition as it is to be. A field left out keeps its value; on a new row it takes the program's default.
 
 | Field | Type | Notes |
 |---|---|---|
-| `HL7DefSegmentNum` | integer (int64) | read-only · Primary key |
-| `HL7DefMessageNum` | integer (int64), or null | refers to `hl7defmessage.HL7DefMessageNum` · FK to hl7defmessage.HL7DefMessageNum |
-| `ItemOrder` | integer (int32) | Since we don't enforce or automate, it can be 1-based or 0-based. For outgoing, this affects the message structure. For incoming, this is just for convenience and organization in the HL7 Def windows |
-| `CanRepeat` | boolean | For example, a DFT can have multiple FT1 segments. This turns out to be a completely useless field, since we already know which ones can repeat |
-| `IsOptional` | boolean | If this is false, and an incoming message is missing this segment, then it gets logged as an error/failure. If this is true, then it will gracefully skip a missing incoming segment. Not used for outgoing |
-| `SegmentName` | [SegmentNameHL7](enums.md#segmentnamehl7) | The HL7 segment, for example PID. |
-| `Note` | string |  |
-
-### HL7DefSegmentCreate
-
-Fields for a new HL7DefSegment.
-
-| Field | Type | Notes |
-|---|---|---|
-| `HL7DefMessageNum` | integer (int64), or null | **required** · refers to `hl7defmessage.HL7DefMessageNum` · FK to hl7defmessage.HL7DefMessageNum |
-| `ItemOrder` | integer (int32) | Since we don't enforce or automate, it can be 1-based or 0-based. For outgoing, this affects the message structure. For incoming, this is just for convenience and organization in the HL7 Def windows |
-| `CanRepeat` | boolean | For example, a DFT can have multiple FT1 segments. This turns out to be a completely useless field, since we already know which ones can repeat |
-| `IsOptional` | boolean | If this is false, and an incoming message is missing this segment, then it gets logged as an error/failure. If this is true, then it will gracefully skip a missing incoming segment. Not used for outgoing |
-| `SegmentName` | [SegmentNameHL7](enums.md#segmentnamehl7) | **required** · The HL7 segment, for example PID. |
-| `Note` | string |  |
-
-### HL7DefSegmentList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [HL7DefSegment](#hl7defsegment) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### HL7DefSegmentUpdate
-
-The HL7DefSegment fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `HL7DefMessageNum` | integer (int64), or null | refers to `hl7defmessage.HL7DefMessageNum` · FK to hl7defmessage.HL7DefMessageNum |
-| `ItemOrder` | integer (int32) | Since we don't enforce or automate, it can be 1-based or 0-based. For outgoing, this affects the message structure. For incoming, this is just for convenience and organization in the HL7 Def windows |
-| `CanRepeat` | boolean | For example, a DFT can have multiple FT1 segments. This turns out to be a completely useless field, since we already know which ones can repeat |
-| `IsOptional` | boolean | If this is false, and an incoming message is missing this segment, then it gets logged as an error/failure. If this is true, then it will gracefully skip a missing incoming segment. Not used for outgoing |
-| `SegmentName` | [SegmentNameHL7](enums.md#segmentnamehl7) | The HL7 segment, for example PID. |
-| `Note` | string |  |
-
-### HL7DefUpdate
-
-The HL7Def fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
+| `HL7DefNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
 | `Description` | string |  |
 | `ModeTx` | [ModeTxHL7](enums.md#modetxhl7) | File, TcpIp |
 | `IncomingFolder` | string | Used for File mode and for SFTP mode. For file mode, this is the folder for inbound HL7 messages. For SFTP mode, this is the relative path from the SFTP root directory to the directory where the result messages can be found. The root or home directory '.' can be included in the path but is not necessary. Examples: /./results or /results or results |
@@ -848,6 +543,9 @@ The HL7Def fields to change; fields left out keep their value.
 | `SubcomponentSeparator` | string | Only relevant for outgoing. Incoming field separators are defined in MSH. Default &amp; |
 | `RepetitionSeparator` | string | Only relevant for outgoing. Incoming field separators are defined in MSH. Default ~ |
 | `EscapeCharacter` | string | Only relevant for outgoing. Incoming field separators are defined in MSH. Default \ |
+| `IsInternal` | boolean | If this is set, then there will be no child tables. Internal types are fully defined within the C# code rather than in the database |
+| `InternalType` | [HL7InternalType](enums.md#hl7internaltype) | The built-in definition it is, or was copied from. |
+| `InternalTypeVersion` | string | The version of the built-in definition when it was copied; empty for a built-in one. |
 | `IsEnabled` | boolean |  |
 | `Note` | string |  |
 | `HL7Server` | string | The machine name of the computer where the OpenPmsDentalHL7 service for this def is running |
@@ -857,9 +555,107 @@ The HL7Def fields to change; fields left out keep their value.
 | `ShowAccount` | boolean | Show Account module |
 | `IsQuadAsToothNum` | boolean | Send the quadrant in the tooth number component instead of the surface component of FT1-26 in outgoing DFT messages, for systems that expect it. |
 | `LabResultImageCat` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Image category used by MedLab HL7 interfaces when storing PDFs received via inbound HL7 messages |
+| `SftpUsername` | string | The user name at the SFTP server. |
 | `SftpInSocket` | string | The socket used to connect to the Sftp server for retrieving inbound HL7 messages. Currently only used by MedLabv2_3 interfaces. This will be the address:port of the Sftp server to connect to for retrieving lab results. Example: server.address.com:20020 |
 | `HasLongDCodes` | boolean | Send procedure codes longer than 5 characters whole in outgoing DFT messages; when false they are cut to 5. |
 | `IsProcApptEnforced` | boolean | If true a message box will warn users if they try to send procedures from the chart module that are not attached to an appointment |
+| `SftpPassword` | string | The password at the SFTP server, never answered; left out, the stored one stays. |
+| `Messages` | array of [HL7DefMessageSave](#hl7defmessagesave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
+
+### HL7DefMessageSave
+
+One row of `Messages` as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `HL7DefMessageNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `MessageType` | [MessageTypeHL7](enums.md#messagetypehl7) | The HL7 message type, for example ADT. |
+| `EventType` | [EventTypeHL7](enums.md#eventtypehl7) | The HL7 event type, for example A04. |
+| `InOrOut` | [InOutHL7](enums.md#inouthl7) | Incoming, Outgoing |
+| `ItemOrder` | integer (int32) | The only purpose of this column is to let you change the order in the HL7 Def windows. It's just for convenience |
+| `Note` | string |  |
+| `MessageStructure` | [MessageStructureHL7](enums.md#messagestructurehl7) | The HL7 message structure, for example ADT_A01 (used by A01, A04, A08 and A13). |
+| `Segments` | array of [HL7DefSegmentSave](#hl7defsegmentsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
+
+### HL7DefSegment
+
+One segment of an HL7 message definition, in order, and whether it can repeat or be left out. Written with its definition (`saveHL7Def`).
+
+| Field | Type | Notes |
+|---|---|---|
+| `HL7DefSegmentNum` | integer (int64) | read-only · Primary key |
+| `HL7DefMessageNum` | integer (int64), or null | refers to `hl7defmessage.HL7DefMessageNum` · FK to hl7defmessage.HL7DefMessageNum |
+| `ItemOrder` | integer (int32) | Since we don't enforce or automate, it can be 1-based or 0-based. For outgoing, this affects the message structure. For incoming, this is just for convenience and organization in the HL7 Def windows |
+| `CanRepeat` | boolean | For example, a DFT can have multiple FT1 segments. This turns out to be a completely useless field, since we already know which ones can repeat |
+| `IsOptional` | boolean | If this is false, and an incoming message is missing this segment, then it gets logged as an error/failure. If this is true, then it will gracefully skip a missing incoming segment. Not used for outgoing |
+| `SegmentName` | [SegmentNameHL7](enums.md#segmentnamehl7) | The HL7 segment, for example PID. |
+| `Note` | string |  |
+
+### HL7DefSegmentList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [HL7DefSegment](#hl7defsegment) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### HL7DefSegmentSave
+
+One row of `Segments` as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `HL7DefSegmentNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `ItemOrder` | integer (int32) | Since we don't enforce or automate, it can be 1-based or 0-based. For outgoing, this affects the message structure. For incoming, this is just for convenience and organization in the HL7 Def windows |
+| `CanRepeat` | boolean | For example, a DFT can have multiple FT1 segments. This turns out to be a completely useless field, since we already know which ones can repeat |
+| `IsOptional` | boolean | If this is false, and an incoming message is missing this segment, then it gets logged as an error/failure. If this is true, then it will gracefully skip a missing incoming segment. Not used for outgoing |
+| `SegmentName` | [SegmentNameHL7](enums.md#segmentnamehl7) | The HL7 segment, for example PID. |
+| `Note` | string |  |
+| `Fields` | array of [HL7DefFieldSave](#hl7deffieldsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
+
+### HL7DefFieldSave
+
+One row of `Fields` as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `HL7DefFieldNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `OrdinalPos` | integer (int32) | Position within the segment |
+| `TableId` | string | HL7 table Id, if applicable. Example: 0234. Example: 1234/2345. DataType will be ID |
+| `DataType` | [DataTypeHL7](enums.md#datatypehl7) | The field's HL7 data type. |
+| `FieldName` | string | User will get to pick from a list of fields that we will maintain. Example: guar.nameLFM, prov.provIdName, or pat.addressCityStateZip. See below for the full list. This will be blank if this is a fixed text field |
+| `FixedText` | string | User will need to insert fixed text for some fields. Either FixedText or FieldName will have a value, not both |
+
+### HL7DefWhole
+
+A HL7 definition, with the rows below it.
+
+All of: [HL7Def](#hl7def), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SftpPasswordIsSet` | boolean | Whether a password for the SFTP server is stored. |
+| `Messages` | array of [HL7DefMessageWhole](#hl7defmessagewhole) | By `ItemOrder`. |
+
+### HL7DefMessageWhole
+
+One row of `Messages`, with the rows below it.
+
+All of: [HL7DefMessage](#hl7defmessage), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Segments` | array of [HL7DefSegmentWhole](#hl7defsegmentwhole) | By `ItemOrder`; the first is MSH. |
+
+### HL7DefSegmentWhole
+
+One row of `Segments`, with the rows below it.
+
+All of: [HL7DefSegment](#hl7defsegment), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Fields` | array of [HL7DefField](#hl7deffield) | By `OrdinalPos`. |
 
 ### HL7Msg
 

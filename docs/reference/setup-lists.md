@@ -27,24 +27,54 @@ Operation: `listChartViews` · since 1.0 · permission: any signed-in user
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
-### `POST /chartviews`
+### `POST /chartviews/Save`
 
-**Create a chart view.**
+**Save a chart view with its rows.**
 
-Operation: `createChartView` · since 1.0 · permission: `ChartViewsEdit`
+Entered in the security log with every setting that changed. A new view goes last; `setChartViewOrder` moves views. No columns means the chart's default ones. `ChartViewNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getChartViewWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
+
+Operation: `saveChartView` · since 1.0 · permission: `ChartViewsEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `ChartViewNum` is 0 or left out. The save is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [ChartViewSave](#chartviewsave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The record as stored. (application/json: [ChartViewWhole](#chartviewwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /chartviews/SetOrder`
+
+**Put the chart views in order.**
+
+Takes every view, in order. When the views are no longer the ones sent, `409` `list_changed`: read them again. `MovedChartViewNum` is the one the user moved, which is entered in the security log with its old and new position.
+
+Operation: `setChartViewOrder` · since 1.0 · permission: `ChartViewsEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): [ChartViewCreate](#chartviewcreate)
+Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `201` | Created. (application/json: [ChartView](#chartview)) |
+| `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -67,35 +97,11 @@ Operation: `getChartView` · since 1.0 · permission: any signed-in user
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `PUT /chartviews/{ChartViewNum}`
-
-**Update a chart view: only the fields sent change.**
-
-Changing `ItemOrder` reorders the views. Changes are entered in the security log.
-
-Operation: `updateChartView` · since 1.0 · permission: `ChartViewsEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ChartViewNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-Request body (`application/json`): [ChartViewUpdate](#chartviewupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [ChartView](#chartview)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `DELETE /chartviews/{ChartViewNum}`
 
 **Delete a chart view.**
+
+Deletes the view with its columns. Entered in the security log.
 
 Operation: `deleteChartView` · since 1.0 · permission: `ChartViewsEdit`
 
@@ -112,6 +118,26 @@ Operation: `deleteChartView` · since 1.0 · permission: `ChartViewsEdit`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /chartviews/{ChartViewNum}/Whole`
+
+**Get one chart view with its rows.**
+
+The chart view and every row it is saved with; its `ETag` is what `saveChartView` takes.
+
+Operation: `getChartViewWhole` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ChartViewNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The record with its rows. (application/json: [ChartViewWhole](#chartviewwhole)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /contacts`
@@ -244,6 +270,8 @@ Operation: `listCounties` · since 1.0 · permission: any signed-in user
 
 **Create a county.**
 
+A blank name, or one another county has in any case, is refused (400).
+
 Operation: `createCounty` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -284,12 +312,15 @@ Operation: `getCounty` · since 1.0 · permission: any signed-in user
 
 **Update a county: only the fields sent change.**
 
+Patients who live in the county get its new name; naming a county that had none moves nobody. The name is refused as in `createCounty`; the case of its own can be corrected.
+
 Operation: `updateCounty` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CountyNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [CountyUpdate](#countyupdate)
 
@@ -308,7 +339,7 @@ Request body (`application/json`): [CountyUpdate](#countyupdate)
 
 **Delete a county.**
 
-Refused with 409 while a patient or screening group uses the county.
+Refused with 409 `in_use` while a patient lives in the county.
 
 Operation: `deleteCounty` · since 1.0 · permission: `Setup`
 
@@ -331,7 +362,7 @@ Operation: `deleteCounty` · since 1.0 · permission: `Setup`
 
 **List dashboard cells.**
 
-Operation: `listDashboardCells` · since 1.0 · permission: `DashboardWidget`
+Operation: `listDashboardCells` · since 1.0 · permission: `GraphicalReports`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -352,7 +383,7 @@ Operation: `listDashboardCells` · since 1.0 · permission: `DashboardWidget`
 
 **Create a dashboard cell.**
 
-Operation: `createDashboardCell` · since 1.0 · permission: `DashboardWidget`
+Operation: `createDashboardCell` · since 1.0 · permission: `GraphicalReportSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -374,7 +405,7 @@ Request body (`application/json`): [DashboardCellCreate](#dashboardcellcreate)
 
 **Get one dashboard cell.**
 
-Operation: `getDashboardCell` · since 1.0 · permission: `DashboardWidget`
+Operation: `getDashboardCell` · since 1.0 · permission: `GraphicalReports`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -392,7 +423,7 @@ Operation: `getDashboardCell` · since 1.0 · permission: `DashboardWidget`
 
 **Update a dashboard cell: only the fields sent change.**
 
-Operation: `updateDashboardCell` · since 1.0 · permission: `DashboardWidget`
+Operation: `updateDashboardCell` · since 1.0 · permission: `GraphicalReportSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -416,7 +447,7 @@ Request body (`application/json`): [DashboardCellUpdate](#dashboardcellupdate)
 
 **Delete a dashboard cell.**
 
-Operation: `deleteDashboardCell` · since 1.0 · permission: `DashboardWidget`
+Operation: `deleteDashboardCell` · since 1.0 · permission: `GraphicalReportSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -437,7 +468,7 @@ Operation: `deleteDashboardCell` · since 1.0 · permission: `DashboardWidget`
 
 **List dashboard layouts.**
 
-Operation: `listDashboardLayouts` · since 1.0 · permission: `DashboardWidget`
+Operation: `listDashboardLayouts` · since 1.0 · permission: `GraphicalReports`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -459,7 +490,7 @@ Operation: `listDashboardLayouts` · since 1.0 · permission: `DashboardWidget`
 
 **Create a dashboard layout.**
 
-Operation: `createDashboardLayout` · since 1.0 · permission: `DashboardWidget`
+Operation: `createDashboardLayout` · since 1.0 · permission: `GraphicalReportSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -477,11 +508,60 @@ Request body (`application/json`): [DashboardLayoutCreate](#dashboardlayoutcreat
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /dashboardlayouts/Groups/{DashboardGroupName}`
+
+**The tabs of one dashboard with their cells, with one ETag.**
+
+The tabs in order, each with its cells; none for a dashboard that is not there.
+
+Operation: `getDashboardGroup` · since 1.0 · permission: `GraphicalReports`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DashboardGroupName` | path | string | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [DashboardGroup](#dashboardgroup)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `PUT /dashboardlayouts/Groups/{DashboardGroupName}`
+
+**Save the tabs of one dashboard as a whole.**
+
+The dashboard's tabs and cells are replaced by those sent and get new keys. The name is compared without regard to case; the tabs keep it as it is sent in the path.
+
+Operation: `setDashboardGroup` · since 1.0 · permission: `GraphicalReportSetup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DashboardGroupName` | path | string | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [DashboardGroupUpdate](#dashboardgroupupdate)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [DashboardGroup](#dashboardgroup)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
 ### `GET /dashboardlayouts/{DashboardLayoutNum}`
 
 **Get one dashboard layout.**
 
-Operation: `getDashboardLayout` · since 1.0 · permission: `DashboardWidget`
+Operation: `getDashboardLayout` · since 1.0 · permission: `GraphicalReports`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -499,7 +579,7 @@ Operation: `getDashboardLayout` · since 1.0 · permission: `DashboardWidget`
 
 **Update a dashboard layout: only the fields sent change.**
 
-Operation: `updateDashboardLayout` · since 1.0 · permission: `DashboardWidget`
+Operation: `updateDashboardLayout` · since 1.0 · permission: `GraphicalReportSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -525,7 +605,7 @@ Request body (`application/json`): [DashboardLayoutUpdate](#dashboardlayoutupdat
 
 Deletes the tab and its cells.
 
-Operation: `deleteDashboardLayout` · since 1.0 · permission: `DashboardWidget`
+Operation: `deleteDashboardLayout` · since 1.0 · permission: `GraphicalReportSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -566,7 +646,7 @@ Operation: `listDictCustoms` · since 1.0 · permission: any signed-in user
 
 **Create a custom dictionary word.**
 
-Adds a word, as any user does from the spelling check. A word already in the dictionary returns 409.
+Adds a word, as any user does from the spelling check. White space, punctuation and symbols other than `'` and `-` are taken out; a word without a letter or digit, or already in the dictionary, is refused (400).
 
 Operation: `createDictCustom` · since 1.0 · permission: any signed-in user
 
@@ -608,12 +688,13 @@ Operation: `getDictCustom` · since 1.0 · permission: any signed-in user
 
 **Update a custom dictionary word: only the fields sent change.**
 
-Operation: `updateDictCustom` · since 1.0 · permission: `Setup`
+Operation: `updateDictCustom` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DictCustomNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [DictCustomUpdate](#dictcustomupdate)
 
@@ -632,7 +713,7 @@ Request body (`application/json`): [DictCustomUpdate](#dictcustomupdate)
 
 **Delete a custom dictionary word.**
 
-Operation: `deleteDictCustom` · since 1.0 · permission: `Setup`
+Operation: `deleteDictCustom` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -669,6 +750,50 @@ Operation: `listDisplayReports` · since 1.0 · permission: any signed-in user
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `default` | An error. |
+
+### `PUT /displayreports`
+
+**Save how the reports menu shows its entries.**
+
+Changes the entries sent; the others keep theirs, and none is added or deleted. A hidden entry is not on the submenu: one sent with both is refused.
+
+Operation: `setDisplayReports` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [DisplayReportWholeList](#displayreportwholelist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /displayreports/All`
+
+**Every entry of the reports menu, with one ETag.**
+
+By category and place. Its `ETag` is what `setDisplayReports` takes.
+
+Operation: `getAllDisplayReports` · since 1.0 · permission: any signed-in user
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [DisplayReportWholeList](#displayreportwholelist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /displayreports/{DisplayReportNum}`
@@ -865,6 +990,48 @@ Request body (`application/json`): [FieldDefLinkCreate](#fielddeflinkcreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `PUT /fielddeflinks`
+
+**Save the field hiding rules as a whole.**
+
+Where each patient field and appointment field is hidden. An appointment field that an appointment view shows cannot newly be hidden (400). An item with its key is that row, one without is new, and a row left out is deleted. Everything is checked before the first write, and an error names its item by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. `409` `in_use` when a row left out is in use. The answer is the list as stored, in the order sent. Should a save stop part-way, the list has changed: the same request is then refused with `412`, and never adds a row twice.
+
+Operation: `replaceFieldDefLinks` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [FieldDefLinkWholeListUpdate](#fielddeflinkwholelistupdate)
+
+| Response | Meaning |
+|---|---|
+| `200` | The list as stored. (application/json: [FieldDefLinkWholeList](#fielddeflinkwholelist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /fielddeflinks/All`
+
+**All field hiding rules at once, with one ETag.**
+
+Every one of the field hiding rules, hidden ones too, by key, unpaged; its `ETag` is what `replaceFieldDefLinks` takes. `409` `list_too_large` above 1,000.
+
+Operation: `getAllFieldDefLinks` · since 1.0 · permission: any signed-in user
+
+| Response | Meaning |
+|---|---|
+| `200` | The whole list. (application/json: [FieldDefLinkWholeList](#fielddeflinkwholelist)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `default` | An error. |
+
 ### `GET /fielddeflinks/{FieldDefLinkNum}`
 
 **Get one field hiding rule.**
@@ -925,22 +1092,6 @@ A saved view of the chart module's procedure list: which procedure statuses and 
 
 Never returned: `OrionStatusFlags`.
 
-### ChartViewCreate
-
-Fields for a new ChartView.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string | **required** · Description of this view. Gets displayed at top of Progress Notes grid |
-| `ItemOrder` | integer (int32) | 0-based order to display in lists |
-| `ProcStatuses` | array of [ChartViewProcStat](enums.md#chartviewprocstat) | None=0,TP=1,Complete=2,Existing Cur Prov=4,Existing Other Prov=8,Referred=16,Deleted=32,Condition=64,All=127 |
-| `ObjectTypes` | array of [ChartViewObjs](enums.md#chartviewobjs) | None=0,Appointments=1,Comm Log=2,Comm Log Family=4,Tasks=8,Email=16,LabCases=32,Rx=64,Sheets=128,Comm Log Super Family=256,All=511 |
-| `ShowProcNotes` | boolean | Set true to show procedure notes |
-| `IsAudit` | boolean | Set true to enable audit mode |
-| `SelectedTeethOnly` | boolean | Set true to only show information regarding the selected teeth |
-| `DatesShowing` | [ChartViewDates](enums.md#chartviewdates) | All,Today,Yesterday,ThisYear,LastYear |
-| `IsTpCharting` | boolean | set true to show treatment plan controls in chart module |
-
 ### ChartViewList
 
 | Field | Type | Notes |
@@ -949,14 +1100,14 @@ Fields for a new ChartView.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### ChartViewUpdate
+### ChartViewSave
 
-The ChartView fields to change; fields left out keep their value.
+A chart view as it is to be. A field left out keeps its value; on a new row it takes the program's default.
 
 | Field | Type | Notes |
 |---|---|---|
+| `ChartViewNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
 | `Description` | string | Description of this view. Gets displayed at top of Progress Notes grid |
-| `ItemOrder` | integer (int32) | 0-based order to display in lists |
 | `ProcStatuses` | array of [ChartViewProcStat](enums.md#chartviewprocstat) | None=0,TP=1,Complete=2,Existing Cur Prov=4,Existing Other Prov=8,Referred=16,Deleted=32,Condition=64,All=127 |
 | `ObjectTypes` | array of [ChartViewObjs](enums.md#chartviewobjs) | None=0,Appointments=1,Comm Log=2,Comm Log Family=4,Tasks=8,Email=16,LabCases=32,Rx=64,Sheets=128,Comm Log Super Family=256,All=511 |
 | `ShowProcNotes` | boolean | Set true to show procedure notes |
@@ -964,6 +1115,17 @@ The ChartView fields to change; fields left out keep their value.
 | `SelectedTeethOnly` | boolean | Set true to only show information regarding the selected teeth |
 | `DatesShowing` | [ChartViewDates](enums.md#chartviewdates) | All,Today,Yesterday,ThisYear,LastYear |
 | `IsTpCharting` | boolean | set true to show treatment plan controls in chart module |
+| `DisplayFields` | array of [DisplayFieldSave](#displayfieldsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
+
+### ChartViewWhole
+
+A chart view, with the rows below it.
+
+All of: [ChartView](#chartview), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `DisplayFields` | array of [DisplayField](#displayfield) | The view's columns, in order. |
 
 ### Contact
 
@@ -1099,6 +1261,22 @@ The DashboardCell fields to change; fields left out keep their value.
 | `CellSettings` | string | Typically a serialized string that the control will accept in order to change view attributes |
 | `RefreshRateSeconds` | integer (int32) | Not used yet. Frequency at which the cached data behind this cell should be retrieved |
 
+### DashboardGroup
+
+The tabs of one dashboard.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [DashboardLayout](#dashboardlayout) and object | **required** |
+
+### DashboardGroupUpdate
+
+The tabs of one dashboard as they are to be.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of object | **required** |
+
 ### DashboardLayout
 
 One tab of the client's dashboard: its grid size, its order and the dashboard it belongs to (`DashboardGroupName`), for one user or user group. The cells on it are `dashboardcells`. The API's own measures and dashboards are in the analytics part.
@@ -1183,6 +1361,35 @@ The DictCustom fields to change; fields left out keep their value.
 |---|---|---|
 | `WordText` | string | No space or punctuation allowed |
 
+### DisplayField
+
+A column or field the practice chose to show in one of the client's grids and lists (`Category`), in `ItemOrder`, with an optional label and width. A category with no rows shows its default columns.
+
+| Field | Type | Notes |
+|---|---|---|
+| `DisplayFieldNum` | integer (int64) | read-only · Primary key |
+| `InternalName` | string | This is the internal name that OD uses to identify the field within this category. This will be the default description if the user doesn't specify an alternate in Description. For Ortho chart, this column will be "Signature", "Provider", or blank. For SuperFamilyGridCols, if this is a patfield column, then this will be blank |
+| `ItemOrder` | integer (int32) | Order to display in the grid or list. Every entry must have a unique itemorder |
+| `Description` | string | Optional alternate description to display for field. Can be in another language. For Ortho, this is the 'key', since InternalName is blank sometimes. For SuperFamilyGridCols, if this is a patfield column, then this will be the name of the patfield.FieldName |
+| `ColumnWidth` | integer (int32) | For grid columns, this lets user override the column width. Especially useful for foreign languages |
+| `Category` | [DisplayFieldCategory](enums.md#displayfieldcategory) | If category is 0, then this is attached to a ChartView |
+| `ChartViewNum` | integer (int64), or null | refers to `chartview.ChartViewNum` · FK to chartview.ChartViewNum. 0 if attached to a category |
+| `PickList` | string | Newline delimited string which contains the selectable options in combo box dropdowns. Specifically for the Ortho chart |
+| `DescriptionOverride` | string | Only used in Ortho and SuperFamilyGridCols (PatField). Ortho chart display fields utilize the InternalName field for Signature and Provider indicators, this field is here to override description. Some users want to use different fields but use the same description for multiple tabs. Example: The display field of WeightWeekly shows as "Weight" and in another tab the field for WeightMonthly can also show as "Weight" |
+
+### DisplayFieldSave
+
+One row of `DisplayFields` as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `DisplayFieldNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `InternalName` | string | This is the internal name that OD uses to identify the field within this category. This will be the default description if the user doesn't specify an alternate in Description. For Ortho chart, this column will be "Signature", "Provider", or blank. For SuperFamilyGridCols, if this is a patfield column, then this will be blank |
+| `Description` | string | Optional alternate description to display for field. Can be in another language. For Ortho, this is the 'key', since InternalName is blank sometimes. For SuperFamilyGridCols, if this is a patfield column, then this will be the name of the patfield.FieldName |
+| `ColumnWidth` | integer (int32) | For grid columns, this lets user override the column width. Especially useful for foreign languages |
+| `PickList` | string | Newline delimited string which contains the selectable options in combo box dropdowns. Specifically for the Ortho chart |
+| `DescriptionOverride` | string | Only used in Ortho and SuperFamilyGridCols (PatField). Ortho chart display fields utilize the InternalName field for Signature and Provider indicators, this field is here to override description. Some users want to use different fields but use the same description for multiple tabs. Example: The display field of WeightWeekly shows as "Weight" and in another tab the field for WeightMonthly can also show as "Weight" |
+
 ### DisplayReport
 
 One of the program's standard reports as the reports menu shows it: its category, order, display name, and whether it is hidden or also on the submenu. The set of reports is fixed by the program (`InternalName`); only how they are shown changes.
@@ -1216,6 +1423,14 @@ The DisplayReport fields to change; fields left out keep their value.
 | `Category` | [DisplayReportCategory](enums.md#displayreportcategory) | 0 - ProdInc; 1 - Daily, 2 - Monthly, 3 - Lists, 4 - PublicHealth, 5 - ArizonaPrimaryCare |
 | `IsHidden` | boolean |  |
 | `IsVisibleInSubMenu` | boolean | When true and IsHidden is false, will show this report in a pop out sub menu |
+
+### DisplayReportWholeList
+
+The entries of the reports menu.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [DisplayReport](#displayreport) | **required** |
 
 ### EFormImportRule
 
@@ -1284,6 +1499,33 @@ Fields for a new FieldDefLink.
 | `Items` | array of [FieldDefLink](#fielddeflink) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### FieldDefLinkWholeList
+
+All field hiding rules, hidden ones too, by key.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [FieldDefLink](#fielddeflink) | **required** |
+
+### FieldDefLinkWholeListUpdate
+
+The field hiding rules as they are to be, by key.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [FieldDefLinkListItem](#fielddeflinklistitem) | **required** |
+
+### FieldDefLinkListItem
+
+One of the field hiding rules in `replaceFieldDefLinks`: every field it writes, and its key, left out or `null` for a new one.
+
+| Field | Type | Notes |
+|---|---|---|
+| `FieldDefLinkNum` | integer (int64), or null | The row's key; left out or `null` for a new one. |
+| `FieldDefNum` | integer (int64), or null | **required** · A generic FieldDefNum FK to any particular field def item that will be defined by the FieldDefType column |
+| `FieldDefType` | [FieldDefTypes](enums.md#fielddeftypes) | **required** · Defines what FieldDefNum represents |
+| `FieldLocation` | [FieldLocations](enums.md#fieldlocations) | **required** · Defines where this particular field def needs to be hidden |
 
 ### NextLink
 

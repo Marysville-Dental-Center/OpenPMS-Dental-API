@@ -33,6 +33,8 @@ Operation: `listCertEmployees` · since 1.0 · permission: any signed-in user
 
 **Create a completed certification.**
 
+One for a certification and employee. `DateCompleted` is not after today.
+
 Operation: `createCertEmployee` · since 1.0 · permission: `CertificationEmployee`
 
 | Parameter | In | Type | Notes |
@@ -73,12 +75,15 @@ Operation: `getCertEmployee` · since 1.0 · permission: any signed-in user
 
 **Update a completed certification: only the fields sent change.**
 
+The user who saves it becomes its `UserNum`.
+
 Operation: `updateCertEmployee` · since 1.0 · permission: `CertificationEmployee`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CertEmployeeNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [CertEmployeeUpdate](#certemployeeupdate)
 
@@ -157,6 +162,29 @@ Request body (`application/json`): [CertCreate](#certcreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /certs/Reorder`
+
+**Move certifications in their list.**
+
+Sets `ItemOrder`, the place, of each row sent; the others keep theirs. Everything is checked before the first write, and an error names its item by place (`Items[3].CertNum`). A row already at its place is not written. Emits the updated event for each row written.
+
+Operation: `reorderCerts` · since 1.0 · permission: `CertificationSetup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Moved. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /certs/{CertNum}`
 
 **Get one certification.**
@@ -185,6 +213,7 @@ Operation: `updateCert` · since 1.0 · permission: `CertificationSetup`
 |---|---|---|---|
 | `CertNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [CertUpdate](#certupdate)
 
@@ -203,7 +232,7 @@ Request body (`application/json`): [CertUpdate](#certupdate)
 
 **Delete a certification.**
 
-Refused with 409 while an employee has completed it; hide it instead.
+Refused with 409 `in_use` while an employee has completed it; hide it instead.
 
 Operation: `deleteCert` · since 1.0 · permission: `CertificationSetup`
 
@@ -233,7 +262,7 @@ A certification an employee may complete, in a category (`CertCategoryNum`, a de
 | `CertNum` | integer (int64) | read-only · Primary key |
 | `Description` | string |  |
 | `WikiPageLink` | string | The exact name of a wiki page |
-| `ItemOrder` | integer (int32) | 0-indexed. This is a little tricky because a cert can be in multiple categories. So users can only reorder when they are looking at the entire list of certs not ordered by category |
+| `ItemOrder` | integer (int32) | Its place in its category, from 0. The API puts a new one, or one moved to another category, last there. |
 | `IsHidden` | boolean | If hidden, then this cert won't normally show in the main list |
 | `CertCategoryNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
 
@@ -245,7 +274,7 @@ Fields for a new Cert.
 |---|---|---|
 | `Description` | string | **required** |
 | `WikiPageLink` | string | The exact name of a wiki page |
-| `ItemOrder` | integer (int32) | 0-indexed. This is a little tricky because a cert can be in multiple categories. So users can only reorder when they are looking at the entire list of certs not ordered by category |
+| `ItemOrder` | integer (int32) | Its place in its category, from 0. The API puts a new one, or one moved to another category, last there. |
 | `IsHidden` | boolean | If hidden, then this cert won't normally show in the main list |
 | `CertCategoryNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
 
@@ -308,7 +337,7 @@ The Cert fields to change; fields left out keep their value.
 |---|---|---|
 | `Description` | string |  |
 | `WikiPageLink` | string | The exact name of a wiki page |
-| `ItemOrder` | integer (int32) | 0-indexed. This is a little tricky because a cert can be in multiple categories. So users can only reorder when they are looking at the entire list of certs not ordered by category |
+| `ItemOrder` | integer (int32) | Its place in its category, from 0. The API puts a new one, or one moved to another category, last there. |
 | `IsHidden` | boolean | If hidden, then this cert won't normally show in the main list |
 | `CertCategoryNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
 
