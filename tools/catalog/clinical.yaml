@@ -1608,7 +1608,7 @@ domains:
           - {name: ExamDateFrom, description: 'Only exams on or after this date.', schema: {type: string, format: date}}
         create_required: [PatNum]
         create_request: PerioExamNew
-        read_only: [DateTMeasureEdit]
+        read_only: [PatNum, DateTMeasureEdit]
         permissions: {read: [ChartModule], create: [PerioEdit], update: [PerioEdit], delete: [PerioEdit]}
         descriptions:
           create: >-
@@ -1837,7 +1837,7 @@ domains:
             description: >-
               The health history part of the program's imports (sheets, eForms, HL7 messages, file bridges), in one request. Each item
               says what to do with one allergy, problem or medication. `Add` finds the definition by its number, code or name
-              (any case, hidden ones left out) and adds a row unless the patient has an active one of it; a name that is not in
+              (any case; hidden allergy definitions and medications left out, and with `Sheet` hidden problem definitions too) and adds a row unless the patient has an active one of it; a name that is not in
               the list goes by `Unlisted`. `Stop` sets the row inactive (a problem with a stop date of yesterday unless
               `KeepDateStop`, a medication with a stop date of yesterday), `Reactivate` makes it active again, and `SetNote`
               replaces its note. The dates of a problem linked to a vital sign as a pregnancy are not checked, as in the program.
@@ -2172,8 +2172,10 @@ domains:
         permissions: {read: [], create: [AllergyDefEdit], update: [AllergyDefEdit], delete: [AllergyDefEdit]}
         descriptions:
           create: >-
-            `UniiCode`, when it is sent, is 10 characters of `A` to `Z` and `0` to `9`, and is not sent with a `MedicationNum`.
-          update: The checks of `createAllergyDef`, for what changes.
+            `Description` must not be blank. `UniiCode` is stored as it is sent; `updateAllergyDef` checks it.
+          update: >-
+            A `UniiCode` or a `MedicationNum` that changes must leave the definition with one code: a `UniiCode` is 10 characters of `A` to `Z`
+            and `0` to `9`, and is not there beside a `MedicationNum`.
           delete: >-
             Refused with 409 `in_use` while a patient's allergy, a prescription alert or the practice's "no allergies"
             setting uses it; hide it instead, or merge it into another.
@@ -2490,7 +2492,7 @@ domains:
             summary: Bring a patient's active medications in step with a reconciled list.
             description: >-
               As the program's reconciliation with a received summary of care: every active row of the patient that is not on
-              the list is stopped with yesterday's date, and the new ones are added. A row of the same medication with the same RxNorm code as one on the list stays too. A new medication is the first one in the practice's list with its `RxCui`, or is made from `MedDescript`, its own generic; its provider is none, so it does not count as an order. The reconciliation is recorded as a measure event. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added
+              the list is stopped with yesterday's date, and the new ones are added. A row of the same medication with the same RxNorm code as one on the list stays too. A new medication is the first one in the practice's list with its `RxCui`, or without a code the one of its name (any case); when there is none it is made from `MedDescript`, its own generic; its provider is none, so it does not count as an order. The reconciliation is recorded as a measure event. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added
               or stopped enters the security log. Everything is checked before the first write; a request that stops part-way can
               be sent again, with what is still new.
             permission: [PatMedicationListEdit]
@@ -2634,12 +2636,12 @@ domains:
                 BpSystolic: {type: integer, minimum: 0, default: 0}
                 BpDiastolic: {type: integer, minimum: 0, default: 0}
                 Pulse: {type: integer, minimum: 0, default: 0}
-                HeightExamCode: {type: string, maxLength: 30, description: 'The LOINC code of how the height was taken; left out, it does not change.'}
-                WeightExamCode: {type: string, maxLength: 30, description: 'The LOINC code of how the weight was taken; left out, it does not change.'}
+                HeightExamCode: {type: string, maxLength: 30, description: 'The LOINC code of how the height was taken, one the practice''s LOINC table has; empty or left out, it does not change.'}
+                WeightExamCode: {type: string, maxLength: 30, description: 'The LOINC code of how the weight was taken, one the practice''s LOINC table has; empty or left out, it does not change.'}
                 Documentation: {type: string, maxLength: 65535, description: The note.}
                 IsPregnant: {type: boolean, default: false}
                 DiseaseDefNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'With `IsPregnant`, the definition of a pregnancy to add.'}
-                EhrNotPerformedNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'What was recorded as not performed for a new record.'}
+                EhrNotPerformedNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'What was recorded as not performed for it, one of the patient''s; left out, it does not change.'}
                 KeepNotPerformed: {type: boolean, default: true}
             response: self
             response_description: The record as stored.
