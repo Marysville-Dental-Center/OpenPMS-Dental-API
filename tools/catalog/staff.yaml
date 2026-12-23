@@ -161,6 +161,27 @@ domains:
         exclude: [DefNum, DefNumError]
         permissions:
           read: [AuditTrail]
+        actions:
+          - name: LogSignerChange
+            scope: collection
+            operationId: logSignerChange
+            summary: Log that another person signs than the one signed in.
+            description: >-
+              Change User on a signature box, after the domain checked that person's password: the program calls it only then, and
+              the entry says so. The names are the API's, from `FromUserNum` (who the box had) and the `Openpms-Signer`. The entry
+              is the signed-in user's, for the patient, under `ProcedureNoteUser` (`ProcedureNote`), `GroupNoteEditSigned`
+              (`GroupNote`, `GroupNoteSignature2`) or `OrthoChartEditUser` (`OrthoChart`). Any staff user may call it.
+            permission: []
+            signer: required
+            request:
+              type: object
+              required: [Place, PatNum, FromUserNum]
+              properties:
+                Place: {type: string, enum: [ProcedureNote, GroupNote, GroupNoteSignature2, OrthoChart]}
+                PatNum: {type: integer, format: int64, minimum: 1}
+                ProcNum: {type: integer, format: int64, minimum: 1, description: 'The procedure or group note, the patient''s: required but for `OrthoChart`, which has none.'}
+                FromUserNum: {type: integer, format: int64, minimum: 1}
+            response: none
 
       - path: employees
         table: Employee

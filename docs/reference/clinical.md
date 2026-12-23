@@ -55,6 +55,31 @@ Request body (`application/json`): [AllergyCreate](#allergycreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /allergies/Reconcile`
+
+**Bring a patient's active allergies in step with a reconciled list.**
+
+As the program's reconciliation with a received summary of care: every active row of the patient that is not on the list is set inactive, and the new ones are added. A row with the same definition as one on the list, or whose definition is of the same medication, stays too. A new allergy takes the definition of its `MedicationNum`, or without a medication the one of its name; it is made from `Description` when there is none. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added or stopped enters the security log. Everything is checked before the first write; a request that stops part-way can be sent again, with what is still new.
+
+Operation: `reconcilePatientAllergies` · since 1.0 · permission: `PatAllergyListEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The patient's active allergies. (application/json: [ReconciledAllergies](#reconciledallergies)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /allergies/{AllergyNum}`
 
 **Get one allergy.**
@@ -77,7 +102,7 @@ Operation: `getAllergy` · since 1.0 · permission: `ChartModule` or `FamilyModu
 
 **Update a allergy: only the fields sent change.**
 
-Mark an allergy no longer active (`StatusIsActive` false) rather than deleting it, so the history stays.
+Mark an allergy no longer active (`StatusIsActive` false) rather than deleting it, so the history stays. `AllergyDefNum` may be changed; the security log names the new definition.
 
 Operation: `updateAllergy` · since 1.0 · permission: `PatAllergyListEdit`
 
@@ -120,6 +145,34 @@ Operation: `deleteAllergy` · since 1.0 · permission: `PatAllergyListEdit`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `POST /allergies/{AllergyNum}/Convert`
+
+**Give an allergy entered as Other its listed definition.**
+
+For a row whose definition is named Other (any case), as an import makes from what a patient typed: it gets the definition sent, and its `Reaction` (the typed text) is cleared unless `KeepText`. With `Merge` the row is set inactive, for a patient who has an active one of that definition already; that one stays. The security log names the typed text and the definition. 409 `not_other` when the row's definition is not Other; 422 when the definition sent is.
+
+Operation: `convertPatientAllergy` · since 1.0 · permission: `PatAllergyListEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `AllergyNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The converted row. (application/json: [Allergy](#allergy)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
 ### `GET /allergydefs`
 
 **List allergy definitions.**
@@ -147,6 +200,8 @@ Operation: `listAllergyDefs` · since 1.0 · permission: any signed-in user
 
 **Create a allergy definition.**
 
+`Description` must not be blank. `UniiCode` is stored as it is sent; `updateAllergyDef` checks it.
+
 Operation: `createAllergyDef` · since 1.0 · permission: `AllergyDefEdit`
 
 | Parameter | In | Type | Notes |
@@ -161,6 +216,31 @@ Request body (`application/json`): [AllergyDefCreate](#allergydefcreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /allergydefs/Merge`
+
+**Merge allergy definitions into one.**
+
+Everything that uses one of `FromNums` moves to `IntoNum`: patients' allergies, reminder rules, prescription alerts, decision support triggers and the practice's "no allergies" setting. Then the merged definitions are deleted. One line of the security log for each. A merge that stops part-way is finished by the same request, without what is gone.
+
+Operation: `mergeAllergyDefs` · since 1.0 · permission: `AllergyMerge`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The definition that stays. (application/json: [AllergyDef](#allergydef)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -187,6 +267,8 @@ Operation: `getAllergyDef` · since 1.0 · permission: any signed-in user
 
 **Update a allergy definition: only the fields sent change.**
 
+A `UniiCode` or a `MedicationNum` that changes must leave the definition with one code: a `UniiCode` is 10 characters of `A` to `Z` and `0` to `9`, and is not there beside a `MedicationNum`.
+
 Operation: `updateAllergyDef` · since 1.0 · permission: `AllergyDefEdit`
 
 | Parameter | In | Type | Notes |
@@ -211,7 +293,7 @@ Request body (`application/json`): [AllergyDefUpdate](#allergydefupdate)
 
 **Delete a allergy definition.**
 
-Refused with 409 while a patient's allergy or a prescription alert uses it; hide it instead. Merging stays in the client.
+Refused with 409 `in_use` while a patient's allergy, a prescription alert or the practice's "no allergies" setting uses it; hide it instead, or merge it into another.
 
 Operation: `deleteAllergyDef` · since 1.0 · permission: `AllergyDefEdit`
 
@@ -258,7 +340,7 @@ Operation: `listDiseaseDefs` · since 1.0 · permission: any signed-in user
 
 **Create a problem definition.**
 
-`DiseaseName` must be unique (409 otherwise). `ItemOrder` is assigned at the end of the list.
+`DiseaseName` must be unique (409 otherwise) unless `AllowSameName` is true: the program lets names repeat. `ItemOrder` is assigned at the end of the list. Enters the security log.
 
 Operation: `createDiseaseDef` · since 1.0 · permission: `ProblemDefEdit`
 
@@ -266,7 +348,7 @@ Operation: `createDiseaseDef` · since 1.0 · permission: `ProblemDefEdit`
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): [DiseaseDefCreate](#diseasedefcreate)
+Request body (`application/json`): [DiseaseDefNew](#diseasedefnew)
 
 | Response | Meaning |
 |---|---|
@@ -274,6 +356,96 @@ Request body (`application/json`): [DiseaseDefCreate](#diseasedefcreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `PUT /diseasedefs`
+
+**Save the problem definitions as a whole.**
+
+As the program's Problems window saves. Each problem added, changed or deleted is one line of the security log; a new order alone is none. `ItemOrder` is each item's place. An item with its key is that row, one without is new, and a row left out is deleted. Everything is checked before the first write, and an error names its item by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. `409` `in_use` when a row left out is in use. The answer is the list as stored, in the order sent. Should a save stop part-way, the list has changed: the same request is then refused with `412`, and never adds a row twice.
+
+Operation: `replaceDiseaseDefs` · since 1.0 · permission: `ProblemDefEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [DiseaseDefWholeListUpdate](#diseasedefwholelistupdate)
+
+| Response | Meaning |
+|---|---|
+| `200` | The list as stored. (application/json: [DiseaseDefWholeList](#diseasedefwholelist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /diseasedefs/All`
+
+**All problem definitions at once, with one ETag.**
+
+Every one of the problem definitions, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is what `replaceDiseaseDefs` takes. `409` `list_too_large` above 1,000.
+
+Operation: `getAllDiseaseDefs` · since 1.0 · permission: any signed-in user
+
+| Response | Meaning |
+|---|---|
+| `200` | The whole list. (application/json: [DiseaseDefWholeList](#diseasedefwholelist)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `default` | An error. |
+
+### `POST /diseasedefs/FillSnomedCodes`
+
+**Give the problem definitions with an ICD-9 code their SNOMED CT code.**
+
+Each definition with an ICD-9 code and no SNOMED CT code gets the one the program's table maps it to exactly. One line of the security log, also when nothing changed.
+
+Operation: `fillDiseaseDefSnomedCodes` · since 1.0 · permission: `ProblemDefEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | Filled. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /diseasedefs/Merge`
+
+**Merge one problem definition into another.**
+
+Everything that uses `FromNum` moves to `IntoNum`: patients' problems, prescription alerts, education resources, family history, reminder rules, decision support triggers and the practice's "no problems" setting. Then `FromNum` is deleted and the list numbered again. The kept definition does not change. A patient who had both keeps both rows; the answer counts them. A merge that stops part-way is finished by the same request. 400 when the two are the same.
+
+Operation: `mergeDiseaseDefs` · since 1.0 · permission: `ProblemDefEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What moved. (application/json: [DiseaseDefMergeResult](#diseasedefmergeresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -300,6 +472,8 @@ Operation: `getDiseaseDef` · since 1.0 · permission: any signed-in user
 
 **Update a problem definition: only the fields sent change.**
 
+The name must not be blank; names may repeat, as in the program. Enters the security log.
+
 Operation: `updateDiseaseDef` · since 1.0 · permission: `ProblemDefEdit`
 
 | Parameter | In | Type | Notes |
@@ -324,7 +498,7 @@ Request body (`application/json`): [DiseaseDefUpdate](#diseasedefupdate)
 
 **Delete a problem definition.**
 
-Refused with 409 while patients, education resources, family history or practice settings use it; hide it instead.
+Refused with 409 `in_use` while patients, education resources, family history or the practice's "no problems" setting use it; hide it instead, or merge it into another. Enters the security log.
 
 Operation: `deleteDiseaseDef` · since 1.0 · permission: `ProblemDefEdit`
 
@@ -390,6 +564,31 @@ Request body (`application/json`): [DiseaseCreate](#diseasecreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /diseases/Reconcile`
+
+**Bring a patient's active problems in step with a reconciled list.**
+
+As the program's reconciliation with a received summary of care: every active row of the patient that is not on the list is set inactive, its dates unchanged, and the new ones are added. A row with the same definition as one on the list, or whose definition has the same SNOMED CT code, stays too. A new problem takes the first definition with its `SnomedCode` (as SNOMED CT, ICD-9 or ICD-10 code), or without a code the one of its name; it is made from `DiseaseName` when there is none. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added or stopped enters the security log. Everything is checked before the first write; a request that stops part-way can be sent again, with what is still new.
+
+Operation: `reconcilePatientProblems` · since 1.0 · permission: `PatProblemListEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The patient's active problems. (application/json: [ReconciledProblems](#reconciledproblems)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /diseases/{DiseaseNum}`
 
 **Get one problem.**
@@ -412,7 +611,7 @@ Operation: `getDisease` · since 1.0 · permission: `ChartModule` or `FamilyModu
 
 **Update a problem: only the fields sent change.**
 
-Mark a problem resolved or inactive (with `DateStop`) rather than deleting it. Refused with 409 if its new dates no longer cover a vital-sign record linked to it as a pregnancy.
+Mark a problem resolved or inactive (with `DateStop`) rather than deleting it. Refused with 409 `pregnancy_exams` if its new dates no longer cover a vital-sign record linked to it as a pregnancy; `Problem.PregnancyExams` counts those records and lists their dates.
 
 Operation: `updateDisease` · since 1.0 · permission: `PatProblemListEdit`
 
@@ -438,7 +637,7 @@ Request body (`application/json`): [DiseaseUpdate](#diseaseupdate)
 
 **Delete a problem.**
 
-Refused with 409 while a vital-sign record links it.
+Refused with 409 `pregnancy_exams` while a vital-sign record links it; `Problem.PregnancyExams` counts them and lists their dates.
 
 Operation: `deleteDisease` · since 1.0 · permission: `PatProblemListEdit`
 
@@ -454,6 +653,34 @@ Operation: `deleteDisease` · since 1.0 · permission: `PatProblemListEdit`
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /diseases/{DiseaseNum}/Convert`
+
+**Give a problem entered as Other its listed definition.**
+
+For a row whose definition is named Other (any case), as an import makes from what a patient typed: it gets the definition sent, and its `PatNote` (the typed text) is cleared unless `KeepText`. With `Merge` the row is set inactive, for a patient who has an active one of that definition already; that one stays. It keeps its status and dates otherwise. Refused with 409 `pregnancy_exams` as `updateDisease` is. The security log names the typed text and the definition. 409 `not_other` when the row's definition is not Other; 422 when the definition sent is.
+
+Operation: `convertPatientProblem` · since 1.0 · permission: `PatProblemListEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DiseaseNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The converted row. (application/json: [Disease](#disease)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
@@ -982,6 +1209,31 @@ Request body (`application/json`): [MedicationPatCreate](#medicationpatcreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /medicationpats/Reconcile`
+
+**Bring a patient's active medications in step with a reconciled list.**
+
+As the program's reconciliation with a received summary of care: every active row of the patient that is not on the list is stopped with yesterday's date, and the new ones are added. A row of the same medication with the same RxNorm code as one on the list stays too. A new medication is the first one in the practice's list with its `RxCui`, or without a code the one of its name (any case); when there is none it is made from `MedDescript`, its own generic; its provider is none, so it does not count as an order. The reconciliation is recorded as a measure event. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added or stopped enters the security log. Everything is checked before the first write; a request that stops part-way can be sent again, with what is still new.
+
+Operation: `reconcilePatientMedications` · since 1.0 · permission: `PatMedicationListEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The patient's active medications. (application/json: [ReconciledMedications](#reconciledmedications)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /medicationpats/{MedicationPatNum}`
 
 **Get one patient medication.**
@@ -1075,7 +1327,7 @@ Operation: `listMedications` · since 1.0 · permission: any signed-in user
 
 **Create a medication.**
 
-A brand names its generic (`GenericNum`); a medication given without one is its own generic. Notes belong on the generic.
+A brand names its generic (`GenericNum`); a medication given without one is its own generic. Notes belong on the generic: a brand's are not stored. In a practice set to the United States, an RxNorm code another medication has is refused (409 `rxnorm_in_use`).
 
 Operation: `createMedication` · since 1.0 · permission: `MedicationDefEdit`
 
@@ -1091,6 +1343,81 @@ Request body (`application/json`): [MedicationCreate](#medicationcreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /medications/FindOrCreate`
+
+**Get the medication with an RxNorm code, made when there is none.**
+
+The first medication with the code. When there is none it is made, its own generic, named as the practice's RxNorm table names the code; 422 `unknown_code` when the table does not have it.
+
+Operation: `findOrCreateMedication` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The medication. (application/json: [Medication](#medication)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /medications/Import`
+
+**Add the medications of a file the client read.**
+
+In the order sent, generics before their brands. A row is skipped when one medication has its name, generic, RxNorm code, and its notes when it has any. `GenericName` names the generic, one there is or one of an earlier row; a medication whose generic is not found is its own. One line of the security log.
+
+Operation: `importMedications` · since 1.0 · permission: `MedicationDefEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | Imported. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /medications/Merge`
+
+**Merge one medication into another.**
+
+Everything that uses `FromNum` moves to `IntoNum`: allergy definitions, education resources, its brands' generic, patients' medications (with the kept one's RxNorm code), prescription alerts, reminder rules, decision support triggers and the practice's "no medications" setting. Then `FromNum` is deleted. A merge that stops part-way is finished by the same request. 409 `has_brands` when `FromNum` is a generic with brands; 400 when the two are the same.
+
+Operation: `mergeMedications` · since 1.0 · permission: `MedicationMerge`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | Merged. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -1117,6 +1444,8 @@ Operation: `getMedication` · since 1.0 · permission: any signed-in user
 
 **Update a medication: only the fields sent change.**
 
+As `createMedication`; patients' rows of the medication take its RxNorm code. Hiding it, or showing it again, enters the security log.
+
 Operation: `updateMedication` · since 1.0 · permission: `MedicationDefEdit`
 
 | Parameter | In | Type | Notes |
@@ -1141,7 +1470,7 @@ Request body (`application/json`): [MedicationUpdate](#medicationupdate)
 
 **Delete a medication.**
 
-Refused with 409 while it is a generic with brands, or a patient's medication, an allergy definition, an education resource, a prescription alert or a practice setting refers to it; hide it instead.
+Refused with 409 `in_use` while it is a generic with brands, or a patient's medication, an allergy definition, an education resource, a prescription alert or the practice's "no medications" setting refers to it; hide it instead.
 
 Operation: `deleteMedication` · since 1.0 · permission: `MedicationDefEdit`
 
@@ -1482,6 +1811,33 @@ Request body (`application/json`): [VitalsignCreate](#vitalsigncreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /vitalsigns/Save`
+
+**Save a vital sign record as the program's window does.**
+
+`VitalsignNum` left out or 0 makes a new one. The body mass index percentile (for ages 3 to 17 on the day taken; -1 otherwise), its code and the code for a weight above or below normal (from age 18) are worked out, the codes only when the practice's code tables have them. With `IsPregnant` the record is linked to the patient's pregnancy: the one it has, else the latest problem active on that day whose definition is a pregnancy, else a new problem of `DiseaseDefNum`, or of the practice's default pregnancy definition, active from that day. 422 `no_pregnancy_def` when neither is there, and 422 `outside_pregnancy` when the day is outside the linked problem's dates. `KeepNotPerformed` false deletes what was recorded as not performed for it. A record that is there needs `If-Match`.
+
+Operation: `saveVitalsign` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The record as stored. (application/json: [Vitalsign](#vitalsign)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
 ### `GET /vitalsigns/{VitalsignNum}`
 
 **Get one vital sign record.**
@@ -1528,6 +1884,8 @@ Request body (`application/json`): [VitalsignUpdate](#vitalsignupdate)
 
 **Delete a vital sign record.**
 
+What was recorded as not performed for it (`EhrNotPerformedNum`) goes with it; a pregnancy it is linked to stays. Enters the security log.
+
 Operation: `deleteVitalsign` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
@@ -1554,7 +1912,7 @@ An allergy attached to a patient and linked to an AllergyDef.
 | Field | Type | Notes |
 |---|---|---|
 | `AllergyNum` | integer (int64) | read-only · Primary key |
-| `AllergyDefNum` | integer (int64), or null | set on create only · refers to `allergydef.AllergyDefNum` · FK to allergydef.AllergyDefNum |
+| `AllergyDefNum` | integer (int64), or null | refers to `allergydef.AllergyDefNum` · FK to allergydef.AllergyDefNum |
 | `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `Reaction` | string | Adverse reaction description. When importing from eForms, this is where the allergy name goes for "Other" when there's no match |
 | `StatusIsActive` | boolean | True if still an active allergy. False helps hide it from the list of active allergies |
@@ -1568,7 +1926,7 @@ Fields for a new Allergy.
 
 | Field | Type | Notes |
 |---|---|---|
-| `AllergyDefNum` | integer (int64), or null | **required** · set on create only · refers to `allergydef.AllergyDefNum` · FK to allergydef.AllergyDefNum |
+| `AllergyDefNum` | integer (int64), or null | **required** · refers to `allergydef.AllergyDefNum` · FK to allergydef.AllergyDefNum |
 | `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `Reaction` | string | Adverse reaction description. When importing from eForms, this is where the allergy name goes for "Other" when there's no match |
 | `StatusIsActive` | boolean | True if still an active allergy. False helps hide it from the list of active allergies |
@@ -1635,6 +1993,7 @@ The Allergy fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
+| `AllergyDefNum` | integer (int64), or null | refers to `allergydef.AllergyDefNum` · FK to allergydef.AllergyDefNum |
 | `Reaction` | string | Adverse reaction description. When importing from eForms, this is where the allergy name goes for "Other" when there's no match |
 | `StatusIsActive` | boolean | True if still an active allergy. False helps hide it from the list of active allergies |
 | `DateAdverseReaction` | string (date), or null | The historical date that the patient had the adverse reaction to this agent |
@@ -1687,6 +2046,41 @@ A list of diseases that can be assigned to patients. Cannot be deleted if in use
 | `SnomedCode` | string | FK to snomed.SnomedCode. Example: 230572002 for diabetic neuropathy. User not allowed to enter any string anymore, must pick from the Snomed table. Some may exist in the databases without linking to a valid Snomed table entry if the ConvertDatabase could find the user typed string in the list of valid SnomedCodes |
 | `Icd10Code` | string | FK to icd10.Icd10Code. Example: E10.1 for 'Type 1 diabetes mellitus with ketoacidosis'. User not allowed to enter any string anymore, must pick one from the Icd10Code table |
 
+### DiseaseDefList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [DiseaseDef](#diseasedef) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### DiseaseDefMergeResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `DiseaseDefNumKept` | integer (int64) |  |
+| `DiseaseNameKept` | string |  |
+| `DiseaseDefNumDiscarded` | integer (int64) |  |
+| `DiseaseNameDiscarded` | string |  |
+| `CountProblemsMoved` | integer | Patients' problems moved. |
+| `CountPatientsWithBoth` | integer | Patients who had both; they keep both rows. |
+| `CountRxAlertsMoved` | integer |  |
+| `CountEduResourcesMoved` | integer |  |
+| `CountFamilyHealthMoved` | integer |  |
+| `CountReminderRulesMoved` | integer |  |
+| `CountCdsTriggersMoved` | integer |  |
+| `IsProblemsIndicateNoneMoved` | boolean | The practice's "no problems" setting named the merged one. |
+| `CountSheetFieldDefsNamingDiscarded` | integer | Sheet fields that name the merged problem; they are left as they are. |
+| `CountEFormFieldDefsNamingDiscarded` | integer | eForm fields that name it; they are left as they are. |
+
+### DiseaseDefNew
+
+All of: [DiseaseDefCreate](#diseasedefcreate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `AllowSameName` | boolean | Add it although another definition has the name. |
+
 ### DiseaseDefCreate
 
 Fields for a new DiseaseDef.
@@ -1699,14 +2093,6 @@ Fields for a new DiseaseDef.
 | `SnomedCode` | string | FK to snomed.SnomedCode. Example: 230572002 for diabetic neuropathy. User not allowed to enter any string anymore, must pick from the Snomed table. Some may exist in the databases without linking to a valid Snomed table entry if the ConvertDatabase could find the user typed string in the list of valid SnomedCodes |
 | `Icd10Code` | string | FK to icd10.Icd10Code. Example: E10.1 for 'Type 1 diabetes mellitus with ketoacidosis'. User not allowed to enter any string anymore, must pick one from the Icd10Code table |
 
-### DiseaseDefList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [DiseaseDef](#diseasedef) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
 ### DiseaseDefUpdate
 
 The DiseaseDef fields to change; fields left out keep their value.
@@ -1718,6 +2104,35 @@ The DiseaseDef fields to change; fields left out keep their value.
 | `ICD9Code` | string | FK to icd9.Icd9Code. Example: 250.00 for diabetes. User not allowed to enter any string anymore, must pick one from the Icd9Code table. Some may exist in the databases without linking to a valid Icd9Code table entry if the ConvertDatabase could not find the user typed string in the list of valid Icd9Codes |
 | `SnomedCode` | string | FK to snomed.SnomedCode. Example: 230572002 for diabetic neuropathy. User not allowed to enter any string anymore, must pick from the Snomed table. Some may exist in the databases without linking to a valid Snomed table entry if the ConvertDatabase could find the user typed string in the list of valid SnomedCodes |
 | `Icd10Code` | string | FK to icd10.Icd10Code. Example: E10.1 for 'Type 1 diabetes mellitus with ketoacidosis'. User not allowed to enter any string anymore, must pick one from the Icd10Code table |
+
+### DiseaseDefWholeList
+
+All problem definitions, hidden ones too, by `ItemOrder`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [DiseaseDef](#diseasedef) | **required** |
+
+### DiseaseDefWholeListUpdate
+
+The problem definitions as they are to be, by `ItemOrder`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [DiseaseDefListItem](#diseasedeflistitem) | **required** |
+
+### DiseaseDefListItem
+
+One of the problem definitions in `replaceDiseaseDefs`: every field it writes, and its key, left out or `null` for a new one.
+
+| Field | Type | Notes |
+|---|---|---|
+| `DiseaseDefNum` | integer (int64), or null | The row's key; left out or `null` for a new one. |
+| `DiseaseName` | string | **required** |
+| `IsHidden` | boolean | **required** · If hidden, the disease will still show on any patient that it was previously attached to, but it will not be available for future patients |
+| `ICD9Code` | string | **required** · FK to icd9.Icd9Code. Example: 250.00 for diabetes. User not allowed to enter any string anymore, must pick one from the Icd9Code table. Some may exist in the databases without linking to a valid Icd9Code table entry if the ConvertDatabase could not find the user typed string in the list of valid Icd9Codes |
+| `SnomedCode` | string | **required** · FK to snomed.SnomedCode. Example: 230572002 for diabetic neuropathy. User not allowed to enter any string anymore, must pick from the Snomed table. Some may exist in the databases without linking to a valid Snomed table entry if the ConvertDatabase could find the user typed string in the list of valid SnomedCodes |
+| `Icd10Code` | string | **required** · FK to icd10.Icd10Code. Example: E10.1 for 'Type 1 diabetes mellitus with ketoacidosis'. User not allowed to enter any string anymore, must pick one from the Icd10Code table |
 
 ### DiseaseList
 
@@ -2229,6 +2644,30 @@ Links a pharmacy to a clinic, so the clinic's prescriptions offer it.
 | `PharmClinicNum` | integer (int64) | read-only · Primary key |
 | `PharmacyNum` | integer (int64), or null | refers to `pharmacy.PharmacyNum` · FK to pharmacy.PharmacyNum |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
+
+### ReconciledAllergies
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [Allergy](#allergy) | **required** · The active rows as they are now. |
+| `Added` | array of integer (int64) | **required** · The keys of the rows added, in the order sent. |
+| `Stopped` | array of integer (int64) | **required** · The keys of the rows stopped. |
+
+### ReconciledMedications
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [MedicationPat](#medicationpat) | **required** · The active rows as they are now. |
+| `Added` | array of integer (int64) | **required** · The keys of the rows added, in the order sent. |
+| `Stopped` | array of integer (int64) | **required** · The keys of the rows stopped. |
+
+### ReconciledProblems
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [Disease](#disease) | **required** · The active rows as they are now. |
+| `Added` | array of integer (int64) | **required** · The keys of the rows added, in the order sent. |
+| `Stopped` | array of integer (int64) | **required** · The keys of the rows stopped. |
 
 ### RxPat
 

@@ -192,6 +192,28 @@ A way to group a metric's values. Time: `Day`, `Week` (Monday to Sunday), `Month
 | `BookingChannel` |  |
 | `PatientKind` |  |
 
+## AppointmentsMaintenanceCheckName
+
+The program's check, by its method name.
+
+| Value | Stored as |
+|---|---|
+| `AppointmentPlannedDuplicateItemOrderPlanned` |  |
+| `AppointmentsEndingOnDifferentDay` |  |
+| `AppointmentsNoDateOrProcs` |  |
+| `AppointmentsNoPattern` |  |
+| `LabCaseWithInvalidLaboratory` |  |
+| `LaboratoryWithInvalidSlip` |  |
+| `OperatoryInvalidReference` |  |
+| `ProviderHiddenOnAppointmentView` |  |
+| `ScheduleOpsInvalidScheduleNum` |  |
+| `SchedulesBlockoutStopBeforeStart` |  |
+| `SchedulesDeleteDuplicateBlockouts` |  |
+| `SchedulesDeleteHiddenProviders` |  |
+| `SchedulesDeleteProvClosed` |  |
+| `SchedulesDeleteShort` |  |
+| `UnscheduledApptsWithInvalidOpNum` |  |
+
 ## ApptFieldType
 
 
@@ -739,7 +761,7 @@ How a payer is reached. `Electronic` covers any electronic means the implementat
 
 ## ClearinghouseFailureClass
 
-What kind of failure an electronic part had on a payer's site, decided from the evidence the implementation saw (`ClearinghouseFailureEvidence`), never from a guess (decision 2026-12-16). Retrying every failure alike would retry the implementation's own faults for nothing, so each class is handled by its own rule:  \| Class \| Evidence \| What happens \| \|---\|---\|---\| \| `SiteDown` \| The site answered with a status of 500 or more, or 503 with its maintenance page; a request to the site's host failed (name lookup, connection, TLS, reset); the site's own error answer; the site's known outage notice \| Retried by software at the next pass that finds the site up (a light probe of the site's first page says when); the part waits (`WaitingFor` `Site`). No alert for a person under an hour; a site down longer raises a `ProviderDown` alert (code `site_down.<adapter>`), resolved on its own when the site is back \| \| `WorkflowFault` \| A step's expected page, element or answer did not come while the site answered every other request normally; an answer in a shape the implementation cannot read; a step out of order; the site changed its pages \| **Not retried.** An `AdapterBroken` alert goes to the developer, with the step's name, the component's version and the statuses seen (shapes and numbers only, never page text). The parts of that site and kind of work wait (`WaitingFor` `WorkflowFix`). Once the fix ships (the component's version changes, or the alert is resolved), each is retried once, oldest first, at the site's pace; failing the same way again goes back to the developer \| \| `WorkerFault` \| The implementation's own machine: its display, the browser's start or its control connection \| Not retried until the component has restarted cleanly; then once (`WaitingFor` `WorkerRestart`). Twice in a row raises an `AdapterBroken` alert (code `worker_fault`) for the developer \| \| `Undecided` \| A wait timed out and no site error was seen \| Never left so: the implementation probes the site at once. Down, the class becomes `SiteDown`; up and showing its usual landmark, `WorkflowFault`. The same step failing for two different claims while the site is up is `WorkflowFault`, whatever the probe said. A part shows `Undecided` only while its probe runs \| \| `NeedsPerson` \| The site refused the sign-in, asked for a code nobody sent or for terms to be accepted (an intervention) \| A person, as before (`/clearinghouse/interventions`) \| \| `PayerRefused` \| The payer refused the claim (a refusal answer was read) \| A person: the claim is corrected and sent again \| \| `MayBeWithPayer` \| The part may have reached the payer (`MayBeWithPayer` `true`) \| Looked for in the site's recent claims first, where the site lists them (`ClearinghouseRecentClaimsCheck`): found, the part is `Confirmed` with the site's claim number; not found after the site's listing delay, it is known not to be with the payer (`MayBeWithPayer` `false`) and takes the class its evidence gives. Where the site lists nothing, a person decides (`retryClearinghouseDelivery`, after the warning) \|  A failure only the payer's site could cause but that needs the implementation changed (the site redesigned a page) is `WorkflowFault`: only a fix helps. A person may still retry any failed part by hand (`retryClearinghouseDelivery`); that is not refused because software would wait.  **Software retries only while the API owns the claims area.** The retries above (`SiteDown`, `WorkflowFault`, `WorkerFault`, and a part the recent-claims check found not with the payer) are made by the implementation only while the Open PMS program's setting **Legacy Open Dental claims** (`ClaimsLegacyProgram`, `forksetting`) is off. While it is on, or the program has no such preference yet, the program owns the claims area and its sending: the class, evidence and version are still recorded and the recent-claims check still looks, but a failed part waits for a person (`retryClearinghouseDelivery`), as before, and `WaitingFor` is null on it.
+What kind of failure an electronic part had on a payer's site, decided from the evidence the implementation saw (`ClearinghouseFailureEvidence`), never from a guess (decision 2026-12-16). Retrying every failure alike would retry the implementation's own faults for nothing, so each class is handled by its own rule:  \| Class \| Evidence \| What happens \| \|---\|---\|---\| \| `SiteDown` \| The site answered with a status of 500 or more, or 503 with its maintenance page; a request to the site's host failed (name lookup, connection, TLS, reset); the site's own error answer; the site's known outage notice \| Retried by software at the next pass that finds the site up (a light probe of the site's first page says when); the part waits (`WaitingFor` `Site`). No alert for a person under an hour; a site down longer raises a `ProviderDown` alert (code `site_down.<adapter>`), resolved on its own when the site is back \| \| `WorkflowFault` \| A step's expected page, element or answer did not come while the site answered every other request normally; an answer in a shape the implementation cannot read; a step out of order; the site changed its pages \| **Not retried.** An `AdapterBroken` alert goes to the developer, with the step's name, the component's version and the statuses seen (shapes and numbers only, never page text). The parts of that site and kind of work wait (`WaitingFor` `WorkflowFix`). Once the fix ships (the component's version changes, or the alert is resolved), each is retried once, oldest first, at the site's pace; failing the same way again goes back to the developer \| \| `WorkerFault` \| The implementation's own machine: its display, the browser's start or its control connection \| Not retried until the component has restarted cleanly; then once (`WaitingFor` `WorkerRestart`). Twice in a row raises an `AdapterBroken` alert (code `worker_fault`) for the developer \| \| `Undecided` \| A wait timed out and no site error was seen \| Never left so: the implementation probes the site at once. Down, the class becomes `SiteDown`; up and showing its usual landmark, `WorkflowFault`. The same step failing for two different claims while the site is up is `WorkflowFault`, whatever the probe said. A part shows `Undecided` only while its probe runs \| \| `NeedsPerson` \| The site refused the sign-in, asked for a code nobody sent or for terms to be accepted (an intervention) \| A person, as before (`/clearinghouse/interventions`) \| \| `PayerRefused` \| The payer refused the claim (a refusal answer was read) \| A person: the claim is corrected and sent again \| \| `MayBeWithPayer` \| The part may have reached the payer (`MayBeWithPayer` `true`) \| Looked for in the site's recent claims first, where the site lists them (`ClearinghouseRecentClaimsCheck`): found, the part is `Confirmed` with the site's claim number; not found after the site's listing delay, it is known not to be with the payer (`MayBeWithPayer` `false`) and takes the class its evidence gives. Where the site lists nothing, a person decides (`retryClearinghouseDelivery`, after the warning) \|  A failure only the payer's site could cause but that needs the implementation changed (the site redesigned a page) is `WorkflowFault`: only a fix helps. A person may still retry any failed part by hand (`retryClearinghouseDelivery`); that is not refused because software would wait.  **Software retries only while the API owns the claims area.** The retries above (`SiteDown`, `WorkflowFault`, `WorkerFault`, and a part the recent-claims check found not with the payer) are made by the implementation only while the Open PMS program's setting **Legacy Open Dental claims** (`ClaimsLegacyProgram`, `forksetting`) is off. While it is on, or the program has no such preference yet, the program owns the claims area and its sending: the class, evidence and version are still recorded and the recent-claims check still looks, but a failed part waits for a person (`retryClearinghouseDelivery`), as before, and `WaitingFor` is null on it. The same holds while the API owns the area and the program sends (`getClaimsOwner`, `SendingOnly`).
 
 | Value | Stored as |
 |---|---|
@@ -3247,6 +3269,26 @@ Value sets for interventions. This will limit the codes in FormInterventionEdit 
 | `Normal` | 2 |
 | `Above` | 3 |
 
+## LegacyRequestKind
+
+The requests of the program's own connections that are not a claim's send. Feature `ClaimsLegacySending`. Those of Canada's network will be added when it is served.
+
+| Value | Stored as |
+|---|---|
+| `ClaimValidation` |  |
+| `Eligibility270` |  |
+
+## LegacySendState
+
+Feature `ClaimsLegacySending`. `Sending`: begun, its result awaited until `DateTimeExpected`. `Unknown`: the program could not tell, or no result came by then; a person or evidence settles it. `Sent`, `NotSent`: settled. A send of several claims is `Sending` or `Unknown` while one of its claims is, then `Sent` when one of them went.
+
+| Value | Stored as |
+|---|---|
+| `Sending` |  |
+| `Unknown` |  |
+| `Sent` |  |
+| `NotSent` |  |
+
 ## LogSources
 
 Known entities that create security logs.
@@ -3754,6 +3796,19 @@ Payment plan debit charge types. Used to keep track of payment splits made towar
 | `Voided` |  |
 | `Refunded` |  |
 | `PartiallyRefunded` |  |
+
+## PerioReadingKind
+
+
+
+| Value | Stored as |
+|---|---|
+| `Mobility` |  |
+| `Furcation` |  |
+| `GingMargin` |  |
+| `MGJ` |  |
+| `Probing` |  |
+| `BleedSupPlaqCalc` |  |
 
 ## PerioSequenceType
 
@@ -5153,6 +5208,31 @@ A code system of Other Procedure Codes. New codes go in the category `CDHA`, `DA
 | `Ramq` |  |
 | `Cda` |  |
 
+## ProceduresMaintenanceCheckName
+
+The program's check, by its method name.
+
+| Value | Stored as |
+|---|---|
+| `GroupNoteWithInvalidAptNum` |  |
+| `GroupNoteWithInvalidProcStatus` |  |
+| `ProcedurecodeCategoryNotSet` |  |
+| `ProcedurecodeFixDuplicateProcedureCodes` |  |
+| `ProcedurecodeInvalidPaintType` |  |
+| `ProcedurecodeInvalidProvNum` |  |
+| `ProcedurelogAttachedToApptWithProcStatusDeleted` |  |
+| `ProcedurelogAttachedToWrongApptDate` |  |
+| `ProcedurelogAttachedToWrongAppts` |  |
+| `ProcedurelogBaseUnitsZero` |  |
+| `ProcedurelogCodeNumInvalid` |  |
+| `ProcedurelogFixInvalidToothranges` |  |
+| `ProcedurelogLabAttachedToDeletedProc` |  |
+| `ProcedurelogToothNums` |  |
+| `ProcedurelogUnitQtyZero` |  |
+| `ProcedurelogWithInvalidAptNum` |  |
+| `ProcedurelogWithInvalidClinicNum` |  |
+| `ProcedurelogWithInvalidProvNum` |  |
+
 ## ProcessStat
 
 
@@ -5934,7 +6014,7 @@ How a value is written: `Integer` a JSON integer; `Boolean`; `Duration` an `HH:M
 
 ## SystemSettingsPart
 
-The part a setting belongs to. `Analytics` holds when and how far back the metrics are refreshed. `Recalls` holds the automatic switch between the practice's Prophy and Perio recall (`Recalls.SwitchProphyPerio`, a Boolean, off until the practice turns it on, changed with `Setup`), which `synchRecalls` applies (decision 2026-12-12). `Scheduling` holds the constants of the booking rules; its policies are the rules themselves (`/scheduling/rules`). `Workflow` also holds `Workflow.CobRule.SetFromPayer` (a Boolean, on by default, changed with `WorkflowSetup`): whether a plan's COB rule is set from a payer's site when an eligibility answer from that site names the plan's coordination of benefits rule and it differs from the plan's, or only an alert raised (decision 2026-12-19). `Workflow` holds too the claims dated on the seat (feature `ClaimSeatDate` on `/claims`, decision 2026-12-19; `createClaimsFromProcedures`), changed with `WorkflowSetup`, under the group "Claims dated on the seat": `Workflow.SeatDate.Payers` (a `Choice`: `Recognised`, the default, the payers the implementation itself recognises as dating these claims on the delivery, with the carriers of `Workflow.SeatDate.Carriers` added; `Listed`, only the carriers of `Workflow.SeatDate.Carriers`; `Off`, no new claim is held; a claim already waiting, or one of a carrier taken off the list, keeps waiting and is released by its seat as before); `Workflow.SeatDate.Carriers` (a `ReferenceList` of `Carrier`, empty by default); `Workflow.SeatDate.RecognisedCarriers` (`Derived`, a `ReferenceList` of `Carrier`: the practice's carriers the implementation recognises now, so staff see what `Recognised` means); `Workflow.SeatDate.CodeGroups` (a `ProcedureCodeGroups`: which seat codes release which preparation codes, default below); and `Workflow.SeatDate.NotBookedDays` (an `Integer` of days, 1 to 365, default 14: a held claim with no seat appointment booked this many days after its preparation, or after a person chose to keep waiting, raises the not-booked alert). A claim follows the rule when its coverage's carrier is one of those the setting names. The default code groups, each a name, the preparation codes it holds and the seat codes that release them, written with the program's own no-fee codes (a practice edits them and adds its own): *Crowns*, D2710-D2794, D6058-D6067, D6082-D6084, D6086-D6088, D6094, D6097 and the implant abutments D6056, D6057, released by N4118, N4119 or N4136; *Bridges*, D6205-D6252, D6545-D6549, D6600-D6634, D6710-D6792, D6794, D6068-D6077, D6098, D6099, D6120-D6123, D6194, D6195, released by N4127; *Dentures and partials*, D5110-D5140, D5211-D5228, D5282-D5286 and the implant-supported dentures D6110-D6117, released by N4120 or N4121; *Veneers*, D2960-D2962, released by N4108; *Cast posts and cores*, D2952, D2953, released by N4106. Interim (provisional) codes placed on the preparation day are left out (decision 2026-12-19, "Claims dated on the seat: the open questions"). `Workflow` holds too the plan's deductibles and maximums from the payer (feature `BenefitSync` on `/workflow/jobs`, decision 2026-12-20), changed with `WorkflowSetup`, under the group "Plan amounts from the payer": `Workflow.BenefitSync.SetFromPayer` (a Boolean, on by default: a plan's general annual maximums and deductibles are written to those an eligibility answer from a payer's site states; off, only the alert `benefit_differs.<PlanNum>`); `Workflow.BenefitSync.Network` (a `Choice`: `InNetwork`, the default, or `OutOfNetwork`: which network's amount is written when the answer states both); and `Workflow.BenefitSync.SharedPlans` (a `Choice`: `SplitOff`, the default, a plan other subscriptions share is left as it is and the read's subscription gets its own copy with the payer's amounts or COB rule; `AlertOnly`, only the alert `benefit_differs.<PlanNum>`, and the COB rule's `cob_rule_differs.<PlanNum>`). `Workflow` holds too the payer's history and frequency limits (feature `PayerHistory` on `/workflow/jobs`, decision 2026-12-19; `listWorkflowJobTypes`, "The payer's history and frequency limits"), changed with `WorkflowSetup`, under the group "Payer history and frequency limits": `Workflow.PayerHistory.Enabled` (a Boolean, on by default); `Workflow.PayerHistory.AtBooking` (a Boolean, on: read when an appointment is booked or moved); `Workflow.PayerHistory.BookingMinutes` (an `Integer` of minutes, 5 to 1440, default 15: how often the booking pass runs); `Workflow.PayerHistory.DaysBefore` (an `Integer` of days, 0 to 14, default 2: read again this many days before the visit; 0 for no second read); `Workflow.PayerHistory.CheckByHandDaysBefore` (an `Integer` of days, 0 to 14, default 1: when no usable answer is read by this many days before the visit, the alert `payer_history_unread.<AptNum>` asks staff to check by hand); `Workflow.PayerHistory.SetLimits` (a `Choice`: `Set`, the default, a plan's frequency and age limits are set to the payer's, noted on the plan, and the `Info` alert `frequency_set.<PlanNum>` says so; `AlertOnly`, only the alert `frequency_differs.<PlanNum>`); `Workflow.PayerHistory.Cover` (a `Choice`: `Override`, the default, a limit Open PMS cannot hold sets the planned procedure's insurance estimate to $0 with a remark; `AlertOnly`, the estimate stays and the line is one to check); and `Workflow.PayerHistory.Codes` (a `TextList` of procedure codes and ranges written as `D0270-D0277`, compared as text, both ends of the same length: the procedures whose history and limits are read; default radiographs D0210, D0220, D0230, D0270-D0277, D0330, D0367; exams D0120, D0140, D0145, D0150, D0180; cleanings D1110, D1120, D4910; fluoride and sealants D1206, D1208, D1351; crowns D2710-D2799; scaling and root planing D4341, D4342). `Workflow` also holds `Workflow.Reminders.DirectionsLink` (Text, an `https://` address or empty, changed with `WorkflowSetup`): the link an appointment reminder gives for directions to the practice, a maps search for the practice's name and address when empty (decision 2026-12-20).
+The part a setting belongs to. `Analytics` holds when and how far back the metrics are refreshed. `Recalls` holds the automatic switch between the practice's Prophy and Perio recall (`Recalls.SwitchProphyPerio`, a Boolean, off until the practice turns it on, changed with `Setup`), which `synchRecalls` applies (decision 2026-12-12). `Scheduling` holds the constants of the booking rules; its policies are the rules themselves (`/scheduling/rules`). `Workflow` also holds `Workflow.CobRule.SetFromPayer` (a Boolean, on by default, changed with `WorkflowSetup`): whether a plan's COB rule is set from a payer's site when an eligibility answer from that site names the plan's coordination of benefits rule and it differs from the plan's, or only an alert raised (decision 2026-12-19). `Workflow` holds too the claims dated on the seat (feature `ClaimSeatDate` on `/claims`, decision 2026-12-19; `createClaimsFromProcedures`), changed with `WorkflowSetup`, under the group "Claims dated on the seat": `Workflow.SeatDate.Payers` (a `Choice`: `Recognised`, the default, the payers the implementation itself recognises as dating these claims on the delivery, with the carriers of `Workflow.SeatDate.Carriers` added; `Listed`, only the carriers of `Workflow.SeatDate.Carriers`; `Off`, no new claim is held; a claim already waiting, or one of a carrier taken off the list, keeps waiting and is released by its seat as before); `Workflow.SeatDate.Carriers` (a `ReferenceList` of `Carrier`, empty by default); `Workflow.SeatDate.RecognisedCarriers` (`Derived`, a `ReferenceList` of `Carrier`: the practice's carriers the implementation recognises now, so staff see what `Recognised` means); `Workflow.SeatDate.CodeGroups` (a `ProcedureCodeGroups`: which seat codes release which preparation codes, default below); and `Workflow.SeatDate.NotBookedDays` (an `Integer` of days, 1 to 365, default 14: a held claim with no seat appointment booked this many days after its preparation, or after a person chose to keep waiting, raises the not-booked alert). A claim follows the rule when its coverage's carrier is one of those the setting names. The default code groups, each a name, the preparation codes it holds and the seat codes that release them, written with the program's own no-fee codes (a practice edits them and adds its own): *Crowns*, D2710-D2794, D6058-D6067, D6082-D6084, D6086-D6088, D6094, D6097 and the implant abutments D6056, D6057, released by N4118, N4119 or N4136; *Bridges*, D6205-D6252, D6545-D6549, D6600-D6634, D6710-D6792, D6794, D6068-D6077, D6098, D6099, D6120-D6123, D6194, D6195, released by N4127; *Dentures and partials*, D5110-D5140, D5211-D5228, D5282-D5286 and the implant-supported dentures D6110-D6117, released by N4120 or N4121; *Veneers*, D2960-D2962, released by N4108; *Cast posts and cores*, D2952, D2953, released by N4106. Interim (provisional) codes placed on the preparation day are left out (decision 2026-12-19, "Claims dated on the seat: the open questions"). `Workflow` holds too the plan's deductibles and maximums from the payer (feature `BenefitSync` on `/workflow/jobs`, decision 2026-12-20), changed with `WorkflowSetup`, under the group "Plan amounts from the payer": `Workflow.BenefitSync.SetFromPayer` (a Boolean, on by default: a plan's general annual maximums and deductibles are written to those an eligibility answer from a payer's site states; off, only the alert `benefit_differs.<PlanNum>`); `Workflow.BenefitSync.Network` (a `Choice`: `InNetwork`, the default, or `OutOfNetwork`: which network's amount is written when the answer states both); and `Workflow.BenefitSync.SharedPlans` (a `Choice`: `SplitOff`, the default, a plan other subscriptions share is left as it is and the read's subscription gets its own copy with the payer's amounts or COB rule; `AlertOnly`, only the alert `benefit_differs.<PlanNum>`, and the COB rule's `cob_rule_differs.<PlanNum>`). `Workflow` holds too the payer's history and frequency limits (feature `PayerHistory` on `/workflow/jobs`, decision 2026-12-19; `listWorkflowJobTypes`, "The payer's history and frequency limits"), changed with `WorkflowSetup`, under the group "Payer history and frequency limits": `Workflow.PayerHistory.Enabled` (a Boolean, on by default); `Workflow.PayerHistory.AtBooking` (a Boolean, on: read when an appointment is booked or moved); `Workflow.PayerHistory.BookingMinutes` (an `Integer` of minutes, 5 to 1440, default 15: how often the booking pass runs); `Workflow.PayerHistory.DaysBefore` (an `Integer` of days, 0 to 14, default 2: read again this many days before the visit; 0 for no second read); `Workflow.PayerHistory.CheckByHandDaysBefore` (an `Integer` of days, 0 to 14, default 1: when no usable answer is read by this many days before the visit, the alert `payer_history_unread.<AptNum>` asks staff to check by hand); `Workflow.PayerHistory.SetLimits` (a `Choice`: `Set`, the default, a plan's frequency and age limits are set to the payer's, noted on the plan, and the `Info` alert `frequency_set.<PlanNum>` says so; `AlertOnly`, only the alert `frequency_differs.<PlanNum>`); `Workflow.PayerHistory.Cover` (a `Choice`: `Override`, the default, a limit Open PMS cannot hold sets the planned procedure's insurance estimate to $0 with a remark; `AlertOnly`, the estimate stays and the line is one to check); and `Workflow.PayerHistory.Codes` (a `TextList` of procedure codes and ranges written as `D0270-D0277`, compared as text, both ends of the same length: the procedures whose history and limits are read; default radiographs D0210, D0220, D0230, D0270-D0277, D0330, D0367; exams D0120, D0140, D0145, D0150, D0180; cleanings D1110, D1120, D4910; fluoride and sealants D1206, D1208, D1351; crowns D2710-D2799; scaling and root planing D4341, D4342). `Workflow` also holds `Workflow.Reminders.DirectionsLink` (Text, an `https://` address or empty, changed with `WorkflowSetup`): the link an appointment reminder gives for directions to the practice, a maps search for the practice's name and address when empty (decision 2026-12-20). `Workflow` holds too `Workflow.LegacySend.ExpectedMinutes` (an `Integer` of minutes, 1 to 1440, default 15, changed with `WorkflowSetup`; feature `ClaimsLegacySending` on `/claims`): how long after `beginLegacyClaimSend` the program's result is awaited before the send counts as not known (decision 2026-12-23).
 
 | Value | Stored as |
 |---|---|

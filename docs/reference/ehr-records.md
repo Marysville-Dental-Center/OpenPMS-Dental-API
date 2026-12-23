@@ -755,7 +755,9 @@ Operation: `listFamilyHealths` · since 1.0 · permission: `ChartModule`
 
 **Create a family health history entry.**
 
-Operation: `createFamilyHealth` · since 1.0 · permission: `PatFamilyHealthEdit`
+Each entry added, changed or deleted enters the security log.
+
+Operation: `createFamilyHealth` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -795,7 +797,7 @@ Operation: `getFamilyHealth` · since 1.0 · permission: `ChartModule`
 
 **Update a family health history entry: only the fields sent change.**
 
-Operation: `updateFamilyHealth` · since 1.0 · permission: `PatFamilyHealthEdit`
+Operation: `updateFamilyHealth` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -819,7 +821,7 @@ Request body (`application/json`): [FamilyHealthUpdate](#familyhealthupdate)
 
 **Delete a family health history entry.**
 
-Operation: `deleteFamilyHealth` · since 1.0 · permission: `PatFamilyHealthEdit`
+Operation: `deleteFamilyHealth` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1185,12 +1187,12 @@ The Encounter fields to change; fields left out keep their value.
 
 ### FamilyHealth
 
-A problem (`DiseaseDefNum`) of a relative of the patient, by relationship and an optional name; the relative is usually not a patient.
+A problem (`DiseaseDefNum`) of a relative of the patient, by relationship and name; the relative is usually not a patient.
 
 | Field | Type | Notes |
 |---|---|---|
 | `FamilyHealthNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `Relationship` | [FamilyRelationship](enums.md#familyrelationship) |  |
 | `DiseaseDefNum` | integer (int64), or null | refers to `diseasedef.DiseaseDefNum` · FK to diseasedef.DiseaseDefNum, which will have a SnoMed associated with it |
 | `PersonName` | string | Name of the family member |
@@ -1201,10 +1203,10 @@ Fields for a new FamilyHealth.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `Relationship` | [FamilyRelationship](enums.md#familyrelationship) | **required** |
 | `DiseaseDefNum` | integer (int64), or null | **required** · refers to `diseasedef.DiseaseDefNum` · FK to diseasedef.DiseaseDefNum, which will have a SnoMed associated with it |
-| `PersonName` | string | Name of the family member |
+| `PersonName` | string | **required** · Name of the family member |
 
 ### FamilyHealthList
 
@@ -1220,7 +1222,6 @@ The FamilyHealth fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `Relationship` | [FamilyRelationship](enums.md#familyrelationship) |  |
 | `DiseaseDefNum` | integer (int64), or null | refers to `diseasedef.DiseaseDefNum` · FK to diseasedef.DiseaseDefNum, which will have a SnoMed associated with it |
 | `PersonName` | string | Name of the family member |

@@ -1195,6 +1195,7 @@ Request body (`application/json`): object
 
 Claims, pre-authorizations and other claim types. `Outstanding=true` with `DateSentBefore` gives the follow-up list of claims sent and not paid.
 **The claims area moves to the API whole** (feature `ClaimsArea` on `/claims`, decision 2026-12-16). With the feature listed and the program's setting Legacy Open Dental claims (`forksetting`) off (`getClaimsOwner`), the API is the one writer of `claim`, `claimproc` (every status: estimates included), `claimattach`, `claimattachkind`, `claimtracking`, `claimvalcodelog`, `claimcondcodelog`, `claimsnapshot`, `claimpayment` (its deposit link only), the claims' `etrans` and message texts, `etrans835`, `etrans835attach` and the clearinghouse's batch number: claims are made, validated, sent, resent, retried, printed, edited, split, deleted, tracked and paid through these operations, each the program's own logic step for step (`recomputeClaimEstimates`, `createClaimsFromProcedures`, `validateClaims`, `sendClaims`, `resendClaim`, `retryClaim`, `markClaimsPrinted`, `saveClaimEdit`, `deleteClaimWithProcedures`, `splitClaim`, `saveClaimProc`, `receiveClaimPayment`, `createSupplementalClaimProc`, `setPendingSupplementalClaimProc`, `createClaimPaymentBatch`, `attachClaimsToClaimPayment`, `detachClaimsFromClaimPayment`, `fixInsurancePayments`, `zeroOutClaims`, `updateClaimsCustomTracking`, `assignClaimTrackings`, `attachEraClaim`, `detachEraClaim`, `receiveEraClaim`, `autoProcessEra`, `finalizeEraPayment`, `acknowledgeEras`; and the writers the program's design found besides, added so the area moves whole: `updateEtransNote`, `deleteEra`, `addMissingEraSummaries`, `undoClaimSends`, `updateMultiVisitClaims`, `deleteProcedureClaimProcs`, `saveInsuranceHistoryClaimProcs`, `reassignClaimReferences`, `cancelNewClaim`, `setClaimPaymentRowOrder`, `transferClaimsPayAsTotal`, `transferInsuranceOverpayments`, `detachClaimProcsFromPayPlan`, `runClaimsMaintenanceCheck`, `finalizeClaimPaymentDates`, `splitEraClaim` and `applyNextInsuranceClaims`), and by the workflow jobs `ClaimCreation` and `ClaimSubmission`. The program's windows keep their screens and save through them; estimates the windows show before saving come from `previewClaimEstimates`, so there is one estimate rule, the API's, and the ERA claim payment window's rows from `previewEraClaim`. The API's automatic writes skip a claim another user holds open in Edit Claim (the program's record lock) and take it up at the next run. With the program owning the area, each answers `409` `claims_owned_by_program`. The program's claims code for its other connections stays the program's (the legacy path).
+**The program sends, the API does the rest** (feature `ClaimsLegacySending` on `/claims`, decision 2026-12-23). The setting Legacy Open Dental claims then says only who sends claims and fetches reports: with it on, and the second row `ClaimsLegacySendingOnly` = `1` in `forksetting` (every program on the database leaves the area to the API), the API is the one writer of the area as above, and the program sends through its own connections with two calls: `beginLegacyClaimSend` before it builds the file, `finishLegacyClaimSend` after. `sendClaims` and `resendClaim` then answer `409` `claims_sent_by_program`; `retryClaim`, `markClaimsPrinted`, `markClaimSent` and `requestEligibility` serve as before. Without the row nothing changes: the setting on is the program's area. With the setting off nothing changes either, and the operations of the program's sends answer `409` `claims_sent_by_api`. **A claim being sent,** or of which nobody knows whether it went (`LegacySend` `State` `Sending` or `Unknown`), is not sent, changed or deleted: `409` `claim_being_sent`, naming the claims, from `beginLegacyClaimSend`, `saveClaimEdit`, `updateClaim`, `deleteClaim`, `splitClaim`, `deleteClaimWithProcedures`, `cancelNewClaim`, `undoClaimSends`, `markClaimsPrinted`, `markClaimSent`, `retryClaim`, `releaseClaimSeatHold` and from the delete of its clearinghouse. `updateMultiVisitClaims` leaves such a claim as it is, and `runClaimsMaintenanceCheck` skips and names one its fix would delete or change in status or rows. Payments, ERAs, tracking, notes, estimates and the merges of patients, plans, providers and referrals are not refused; a payment or an ERA of the claim proves that it went. **An older program:** with the setting on and the row there, the area answers `409` `older_program_running`, naming the computers in `detail`, while a computer runs a program that does not know the row (`recordComputerHeartbeat`).
 
 Operation: `listClaims` · since 1.0 · permission: `ClaimView`
 
@@ -1302,11 +1303,151 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /claims/LegacySends`
+
+**List the program's sends of claims.**
+
+Feature `ClaimsLegacySending`. The newest first, at most 1,000; without `State` those still open (`Sending`, `Unknown`).
+
+Operation: `listLegacyClaimSends` · since 1.0 · permission: `ClaimSend` or `ClaimView`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `State` | query | one of `Open`, `All`, `Sending`, `Unknown`, `Sent`, `NotSent` | Only sends in this state; `Open` (the default) for `Sending` and `Unknown`, `All` for every one. |
+| `ClaimNum` | query | integer (int64) | Only sends of this claim, in every state unless `State` is given. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [LegacyClaimSendList](#legacyclaimsendlist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /claims/LegacySends`
+
+**Ask to send claims through one of the program's own connections, before anything is sent.**
+
+Feature `ClaimsLegacySending` on `/claims` (decision 2026-12-23). A claim never goes to its payer twice by itself, also when the program or the computer stops between the payer having it and the API knowing. So the program asks first, then builds and hands over the file, then says what became of it (`finishLegacyClaimSend`). Nothing may leave the computer before this answers `200`.
+**Checks, before any write, in this order.** A refusal refuses the whole batch and names every claim it concerns:
+| Check | Answer | |---|---| | The program sends (`getClaimsOwner`) | `409` `claims_sent_by_api`; `claims_owned_by_program` without the second row; `older_program_running` | | The claims and the clearinghouse are there | `404`; `400` for the clearinghouse | | Its format is not Canada's | `422` `canada_not_served`, until a later feature serves it | | No claim is being sent, or may have gone | `409` `claim_being_sent` | | None waits for its procedures' seat | `409` `claim_seat_held` | | None was sent (`S`), unless `IsResend`, or the last answer to it was a rejection | `409` `already_sent` | | None is held in process (`I`) | `422` `claims_invalid`, "Cannot send a claim with a status of Hold for In Process." | | One clinic, one `MedType`, the one the format takes | `422` `claims_invalid`, in Send Claims' words | | The carrier takes electronic claims, of this order of coverage | `422` `claims_invalid`, in the words of `Context`'s window | | The providers' term dates, unless `IsResend` | `422` `claims_invalid` | | An X12 format: the practice as sender | `422` `claims_invalid`, `X12Sender.GetSender`'s words | | The procedures' attachments, completed by their provider | `409` `attachments_incomplete` | | The next insurance's question, as `sendClaims` asks it | `409` `question`, answered in `Answers` |
+The data a connection's own format needs is the program's to check before it calls.
+**Writes:** the send's own record; the clearinghouse's next batch number, in one statement; each claim's fee as the sum of its rows, and its `CorrectionType` when `AsReplacement`; an `etrans` for each claim (`ClaimSent`, or `Claim_Ren` or `Claim_Ramq` by the format), with the note "Being sent". `ClaimStatus` and the dates sent do not change. The claims' ETags change. Emits `claim.updated` for each.
+**A repeat** with the same `Idempotency-Key` gives the send it began, as it is now, also after the implementation stopped in between. A begin that failed inside the implementation, or stopped before it was answered, sent nothing: it is closed as `NotSent`, its rows removed, and the same request begins anew.
+
+Operation: `beginLegacyClaimSend` · since 1.0 · permission: `ClaimSend` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The send, `Sending`, with its numbers. (application/json: [LegacyClaimSend](#legacyclaimsend)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /claims/LegacySends/{LegacySendNum}`
+
+**Get one of the program's sends of claims.**
+
+Feature `ClaimsLegacySending`.
+
+Operation: `getLegacyClaimSend` · since 1.0 · permission: `ClaimSend` or `ClaimView`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `LegacySendNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [LegacyClaimSend](#legacyclaimsend)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /claims/LegacySends/{LegacySendNum}/Finish`
+
+**Say what became of a send.**
+
+Feature `ClaimsLegacySending`. What the implementation writes, by `Result`, for each claim still open:
+- **`Sent`**: the message text, once, and its number on each `etrans`, whose note is emptied; the claim marked as the
+  program marks a claim sent (`Etranss.SetClaimSentOrPrinted`: `S` unless it is `R` or `I`, `DateSent`, `DateSentOrig` the
+  first time), and `DateResent` for a resend, all with the day the send began; the security log `ClaimSend` in the
+  words of `Context`'s window; the acknowledgment imported; the claim received as no payment where the practice does that
+  (`Claims.ReceiveAsNoPaymentIfNeeded`), and the answer given at `beginLegacyClaimSend` to the next insurance's
+  question carried out. Emits `claim.sent`.
+- **`NotSent`**: the `etrans` rows removed; the claim is as it was, and may be sent again. The batch number stays used.
+  Before it says so the program has removed its file from where something could still send it; if it cannot, the
+  result is `Unknown`.
+- **`Unknown`**: the note "May have been sent", the text if given, and an alert (`claim_legacy_send_unknown.<LegacySendNum>`).
+  A person settles it (`settleLegacyClaimSend`), or evidence does.
+
+**Without a finish** the send becomes `Unknown` at `DateTimeExpected`. The implementation never decides from time alone that a claim did not go. **Evidence** settles an open or unknown send as `Sent` by itself: an acknowledgment of its batch, a 277 or an ERA for the claim, a payment on it.
+**Again, or late:** the same result for a send so settled answers the send as it is and writes nothing twice, but a `MessageText` the send does not have yet is still added. `Sent` after a person said it did not go marks the claim sent all the same, unless it is being sent again, and raises an alert in either case. Any other result for a settled send is `409` `send_settled`, and nothing is written.
+**Large texts:** `MessageText`, `Acknowledgment` and each claim's text take up to 15 MiB of UTF-8 (15,728,640 bytes) each, and the request 48 MiB; larger is `422` `message_too_large` with nothing written, and the same finish without the text is taken.
+
+Operation: `finishLegacyClaimSend` · since 1.0 · permission: `ClaimSend` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `LegacySendNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [LegacyClaimSend](#legacyclaimsend)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /claims/LegacySends/{LegacySendNum}/Settle`
+
+**Say whether claims went of which the program does not know.**
+
+Feature `ClaimsLegacySending`. A person's word after looking with the payer or the clearinghouse. `Sent` writes what `finishLegacyClaimSend` `Sent` writes, without a text, `NotSent` what `NotSent` writes, each with a line in the security log (`ClaimSend`): "Marked as sent by hand after an interrupted send." or "Marked as not sent after an interrupted send." Refused with `409` `send_running` before `DateTimeExpected` while the send is `Sending`, but for the user who began it, on the same computer; with `409` `send_settled` when it is settled already the other way. Settled that way already, the send is answered as it is. Resolves the alert.
+
+Operation: `settleLegacyClaimSend` · since 1.0 · permission: `ClaimSend` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `LegacySendNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [LegacyClaimSend](#legacyclaimsend)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /claims/MaintenanceCheck`
 
 **Run one of the program's database maintenance checks that write the claim tables, as Database Maintenance runs it.**
 
-The checks of the program's Database Maintenance (`DatabaseMaintenances`) whose fixes write the area's tables, each the program's own query and fix, step for step: `Check` counts what it finds and writes nothing; `Fix` writes the program's fix and its maintenance log rows (`dbmlog`, as the check writes them) under the caller. `DatesNoZeros` and `TablesWithClinicNumNegative`, which the program runs over every table, are run here over the area's tables only, and by the program over the rest. A check marked patient-specific in the program (`HasPatNum`) takes `PatNum` as Database Maintenance's patient mode does; a Canadian check (`CanadaClaimProcForWrongPatient`, `EtransInvalidRotResponses`) finds nothing outside Canada, as in the program. The checks that only report (the program's "Manual fix needed") and every breakdown stay the program's: they read. In patient mode (`PatNum`) each check answers as the program's does before any fix where the program stops there ("No insurance plans on file for patient..." or "... cannot be fixed on a patient specific level", `InsPlanInvalidNum` and the checks of the same pattern), fixing nothing where the program fixes nothing (decision 2026-12-17, S23). The answer carries the program's log text with IDs only, never a patient's name. Database Maintenance's permission `Setup` (the family balancer's tools, `SecurityAdmin`, are elsewhere). Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+The checks of the program's Database Maintenance (`DatabaseMaintenances`) whose fixes write the area's tables, each the program's own query and fix, step for step: `Check` counts what it finds and writes nothing; `Fix` writes the program's fix and its maintenance log rows (`dbmlog`, as the check writes them) under the caller. `DatesNoZeros` and `TablesWithClinicNumNegative`, which the program runs over every table, are run here over the area's tables only, and by the program over the rest. A check marked patient-specific in the program (`HasPatNum`) takes `PatNum` as Database Maintenance's patient mode does; a Canadian check (`CanadaClaimProcForWrongPatient`, `EtransInvalidRotResponses`) finds nothing outside Canada, as in the program. The checks that only report (the program's "Manual fix needed") and every breakdown stay the program's: they read. In patient mode (`PatNum`) each check answers as the program's does before any fix where the program stops there ("No insurance plans on file for patient..." or "... cannot be fixed on a patient specific level", `InsPlanInvalidNum` and the checks of the same pattern), fixing nothing where the program fixes nothing (decision 2026-12-17, S23). The answer carries the program's log text with IDs only, never a patient's name. Database Maintenance's permission `Setup` (the family balancer's tools, `SecurityAdmin`, are elsewhere). Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area. Feature `ClaimsLegacySending`: a claim the program is sending, or of which nobody knows whether it went (`LegacySend`), is skipped by a fix that would delete it or change its status or rows, and named in the text.
 
 Operation: `runClaimsMaintenanceCheck` · since 1.0 · permission: `Setup` · billing write (see the proposal, section 8)
 
@@ -1331,7 +1472,7 @@ Request body (`application/json`): object
 
 **Move a multi-visit group's claims between in process and waiting to send, as the program does when the group changes.**
 
-The claim part of the program's multi-visit groups (`ProcMultiVisits`), after the program has written its own `procmultivisit` rows (the chart's): the program reads the group, calls this, and reads the claims back. A pre-authorization is never changed. `Grouped` (`ProcMultiVisits.CreateGroup`): every claim that is `U`, `W` or `H` of a procedure given that is complete in a group in process becomes in process `I`; a group that is not in process changes none. `Changed` (`UpdateGroupForProc`, after a procedure of the group changed status or was deleted; `ProcNums` the group's procedures as the program's list holds them after its change) and `Ungrouped` (Multi-Visit Group's Ungroup, `ProcNums` every procedure the window showed): every claim of those procedures that is `U`, `W`, `I` or `H` and has procedure rows becomes `I` while one of its procedures is complete in a group in process (`IsProcInProcess`); otherwise `W`, or `H` for a claim that is not primary when a primary claim is on the same procedures. For `Changed`, a claim set to `W` or `H` also gets its rows' `ProcDate` (a grouped procedure's the group's latest date, any other the procedure's own) and its `DateService` (the latest row's date for a multi-visit claim, else the last row's), as the program writes them. Answers with the claims changed. Emits `claim.updated` for each. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area (`getClaimsOwner`).
+The claim part of the program's multi-visit groups (`ProcMultiVisits`), after the program has written its own `procmultivisit` rows (the chart's): the program reads the group, calls this, and reads the claims back. A pre-authorization is never changed. `Grouped` (`ProcMultiVisits.CreateGroup`): every claim that is `U`, `W` or `H` of a procedure given that is complete in a group in process becomes in process `I`; a group that is not in process changes none. `Changed` (`UpdateGroupForProc`, after a procedure of the group changed status or was deleted; `ProcNums` the group's procedures as the program's list holds them after its change) and `Ungrouped` (Multi-Visit Group's Ungroup, `ProcNums` every procedure the window showed): every claim of those procedures that is `U`, `W`, `I` or `H` and has procedure rows becomes `I` while one of its procedures is complete in a group in process (`IsProcInProcess`); otherwise `W`, or `H` for a claim that is not primary when a primary claim is on the same procedures. For `Changed`, a claim set to `W` or `H` also gets its rows' `ProcDate` (a grouped procedure's the group's latest date, any other the procedure's own) and its `DateService` (the latest row's date for a multi-visit claim, else the last row's), as the program writes them. Answers with the claims changed. Emits `claim.updated` for each. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area (`getClaimsOwner`). Feature `ClaimsLegacySending`: a claim the program is sending, or of which nobody knows whether it went (`LegacySend`), is left as it is.
 
 Operation: `updateMultiVisitClaims` · since 1.0 · permission: `ChartModule` or `ProcEdit` or `ProcComplEdit` or `ProcDelete` or `TPModule` or `ClaimView` or `InsPayCreate` · billing write (see the proposal, section 8)
 
@@ -1356,7 +1497,9 @@ Request body (`application/json`): object
 
 **Say which component owns the claims area for this database.**
 
-One owner per database (decision 2026-12-16). The program's setting **Legacy Open Dental claims** (`ClaimsLegacyProgram` in `forksetting`, off by default) says which: off, the API owns the whole claims area (its tables listed in the `ClaimsArea` feature) and the program's windows save through these operations; on, the program keeps its own claims code and its own connections, exactly as it had them, and the API's claims operations answer `409` `claims_owned_by_program`, its `ClaimCreation` and `ClaimSubmission` jobs do nothing (each pass recorded as skipped, not missed), while its own clearinghouse still serves a program that sends to it, and `EraPosting` and `ReportImport` still import that clearinghouse's ERAs and reports: a program leaves them to the API wherever these features are listed (corrected 2026-12-22). A database whose program has no such preference yet (a release before the move) is the program's: the API writes no claim until the preference exists and is off. `InFlight` says whether the owner may change now. Read by anyone signed in.
+One owner per database (decision 2026-12-16). The program's setting **Legacy Open Dental claims** (`ClaimsLegacyProgram` in `forksetting`, off by default) says which: off, the API owns the whole claims area (its tables listed in the `ClaimsArea` feature) and the program's windows save through these operations; on, the program keeps its own claims code and its own connections, exactly as it had them, and the API's claims operations answer `409` `claims_owned_by_program`, its `ClaimCreation` and `ClaimSubmission` jobs do nothing (each pass recorded as skipped, not missed), while its own clearinghouse still serves a program that sends to it, and `EraPosting` and `ReportImport` still import that clearinghouse's ERAs and reports: a program leaves them to the API wherever these features are listed (corrected 2026-12-22). A database whose program has no such preference yet (a release before the move) is the program's: the API writes no claim until the preference exists and is off. `InFlight` says whether the owner may change now. Read by anyone signed in. **Who sends** (feature `ClaimsLegacySending`, decision 2026-12-23): `forksetting` may hold a second row, `ClaimsLegacySendingOnly`, which the program's release adds whatever the setting's value; `1` says that every program on the database leaves the area to the API. With it (`SendingOnly`) the setting says only who sends:
+| `ClaimsLegacyProgram` | `ClaimsLegacySendingOnly` | The area | Sending claims, fetching reports | |---|---|---|---| | off | either | the API | the API | | on | no row, or not `1` | the program | the program | | on | `1` | the API | the program |
+In the last case `ClaimCreation` runs, `ClaimSubmission` sends nothing but releases claims waiting for their seat, and `ReportImport` and `EraPosting` import the API clearinghouse's own as before.
 
 Operation: `getClaimsOwner` · since 1.0 · permission: any signed-in user
 
@@ -1373,7 +1516,7 @@ Operation: `getClaimsOwner` · since 1.0 · permission: any signed-in user
 
 **Change which component owns the claims area, when nothing is in flight.**
 
-Sets the program setting `ClaimsLegacyProgram` (`forksetting`), as the program's Setup does through this operation. Refused with `409` `claims_in_flight` while anything of the area is under way in the API: a claim queued or held for sending, a delivery not finished, an ERA posting or report import running (`InFlight` names them), so the two never write at once. Entered in the security log (`Setup`). Emits `claim.owner.updated`.
+Sets the program setting `ClaimsLegacyProgram` (`forksetting`), as the program's Setup does through this operation. Refused with `409` `claims_in_flight` while anything of the area is under way in the API: a claim queued or held for sending, a delivery not finished, an ERA posting or report import running (`InFlight` names them), so the two never write at once. Entered in the security log (`Setup`). Emits `claim.owner.updated`. With the feature `ClaimsLegacySending` (decision 2026-12-23) a claim waiting to send no longer counts, but for one that waits for its procedures' seat: whoever sends next takes the waiting ones. A send of the program under way, or of which nobody knows whether it went, counts (`LegacySendsOpen`).
 
 Operation: `setClaimsOwner` · since 1.0 · permission: `Setup`
 
@@ -1399,7 +1542,7 @@ Request body (`application/json`): object
 
 **Mark claims printed, as the program does after printing their claim forms.**
 
-The client draws and prints the claim form itself (read only); this records it as the program's `Etranss.SetClaimSentOrPrinted` with a printed transaction: an `etrans` per claim, the claim `S` with `DateSent` (and `DateSentOrig` the first time), unless it is received or held in process. A claim with a procedure whose attachments are not completed is refused (`409` `attachments_incomplete`). Each claim printed is then received as no payment, and the next insurance's claims asked about, as `sendClaims` does it (decision 2026-12-16): the question `next_insurance_claims`, answered in `Answers`, before anything is written. Claims printed from that question's `Print` are marked with `AskNextInsurance` false: received as no payment if needed, not asked again, as the program prints them. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area. **A claim waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`).
+The client draws and prints the claim form itself (read only); this records it as the program's `Etranss.SetClaimSentOrPrinted` with a printed transaction: an `etrans` per claim, the claim `S` with `DateSent` (and `DateSentOrig` the first time), unless it is received or held in process. A claim with a procedure whose attachments are not completed is refused (`409` `attachments_incomplete`). Each claim printed is then received as no payment, and the next insurance's claims asked about, as `sendClaims` does it (decision 2026-12-16): the question `next_insurance_claims`, answered in `Answers`, before anything is written. Claims printed from that question's `Print` are marked with `AskNextInsurance` false: received as no payment if needed, not asked again, as the program prints them. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area. **A claim waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).
 
 Operation: `markClaimsPrinted` · since 1.0 · permission: `ClaimSend` · billing write (see the proposal, section 8)
 
@@ -1424,7 +1567,7 @@ Request body (`application/json`): object
 
 **Point the claim tables' references at another plan, subscriber, carrier, provider or referral, as the program's merges and moves do.**
 
-The claims area's part of the program's merges and moves, called by the program after its own part, with the program's statements for the area's columns, step for step: `Plan` (`InsPlans.ChangeReferences`, Combine Plans): `claim.PlanNum`, `claim.PlanNum2`, `claimproc.PlanNum` and `etrans.PlanNum` from `FromNum` to `IntoNum`. `SubscriberPlan` (`InsSubs.SynchPlanNumsForNewPlan`, a subscriber moved to another plan): `FromNum` the subscriber, `IntoNum` its new plan; `claim.PlanNum` where `InsSubNum` is the subscriber, `claim.PlanNum2` where `InsSubNum2` is, `claimproc.PlanNum` and `etrans.PlanNum` (`InsSubNum` not 0) where they differ. `InsHistPlan` (`ClaimProcs.UpdatePlanNumForInsHist`, Edit Insurance Plan's pick from list): the patient's (`PatNum`) insurance history rows (`InsHist`) of plan `FromNum` moved to `IntoNum`. `SubscriberDeleted` (`InsSubs.Delete`, and the rows a cancelled new plan's close deletes): every `claimproc` row of the subscriber `FromNum` deleted, refused with `409` and the program's words while the subscriber has a claim, a claim procedure row that is not an estimate, or an `etrans` (`ValidateNoKeys`). `Carrier` (`Carriers.Combine`): `etrans.CarrierNum` and `etrans.CarrierNum2`. `Provider` (`Providers.Merge`): `claim.ProvTreat`, `claim.ProvBill`, `claim.ReferringProv`, `claim.ProvOrderOverride` and `claimproc.ProvNum`, the claim columns the program's list names. `Referral` (`Referrals.MergeReferrals`): `claim.ReferringProv` and `claim.OrderingReferralNum`. The tables outside the area (appointments, benefits, the blue book, payment plans, referral attachments) stay the program's merge's. Each kind needs the permission its window checks: `InsPlanMerge` (`Plan`), `InsPlanEdit` or `InsPlanChangeSubsc` (`SubscriberPlan`, `InsHistPlan`, `SubscriberDeleted`; with `Context` `PlanRepair`, `SubscriberDeleted` as `InsSubs.ValidatePlanNum` drops a subscriber's rows when its plan is missing, which checks no permission, needs none: any signed-in user, decision 2026-12-17, S26), `InsCarrierCombine` (`Carrier`), `ProviderMerge` (`Provider`), `ReferralMerge` (`Referral`). Answers with the rows changed in each table. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+The claims area's part of the program's merges and moves, called by the program after its own part, with the program's statements for the area's columns, step for step: `Plan` (`InsPlans.ChangeReferences`, Combine Plans): `claim.PlanNum`, `claim.PlanNum2`, `claimproc.PlanNum` and `etrans.PlanNum` from `FromNum` to `IntoNum`. `SubscriberPlan` (`InsSubs.SynchPlanNumsForNewPlan`, a subscriber moved to another plan): `FromNum` the subscriber, `IntoNum` its new plan; `claim.PlanNum` where `InsSubNum` is the subscriber, `claim.PlanNum2` where `InsSubNum2` is, `claimproc.PlanNum` and `etrans.PlanNum` (`InsSubNum` not 0) where they differ. `InsHistPlan` (`ClaimProcs.UpdatePlanNumForInsHist`, Edit Insurance Plan's pick from list): the patient's (`PatNum`) insurance history rows (`InsHist`) of plan `FromNum` moved to `IntoNum`. `SubscriberDeleted` (`InsSubs.Delete`, and the rows a cancelled new plan's close deletes): every `claimproc` row of the subscriber `FromNum` deleted, refused with `409` and the program's words while the subscriber has a claim, a claim procedure row that is not an estimate, or an `etrans` (`ValidateNoKeys`). `Carrier` (`Carriers.Combine`): `etrans.CarrierNum` and `etrans.CarrierNum2`. `Provider` (`Providers.Merge`): `claim.ProvTreat`, `claim.ProvBill`, `claim.ProvOrderOverride` and `claimproc.ProvNum`. Not `claim.ReferringProv`, which holds a referral (decision 2026-12-23). `Referral` (`Referrals.MergeReferrals`): `claim.ReferringProv` and `claim.OrderingReferralNum`. The tables outside the area (appointments, benefits, the blue book, payment plans, referral attachments) stay the program's merge's. Each kind needs the permission its window checks: `InsPlanMerge` (`Plan`), `InsPlanEdit` or `InsPlanChangeSubsc` (`SubscriberPlan`, `InsHistPlan`, `SubscriberDeleted`; with `Context` `PlanRepair`, `SubscriberDeleted` as `InsSubs.ValidatePlanNum` drops a subscriber's rows when its plan is missing, which checks no permission, needs none: any signed-in user, decision 2026-12-17, S26), `InsCarrierCombine` (`Carrier`), `ProviderMerge` (`Provider`), `ReferralMerge` (`Referral`). Answers with the rows changed in each table. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
 
 Operation: `reassignClaimReferences` · since 1.0 · permission: `InsPlanMerge` or `InsPlanEdit` or `InsPlanChangeSubsc` or `InsCarrierCombine` or `ProviderMerge` or `ReferralMerge` · billing write (see the proposal, section 8)
 
@@ -1472,7 +1615,7 @@ Operation: `listClaimSeatHolds` · since 1.0 · permission: `ClaimView`
 
 **Send claims to their payers, as the program's Send Claims does.**
 
-Builds the 837 for the claims (the program's `X837_5010`, for the OpenPMS API connection), numbers the batch (`clearinghouse.LastBatchNumber`, wrapping at 999), writes the batch's `etrans` and message text, marks each claim sent as `Etranss.SetClaimSentOrPrinted` and `Claims.SetClaimSent` do (`S`, `DateSent`, `DateSentOrig` the first time; a claim received `R` or held in process `I` keeps its status), corrects the claim fee as the 837 is made, and hands the batch to the clearinghouse in process, whose 999 is written as the program's `ImportAck` writes it; each claim then goes by its payer's channel (`deliveries`). All or nothing: `422` `claims_invalid` when a claim fails validation (`validateClaims`; the problem's `errors` name each claim), `409` `attachments_incomplete` when a procedure on a claim needs attachments its provider has not completed, naming the procedures (no send-anyway; the claim goes by itself once they are completed, decision 2026-12-16). **Once** (decision 2026-12-22): `409` `already_sent`, naming the claim, while it is being entered at its payer, and when it is `S` and its last delivery went electronically or by fax; it is sent again on purpose with `resendClaim`. A claim whose delivery failed is sent. The `ClaimSubmission` job sends the same way. **Received as no payment** (decision 2026-12-16): each claim that ends sent (`S`) is then received as the program's `Claims.ReceiveAsNoPaymentIfNeeded` receives it when its clinic's `InsAutoReceiveNoAssign` is on: not a pre-authorization, benefits not assigned to the provider, not a rejected Canadian claim, and no row received or paid yet; each row (but a capitation row or an overpayment) `Received` with `DateEntry` and `DateCP` today, every row's insurance estimate, paid amount, deductible and payment plan cleared (write-offs kept), with its payment audit entry; the claim `R` with `DateReceived` today and its totals cleared but the write-off, the security log `ClaimSentEdit` under no user ("A claim was automatically received by the 'Auto receive claims with no assignment of benefits' preference."), and the next insurance's claims recalculated when `ClaimPrimaryReceivedRecalcSecondary` is on; `claim.received` is emitted for it. **Then the program's question** (`ClaimL.PromptForPrimaryOrSecondaryClaim`, as Send Claims asks it for the claims it received): when the received claims' procedures are on claims of the next insurance not yet received, `409` `question` with code `next_insurance_claims` (the program's words, "There is at least one unsent claim for the next insurance on the received procedures.", the claims in the problem's `question.claimNums`), asked before anything is sent, with the choices `WaitingToSend`, `Send`, `Print`, and `DoNothing` unless `ClaimPrimaryRecievedForceSecondaryStatus` is on. `WaitingToSend`, `Send` and `Print` set those claims `W` keeping their attachments (`ClaimAttaches.SetClaimsWaitingToSend`) and recalculate them when `ClaimPrimaryReceivedRecalcSecondary` is on; `Send` then sends them as this operation does (those that fail validation stay `W`) and receives them as no payment if needed, as the program's Send does it (`ClaimL.cs`, S16): the clearinghouse-side validations the program runs on those claims before sending (its two queue filters; a claim with errors stays `W`), then `SendClaimSendQueueItems`' checks in its words (one clinic, one clearinghouse, one `MedType` matching the clearinghouse's format: refused, nothing sent), its question `icd9_codes` ("There are ICD-9 codes attached to a procedure.  Would you like to send the claim without the ICD-9 codes?", `Yes` or `No`; `No` sends nothing; asked as a `409` `question` before anything is written), the missing-information check, and `NoSendElect` ("Not allowed to send e-claims."; "Only allowed to send primary insurance e-claims." for a claim not primary under `NoSendSecondaryElect`), and the sender check above; `Print` leaves them for the client to print and mark with `markClaimsPrinted` (`AskNextInsurance` false). After a medical claim the same question is `primary_claims` ("There is at least one unsent primary claim for the received procedures.", `ClaimMedReceivedForcePrimaryStatus`), where the program asks it (Edit Claim, the ERA claim payment window, `createClaimsFromProcedures` `Others`). Emits `claim.sent` for each claim. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area. Every send refuses with `422` and the program's words what `x837Controller.CanMakeSender` refuses (S16). **A claim waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`).
+Builds the 837 for the claims (the program's `X837_5010`, for the OpenPMS API connection), numbers the batch (`clearinghouse.LastBatchNumber`, wrapping at 999), writes the batch's `etrans` and message text, marks each claim sent as `Etranss.SetClaimSentOrPrinted` and `Claims.SetClaimSent` do (`S`, `DateSent`, `DateSentOrig` the first time; a claim received `R` or held in process `I` keeps its status), corrects the claim fee as the 837 is made, and hands the batch to the clearinghouse in process, whose 999 is written as the program's `ImportAck` writes it; each claim then goes by its payer's channel (`deliveries`). All or nothing: `422` `claims_invalid` when a claim fails validation (`validateClaims`; the problem's `errors` name each claim), `409` `attachments_incomplete` when a procedure on a claim needs attachments its provider has not completed, naming the procedures (no send-anyway; the claim goes by itself once they are completed, decision 2026-12-16). **Once** (decision 2026-12-22): `409` `already_sent`, naming the claim, while it is being entered at its payer, and when it is `S` and its last delivery went electronically or by fax; it is sent again on purpose with `resendClaim`. A claim whose delivery failed is sent. The `ClaimSubmission` job sends the same way. **Received as no payment** (decision 2026-12-16): each claim that ends sent (`S`) is then received as the program's `Claims.ReceiveAsNoPaymentIfNeeded` receives it when its clinic's `InsAutoReceiveNoAssign` is on: not a pre-authorization, benefits not assigned to the provider, not a rejected Canadian claim, and no row received or paid yet; each row (but a capitation row or an overpayment) `Received` with `DateEntry` and `DateCP` today, every row's insurance estimate, paid amount, deductible and payment plan cleared (write-offs kept), with its payment audit entry; the claim `R` with `DateReceived` today and its totals cleared but the write-off, the security log `ClaimSentEdit` under no user ("A claim was automatically received by the 'Auto receive claims with no assignment of benefits' preference."), and the next insurance's claims recalculated when `ClaimPrimaryReceivedRecalcSecondary` is on; `claim.received` is emitted for it. **Then the program's question** (`ClaimL.PromptForPrimaryOrSecondaryClaim`, as Send Claims asks it for the claims it received): when the received claims' procedures are on claims of the next insurance not yet received, `409` `question` with code `next_insurance_claims` (the program's words, "There is at least one unsent claim for the next insurance on the received procedures.", the claims in the problem's `question.claimNums`), asked before anything is sent, with the choices `WaitingToSend`, `Send`, `Print`, and `DoNothing` unless `ClaimPrimaryRecievedForceSecondaryStatus` is on. `WaitingToSend`, `Send` and `Print` set those claims `W` keeping their attachments (`ClaimAttaches.SetClaimsWaitingToSend`) and recalculate them when `ClaimPrimaryReceivedRecalcSecondary` is on; `Send` then sends them as this operation does (those that fail validation stay `W`) and receives them as no payment if needed, as the program's Send does it (`ClaimL.cs`, S16): the clearinghouse-side validations the program runs on those claims before sending (its two queue filters; a claim with errors stays `W`), then `SendClaimSendQueueItems`' checks in its words (one clinic, one clearinghouse, one `MedType` matching the clearinghouse's format: refused, nothing sent), its question `icd9_codes` ("There are ICD-9 codes attached to a procedure.  Would you like to send the claim without the ICD-9 codes?", `Yes` or `No`; `No` sends nothing; asked as a `409` `question` before anything is written), the missing-information check, and `NoSendElect` ("Not allowed to send e-claims."; "Only allowed to send primary insurance e-claims." for a claim not primary under `NoSendSecondaryElect`), and the sender check above; `Print` leaves them for the client to print and mark with `markClaimsPrinted` (`AskNextInsurance` false). After a medical claim the same question is `primary_claims` ("There is at least one unsent primary claim for the received procedures.", `ClaimMedReceivedForcePrimaryStatus`), where the program asks it (Edit Claim, the ERA claim payment window, `createClaimsFromProcedures` `Others`). Emits `claim.sent` for each claim. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area. Every send refuses with `422` and the program's words what `x837Controller.CanMakeSender` refuses (S16). **A claim waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`: `409` `claims_sent_by_program` while the program sends (`getClaimsOwner`).
 
 Operation: `sendClaims` · since 1.0 · permission: `ClaimSend` · billing write (see the proposal, section 8)
 
@@ -1497,7 +1640,7 @@ Request body (`application/json`): object
 
 **Check claims as the program's Send Claims checks them, without sending.**
 
-For each claim, what the program's checks find: `Eclaims.GetMissingData` and the 837's own validation for the format the claim goes in (5010 dental, professional or institutional), the Send Claims window's checks and the send-time refusals (`ClaimL.SendClaimSendQueueItems`), and the X12 sender check every send makes (`x837Controller.CanMakeSender`: the clearinghouse's sender TIN, or the practice's TIN, name and telephone; the program's words from `X12Sender.GetSender`; decision 2026-12-17, S16); and whether a procedure on it still needs attachments its provider has not completed (`getProcedureAttachments`). A claim with `MissingData` is not sent; the work list shows its reasons. Writes nothing. Feature `ClaimsArea` on `/claims`.
+For each claim, what the program's checks find: `Eclaims.GetMissingData` and the 837's own validation for the format the claim goes in (5010 dental, professional or institutional), the Send Claims window's checks and the send-time refusals (`ClaimL.SendClaimSendQueueItems`), and the X12 sender check every send makes (`x837Controller.CanMakeSender`: the clearinghouse's sender TIN, or the practice's TIN, name and telephone; the program's words from `X12Sender.GetSender`; decision 2026-12-17, S16); and whether a procedure on it still needs attachments its provider has not completed (`getProcedureAttachments`). A claim with `MissingData` is not sent; the work list shows its reasons. A claim the program sends in a format the API does not build is not checked for that format's own data: the program does that before `beginLegacyClaimSend`. So where the practice asks that a new claim miss no data, nothing counts as missing for such a format (decision 2026-12-23). Writes nothing. Feature `ClaimsArea` on `/claims`.
 
 Operation: `validateClaims` · since 1.0 · permission: `ClaimSend` or `ClaimView`
 
@@ -1565,7 +1708,7 @@ Operation: `getClaim` · since 1.0 · permission: `ClaimView`
 
 **Update a claim: only the fields sent change.**
 
-Totals are computed from the claim's procedures and cannot be set. Changing a claim that was sent needs `ClaimSentEdit` within its date limit. `ClaimStatus` may be set to `U`, `H`, `W`, `S` or `R`; setting `R` (received) is what a finished insurance payment needs. A received claim's procedures are left as they are.
+Totals are computed from the claim's procedures and cannot be set. Changing a claim that was sent needs `ClaimSentEdit` within its date limit. `ClaimStatus` may be set to `U`, `H`, `W`, `S` or `R`; setting `R` (received) is what a finished insurance payment needs. A received claim's procedures are left as they are. `409` `claim_being_sent` for a claim the program is sending (`LegacySend`).
 
 Operation: `updateClaim` · since 1.0 · permission: `ClaimEdit` or `ClaimSentEdit` · billing write (see the proposal, section 8)
 
@@ -1591,7 +1734,7 @@ Request body (`application/json`): [ClaimUpdate](#claimupdate)
 
 **Delete a claim.**
 
-Refused with 409 while insurance payments or a check are attached or the claim is received. Its procedures go back to estimates, and electronic transaction records that referred to it are detached.
+Refused with 409 while insurance payments or a check are attached or the claim is received. Its procedures go back to estimates, and electronic transaction records that referred to it are detached. `409` `claim_being_sent` for a claim the program is sending (`LegacySend`).
 
 Operation: `deleteClaim` · since 1.0 · permission: `ClaimDelete` · billing write (see the proposal, section 8)
 
@@ -1614,7 +1757,7 @@ Operation: `deleteClaim` · since 1.0 · permission: `ClaimDelete` · billing wr
 
 **Take back a new claim when Edit Claim is cancelled, as the program's close does.**
 
-`FormClaimEdit_FormClosing` for a claim the window made and the user cancelled: refused with `409` (`payment_entered`, the program's words) when an insurance payment was entered on it; else the security log (`ClaimEdit`, "New claim cancelled"), the claim deleted as `deleteClaimWithProcedures` deletes it (`ClaimL.DeleteClaimHelper`), its blue book rows removed (`InsBlueBooks.DeleteByClaimNums`) and, when the practice takes claim snapshots (`ClaimSnapshotEnabled`) by a trigger other than `Service`, the snapshots of the claim's procedure rows deleted (`ClaimSnapshots.DeleteForClaimProcs`); snapshots taken by the `Service` trigger are kept, as the program keeps them. `If-Match` is the claim's ETag the window read: a claim another computer changed or deleted is not taken back (`412`, `404`), as the program's status check refuses it. A claim the window did not make is closed without this. Emits `claim.deleted`. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+`FormClaimEdit_FormClosing` for a claim the window made and the user cancelled: refused with `409` (`payment_entered`, the program's words) when an insurance payment was entered on it; else the security log (`ClaimEdit`, "New claim cancelled"), the claim deleted as `deleteClaimWithProcedures` deletes it (`ClaimL.DeleteClaimHelper`), its blue book rows removed (`InsBlueBooks.DeleteByClaimNums`) and, when the practice takes claim snapshots (`ClaimSnapshotEnabled`) by a trigger other than `Service`, the snapshots of the claim's procedure rows deleted (`ClaimSnapshots.DeleteForClaimProcs`); snapshots taken by the `Service` trigger are kept, as the program keeps them. `If-Match` is the claim's ETag the window read: a claim another computer changed or deleted is not taken back (`412`, `404`), as the program's status check refuses it. A claim the window did not make is closed without this. Emits `claim.deleted`. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area. Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).
 
 Operation: `cancelNewClaim` · since 1.0 · permission: `ClaimView` · billing write (see the proposal, section 8)
 
@@ -1640,7 +1783,7 @@ Operation: `cancelNewClaim` · since 1.0 · permission: `ClaimView` · billing w
 
 **Delete a claim as Edit Claim and Send Claims delete it.**
 
-The program's claim delete: refused as the program refuses (payments attached, a check, a received claim; `409` with the program's words); the claim's procedures go back to estimates or are removed as the program does, its transactions are detached, the security log (`ClaimDelete`) is written. Emits `claim.deleted`. Feature `ClaimsArea` on `/claims`. **Permissions, by case, as the program checks them** (decision 2026-12-17; the listed permissions are the ones some case needs; the operation checks the case's, `403` otherwise): `ClaimDelete`, as Send Claims' Delete Claim checks it for every claim and Edit Claim for every claim but a preauthorization; Edit Claim's Delete of a preauthorization (`Context` `EditClaim` on a claim of type `PreAuth`) checks no `ClaimDelete` (`FormClaimEdit` enables its Delete for a preauthorization without it) and needs only `ClaimView`, the permission Edit Claim is opened with. A preauthorization's EOBs and their `ImageDelete` stay the program's, before it calls.
+The program's claim delete: refused as the program refuses (payments attached, a check, a received claim; `409` with the program's words); the claim's procedures go back to estimates or are removed as the program does, its transactions are detached, the security log (`ClaimDelete`) is written. Emits `claim.deleted`. Feature `ClaimsArea` on `/claims`. **Permissions, by case, as the program checks them** (decision 2026-12-17; the listed permissions are the ones some case needs; the operation checks the case's, `403` otherwise): `ClaimDelete`, as Send Claims' Delete Claim checks it for every claim and Edit Claim for every claim but a preauthorization; Edit Claim's Delete of a preauthorization (`Context` `EditClaim` on a claim of type `PreAuth`) checks no `ClaimDelete` (`FormClaimEdit` enables its Delete for a preauthorization without it) and needs only `ClaimView`, the permission Edit Claim is opened with. A preauthorization's EOBs and their `ImageDelete` stay the program's, before it calls. Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).
 
 Operation: `deleteClaimWithProcedures` · since 1.0 · permission: `ClaimDelete` or `ClaimView` · billing write (see the proposal, section 8)
 
@@ -1695,7 +1838,7 @@ Request body (`application/json`): [ClaimPaymentEntry](#claimpaymententry)
 
 **Release a claim waiting for its seat, on the seat or on the preparation date.**
 
-Feature `ClaimSeatDate` (decision 2026-12-19). What the implementation does by itself when a seat code is completed, done now by a person, or a person's choice to send the claim without the seat. `On` `Seat`: a seat procedure of the hold's code group, completed, of the same patient, its teeth overlapping the held procedures' and dated on or after their preparation (`SeatProcNum`, or the one that matches); `409` `seat_not_completed` when none does. `On` `PrepDate`: the claims keep their dates, the preparation's. `ProcNums` releases only those of the hold's procedures (a crown seated before the others); left out, all that match (`Seat`) or all (`PrepDate`). **The release**, the same by hand and by the implementation: the released procedures are split onto claims of their own first when their claims hold others still waiting (`splitClaim`, the program's `InsertSplitClaim`, on each of their claims); then each claim of them that is not a pre-authorization and is `U`, `W`, `H` or `I` is dated and set as the program's multi-visit groups do it when their last procedure is completed (`ProcMultiVisits.UpdateGroupForProc`): for `Seat`, every row's `ProcDate` and the claim's `DateService` the seat procedure's date; the status `W` (with `DateSent` today, as a new claim waiting to send has it), or `H` for a claim not primary when a primary claim is on the same procedures; its estimates computed again for its new date as Edit Claim's OK recalculates them (`Claims.CalculateAndUpdate`), so a seat in another benefit year counts there; and the security log Edit Claim's save writes ("Claim saved for", the claim's edit permission) under the caller. The chart's and the ledger's procedure dates do not change. The hold is released for those procedures and its alerts resolved. The `ClaimSubmission` job then sends the claim waiting to send. `409` `claim_not_held` when the claim has no waiting procedures. Emits `claim.seathold.released` and `claim.updated` for each claim written. A claim another user holds open in Edit Claim is refused (`409` `claim_in_edit`), as the implementation's own release skips it until the next pass; the caller's own open Edit Claim (the window that calls this, after saving its changes with `saveClaimEdit`) is never refused.
+Feature `ClaimSeatDate` (decision 2026-12-19). What the implementation does by itself when a seat code is completed, done now by a person, or a person's choice to send the claim without the seat. `On` `Seat`: a seat procedure of the hold's code group, completed, of the same patient, its teeth overlapping the held procedures' and dated on or after their preparation (`SeatProcNum`, or the one that matches); `409` `seat_not_completed` when none does. `On` `PrepDate`: the claims keep their dates, the preparation's. `ProcNums` releases only those of the hold's procedures (a crown seated before the others); left out, all that match (`Seat`) or all (`PrepDate`). **The release**, the same by hand and by the implementation: the released procedures are split onto claims of their own first when their claims hold others still waiting (`splitClaim`, the program's `InsertSplitClaim`, on each of their claims); then each claim of them that is not a pre-authorization and is `U`, `W`, `H` or `I` is dated and set as the program's multi-visit groups do it when their last procedure is completed (`ProcMultiVisits.UpdateGroupForProc`): for `Seat`, every row's `ProcDate` and the claim's `DateService` the seat procedure's date; the status `W` (with `DateSent` today, as a new claim waiting to send has it), or `H` for a claim not primary when a primary claim is on the same procedures; its estimates computed again for its new date as Edit Claim's OK recalculates them (`Claims.CalculateAndUpdate`), so a seat in another benefit year counts there; and the security log Edit Claim's save writes ("Claim saved for", the claim's edit permission) under the caller. The chart's and the ledger's procedure dates do not change. The hold is released for those procedures and its alerts resolved. The `ClaimSubmission` job then sends the claim waiting to send. `409` `claim_not_held` when the claim has no waiting procedures. Emits `claim.seathold.released` and `claim.updated` for each claim written. A claim another user holds open in Edit Claim is refused (`409` `claim_in_edit`), as the implementation's own release skips it until the next pass; the caller's own open Edit Claim (the window that calls this, after saving its changes with `saveClaimEdit`) is never refused. Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).
 
 Operation: `releaseClaimSeatHold` · since 1.0 · permission: `ClaimSend` · billing write (see the proposal, section 8)
 
@@ -1723,7 +1866,7 @@ Request body (`application/json`): object
 
 **Send a claim again, as an original or as a replacement, as Edit Claim's Resend does.**
 
-As the program's Resend: `AsReplacement` sets the claim's `CorrectionType` to replacement; otherwise it stays original and `DateResent` and `DateSent` become today. Then the claim is sent as `sendClaims` sends it, with the same refusals (`422` `claims_invalid`, `409` `attachments_incomplete`; `409` `already_sent` only while the claim is being entered at its payer). Then, as Edit Claim's save after the send (`SaveCleanup`, `ReceiveAsNoPaymentIfNeeded`; decision 2026-12-17, S14): when the claim was not `S` before and is `S` now, it is received as no payment as `sendClaims` states it, and the next insurance's question follows as there (`next_insurance_claims` or `primary_claims`, `409` `question` asked before anything is written, answered in `Answers`). Edit Claim's next-insurance prompt after a payment typed in the window is `receiveClaimPayment`'s, not this one's. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`. **A claim waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`).
+As the program's Resend: `AsReplacement` sets the claim's `CorrectionType` to replacement; otherwise it stays original and `DateResent` and `DateSent` become today. Then the claim is sent as `sendClaims` sends it, with the same refusals (`422` `claims_invalid`, `409` `attachments_incomplete`; `409` `already_sent` only while the claim is being entered at its payer). Then, as Edit Claim's save after the send (`SaveCleanup`, `ReceiveAsNoPaymentIfNeeded`; decision 2026-12-17, S14): when the claim was not `S` before and is `S` now, it is received as no payment as `sendClaims` states it, and the next insurance's question follows as there (`next_insurance_claims` or `primary_claims`, `409` `question` asked before anything is written, answered in `Answers`). Edit Claim's next-insurance prompt after a payment typed in the window is `receiveClaimPayment`'s, not this one's. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`. **A claim waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`: `409` `claims_sent_by_program` while the program sends (`getClaimsOwner`).
 
 Operation: `resendClaim` · since 1.0 · permission: `ClaimSend` · billing write (see the proposal, section 8)
 
@@ -1751,7 +1894,7 @@ Request body (`application/json`): object
 
 **Send a claim's failed delivery again and mark the claim sent.**
 
-A retry is a send: the delivery the window showed (`DeliveryNum`; the claim's latest when left out, decision 2026-12-17, S15) has its failed parts sent again as `retryClearinghouseDelivery` sends them (optionally on `Channel`, with its warning when the claim may be with the payer), and the claim is marked as the send marks it: `S` with `DateSent` the server's date, unless it is received `R` or held in process `I`; hold until the primary is received `H` becomes `S`; `DateSentOrig` kept; one `ClaimSend` security log entry under the caller, in the program's words by channel ("Claim sent again from Claims to Send (Retry)." or, by fax, "Claim sent again from Claims to Send (Retry by Fax).", `MarkRetriedClaimSent`); no new `etrans` and no claim tracking. A repeat with the same `Idempotency-Key` replays the first answer and sends nothing again (the program's key is the retry's own, `claimRetry.Key`). A retry by mail is recorded by its mailing's print instead. `409` `attachments_incomplete` while a procedure's attachments are not completed, `409` `not_failed` when nothing failed. A part the implementation retries by itself (`ClearinghouseFailureClass`) marks the claim the same way once confirmed. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`.
+A retry is a send: the delivery the window showed (`DeliveryNum`; the claim's latest when left out, decision 2026-12-17, S15) has its failed parts sent again as `retryClearinghouseDelivery` sends them (optionally on `Channel`, with its warning when the claim may be with the payer), and the claim is marked as the send marks it: `S` with `DateSent` the server's date, unless it is received `R` or held in process `I`; hold until the primary is received `H` becomes `S`; `DateSentOrig` kept; one `ClaimSend` security log entry under the caller, in the program's words by channel ("Claim sent again from Claims to Send (Retry)." or, by fax, "Claim sent again from Claims to Send (Retry by Fax).", `MarkRetriedClaimSent`); no new `etrans` and no claim tracking. A repeat with the same `Idempotency-Key` replays the first answer and sends nothing again (the program's key is the retry's own, `claimRetry.Key`). A retry by mail is recorded by its mailing's print instead. `409` `attachments_incomplete` while a procedure's attachments are not completed, `409` `not_failed` when nothing failed. A part the implementation retries by itself (`ClearinghouseFailureClass`) marks the claim the same way once confirmed. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`. Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).
 
 Operation: `retryClaim` · since 1.0 · permission: `ClaimSend` · billing write (see the proposal, section 8)
 
@@ -1777,7 +1920,7 @@ Request body (`application/json`): object
 
 **Save the Edit Claim window, as the program's save does.**
 
-`ClaimEdit.UpdateClaim` step for step: the claim's fields, its procedures' rows as the window changed them, its attached images (`claimattach`, written again on every save as the program does, with each image's kind in `claimattachkind`), its value codes and condition codes; the claim's totals as the window sums them from its rows, and the security log as the program writes it. The claim's columns the window writes that `ClaimUpdate` does not carry come beside it (decision 2026-12-16): `CorrectionType`, `ClaimIdentifier`, `OrigRefNum` (the window's number, `PayerClaimNumbers.GetForEditClaimSave`: what is typed, except that a number an import filled in while the window was open is kept), `AttachedImages` and `AttachedModels`. **Recalculate** (`Recalculate` true: Edit Claim's Recalculate, and the next insurance's claims recalculated after a claim is received, `SaveCleanup`): `Claims.CalculateAndUpdate` after the save, which the window's plain save does not run. Refused with `422` and the program's words when the claim's plan is no longer the patient's ("You cannot recalculate estimates for an insurance plan that has been dropped."). The received rows count toward the totals as they are; for each procedure of the claim, the estimates of all its rows are computed again (`Procedures.ComputeEstimates`, with the patient's benefits, the claim's history as of its service date leaving out the not-received rows of the claim's own procedures, the loop list, ortho cases, substitution links and fees) and saved (`ClaimProcs.Synch`); then each not-received, preauthorization or capitation row of a procedure gets its fee billed again (the plan's UCR fee for `ClaimsUseUCR`, else the procedure's fee) unless the claim is sent or received, and the claim's fee, estimate, deductible, paid and write-off totals are saved. A sent claim needs `ClaimSentEdit` (within its date limit), a sent pre-authorization `PreAuthSentEdit`, a change of history `ClaimHistoryEdit`. A change to the narrative or the attached images reopens the completed attachments of the claim's procedures (`getProcedureAttachments`). **A claim sent meanwhile** (decision 2026-12-22): `ClaimStatus` `W` on a claim `S` or `R` is left out, with the sent dates, and the rest saved, when the window opened before the claim was sent: `IsNew`, or the claim is being entered at its payer or went within the minutes an Edit Claim lock counts. **`Context` `NextInsuranceRecalc`** (decision 2026-12-17, S12): Edit Claim's OK after a payment recalculating the next insurance's claims (`Claims.CalculateAndUpdate`, which checks nothing): only the recalculation, with `Recalculate` true and no other change (`422` otherwise), no `ClaimSentEdit` or `PreAuthSentEdit` check and no security log; `ClaimView`, the permission Edit Claim is opened with. Emits `claim.updated`. Feature `ClaimsArea` on `/claims`. **A claim waiting for its seat** (feature `ClaimSeatDate`): the save may change anything Edit Claim changes but the status, which stays as it is while the hold waits (`U` for the primary, `H` for a claim behind it): a `ClaimStatus` other than the stored one, whatever it is, is refused with `409` `claim_seat_held`; a person sends it without the seat with `releaseClaimSeatHold` `On` `PrepDate`. A row's `ProcDate` the window sends is saved as sent; the release dates every row again.
+`ClaimEdit.UpdateClaim` step for step: the claim's fields, its procedures' rows as the window changed them, its attached images (`claimattach`, written again on every save as the program does, with each image's kind in `claimattachkind`), its value codes and condition codes; the claim's totals as the window sums them from its rows, and the security log as the program writes it. The claim's columns the window writes that `ClaimUpdate` does not carry come beside it (decision 2026-12-16): `CorrectionType`, `ClaimIdentifier`, `OrigRefNum` (the window's number, `PayerClaimNumbers.GetForEditClaimSave`: what is typed, except that a number an import filled in while the window was open is kept), `AttachedImages` and `AttachedModels`. **Recalculate** (`Recalculate` true: Edit Claim's Recalculate, and the next insurance's claims recalculated after a claim is received, `SaveCleanup`): `Claims.CalculateAndUpdate` after the save, which the window's plain save does not run. Refused with `422` and the program's words when the claim's plan is no longer the patient's ("You cannot recalculate estimates for an insurance plan that has been dropped."). The received rows count toward the totals as they are; for each procedure of the claim, the estimates of all its rows are computed again (`Procedures.ComputeEstimates`, with the patient's benefits, the claim's history as of its service date leaving out the not-received rows of the claim's own procedures, the loop list, ortho cases, substitution links and fees) and saved (`ClaimProcs.Synch`); then each not-received, preauthorization or capitation row of a procedure gets its fee billed again (the plan's UCR fee for `ClaimsUseUCR`, else the procedure's fee) unless the claim is sent or received, and the claim's fee, estimate, deductible, paid and write-off totals are saved. A sent claim needs `ClaimSentEdit` (within its date limit), a sent pre-authorization `PreAuthSentEdit`, a change of history `ClaimHistoryEdit`. A change to the narrative or the attached images reopens the completed attachments of the claim's procedures (`getProcedureAttachments`). **A claim sent meanwhile** (decision 2026-12-22): `ClaimStatus` `W` on a claim `S` or `R` is left out, with the sent dates, and the rest saved, when the window opened before the claim was sent: `IsNew`, or the claim is being entered at its payer or went within the minutes an Edit Claim lock counts. **`Context` `NextInsuranceRecalc`** (decision 2026-12-17, S12): Edit Claim's OK after a payment recalculating the next insurance's claims (`Claims.CalculateAndUpdate`, which checks nothing): only the recalculation, with `Recalculate` true and no other change (`422` otherwise), no `ClaimSentEdit` or `PreAuthSentEdit` check and no security log; `ClaimView`, the permission Edit Claim is opened with. Emits `claim.updated`. Feature `ClaimsArea` on `/claims`. **A claim waiting for its seat** (feature `ClaimSeatDate`): the save may change anything Edit Claim changes but the status, which stays as it is while the hold waits (`U` for the primary, `H` for a claim behind it): a `ClaimStatus` other than the stored one, whatever it is, is refused with `409` `claim_seat_held`; a person sends it without the seat with `releaseClaimSeatHold` `On` `PrepDate`. A row's `ProcDate` the window sends is saved as sent; the release dates every row again. Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).
 
 Operation: `saveClaimEdit` · since 1.0 · permission: `ClaimView` · billing write (see the proposal, section 8)
 
@@ -1806,7 +1949,7 @@ Request body (`application/json`): [ClaimEditSave](#claimeditsave)
 
 **Mark a claim sent and log the transaction.**
 
-For claims sent outside the clearinghouse (printed and mailed, or through a payer's own site): sets the status to Sent with `DateSent` (and `DateSentOrig` the first time) and records an electronic transaction row of the matching kind, as the client does when it prints or sends a claim. Claims sent through `clearinghouse/batches` are marked by that part. **A claim waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`).
+For claims sent outside the clearinghouse (printed and mailed, or through a payer's own site): sets the status to Sent with `DateSent` (and `DateSentOrig` the first time) and records an electronic transaction row of the matching kind, as the client does when it prints or sends a claim. Claims sent through `clearinghouse/batches` are marked by that part. **A claim waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).
 
 Operation: `markClaimSent` · since 1.0 · permission: `ClaimSend` · billing write (see the proposal, section 8)
 
@@ -1832,7 +1975,7 @@ Request body (`application/json`): object
 
 **Move some of a claim's procedures to a new claim.**
 
-The listed procedures leave this claim for a new claim of the same type, coverage and dates; both claims' totals are recomputed. Refused with 409 if a listed procedure is not on the claim, has a payment attached, or would leave the claim empty. With the feature `ClaimsArea`, as the program's `InsertSplitClaim` does it, step for step. Then, as Edit Claim's Split does right after (decision 2026-12-17, S13), inside this operation: `ProcMultiVisits.UpdateGroupForProc` for each procedure of the patient's rows, moved and remaining (each claim of a group's procedures in `U`, `W`, `I` or `H` and not a preauthorization set `I` while a procedure of it is in process, else `W` or `H`, with its rows' `ProcDate` and its `DateService`), and the new claim's `ClaimStatus` `I` set to `W` when none of its procedures is in process, the one field the program's following `Claims.Update` of the new claim changes; so no follow-up save is needed and none is made (no security log, as the program writes none). The original claim's own `I` to `W` stays the window's, saved at its OK. Any signed-in user may split a claim not yet sent, as in the program; a sent or received claim needs `ClaimSentEdit` (`PreAuthSentEdit` for a preauthorization) for its `DateSent`, else 403.
+The listed procedures leave this claim for a new claim of the same type, coverage and dates; both claims' totals are recomputed. Refused with 409 if a listed procedure is not on the claim, has a payment attached, or would leave the claim empty. With the feature `ClaimsArea`, as the program's `InsertSplitClaim` does it, step for step. Then, as Edit Claim's Split does right after (decision 2026-12-17, S13), inside this operation: `ProcMultiVisits.UpdateGroupForProc` for each procedure of the patient's rows, moved and remaining (each claim of a group's procedures in `U`, `W`, `I` or `H` and not a preauthorization set `I` while a procedure of it is in process, else `W` or `H`, with its rows' `ProcDate` and its `DateService`), and the new claim's `ClaimStatus` `I` set to `W` when none of its procedures is in process, the one field the program's following `Claims.Update` of the new claim changes; so no follow-up save is needed and none is made (no security log, as the program writes none). The original claim's own `I` to `W` stays the window's, saved at its OK. Any signed-in user may split a claim not yet sent, as in the program; a sent or received claim needs `ClaimSentEdit` (`PreAuthSentEdit` for a preauthorization) for its `DateSent`, else 403. Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).
 
 Operation: `splitClaim` · since 1.0 · permission: any signed-in user · billing write (see the proposal, section 8)
 
@@ -2730,7 +2873,7 @@ Request body (`application/json`): object
 
 **Ask a payer for a patient's eligibility and benefits and record it, as the program's Request Benefits does.**
 
-`x270Controller.RequestBenefits` (decision 2026-12-17, G29), for the Insurance Plan window's Request Benefits (`FormInsPlan.butGetElectronic_Click`) and the batch insurance verification (`x270Controller.TryInsVerifyRequest`). Unlike `requestClearinghouseEligibility`, which sends a 270 the caller built with the service's own control numbers and records nothing in the practice's records, this builds, sends and records it as the program does. The clearinghouse is the practice's default for eligibility (`Clearinghouses.GetDefaultEligibility`; `422` "No clearinghouse is set as default." without one) with the overrides of `ClinicNum` (`OverrideFields`: the window's clinic, or the verification's appointment clinic). Refused with `422` and the program's words when `X270.Validate` finds missing information ("Please fix the following errors first:" and the list). Then, in the program's order: the clearinghouse's next batch number (`Clearinghouses.GetNextBatchNumber`, its `LastBatchNumber` advanced) in the 270's control numbers; the 270 (`X270.GenerateMessageText`, 4010 or 5010 as the clearinghouse is set) and its `etransmessagetext`; its `etrans` (`BenefitInquiry270`, the patient, the clearinghouse, plan and subscriber, now, `BatchNumber` the 270's group control number); the 270 sent through the clearinghouse connection; the answer recorded as `x270Controller.ProcessResponse` records it: its message text and `etrans` (`BenefitResponse271`, or `Acknowledge_997`, `Acknowledge_999`, `StatusNotify_277`, `ERA_835`, `Ack_Interchange` for an answer of that kind), the 270's `AckEtransNum`, and the 270's `Note` ("Normal 271 response.", the 271's processing error, "Error: " and the readable 997, 999, 277 or 835, or the TA1's words). A connection failure deletes the 270 and its text and is `503` with the program's words ("Connection Error:"); an answer that is not X12 does the same and is `502` ("Error:" and the answer). When the payer is slow (as `requestClearinghouseEligibility` answers `202`), the 270 keeps the program's pending note ("The payer has not answered yet. ..."), `Pending` is true, and the answer is recorded when it comes, as the program records a late one. `GroupNum`, `SubscriberID` and `CarrierNum` are the Insurance Plan window's values not saved yet, in place of the stored ones, which are not written. The program checks no permission here (Request Benefits is open without `InsPlanEdit`; the batch verification has no window), so neither does this: any signed-in user. Emits `etrans.created`. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area.
+`x270Controller.RequestBenefits` (decision 2026-12-17, G29), for the Insurance Plan window's Request Benefits (`FormInsPlan.butGetElectronic_Click`) and the batch insurance verification (`x270Controller.TryInsVerifyRequest`). Unlike `requestClearinghouseEligibility`, which sends a 270 the caller built with the service's own control numbers and records nothing in the practice's records, this builds, sends and records it as the program does. The clearinghouse is the practice's default for eligibility (`Clearinghouses.GetDefaultEligibility`; `422` "No clearinghouse is set as default." without one) with the overrides of `ClinicNum` (`OverrideFields`: the window's clinic, or the verification's appointment clinic). Refused with `422` and the program's words when `X270.Validate` finds missing information ("Please fix the following errors first:" and the list). Then, in the program's order: the clearinghouse's next batch number (`Clearinghouses.GetNextBatchNumber`, its `LastBatchNumber` advanced) in the 270's control numbers; the 270 (`X270.GenerateMessageText`, 4010 or 5010 as the clearinghouse is set) and its `etransmessagetext`; its `etrans` (`BenefitInquiry270`, the patient, the clearinghouse, plan and subscriber, now, `BatchNumber` the 270's group control number); the 270 sent through the clearinghouse connection; the answer recorded as `x270Controller.ProcessResponse` records it: its message text and `etrans` (`BenefitResponse271`, or `Acknowledge_997`, `Acknowledge_999`, `StatusNotify_277`, `ERA_835`, `Ack_Interchange` for an answer of that kind), the 270's `AckEtransNum`, and the 270's `Note` ("Normal 271 response.", the 271's processing error, "Error: " and the readable 997, 999, 277 or 835, or the TA1's words). A connection failure deletes the 270 and its text and is `503` with the program's words ("Connection Error:"); an answer that is not X12 does the same and is `502` ("Error:" and the answer). When the payer is slow (as `requestClearinghouseEligibility` answers `202`), the 270 keeps the program's pending note ("The payer has not answered yet. ..."), `Pending` is true, and the answer is recorded when it comes, as the program records a late one. `GroupNum`, `SubscriberID` and `CarrierNum` are the Insurance Plan window's values not saved yet, in place of the stored ones, which are not written. The program checks no permission here (Request Benefits is open without `InsPlanEdit`; the batch verification has no window), so neither does this: any signed-in user. Emits `etrans.created`. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area. While the program sends (feature `ClaimsLegacySending`) this serves only a practice whose clearinghouse for eligibility is the OpenPMS API connection; the program asks through any other itself, with `beginLegacyRequest`.
 
 Operation: `requestEligibility` · since 1.0 · permission: any signed-in user
 
@@ -2751,11 +2894,101 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /etranss/ImportReport`
+
+**Import a report the program fetched through one of its own connections.**
+
+Feature `ClaimsLegacySending` on `/claims` (decision 2026-12-23), refused as `beginLegacyClaimSend` is while the program does not send. `Etranss.ProcessIncomingReport` step for step: a TA1, 997, 999, 277, ERA (835) or any other text of a clearinghouse, filed as an `etrans` with its text, matched to the claims it answers, and an ERA posted at once where the carrier or the practice posts fully automatically.
+*Read whole before anything is written:* what cannot be read is `422` `report_unreadable`, nothing written, and the program keeps the file for the next time. *Once:* the same X12 text of the same clearinghouse is not imported again: `AlreadyImported`, with the rows it made the first time. A text that is not X12 is always filed. An ERA imported and not posted stays imported; the work list shows it as any ERA that waits for staff. A 997, 999 or TA1 is matched to the claims of its batch, and a partly accepted one to the claims of its sets. What answers a claim of a send still open or unknown settles the send as `Sent` (`SettledSendNums`). The rows carry the signed-in user. The text has the limit of `finishLegacyClaimSend` (`422` `message_too_large`). Emits `etrans.created`, and what the posting emits.
+
+Operation: `importLegacyReport` · since 1.0 · permission: any signed-in user · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /etranss/LegacyRequests`
+
+**Record a request the program is about to make through one of its own connections, that is not a claim's send.**
+
+Feature `ClaimsLegacySending` on `/claims` (decision 2026-12-23), refused as `beginLegacyClaimSend` is while the program does not send, and for Canada's format. Gives the clearinghouse's next batch number, for the kinds that use one, and writes the request's row; `finishLegacyRequest` completes it. Nothing waits on a request and a claim is not held by one: it may be asked twice without harm. One without its finish is closed as failed at `DateTimeExpected`.
+- `ClaimValidation`: a claim checked by its clearinghouse before it is sent (ClaimConnect's validation; XConnect's).
+  `ClaimNum` is required. Nothing is written until the finish, as in the program.
+- `Eligibility270`: a 270 sent through the practice's own connection. `PatNum`, `PlanNum` and `InsSubNum` are required. Its
+  `etrans` (`BenefitInquiry270`) is written now.
+
+Operation: `beginLegacyRequest` · since 1.0 · permission: any signed-in user · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [LegacyRequest](#legacyrequest)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /etranss/LegacyRequests/{LegacyRequestNum}/Finish`
+
+**Record the answer to a request of the program's own connections.**
+
+Feature `ClaimsLegacySending`. The rows the program wrote:
+- `ClaimValidation` through ClaimConnect: the answer alone, an `etrans` of the claim (`DXCAttachments`) with
+  `ResponseText`. Through XConnect (`RequestType` `XConnect`): the request (`Claim_XConnect`) with `MessageText` and, when an answer
+  came, the answer (`ClaimAck_XConnect`) it points to; without one, the request's note says "No response from
+  DentalXChange.".
+- `Eligibility270`: `MessageText` is the 270 and `ResponseText` its answer, recorded as `requestEligibility` records
+  them: the answer's row by what it is (271, 997, 999, 277, 835, TA1), `AckEtransNum` and the note. `ResponseHtml` is the page some
+  connections give beside the 271 (an `etrans` `HTML` the answer points to).
+
+`Failed`, or an answer to a 270 that is not X12: the 270's row is removed, as the program removes it, and `Error` holds the reason. Repeated for a request already finished, it answers what was written. The limits of `finishLegacyClaimSend` hold for each text. Emits `etrans.created`.
+
+Operation: `finishLegacyRequest` · since 1.0 · permission: any signed-in user · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `LegacyRequestNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [LegacyRequest](#legacyrequest)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /etranss/UndoClaimSend`
 
 **Put sent claims back to waiting to send, as Send Claims' Undo does.**
 
-`Etranss.Undo` for each transaction of Send Claims' history chosen: its claim's `ClaimStatus` becomes `W`, whatever it was, as the program writes it; the `etrans` stays, and nothing else of the claim changes. A transaction with no claim is left as it is. Several at once only when each is a claim sent, printed or renewed (`ClaimSent`, `ClaimPrinted`, `Claim_Ren`), else `422` (`undo_one_at_a_time`, the program's words: "That type of transaction cannot be undone as a group.  Please undo one at a time."). The program asks first; the client asks the user before calling. Answers with the claims changed. Emits `claim.updated` for each. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+`Etranss.Undo` for each transaction of Send Claims' history chosen: its claim's `ClaimStatus` becomes `W`, whatever it was, as the program writes it; the `etrans` stays, and nothing else of the claim changes. A transaction with no claim is left as it is. Several at once only when each is a claim sent, printed or renewed (`ClaimSent`, `ClaimPrinted`, `Claim_Ren`), else `422` (`undo_one_at_a_time`, the program's words: "That type of transaction cannot be undone as a group.  Please undo one at a time."). The program asks first; the client asks the user before calling. Answers with the claims changed. Emits `claim.updated` for each. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area. Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).
 
 Operation: `undoClaimSends` · since 1.0 · permission: `ClaimSend` · billing write (see the proposal, section 8)
 
@@ -4055,7 +4288,7 @@ Request body (`application/json`): object
 
 **Make a clone's coverage the same as the patient's.**
 
-The insurance part of synchronizing a clone: coverage the patient does not have at a position is dropped, what is missing is added, and `Ordinal`, `IsPending`, `Relationship` and `PatID` of the rest become the patient's. A coverage of the clone's with a claim for its plan dated today is left as it is and answered in `Kept`. The clone's estimates and `HasIns` follow when anything changed. `PatNumClone` must be a clone of `PatNum`, or the other way round (422).
+The insurance part of synchronizing a clone: coverage the patient does not have at a position is dropped, what is missing is added, and `Ordinal`, `IsPending`, `Relationship` and `PatID` of the rest become the patient's. A coverage of the clone's with a claim for its plan dated today is left as it is and answered in `Kept`. The clone's estimates and `HasIns` follow when anything changed. `createPatientClone` and `syncPatientClones` do this themselves; coverage already the same is left alone. `PatNumClone` must be a clone of `PatNum`, or the other way round (422).
 
 Operation: `copyCoverageToClone` · since 1.0 · permission: `PatientEdit`
 
@@ -4612,6 +4845,7 @@ The claim table holds information about individual claims. Each row represents o
 | `IsOutsideLab` | boolean | Used in 1500 Medical Claim Form field 20. Place an 'X' the 'Yes' if true and the 'No' if false |
 | `Narrative` | string | A note that pertains to all attachments on the claim. Currently only applies to DentalXChange, but could be expanded. 2000 character limit put in place by DentalXChange |
 | `SeatHold` | [ClaimSeatHold](#claimseathold) or null | read-only · Feature `ClaimSeatDate` (decision 2026-12-19, "Claims dated on the seat"). The seat hold of the claim's procedures: present while the claim waits for its procedures' seat (`State` `Waiting`), and after it was released, so a reader sees why the claim's dates differ from the chart's; null for a claim whose procedures were never held. Not a column: the implementation keeps holds in its own records. |
+| `LegacySend` | [ClaimLegacySend](#claimlegacysend) or null | read-only · Feature `ClaimsLegacySending` (decision 2026-12-23). The claim's latest send by the Open PMS program through its own connections (`beginLegacyClaimSend`), whatever became of it; null for a claim never sent that way. While its `State` is `Sending` or `Unknown` the claim is not sent, changed or deleted (`409` `claim_being_sent`), and `ClaimStatus` is what it was before. Not a column: the implementation keeps the sends in its own records. |
 
 Never returned: `AttachedImages`, `AttachedModels`, `SecurityHash`.
 
@@ -4647,7 +4881,7 @@ What the Edit Claim window saves at once.
 
 ### ClaimAnswers
 
-Answers to the questions a claims operation asked with `409` `question`, by the question's `code`, each one of the question's `choices`. A question answered here is not asked again; one not answered is.
+Answers to the questions a claims operation asked with `409` `question`, by the question's `code`, each one of the question's `choices`. A question answered here is not asked again; one not answered is. While the program sends (feature `ClaimsLegacySending`), `Send` for `next_insurance_claims` and `primary_claims` does what `Print` does: the claims are set waiting to send and computed again, and the client sends them, the question's `claimNums`, with a `beginLegacyClaimSend` of their own. `icd9_codes` is then not asked: the program asks it before it sends.
 
 ### ClaimEstimatePreview
 
@@ -4756,6 +4990,27 @@ One field printed on a claim form (`ClaimFormNum`): which value (`FieldName`), i
 | `YPos` | number | The y position of the item |
 | `Width` | number | Limits the printable area of the item. Set to zero to not limit |
 | `Height` | number | Limits the printable area of the item. Set to zero to not limit |
+
+### ClaimLegacySend
+
+A claim's latest send by the program. Feature `ClaimsLegacySending` (decision 2026-12-23).
+
+| Field | Type | Notes |
+|---|---|---|
+| `LegacySendNum` | integer (int64) | **required** |
+| `State` | [LegacySendState](enums.md#legacysendstate) | **required** |
+| `DateTimeBegun` | string (date-time) | **required** |
+| `DateTimeExpected` | string (date-time) | **required** · Until then a result is awaited; after it the send is `Unknown`. |
+| `DateTimeSettled` | string (date-time), or null |  |
+| `SettledBy` | one of `Result`, `Evidence`, `Person`, `Interrupted`, `None`, or null | How it was settled: the program's result; an acknowledgment, 277, ERA or payment; a person; or `Interrupted`, a begin that was never answered, so that nothing went. |
+| `UserNum` | integer (int64) | **required** · Who began it. |
+| `UserName` | string, or null |  |
+| `ComputerName` | string | **required** |
+| `ClearinghouseNum` | integer (int64) |  |
+| `BatchNumber` | integer |  |
+| `EtransNum` | integer (int64), or null | The claim's transaction; null once it was removed (`NotSent`). |
+| `IsResend` | boolean | **required** |
+| `Reason` | string, or null | Why it did not go, or is not known. |
 
 ### ClaimList
 
@@ -5260,6 +5515,8 @@ Fields for a new Claim.
 | `LegacyProgram` | boolean | **required** · true: the program owns the claims area (its own claims code and connections); false: the API. |
 | `PreferenceExists` | boolean | **required** · false: `forksetting` has no `ClaimsLegacyProgram` row yet (the program's release adds it, off, in a schema step), so the program owns the area. |
 | `InFlight` | object | **required** · What keeps the owner from changing now. |
+| `SendingOnly` | boolean | `forksetting` has `ClaimsLegacySendingOnly` = `1`: with `LegacyProgram` true the API owns the area and the program sends. Feature `ClaimsLegacySending` (decision 2026-12-23). |
+| `OlderProgramComputers` | array of string | The computers running a program that does not know the second row, for which the area answers `409` `older_program_running`; empty when there are none, or while the area is not divided this way. |
 
 ### CloneCoverageResult
 
@@ -5719,7 +5976,7 @@ A benefit as the list holds it, every field with its meaning in `Benefit`.
 | `Edit` | [InsPlanEdit](#insplanedit) | **required** |
 | `Written` | one of `None`, `Update`, `InsertCopy`, `FillNewPlan` | **required** · What became of the plan: not written, changed, a plan of this subscription's own made, or the empty new plan filled. |
 | `PatNumsRecomputed` | array of integer (int64) | **required** · The patients whose estimates were worked out again. |
-| `SetBillingType` | integer (int64), or null | The billing type the plan gives a patient with new primary coverage, when it is another one than the patient's: the client saves it on the patient. |
+| `SetBillingType` | integer (int64), or null | The billing type the plan gives a patient with new primary coverage, when it was another one than the patient's: set by this save, for the client to show. |
 | `Warnings` | array of string | **required** · What was saved but not finished, in words to show. |
 
 ### InsPlanList
@@ -6013,6 +6270,53 @@ A verification that is due, with the appointment that makes it due.
 | `Mode` | one of `Check`, `Fix` | **required** |
 | `NumberFound` | integer | **required** · The rows the check found (for `Fix`, the rows it fixed). |
 | `Log` | string | **required** · The program's log text for the check, IDs only. |
+
+### LegacyClaimSend
+
+One batch the program sends through its own connection. Feature `ClaimsLegacySending` (decision 2026-12-23). Kept in the implementation's own records: numbers, names of users and computers, and times.
+
+| Field | Type | Notes |
+|---|---|---|
+| `LegacySendNum` | integer (int64) | **required** |
+| `State` | [LegacySendState](enums.md#legacysendstate) | **required** |
+| `ClearinghouseNum` | integer (int64) | **required** |
+| `BatchNumber` | integer | **required** · The clearinghouse's batch number for the file (1 to 999). |
+| `Context` | one of `SendClaims`, `EditClaim`, `Predetermination` | **required** |
+| `IsResend` | boolean | **required** |
+| `UserNum` | integer (int64) | **required** |
+| `UserName` | string, or null |  |
+| `ComputerName` | string | **required** |
+| `DateTimeBegun` | string (date-time) | **required** |
+| `DateTimeExpected` | string (date-time) | **required** · Fifteen minutes later unless the practice set another time (`Workflow.LegacySend.ExpectedMinutes`). |
+| `HandedOver` | one of `Answered`, `FileWritten`, `ProgramStarted`, `None`, or null |  |
+| `HasMessageText` | boolean | Whether what went out is stored. |
+| `Claims` | array of object | **required** · In the batch's order. |
+| `NextInsuranceClaimNums` | array of integer (int64) | From `finishLegacyClaimSend` and `settleLegacyClaimSend`: the next insurance's claims set waiting for the answer `Send` or `Print`, which the client now sends or prints. Empty otherwise. |
+| `References` | array of [RecordReference](#recordreference) | The claims and their patients, named for the caller as alerts' references are. |
+
+### LegacyClaimSendList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [LegacyClaimSend](#legacyclaimsend) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### LegacyRequest
+
+A request of one of the program's own connections, and what was recorded of it. Feature `ClaimsLegacySending`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `LegacyRequestNum` | integer (int64) | **required** |
+| `Kind` | [LegacyRequestKind](enums.md#legacyrequestkind) | **required** |
+| `State` | one of `Waiting`, `Answered`, `Failed` | **required** |
+| `DateTimeExpected` | string (date-time) | **required** |
+| `BatchNumber` | integer, or null |  |
+| `EtransNum` | integer (int64), or null | The request's row, or the answer's where the program keeps only that; null when none is kept. |
+| `AckEtransNum` | integer (int64), or null | The answer's row. |
+| `AckEtype` | string, or null | What the answer is, an `etrans` `Etype`. |
+| `Note` | string, or null | The request's note, as recorded. |
+| `Error` | string, or null | What the program shows as the error; null for a good answer. |
 
 ### NextLink
 

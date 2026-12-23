@@ -721,7 +721,7 @@ domains:
               Edit: {$ref: '#/components/schemas/InsPlanEdit'}
               Written: {type: string, enum: [None, Update, InsertCopy, FillNewPlan], description: 'What became of the plan: not written, changed, a plan of this subscription''s own made, or the empty new plan filled.'}
               PatNumsRecomputed: {type: array, items: {type: integer, format: int64}, description: 'The patients whose estimates were worked out again.'}
-              SetBillingType: {type: [integer, "null"], format: int64, description: 'The billing type the plan gives a patient with new primary coverage, when it is another one than the patient''s: the client saves it on the patient.'}
+              SetBillingType: {type: [integer, "null"], format: int64, description: 'The billing type the plan gives a patient with new primary coverage, when it was another one than the patient''s: set by this save, for the client to show.'}
               Warnings: {type: array, items: {type: string}, description: 'What was saved but not finished, in words to show.'}
 
       - path: inssubs
@@ -906,7 +906,8 @@ domains:
               The insurance part of synchronizing a clone: coverage the patient does not have at a position is dropped, what is missing is
               added, and `Ordinal`, `IsPending`, `Relationship` and `PatID` of the rest become the patient's. A coverage of the
               clone's with a claim for its plan dated today is left as it is and answered in `Kept`. The clone's estimates and
-              `HasIns` follow when anything changed. `PatNumClone` must be a clone of `PatNum`, or the other way round (422).
+              `HasIns` follow when anything changed. `createPatientClone` and `syncPatientClones` do this themselves; coverage already the
+              same is left alone. `PatNumClone` must be a clone of `PatNum`, or the other way round (422).
             permission: [PatientEdit]
             request:
               type: object
@@ -2312,8 +2313,8 @@ domains:
               `claimproc` row of the subscriber `FromNum` deleted, refused with `409` and the program's words while the
               subscriber has a claim, a claim procedure row that is not an estimate, or an `etrans` (`ValidateNoKeys`).
               `Carrier` (`Carriers.Combine`): `etrans.CarrierNum` and `etrans.CarrierNum2`.
-              `Provider` (`Providers.Merge`): `claim.ProvTreat`, `claim.ProvBill`, `claim.ReferringProv`,
-              `claim.ProvOrderOverride` and `claimproc.ProvNum`, the claim columns the program's list names.
+              `Provider` (`Providers.Merge`): `claim.ProvTreat`, `claim.ProvBill`, `claim.ProvOrderOverride` and
+              `claimproc.ProvNum`. Not `claim.ReferringProv`, which holds a referral (decision 2026-12-23).
               `Referral` (`Referrals.MergeReferrals`): `claim.ReferringProv` and `claim.OrderingReferralNum`.
               The tables outside the area (appointments, benefits, the blue book, payment plans, referral attachments) stay
               the program's merge's. Each kind needs the permission its window checks: `InsPlanMerge` (`Plan`),
