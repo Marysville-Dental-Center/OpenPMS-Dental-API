@@ -450,7 +450,7 @@ Operation: `listFees` · since 1.0 · permission: any signed-in user
 
 **Create a fee.**
 
-Refused with 409 if a fee already exists for the same schedule, code, clinic, provider and effective date. Clinic and provider overrides are refused on a global schedule. Changing a provider's fee also needs `ProviderFeeEdit`. Existing procedures keep their fee; treatment-planned procedures are re-priced only when the client updates fees.
+Refused with 409 if a fee already exists for the same schedule, code, clinic, provider and effective date. Clinic and provider overrides are refused on a global schedule. A fee needs `FeeSchedEdit`, and one with a provider `ProviderFeeEdit` too. A user restricted to clinics changes only those clinics' fees, and the default fees of a global schedule. An `Amount` of -1 says there is no fee here. Existing procedures keep their fee; treatment-planned procedures are re-priced only when the client updates fees. Where the clinic is in a fee schedule group, the group's other clinics get the same fee.
 
 Operation: `createFee` · since 1.0 · permission: `FeeSchedEdit`
 
@@ -497,6 +497,107 @@ Operation: `lookupFee` · since 1.0 · permission: any signed-in user
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
+### `POST /fees/Save`
+
+**Save the fees typed in the Procedure Codes list.**
+
+The new, changed and deleted fees of the list, at most 5,000 in a call, all checked before the first is written. An item without `FeeNum` is a new fee; one with it is that row with another `Amount`, or gone when `Amount` is `null`, and needs the `SecDateTEdit` it was read with: 409 (`list_changed`, member `FeeNums`) names the rows changed or deleted meanwhile. Fees that say the same as another (schedule, code, clinic, provider and day) refuse the whole call with 409 (`duplicate`); nothing is lost, and the client keeps what was typed. The other clinics of a fee schedule group follow, as in `createFee`. Each fee makes two entries in the audit trail. What may be changed is as in `createFee`. A fee tool that writes one of the schedules refuses the call with 409 (`record_busy`). Emits one `fee.updated` without a number.
+
+Operation: `saveFees` · since 1.0 · permission: `FeeSchedEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [FeesSaved](#feessaved)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /fees/ToolRuns`
+
+**Start one of the fee tools.**
+
+The Fee Tools window. `Kind` says which, and each reads its own fields:
+- `Clear`: every fee of `FeeSched`, the clinic or group and `ProvNum`, past and to come, is deleted.
+- `Copy`: the fees in effect today of `FeeSched`, clinic or group and `ProvNum` become those of `ToFeeSched`, `ToClinicNums` or `ToFeeSchedGroupNum`, and `ToProvNum`, from `DateEffective` on (`null`: always in effect); the fees there that start on that day or later go. The new fees are written before the others are deleted.
+- `Increase`: the fees in effect on `AsOf` (today) are raised by `Percent` (-99 to 99) and rounded to `RoundTo` places. Without `DateEffective` those in effect today change in place and the others get a fee dated today; with it each gets a fee from that day. Amounts of 0 and -1 stay. For a clinic's or provider's own fees 409 (`question`, `only_overrides`) says how many there are, and 409 (`nothing_to_do`) that there are none.
+- `Import`: `Lines` are the lines of a fee file. A line without a day takes `DateEffective`; no `Amount` deletes the fee of that day; an unknown code is skipped (`Skipped`); the first of two lines with one code and day counts.
+- `CopyCode`: in each schedule where `CodeNum` has fees (or in `FeeSched` alone), `ToCodeNum` gets exactly its fees. Not for a user restricted to clinics.
+- `UpdateFees`: the treatment planned procedures of `ClinicNums` get today's fee, not the estimates.
+- `UpdateWriteoffs`: the treatment planned procedures of `ClinicNums` get their discount plan amounts and estimates worked out again. With `AllClinics` the clinics go in the order of their numbers and the last one finished is kept, so that a run that was stopped can go on: 409 (`question`, `resume`; `Yes` goes on, `No` starts over).
+A clinic that is in a fee schedule group is cleared, copied to, increased and imported with its group (`FeeSchedGroupNum`; 409 `in_group`). The rules of `createFee` about providers and restricted users hold for the fees written. The answer is the run, read with `getFeeToolRun` every second or two. One run at a time writes a schedule, and one the procedures: 409 (`already_running`, member `RunNum`). At its end it emits `fee.updated`, `procedure.updated` or `claimproc.updated` without a number.
+
+Operation: `startFeeToolRun` · since 1.0 · permission: `FeeSchedEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [FeeToolRunStart](#feetoolrunstart)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [FeeToolRun](#feetoolrun)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /fees/ToolRuns/{RunNum}`
+
+**Get the progress of a fee tool.**
+
+Operation: `getFeeToolRun` · since 1.0 · permission: `FeeSchedEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `RunNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [FeeToolRun](#feetoolrun)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /fees/ToolRuns/{RunNum}/Cancel`
+
+**Stop a fee tool.**
+
+It stops between two fees, each written with its group's fees and its entries in the audit trail. What was written stays. A run that has ended stays as it is.
+
+Operation: `cancelFeeToolRun` · since 1.0 · permission: `FeeSchedEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `RunNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [FeeToolRun](#feetoolrun)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /fees/{FeeNum}`
 
 **Get one fee.**
@@ -519,7 +620,7 @@ Operation: `getFee` · since 1.0 · permission: any signed-in user
 
 **Update a fee: only the fields sent change.**
 
-Only `Amount` and `DateEffective` change.
+Only `Amount` changes: a fee from another day on is a row of its own. The other clinics of a fee schedule group follow.
 
 Operation: `updateFee` · since 1.0 · permission: `FeeSchedEdit`
 
@@ -544,6 +645,8 @@ Request body (`application/json`): [FeeUpdate](#feeupdate)
 ### `DELETE /fees/{FeeNum}`
 
 **Delete a fee.**
+
+The same fee of the other clinics of a fee schedule group goes with it.
 
 Operation: `deleteFee` · since 1.0 · permission: `FeeSchedEdit`
 
@@ -589,7 +692,7 @@ Operation: `listFeeScheds` · since 1.0 · permission: any signed-in user
 
 **Create a fee schedule.**
 
-`FeeSchedType` (normal, copay, out of network, fixed benefit, manual allowed fees) cannot change later. `IsGlobal` (the default) allows one fee per code; otherwise clinics and providers may have their own. `ItemOrder` is assigned at the end of the list.
+`FeeSchedType` (normal, copay, out of network, fixed benefit, manual allowed fees) cannot change later. `IsGlobal` (the default) allows one fee per code; otherwise clinics and providers may have their own. `ItemOrder` is assigned at the end of the list. A manual blue book schedule can be made only while the Blue Book is on.
 
 Operation: `createFeeSched` · since 1.0 · permission: `FeeSchedEdit`
 
@@ -606,6 +709,98 @@ Request body (`application/json`): [FeeSchedCreate](#feeschedcreate)
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /feescheds/CleanUp`
+
+**Delete the out-of-network fee schedules no plan uses.**
+
+Takes the out-of-network schedule off hidden plans, then deletes the out-of-network schedules no plan names, with their notes, and the fees of every schedule that is gone. Emits `feesched.deleted` for each.
+
+Operation: `cleanUpFeeScheds` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [FeeSchedCount](#feeschedcount)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /feescheds/GenerateAllowed`
+
+**Make the out-of-network fee schedules that are missing.**
+
+For each carrier name with a visible category percentage plan that has no out-of-network schedule: the schedule of exactly that name is found or made (global), and those plans get it. Emits `feesched.created` for each made and `insplan.updated` without a number.
+
+Operation: `generateAllowedFeeScheds` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [FeeSchedCount](#feeschedcount)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /feescheds/HideUnused`
+
+**Hide the fee schedules nothing uses.**
+
+Hides those no insurance plan, provider, discount plan or patient names. Back up the database first, as the program does. Emits `feesched.updated` for each.
+
+Operation: `hideUnusedFeeScheds` · since 1.0 · permission: `FeeSchedEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [FeeSchedCount](#feeschedcount)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /feescheds/Reorder`
+
+**Move fee schedules in their list.**
+
+Sets `ItemOrder`, the place, of each row sent; the others keep theirs. Everything is checked before the first write, and an error names its item by place (`Items[3].FeeSchedNum`). A row already at its place is not written. Emits the updated event for each row written.
+
+Operation: `reorderFeeScheds` · since 1.0 · permission: `FeeSchedEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Moved. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -631,7 +826,7 @@ Operation: `getFeeSched` · since 1.0 · permission: any signed-in user
 
 **Update a fee schedule: only the fields sent change.**
 
-Fee schedules are hidden, never deleted, because plans, patients and providers refer to them.
+Fee schedules are hidden, never deleted, because plans, patients and providers refer to them. Hiding is refused with 409 (`in_use`) while a visible provider or a patient who is not deleted uses the schedule, and `IsGlobal` while a fee schedule group names it.
 
 Operation: `updateFeeSched` · since 1.0 · permission: `FeeSchedEdit`
 
@@ -1844,15 +2039,15 @@ There is one entry in this table for each fee for a single procedurecode. So if 
 | `FeeNum` | integer (int64) | read-only · Primary key |
 | `Amount` | number, money | The amount usually charged. If an amount is unknown, then the entire Fee entry is deleted from the database. The absence of a fee is shown in the user interface as a blank entry. For clinic and/or provider fees, amount can be set to -1 which indicates that their fee should be blank and not use the default fee |
 | `FeeSched` | integer (int64), or null | set on create only · refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum |
-| `UseDefaultFee` | boolean | Not used |
-| `UseDefaultCov` | boolean | Not used |
+| `UseDefaultFee` | boolean | read-only · Not used |
+| `UseDefaultCov` | boolean | read-only · Not used |
 | `CodeNum` | integer (int64), or null | set on create only · refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum |
-| `ClinicNum` | integer (int64), or null | read-only · refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. (Used if localization of fees for a feesched is enabled) |
-| `ProvNum` | integer (int64), or null | read-only · refers to `provider.ProvNum` · FK to provider.ProvNum. (Used if localization of fees for a feesched is enabled) |
+| `ClinicNum` | integer (int64), or null | set on create only · refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. (Used if localization of fees for a feesched is enabled) |
+| `ProvNum` | integer (int64), or null | set on create only · refers to `provider.ProvNum` · FK to provider.ProvNum. (Used if localization of fees for a feesched is enabled) |
 | `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. Gets set automatically to the user logged in when the row is inserted at SecDateEntry date and time |
 | `SecDateEntry` | string (date), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
-| `DateEffective` | string (date), or null | Added in Open Dental 24.4: the date from which this fee amount applies. 0001-01-01 (the default) means always effective. Several rows for the same schedule, code, clinic and provider can exist with different dates. Column only until the fee effective date feature is ported; until then every row the program writes keeps the default |
+| `DateEffective` | string (date), or null | set on create only · Added in Open Dental 24.4: the date from which this fee amount applies. 0001-01-01 (the default) means always effective. Several rows for the same schedule, code, clinic and provider can exist with different dates. Column only until the fee effective date feature is ported; until then every row the program writes keeps the default |
 
 Never returned: `OldCode`.
 
@@ -1864,10 +2059,10 @@ Fields for a new Fee.
 |---|---|---|
 | `Amount` | number, money | **required** · The amount usually charged. If an amount is unknown, then the entire Fee entry is deleted from the database. The absence of a fee is shown in the user interface as a blank entry. For clinic and/or provider fees, amount can be set to -1 which indicates that their fee should be blank and not use the default fee |
 | `FeeSched` | integer (int64), or null | **required** · set on create only · refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum |
-| `UseDefaultFee` | boolean | Not used |
-| `UseDefaultCov` | boolean | Not used |
 | `CodeNum` | integer (int64), or null | **required** · set on create only · refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum |
-| `DateEffective` | string (date), or null | Added in Open Dental 24.4: the date from which this fee amount applies. 0001-01-01 (the default) means always effective. Several rows for the same schedule, code, clinic and provider can exist with different dates. Column only until the fee effective date feature is ported; until then every row the program writes keeps the default |
+| `ClinicNum` | integer (int64), or null | set on create only · refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. (Used if localization of fees for a feesched is enabled) |
+| `ProvNum` | integer (int64), or null | set on create only · refers to `provider.ProvNum` · FK to provider.ProvNum. (Used if localization of fees for a feesched is enabled) |
+| `DateEffective` | string (date), or null | set on create only · Added in Open Dental 24.4: the date from which this fee amount applies. 0001-01-01 (the default) means always effective. Several rows for the same schedule, code, clinic and provider can exist with different dates. Column only until the fee effective date feature is ported; until then every row the program writes keeps the default |
 
 ### FeeList
 
@@ -1904,6 +2099,12 @@ Fee schedule names used to be in the definition table, but now they have their o
 | `SecDateEntry` | string (date), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
 
+### FeeSchedCount
+
+| Field | Type | Notes |
+|---|---|---|
+| `Count` | integer | **required** · How many schedules were deleted or hidden, or how many plans got one. |
+
 ### FeeSchedCreate
 
 Fields for a new FeeSched.
@@ -1935,6 +2136,49 @@ The FeeSched fields to change; fields left out keep their value.
 | `IsHidden` | boolean | True if the fee schedule is hidden. Can't delete fee schedules or change their type once created |
 | `IsGlobal` | boolean | True if the fee schedule is used globally and linked to the HQ. (Localization of the fees are not allowed) |
 
+### FeeToolRun
+
+A fee tool that runs on its own, asked for until `State` is no longer `Running`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `RunNum` | integer (int64) | **required** |
+| `State` | [InsRunState](enums.md#insrunstate) | **required** |
+| `Done` | integer | **required** · Fees, lines or patients gone through. |
+| `Total` | integer | **required** |
+| `FeeScheds` | integer | **required** · The schedules `CopyCode` found fees of the first code in. The counts are 0 until the run has ended. |
+| `Inserted` | integer | **required** |
+| `Updated` | integer | **required** |
+| `Deleted` | integer | **required** |
+| `Unchanged` | integer | **required** |
+| `Skipped` | integer | **required** · Lines with a code the practice does not have. |
+| `Procedures` | integer | **required** · Procedures the two updates changed, or worked out again. |
+| `Message` | string | **required** · What stopped it, for `Failed` and `Interrupted`; else empty. |
+
+### FeeToolRunStart
+
+| Field | Type | Notes |
+|---|---|---|
+| `Kind` | one of `Clear`, `Copy`, `Increase`, `Import`, `CopyCode`, `UpdateFees`, `UpdateWriteoffs` | **required** |
+| `FeeSched` | integer (int64), or null | Required for `Clear`, `Copy`, `Increase` and `Import`; `null` with `CopyCode` is every schedule. |
+| `ClinicNum` | integer (int64) | Whose fees; 0 is the default fees. |
+| `FeeSchedGroupNum` | integer (int64), or null | A group of `FeeSched`, instead of a clinic. |
+| `ProvNum` | integer (int64) |  |
+| `ToFeeSched` | integer (int64), or null |  |
+| `ToClinicNums` | array of integer (int64) |  |
+| `ToFeeSchedGroupNum` | integer (int64), or null |  |
+| `ToProvNum` | integer (int64) |  |
+| `DateEffective` | string (date), or null |  |
+| `Percent` | integer, or null |  |
+| `RoundTo` | integer | Places: whole units, tenths or hundredths. |
+| `AsOf` | string (date), or null |  |
+| `Lines` | array of object |  |
+| `CodeNum` | integer (int64), or null |  |
+| `ToCodeNum` | integer (int64), or null |  |
+| `ClinicNums` | array of integer (int64) | For the two updates; not read while clinics are off. |
+| `AllClinics` | boolean | `ClinicNums` are all the clinics there are to choose. |
+| `Answers` | object | The questions answered, by code. |
+
 ### FeeUpdate
 
 The Fee fields to change; fields left out keep their value.
@@ -1942,9 +2186,15 @@ The Fee fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `Amount` | number, money | The amount usually charged. If an amount is unknown, then the entire Fee entry is deleted from the database. The absence of a fee is shown in the user interface as a blank entry. For clinic and/or provider fees, amount can be set to -1 which indicates that their fee should be blank and not use the default fee |
-| `UseDefaultFee` | boolean | Not used |
-| `UseDefaultCov` | boolean | Not used |
-| `DateEffective` | string (date), or null | Added in Open Dental 24.4: the date from which this fee amount applies. 0001-01-01 (the default) means always effective. Several rows for the same schedule, code, clinic and provider can exist with different dates. Column only until the fee effective date feature is ported; until then every row the program writes keeps the default |
+
+### FeesSaved
+
+| Field | Type | Notes |
+|---|---|---|
+| `FeeNums` | array of integer (int64), or null | **required** · The row of each fee sent, in the order sent; `null` for a deleted one. |
+| `Inserted` | integer | **required** |
+| `Updated` | integer | **required** |
+| `Deleted` | integer | **required** |
 
 ### NextLink
 

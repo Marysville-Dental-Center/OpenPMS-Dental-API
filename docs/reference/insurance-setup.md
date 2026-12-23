@@ -69,6 +69,8 @@ Operation: `listClaimFormItems` · since 1.0 · permission: any signed-in user
 
 **Create a claim form field.**
 
+The program's window saves a form with all its fields (`saveClaimForm`).
+
 Operation: `createClaimFormItem` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -172,26 +174,31 @@ Operation: `listClearinghouses` · since 1.0 · permission: any signed-in user
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
-### `POST /clearinghouses`
+### `POST /clearinghouses/Save`
 
-**Create a clearinghouse.**
+**Save a clearinghouse with its clinics' rows.**
 
-Operation: `createClearinghouse` · since 1.0 · permission: `Setup`
+`ClearinghouseNum` `null` makes a new one. `Clinics` is every clinic with values of its own: a clinic sent without a row gets one, and a clinic with a row that is left out keeps it. A clinic's value equal to the practice's is stored blank, so that it follows the practice's later. `Password` is only written: left out it stays, `""` clears it, a value replaces it. No answer, event, log or error has it. `LastBatchNumber` is not part of a save, nor of `ClearinghouseEdit`: a claim batch does not change the ETag. The checks are the program's, in its order, with its words. Turning XConnect on or off makes an entry in the audit trail. Emits `clearinghouse.created` or `clearinghouse.updated`.
+
+Operation: `saveClearinghouse` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
-Request body (`application/json`): [ClearinghouseCreate](#clearinghousecreate)
+Request body (`application/json`): [ClearinghouseSave](#clearinghousesave)
 
 | Response | Meaning |
 |---|---|
-| `201` | Created. (application/json: [Clearinghouse](#clearinghouse)) |
+| `200` | The result. (application/json: [ClearinghouseEdit](#clearinghouseedit)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /clearinghouses/{ClearinghouseNum}`
@@ -212,37 +219,11 @@ Operation: `getClearinghouse` · since 1.0 · permission: any signed-in user
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `PUT /clearinghouses/{ClearinghouseNum}`
-
-**Update a clearinghouse: only the fields sent change.**
-
-On a practice-wide row, changes apply to the clinic rows' fields that are not overridden. `LastBatchNumber` is advanced by the client as it sends batches.
-
-Operation: `updateClearinghouse` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ClearinghouseNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-Request body (`application/json`): [ClearinghouseUpdate](#clearinghouseupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Clearinghouse](#clearinghouse)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `DELETE /clearinghouses/{ClearinghouseNum}`
 
 **Delete a clearinghouse.**
 
-Deleting a practice-wide row deletes its clinic rows. Refused with 409 while a carrier or the practice's default uses it.
+The clinics' rows go with the practice's. Nothing asks whether it is in use, as in the program: where the practice's settings name it for dental or medical claims or for eligibility, they name none afterwards.
 
 Operation: `deleteClearinghouse` · since 1.0 · permission: `Setup`
 
@@ -259,6 +240,27 @@ Operation: `deleteClearinghouse` · since 1.0 · permission: `Setup`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /clearinghouses/{ClearinghouseNum}/Edit`
+
+**Get a clearinghouse as its window edits it.**
+
+The practice's row with the rows of its clinics, the sign-in name included. The password is never answered: `HasPassword` says whether there is one. A clinic's row is blank where it uses the practice's value.
+
+Operation: `getClearinghouseEdit` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ClearinghouseNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ClearinghouseEdit](#clearinghouseedit)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /electids`
@@ -305,6 +307,56 @@ Request body (`application/json`): [ElectIDCreate](#electidcreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /electids/MarkMedicaid`
+
+**Mark a clearinghouse payer's IDs as Medicaid, or not.**
+
+Every row of each payer ID is set; an ID with no row gets one, with the payer's name, only when it becomes Medicaid. Emits `electid.updated` without a number when something changed.
+
+Operation: `markElectIDsMedicaid` · since 1.0 · permission: `CarrierEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ElectIDsUpserted](#electidsupserted)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /electids/Upsert`
+
+**Take over the payer list of a clearinghouse connection.**
+
+Adds each payer the connection's list has and the practice's does not (compared by payer ID, name and connection) and brings the attributes of the others up to date; nothing is deleted. A payer ID of `NULL`, which EDS sends for none, is skipped. Emits `electid.updated` without a number when something changed.
+
+Operation: `upsertElectIDs` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ElectIDsUpserted](#electidsupserted)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /electids/{ElectIDNum}`
 
 **Get one payer ID.**
@@ -347,27 +399,6 @@ Request body (`application/json`): [ElectIDUpdate](#electidupdate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
-### `DELETE /electids/{ElectIDNum}`
-
-**Delete a payer ID.**
-
-Operation: `deleteElectID` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ElectIDNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
-
 ### `GET /feeschedgroups`
 
 **List fee schedule groups.**
@@ -388,28 +419,31 @@ Operation: `listFeeSchedGroups` · since 1.0 · permission: any signed-in user
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
-### `POST /feeschedgroups`
+### `POST /feeschedgroups/Save`
 
-**Create a fee schedule group.**
+**Save a fee schedule group, with the fees its clinics share.**
 
-The group's clinics get the fees of the first clinic in the list. Refused with 409 if a clinic is already in a group for the fee schedule.
+Without `FeeSchedGroupNum` a new group is made. The clinics of a new group, of one that had none, and of one moved to another fee schedule all get the fees of `CopyFromClinicNum` (one of them), or the schedule's default fees when that is `null`. Clinics added to a group get its first clinic's fees; clinics removed keep theirs. The fees copied are those in effect today, without a provider; the copies are always in effect, and each is in the audit trail. Then the group is stored. For users who are not restricted to clinics. Refused with 422 when a clinic is in another group of the fee schedule. Emits `feeschedgroup.created` or `.updated`, and `fee.updated` without a number when fees were copied.
 
-Operation: `createFeeSchedGroup` · since 1.0 · permission: `FeeSchedEdit`
+Operation: `saveFeeSchedGroup` · since 1.0 · permission: `FeeSchedEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
-Request body (`application/json`): [FeeSchedGroupCreate](#feeschedgroupcreate)
+Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `201` | Created. (application/json: [FeeSchedGroup](#feeschedgroup)) |
+| `200` | The result. (application/json: [FeeSchedGroup](#feeschedgroup)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /feeschedgroups/{FeeSchedGroupNum}`
@@ -430,35 +464,11 @@ Operation: `getFeeSchedGroup` · since 1.0 · permission: any signed-in user
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `PUT /feeschedgroups/{FeeSchedGroupNum}`
-
-**Update a fee schedule group: only the fields sent change.**
-
-Clinics added get the group's fees; clinics removed keep theirs.
-
-Operation: `updateFeeSchedGroup` · since 1.0 · permission: `FeeSchedEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `FeeSchedGroupNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-Request body (`application/json`): [FeeSchedGroupUpdate](#feeschedgroupupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [FeeSchedGroup](#feeschedgroup)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `DELETE /feeschedgroups/{FeeSchedGroupNum}`
 
 **Delete a fee schedule group.**
+
+The clinics keep the fees they have.
 
 Operation: `deleteFeeSchedGroup` · since 1.0 · permission: `FeeSchedEdit`
 
@@ -601,24 +611,27 @@ Operation: `listInsBlueBookRules` · since 1.0 · permission: any signed-in user
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
-### `POST /insbluebookrules`
+### `POST /insbluebookrules/Save`
 
-**Create a out-of-network estimate rule.**
+**Save the out-of-network estimate rules and settings.**
 
-Operation: `createInsBlueBookRule` · since 1.0 · permission: `Setup`
+As the program's Insurance Blue Book window saves them: the settings, then each rule's place (its place in `Rules`) and limit. `Rules` has every rule once. With `AllowedFeeSchedsAutomate` `LegacyBlueBook` and `GenerateAllowedFeeScheds` true, the missing out-of-network schedules are made first, as `generateAllowedFeeScheds` makes them. Emits `insbluebookrule.updated` for each rule changed.
+
+Operation: `saveInsBlueBookRules` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): [InsBlueBookRuleCreate](#insbluebookrulecreate)
+Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `201` | Created. (application/json: [InsBlueBookRule](#insbluebookrule)) |
+| `200` | The result. (application/json: [InsBlueBookSaved](#insbluebooksaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -639,51 +652,6 @@ Operation: `getInsBlueBookRule` · since 1.0 · permission: any signed-in user
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /insbluebookrules/{InsBlueBookRuleNum}`
-
-**Update a out-of-network estimate rule: only the fields sent change.**
-
-Operation: `updateInsBlueBookRule` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `InsBlueBookRuleNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-Request body (`application/json`): [InsBlueBookRuleUpdate](#insbluebookruleupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [InsBlueBookRule](#insbluebookrule)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /insbluebookrules/{InsBlueBookRuleNum}`
-
-**Delete a out-of-network estimate rule.**
-
-Operation: `deleteInsBlueBookRule` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `InsBlueBookRuleNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /insfilingcodes`
@@ -710,6 +678,8 @@ Operation: `listInsFilingCodes` · since 1.0 · permission: any signed-in user
 
 **Create a insurance filing code.**
 
+The code goes last in the list when `ItemOrder` is left out.
+
 Operation: `createInsFilingCode` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -725,6 +695,29 @@ Request body (`application/json`): [InsFilingCodeCreate](#insfilingcodecreate)
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /insfilingcodes/Reorder`
+
+**Move insurance filing codes in their list.**
+
+Sets `ItemOrder`, the place, of each row sent; the others keep theirs. Everything is checked before the first write, and an error names its item by place (`Items[3].InsFilingCodeNum`). A row already at its place is not written. Emits the updated event for each row written.
+
+Operation: `reorderInsFilingCodes` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Moved. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -774,7 +767,7 @@ Request body (`application/json`): [InsFilingCodeUpdate](#insfilingcodeupdate)
 
 **Delete a insurance filing code.**
 
-Refused with 409 while a plan or claim uses it. Its subtypes are deleted with it.
+Refused with 409 (`in_use`) while a plan uses it. Its subtypes are deleted with it.
 
 Operation: `deleteInsFilingCode` · since 1.0 · permission: `Setup`
 
@@ -881,6 +874,8 @@ Request body (`application/json`): [InsFilingCodeSubtypeUpdate](#insfilingcodesu
 
 **Delete a insurance filing code subtype.**
 
+Refused with 409 (`in_use`) while a plan uses it.
+
 Operation: `deleteInsFilingCodeSubtype` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -976,7 +971,7 @@ The ClaimFormItem fields to change; fields left out keep their value.
 
 ### Clearinghouse
 
-A connection the client sends electronic claims and eligibility requests through: the claim format, the export and report folders, the X12 envelope identifiers (ISA and GS fields), the payer IDs it handles, and whether it downloads remittances and sends attachments. A practice-wide row may be overridden per clinic by a row with the same `HqClearinghouseNum` and a `ClinicNum`. Sign-in names and passwords stay with the client and the implementation and are never returned.
+A connection the client sends electronic claims and eligibility requests through: the claim format, the export and report folders, the X12 envelope identifiers (ISA and GS fields), the payer IDs it handles, and whether it downloads remittances and sends attachments. A practice-wide row may be overridden per clinic by a row with the same `HqClearinghouseNum` and a `ClinicNum`. The sign-in name and the settings of the connection are answered by `getClearinghouseEdit` alone, and the password never.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1001,7 +996,7 @@ A connection the client sends electronic claims and eligibility requests through
 | `SeparatorData` | string | X12 data element separator, as a two-digit hexadecimal ASCII code; blank means 2A ('*'). A few payers require another. |
 | `SeparatorSegment` | string | X12 segment terminator, as a two-digit hexadecimal ASCII code; blank means 7E ('~'). A few payers require another. |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · The clinic this row overrides the practice-wide row for; 0 on the practice-wide row. |
-| `HqClearinghouseNum` | integer (int64), or null | read-only · refers to `clearinghouse.ClearingHouseNum` · The practice-wide row this row belongs to; equal to `ClearinghouseNum` on the practice-wide row itself. |
+| `HqClearinghouseNum` | integer (int64), or null | refers to `clearinghouse.ClearingHouseNum` · The practice-wide row this row belongs to; equal to `ClearinghouseNum` on the practice-wide row itself. |
 | `IsEraDownloadAllowed` | [EraBehaviors](enums.md#erabehaviors) | EraBehaviors.DownloadAndReceive by default. This flag is implemented individually within each clearinghouse. Can be overridden by clinic-level clearinghouses |
 | `IsClaimExportAllowed` | boolean | True by default. This flag is implemented individually within each clearinghouse. Can be overridden by clinic-level clearinghouses |
 | `IsAttachmentSendAllowed` | boolean | Whether claim attachments are sent electronically through this clearinghouse. |
@@ -1009,36 +1004,42 @@ A connection the client sends electronic claims and eligibility requests through
 
 Never returned: `ClientProgram`, `CommBridge`, `EnableXConnect`, `LoginID`, `ModemPort`, `Password`.
 
-### ClearinghouseCreate
+### ClearinghouseEdit
 
-Fields for a new Clearinghouse.
+The fields of `ClearinghouseSave` as stored, without the passwords.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | **required** · Description of this clearinghouse |
-| `ExportPath` | string | The path to export the X12 file to. \ is now optional. Can be overridden by clinic-level clearinghouses |
-| `Payors` | string | The payer IDs sent through this clearinghouse, separated by commas. |
-| `Eformat` | [ElectronicClaimFormat](enums.md#electronicclaimformat) | **required** · The format of the file that gets sent electronically |
-| `ISA05` | string | Sender ID Qualifier. Usually ZZ, sometimes 30. Seven other values are allowed as specified in X12 document, but probably never used |
-| `SenderTIN` | string | Used in ISA06, GS02, 1000A NM1, and 1000A PER. If blank, the practice is the sender: the TIN of the practice's billing provider (X12-SENDER, docs/port-notes/X12-SENDER.md). Can be overridden by clinic-level clearinghouses |
-| `ISA07` | string | Receiver ID Qualifier. Usually ZZ, sometimes 30. Seven other values are allowed as specified in X12 document, but probably never used |
-| `ISA08` | string | Receiver ID, also used in GS03, as the clearinghouse gives it. |
-| `ISA15` | string | "P" for Production or "T" for Test |
-| `ResponsePath` | string | The path that all incoming response files will be saved to. \ is now optional. Can be overridden by clinic-level clearinghouses |
-| `LastBatchNumber` | integer (int32) | set on create only · Each clearinghouse increments their batch numbers by one each time a claim file is sent. User never sees this number. Maxes out at 999, then loops back to 1. This field must NOT be cached and must be ignored in the code except where it explicitly retrieves it from the db. Defaults to 0 for brand new clearinghouses, which causes the first batch to go out as #1 |
-| `SenderName` | string | Used in 1000A NM1 and 1000A PER. But if SenderTIN is blank, then the practice title is used instead (X12-SENDER). Can be overridden by clinic-level clearinghouses |
-| `SenderTelephone` | string | Sender's phone in the 1000A PER segment, 10 digits or blank (blank: the practice's phone, when `SenderTIN` is blank). A clinic row may override it. |
-| `GS03` | string | Usually the same as ISA08, but at least one clearinghouse uses a different number here |
-| `ISA02` | string | Authorization information (ISA02). Almost always blank; a few payers require it. |
-| `ISA04` | string | Security information (ISA04). Almost always blank; a few payers require it. |
-| `ISA16` | string | X12 component element separator, as a two-digit hexadecimal ASCII code; blank means 3A (':'). A few payers require another. |
-| `SeparatorData` | string | X12 data element separator, as a two-digit hexadecimal ASCII code; blank means 2A ('*'). A few payers require another. |
-| `SeparatorSegment` | string | X12 segment terminator, as a two-digit hexadecimal ASCII code; blank means 7E ('~'). A few payers require another. |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · The clinic this row overrides the practice-wide row for; 0 on the practice-wide row. |
-| `IsEraDownloadAllowed` | [EraBehaviors](enums.md#erabehaviors) | EraBehaviors.DownloadAndReceive by default. This flag is implemented individually within each clearinghouse. Can be overridden by clinic-level clearinghouses |
-| `IsClaimExportAllowed` | boolean | True by default. This flag is implemented individually within each clearinghouse. Can be overridden by clinic-level clearinghouses |
-| `IsAttachmentSendAllowed` | boolean | Whether claim attachments are sent electronically through this clearinghouse. |
-| `LocationID` | string | An identifier the clearinghouse gave the practice, if it uses one. |
+| `ClearinghouseNum` | integer (int64) | **required** |
+| `HasPassword` | boolean | **required** |
+| `Description` | string |  |
+| `Eformat` | [ElectronicClaimFormat](enums.md#electronicclaimformat) |  |
+| `Payors` | string | The payer IDs sent through it, separated by commas. |
+| `ISA02` | string |  |
+| `ISA04` | string |  |
+| `ISA05` | string |  |
+| `SenderTIN` | string | Blank: the sender is Open PMS, and the other two sender fields are not needed. |
+| `SenderName` | string |  |
+| `SenderTelephone` | string |  |
+| `ISA07` | string |  |
+| `ISA08` | string |  |
+| `ISA15` | string | `T` test or `P` production. |
+| `GS03` | string |  |
+| `SeparatorData` | string |  |
+| `ISA16` | string |  |
+| `SeparatorSegment` | string |  |
+| `LoginID` | string |  |
+| `ExportPath` | string |  |
+| `ResponsePath` | string |  |
+| `CommBridge` | [ClearinghouseBridge](enums.md#clearinghousebridge) |  |
+| `ModemPort` | integer |  |
+| `ClientProgram` | string |  |
+| `LocationID` | string |  |
+| `IsClaimExportAllowed` | boolean |  |
+| `IsEraDownloadAllowed` | [EraBehaviors](enums.md#erabehaviors) |  |
+| `IsAttachmentSendAllowed` | boolean |  |
+| `EnableXConnect` | boolean |  |
+| `Clinics` | array of object | **required** |
 
 ### ClearinghouseList
 
@@ -1048,35 +1049,42 @@ Fields for a new Clearinghouse.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### ClearinghouseUpdate
+### ClearinghouseSave
 
-The Clearinghouse fields to change; fields left out keep their value.
+The practice's row and the clinics'. A field left out keeps its value, or is empty in a new one.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | Description of this clearinghouse |
-| `ExportPath` | string | The path to export the X12 file to. \ is now optional. Can be overridden by clinic-level clearinghouses |
-| `Payors` | string | The payer IDs sent through this clearinghouse, separated by commas. |
-| `Eformat` | [ElectronicClaimFormat](enums.md#electronicclaimformat) | The format of the file that gets sent electronically |
-| `ISA05` | string | Sender ID Qualifier. Usually ZZ, sometimes 30. Seven other values are allowed as specified in X12 document, but probably never used |
-| `SenderTIN` | string | Used in ISA06, GS02, 1000A NM1, and 1000A PER. If blank, the practice is the sender: the TIN of the practice's billing provider (X12-SENDER, docs/port-notes/X12-SENDER.md). Can be overridden by clinic-level clearinghouses |
-| `ISA07` | string | Receiver ID Qualifier. Usually ZZ, sometimes 30. Seven other values are allowed as specified in X12 document, but probably never used |
-| `ISA08` | string | Receiver ID, also used in GS03, as the clearinghouse gives it. |
-| `ISA15` | string | "P" for Production or "T" for Test |
-| `ResponsePath` | string | The path that all incoming response files will be saved to. \ is now optional. Can be overridden by clinic-level clearinghouses |
-| `SenderName` | string | Used in 1000A NM1 and 1000A PER. But if SenderTIN is blank, then the practice title is used instead (X12-SENDER). Can be overridden by clinic-level clearinghouses |
-| `SenderTelephone` | string | Sender's phone in the 1000A PER segment, 10 digits or blank (blank: the practice's phone, when `SenderTIN` is blank). A clinic row may override it. |
-| `GS03` | string | Usually the same as ISA08, but at least one clearinghouse uses a different number here |
-| `ISA02` | string | Authorization information (ISA02). Almost always blank; a few payers require it. |
-| `ISA04` | string | Security information (ISA04). Almost always blank; a few payers require it. |
-| `ISA16` | string | X12 component element separator, as a two-digit hexadecimal ASCII code; blank means 3A (':'). A few payers require another. |
-| `SeparatorData` | string | X12 data element separator, as a two-digit hexadecimal ASCII code; blank means 2A ('*'). A few payers require another. |
-| `SeparatorSegment` | string | X12 segment terminator, as a two-digit hexadecimal ASCII code; blank means 7E ('~'). A few payers require another. |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · The clinic this row overrides the practice-wide row for; 0 on the practice-wide row. |
-| `IsEraDownloadAllowed` | [EraBehaviors](enums.md#erabehaviors) | EraBehaviors.DownloadAndReceive by default. This flag is implemented individually within each clearinghouse. Can be overridden by clinic-level clearinghouses |
-| `IsClaimExportAllowed` | boolean | True by default. This flag is implemented individually within each clearinghouse. Can be overridden by clinic-level clearinghouses |
-| `IsAttachmentSendAllowed` | boolean | Whether claim attachments are sent electronically through this clearinghouse. |
-| `LocationID` | string | An identifier the clearinghouse gave the practice, if it uses one. |
+| `ClearinghouseNum` | integer (int64), or null | `null` or left out for a new one. |
+| `Password` | string | Left out: unchanged; empty: none. |
+| `Description` | string | **required** |
+| `Eformat` | [ElectronicClaimFormat](enums.md#electronicclaimformat) | **required** |
+| `Payors` | string | The payer IDs sent through it, separated by commas. |
+| `ISA02` | string |  |
+| `ISA04` | string |  |
+| `ISA05` | string |  |
+| `SenderTIN` | string | Blank: the sender is Open PMS, and the other two sender fields are not needed. |
+| `SenderName` | string |  |
+| `SenderTelephone` | string |  |
+| `ISA07` | string |  |
+| `ISA08` | string |  |
+| `ISA15` | string | `T` test or `P` production. |
+| `GS03` | string |  |
+| `SeparatorData` | string |  |
+| `ISA16` | string |  |
+| `SeparatorSegment` | string |  |
+| `LoginID` | string |  |
+| `ExportPath` | string |  |
+| `ResponsePath` | string |  |
+| `CommBridge` | [ClearinghouseBridge](enums.md#clearinghousebridge) |  |
+| `ModemPort` | integer |  |
+| `ClientProgram` | string |  |
+| `LocationID` | string |  |
+| `IsClaimExportAllowed` | boolean |  |
+| `IsEraDownloadAllowed` | [EraBehaviors](enums.md#erabehaviors) |  |
+| `IsAttachmentSendAllowed` | boolean |  |
+| `EnableXConnect` | boolean |  |
+| `Clinics` | array of object |  |
 
 ### ElectID
 
@@ -1125,6 +1133,13 @@ The ElectID fields to change; fields left out keep their value.
 | `ProviderTypes` | string | The supplemental provider ID types this payer requires, as integers separated by commas; used only to warn when one is missing. |
 | `Comments` | string | Any comments. Usually includes enrollment requirements and descriptions of how to use the provider id's supplied by the carrier because they might call them by different names |
 
+### ElectIDsUpserted
+
+| Field | Type | Notes |
+|---|---|---|
+| `Created` | integer | **required** · How many payer IDs were added. |
+| `Updated` | integer | **required** · How many were changed. |
+
 ### FeeSchedGroup
 
 A group of clinics (`ClinicNums`, separated by commas) that share one fee schedule's clinic fees, so a fee changed for one clinic of the group changes for all.
@@ -1136,16 +1151,6 @@ A group of clinics (`ClinicNums`, separated by commas) that share one fee schedu
 | `FeeSchedNum` | integer (int64), or null | refers to `FeeSched.FeeSchedNum` · FK to FeeSched.FeeSchedNum |
 | `ClinicNums` | string | The `ClinicNum`s in the group, separated by commas. A clinic is in at most one group per fee schedule. |
 
-### FeeSchedGroupCreate
-
-Fields for a new FeeSchedGroup.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string | **required** |
-| `FeeSchedNum` | integer (int64), or null | **required** · refers to `FeeSched.FeeSchedNum` · FK to FeeSched.FeeSchedNum |
-| `ClinicNums` | string | **required** · The `ClinicNum`s in the group, separated by commas. A clinic is in at most one group per fee schedule. |
-
 ### FeeSchedGroupList
 
 | Field | Type | Notes |
@@ -1153,16 +1158,6 @@ Fields for a new FeeSchedGroup.
 | `Items` | array of [FeeSchedGroup](#feeschedgroup) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### FeeSchedGroupUpdate
-
-The FeeSchedGroup fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string |  |
-| `FeeSchedNum` | integer (int64), or null | refers to `FeeSched.FeeSchedNum` · FK to FeeSched.FeeSchedNum |
-| `ClinicNums` | string | The `ClinicNum`s in the group, separated by commas. A clinic is in at most one group per fee schedule. |
 
 ### FeeSchedNote
 
@@ -1188,7 +1183,7 @@ Fields for a new FeeSchedNote.
 | `FeeSchedNum` | integer (int64), or null | **required** · refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum |
 | `ClinicNums` | string | Comma-separated list of clinic.ClinicNum values the note applies to. Empty when it applies to every clinic |
 | `Note` | string | **required** · The note |
-| `DateEntry` | string (date), or null | The date shown with the note. Editable by the user |
+| `DateEntry` | string (date), or null | **required** · The date shown with the note. Editable by the user |
 
 ### FeeSchedNoteList
 
@@ -1211,24 +1206,13 @@ The FeeSchedNote fields to change; fields left out keep their value.
 
 ### InsBlueBookRule
 
-One rule, in priority order (`ItemOrder`), for estimating what an out-of-network plan allows for a procedure from what payers paid before: by plan, group, carrier or carrier and group, limited to recent payments (`LimitType`, `LimitValue`), or the allowed fee schedule. The first rule that gives an estimate is used.
+One rule, in priority order (`ItemOrder`), for estimating what an out-of-network plan allows for a procedure from what payers paid before: by plan, group, carrier or carrier and group, limited to recent payments (`LimitType`, `LimitValue`), or the allowed fee schedule. The first rule that gives an estimate is used. The rules are fixed, one of each kind: their order and limits change, none is added or deleted.
 
 | Field | Type | Notes |
 |---|---|---|
 | `InsBlueBookRuleNum` | integer (int64) | read-only · Primary key |
 | `ItemOrder` | integer (int32) | 0 based. This rule's priority in the hierarchy of all insbluebookrules. 0 is highest priority |
 | `RuleType` | [InsBlueBookRuleType](enums.md#insbluebookruletype) | Types 0 to 3 are for rules that determine estimates by looking at the payment history of an insurance plan, insurance plan group, carrier, or carrier group. Type 4 utilizes fee schedules that are attached to out of network plans that are manually maintained by the user. Type 5 bases estimates off of the UCR fee |
-| `LimitValue` | integer (int32) | The number of years, months, weeks, or days of insurance payment history that will be considered when generating a Blue Book estimate. Will be 0 if the RuleType is 4-ManualBlueBookSchedule or 5-UcrFee as limits do not apply to these rule types |
-| `LimitType` | [InsBlueBookRuleLimitType](enums.md#insbluebookrulelimittype) | Determines the unit of time that InsBlueBookRule.LimitValue represents. Will be 0-None if the RuleType is 4-ManualBlueBookSchedule or 5-UcrFee as limits do not apply to these rule types |
-
-### InsBlueBookRuleCreate
-
-Fields for a new InsBlueBookRule.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ItemOrder` | integer (int32) | **required** · 0 based. This rule's priority in the hierarchy of all insbluebookrules. 0 is highest priority |
-| `RuleType` | [InsBlueBookRuleType](enums.md#insbluebookruletype) | **required** · Types 0 to 3 are for rules that determine estimates by looking at the payment history of an insurance plan, insurance plan group, carrier, or carrier group. Type 4 utilizes fee schedules that are attached to out of network plans that are manually maintained by the user. Type 5 bases estimates off of the UCR fee |
 | `LimitValue` | integer (int32) | The number of years, months, weeks, or days of insurance payment history that will be considered when generating a Blue Book estimate. Will be 0 if the RuleType is 4-ManualBlueBookSchedule or 5-UcrFee as limits do not apply to these rule types |
 | `LimitType` | [InsBlueBookRuleLimitType](enums.md#insbluebookrulelimittype) | Determines the unit of time that InsBlueBookRule.LimitValue represents. Will be 0-None if the RuleType is 4-ManualBlueBookSchedule or 5-UcrFee as limits do not apply to these rule types |
 
@@ -1240,16 +1224,12 @@ Fields for a new InsBlueBookRule.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### InsBlueBookRuleUpdate
-
-The InsBlueBookRule fields to change; fields left out keep their value.
+### InsBlueBookSaved
 
 | Field | Type | Notes |
 |---|---|---|
-| `ItemOrder` | integer (int32) | 0 based. This rule's priority in the hierarchy of all insbluebookrules. 0 is highest priority |
-| `RuleType` | [InsBlueBookRuleType](enums.md#insbluebookruletype) | Types 0 to 3 are for rules that determine estimates by looking at the payment history of an insurance plan, insurance plan group, carrier, or carrier group. Type 4 utilizes fee schedules that are attached to out of network plans that are manually maintained by the user. Type 5 bases estimates off of the UCR fee |
-| `LimitValue` | integer (int32) | The number of years, months, weeks, or days of insurance payment history that will be considered when generating a Blue Book estimate. Will be 0 if the RuleType is 4-ManualBlueBookSchedule or 5-UcrFee as limits do not apply to these rule types |
-| `LimitType` | [InsBlueBookRuleLimitType](enums.md#insbluebookrulelimittype) | Determines the unit of time that InsBlueBookRule.LimitValue represents. Will be 0-None if the RuleType is 4-ManualBlueBookSchedule or 5-UcrFee as limits do not apply to these rule types |
+| `Rules` | array of [InsBlueBookRule](#insbluebookrule) | **required** · The rules in their order. |
+| `PlanCount` | integer | How many plans got an out-of-network fee schedule. |
 
 ### InsFilingCode
 
@@ -1271,7 +1251,7 @@ Fields for a new InsFilingCode.
 | Field | Type | Notes |
 |---|---|---|
 | `Descript` | string | **required** · Description of the insurance filing code |
-| `EclaimCode` | string | Code for electronic claim |
+| `EclaimCode` | string | **required** · Code for electronic claim |
 | `ItemOrder` | integer (int32) | Display order for this filing code within the UI. 0-indexed |
 | `GroupType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Reporting Group |
 | `ExcludeOtherCoverageOnPriClaims` | boolean | If set to true, and the patient's secondary insurance plan uses this insfilingcode, the secondary insurance plan will not be populated on primary e-claims or paper claims |

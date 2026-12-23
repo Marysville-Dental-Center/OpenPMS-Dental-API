@@ -162,6 +162,8 @@ domains:
         filters: [ClaimFormNum]
         create_required: [ClaimFormNum]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          create: The program's window saves a form with all its fields (`saveClaimForm`).
 
       - path: clearinghouses
         table: Clearinghouse
@@ -171,12 +173,11 @@ domains:
           A connection the client sends electronic claims and eligibility requests through: the claim format,
           the export and report folders, the X12 envelope identifiers (ISA and GS fields), the payer IDs it
           handles, and whether it downloads remittances and sends attachments. A practice-wide row may be
-          overridden per clinic by a row with the same `HqClearinghouseNum` and a `ClinicNum`. Sign-in names and
-          passwords stay with the client and the implementation and are never returned.
-        ops: [list, get, create, update, delete]
+          overridden per clinic by a row with the same `HqClearinghouseNum` and a `ClinicNum`. The sign-in name and the
+          settings of the connection are answered by `getClearinghouseEdit` alone, and the password never.
+        ops: [list, get, delete]
+        also_emits: [created, updated]
         filters: [HqClearinghouseNum, Eformat]
-        create_required: [Description, Eformat]
-        read_only: [HqClearinghouseNum]
         exclude: [LoginID, CommBridge, ClientProgram, EnableXConnect, ModemPort]
         field_descriptions:
           ISA08: Receiver ID, also used in GS03, as the clearinghouse gives it.
@@ -191,12 +192,156 @@ domains:
           HqClearinghouseNum: The practice-wide row this row belongs to; equal to `ClearinghouseNum` on the practice-wide row itself.
           LocationID: An identifier the clearinghouse gave the practice, if it uses one.
           Payors: The payer IDs sent through this clearinghouse, separated by commas.
-        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        permissions: {read: [], delete: [Setup]}
         descriptions:
-          update: >-
-            On a practice-wide row, changes apply to the clinic rows' fields that are not overridden. `LastBatchNumber`
-            is advanced by the client as it sends batches.
-          delete: Deleting a practice-wide row deletes its clinic rows. Refused with 409 while a carrier or the practice's default uses it.
+          delete: >-
+            The clinics' rows go with the practice's. Nothing asks whether it is in use, as in the program: where the practice's
+            settings name it for dental or medical claims or for eligibility, they name none afterwards.
+        actions:
+          - name: Edit
+            scope: item
+            method: GET
+            operationId: getClearinghouseEdit
+            summary: Get a clearinghouse as its window edits it.
+            description: >-
+              The practice's row with the rows of its clinics, the sign-in name included. The password is never answered:
+              `HasPassword` says whether there is one. A clinic's row is blank where it uses the practice's value.
+            permission: [Setup]
+            etag: true
+            response: ClearinghouseEdit
+          - name: Save
+            scope: collection
+            operationId: saveClearinghouse
+            summary: Save a clearinghouse with its clinics' rows.
+            description: >-
+              `ClearinghouseNum` `null` makes a new one. `Clinics` is every clinic with values of its own: a clinic sent without
+              a row gets one, and a clinic with a row that is left out keeps it. A clinic's value equal to the practice's is
+              stored blank, so that it follows the practice's later.
+              `Password` is only written: left out it stays, `""` clears it, a value replaces it. No answer, event, log or error
+              has it. `LastBatchNumber` is not part of a save, nor of `ClearinghouseEdit`: a claim batch does not change the ETag. The checks are the program's, in its order, with its words. Turning
+              XConnect on or off makes an entry in the audit trail. Emits `clearinghouse.created` or `clearinghouse.updated`.
+            permission: [Setup]
+            if_match: optional
+            etag: true
+            request: ClearinghouseSave
+            response: ClearinghouseEdit
+        schemas:
+          ClearinghouseEdit:
+            type: object
+            required: [ClearinghouseNum, HasPassword, Clinics]
+            description: The fields of `ClearinghouseSave` as stored, without the passwords.
+            properties:
+              ClearinghouseNum: {type: integer, format: int64}
+              HasPassword: {type: boolean}
+              Description: {type: string, maxLength: 255}
+              Eformat: {$ref: '#/components/schemas/ElectronicClaimFormat'}
+              Payors: {type: string, maxLength: 65535, description: 'The payer IDs sent through it, separated by commas.'}
+              ISA02: {type: string, maxLength: 10}
+              ISA04: {type: string, maxLength: 10}
+              ISA05: {type: string, maxLength: 255}
+              SenderTIN: {type: string, maxLength: 255, description: 'Blank: the sender is Open PMS, and the other two sender fields are not needed.'}
+              SenderName: {type: string, maxLength: 255}
+              SenderTelephone: {type: string, maxLength: 255}
+              ISA07: {type: string, maxLength: 255}
+              ISA08: {type: string, maxLength: 255}
+              ISA15: {type: string, maxLength: 255, description: '`T` test or `P` production.'}
+              GS03: {type: string, maxLength: 255}
+              SeparatorData: {type: string, maxLength: 2}
+              ISA16: {type: string, maxLength: 2}
+              SeparatorSegment: {type: string, maxLength: 2}
+              LoginID: {type: string, maxLength: 255}
+              ExportPath: {type: string, maxLength: 65535}
+              ResponsePath: {type: string, maxLength: 255}
+              CommBridge: {$ref: '#/components/schemas/ClearinghouseBridge'}
+              ModemPort: {type: integer, minimum: 0, maximum: 255}
+              ClientProgram: {type: string, maxLength: 255}
+              LocationID: {type: string, maxLength: 255}
+              IsClaimExportAllowed: {type: boolean}
+              IsEraDownloadAllowed: {$ref: '#/components/schemas/EraBehaviors'}
+              IsAttachmentSendAllowed: {type: boolean}
+              EnableXConnect: {type: boolean}
+              Clinics:
+                type: array
+                items:
+                  type: object
+                  required: [ClinicNum, HasPassword]
+                  properties:
+                    ClinicNum: {type: integer, format: int64}
+                    HasPassword: {type: boolean}
+                    LoginID: {type: string, maxLength: 255}
+                    ExportPath: {type: string, maxLength: 65535}
+                    ResponsePath: {type: string, maxLength: 255}
+                    ClientProgram: {type: string, maxLength: 255}
+                    LocationID: {type: string, maxLength: 255}
+                    SenderTIN: {type: string, maxLength: 255}
+                    SenderName: {type: string, maxLength: 255}
+                    SenderTelephone: {type: string, maxLength: 255}
+                    IsClaimExportAllowed: {type: boolean}
+                    IsEraDownloadAllowed: {$ref: '#/components/schemas/EraBehaviors'}
+                    IsAttachmentSendAllowed: {type: boolean}
+                    EnableXConnect: {type: boolean}
+          ClearinghouseBridge:
+            type: string
+            enum: [None, WebMD, BCBSGA, Renaissance, ClaimConnect, RECS, Inmediata, AOS, PostnTrack, ITRANS, Tesia, MercuryDE, ClaimX, DentiCal, EmdeonMedical, Claimstream, NHS, EDS, Ramq, EdsMedical, Lantek, ITRANS2, VyneDental, OpenPmsApi]
+            x-enum-values: {None: 0, WebMD: 1, BCBSGA: 2, Renaissance: 3, ClaimConnect: 4, RECS: 5, Inmediata: 6, AOS: 7, PostnTrack: 8, ITRANS: 9, Tesia: 10, MercuryDE: 11, ClaimX: 12, DentiCal: 13, EmdeonMedical: 14, Claimstream: 15, NHS: 16, EDS: 17, Ramq: 18, EdsMedical: 19, Lantek: 20, ITRANS2: 21, VyneDental: 22, OpenPmsApi: 111}
+            description: >-
+              How the claims reach the clearinghouse; `None` leaves the files in `ExportPath`. `OpenPmsApi` takes 5010 claims only, and
+              its row is saved without a sign-in name, password, folders, program or location.
+          ClearinghouseSave:
+            type: object
+            required: [Description, Eformat]
+            description: The practice's row and the clinics'. A field left out keeps its value, or is empty in a new one.
+            properties:
+              ClearinghouseNum: {type: [integer, "null"], format: int64, minimum: 1, description: '`null` or left out for a new one.'}
+              Password: {type: string, maxLength: 100, writeOnly: true, description: 'Left out: unchanged; empty: none.'}
+              Description: {type: string, maxLength: 255}
+              Eformat: {$ref: '#/components/schemas/ElectronicClaimFormat'}
+              Payors: {type: string, maxLength: 65535, description: 'The payer IDs sent through it, separated by commas.'}
+              ISA02: {type: string, maxLength: 10}
+              ISA04: {type: string, maxLength: 10}
+              ISA05: {type: string, maxLength: 255}
+              SenderTIN: {type: string, maxLength: 255, description: 'Blank: the sender is Open PMS, and the other two sender fields are not needed.'}
+              SenderName: {type: string, maxLength: 255}
+              SenderTelephone: {type: string, maxLength: 255}
+              ISA07: {type: string, maxLength: 255}
+              ISA08: {type: string, maxLength: 255}
+              ISA15: {type: string, maxLength: 255, description: '`T` test or `P` production.'}
+              GS03: {type: string, maxLength: 255}
+              SeparatorData: {type: string, maxLength: 2}
+              ISA16: {type: string, maxLength: 2}
+              SeparatorSegment: {type: string, maxLength: 2}
+              LoginID: {type: string, maxLength: 255}
+              ExportPath: {type: string, maxLength: 65535}
+              ResponsePath: {type: string, maxLength: 255}
+              CommBridge: {$ref: '#/components/schemas/ClearinghouseBridge'}
+              ModemPort: {type: integer, minimum: 0, maximum: 255}
+              ClientProgram: {type: string, maxLength: 255}
+              LocationID: {type: string, maxLength: 255}
+              IsClaimExportAllowed: {type: boolean}
+              IsEraDownloadAllowed: {$ref: '#/components/schemas/EraBehaviors'}
+              IsAttachmentSendAllowed: {type: boolean}
+              EnableXConnect: {type: boolean}
+              Clinics:
+                type: array
+                maxItems: 1000
+                items:
+                  type: object
+                  required: [ClinicNum]
+                  properties:
+                    ClinicNum: {type: integer, format: int64, minimum: 1}
+                    Password: {type: string, maxLength: 100, writeOnly: true}
+                    LoginID: {type: string, maxLength: 255}
+                    ExportPath: {type: string, maxLength: 65535}
+                    ResponsePath: {type: string, maxLength: 255}
+                    ClientProgram: {type: string, maxLength: 255}
+                    LocationID: {type: string, maxLength: 255}
+                    SenderTIN: {type: string, maxLength: 255}
+                    SenderName: {type: string, maxLength: 255}
+                    SenderTelephone: {type: string, maxLength: 255}
+                    IsClaimExportAllowed: {type: boolean}
+                    IsEraDownloadAllowed: {$ref: '#/components/schemas/EraBehaviors'}
+                    IsAttachmentSendAllowed: {type: boolean}
+                    EnableXConnect: {type: boolean}
 
       - path: canadiannetworks
         table: CanadianNetwork
@@ -215,13 +360,63 @@ domains:
         description: >-
           A payer's electronic ID (`PayorID`) with the payer's name, whether it is Medicaid, the provider IDs it
           requires and notes, offered when a carrier's electronic ID is entered.
-        ops: [list, get, create, update, delete]
+        ops: [list, get, create, update]
         filters: [PayorID, CarrierName, IsMedicaid]
         create_required: [PayorID, CarrierName]
         exclude: [CommBridge, Attributes]
         field_descriptions:
           ProviderTypes: The supplemental provider ID types this payer requires, as integers separated by commas; used only to warn when one is missing.
-        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        permissions: {read: [], create: [Setup], update: [Setup]}
+        actions:
+          - name: Upsert
+            scope: collection
+            operationId: upsertElectIDs
+            summary: Take over the payer list of a clearinghouse connection.
+            description: >-
+              Adds each payer the connection's list has and the practice's does not (compared by payer ID, name and connection) and
+              brings the attributes of the others up to date; nothing is deleted. A payer ID of `NULL`, which EDS sends for none,
+              is skipped. Emits `electid.updated` without a number when something changed.
+            permission: []
+            request:
+              type: object
+              required: [Source, Payers]
+              properties:
+                Source: {type: string, enum: [ClaimConnect, EDS], description: The connection the list was read from.}
+                Payers:
+                  type: array
+                  maxItems: 20000
+                  items:
+                    type: object
+                    required: [PayorID, CarrierName]
+                    properties:
+                      PayorID: {type: string}
+                      CarrierName: {type: string}
+                      Attributes: {type: string, description: 'What the connection does for the payer, as its numbers separated by commas.'}
+            response: ElectIDsUpserted
+          - name: MarkMedicaid
+            scope: collection
+            operationId: markElectIDsMedicaid
+            summary: Mark a clearinghouse payer's IDs as Medicaid, or not.
+            description: >-
+              Every row of each payer ID is set; an ID with no row gets one, with the payer's name, only when it becomes Medicaid.
+              Emits `electid.updated` without a number when something changed.
+            permission: [CarrierEdit]
+            request:
+              type: object
+              required: [PayerNum, PayerIds, PayerName, IsMedicaid]
+              properties:
+                PayerNum: {type: integer, format: int64, minimum: 1, description: The clearinghouse payer; named in the audit trail.}
+                PayerIds: {type: array, maxItems: 100, items: {type: string, minLength: 1}}
+                PayerName: {type: string}
+                IsMedicaid: {type: boolean}
+            response: ElectIDsUpserted
+        schemas:
+          ElectIDsUpserted:
+            type: object
+            required: [Created, Updated]
+            properties:
+              Created: {type: integer, description: How many payer IDs were added.}
+              Updated: {type: integer, description: How many were changed.}
 
       - path: insfilingcodes
         table: InsFilingCode
@@ -233,10 +428,12 @@ domains:
           definition); `ExcludeOtherCoverageOnPriClaims` leaves other coverage off primary claims.
         ops: [list, get, create, update, delete]
         filters: [EclaimCode]
-        create_required: [Descript]
+        reorder: ItemOrder
+        create_required: [Descript, EclaimCode]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
-          delete: Refused with 409 while a plan or claim uses it. Its subtypes are deleted with it.
+          create: The code goes last in the list when `ItemOrder` is left out.
+          delete: Refused with 409 (`in_use`) while a plan uses it. Its subtypes are deleted with it.
 
       - path: insfilingcodesubtypes
         table: InsFilingCodeSubtype
@@ -247,6 +444,8 @@ domains:
         filters: [InsFilingCodeNum]
         create_required: [InsFilingCodeNum, Descript]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          delete: Refused with 409 (`in_use`) while a plan uses it.
 
       - path: insbluebookrules
         table: InsBlueBookRule
@@ -256,10 +455,52 @@ domains:
           One rule, in priority order (`ItemOrder`), for estimating what an out-of-network plan allows for a
           procedure from what payers paid before: by plan, group, carrier or carrier and group, limited to
           recent payments (`LimitType`, `LimitValue`), or the allowed fee schedule. The first rule that gives an
-          estimate is used.
-        ops: [list, get, create, update, delete]
-        create_required: [ItemOrder, RuleType]
-        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+          estimate is used. The rules are fixed, one of each kind: their order and limits change, none is added or deleted.
+        ops: [list, get]
+        permissions: {read: [], save: [Setup]}
+        actions:
+          - name: Save
+            scope: collection
+            operationId: saveInsBlueBookRules
+            summary: Save the out-of-network estimate rules and settings.
+            description: >-
+              As the program's Insurance Blue Book window saves them: the settings, then each rule's place (its place in `Rules`)
+              and limit. `Rules` has every rule once. With `AllowedFeeSchedsAutomate` `LegacyBlueBook` and
+              `GenerateAllowedFeeScheds` true, the missing out-of-network schedules are made first, as
+              `generateAllowedFeeScheds` makes them. Emits `insbluebookrule.updated` for each rule changed.
+            permission: [Setup]
+            request:
+              type: object
+              required: [Rules, AllowedFeeSchedsAutomate, InsBlueBookUcrFeePercent]
+              properties:
+                Rules:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: object
+                    required: [InsBlueBookRuleNum, LimitType, LimitValue]
+                    properties:
+                      InsBlueBookRuleNum: {type: integer, format: int64, minimum: 1}
+                      LimitType: {$ref: '#/components/schemas/InsBlueBookRuleLimitType'}
+                      LimitValue: {type: integer, minimum: 0}
+                AllowedFeeSchedsAutomate: {type: string, enum: [None, LegacyBlueBook, BlueBook], description: Which feature estimates out-of-network fees.}
+                InsBlueBookUcrFeePercent: {type: integer, minimum: 0, maximum: 100, description: The standard provider fee percent.}
+                InsBlueBookUsePlanNumOverride: {type: boolean, description: 'Whether the plan itself is a rule; left out: unchanged.'}
+                InsBlueBookAllowedFeeMethod: {type: integer, minimum: 0, description: 'How an amount is made of the payments found, by the program''s number; left out: unchanged.'}
+                InsBlueBookAnonShareEnable: {type: string, enum: ['Off', OffNoPrompt, 'On'], description: 'Whether payments are shared anonymously; left out: unchanged.'}
+                GenerateAllowedFeeScheds: {type: boolean, default: false}
+            response: InsBlueBookSaved
+        schemas:
+          InsBlueBookSaved:
+            type: object
+            required: [Rules]
+            properties:
+              Rules:
+                type: array
+                description: The rules in their order.
+                items: {$ref: '#/components/schemas/InsBlueBookRule'}
+              PlanCount: {type: integer, description: 'How many plans got an out-of-network fee schedule.'}
 
       - path: feeschedgroups
         table: FeeSchedGroup
@@ -268,15 +509,39 @@ domains:
         description: >-
           A group of clinics (`ClinicNums`, separated by commas) that share one fee schedule's clinic fees, so a
           fee changed for one clinic of the group changes for all.
-        ops: [list, get, create, update, delete]
+        also_emits: [created]
+        ops: [list, get, delete]
         filters: [FeeSchedNum]
-        create_required: [Description, FeeSchedNum, ClinicNums]
         field_descriptions:
           ClinicNums: The `ClinicNum`s in the group, separated by commas. A clinic is in at most one group per fee schedule.
-        permissions: {read: [], create: [FeeSchedEdit], update: [FeeSchedEdit], delete: [FeeSchedEdit]}
+        permissions: {read: [], save: [FeeSchedEdit], delete: [FeeSchedEdit]}
         descriptions:
-          create: The group's clinics get the fees of the first clinic in the list. Refused with 409 if a clinic is already in a group for the fee schedule.
-          update: Clinics added get the group's fees; clinics removed keep theirs.
+          delete: The clinics keep the fees they have.
+        actions:
+          - name: Save
+            scope: collection
+            operationId: saveFeeSchedGroup
+            summary: Save a fee schedule group, with the fees its clinics share.
+            description: >-
+              Without `FeeSchedGroupNum` a new group is made. The clinics of a new group, of one that had none, and of one moved
+              to another fee schedule all get the fees of `CopyFromClinicNum` (one of them), or the schedule's default fees when
+              that is `null`. Clinics added to a group get its first clinic's fees; clinics removed keep theirs. The fees copied
+              are those in effect today, without a provider; the copies are always in effect, and each is in the audit trail. Then the group is stored. For users who
+              are not restricted to clinics. Refused with 422 when a clinic is in another group of the fee schedule. Emits
+              `feeschedgroup.created` or `.updated`, and `fee.updated` without a number when fees were copied.
+            permission: [FeeSchedEdit]
+            if_match: optional
+            request:
+              type: object
+              required: [Description, FeeSchedNum, ClinicNums]
+              properties:
+                FeeSchedGroupNum: {type: [integer, "null"], format: int64, description: The group; left out for a new one.}
+                Description: {type: string}
+                FeeSchedNum: {type: integer, format: int64, minimum: 1, description: A fee schedule that is not global.}
+                ClinicNums: {type: array, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+                CopyFromClinicNum: {type: [integer, "null"], format: int64, description: 'The clinic whose fees a new group gets; `null`: the default fees.'}
+            response: self
+            etag: true
 
       - path: feeschednotes
         table: FeeSchedNote
@@ -285,7 +550,7 @@ domains:
         description: A note on a fee schedule, for every clinic or only some (`ClinicNums`, separated by commas; left empty for all).
         ops: [list, get, create, update, delete]
         filters: [FeeSchedNum]
-        create_required: [FeeSchedNum, Note]
+        create_required: [FeeSchedNum, DateEntry, Note]
         read_only: [SecUserNumEntry]
         permissions: {read: [], create: [FeeSchedEdit], update: [FeeSchedEdit], delete: [FeeSchedEdit]}
 
@@ -362,7 +627,8 @@ domains:
         descriptions:
           create: >-
             Any signed-in user may, as importing a form does. An entry the same as one the patient already has
-            returns 409.
+            returns 409. Texts are trimmed, and dashes and spaces taken out of `SubscriberID`. The patient, the subscriber and the
+            member ID are needed, and `Relationship` is `Self` exactly when the patient is the subscriber.
         actions:
           - name: Convert
             summary: Turn pending insurance into a plan, a subscriber and the patient's coverage.
@@ -372,7 +638,8 @@ domains:
               benefits), reuses the subscriber's subscription to the plan or creates one with the entry's member
               ID, and covers the patient at `Ordinal`, moving other coverage down. Entries of family members for
               the same insurance (`AlsoInsPendingNums`) are covered on the same subscription. The entries are then
-              deleted. Needs `InsPlanEdit`, plus `CarrierCreate` to create a carrier. 409 if the entry was already converted; 422 if the
+              deleted; one whose patient already has the subscription only goes, with a note. A discount plan a covered patient had
+              is dropped. Needs `InsPlanEdit`, plus `CarrierCreate` to create a carrier. 409 if the entry was already converted; 422 if the
               entry is not usable (no carrier name for a new carrier, no member ID). Emits `inspending.deleted`
               and the created and updated events of the records it makes.
             permission: [InsPlanEdit]
