@@ -927,7 +927,7 @@ Operation: `listPatients` · since 1.0 · permission: `FamilyModule` or `Appoint
 
 **Create a patient.**
 
-Creates the patient (and their empty patient note). Without `Guarantor` the patient heads a new family; with one (a family's head), they join it. `PriProv` and `BillingType` default from the clinic and the practice. A patient with the same first name, last name and birth date as an existing one is refused with 409 `duplicate_patient`, except a `NonPatient` (a subscriber entered for an insurance plan): that person is not entered twice, and the answer is 200 with the existing person, to link as the subscriber, as the program links an existing subscriber. `DuplicateOk` `true` adds the patient all the same. An `Email` another chart already holds is refused with 409 `email_taken`, as for an update. Entered in the security log; emits `patient.created`.
+Creates the patient (and their empty patient note). Without `Guarantor` the patient heads a new family; with one (a family's head), they join it. `PriProv` and `BillingType` default from the clinic and the practice. A patient with the same first name, last name and birth date as an existing one is refused with 409 `duplicate_patient`, except a `NonPatient` (a subscriber entered for an insurance plan): that person is not entered twice, and the answer is 200 with the existing person, to link as the subscriber, as the program links an existing subscriber. `DuplicateOk` `true` adds the patient all the same. An `Email` another chart already holds is refused with 409 `email_taken`, as for an update. Entered in the security log; emits `patient.created`. For an import: `Source` chooses the security log's text and source, `WhenEmailTaken` `LeaveOut` creates the patient without an address that is taken (the answer's `Email` is empty then). With the source `EForm`, a person added to a form's patient list, `Guarantor` and a `Birthdate` from 1880 until today are required, no duplicate is asked about, the names get a capital, the status is `NonPatient` unless sent, and address, home phone, primary provider and clinic are the guarantor's unless sent.
 
 Operation: `createPatient` · since 1.0 · permission: `PatientEdit`
 
@@ -964,6 +964,58 @@ Request body (`application/json`): object
 | Response | Meaning |
 |---|---|
 | `200` | The new family. (application/json: [PatientFamily](#patientfamily)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /patients/ImportMessage`
+
+**Save the patient and guarantor of an inbound HL7 message.**
+
+The sender reads the message and finds the patient and the guarantor; this saves what the message says of them, all of it checked before the first write. `PatNum` is the patient found, whose sent fields are written. Without it the patient is new, with the number `NewPatNum` when the sending system gives its own (409 `pat_num_taken` when another patient has it); names are required then, the primary provider defaults from the practice, and `BillingType` is the practice's. The same holds for `Guarantor`; left out, the patient's guarantor stays, and a new patient is their own.
+
+The patient joins the family of the guarantor named: when that person has a guarantor, theirs. A patient who heads a family brings its members. An e-mail address another chart holds is left out and the rest is saved; `EmailsLeftOut` names whose. `CdcrecCodes` replaces the patient's races. Entered in the security log with the source HL7: the new patients, and a changed birth date, clinic and primary provider. Emits `patient.created` and `patient.updated`.
+
+Operation: `importHl7Patient` · since 1.0 · permission: `PatientEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [PatientHl7Import](#patienthl7import)
+
+| Response | Meaning |
+|---|---|
+| `200` | Who was saved. (application/json: [PatientHl7Imported](#patienthl7imported)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /patients/MaintenanceCheck`
+
+**Run one of the program's database maintenance checks that write patients, as Database Maintenance runs it.**
+
+The checks of the program's Database Maintenance (`DatabaseMaintenances`) whose fixes write patients, their fields and their referrals, each the program's own query and fix: `Check` counts what it finds and writes nothing; `Breakdown` lists it; `Fix` writes the fix and its maintenance log rows (`dbmlog`) under the caller. `Breakdown` is there for `PatFieldsDeleteDuplicates`, `PatientUnDeleteWithBalance` and `ClaimPaymentCheckAmt`, and `ClaimPaymentCheckAmt` has no other mode here (`runClaimsMaintenanceCheck` checks and fixes it): as in the program, its breakdown marks the payments partial and makes a patient who is missing. `PatientMissing` has only `Fix`: it makes a patient for each number that records name and no patient has. A mode a check does not have is refused (400). The answer carries the program's log text with patient numbers only, never a name. 422 `no_default_provider` or `no_billing_type` when the practice has none to give.
+
+Operation: `runPatientsMaintenanceCheck` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What the check found or fixed. (application/json: [PatientsMaintenanceCheckResult](#patientsmaintenancecheckresult)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -1133,7 +1185,7 @@ Request body (`application/json`): object
 
 **Give each patient of some providers the provider they saw most.**
 
-Counts the completed procedures of providers who are people, not hidden and not secondary. Without `Run` it only answers who would be changed; a patient who already has the provider seen most is not among them. Needs `PatPriProvEdit` too. Entered in the security log for each patient; emits `patient.updated` for each.
+Counts the completed procedures of providers who are people, not hidden and not secondary. Of providers seen equally often it is the one the patient has already, who is then left alone, else the one with the lowest `ProvNum`. Without `Run` it only answers who would be changed; a patient who already has the provider seen most is not among them. Needs `PatPriProvEdit` too. Entered in the security log for each patient; emits `patient.updated` for each.
 
 Operation: `reassignPrimaryProviders` · since 1.0 · permission: `SecurityAdmin`
 
@@ -1329,7 +1381,7 @@ Operation: `getPatient` · since 1.0 · permission: `FamilyModule` or `Appointme
 
 **Update a patient: only the fields sent change.**
 
-Changes only the fields sent. Aging, balances and other computed fields cannot be written. Changing `Guarantor` moves only this patient (use `Move` and `SetGuarantor` for family changes), and a head of household whose family has other members cannot change it (409 `guarantor_has_family`); `SuperFamily` null takes the family out of its super family. Address, phone and billing changes the practice shares across the family (by preference) are copied to the other members, never the `Email`; `Save` copies only what staff checked. `ApptModNote` and `PlannedIsDone` need `AppointmentsModule` or `ChartModule`; `FamFinUrgNote` and `BillingCycleDay` `AccountModule`; `SmokingSnoMed`, `Premed`, `MedUrgNote` and `PreferContactConfidential` `ChartModule`; `PatientEdit` covers these, and every other field needs it. When the patient is also a referral source, its name, address, phone, SSN and e-mail address follow. An `Email` another chart already holds is refused with 409 `email_taken`: an address belongs to one chart, except on non-patient, archived and deleted charts (it signs a patient in to the practice's portal). Entered in the security log; emits `patient.updated`. `SameForFamily` chooses instead what is copied, as staff checked the "same for family" boxes of the edit patient screen: every field of each group named, as the patient has it after the change, whether the family shared it before or not. An unknown name is refused (400).
+Changes only the fields sent. Aging, balances and other computed fields cannot be written. Changing `Guarantor` moves only this patient (use `Move` and `SetGuarantor` for family changes), and a head of household whose family has other members cannot change it (409 `guarantor_has_family`); `SuperFamily` null takes the family out of its super family. Address, phone and billing changes the practice shares across the family (by preference) are copied to the other members, never the `Email`; `Save` copies only what staff checked. `ApptModNote` and `PlannedIsDone` need `AppointmentsModule` or `ChartModule`; `FamFinUrgNote` and `BillingCycleDay` `AccountModule`; `SmokingSnoMed`, `Premed`, `MedUrgNote` and `PreferContactConfidential` `ChartModule`; `PatientEdit` covers these, and every other field needs it. When the patient is also a referral source, its name, address, phone, SSN and e-mail address follow. An `Email` another chart already holds is refused with 409 `email_taken`: an address belongs to one chart, except on non-patient, archived and deleted charts (it signs a patient in to the practice's portal). Entered in the security log; emits `patient.updated`. `SameForFamily` chooses instead what is copied, as staff checked the "same for family" boxes of the edit patient screen: every field of each group named, as the patient has it after the change, whether the family shared it before or not. An unknown name is refused (400). With `Source` `Ins834`, a member of an insurance enrollment file, nothing is copied to the family unless `SameForFamily` names it, and the security log has the import's line; the permissions asked are the same. `WhenEmailTaken` `LeaveOut` saves the rest without an address that is taken.
 
 Operation: `updatePatient` · since 1.0 · permission: `PatientEdit` or `AppointmentsModule` or `ChartModule` or `AccountModule`
 
@@ -1587,6 +1639,60 @@ Operation: `getPatientFamily` · since 1.0 · permission: `FamilyModule`
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /patients/{PatNum}/ImportForm`
+
+**Save what a filled sheet or eForm says of the patient.**
+
+The patients' part of importing a form: the client reads the form and sends the values to take over. `Sheet` and `EForm` are what staff chose in the import window; `EFormAuto` is what an eForm imports by itself when it is first saved. The form must be the patient's. Everything is checked before the first write; insurance, medical history and the mark on the form are saved with their own operations.
+
+A field sent as it is on the chart is no change. `IsAddressSameForFamily` copies the address and home phone to the family, as the box of the edit patient screen does. A patient field with an empty value is removed. `ReferralNum` is attached as the source the patient was referred from; `EFormAuto` attaches it only to a patient who has none. An `Email` another chart holds is refused with 409 `email_taken` before anything is saved; `EFormAuto` leaves it out and saves the rest (`IsEmailLeftOut`). A deleted patient is refused with 409 `patient_deleted`. Needs no permission of its own, as in the program: who may fill or import the form is asked there. Entered in the security log, a Social Security number only as changed. Emits `patient.updated`, `patientnote.updated`, `refattache.created` and `patfield.created`, `.updated` or `.deleted`.
+
+Operation: `importPatientForm` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [PatientFormImport](#patientformimport)
+
+| Response | Meaning |
+|---|---|
+| `200` | What was changed. (application/json: [PatientFormImported](#patientformimported)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /patients/{PatNum}/LogFieldView`
+
+**Record that staff looked at a masked number.**
+
+The security log's line when staff show a patient's masked Social Security number or birth date. Needs `PatientSSNView` for the one and `PatientDOBView` for the other.
+
+Operation: `logPatientFieldView` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /patients/{PatNum}/Move`
@@ -2279,6 +2385,8 @@ All of: [PatientUpdate](#patientupdate), the fields below.
 | Field | Type | Notes |
 |---|---|---|
 | `SameForFamily` | array of one of `ArriveEarly`, `Address`, `AddressSuperFamily`, `BillingAndProviders`, `Notes`, `Phones` | The groups of `PatientEditBoxes` to copy to the family (`AddressSuperFamily`: to the super family, by its head only), and no others. Left out, the shared fields that change are copied as described above. An empty list copies nothing. |
+| `Source` | one of `Api`, `Ins834` | Where the change comes from, for the security log. |
+| `WhenEmailTaken` | [WhenEmailTaken](enums.md#whenemailtaken) |  |
 
 ### PatientCloneSync
 
@@ -2411,6 +2519,69 @@ A family (every patient sharing a guarantor), and its super family.
 | `Members` | array of [Patient](#patient) | **required** · The family's members, guarantor first. |
 | `SuperFamilyGuarantors` | array of [PatientSimple](#patientsimple) | The guarantors of every family in the super family, when there is one. |
 
+### PatientFormImport
+
+The values of a filled form to take over.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Source` | one of `Sheet`, `EForm`, `EFormAuto` | **required** |
+| `SheetNum` | integer (int64), or null | The sheet, for the source `Sheet`. |
+| `EFormNum` | integer (int64), or null | The eForm, for the other sources. |
+| `Patient` | [PatientUpdate](#patientupdate) | Only `LName`, `FName`, `MiddleI`, `Preferred`, `Gender`, `Position`, `Birthdate`, `SSN`, `WkPhone`, `WirelessPhone`, `Email`, `PreferContactMethod`, `PreferConfirmMethod`, `PreferRecallMethod`, `StudentStatus`, `Address`, `Address2`, `City`, `State`, `Zip`, `HmPhone`. |
+| `Note` | object |  |
+| `IsAddressSameForFamily` | boolean |  |
+| `PatFields` | array of object |  |
+| `ReferralNum` | integer (int64), or null | The source the patient was referred from. |
+
+### PatientFormImported
+
+What a form changed.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `Changed` | array of string | **required** · The names of the fields and patient fields that changed. `SSN` and `Birthdate` only for a caller with `PatientSSNView` and `PatientDOBView`. |
+| `IsEmailLeftOut` | boolean | **required** |
+| `IsReferralAttached` | boolean | **required** |
+| `MembersChanged` | array of integer (int64) | **required** · The family members who got the address. |
+
+### PatientHl7Import
+
+The patient of an inbound HL7 message, as the sender read it.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64), or null | The patient found; left out for a new one. |
+| `NewPatNum` | integer (int64), or null | The number a new patient gets, from a sending system whose patient numbers are the practice's. |
+| `Patient` | [PatientUpdate](#patientupdate) | What the message says of the patient; a field it does not have is left out. Only `LName`, `FName`, `MiddleI`, `Title`, `ChartNumber`, `Birthdate`, `Gender`, `Position`, `SSN`, `Address`, `Address2`, `City`, `State`, `Zip`, `AddrNote`, `HmPhone`, `WkPhone`, `WirelessPhone`, `Email`, `FeeSched`, `PriProv`, `ClinicNum`, `GradeLevel`, `SiteNum`, `Urgency`. |
+| `CdcrecCodes` | array of string | The races and ethnicity as CDC codes; left out when the message has none. |
+| `Guarantor` | [PatientHl7Guarantor](#patienthl7guarantor) or null | Left out when the message names none, or the patient. |
+| `IsEcw` | boolean | The message is eClinicalWorks', for the security log. |
+| `PriProvSegment` | one of `PV1`, `AIG`, `AIP` | The segment the primary provider was read from, for the security log. |
+
+### PatientHl7Guarantor
+
+The guarantor an HL7 message names.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64), or null | The person found. |
+| `NewPatNum` | integer (int64), or null | The number a new person gets. |
+| `Patient` | [PatientUpdate](#patientupdate) | What the message says of the guarantor. Only `LName`, `FName`, `MiddleI`, `Title`, `ChartNumber`, `Birthdate`, `Gender`, `Position`, `SSN`, `Address`, `Address2`, `City`, `State`, `Zip`, `AddrNote`, `HmPhone`, `WkPhone`, `WirelessPhone`, `Email`, `FeeSched`. |
+
+### PatientHl7Imported
+
+Who an HL7 message saved.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `IsNew` | boolean | **required** |
+| `GuarantorPatNum` | integer (int64), or null | **required** · The guarantor the message named; null when it named none. |
+| `IsNewGuarantor` | boolean | **required** |
+| `EmailsLeftOut` | array of integer (int64) | **required** · The patients whose e-mail address another chart holds. |
+
 ### PatientList
 
 | Field | Type | Notes |
@@ -2427,6 +2598,8 @@ All of: [PatientCreate](#patientcreate), the fields below.
 |---|---|---|
 | `DuplicateOk` | boolean | `true` adds the patient even when one with the same name and birth date exists. |
 | `Source` | one of `Api`, `SelectPatient`, `FamilyModule`, `Hl7`, `Ins834`, `EForm`, `Clone` | Where the patient comes from, for the security log. |
+| `EFormNum` | integer (int64), or null | With the source `EForm`: the saved eForm, for the security log. Left out for an eForm that is not saved yet. |
+| `WhenEmailTaken` | [WhenEmailTaken](enums.md#whenemailtaken) |  |
 
 ### PatientCreate
 
@@ -2697,6 +2870,17 @@ The Patient fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `PatNums` | array of integer (int64) | **required** · The patients changed; one that was so already is not among them. |
+
+### PatientsMaintenanceCheckResult
+
+What a maintenance check found or fixed.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Check` | [PatientsMaintenanceCheckName](enums.md#patientsmaintenancecheckname) | **required** |
+| `Mode` | one of `Check`, `Breakdown`, `Fix` | **required** |
+| `NumberFound` | integer (int64) | **required** · The rows found or fixed. |
+| `Log` | string | **required** · The program's log text, with patient numbers only. |
 
 ### PhoneNumbersReformatted
 
