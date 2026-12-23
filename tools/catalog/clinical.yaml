@@ -339,6 +339,79 @@ domains:
             if_match: true
             event: procedure.deleted
             response: none
+          - name: AttachLab
+            scope: item
+            method: POST
+            operationId: attachProcedureLab
+            summary: Attach one or two lab procedures to a procedure (Canada).
+            description: >-
+              As the chart's Attach Lab Fee: each lab procedure (`IsCanadianLab` on its code) gets this procedure as its
+              `ProcNumLab`, also when it was another's, and this procedure's estimates are computed again. A lab on a claim is
+              left as it is, and `Warnings` says so. `409` `on_claim` when this procedure is on a claim already; `409`
+              `not_regular` when it is a lab itself; `409` `not_lab` when one of `ProcNums` is not; `409` `too_many_labs`
+              when it would have more than two.
+            permission: [ChartModule]
+            billing_write: true
+            event: procedure.updated
+            request:
+              type: object
+              required: [ProcNums]
+              properties:
+                ProcNums: {type: array, minItems: 1, maxItems: 2, items: {type: integer, format: int64, minimum: 1}, description: 'The lab procedures, of the same patient.'}
+            response: ProceduresWritten
+            response_description: The lab procedures that were attached.
+          - name: DetachLab
+            scope: item
+            method: POST
+            operationId: detachProcedureLab
+            summary: Detach a lab procedure from its procedure (Canada).
+            description: >-
+              As the chart's Detach Lab Fee, for the lab procedure: its `ProcNumLab` becomes 0, and the estimates of the
+              procedure it was on are computed again, unless that one is on a claim. `409` `not_attached` when it is on
+              none; `409` `on_claim` when the lab is on a claim already.
+            permission: [ChartModule]
+            billing_write: true
+            event: procedure.updated
+            response: self
+          - name: EditData
+            scope: item
+            method: GET
+            operationId: getProcedureEditData
+            summary: Get what Edit Procedure shows beside the procedure, in one read.
+            description: >-
+              The rows Edit Procedure loads when it opens: the patient's coverage with the family's subscriptions, the
+              procedure's insurance estimates and the claims they are on, its payments, adjustments and referrals, and its
+              ortho case link. The procedure itself is `getProcedure`, its group notes `listProcedureGroupNotes`, and its
+              estimates for values not saved yet `previewClaimEstimates`. It reads only: a patient plan whose
+              subscription is missing is answered as stored.
+            permission: [ChartModule, TPModule, AccountModule]
+            response: ProcedureEditData
+          - name: MaintenanceCheck
+            scope: collection
+            method: POST
+            operationId: runProceduresMaintenanceCheck
+            summary: Run one of the program's database maintenance checks that write procedures or procedure codes, as Database Maintenance runs it.
+            description: >-
+              The checks of the program's Database Maintenance (`DatabaseMaintenances`) whose fixes write procedures, group notes
+              or procedure codes, each the program's own query and fix: `Check` counts what it finds and writes nothing; `Fix`
+              writes the fix and a maintenance log row (`dbmlog`) for each procedure or code, as the program does, under the
+              caller. `Breakdown` lists what is found, for `ProcedurelogLabAttachedToDeletedProc` only; a mode a check does not
+              have is refused (400). `ProcedurelogCodeNumInvalid` and `ProcedurelogFixInvalidToothranges` take `PatNum`, as
+              Database Maintenance's patient mode does; the others refuse it (400). The checks that only report (the program's
+              "Manual fix needed") stay the program's: they read. The answer carries the program's log text with numbers only,
+              never a name. 422 `no_default_provider` when `ProcedurelogWithInvalidProvNum` needs the practice's default
+              provider and there is none.
+            permission: [Setup]
+            request:
+              type: object
+              required: [Check, Mode]
+              properties:
+                Check: {$ref: '#/components/schemas/ProceduresMaintenanceCheckName'}
+                Mode: {type: string, enum: [Check, Breakdown, Fix], description: 'The program''s `DbmMode`.'}
+                PatNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'Only this patient''s procedures, for a patient-specific check.'}
+                Verbose: {type: boolean, default: false, description: 'The program''s verbose log: a line even when nothing is found.'}
+            response: ProceduresMaintenanceCheckResult
+            response_description: What the check found or fixed.
           - name: Amounts
             scope: collection
             method: GET
@@ -728,6 +801,57 @@ domains:
                     Reason: {type: string, enum: [Completed, OrthoCase, NotAllowed, Preauth, Payments, Refused]}
                     Detail: {type: string, description: 'The reason in words, no patient data.'}
               AptNumsDeleted: {type: array, items: {type: integer, format: int64}, description: 'The planned appointments deleted because they were left empty.'}
+          ProcedureEditData:
+            type: object
+            description: The rows Edit Procedure shows beside the procedure.
+            required: [ProcNum, PatNum, PatPlans, InsSubs, InsPlans, Benefits, ClaimProcs, Claims, PaySplits, Payments, Adjustments, RefAttaches, OrthoProcLink]
+            properties:
+              ProcNum: {type: integer, format: int64}
+              PatNum: {type: integer, format: int64}
+              PatPlans: {type: array, items: {$ref: '#/components/schemas/PatPlan'}, description: 'The patient''s plans, by `Ordinal`.'}
+              InsSubs: {type: array, items: {$ref: '#/components/schemas/InsSub'}, description: 'Every subscription a member of the family holds or is covered by, by effective date.'}
+              InsPlans: {type: array, items: {$ref: '#/components/schemas/InsPlan'}, description: 'The plans of those subscriptions.'}
+              Benefits: {type: array, items: {$ref: '#/components/schemas/Benefit'}, description: 'The benefits of the patient''s plans.'}
+              ClaimProcs: {type: array, items: {$ref: '#/components/schemas/ClaimProc'}, description: 'The procedure''s estimates and claim rows.'}
+              Claims: {type: array, items: {$ref: '#/components/schemas/Claim'}, description: 'The claims and pre-authorizations the procedure is on, by date of service.'}
+              PaySplits: {type: array, items: {$ref: '#/components/schemas/PaySplit'}, description: 'The patient payments'' splits on the procedure.'}
+              Payments: {type: array, items: {$ref: '#/components/schemas/Payment'}, description: 'The payments of those splits.'}
+              Adjustments: {type: array, items: {$ref: '#/components/schemas/Adjustment'}, description: 'The procedure''s adjustments, by date.'}
+              RefAttaches: {type: array, items: {$ref: '#/components/schemas/RefAttach'}, description: 'The referrals attached to the procedure, in their order.'}
+              OrthoProcLink:
+                description: The procedure's link to an ortho case, or null.
+                oneOf: [{$ref: '#/components/schemas/OrthoProcLink'}, {type: 'null'}]
+          ProceduresMaintenanceCheckName:
+            type: string
+            description: The program's check, by its method name.
+            enum:
+              - GroupNoteWithInvalidAptNum
+              - GroupNoteWithInvalidProcStatus
+              - ProcedurecodeCategoryNotSet
+              - ProcedurecodeFixDuplicateProcedureCodes
+              - ProcedurecodeInvalidPaintType
+              - ProcedurecodeInvalidProvNum
+              - ProcedurelogAttachedToApptWithProcStatusDeleted
+              - ProcedurelogAttachedToWrongApptDate
+              - ProcedurelogAttachedToWrongAppts
+              - ProcedurelogBaseUnitsZero
+              - ProcedurelogCodeNumInvalid
+              - ProcedurelogFixInvalidToothranges
+              - ProcedurelogLabAttachedToDeletedProc
+              - ProcedurelogToothNums
+              - ProcedurelogUnitQtyZero
+              - ProcedurelogWithInvalidAptNum
+              - ProcedurelogWithInvalidClinicNum
+              - ProcedurelogWithInvalidProvNum
+          ProceduresMaintenanceCheckResult:
+            type: object
+            description: What a maintenance check found or fixed.
+            required: [Check, Mode, NumberFound, Log]
+            properties:
+              Check: {$ref: '#/components/schemas/ProceduresMaintenanceCheckName'}
+              Mode: {type: string, enum: [Check, Breakdown, Fix]}
+              NumberFound: {type: integer, format: int64, description: The rows found or fixed.}
+              Log: {type: string, description: 'The program''s log text, with numbers only.'}
           ProcedureAmounts:
             type: object
             required: [PatNum, Items, Totals]
