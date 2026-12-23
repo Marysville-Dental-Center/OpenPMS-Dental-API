@@ -226,7 +226,8 @@ domains:
               row's date. Changed, added and removed cells, deleted rows and signatures enter the security log. Everything is checked before
               the first write, and the chart is freed last; a save that stopped part-way can be sent again.
               After a change of user in the chart's window `Openpms-Signer` is the person changed to: the chart may be theirs too, and the rows are
-              entered and signed by them, except those with `IsSigners` `false`.
+              entered and signed by them, except those with `IsSigners` `false`. One save names one such person: a client saves what was
+              entered before it changes to a second one.
             permission: [OrthoChartEditFull, OrthoChartEditUser]
             signer: 1
             event: orthochart.updated

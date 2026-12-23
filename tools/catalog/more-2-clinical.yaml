@@ -153,11 +153,11 @@ domains:
               parent: RxDefNum
               order: By `RxAlertNum`.
           description: >-
-            Needs `Setup`; `RxEdit` is enough to give a template without an `RxCui` its code, as the program asks while a
-            prescription is written from it.
-        permissions: {read: [], create: [Setup], update: [Setup, RxEdit], delete: [Setup]}
+            Needs `Setup`. With the EHR features on (`ShowFeatureEhr`), `RxEdit` is enough for a stored template without an
+            `RxCui`: the program opens it for its code while a prescription is written from it.
+        permissions: {read: [], create: [Setup], update: [Setup, RxEdit], delete: [Setup, RxEdit]}
         descriptions:
-          delete: Deletes the template with its alerts.
+          delete: Deletes the template with its alerts. `RxEdit` is enough where it is for `saveRxDef`.
         actions:
           - name: Merge
             scope: collection
