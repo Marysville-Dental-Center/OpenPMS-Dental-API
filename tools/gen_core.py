@@ -434,15 +434,15 @@ def build(catalog, tables, enums):
                                    **fields, **(whole.get("item_fields") or {})}}
                 extra = whole.get("fields") or {}
                 schemas[wl] = {"type": "object", "x-core": True, "required": ["Items", *extra], "description": f"All {label}, hidden ones too, {whole['order']}.",
-                    "properties": {"Items": {"type": "array", "maxItems": 1000, "items": {"$ref": f"#/components/schemas/{cls}"}}, **extra}}
+                    "properties": {"Items": {"type": "array", "items": {"$ref": f"#/components/schemas/{cls}"}}, **extra}}
                 schemas[wl + "Update"] = {"type": "object", "x-core": True, "required": ["Items"],
                     "description": f"The {label} as they are to be, {whole['order']}." + (" A field beside `Items` left out does not change." if extra else ""),
-                    "properties": {"Items": {"type": "array", "maxItems": 1000, "items": {"$ref": f"#/components/schemas/{item_name}"}}, **extra}}
+                    "properties": {"Items": {"type": "array", "items": {"$ref": f"#/components/schemas/{item_name}"}}, **extra}}
                 w_since = str(whole.get("since", since))
                 paths[f"{p}/All"] = {"get": {"operationId": opid("getAll" + plural), "summary": f"All {label} at once, with one ETag.", "tags": [tag], "x-since": w_since,
                     "x-permission": perms.get("read", []),
-                    "description": f"Every one of the {label}, hidden ones too, {whole['order']}, unpaged; its `ETag` is what `replace{plural}` takes. `409` `list_too_large` above 1,000.",
-                    "responses": responses("200", json_ok({"$ref": f"#/components/schemas/{wl}"}, "The whole list.", etag=True), *STD_READ, ("409", "Conflict"))}}
+                    "description": f"Every one of the {label}, hidden ones too, {whole['order']}, unpaged; its `ETag` is what `replace{plural}` takes.",
+                    "responses": responses("200", json_ok({"$ref": f"#/components/schemas/{wl}"}, "The whole list.", etag=True), *STD_READ)}}
                 coll["put"] = {"operationId": opid("replace" + plural), "summary": f"Save the {label} as a whole.", "tags": [tag], "x-since": w_since,
                     "x-permission": perms.get("update", []),
                     "description": (whole.get("description", "").strip() + " " if whole.get("description") else "")
@@ -465,7 +465,7 @@ def build(catalog, tables, enums):
                         f"place (`Items[3].{key}`). A row already at its place is not written. Emits the updated event for each row written.",
                     "parameters": [{"$ref": f"{COMMON}/parameters/IdempotencyKey"}],
                     "requestBody": {"required": True, "content": {"application/json": {"schema": {"type": "object", "required": ["Items"], "properties": {
-                        "Items": {"type": "array", "minItems": 1, "maxItems": 1000, "items": {"type": "object", "required": [key, place], "properties": {
+                        "Items": {"type": "array", "minItems": 1, "items": {"type": "object", "required": [key, place], "properties": {
                             key: {"type": "integer", "format": "int64", "description": "The row."},
                             place: {**{k: v for k, v in update["properties"][place].items() if k in ("type", "format")}, "minimum": 0, "description": "Its place, from 0."}}}}}}}}},
                     "responses": responses("204", {"description": "Moved."}, ("400", "BadRequest"), *STD_READ, ("422", "UnprocessableEntity"))}}

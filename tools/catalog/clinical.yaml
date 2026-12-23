@@ -2603,8 +2603,8 @@ domains:
             the user is a provider; a blank prescription adds none. 422 `provider_term` when the provider's term date is past. Its
             pharmacy is linked to the clinic when it was not. Enters the security log.
           update: >-
-            Needs `RxEdit`, or `RxCreate` for a prescription the same user made today, until its window is closed. The checks of the
-            create apply to what is sent. A change enters the security log; a changed `SendStatus` has a line of its own.
+            Needs `RxEdit`, or `RxCreate` for a prescription the same user made today, until its window is closed. The provider,
+            sent or stored, must be there and not past the term date, as on the create. A change enters the security log; a changed `SendStatus` has a line of its own.
           delete: >-
             Enters the security log. The patient's medication entry stays. A procedure the prescription was written for does not
             hold it back. 409 `access_record` for the record of a monitoring report.

@@ -83,7 +83,7 @@ serves the same list.
 - **Lists saved whole** (2026-12-22): where the program saves a list as one (its `Crud.Sync`), the catalog entry's
   `whole_list:` adds `GET /<resource>/All` (every row, hidden ones too, unpaged, with one `ETag` for the list) and
   `PUT /<resource>` (`If-Match` that `ETag`; the list as it is to be, with what the program's window saves beside it), so
-  a client never saves a list row by row. At most 1,000 rows: `409` `list_too_large` above.
+  a client never saves a list row by row. A list has no greatest number of rows: the program reads and saves it whole.
 - **An update sent again** (2026-12-22): a `PUT` that lists `Idempotency-Key` (catalog `keyed_update: true`, and every list
   saved whole) answers a retry with the first response in place of a `412` for the client's own change. In these operations a
   field sent as it is served is no change: it is neither checked nor written.

@@ -199,8 +199,8 @@ domains:
             summary: Open or close a patient's orthodontic chart for the day.
             description: >-
               `Open`, by the user who holds the chart (`setOrthoChartLock`; 409 `not_locked_by_you`): today's row is made, with the
-              patient's primary provider, unless one has a cell in the columns shown (`FieldNames`). `Close` deletes today's rows that have no
-              value, and frees the chart with `ReleaseLock`. The answer is the chart.
+              patient's primary provider, unless one has a cell in the columns shown (`FieldNames`). `Close`, by the same user, deletes today's rows that
+              have no value, and frees the chart with `ReleaseLock`. The answer is the chart.
             permission: [ChartModule]
             event: orthochart.updated
             request:
@@ -209,7 +209,7 @@ domains:
               properties:
                 PatNum: {type: integer, format: int64, minimum: 1}
                 Do: {type: string, enum: [Open, Close]}
-                FieldNames: {type: array, maxItems: 500, items: {type: string, maxLength: 255}, description: 'With `Open`: the columns the chart shows.'}
+                FieldNames: {type: array, maxItems: 500, items: {type: string, maxLength: 255}, description: 'With `Open`: the columns the chart shows; all of them when left out.'}
                 ReleaseLock: {type: boolean, default: false, description: 'With `Close`.'}
             response: OrthoChartWhole
           - name: Save
@@ -220,7 +220,7 @@ domains:
             description: >-
               By the user who holds the chart (`setOrthoChartLock`; 409 `not_locked_by_you`), or, with `TakenOver`, by the one it was just taken from.
               Rows and cells that are not sent stay as they are. A cell sent empty is removed; a row left without any value is deleted, with
-              the empty rows of an earlier save. Only cells of columns that exist now (`displayfields`) are written. Each row that changes
+              the empty rows of an earlier save; a new row without a value is not kept. Only cells of columns that exist now (`displayfields`) are written. Each row that changes
               needs `OrthoChartEditFull`, or `OrthoChartEditUser` for one the user entered or nobody signed, with the date limit by the
               row's date. Changed, added and removed cells, deleted rows and signatures enter the security log. Everything is checked before
               the first write, and the chart is freed last; a save that stopped part-way can be sent again.
@@ -235,7 +235,7 @@ domains:
                   type: array
                   maxItems: 1000
                   items: {$ref: '#/components/schemas/OrthoChartRowSave'}
-                DeletedRows: {type: array, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}, description: 'Rows deleted with their cells.'}
+                DeletedRows: {type: array, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}, description: 'Rows deleted with their cells. A row that also has a value in a column that exists no more keeps that value, and stays.'}
                 TakenOver: {type: boolean, default: false, description: 'Another user has taken the chart; what was entered until then is saved. It stays theirs.'}
                 ReleaseLock: {type: boolean, default: false}
             response: OrthoChartWhole
@@ -258,12 +258,13 @@ domains:
                     FieldValue: {type: string, maxLength: 65535}
               Signature:
                 allOf: [{$ref: '#/components/schemas/OrthoChartRowSignature'}]
-                description: 'The signed-in user signs the row as it will be saved, and becomes its user. Another person signs with their own session. Left out, it does not change.'
+                description: 'The signed-in user signs the row as it will be saved, and becomes its user. Another person signs with their own session. Where only providers may sign, 403 `providers_only` for a user who is none. Left out, it does not change.'
           OrthoChartRowSignature:
             type: object
             description: >-
               One of: `Strokes` drawn in a client, stored the way the program verifies them, bound to the row's date and cells; `Sealed`, what a
-              signature device or a digital signature made over that same text itself; `Clear`.
+              signature device or a digital signature made over that same text itself (a digital one is refused with 422 `signature_invalid` when it was
+              not made over the row as it will be saved); `Clear`. 422 `no_signature_field` when no column of the chart is the signature.
             properties:
               Strokes:
                 type: array
@@ -366,7 +367,8 @@ domains:
             summary: Save the columns of the orthodontic chart and the tabs they show in.
             description: >-
               As the program's display fields of the orthodontic chart. `Fields` are all columns that some tab shows: one with a key is changed, one
-              without is added, and `DeletedFields`, which no tab shows any more, are deleted; what patients have in them stays. `Tabs` gives each tab its
+              without is added, and `DeletedFields` are deleted, but for one that a tab not sent still shows; what patients have in them stays. A new one with the
+              description of a stored column that is not sent is that column. A value left out keeps what a stored column or link has. `Tabs` gives each tab its
               columns in order, by their `Description`; the links of a tab that is not sent stay. At most one column is the signature (422
               `two_signature_fields`), and no two have the same description (400).
             permission: [Setup]
@@ -383,12 +385,12 @@ domains:
                     required: [Description]
                     properties:
                       DisplayFieldNum: {type: [integer, 'null'], format: int64, minimum: 1}
-                      InternalName: {type: string, maxLength: 255, default: '', description: '`Signature`, `Provider`, or empty for a column of the practice''s own.'}
+                      InternalName: {type: string, enum: ['', Signature, Provider], description: '`Signature`, `Provider`, or empty for a column of the practice''s own.'}
                       Description: {type: string, minLength: 1, maxLength: 255, description: 'What cells name their column by.'}
-                      DescriptionOverride: {type: string, maxLength: 255, default: ''}
-                      ColumnWidth: {type: integer, format: int32, minimum: 0, default: 0}
-                      ItemOrder: {type: integer, format: int32, minimum: 0, default: 0}
-                      PickList: {type: string, maxLength: 65535, default: ''}
+                      DescriptionOverride: {type: string, maxLength: 255}
+                      ColumnWidth: {type: integer, format: int32, minimum: 0}
+                      ItemOrder: {type: integer, format: int32, minimum: 0}
+                      PickList: {type: string, maxLength: 65535}
                 DeletedFields: {type: array, maxItems: 500, items: {type: integer, format: int64, minimum: 1}}
                 Tabs:
                   type: array
@@ -406,7 +408,7 @@ domains:
                           required: [Description]
                           properties:
                             Description: {type: string, minLength: 1, maxLength: 255}
-                            ColumnWidthOverride: {type: integer, format: int32, minimum: 0, default: 0}
+                            ColumnWidthOverride: {type: integer, format: int32, minimum: 0}
             response:
               type: object
               required: [Fields, Links]
@@ -456,12 +458,12 @@ domains:
           - {name: DateFrom, description: 'Only hardware charted on or after this exam date.', schema: {type: string, format: date}}
           - {name: DateTo, description: 'Only hardware charted on or before this exam date.', schema: {type: string, format: date}}
         create_required: [PatNum, DateExam, OrthoHardwareType, OrthoHardwareSpecNum, ToothRange]
-        read_only: [PatNum]
+        read_only: [PatNum, OrthoHardwareType]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
         descriptions:
           create: >-
             `ToothRange` is a tooth for a bracket, two teeth joined by a dash for a wire (`3-14`), and teeth joined by commas for an
-            elastic (`6,27,28`). `DateExam` defaults to today in the program.
+            elastic (`6,27,28`). The kind (`OrthoHardwareSpecNum`) is one of the same type.
           delete: Enters the security log.
         actions:
           - name: Add
@@ -535,6 +537,7 @@ domains:
         ops: [list, get, create, update, delete]
         filters: [OrthoHardwareType, IsHidden]
         create_required: [OrthoHardwareType, Description]
+        read_only: [OrthoHardwareType]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
           delete: Refused with 409 while charted hardware or a prescription uses it; hide it instead.
@@ -567,7 +570,7 @@ domains:
           charting many at once. Changing it changes no patient's chart.
         ops: [list, get, create, update, delete]
         filters: [OrthoHardwareSpecNum]
-        create_required: [OrthoHardwareSpecNum, Description, ToothRange]
+        create_required: [OrthoHardwareSpecNum, Description]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         actions:
           - name: Reorder
