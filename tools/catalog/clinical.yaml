@@ -1392,7 +1392,11 @@ domains:
               that it stays valid; one from a signature pad cannot be (409 `other_signature_topaz`). A box that the practice's sheet
               restricts to providers needs a user who is one, and an electronic signature a box that allows it. Another person
               signs with their own session. `ExpectedKeyText` and an `If-Match` make sure that the plan is as the window read it.
-              A copy that cannot be stored never undoes the signature; the answer's `ArchiveProblem` says so.
+              A copy that cannot be stored never undoes the signature; the answer's `ArchiveProblem` says so. Nor does a choice
+              that cannot be completed: the answer is still 200, with what was done, and `ChoiceProblem` says what is left. When
+              only the plan it was saved from is not active, make that one active (`saveTreatPlanEdit` with `MakeActive`). When
+              other open plans are not declined, clear the signature (`updateTreatPlan` with `ClearSignatures`) and have the
+              patient sign again: the new signature does what is left. No other operation declines a plan.
             permission: [TreatPlanSign]
             if_match: optional
             event: treatplan.signed
@@ -1501,9 +1505,10 @@ domains:
                 description: The plan (the `ETag` is the plan's), with what the signature did.
                 properties:
                   ArchiveProblem: {type: [string, 'null'], description: 'Why no copy was stored, for staff; the plan is signed all the same.'}
-                  DeclinedTreatPlanNums: {type: array, items: {type: integer, format: int64}, description: 'The other open plans this signature declined.'}
+                  ChoiceProblem: {type: [string, 'null'], description: 'What of the patient''s choice was not completed and how to finish it, for staff; it names no patient. The plan is signed all the same.'}
+                  DeclinedTreatPlanNums: {type: array, items: {type: integer, format: int64}, description: 'The other open plans this signature declined, also when not all could be.'}
                   ChangedTreatPlanNums: {type: array, items: {type: integer, format: int64}, description: 'Plans signed earlier that the patient changed for this one.'}
-                  ActiveTreatPlanNum: {type: [integer, 'null'], format: int64, description: 'The plan it was saved from, now active; null when the patient did not sign, or no single plan has its procedures.'}
+                  ActiveTreatPlanNum: {type: [integer, 'null'], format: int64, description: 'The plan it was saved from, now active; null when the patient did not sign, when no single plan has its procedures, or with a `ChoiceProblem` about it.'}
 
       - path: proctps
         table: ProcTP
