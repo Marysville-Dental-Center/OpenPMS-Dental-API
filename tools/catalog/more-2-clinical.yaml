@@ -152,7 +152,10 @@ domains:
               table: RxAlert
               parent: RxDefNum
               order: By `RxAlertNum`.
-        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+          description: >-
+            Needs `Setup`; `RxEdit` is enough to give a template without an `RxCui` its code, as the program asks while a
+            prescription is written from it.
+        permissions: {read: [], create: [Setup], update: [Setup, RxEdit], delete: [Setup]}
         descriptions:
           delete: Deletes the template with its alerts.
         actions:
