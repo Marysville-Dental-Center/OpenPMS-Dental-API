@@ -251,7 +251,9 @@ domains:
 
 
               The carrier, the employer and, with Legacy Blue Book, a new plan's out-of-network schedule are found or made last,
-              after every check and answer.
+              after every check and answer. A new carrier takes what the window does not show (tax ID, ERA settings and so on)
+              from the carrier shown before it was typed over: `Plan.CarrierNum` when one was picked, else the plan's, and only
+              when the name or the electronic ID is still that carrier's.
 
 
               **Send an `Idempotency-Key`.** Nothing rolls back: a save that fails after its first write answers `save_stopped`
@@ -275,10 +277,11 @@ domains:
                 PatPlanNum: {type: [integer, "null"], format: int64, description: 'The coverage edited; `null` from the list of plans.'}
                 IsNewPlan: {type: boolean, default: false, description: 'The subscription''s plan was made by `addPatientInsurance` for this edit.'}
                 IsNewPatPlan: {type: boolean, default: false, description: 'The coverage was made for this edit.'}
+                CoverageLogged: {type: boolean, default: false, description: 'With `IsNewPatPlan`: the operation that made the coverage has written its `PatPlanCreate` entry (`addSuperFamilyInsurance`, one for the family), so this save writes none.'}
                 ForAll: {type: boolean, default: false, description: 'Change the plan for all its subscribers; false: a new plan if needed.'}
                 Plan: {$ref: '#/components/schemas/InsPlanUpdate'}
                 Carrier:
-                  description: 'The carrier as typed, found or made as `findOrCreateCarrier` does; `Plan.CarrierNum` names one instead.'
+                  description: 'The carrier as typed, found or made as `findOrCreateCarrier` does; `Plan.CarrierNum` alone names one instead, and with this it is the one picked and then typed over.'
                   oneOf:
                     - {$ref: '#/components/schemas/InsPlanEditCarrier'}
                     - {type: 'null'}
@@ -472,7 +475,7 @@ domains:
                 GroupNum: {type: string, maxLength: 50}
                 Relationship: {$ref: '#/components/schemas/Relat'}
                 ReleaseInfo: {type: boolean, default: false}
-                MedicarePart: {type: [string, "null"], enum: [A, B, null], description: 'Medicare Part A or B: the plan has the practice''s filing code for it, made when there is none.'}
+                MedicarePart: {type: [string, "null"], enum: [A, B, null], description: 'Medicare Part A or B: the plan has the practice''s filing code for it. When the practice has none it is made here, and `Setup`, which Setup, Filing Codes asks for, is not asked: `InsPlanEdit` is enough, as in the program.'}
                 EmployerNum: {type: [integer, "null"], format: int64, description: 'The employer in the file, when employers are imported.'}
                 Coverages:
                   type: array
@@ -924,7 +927,8 @@ domains:
               What the program offers when a family joins a super family (`SuperFamNewPatAddIns`): each member of `Guarantor`'s
               family not yet covered by the super family guarantor's primary plan becomes a subscriber of it (`SubscriberID`
               the member's `MedicaidID`), covered as `Self` after their other coverage. `PatNumsNeedingID` are the members added
-              without a member ID: the client opens Edit Insurance Plan for each. `Added` is empty when the super family's
+              without a member ID: the client opens Edit Insurance Plan for each, and its `saveInsPlanEdit` sends `CoverageLogged`,
+              as the one `PatPlanCreate` entry for the family is written here. `Added` is empty when the super family's
               guarantor has no coverage of their own.
             permission: []
             request:
@@ -1165,6 +1169,9 @@ domains:
                 DefNum: {type: [integer, "null"], format: int64, description: 'The status (an insurance-verification status definition).'}
                 Note: {type: string, description: 'What was found, kept in the history row.'}
                 AptNum: {type: [integer, "null"], format: int64, description: 'The appointment that made it due (`listInsVerifyWorklist`).'}
+                AppointmentScheduledDays: {type: [integer, "null"], minimum: 0, maximum: 99999, description: 'With `AptNum`: how many days ahead the list showed appointments, when staff typed other days than the settings''. Left out or `null`: the setting for the plan (standard or Medicaid), as for the next two.'}
+                PatientEnrollmentDays: {type: [integer, "null"], minimum: 0, maximum: 99999, description: 'The days a coverage''s verification holds.'}
+                BenefitEligibilityDays: {type: [integer, "null"], minimum: 0, maximum: 99999, description: 'The days a plan''s verification holds.'}
             response: self
           - name: Assign
             scope: collection
@@ -1616,7 +1623,10 @@ domains:
               decision 2026-12-16). **Once** (decision 2026-12-22): `409` `already_sent`, naming the claim, while it is being entered at its
               payer, and when it is `S` and its last delivery went electronically or by fax; it is sent again on purpose
               with `resendClaim`. A claim whose delivery failed is sent. The `ClaimSubmission` job sends the same
-              way. **Received as no payment** (decision 2026-12-16): each claim that ends sent (`S`) is then received as
+              way. **A send cut short** (decision 2026-12-23) after the clearinghouse took the batch is finished by the
+              server itself, with the day it was handed over, before anything else is sent: until then, and for a send asked
+              again, `409` `already_sent`, `resendClaim` too. The answer in `Answers` is then not carried out: an alert names
+              the claims. A batch number whose batch went within the last 14 days is passed over. **Received as no payment** (decision 2026-12-16): each claim that ends sent (`S`) is then received as
               the program's `Claims.ReceiveAsNoPaymentIfNeeded` receives it when its clinic's `InsAutoReceiveNoAssign`
               is on: not a pre-authorization, benefits not assigned to the provider, not a rejected Canadian claim, and no
               row received or paid yet; each row (but a capitation row or an overpayment) `Received` with `DateEntry` and
@@ -1656,6 +1666,7 @@ domains:
               properties:
                 ClaimNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64}}
                 Answers: {$ref: '#/components/schemas/ClaimAnswers'}
+                Context: {type: string, enum: [SendClaims, EditClaim], default: SendClaims, description: 'The window that sends: it decides the words of each claim''s `ClaimSend` security log entry ("Claim sent from Claims Send Window." or "Claim sent from Claim Edit Window."), and nothing else.'}
             response: ClaimSendResult
           - name: Resend
             scope: item
@@ -1664,9 +1675,10 @@ domains:
             summary: Send a claim again, as an original or as a replacement, as Edit Claim's Resend does.
             description: >-
               As the program's Resend: `AsReplacement` sets the claim's `CorrectionType` to replacement; otherwise it
-              stays original and `DateResent` and `DateSent` become today. Then the claim is sent as `sendClaims` sends
+              stays original and `DateResent` and `DateSent` become today. The claim is sent as `sendClaims` sends
               it, with the same refusals (`422` `claims_invalid`, `409` `attachments_incomplete`; `409` `already_sent` only
-              while the claim is being entered at its payer). Then, as Edit Claim's
+              while the claim is being entered at its payer or an earlier send of it is being finished). `CorrectionType` and
+              the dates are saved once the claim went: a refused Resend changes nothing (decision 2026-12-23). Then, as Edit Claim's
               save after the send (`SaveCleanup`, `ReceiveAsNoPaymentIfNeeded`; decision 2026-12-17, S14): when the claim was
               not `S` before and is `S` now, it is received as no payment as `sendClaims` states it, and the next insurance's
               question follows as there (`next_insurance_claims` or `primary_claims`, `409` `question` asked before anything
@@ -1698,7 +1710,7 @@ domains:
               `MarkRetriedClaimSent`); no new `etrans` and no claim tracking. A repeat with the same `Idempotency-Key`
               replays the first answer and sends nothing again (the program's key is the retry's own, `claimRetry.Key`). A retry by
               mail is recorded by its mailing's print instead. `409` `attachments_incomplete` while a procedure's attachments are not completed,
-              `409` `not_failed` when nothing failed. A part the implementation retries by itself
+              `409` `not_failed` when nothing failed, `409` `already_sent` while an earlier send of the claim is being finished. A part the implementation retries by itself
               (`ClearinghouseFailureClass`) marks the claim the same way once confirmed. Emits `claim.sent`. Feature
               `ClaimsArea` on `/claims`.
               Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which
@@ -1957,8 +1969,9 @@ domains:
               claims' ETags change. Emits `claim.updated` for each.
 
               **A repeat** with the same `Idempotency-Key` gives the send it began, as it is now, also after the implementation
-              stopped in between. A begin that failed inside the implementation, or stopped before it was answered, sent nothing:
-              it is closed as `NotSent`, its rows removed, and the same request begins anew.
+              stopped in between: once the send stands as `Sending` it stays, whether or not the answer arrived. A begin that failed
+              or stopped before that cannot have been answered, so nothing went: it is closed as `NotSent` (`Interrupted`), its
+              rows removed, and the same request begins anew.
             permission: [ClaimSend]
             billing_write: true
             request:
@@ -1968,7 +1981,7 @@ domains:
                 ClaimNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64}, description: 'The claims of one batch, in its order.'}
                 ClearinghouseNum: {type: integer, format: int64, minimum: 1, description: 'The practice''s clearinghouse (never a clinic''s own row) the claims go through.'}
                 Context: {type: string, enum: [SendClaims, EditClaim, Predetermination], description: 'Where the send was asked for; it decides the words of refusals and of the security log.'}
-                IsResend: {type: boolean, default: false, description: 'Edit Claim''s Resend: a claim already sent goes again. `DateResent` is written when it went.'}
+                IsResend: {type: boolean, default: false, description: 'Edit Claim''s Resend: a claim already sent goes again. `DateResent` is written when it went, but for a replacement.'}
                 AsReplacement: {type: boolean, default: false, description: 'The claims go as replacements (`CorrectionType` `Replacement`), written before the file is built. false leaves `CorrectionType` as the claim has it.'}
                 ComputerName: {type: string, minLength: 1, maxLength: 255, description: The computer that sends.}
                 Answers: {$ref: '#/components/schemas/ClaimAnswers'}
@@ -2006,7 +2019,7 @@ domains:
 
               - **`Sent`**: the message text, once, and its number on each `etrans`, whose note is emptied; the claim marked as the
                 program marks a claim sent (`Etranss.SetClaimSentOrPrinted`: `S` unless it is `R` or `I`, `DateSent`, `DateSentOrig` the
-                first time), and `DateResent` for a resend, all with the day the send began; the security log `ClaimSend` in the
+                first time), and `DateResent` for a resend that is not a replacement, all with the day the send began; the security log `ClaimSend` in the
                 words of `Context`'s window; the acknowledgment imported; the claim received as no payment where the practice does that
                 (`Claims.ReceiveAsNoPaymentIfNeeded`), and the answer given at `beginLegacyClaimSend` to the next insurance's
                 question carried out. Emits `claim.sent`.
@@ -2018,11 +2031,14 @@ domains:
 
               **Without a finish** the send becomes `Unknown` at `DateTimeExpected`. The implementation never decides from time
               alone that a claim did not go. **Evidence** settles an open or unknown send as `Sent` by itself: an acknowledgment of its
-              batch, a 277 or an ERA for the claim, a payment on it.
+              batch, a 277 or an ERA for the claim, a payment on it. An acknowledgment is the latest send's of the clearinghouse with
+              that batch number, for the numbers come round again after 999. For a resend only the acknowledgment of its batch counts:
+              the rest may answer the send before.
 
               **Again, or late:** the same result for a send so settled answers the send as it is and writes nothing twice, but a
               `MessageText` the send does not have yet is still added. `Sent` after a person said it did not go marks the claim
-              sent all the same, unless it is being sent again, and raises an alert in either case. Any other result for a settled
+              sent all the same, unless it is being sent again, and raises an alert in either case
+              (`claim_legacy_send_late.<LegacySendNum>.<ClaimNum>`). Any other result for a settled
               send is `409` `send_settled`, and nothing is written.
 
               **Large texts:** `MessageText`, `Acknowledgment` and each claim's text take up to 15 MiB of UTF-8 (15,728,640 bytes) each,
@@ -2866,6 +2882,7 @@ domains:
                 `MarkAllReceived`, `OrthoAutoZero`, `ProcEditNoBillIns` or `ProcFieldsToRows`, as the operation states them. Left
                 out: the update as published.
               schema: {type: string, enum: [PreauthClaimCheck, MarkAllReceived, OrthoAutoZero, ProcEditNoBillIns, ProcFieldsToRows]}
+            - {name: InsEditLog, description: 'Also write the subscription''s edit log (`InsEditPatLogs`, type `Adjustment`), as Edit Insurance Adjustment does. Left out: the client writes it, as before. Only for an adjustment row, without `Context`.', schema: {type: boolean, default: false}}
           delete:
             - name: Context
               description: >-
@@ -2876,6 +2893,7 @@ domains:
             - name: Opener
               description: 'With `Context` `ClaimProcWindow`: the window''s opener; `ProcEdit`, Edit Procedure''s insurance grid (decision 2026-12-17).'
               schema: {type: string, enum: [ProcEdit]}
+            - {name: InsEditLog, description: 'Also write the subscription''s edit log (`InsEditPatLogs`, type `Adjustment`), as Edit Insurance Adjustment does. Left out: the client writes it, as before. Only with `Context` `InsuranceAdjustment`.', schema: {type: boolean, default: false}}
         descriptions:
           list: >-
             One row per procedure and coverage: an estimate (`Estimate`, `CapEstimate`), a procedure on a claim
@@ -3280,7 +3298,9 @@ domains:
               without saving, with the saved subscriber; decision 2026-12-17, S22). `ProcDate` `0001-01-01` is "no date",
               as the program writes a blank date, here and in `updateClaimProc`. Its later saves go through `updateClaimProc` (those three
               fields), its Delete through `deleteClaimProc` with `Context` `InsuranceAdjustment`; the insurance edit log
-              (`InsEditPatLogs`) stays the program's, as for the Delete. The program checks no permission in the window or
+              (`InsEditPatLogs`) stays the program's, as for the Delete, unless `InsEditLog` asks for it here (2026-12-23), on
+              the save and the Delete too: one row for a new adjustment, one for each of the three fields that changed, or
+              the three of one deleted. The program checks no permission in the window or
               for opening it, so neither does this: any signed-in user. Emits `claimproc.created`. Feature `ClaimsArea` on
               `/claims`; `409` `claims_owned_by_program` while the program owns the area.
             permission: []
@@ -3294,6 +3314,7 @@ domains:
                 PatNum: {type: integer, format: int64, minimum: 1}
                 PlanNum: {type: integer, format: int64, minimum: 1}
                 InsSubNum: {type: integer, format: int64, minimum: 1}
+                InsEditLog: {type: boolean, default: false, description: 'Also write the subscription''s edit log. Left out: the client writes it, as before.'}
                 ProcDate: {type: string, format: date, description: 'Today if left out; `0001-01-01` for no date, as the window''s blank date.'}
                 InsPayAmt: {type: number, x-money: true, description: 'Insurance used; 0 if left out.'}
                 DedApplied: {type: number, x-money: true, description: 'Deductible used; 0 if left out.'}
@@ -4736,6 +4757,7 @@ domains:
               type: object
               properties:
                 SaveNote: {type: boolean, default: false}
+                SubNote: {type: [string, "null"], description: 'With `SaveNote`: the note as it is typed in the window, kept instead of the stored one. Left out or `null`: the stored note.'}
             response: none
             response_description: Dropped.
 
