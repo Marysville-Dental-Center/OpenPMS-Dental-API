@@ -2426,8 +2426,16 @@ paths:
                   - string
                   - 'null'
                   maxLength: 100
-                  description: 'A label shown in the session list, and the computer the security log names for what is done
-                    in the session (the workstation''s name). Never identity: workstations may share one client.'
+                  description: 'A label shown in the session list: the workstation''s name, as in `ComputerPref.ComputerName`.
+                    The security log names it for what is done in the session, unless there is a `LogComputerName`. Never
+                    identity: workstations may share one client.'
+                LogComputerName:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 255
+                  description: 'The computer the security log names when it is not `SessionName`: on a remote desktop the
+                    program''s log names both computers ("client, server").'
                 LogSource:
                   type: string
                   enum:
@@ -52822,15 +52830,19 @@ paths:
       x-permission:
       - OrthoChartEditFull
       - OrthoChartEditUser
-      description: By the user who holds the chart (`setOrthoChartLock`; 409 `not_locked_by_you`), or, with `TakenOver`, by
-        the one it was just taken from. Rows and cells that are not sent stay as they are. A cell sent empty is removed; a
-        row left without any value is deleted, with the empty rows of an earlier save; a new row without a value is not kept.
-        Only cells of columns that exist now (`displayfields`) are written. Each row that changes needs `OrthoChartEditFull`,
-        or `OrthoChartEditUser` for one the user entered or nobody signed, with the date limit by the row's date. Changed,
+      description: 'By the user who holds the chart (`setOrthoChartLock`; 409 `not_locked_by_you`), or, with `TakenOver`,
+        by the one it was just taken from. Rows and cells that are not sent stay as they are. A cell sent empty is removed;
+        a row left without any value is deleted, with the empty rows of an earlier save; a new row without a value is not
+        kept. Only cells of columns that exist now (`displayfields`) are written. Each row that changes needs `OrthoChartEditFull`,
+        or `OrthoChartEditUser` for one the user entered or nobody signed, with the date limit by the row''s date. Changed,
         added and removed cells, deleted rows and signatures enter the security log. Everything is checked before the first
-        write, and the chart is freed last; a save that stopped part-way can be sent again.
+        write, and the chart is freed last; a save that stopped part-way can be sent again. After a change of user in the
+        chart''s window `Openpms-Signer` is the person changed to: the chart may be theirs too, and the rows are entered and
+        signed by them, except those with `IsSigners` `false`.'
+      x-signer: 1
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Signer'
       requestBody:
         required: true
         content:
@@ -52900,8 +52912,10 @@ paths:
         made, with the patient''s primary provider, unless one has a cell in the columns shown (`FieldNames`). `Close`, by
         the same user, deletes today''s rows that have no value, and frees the chart with `ReleaseLock`. The answer is the
         chart.'
+      x-signer: 1
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Signer'
       requestBody:
         required: true
         content:
@@ -55847,7 +55861,9 @@ paths:
       - ChartModule
       description: '`User` takes it for the signed-in user, `Free` lets it go, `SameUserTakeover` tells the same user''s other
         computer that it is taken over, and `LocalSwitch` holds it while another user signs on the same computer. The last
-        one asked wins.'
+        one asked wins. After a change of user in the chart''s window, `User` with `Openpms-Signer` takes it for the person
+        changed to.'
+      x-signer: 1
       parameters:
       - name: PatNum
         in: path
@@ -55857,6 +55873,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Signer'
       requestBody:
         required: true
         content:
@@ -56693,7 +56710,10 @@ paths:
       description: Counts the completed procedures of providers who are people, not hidden and not secondary. Of providers
         seen equally often it is the one the patient has already, who is then left alone, else the one with the lowest `ProvNum`.
         Without `Run` it only answers who would be changed; a patient who already has the provider seen most is not among
-        them. Needs `PatPriProvEdit` too. Entered in the security log for each patient; emits `patient.updated` for each.
+        them. To change what was shown and nothing else, send the answer's rows back as `Patients` with `Run`, in as many
+        requests as the client likes; a patient whose primary provider is no longer the one in the row, or who is gone, is
+        left as they are and is not in the answer. Needs `PatPriProvEdit` too. Entered in the security log for each patient;
+        emits `patient.updated` for each.
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -56716,6 +56736,33 @@ paths:
                 Run:
                   type: boolean
                   default: false
+                Patients:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  description: 'With `Run`: the rows to write, as the request without it answered them, each of a provider
+                    of `From`. Left out, who saw whom most is worked out again.'
+                  items:
+                    type: object
+                    required:
+                    - PatNum
+                    - PriProv
+                    - SeenMost
+                    properties:
+                      PatNum:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                      PriProv:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                        description: The primary provider shown.
+                      SeenMost:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                        description: The provider they get.
       responses:
         '200':
           description: The patients and their providers before and after.
@@ -57142,6 +57189,7 @@ paths:
       - AppointmentsModule
       - ChartModule
       - AccountModule
+      - PatientBillingEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -57182,11 +57230,13 @@ paths:
         family. Address, phone and billing changes the practice shares across the family (by preference) are copied to the
         other members, never the `Email`; `Save` copies only what staff checked. `ApptModNote` and `PlannedIsDone` need `AppointmentsModule`
         or `ChartModule`; `FamFinUrgNote` and `BillingCycleDay` `AccountModule`; `SmokingSnoMed`, `Premed`, `MedUrgNote` and
-        `PreferContactConfidential` `ChartModule`; `PatientEdit` covers these, and every other field needs it. A birth date
-        the chart already has is changed only with `PatientDOBView`; a first one needs no more than the change. An archived
-        patient''s change needs `ArchivedPatientEdit`, but not for the fields above, `BillingType`, `TxtMsgOk`, `TrophyFolder`
-        and the status `Prospective`, sent without `SameForFamily`: they are changed outside the edit patient screen, which
-        alone asks for it. When the patient is also a referral source, its name, address, phone, SSN and e-mail address follow.
+        `PreferContactConfidential` `ChartModule`; `PatientEdit` covers these, and every other field needs it. `PatientBillingEdit`
+        alone is enough for one change: `BillingType`, sent by itself, as the plan of the patient''s primary coverage added
+        in the last day names it, where the practice wants that (`PatInitBillingTypeFromPriInsPlan`). A birth date the chart
+        already has is changed only with `PatientDOBView`; a first one needs no more than the change. An archived patient''s
+        change needs `ArchivedPatientEdit`, but not for the fields above, `BillingType`, `TxtMsgOk`, `TrophyFolder` and the
+        status `Prospective`, sent without `SameForFamily`: they are changed outside the edit patient screen, which alone
+        asks for it. When the patient is also a referral source, its name, address, phone, SSN and e-mail address follow.
         An `Email` another chart already holds is refused with 409 `email_taken`: an address belongs to one chart, except
         on non-patient, archived and deleted charts (it signs a patient in to the practice''s portal). Entered in the security
         log; emits `patient.updated`. `SameForFamily` chooses instead what is copied, as staff checked the "same for family"
@@ -57725,8 +57775,13 @@ paths:
       x-permission: []
       description: 'The patients'' part of importing a form: the client reads the form and sends the values to take over.
         `Sheet` and `EForm` are what staff chose in the import window; `EFormAuto` is what an eForm imports by itself when
-        it is first saved. The form must be the patient''s. Everything is checked before the first write; insurance, medical
-        history and the mark on the form are saved with their own operations.
+        it is first saved. The form must be the patient''s. Everything is checked before the first write; insurance and the
+        mark on the form are saved with their own operations.
+
+
+        The import window has one line in the security log for all it imports. So the medical history can come with the patient
+        (`Health`, saved last, as `importHealthHistory` saves it), and what the client saves itself is named in `OtherChanges`,
+        to be in the same line.
 
 
         A field sent as it is on the chart is no change. `IsAddressSameForFamily` copies the address and home phone to the
@@ -58250,6 +58305,61 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PatientCloneSync'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /patients/{PatNum}/TrophyFolder:
+    post:
+      operationId: setPatientTrophyFolder
+      summary: Give the patient the folder of an enhanced Trophy bridge when the chart has none.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission: []
+      description: The bridge finds or makes the patient's folder the first time it is opened, and keeps its name on the chart.
+        Any signed-in user may, as the bridge asks nothing. A chart that has a folder keeps it, and the answer names the one
+        to open; `updatePatient` changes it. Emits `patient.updated` when it was given.
+      parameters:
+      - name: PatNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - TrophyFolder
+              properties:
+                TrophyFolder:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                  description: The folder under the bridge's storage path.
+      responses:
+        '200':
+          description: The folder the chart has.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientTrophyFolder'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -73100,10 +73210,12 @@ paths:
       x-since: '1.0'
       x-permission:
       - Setup
-      description: '`RxDefNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getRxDefWhole`, or of
-        the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`).
-        A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop
-        part-way, the record has changed: the same request is then refused with `412`.'
+      - RxEdit
+      description: 'Needs `Setup`; `RxEdit` is enough to give a template without an `RxCui` its code, as the program asks
+        while a prescription is written from it. `RxDefNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag`
+        of `getRxDefWhole`, or of the last save. Everything is checked before the first write, and an error names its row
+        by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record
+        as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       - name: If-Match
@@ -149654,7 +149766,8 @@ components:
           type: array
           items:
             type: string
-          description: What changed, in the program's words.
+          description: 'What changed, in the program''s words: with `Sheet` a line of its import window (`Latex changed from
+            '''' to ''Y''`).'
         NotImported:
           type: array
           items:
@@ -161417,6 +161530,10 @@ components:
           format: int64
           minimum: 1
           description: Left out, it does not change.
+        IsSigners:
+          type: boolean
+          default: true
+          description: 'Only with `Openpms-Signer`: `false` for a row the signed-in user changed before the change of user.'
         Cells:
           type: array
           maxItems: 500
@@ -161436,9 +161553,8 @@ components:
         Signature:
           allOf:
           - $ref: '#/components/schemas/OrthoChartRowSignature'
-          description: The signed-in user signs the row as it will be saved, and becomes its user. Another person signs with
-            their own session. Where only providers may sign, 403 `providers_only` for a user who is none. Left out, it does
-            not change.
+          description: The signed-in user signs the row as it will be saved, and becomes its user, or the person of `Openpms-Signer`.
+            Where only providers may sign, 403 `providers_only` for a user who is none. Left out, it does not change.
       x-core: true
     OrthoChartRowSignature:
       type: object
@@ -164318,6 +164434,52 @@ components:
           format: int64
           minimum: 1
           description: The source the patient was referred from.
+        OtherChanges:
+          type: array
+          maxItems: 200
+          description: 'Not with `EFormAuto`: the rows of the import window that the client saves with other operations, for
+            the security log''s line. They follow the patient''s own.'
+          items:
+            type: object
+            required:
+            - Field
+            - From
+            - To
+            properties:
+              Field:
+                type: string
+                minLength: 1
+                maxLength: 255
+                description: The row's name in the window. Of `SSN` only the name is logged.
+              From:
+                type: string
+                maxLength: 4000
+              To:
+                type: string
+                maxLength: 4000
+        Health:
+          type: object
+          description: 'Not with `EFormAuto`: the medical history, as in `importHealthHistory` with the same form.'
+          properties:
+            Allergies:
+              type: array
+              maxItems: 200
+              items:
+                $ref: '#/components/schemas/HealthImportAllergy'
+            Problems:
+              type: array
+              maxItems: 200
+              items:
+                $ref: '#/components/schemas/HealthImportProblem'
+            Medications:
+              type: array
+              maxItems: 200
+              items:
+                $ref: '#/components/schemas/HealthImportMedication'
+            Vitals:
+              allOf:
+              - $ref: '#/components/schemas/HealthImportVitals'
+              description: The vital signs of an eForm.
       x-core: true
     PatientFormImported:
       type: object
@@ -164348,6 +164510,10 @@ components:
             type: integer
             format: int64
           description: The family members who got the address.
+        Health:
+          allOf:
+          - $ref: '#/components/schemas/HealthImportResult'
+          description: Only when `Health` was sent.
       x-core: true
     PatientGender:
       type: string
@@ -167390,6 +167556,18 @@ components:
                 - status_changed
                 description: Another patient has the e-mail address; the patient was merged into another; the status is no
                   longer `StatusBefore`.
+      x-core: true
+    PatientTrophyFolder:
+      type: object
+      required:
+      - PatNum
+      - TrophyFolder
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        TrophyFolder:
+          type: string
       x-core: true
     PatientUpdate:
       type: object
@@ -171204,8 +171382,8 @@ components:
       type: object
       description: A message shown when a patient is opened, for that patient or, by its level, their whole family or super
         family, until `DateTimeDisabled`. Changing the text first keeps the old text as an archived copy (`IsArchived`, `PopupNumArchive`
-        pointing at the current popup), so the history is never lost; a popup is retired by archiving it, not deleted. Listing
-        by `PatNum` with `IncludeFamily` returns every popup that applies to the patient.
+        pointing at the current popup, with the end date sent), so the history is never lost; a popup is retired by archiving
+        it, not deleted. Listing by `PatNum` with `IncludeFamily` returns every popup that applies to the patient.
       x-table: popup
       properties:
         PopupNum:

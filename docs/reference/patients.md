@@ -801,7 +801,7 @@ Operation: `getOrthoChartLock` · since 1.0 · permission: `ChartModule`
 
 **Take, hand over or free the patient's orthodontic chart.**
 
-`User` takes it for the signed-in user, `Free` lets it go, `SameUserTakeover` tells the same user's other computer that it is taken over, and `LocalSwitch` holds it while another user signs on the same computer. The last one asked wins.
+`User` takes it for the signed-in user, `Free` lets it go, `SameUserTakeover` tells the same user's other computer that it is taken over, and `LocalSwitch` holds it while another user signs on the same computer. The last one asked wins. After a change of user in the chart's window, `User` with `Openpms-Signer` takes it for the person changed to.
 
 Operation: `setOrthoChartLock` · since 1.0 · permission: `ChartModule`
 
@@ -809,6 +809,7 @@ Operation: `setOrthoChartLock` · since 1.0 · permission: `ChartModule`
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Signer` | header | string | `Bearer <access token>` of the person who signs, when it is not the signed-in user: they signed in on this client (`/auth`) and their session is good only for this. Same client, a staff user's session. The signature, the note's user and what follows from who signed are that person's; everything else, permissions on the note included, is the signed-in user's. A token that is not accepted refuses the request with 403 `signer_session` and nothing is saved. An operation that does not take it answers 400 `signer_not_taken`. The token is never logged or stored, and a retry with another signer is a different request. |
 
 Request body (`application/json`): object
 
@@ -1187,7 +1188,7 @@ Request body (`application/json`): object
 
 **Give each patient of some providers the provider they saw most.**
 
-Counts the completed procedures of providers who are people, not hidden and not secondary. Of providers seen equally often it is the one the patient has already, who is then left alone, else the one with the lowest `ProvNum`. Without `Run` it only answers who would be changed; a patient who already has the provider seen most is not among them. Needs `PatPriProvEdit` too. Entered in the security log for each patient; emits `patient.updated` for each.
+Counts the completed procedures of providers who are people, not hidden and not secondary. Of providers seen equally often it is the one the patient has already, who is then left alone, else the one with the lowest `ProvNum`. Without `Run` it only answers who would be changed; a patient who already has the provider seen most is not among them. To change what was shown and nothing else, send the answer's rows back as `Patients` with `Run`, in as many requests as the client likes; a patient whose primary provider is no longer the one in the row, or who is gone, is left as they are and is not in the answer. Needs `PatPriProvEdit` too. Entered in the security log for each patient; emits `patient.updated` for each.
 
 Operation: `reassignPrimaryProviders` · since 1.0 · permission: `SecurityAdmin`
 
@@ -1383,9 +1384,9 @@ Operation: `getPatient` · since 1.0 · permission: `FamilyModule` or `Appointme
 
 **Update a patient: only the fields sent change.**
 
-Changes only the fields sent. Aging, balances and other computed fields cannot be written. Changing `Guarantor` moves only this patient (use `Move` and `SetGuarantor` for family changes), and a head of household whose family has other members cannot change it (409 `guarantor_has_family`); `SuperFamily` null takes the family out of its super family. Address, phone and billing changes the practice shares across the family (by preference) are copied to the other members, never the `Email`; `Save` copies only what staff checked. `ApptModNote` and `PlannedIsDone` need `AppointmentsModule` or `ChartModule`; `FamFinUrgNote` and `BillingCycleDay` `AccountModule`; `SmokingSnoMed`, `Premed`, `MedUrgNote` and `PreferContactConfidential` `ChartModule`; `PatientEdit` covers these, and every other field needs it. A birth date the chart already has is changed only with `PatientDOBView`; a first one needs no more than the change. An archived patient's change needs `ArchivedPatientEdit`, but not for the fields above, `BillingType`, `TxtMsgOk`, `TrophyFolder` and the status `Prospective`, sent without `SameForFamily`: they are changed outside the edit patient screen, which alone asks for it. When the patient is also a referral source, its name, address, phone, SSN and e-mail address follow. An `Email` another chart already holds is refused with 409 `email_taken`: an address belongs to one chart, except on non-patient, archived and deleted charts (it signs a patient in to the practice's portal). Entered in the security log; emits `patient.updated`. `SameForFamily` chooses instead what is copied, as staff checked the "same for family" boxes of the edit patient screen: every field of each group named, as the patient has it after the change, whether the family shared it before or not. An unknown name is refused (400). With `Source` `Ins834`, a member of an insurance enrollment file, nothing is copied to the family unless `SameForFamily` names it, and the security log has the import's line; the permissions asked are the same. `WhenEmailTaken` `LeaveOut` saves the rest without an address that is taken.
+Changes only the fields sent. Aging, balances and other computed fields cannot be written. Changing `Guarantor` moves only this patient (use `Move` and `SetGuarantor` for family changes), and a head of household whose family has other members cannot change it (409 `guarantor_has_family`); `SuperFamily` null takes the family out of its super family. Address, phone and billing changes the practice shares across the family (by preference) are copied to the other members, never the `Email`; `Save` copies only what staff checked. `ApptModNote` and `PlannedIsDone` need `AppointmentsModule` or `ChartModule`; `FamFinUrgNote` and `BillingCycleDay` `AccountModule`; `SmokingSnoMed`, `Premed`, `MedUrgNote` and `PreferContactConfidential` `ChartModule`; `PatientEdit` covers these, and every other field needs it. `PatientBillingEdit` alone is enough for one change: `BillingType`, sent by itself, as the plan of the patient's primary coverage added in the last day names it, where the practice wants that (`PatInitBillingTypeFromPriInsPlan`). A birth date the chart already has is changed only with `PatientDOBView`; a first one needs no more than the change. An archived patient's change needs `ArchivedPatientEdit`, but not for the fields above, `BillingType`, `TxtMsgOk`, `TrophyFolder` and the status `Prospective`, sent without `SameForFamily`: they are changed outside the edit patient screen, which alone asks for it. When the patient is also a referral source, its name, address, phone, SSN and e-mail address follow. An `Email` another chart already holds is refused with 409 `email_taken`: an address belongs to one chart, except on non-patient, archived and deleted charts (it signs a patient in to the practice's portal). Entered in the security log; emits `patient.updated`. `SameForFamily` chooses instead what is copied, as staff checked the "same for family" boxes of the edit patient screen: every field of each group named, as the patient has it after the change, whether the family shared it before or not. An unknown name is refused (400). With `Source` `Ins834`, a member of an insurance enrollment file, nothing is copied to the family unless `SameForFamily` names it, and the security log has the import's line; the permissions asked are the same. `WhenEmailTaken` `LeaveOut` saves the rest without an address that is taken.
 
-Operation: `updatePatient` · since 1.0 · permission: `PatientEdit` or `AppointmentsModule` or `ChartModule` or `AccountModule`
+Operation: `updatePatient` · since 1.0 · permission: `PatientEdit` or `AppointmentsModule` or `ChartModule` or `AccountModule` or `PatientBillingEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1671,7 +1672,9 @@ Operation: `ensurePatientImageFolder` · since 1.0 · permission: any signed-in 
 
 **Save what a filled sheet or eForm says of the patient.**
 
-The patients' part of importing a form: the client reads the form and sends the values to take over. `Sheet` and `EForm` are what staff chose in the import window; `EFormAuto` is what an eForm imports by itself when it is first saved. The form must be the patient's. Everything is checked before the first write; insurance, medical history and the mark on the form are saved with their own operations.
+The patients' part of importing a form: the client reads the form and sends the values to take over. `Sheet` and `EForm` are what staff chose in the import window; `EFormAuto` is what an eForm imports by itself when it is first saved. The form must be the patient's. Everything is checked before the first write; insurance and the mark on the form are saved with their own operations.
+
+The import window has one line in the security log for all it imports. So the medical history can come with the patient (`Health`, saved last, as `importHealthHistory` saves it), and what the client saves itself is named in `OtherChanges`, to be in the same line.
 
 A field sent as it is on the chart is no change. `IsAddressSameForFamily` copies the address and home phone to the family, as the box of the edit patient screen does. A patient field with an empty value is removed. `ReferralNum` is attached as the source the patient was referred from; `EFormAuto` attaches it only to a patient who has none. An `Email` another chart holds is refused with 409 `email_taken` before anything is saved; `EFormAuto` leaves it out and saves the rest (`IsEmailLeftOut`). A deleted patient is refused with 409 `patient_deleted`. Needs no permission of its own, as in the program: who may fill or import the form is asked there. Entered in the security log, a Social Security number only as changed. Emits `patient.updated`, `patientnote.updated`, `refattache.created` and `patfield.created`, `.updated` or `.deleted`.
 
@@ -1909,6 +1912,32 @@ Operation: `syncPatientClones` · since 1.0 · permission: `PatientEdit`
 | Response | Meaning |
 |---|---|
 | `200` | What was changed, chart by chart; empty when they were alike. (application/json: [PatientCloneSync](#patientclonesync)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /patients/{PatNum}/TrophyFolder`
+
+**Give the patient the folder of an enhanced Trophy bridge when the chart has none.**
+
+The bridge finds or makes the patient's folder the first time it is opened, and keeps its name on the chart. Any signed-in user may, as the bridge asks nothing. A chart that has a folder keeps it, and the answer names the one to open; `updatePatient` changes it. Emits `patient.updated` when it was given.
+
+Operation: `setPatientTrophyFolder` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The folder the chart has. (application/json: [PatientTrophyFolder](#patienttrophyfolder)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -2561,6 +2590,8 @@ The values of a filled form to take over.
 | `IsAddressSameForFamily` | boolean |  |
 | `PatFields` | array of object |  |
 | `ReferralNum` | integer (int64), or null | The source the patient was referred from. |
+| `OtherChanges` | array of object | Not with `EFormAuto`: the rows of the import window that the client saves with other operations, for the security log's line. They follow the patient's own. |
+| `Health` | object | Not with `EFormAuto`: the medical history, as in `importHealthHistory` with the same form. |
 
 ### PatientFormImported
 
@@ -2573,6 +2604,26 @@ What a form changed.
 | `IsEmailLeftOut` | boolean | **required** |
 | `IsReferralAttached` | boolean | **required** |
 | `MembersChanged` | array of integer (int64) | **required** · The family members who got the address. |
+| `Health` | [HealthImportResult](#healthimportresult) | Only when `Health` was sent. |
+
+### HealthImportResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `Allergies` | array of [HealthImportDone](#healthimportdone) | **required** · One for each item sent, in its order. |
+| `Problems` | array of [HealthImportDone](#healthimportdone) | **required** · One for each item sent, in its order. |
+| `Medications` | array of [HealthImportDone](#healthimportdone) | **required** · One for each item sent, in its order. |
+| `VitalsignNum` | integer (int64), or null | The vital signs added. |
+| `VitalsAlreadyThere` | boolean | **required** · The same vital signs were on file already. |
+| `Changes` | array of string | **required** · What changed, in the program's words: with `Sheet` a line of its import window (`Latex changed from '' to 'Y'`). |
+| `NotImported` | array of string | **required** · What was left out, in the program's words. |
+
+### HealthImportDone
+
+| Field | Type | Notes |
+|---|---|---|
+| `Result` | one of `Added`, `Stopped`, `Reactivated`, `NoteSet`, `Updated`, `AlreadyThere`, `LeftOut` | **required** |
+| `Key` | integer (int64), or null | The patient's row. |
 
 ### PatientHl7Import
 
@@ -2826,6 +2877,13 @@ A patient as a picker shows them, from the patient table.
 |---|---|---|
 | `PatNums` | array of integer (int64) | **required** · The patients changed. |
 | `Refused` | array of object | **required** |
+
+### PatientTrophyFolder
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `TrophyFolder` | string | **required** |
 
 ### PatientUpdate
 
