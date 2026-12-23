@@ -278,13 +278,15 @@ Operation: `listCommlogs` · since 1.0 · permission: `FamilyModule` or `ChartMo
 
 **Create a commlog entry.**
 
+Adds an entry as the signed-in user, who is its author (`UserNum`, if sent, must be theirs; a service principal names the user it files as). The note may be blank. Entered in the security log. What the program records by itself, and several entries at once, go through `createCommlogs`.
+
 Operation: `createCommlog` · since 1.0 · permission: `CommlogCreate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): [CommlogCreate](#commlogcreate)
+Request body (`application/json`): [CommlogNew](#commlognew)
 
 | Response | Meaning |
 |---|---|
@@ -292,6 +294,56 @@ Request body (`application/json`): [CommlogCreate](#commlogcreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /commlogs/Batch`
+
+**Add commlog entries, each kind as the program records it.**
+
+Up to 500 entries, all checked before any is written, in the order sent, by the signed-in user. `Origin` says what records them, and with it who may and what the security log says. *Window*, *Autosave* (the window's, by itself): `CommlogCreate`; logged. *TextMessage*: `TextMessageSend`; logged. All others need no permission and are not logged, because the user did something else that records them. *RecallList* and *ReactivationList*: the patient was reminded; one a day for each patient and way, of the type RECALL or REACT and sent; where there is one today, it is answered with `Created` false; a new one is also the patient's reminder sent, for the EHR measures. *Referral*: about a referral source, with a type of CommLogReferralTypes and a note; without `ReferralNum` for one not saved yet. *Appointment*, *Postcard*, *Letter*, *DiscountPlan*, *RepeatingCharge*, *Import*: what they say. Emits `commlog.created` for each entry made.
+
+Operation: `createCommlogs` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [CommlogBatch](#commlogbatch)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [CommlogBatchResult](#commlogbatchresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /commlogs/UndoRecall`
+
+**Delete the recall list's entries of a day.**
+
+Deletes every entry of that day whose type is a recall (a CommLogTypes definition with the value RECALL), whoever made it: after a list was printed or sent by mistake. 409 `count_changed` when there are not `ExpectedCount` of them any more. Entered in the security log. Emits `commlog.deleted` for each.
+
+Operation: `undoRecallCommlogs` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [CommlogUndoResult](#commlogundoresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -318,14 +370,16 @@ Operation: `getCommlog` · since 1.0 · permission: `FamilyModule` or `ChartModu
 
 **Update a commlog entry: only the fields sent change.**
 
-Operation: `updateCommlog` · since 1.0 · permission: `CommlogEdit`
+Changes the fields sent. Needs `CommlogEdit` with its date limit, by the `CommDateTime` stored (403); a referral source's entry needs no permission, and its author stays. The patient of an entry is not changed (422 `patient_fixed`). Whoever changes the note, the date and time (to the minute), the way, the direction or the type becomes the author, and the signature is cleared unless a new one is sent; whoever signs becomes the author too. The entry as it was is kept (`commloghists`). Entered in the security log, also when nothing changed, except a referral source's.
+
+Operation: `updateCommlog` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CommlogNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
-Request body (`application/json`): [CommlogUpdate](#commlogupdate)
+Request body (`application/json`): [CommlogChange](#commlogchange)
 
 | Response | Meaning |
 |---|---|
@@ -334,6 +388,7 @@ Request body (`application/json`): [CommlogUpdate](#commlogupdate)
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -342,12 +397,15 @@ Request body (`application/json`): [CommlogUpdate](#commlogupdate)
 
 **Delete a commlog entry.**
 
-Operation: `deleteCommlog` · since 1.0 · permission: `CommlogEdit`
+Deletes the entry. Needs `CommlogEdit` with its date limit, by the `CommDateTime` stored (403). 409 `text_message` when a received text is linked to it. An entry of nobody (`PatNum` and `ReferralNum` both empty), which a window made before its patient or referral source was saved, needs no permission of its author and is not logged. Entered in the security log.
+
+Operation: `deleteCommlog` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CommlogNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Reason` | query | one of `Deleted`, `AutosaveDiscarded` | `AutosaveDiscarded`: the window whose autosave made the entry was closed without saving (`OfNewEntry` of a change says when that is accepted). It needs `CommlogCreate` only. |
 
 | Response | Meaning |
 |---|---|
@@ -1402,6 +1460,56 @@ Request body (`application/json`): [TaskNew](#tasknew)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /tasks/MaintenanceCheck`
+
+**Run one of the program's database maintenance checks of tasks, messages and signals.**
+
+The checks of the program's Database Maintenance whose fixes write these tables, each the program's own: `Check` counts and writes nothing; `Fix` fixes. The log is the program's text.
+
+Operation: `runTasksMaintenanceCheck` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [TasksMaintenanceCheckResult](#tasksmaintenancecheckresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /tasks/RefreshDated`
+
+**Bring the repeating tasks and lists to a day, week or month.**
+
+For the older repeating tasks (the preference `TasksUseRepeating`; 409 `repeating_off` without it), what opening the tab of a day, a week or a month does. A list there that came from a repeating one and has nothing done in it is deleted with what is in it, and so is a task that came from a repeating one and is still New; then each repeating list and task of `DateType` without a copy in that period is copied to `Date`, a list with the lists, tasks and notes in it. A period is a whole week from Sunday, or a calendar month. One refresh of a period waits for another, so there is one copy. Emits `tasklist.deleted`, `task.deleted`, `tasklist.created` and `task.created` for the lists and tasks at the top.
+
+Operation: `refreshDatedTasks` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [TasksRefreshed](#tasksrefreshed)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /tasks/Reminders`
 
 **List the reminder tasks due for the caller.**
@@ -1880,7 +1988,7 @@ The AutoNote fields to change; fields left out keep their value.
 
 ### Commlog
 
-One contact with a patient (or a referral source, with `ReferralNum` and no patient) recorded in the chart: when (`CommDateTime` to `DateTimeEnd`), how (`Mode_`), which way (`SentOrReceived`), its type (`CommType`, a definition in CommLogTypes), who recorded it and the note. Changing the note clears a signature. Editing or deleting an older entry needs `CommlogEdit` within its date limit. Entries linked to a received text cannot be deleted (409).
+One contact with a patient (or a referral source, with `ReferralNum` and no patient) recorded in the chart: when (`CommDateTime` to `DateTimeEnd`), how (`Mode_`), which way (`SentOrReceived`), its type (`CommType`, a definition in CommLogTypes, or in CommLogReferralTypes for a referral source), who recorded it and the note. Whoever changes the note, the date and time, the way, the direction or the type becomes its author (`UserNum`), and the signature is cleared. Editing or deleting an entry needs `CommlogEdit` within its date limit, by the `CommDateTime` stored. Entries linked to a received text cannot be deleted (409 `text_message`). An entry as it was before each change is in `commloghists`.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1903,6 +2011,72 @@ One contact with a patient (or a referral source, with `ReferralNum` and no pati
 
 Never returned: `SigIsTopaz`.
 
+### CommlogBatch
+
+| Field | Type | Notes |
+|---|---|---|
+| `Origin` | one of `Window`, `Autosave`, `RecallList`, `ReactivationList`, `TextMessage`, `Appointment`, `Postcard`, `Letter`, `DiscountPlan`, `RepeatingCharge`, `Import`, `Referral` | **required** |
+| `Items` | array of [CommlogItem](#commlogitem) | **required** |
+
+### CommlogBatchResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of object | **required** · In the order sent. |
+
+### CommlogChange
+
+All of: [CommlogUpdate](#commlogupdate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Drawn` | [CommlogDrawn](#commlogdrawn) |  |
+| `OfNewEntry` | one of `Autosave`, `Save` | The window whose autosave made the entry is still open: `Autosave` again (not logged), or `Save` at last. Needs `CommlogCreate` only, and is accepted for an entry of the caller's own made in the last 24 hours (403 `not_new`). No earlier version is kept. |
+
+### CommlogDrawn
+
+A signature drawn in a client. The API stores it the way the program verifies it, bound to the entry's author, date and time, way, direction and note.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Strokes` | array of array of array of number | **required** · Each stroke's points, from the box's top left. |
+| `BoxWidth` | number |  |
+| `BoxHeight` | number |  |
+
+### CommlogItem
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64), or null |  |
+| `ReferralNum` | integer (int64), or null | Only with `Referral`. |
+| `CommDateTime` | string (date-time), or null | Left out or null: now. Always now for RecallList and ReactivationList. |
+| `TypeAuto` | one of `APPT`, `FIN`, `RECALL`, `MISC`, `TEXT`, `ODHQ`, `REACT`, `FHIR`, `None`, or null | The first definition of CommLogTypes with this value, else the category's first. Not with `CommType`. |
+| `CommType` | integer (int64), or null | A definition; without it and `TypeAuto` it has no type. |
+| `Mode_` | [CommItemMode](enums.md#commitemmode) | **required** |
+| `SentOrReceived` | [CommSentOrReceived](enums.md#commsentorreceived) | **required** |
+| `Note` | string | **required** |
+| `DateTimeEnd` | string (date-time), or null |  |
+| `CommSource` | [CommItemSource](enums.md#commitemsource) |  |
+| `ProgramNum` | integer (int64), or null |  |
+| `CommReferralBehavior` | [EnumCommReferralBehavior](enums.md#enumcommreferralbehavior) |  |
+
+### CommlogList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [Commlog](#commlog) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### CommlogNew
+
+All of: [CommlogCreate](#commlogcreate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Autosave` | boolean | The window saved it by itself while the user is still writing. |
+| `Drawn` | [CommlogDrawn](#commlogdrawn) |  |
+
 ### CommlogCreate
 
 Fields for a new Commlog.
@@ -1923,13 +2097,11 @@ Fields for a new Commlog.
 | `ReferralNum` | integer (int64), or null | refers to `referral.ReferralNum` · FK to referral.ReferralNum |
 | `CommReferralBehavior` | [EnumCommReferralBehavior](enums.md#enumcommreferralbehavior) | Changes how this referral commlog displays within grids |
 
-### CommlogList
+### CommlogUndoResult
 
 | Field | Type | Notes |
 |---|---|---|
-| `Items` | array of [Commlog](#commlog) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+| `DeletedCount` | integer (int32) | **required** |
 
 ### CommlogUpdate
 
@@ -2682,3 +2854,23 @@ The Task fields to change; fields left out keep their value.
 | `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum (DefCat.TaskCategories). The category for this task, shown when the TaskCategoryShow preference is on. Renamed from TriageCategory in Open Dental 25.2; the index keeps its old name, TriageCategory |
 | `DateTimeFinished` | string (date-time), or null | The date and time that this task was marked "done" |
 | `FromNum` | integer (int64), or null | refers to `task.TaskNum` · FK to task.TaskNum If this is derived from a repeating task, then this will hold the TaskNum of that task. It helps automate the adding and deleting of tasks. It might be deleted automatically if not are marked complete |
+
+### TasksMaintenanceCheckResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `Check` | [TasksMaintenanceCheckName](enums.md#tasksmaintenancecheckname) | **required** |
+| `Mode` | one of `Check`, `Fix` | **required** |
+| `NumberFound` | integer | **required** |
+| `Log` | string | **required** |
+
+### TasksRefreshed
+
+What was done at the top of the period; what is in a list goes with it.
+
+| Field | Type | Notes |
+|---|---|---|
+| `TaskListNums` | array of integer (int64) | **required** · The lists made. |
+| `TaskNums` | array of integer (int64) | **required** · The tasks made. |
+| `DeletedTaskListNums` | array of integer (int64) | **required** |
+| `DeletedTaskNums` | array of integer (int64) | **required** |

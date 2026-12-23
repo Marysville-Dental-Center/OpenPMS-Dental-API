@@ -292,7 +292,7 @@ Operation: `listSigMessages` · since 1.0 · permission: any signed-in user
 
 **Create a messaging light message.**
 
-The server sets `MessageDateTime`; emits `sigmessage.created`, on which workstations light the button and play its sound.
+Any signed-in user may. It has a text or an element (400). The server sets `MessageDateTime`; emits `sigmessage.created`, on which workstations light the button and play its sound.
 
 Operation: `createSigMessage` · since 1.0 · permission: any signed-in user
 
@@ -316,9 +316,34 @@ Request body (`application/json`): [SigMessageCreate](#sigmessagecreate)
 
 **Acknowledge every message of one button.**
 
-Acknowledges every message of the button sent up to `DateTime`, as clicking a lit button does; emits `sigmessage.updated` for each.
+Acknowledges every message not yet acknowledged that lights this button and was sent up to `DateTime`, as clicking a lit button does; emits `sigmessage.updated` for each. A message lights the button in the row of one of its elements (`LightRow` of a `sigelementdefs` element, which counts from 1), whichever button sent it.
 
 Operation: `ackSigMessageButton` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [SigMessageList](#sigmessagelist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /sigmessages/AckMany`
+
+**Acknowledge several messages.**
+
+As `ackSigMessage`, for each; one acknowledged already, or purged meanwhile, is passed over. The answer is the messages as they are now.
+
+Operation: `ackSigMessages` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -359,7 +384,7 @@ Operation: `getSigMessage` · since 1.0 · permission: any signed-in user
 
 **Acknowledge a message.**
 
-Sets `AckDateTime` to now, which turns its light off; emits `sigmessage.updated`.
+Sets `AckDateTime` to now, which turns its light off; emits `sigmessage.updated`. One acknowledged already is answered as it is.
 
 Operation: `ackSigMessage` · since 1.0 · permission: any signed-in user
 

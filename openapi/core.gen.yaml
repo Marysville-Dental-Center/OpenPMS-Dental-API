@@ -4661,7 +4661,7 @@ paths:
       - Alerts
       x-since: '1.0'
       x-permission:
-      - Setup
+      - SecurityAdmin
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -4727,7 +4727,7 @@ paths:
       - Alerts
       x-since: '1.0'
       x-permission:
-      - Setup
+      - SecurityAdmin
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
@@ -4767,7 +4767,7 @@ paths:
       - Alerts
       x-since: '1.0'
       x-permission:
-      - Setup
+      - SecurityAdmin
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       responses:
@@ -4785,6 +4785,8 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: Deletes the category with its links and every user's subscription to it. 409 `built_in` for one that ships
+        with the program. Entered in the security log.
     parameters:
     - name: AlertCategoryNum
       in: path
@@ -4793,6 +4795,126 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /alertcategories/{AlertCategoryNum}/Copy:
+    post:
+      operationId: copyAlertCategory
+      summary: Copy a category with its alert types.
+      tags:
+      - Alerts
+      x-since: '1.0'
+      x-permission:
+      - SecurityAdmin
+      description: 'Makes a category of the practice''s own from this one, built-in or not: `(Copy)` is added to its description
+        and it has the same types. Nobody is subscribed to it. The answer is the copy. Entered in the security log.'
+      parameters:
+      - name: AlertCategoryNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      x-no-body: true
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertCategory'
+          headers:
+            ETag:
+              $ref: common.yaml#/components/headers/ETag
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /alertcategories/{AlertCategoryNum}/Save:
+    post:
+      operationId: saveAlertCategory
+      summary: Save a category with the alert types that belong to it.
+      tags:
+      - Alerts
+      x-since: '1.0'
+      x-permission:
+      - SecurityAdmin
+      description: 'What the category''s window saves: its description, and its types as they are to be; a type left out no
+        longer belongs to it. 409 `built_in` for a category that ships with the program; 409 `changed` when its types are
+        not `ShownAlertTypes` any more. Entered in the security log.'
+      parameters:
+      - name: AlertCategoryNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/IfMatch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Description
+              - AlertTypes
+              - ShownAlertTypes
+              properties:
+                Description:
+                  type: string
+                  maxLength: 255
+                AlertTypes:
+                  type: array
+                  uniqueItems: true
+                  maxItems: 200
+                  items:
+                    $ref: '#/components/schemas/AlertType'
+                ShownAlertTypes:
+                  type: array
+                  uniqueItems: true
+                  maxItems: 200
+                  description: The types it had when the user opened it.
+                  items:
+                    $ref: '#/components/schemas/AlertType'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertCategory'
+          headers:
+            ETag:
+              $ref: common.yaml#/components/headers/ETag
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        '412':
+          $ref: common.yaml#/components/responses/PreconditionFailed
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /alertcategorylinks:
     get:
       operationId: listAlertCategoryLinks
@@ -4837,7 +4959,7 @@ paths:
       - Alerts
       x-since: '1.0'
       x-permission:
-      - Setup
+      - SecurityAdmin
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -4903,7 +5025,7 @@ paths:
       - Alerts
       x-since: '1.0'
       x-permission:
-      - Setup
+      - SecurityAdmin
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       responses:
@@ -5027,8 +5149,117 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Raises an alert. Any signed-in user may, as the client does when it notices something staff must see. Emits
-        `alertitem.created`, on which clients show it to subscribed users.
+      description: Raises an alert. Any signed-in user may, as the client does when it notices something staff must see. One
+        that is there already is raised again, and shown with it as one. Emits `alertitem.created`, on which clients show
+        it to subscribed users.
+  /alertitems/DeleteMany:
+    post:
+      operationId: deleteAlertItems
+      summary: Delete alerts for everyone.
+      tags:
+      - Alerts
+      x-since: '1.0'
+      x-permission: []
+      description: Deletes the alerts with their read marks, for all users. 409 `not_deletable`, with nothing deleted, when
+        one of them does not allow it (`Actions` without Delete); one that was deleted meanwhile is passed over. Emits `alertitem.deleted`
+        for each.
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlertItemNumList'
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /alertitems/MarkRead:
+    post:
+      operationId: markAlertItemsRead
+      summary: Mark alerts read for the caller.
+      tags:
+      - Alerts
+      x-since: '1.0'
+      x-permission: []
+      description: Marks each alert read that is not yet; one that was deleted meanwhile is passed over. Emits `alertread.created`
+        for each mark made.
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlertItemNumList'
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /alertitems/Mine:
+    get:
+      operationId: getMyAlertItems
+      summary: List the alerts the caller sees.
+      tags:
+      - Alerts
+      x-since: '1.0'
+      x-permission: []
+      description: The alerts of the types the caller subscribes to at this clinic (or at every clinic, `ClinicNum` -1 of
+        a subscription), those for every clinic of a type in any of their subscriptions, and those addressed to them; none
+        that is addressed to somebody else. A radiology alert is only for the provider it names. `IsRead` is the caller's
+        own mark.
+      parameters:
+      - name: ClinicNum
+        in: query
+        description: The clinic the client is on; left out, the headquarters or a practice without clinics.
+        schema:
+          type: integer
+          format: int64
+          minimum: 0
+      responses:
+        '200':
+          description: The alerts, in the order they were raised.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyAlertItemList'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /alertitems/{AlertItemNum}:
     get:
       operationId: getAlertItem
@@ -5336,6 +5567,82 @@ paths:
           $ref: common.yaml#/components/responses/Unauthorized
         '403':
           $ref: common.yaml#/components/responses/Forbidden
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /alertsubs/Replace:
+    post:
+      operationId: replaceAlertSubs
+      summary: Set which alert categories a user subscribes to, and where.
+      tags:
+      - Alerts
+      x-since: '1.0'
+      x-permission:
+      - SecurityAdmin
+      description: 'The user''s subscriptions as they are to be: each category at each clinic. With -1 (every clinic) among
+        the clinics, only that. In a practice without clinics `ClinicNums` is not used. What stays keeps its row. `AlertSubNums`
+        are the rows the user was shown: 409 `changed` when they are not the ones there now, with nothing written. Emits `alertsub.created`
+        and `alertsub.deleted`.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - UserNum
+              - AlertCategoryNums
+              - AlertSubNums
+              properties:
+                UserNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                AlertCategoryNums:
+                  type: array
+                  uniqueItems: true
+                  maxItems: 500
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                ClinicNums:
+                  type: array
+                  uniqueItems: true
+                  maxItems: 1000
+                  description: -1 for every clinic, 0 for the headquarters.
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: -1
+                AlertSubNums:
+                  type: array
+                  uniqueItems: true
+                  maxItems: 5000
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertSubList'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
         '409':
           $ref: common.yaml#/components/responses/Conflict
         '422':
@@ -20208,7 +20515,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CommlogCreate'
+              $ref: '#/components/schemas/CommlogNew'
       responses:
         '201':
           description: Created.
@@ -20227,6 +20534,108 @@ paths:
           $ref: common.yaml#/components/responses/Unauthorized
         '403':
           $ref: common.yaml#/components/responses/Forbidden
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      description: Adds an entry as the signed-in user, who is its author (`UserNum`, if sent, must be theirs; a service principal
+        names the user it files as). The note may be blank. Entered in the security log. What the program records by itself,
+        and several entries at once, go through `createCommlogs`.
+  /commlogs/Batch:
+    post:
+      operationId: createCommlogs
+      summary: Add commlog entries, each kind as the program records it.
+      tags:
+      - Tasks and Notes
+      x-since: '1.0'
+      x-permission: []
+      description: 'Up to 500 entries, all checked before any is written, in the order sent, by the signed-in user. `Origin`
+        says what records them, and with it who may and what the security log says. *Window*, *Autosave* (the window''s, by
+        itself): `CommlogCreate`; logged. *TextMessage*: `TextMessageSend`; logged. All others need no permission and are
+        not logged, because the user did something else that records them. *RecallList* and *ReactivationList*: the patient
+        was reminded; one a day for each patient and way, of the type RECALL or REACT and sent; where there is one today,
+        it is answered with `Created` false; a new one is also the patient''s reminder sent, for the EHR measures. *Referral*:
+        about a referral source, with a type of CommLogReferralTypes and a note; without `ReferralNum` for one not saved yet.
+        *Appointment*, *Postcard*, *Letter*, *DiscountPlan*, *RepeatingCharge*, *Import*: what they say. Emits `commlog.created`
+        for each entry made.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommlogBatch'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommlogBatchResult'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /commlogs/UndoRecall:
+    post:
+      operationId: undoRecallCommlogs
+      summary: Delete the recall list's entries of a day.
+      tags:
+      - Tasks and Notes
+      x-since: '1.0'
+      x-permission:
+      - SecurityAdmin
+      description: 'Deletes every entry of that day whose type is a recall (a CommLogTypes definition with the value RECALL),
+        whoever made it: after a list was printed or sent by mistake. 409 `count_changed` when there are not `ExpectedCount`
+        of them any more. Entered in the security log. Emits `commlog.deleted` for each.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Date
+              - ExpectedCount
+              properties:
+                Date:
+                  type: string
+                  format: date
+                ExpectedCount:
+                  type: integer
+                  format: int32
+                  minimum: 0
+                  description: How many the user was shown.
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommlogUndoResult'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
         '409':
           $ref: common.yaml#/components/responses/Conflict
         '422':
@@ -20265,8 +20674,7 @@ paths:
       tags:
       - Tasks and Notes
       x-since: '1.0'
-      x-permission:
-      - CommlogEdit
+      x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
@@ -20274,7 +20682,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CommlogUpdate'
+              $ref: '#/components/schemas/CommlogChange'
       responses:
         '200':
           description: The updated item.
@@ -20293,22 +20701,38 @@ paths:
           $ref: common.yaml#/components/responses/Forbidden
         '404':
           $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
         '422':
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: Changes the fields sent. Needs `CommlogEdit` with its date limit, by the `CommDateTime` stored (403); a
+        referral source's entry needs no permission, and its author stays. The patient of an entry is not changed (422 `patient_fixed`).
+        Whoever changes the note, the date and time (to the minute), the way, the direction or the type becomes the author,
+        and the signature is cleared unless a new one is sent; whoever signs becomes the author too. The entry as it was is
+        kept (`commloghists`). Entered in the security log, also when nothing changed, except a referral source's.
     delete:
       operationId: deleteCommlog
       summary: Delete a commlog entry.
       tags:
       - Tasks and Notes
       x-since: '1.0'
-      x-permission:
-      - CommlogEdit
+      x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - name: Reason
+        in: query
+        description: '`AutosaveDiscarded`: the window whose autosave made the entry was closed without saving (`OfNewEntry`
+          of a change says when that is accepted). It needs `CommlogCreate` only.'
+        schema:
+          type: string
+          enum:
+          - Deleted
+          - AutosaveDiscarded
+          default: Deleted
       responses:
         '204':
           description: Deleted.
@@ -20324,6 +20748,10 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: Deletes the entry. Needs `CommlogEdit` with its date limit, by the `CommDateTime` stored (403). 409 `text_message`
+        when a received text is linked to it. An entry of nobody (`PatNum` and `ReferralNum` both empty), which a window made
+        before its patient or referral source was saved, needs no permission of its author and is not logged. Entered in the
+        security log.
     parameters:
     - name: CommlogNum
       in: path
@@ -77430,8 +77858,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: The server sets `MessageDateTime`; emits `sigmessage.created`, on which workstations light the button and
-        play its sound.
+      description: Any signed-in user may. It has a text or an element (400). The server sets `MessageDateTime`; emits `sigmessage.created`,
+        on which workstations light the button and play its sound.
   /sigmessages/AckButton:
     post:
       operationId: ackSigMessageButton
@@ -77440,8 +77868,9 @@ paths:
       - Staff Messaging
       x-since: '1.0'
       x-permission: []
-      description: Acknowledges every message of the button sent up to `DateTime`, as clicking a lit button does; emits `sigmessage.updated`
-        for each.
+      description: Acknowledges every message not yet acknowledged that lights this button and was sent up to `DateTime`,
+        as clicking a lit button does; emits `sigmessage.updated` for each. A message lights the button in the row of one
+        of its elements (`LightRow` of a `sigelementdefs` element, which counts from 1), whichever button sent it.
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -77458,9 +77887,62 @@ paths:
                   type: integer
                   format: int32
                   minimum: 0
+                  description: The lit button's place, from 0.
                 DateTime:
                   type: string
                   format: date-time
+                  description: 'When the client last read the messages: a newer one stays lit.'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SigMessageList'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /sigmessages/AckMany:
+    post:
+      operationId: ackSigMessages
+      summary: Acknowledge several messages.
+      tags:
+      - Staff Messaging
+      x-since: '1.0'
+      x-permission: []
+      description: As `ackSigMessage`, for each; one acknowledged already, or purged meanwhile, is passed over. The answer
+        is the messages as they are now.
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - SigMessageNums
+              properties:
+                SigMessageNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  uniqueItems: true
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
       responses:
         '200':
           description: The result.
@@ -77524,7 +78006,8 @@ paths:
       - Staff Messaging
       x-since: '1.0'
       x-permission: []
-      description: Sets `AckDateTime` to now, which turns its light off; emits `sigmessage.updated`.
+      description: Sets `AckDateTime` to now, which turns its light off; emits `sigmessage.updated`. One acknowledged already
+        is answered as it is.
       parameters:
       - name: SigMessageNum
         in: path
@@ -82409,6 +82892,118 @@ paths:
         files a copy in each list, with the notes and attachments; a copy in the user's own inbox is named in `OwnInboxTaskNum`,
         to be opened, and marks and pops up nothing. Emits `task.created` for each, and `task.popup`, which a client uses
         to pop up the task for its readers.
+  /tasks/MaintenanceCheck:
+    post:
+      operationId: runTasksMaintenanceCheck
+      summary: Run one of the program's database maintenance checks of tasks, messages and signals.
+      tags:
+      - Tasks and Notes
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'The checks of the program''s Database Maintenance whose fixes write these tables, each the program''s
+        own: `Check` counts and writes nothing; `Fix` fixes. The log is the program''s text.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Check
+              - Mode
+              properties:
+                Check:
+                  $ref: '#/components/schemas/TasksMaintenanceCheckName'
+                Mode:
+                  type: string
+                  enum:
+                  - Check
+                  - Fix
+                Verbose:
+                  type: boolean
+                  default: false
+                  description: A line even when nothing is found.
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TasksMaintenanceCheckResult'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /tasks/RefreshDated:
+    post:
+      operationId: refreshDatedTasks
+      summary: Bring the repeating tasks and lists to a day, week or month.
+      tags:
+      - Tasks and Notes
+      x-since: '1.0'
+      x-permission: []
+      description: For the older repeating tasks (the preference `TasksUseRepeating`; 409 `repeating_off` without it), what
+        opening the tab of a day, a week or a month does. A list there that came from a repeating one and has nothing done
+        in it is deleted with what is in it, and so is a task that came from a repeating one and is still New; then each repeating
+        list and task of `DateType` without a copy in that period is copied to `Date`, a list with the lists, tasks and notes
+        in it. A period is a whole week from Sunday, or a calendar month. One refresh of a period waits for another, so there
+        is one copy. Emits `tasklist.deleted`, `task.deleted`, `tasklist.created` and `task.created` for the lists and tasks
+        at the top.
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Date
+              - DateType
+              properties:
+                Date:
+                  type: string
+                  format: date
+                DateType:
+                  type: string
+                  enum:
+                  - Day
+                  - Week
+                  - Month
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TasksRefreshed'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /tasks/Reminders:
     get:
       operationId: listDueTaskReminders
@@ -89376,10 +89971,9 @@ components:
         Description: *id387
     AlertItem:
       type: object
-      description: 'One alert shown in the client''s main window, for one clinic (`ClinicNum` 0: every clinic) or one user
-        (`UserNum`), with what the user can do with it (`Actions`) and the window it opens (`FormToOpen`, `FKey`). The same
-        alert is not raised twice: creating one that matches an open alert of the same type, clinic, user and `FKey` returns
-        409.'
+      description: 'One alert shown in the client''s main window, for one clinic (`ClinicNum` -1: every clinic; `null`: the
+        headquarters) or one user (`UserNum`), with what the user can do with it (`Actions`) and the window it opens (`FormToOpen`,
+        `FKey`). Two alerts that are the same in every field but the key are shown as one, and read and deleted together.'
       x-table: alertitem
       properties:
         AlertItemNum:
@@ -89393,7 +89987,7 @@ components:
           - 'null'
           format: int64
           x-references: clinic.ClinicNum
-          description: FK to clinic.ClinicNum. Can be 0 or -1. -1 indicates show the alert in all clinics
+          description: The clinic it is for; -1 for every clinic, `null` for the headquarters (or a practice without clinics).
         Description: &id393
           type: string
           description: What is displayed in the menu item
@@ -89470,6 +90064,21 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    AlertItemNumList:
+      type: object
+      required:
+      - AlertItemNums
+      properties:
+        AlertItemNums:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          uniqueItems: true
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+      x-core: true
     AlertItemUpdate:
       type: object
       description: The AlertItem fields to change; fields left out keep their value.
@@ -89542,8 +90151,9 @@ components:
         UserNum: *id402
     AlertSub:
       type: object
-      description: 'A user''s subscription to an alert category, for one clinic (`ClinicNum` 0: the practice-wide alerts).
-        A user sees no alerts without one. `Type` is kept for older rows; new subscriptions use `AlertCategoryNum`.'
+      description: 'A user''s subscription to an alert category, for one clinic (`ClinicNum` -1: every clinic; `null`: the
+        headquarters, or a practice without clinics). Without one a user sees only the alerts addressed to them. `Type` is
+        kept for older rows; new subscriptions use `AlertCategoryNum`.'
       x-table: alertsub
       properties:
         AlertSubNum:
@@ -89564,7 +90174,7 @@ components:
           - 'null'
           format: int64
           x-references: clinic.ClinicNum
-          description: FK to clinic.ClinicNum. Can be 0
+          description: The clinic; -1 for every clinic, `null` for the headquarters (or a practice without clinics).
         Type: &id405
           allOf:
           - $ref: '#/components/schemas/AlertType'
@@ -97941,8 +98551,11 @@ components:
       type: object
       description: 'One contact with a patient (or a referral source, with `ReferralNum` and no patient) recorded in the chart:
         when (`CommDateTime` to `DateTimeEnd`), how (`Mode_`), which way (`SentOrReceived`), its type (`CommType`, a definition
-        in CommLogTypes), who recorded it and the note. Changing the note clears a signature. Editing or deleting an older
-        entry needs `CommlogEdit` within its date limit. Entries linked to a received text cannot be deleted (409).'
+        in CommLogTypes, or in CommLogReferralTypes for a referral source), who recorded it and the note. Whoever changes
+        the note, the date and time, the way, the direction or the type becomes its author (`UserNum`), and the signature
+        is cleared. Editing or deleting an entry needs `CommlogEdit` within its date limit, by the `CommDateTime` stored.
+        Entries linked to a received text cannot be deleted (409 `text_message`). An entry as it was before each change is
+        in `commloghists`.'
       x-table: commlog
       properties:
         CommlogNum:
@@ -98039,6 +98652,72 @@ components:
       x-key: CommlogNum
       x-excluded-fields:
       - SigIsTopaz
+    CommlogBatch:
+      type: object
+      required:
+      - Origin
+      - Items
+      properties:
+        Origin:
+          type: string
+          enum:
+          - Window
+          - Autosave
+          - RecallList
+          - ReactivationList
+          - TextMessage
+          - Appointment
+          - Postcard
+          - Letter
+          - DiscountPlan
+          - RepeatingCharge
+          - Import
+          - Referral
+        Items:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/CommlogItem'
+      x-core: true
+    CommlogBatchResult:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          description: In the order sent.
+          items:
+            type: object
+            required:
+            - Commlog
+            - Created
+            properties:
+              Commlog:
+                $ref: '#/components/schemas/Commlog'
+              Created:
+                type: boolean
+                description: 'False: the day''s entry was there already.'
+      x-core: true
+    CommlogChange:
+      allOf:
+      - $ref: '#/components/schemas/CommlogUpdate'
+      - type: object
+        properties:
+          Drawn:
+            $ref: '#/components/schemas/CommlogDrawn'
+            description: The user signs it. Not with `Signature`, which is one a device or a program made over the entry as
+              it will be saved, or empty to clear it.
+          OfNewEntry:
+            type: string
+            enum:
+            - Autosave
+            - Save
+            description: 'The window whose autosave made the entry is still open: `Autosave` again (not logged), or `Save`
+              at last. Needs `CommlogCreate` only, and is accepted for an entry of the caller''s own made in the last 24 hours
+              (403 `not_new`). No earlier version is kept.'
+      x-core: true
     CommlogCreate:
       type: object
       description: Fields for a new Commlog.
@@ -98061,10 +98740,37 @@ components:
       - Mode_
       - SentOrReceived
       - Note
+    CommlogDrawn:
+      type: object
+      description: A signature drawn in a client. The API stores it the way the program verifies it, bound to the entry's
+        author, date and time, way, direction and note.
+      required:
+      - Strokes
+      properties:
+        Strokes:
+          type: array
+          description: Each stroke's points, from the box's top left.
+          items:
+            type: array
+            items:
+              type: array
+              minItems: 2
+              maxItems: 2
+              items:
+                type: number
+                minimum: 0
+        BoxWidth:
+          type: number
+          exclusiveMinimum: 0
+        BoxHeight:
+          type: number
+          exclusiveMinimum: 0
+      x-core: true
     CommlogHist:
       type: object
-      description: An earlier version of a commlog entry, saved by the API each time the entry is changed, so its history
-        can be shown. Read only.
+      description: 'An earlier version of a commlog entry, saved by the API each time the entry is changed, so its history
+        can be shown: the entry as it was, with when it was kept (`DateTEntry`). What a window saves by itself while the user
+        is still writing a new entry is not kept. `HistSource` says nothing: it has one value. Read only.'
       x-table: commloghist
       properties:
         CommlogHistNum:
@@ -98214,6 +98920,76 @@ components:
         ProgramNum: *id913
         ReferralNum: *id914
         CommReferralBehavior: *id915
+    CommlogItem:
+      type: object
+      required:
+      - Mode_
+      - SentOrReceived
+      - Note
+      properties:
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+        ReferralNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: Only with `Referral`.
+        CommDateTime:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: 'Left out or null: now. Always now for RecallList and ReactivationList.'
+        TypeAuto:
+          type:
+          - string
+          - 'null'
+          enum:
+          - APPT
+          - FIN
+          - RECALL
+          - MISC
+          - TEXT
+          - ODHQ
+          - REACT
+          - FHIR
+          - null
+          description: The first definition of CommLogTypes with this value, else the category's first. Not with `CommType`.
+        CommType:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: A definition; without it and `TypeAuto` it has no type.
+        Mode_:
+          $ref: '#/components/schemas/CommItemMode'
+        SentOrReceived:
+          $ref: '#/components/schemas/CommSentOrReceived'
+        Note:
+          type: string
+        DateTimeEnd:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        CommSource:
+          $ref: '#/components/schemas/CommItemSource'
+        ProgramNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+        CommReferralBehavior:
+          $ref: '#/components/schemas/EnumCommReferralBehavior'
+      x-core: true
     CommlogList:
       type: object
       required:
@@ -98229,6 +99005,29 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    CommlogNew:
+      allOf:
+      - $ref: '#/components/schemas/CommlogCreate'
+      - type: object
+        properties:
+          Autosave:
+            type: boolean
+            default: false
+            description: The window saved it by itself while the user is still writing.
+          Drawn:
+            $ref: '#/components/schemas/CommlogDrawn'
+            description: The user signs it. Not with `Signature`, which is one a device or a program made over the entry as
+              sent.
+      x-core: true
+    CommlogUndoResult:
+      type: object
+      required:
+      - DeletedCount
+      properties:
+        DeletedCount:
+          type: integer
+          format: int32
+      x-core: true
     CommlogUpdate:
       type: object
       description: The Commlog fields to change; fields left out keep their value.
@@ -119029,6 +119828,26 @@ components:
         ColorTextBack: *id2151
         FlipOnAcquire: *id2152
         AdjModeAfterSeries: *id2153
+    MyAlertItem:
+      allOf:
+      - $ref: '#/components/schemas/AlertItem'
+      - type: object
+        required:
+        - IsRead
+        properties:
+          IsRead:
+            type: boolean
+      x-core: true
+    MyAlertItemList:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyAlertItem'
+      x-core: true
     NoSendElectType:
       type: string
       enum:
@@ -139427,6 +140246,71 @@ components:
           description: FK to task.TaskNum If this is derived from a repeating task, then this will hold the TaskNum of that
             task. It helps automate the adding and deleting of tasks. It might be deleted automatically if not are marked
             complete
+    TasksMaintenanceCheckName:
+      type: string
+      description: A database maintenance check of the program, by its method name.
+      enum:
+      - SignalInFuture
+      - SigMessageInFuture
+      - TaskListsAbandonedRepeating
+      - TaskListsWithCircularParentChild
+      - TasksCompletedWithInvalidFinishDateTime
+      - TaskSubscriptionsInvalid
+      - TaskUnreadsWithoutTasksAttached
+      x-core: true
+    TasksMaintenanceCheckResult:
+      type: object
+      required:
+      - Check
+      - Mode
+      - NumberFound
+      - Log
+      properties:
+        Check:
+          $ref: '#/components/schemas/TasksMaintenanceCheckName'
+        Mode:
+          type: string
+          enum:
+          - Check
+          - Fix
+        NumberFound:
+          type: integer
+          minimum: 0
+        Log:
+          type: string
+      x-core: true
+    TasksRefreshed:
+      type: object
+      description: What was done at the top of the period; what is in a list goes with it.
+      required:
+      - TaskListNums
+      - TaskNums
+      - DeletedTaskListNums
+      - DeletedTaskNums
+      properties:
+        TaskListNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The lists made.
+        TaskNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The tasks made.
+        DeletedTaskListNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+        DeletedTaskNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+      x-core: true
     TimeAdjust:
       type: object
       description: 'An adjustment on an employee''s time card: regular or overtime hours added or taken away, paid time off

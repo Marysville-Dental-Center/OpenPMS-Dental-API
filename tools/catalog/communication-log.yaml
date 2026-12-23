@@ -16,9 +16,10 @@ domains:
         description: >-
           One contact with a patient (or a referral source, with `ReferralNum` and no patient) recorded in the
           chart: when (`CommDateTime` to `DateTimeEnd`), how (`Mode_`), which way (`SentOrReceived`), its type
-          (`CommType`, a definition in CommLogTypes), who recorded it and the note. Changing the note clears a
-          signature. Editing or deleting an older entry needs `CommlogEdit` within its date limit. Entries linked
-          to a received text cannot be deleted (409).
+          (`CommType`, a definition in CommLogTypes, or in CommLogReferralTypes for a referral source), who recorded it and the note.
+          Whoever changes the note, the date and time, the way, the direction or the type becomes its author (`UserNum`), and the signature
+          is cleared. Editing or deleting an entry needs `CommlogEdit` within its date limit, by the `CommDateTime` stored. Entries linked
+          to a received text cannot be deleted (409 `text_message`). An entry as it was before each change is in `commloghists`.
         ops: [list, get, create, update, delete]
         filters:
           - CommType
@@ -38,11 +39,144 @@ domains:
             schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
         create_required: [CommDateTime, Mode_, SentOrReceived, Note]
         exclude: [SigIsTopaz]
+        create_request: CommlogNew
+        update_request: CommlogChange
+        op_query:
+          delete:
+            - name: Reason
+              description: >-
+                `AutosaveDiscarded`: the window whose autosave made the entry was closed without saving (`OfNewEntry` of a change says when that
+                is accepted). It needs `CommlogCreate` only.
+              schema: {type: string, enum: [Deleted, AutosaveDiscarded], default: Deleted}
         permissions:
           read: [FamilyModule, ChartModule, AccountModule, AppointmentsModule]
           create: [CommlogCreate]
-          update: [CommlogEdit]
-          delete: [CommlogEdit]
+          update: []
+          delete: []
+        descriptions:
+          create: >-
+            Adds an entry as the signed-in user, who is its author (`UserNum`, if sent, must be theirs; a service principal names the user it files as). The note may be blank.
+            Entered in the security log. What the program records by itself, and several entries at once, go through `createCommlogs`.
+          update: >-
+            Changes the fields sent. Needs `CommlogEdit` with its date limit, by the `CommDateTime` stored (403); a referral source's entry needs no
+            permission, and its author stays. The patient of an entry is not changed (422 `patient_fixed`). Whoever changes the note, the date and time (to the minute), the way, the direction or
+            the type becomes the author, and the signature is cleared unless a new one is sent; whoever signs becomes the author too. The entry
+            as it was is kept (`commloghists`). Entered in the security log, also when nothing changed, except a referral source's.
+          delete: >-
+            Deletes the entry. Needs `CommlogEdit` with its date limit, by the `CommDateTime` stored (403). 409 `text_message` when a received text is
+            linked to it. An entry of nobody (`PatNum` and `ReferralNum` both empty), which a window made before its patient or referral source was saved, needs no permission of its
+            author and is not logged. Entered in the security log.
+        actions:
+          - name: Batch
+            scope: collection
+            operationId: createCommlogs
+            summary: Add commlog entries, each kind as the program records it.
+            description: >-
+              Up to 500 entries, all checked before any is written, in the order sent, by the signed-in user. `Origin` says what records them, and with it who may and what the security log says.
+              *Window*, *Autosave* (the window's, by itself): `CommlogCreate`; logged. *TextMessage*: `TextMessageSend`; logged. All others need no
+              permission and are not logged, because the user did something else that records them. *RecallList* and *ReactivationList*: the patient was reminded; one a day
+              for each patient and way, of the type RECALL or REACT and sent; where there is one today, it is answered with `Created` false; a new one is also
+              the patient's reminder sent, for the EHR measures. *Referral*: about a referral source, with a type of CommLogReferralTypes and a note; without `ReferralNum` for one not saved yet.
+              *Appointment*, *Postcard*, *Letter*, *DiscountPlan*, *RepeatingCharge*, *Import*: what they say. Emits `commlog.created` for each entry made.
+            permission: []
+            request: CommlogBatch
+            response: CommlogBatchResult
+          - name: UndoRecall
+            scope: collection
+            operationId: undoRecallCommlogs
+            summary: Delete the recall list's entries of a day.
+            description: >-
+              Deletes every entry of that day whose type is a recall (a CommLogTypes definition with the value RECALL), whoever made it: after a list was
+              printed or sent by mistake. 409 `count_changed` when there are not `ExpectedCount` of them any more. Entered in the security log. Emits `commlog.deleted` for each.
+            permission: [SecurityAdmin]
+            request:
+              type: object
+              required: [Date, ExpectedCount]
+              properties:
+                Date: {type: string, format: date}
+                ExpectedCount: {type: integer, format: int32, minimum: 0, description: 'How many the user was shown.'}
+            response: CommlogUndoResult
+        schemas:
+          CommlogDrawn:
+            type: object
+            description: >-
+              A signature drawn in a client. The API stores it the way the program verifies it, bound to the entry's author, date and time, way, direction and note.
+            required: [Strokes]
+            properties:
+              Strokes:
+                type: array
+                description: Each stroke's points, from the box's top left.
+                items:
+                  type: array
+                  items:
+                    type: array
+                    minItems: 2
+                    maxItems: 2
+                    items: {type: number, minimum: 0}
+              BoxWidth: {type: number, exclusiveMinimum: 0}
+              BoxHeight: {type: number, exclusiveMinimum: 0}
+          CommlogNew:
+            allOf:
+              - {$ref: '#/components/schemas/CommlogCreate'}
+              - type: object
+                properties:
+                  Autosave: {type: boolean, default: false, description: 'The window saved it by itself while the user is still writing.'}
+                  Drawn: {$ref: '#/components/schemas/CommlogDrawn', description: 'The user signs it. Not with `Signature`, which is one a device or a program made over the entry as sent.'}
+          CommlogChange:
+            allOf:
+              - {$ref: '#/components/schemas/CommlogUpdate'}
+              - type: object
+                properties:
+                  Drawn: {$ref: '#/components/schemas/CommlogDrawn', description: 'The user signs it. Not with `Signature`, which is one a device or a program made over the entry as it will be saved, or empty to clear it.'}
+                  OfNewEntry:
+                    type: string
+                    enum: [Autosave, Save]
+                    description: >-
+                      The window whose autosave made the entry is still open: `Autosave` again (not logged), or `Save` at last. Needs `CommlogCreate` only, and is accepted for an
+                      entry of the caller's own made in the last 24 hours (403 `not_new`). No earlier version is kept.
+          CommlogItem:
+            type: object
+            required: [Mode_, SentOrReceived, Note]
+            properties:
+              PatNum: {type: [integer, 'null'], format: int64, minimum: 1}
+              ReferralNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'Only with `Referral`.'}
+              CommDateTime: {type: [string, 'null'], format: date-time, description: 'Left out or null: now. Always now for RecallList and ReactivationList.'}
+              TypeAuto:
+                type: [string, 'null']
+                enum: [APPT, FIN, RECALL, MISC, TEXT, ODHQ, REACT, FHIR, null]
+                description: The first definition of CommLogTypes with this value, else the category's first. Not with `CommType`.
+              CommType: {type: [integer, 'null'], format: int64, minimum: 1, description: 'A definition; without it and `TypeAuto` it has no type.'}
+              Mode_: {$ref: '#/components/schemas/CommItemMode'}
+              SentOrReceived: {$ref: '#/components/schemas/CommSentOrReceived'}
+              Note: {type: string}
+              DateTimeEnd: {type: [string, 'null'], format: date-time}
+              CommSource: {$ref: '#/components/schemas/CommItemSource'}
+              ProgramNum: {type: [integer, 'null'], format: int64, minimum: 1}
+              CommReferralBehavior: {$ref: '#/components/schemas/EnumCommReferralBehavior'}
+          CommlogBatch:
+            type: object
+            required: [Origin, Items]
+            properties:
+              Origin: {type: string, enum: [Window, Autosave, RecallList, ReactivationList, TextMessage, Appointment, Postcard, Letter, DiscountPlan, RepeatingCharge, Import, Referral]}
+              Items: {type: array, minItems: 1, maxItems: 500, items: {$ref: '#/components/schemas/CommlogItem'}}
+          CommlogBatchResult:
+            type: object
+            required: [Items]
+            properties:
+              Items:
+                type: array
+                description: In the order sent.
+                items:
+                  type: object
+                  required: [Commlog, Created]
+                  properties:
+                    Commlog: {$ref: '#/components/schemas/Commlog'}
+                    Created: {type: boolean, description: 'False: the day''s entry was there already.'}
+          CommlogUndoResult:
+            type: object
+            required: [DeletedCount]
+            properties:
+              DeletedCount: {type: integer, format: int32}
 
       - path: popups
         table: Popup
@@ -314,7 +448,69 @@ domains:
                 schema: {type: string, format: date-time}
             response: list
             response_description: The due reminders.
+          - name: RefreshDated
+            scope: collection
+            operationId: refreshDatedTasks
+            summary: Bring the repeating tasks and lists to a day, week or month.
+            description: >-
+              For the older repeating tasks (the preference `TasksUseRepeating`; 409 `repeating_off` without it), what opening the tab of a day, a week or a month does. A
+              list there that came from a repeating one and has nothing done in it is deleted with what is in it, and so is a task that came from a repeating
+              one and is still New; then each repeating list and task of `DateType` without a copy in that period is copied to `Date`, a list with the lists, tasks and
+              notes in it. A period is a whole week from Sunday, or a calendar month. One refresh of a period waits for another, so there is one copy.
+              Emits `tasklist.deleted`, `task.deleted`, `tasklist.created` and `task.created` for the lists and tasks at the top.
+            permission: []
+            request:
+              type: object
+              required: [Date, DateType]
+              properties:
+                Date: {type: string, format: date}
+                DateType: {type: string, enum: [Day, Week, Month]}
+            response: TasksRefreshed
+          - name: MaintenanceCheck
+            scope: collection
+            operationId: runTasksMaintenanceCheck
+            summary: Run one of the program's database maintenance checks of tasks, messages and signals.
+            description: >-
+              The checks of the program's Database Maintenance whose fixes write these tables, each the program's own: `Check`
+              counts and writes nothing; `Fix` fixes. The log is the program's text.
+            permission: [Setup]
+            request:
+              type: object
+              required: [Check, Mode]
+              properties:
+                Check: {$ref: '#/components/schemas/TasksMaintenanceCheckName'}
+                Mode: {type: string, enum: [Check, Fix]}
+                Verbose: {type: boolean, default: false, description: A line even when nothing is found.}
+            response: TasksMaintenanceCheckResult
         schemas:
+          TasksRefreshed:
+            type: object
+            description: What was done at the top of the period; what is in a list goes with it.
+            required: [TaskListNums, TaskNums, DeletedTaskListNums, DeletedTaskNums]
+            properties:
+              TaskListNums: {type: array, items: {type: integer, format: int64}, description: 'The lists made.'}
+              TaskNums: {type: array, items: {type: integer, format: int64}, description: 'The tasks made.'}
+              DeletedTaskListNums: {type: array, items: {type: integer, format: int64}}
+              DeletedTaskNums: {type: array, items: {type: integer, format: int64}}
+          TasksMaintenanceCheckName:
+            type: string
+            description: A database maintenance check of the program, by its method name.
+            enum:
+              - SignalInFuture
+              - SigMessageInFuture
+              - TaskListsAbandonedRepeating
+              - TaskListsWithCircularParentChild
+              - TasksCompletedWithInvalidFinishDateTime
+              - TaskSubscriptionsInvalid
+              - TaskUnreadsWithoutTasksAttached
+          TasksMaintenanceCheckResult:
+            type: object
+            required: [Check, Mode, NumberFound, Log]
+            properties:
+              Check: {$ref: '#/components/schemas/TasksMaintenanceCheckName'}
+              Mode: {type: string, enum: [Check, Fix]}
+              NumberFound: {type: integer, minimum: 0}
+              Log: {type: string}
           TaskCopy:
             type: object
             required: [TaskListNum]
