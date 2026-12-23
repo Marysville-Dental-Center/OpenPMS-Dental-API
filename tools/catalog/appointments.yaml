@@ -431,7 +431,7 @@ domains:
                 ProcNums: {type: array, maxItems: 500, items: {type: integer, format: int64, minimum: 1}, description: 'All the procedures it is to have; the others are detached.'}
                 InsPlan1: {type: [integer, 'null'], format: int64, description: 'The plan staff picked for one that was complete, broken or a patient note. Every other gets the patient''s own of today.'}
                 InsPlan2: {type: [integer, 'null'], format: int64}
-                LabCaseNums: {type: array, maxItems: 100, items: {type: integer, format: int64, minimum: 1}, description: 'Lab cases of the patient to attach with this save, as `attachLabCases` does; those attached already stay. Refused with `409` `attached` when one is on another appointment.'}
+                LabCaseNums: {type: array, maxItems: 100, items: {type: integer, format: int64, minimum: 1}, description: 'Lab cases of the patient to attach with this save, as `attachLabCases` does; those attached already stay. Refused with `409` `lab_case_attached` when one is on another appointment.'}
                 Broken: {$ref: '#/components/schemas/AppointmentBroken'}
                 Then: {type: string, enum: [Stay, Unscheduled, Pinboard], default: Stay, description: 'Where one set to `Broken` goes, as in `breakAppointment`.'}
                 FitPlace:
