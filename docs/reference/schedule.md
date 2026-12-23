@@ -438,6 +438,31 @@ Operation: `getAllOperatorys` · since 1.0 · permission: any signed-in user
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
 
+### `POST /operatories/Merge`
+
+**Combine operatories into one, with their appointments.**
+
+As Combine in the program's Operatories window: the scheduled, complete and broken appointments and the patient notes of `OperatoryNums`, of all time, move to `OperatoryNumInto`, and the operatories they leave are hidden. Schedules, blockouts and appointment views stay as they are. Where appointments may not overlap (the practice's preference), any that would, in the operatory they come to, refuses the whole with `409` `appointment_conflicts`; `AptNums` names them. Question, answered in `Answers`: `appointments_moved`, with how many there are; there is no way back. Entered in the security log. Emits `appointment.updated` and `operatory.updated`.
+
+Operation: `mergeOperatories` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What was combined. (application/json: [OperatoriesMerged](#operatoriesmerged)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /operatories/{OperatoryNum}`
 
 **Get one operatory.**
@@ -480,6 +505,32 @@ Request body (`application/json`): [OperatoryUpdate](#operatoryupdate)
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /operatories/{OperatoryNum}/UpdateProviders`
+
+**Give the operatory's appointments from today on the providers of its schedule.**
+
+As Update Provs on Future Appts in the program's Edit Operatory window. Every appointment of the operatory from the start of today, those on the unscheduled list left out, takes the dentist and the hygienist its schedule has there at that time, or the operatory's own, with the hygiene mark, the clinic, and the provider and clinic of its procedures. A place without a dentist leaves the appointment its own. Lengths stay, and overlaps, double booking, frequencies and specialties are not asked. Refused with `409` `provider_term` before anything is written when a provider of the operatory or its schedule ends before its last appointment. An appointment whose provider ends before it is left as it is and answered in `AptNumsSkipped`. Question, answered in `Answers`: `update_providers`. Needs `AppointmentEdit` beside `Setup`. Entered in the security log, for the run and for each appointment changed. Emits `appointment.updated`.
+
+Operation: `updateOperatoryAppointmentProviders` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `OperatoryNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What was changed. (application/json: [OperatoryProvidersUpdated](#operatoryprovidersupdated)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -2214,6 +2265,13 @@ The Clinic fields to change; fields left out keep their value.
 
 The URL of the next page, or null on the last page.
 
+### OperatoriesMerged
+
+| Field | Type | Notes |
+|---|---|---|
+| `OperatoryNum` | integer (int64) | **required** · The operatory kept. |
+| `AptNumsMoved` | array of integer (int64) | **required** |
+
 ### Operatory
 
 A chair or room: a column in the appointment book, in `ItemOrder`. An operatory is hidden rather than deleted. `IsWebSched` marks the operatories online booking may use (the scheduling module reads it).
@@ -2261,6 +2319,13 @@ Fields for a new Operatory.
 | `Items` | array of [Operatory](#operatory) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### OperatoryProvidersUpdated
+
+| Field | Type | Notes |
+|---|---|---|
+| `AptNumsChanged` | array of integer (int64) | **required** · The appointments that got another provider. |
+| `AptNumsSkipped` | array of integer (int64) | **required** · Left as they were: their provider or hygienist ends before the appointment. |
 
 ### OperatoryUpdate
 
