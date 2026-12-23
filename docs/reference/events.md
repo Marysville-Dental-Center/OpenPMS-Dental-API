@@ -81,10 +81,10 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `codegroup.created` | `/codegroups` | A procedure code group was created. | any signed-in user |
 | `codegroup.updated` | `/codegroups` | A procedure code group was updated. | any signed-in user |
 | `codegroup.deleted` | `/codegroups` | A procedure code group was deleted. | any signed-in user |
-| `treatplan.created` | `/treatplans` | A treatment plan was created. | `TPModule` |
-| `treatplan.updated` | `/treatplans` | A treatment plan was updated. | `TPModule` |
-| `treatplan.deleted` | `/treatplans` | A treatment plan was deleted. | `TPModule` |
-| `treatplan.signed` | `/treatplans` | A saved treatment plan was signed or its signature cleared. | `TPModule` |
+| `treatplan.created` | `/treatplans` | A treatment plan was created. | `TPModule`, `ChartModule` |
+| `treatplan.updated` | `/treatplans` | A treatment plan was updated. | `TPModule`, `ChartModule` |
+| `treatplan.deleted` | `/treatplans` | A treatment plan was deleted. | `TPModule`, `ChartModule` |
+| `treatplan.signed` | `/treatplans` | A saved treatment plan was signed or its signature cleared. | `TPModule`, `ChartModule` |
 | `proctp.created` | `/proctps` | A saved treatment plan row was created. | `TPModule` |
 | `proctp.updated` | `/proctps` | A saved treatment plan row was updated. | `TPModule` |
 | `proctp.deleted` | `/proctps` | A saved treatment plan row was deleted. | `TPModule` |
