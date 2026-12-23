@@ -674,6 +674,27 @@ domains:
               - {name: FeeSched, description: 'Use this fee schedule instead of choosing one.', schema: {type: integer, format: int64, minimum: 1}}
               - {name: AsOf, description: 'The day the fee must be in effect; today if left out.', schema: {type: string, format: date}}
             response: FeeLookupResult
+          - name: WindowOpened
+            scope: collection
+            operationId: logFeeWindowOpened
+            summary: Record that Edit Fee was opened from Edit Claim Procedure.
+            description: >-
+              Edit Claim Procedure's Edit Allowed writes to the audit trail that the window was opened there, before anything is
+              changed: an entry of `ProcFeeEdit` with the fee found, and one of `LogFeeEdit`. The fee is the one that applies to the
+              code in `FeeSched` today, as `lookupFee` finds it. Without one nothing is stored: the entry has the amount 0, `FeeNum`
+              is 0, and the client makes the fee with `createFee` when staff save it. (The program stored a fee of 0 first, which
+              stayed when the window did not open for the user.) Everyone signed in may call it: the window's own rights are asked
+              when the fee is saved.
+            permission: []
+            request:
+              type: object
+              required: [CodeNum, FeeSched]
+              properties:
+                CodeNum: {type: integer, format: int64, minimum: 1, description: 'The procedure''s code.'}
+                FeeSched: {type: integer, format: int64, minimum: 1, description: 'The plan''s out-of-network schedule, or a PPO plan''s own.'}
+                ClinicNum: {type: integer, format: int64, minimum: 0, default: 0, description: 'The procedure''s clinic.'}
+                ProvNum: {type: integer, format: int64, minimum: 0, default: 0, description: 'The procedure''s provider.'}
+            response: FeeWindowOpened
           - name: Save
             scope: collection
             operationId: saveFees
@@ -826,6 +847,11 @@ domains:
               Skipped: {type: integer, description: 'Lines with a code the practice does not have.'}
               Procedures: {type: integer, description: 'Procedures the two updates changed, or worked out again.'}
               Message: {type: string, description: 'What stopped it, for `Failed` and `Interrupted`; else empty.'}
+          FeeWindowOpened:
+            type: object
+            required: [FeeNum]
+            properties:
+              FeeNum: {type: integer, format: int64, description: 'The fee to open in the window; 0 when there is none yet.'}
           FeeLookupResult:
             type: object
             required: [CodeNum, Amount, FeeSched]
