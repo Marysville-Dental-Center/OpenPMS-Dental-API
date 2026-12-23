@@ -1615,7 +1615,10 @@ domains:
               decision 2026-12-16). **Once** (decision 2026-12-22): `409` `already_sent`, naming the claim, while it is being entered at its
               payer, and when it is `S` and its last delivery went electronically or by fax; it is sent again on purpose
               with `resendClaim`. A claim whose delivery failed is sent. The `ClaimSubmission` job sends the same
-              way. **Received as no payment** (decision 2026-12-16): each claim that ends sent (`S`) is then received as
+              way. **A send cut short** (decision 2026-12-23) after the clearinghouse took the batch is finished by the
+              server itself, with the day it was handed over, before anything else is sent: until then, and for a send asked
+              again, `409` `already_sent`, `resendClaim` too. The answer in `Answers` is then not carried out: an alert names
+              the claims. A batch number whose batch went within the last 14 days is passed over. **Received as no payment** (decision 2026-12-16): each claim that ends sent (`S`) is then received as
               the program's `Claims.ReceiveAsNoPaymentIfNeeded` receives it when its clinic's `InsAutoReceiveNoAssign`
               is on: not a pre-authorization, benefits not assigned to the provider, not a rejected Canadian claim, and no
               row received or paid yet; each row (but a capitation row or an overpayment) `Received` with `DateEntry` and
@@ -1655,6 +1658,7 @@ domains:
               properties:
                 ClaimNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64}}
                 Answers: {$ref: '#/components/schemas/ClaimAnswers'}
+                Context: {type: string, enum: [SendClaims, EditClaim], default: SendClaims, description: 'The window that sends: it decides the words of each claim''s `ClaimSend` security log entry ("Claim sent from Claims Send Window." or "Claim sent from Claim Edit Window."), and nothing else.'}
             response: ClaimSendResult
           - name: Resend
             scope: item
@@ -1663,9 +1667,10 @@ domains:
             summary: Send a claim again, as an original or as a replacement, as Edit Claim's Resend does.
             description: >-
               As the program's Resend: `AsReplacement` sets the claim's `CorrectionType` to replacement; otherwise it
-              stays original and `DateResent` and `DateSent` become today. Then the claim is sent as `sendClaims` sends
+              stays original and `DateResent` and `DateSent` become today. The claim is sent as `sendClaims` sends
               it, with the same refusals (`422` `claims_invalid`, `409` `attachments_incomplete`; `409` `already_sent` only
-              while the claim is being entered at its payer). Then, as Edit Claim's
+              while the claim is being entered at its payer or an earlier send of it is being finished). `CorrectionType` and
+              the dates are saved once the claim went: a refused Resend changes nothing (decision 2026-12-23). Then, as Edit Claim's
               save after the send (`SaveCleanup`, `ReceiveAsNoPaymentIfNeeded`; decision 2026-12-17, S14): when the claim was
               not `S` before and is `S` now, it is received as no payment as `sendClaims` states it, and the next insurance's
               question follows as there (`next_insurance_claims` or `primary_claims`, `409` `question` asked before anything
@@ -1697,7 +1702,7 @@ domains:
               `MarkRetriedClaimSent`); no new `etrans` and no claim tracking. A repeat with the same `Idempotency-Key`
               replays the first answer and sends nothing again (the program's key is the retry's own, `claimRetry.Key`). A retry by
               mail is recorded by its mailing's print instead. `409` `attachments_incomplete` while a procedure's attachments are not completed,
-              `409` `not_failed` when nothing failed. A part the implementation retries by itself
+              `409` `not_failed` when nothing failed, `409` `already_sent` while an earlier send of the claim is being finished. A part the implementation retries by itself
               (`ClearinghouseFailureClass`) marks the claim the same way once confirmed. Emits `claim.sent`. Feature
               `ClaimsArea` on `/claims`.
               Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which
