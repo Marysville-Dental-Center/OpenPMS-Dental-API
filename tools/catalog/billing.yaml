@@ -969,7 +969,7 @@ domains:
             description: >-
               Computes the family's aging as of today (practice date) as `getAccountAging` does and stores it on the
               guarantor's patient row (`Bal_0_30`, `Bal_31_60`, `Bal_61_90`, `BalOver90`, `BalTotal`, `InsEst`,
-              `PayPlanDue`; 0 on the other members), as the Open PMS program's `Ledgers.ComputeAging` does for one
+              `PayPlanDue`; 0 on the other members), and each member's own balance on their row (`EstBalance`), as the Open PMS program's `Ledgers.ComputeAging` does for one
               family when its Account module opens and after a payment, an appointment set complete or a recurring
               charge. The API is the one writer of the stored aging (feature `StatementsArea` on `/statements`), and
               does this itself after its own writes of the family's ledger. It may run while the practice's aging runs:

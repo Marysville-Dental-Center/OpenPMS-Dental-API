@@ -827,7 +827,7 @@ Operation: `deleteRefAttach` · since 1.0 · permission: `RefAttachDelete`
 
 **Move a referral up or down on the patient's list.**
 
-It changes places with the one before or after it; the first does not move up, nor the last down.
+It changes places with the one before or after it; the first does not move up, nor the last down. With `ProcNum` the list is the referrals of that procedure, as its window shows them: the one before or after is of the same procedure.
 
 Operation: `moveRefAttach` · since 1.0 · permission: `RefAttachAdd`
 

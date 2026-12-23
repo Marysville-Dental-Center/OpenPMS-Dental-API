@@ -4211,11 +4211,12 @@ paths:
       - AppointmentsModule
       description: 'Computes the family''s aging as of today (practice date) as `getAccountAging` does and stores it on the
         guarantor''s patient row (`Bal_0_30`, `Bal_31_60`, `Bal_61_90`, `BalOver90`, `BalTotal`, `InsEst`, `PayPlanDue`; 0
-        on the other members), as the Open PMS program''s `Ledgers.ComputeAging` does for one family when its Account module
-        opens and after a payment, an appointment set complete or a recurring charge. The API is the one writer of the stored
-        aging (feature `StatementsArea` on `/statements`), and does this itself after its own writes of the family''s ledger.
-        It may run while the practice''s aging runs: a family''s row is written with figures read in the same transaction.
-        Emits no event (the program reads the stored aging when it shows the account). Answers with the aging stored.'
+        on the other members), and each member''s own balance on their row (`EstBalance`), as the Open PMS program''s `Ledgers.ComputeAging`
+        does for one family when its Account module opens and after a payment, an appointment set complete or a recurring
+        charge. The API is the one writer of the stored aging (feature `StatementsArea` on `/statements`), and does this itself
+        after its own writes of the family''s ledger. It may run while the practice''s aging runs: a family''s row is written
+        with figures read in the same transaction. Emits no event (the program reads the stored aging when it shows the account).
+        Answers with the aging stored.'
       parameters:
       - name: PatNum
         in: path
@@ -15451,7 +15452,24 @@ paths:
         rule, the API''s, and the ERA claim payment window''s rows from `previewEraClaim`. The API''s automatic writes skip
         a claim another user holds open in Edit Claim (the program''s record lock) and take it up at the next run. With the
         program owning the area, each answers `409` `claims_owned_by_program`. The program''s claims code for its other connections
-        stays the program''s (the legacy path).'
+        stays the program''s (the legacy path).
+
+        **The program sends, the API does the rest** (feature `ClaimsLegacySending` on `/claims`, decision 2026-12-23). The
+        setting Legacy Open Dental claims then says only who sends claims and fetches reports: with it on, and the second
+        row `ClaimsLegacySendingOnly` = `1` in `forksetting` (every program on the database leaves the area to the API), the
+        API is the one writer of the area as above, and the program sends through its own connections with two calls: `beginLegacyClaimSend`
+        before it builds the file, `finishLegacyClaimSend` after. `sendClaims` and `resendClaim` then answer `409` `claims_sent_by_program`;
+        `retryClaim`, `markClaimsPrinted`, `markClaimSent` and `requestEligibility` serve as before. Without the row nothing
+        changes: the setting on is the program''s area. With the setting off nothing changes either, and the operations of
+        the program''s sends answer `409` `claims_sent_by_api`. **A claim being sent,** or of which nobody knows whether it
+        went (`LegacySend` `State` `Sending` or `Unknown`), is not sent, changed or deleted: `409` `claim_being_sent`, naming
+        the claims, from `beginLegacyClaimSend`, `saveClaimEdit`, `updateClaim`, `deleteClaim`, `splitClaim`, `deleteClaimWithProcedures`,
+        `cancelNewClaim`, `undoClaimSends`, `markClaimsPrinted`, `markClaimSent`, `retryClaim`, `releaseClaimSeatHold` and
+        from the delete of its clearinghouse. `updateMultiVisitClaims` leaves such a claim as it is, and `runClaimsMaintenanceCheck`
+        skips and names one its fix would delete or change in status or rows. Payments, ERAs, tracking, notes, estimates and
+        the merges of patients, plans, providers and referrals are not refused; a payment or an ERA of the claim proves that
+        it went. **An older program:** with the setting on and the row there, the area answers `409` `older_program_running`,
+        naming the computers in `detail`, while a computer runs a program that does not know the row (`recordComputerHeartbeat`).'
     post:
       operationId: createClaim
       summary: Create a claim.
@@ -15774,6 +15792,402 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /claims/LegacySends:
+    post:
+      operationId: beginLegacyClaimSend
+      summary: Ask to send claims through one of the program's own connections, before anything is sent.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimSend
+      description: 'Feature `ClaimsLegacySending` on `/claims` (decision 2026-12-23). A claim never goes to its payer twice
+        by itself, also when the program or the computer stops between the payer having it and the API knowing. So the program
+        asks first, then builds and hands over the file, then says what became of it (`finishLegacyClaimSend`). Nothing may
+        leave the computer before this answers `200`.
+
+        **Checks, before any write, in this order.** A refusal refuses the whole batch and names every claim it concerns:
+
+        | Check | Answer | |---|---| | The program sends (`getClaimsOwner`) | `409` `claims_sent_by_api`; `claims_owned_by_program`
+        without the second row; `older_program_running` | | The claims and the clearinghouse are there | `404`; `400` for
+        the clearinghouse | | Its format is not Canada''s | `422` `canada_not_served`, until a later feature serves it | |
+        No claim is being sent, or may have gone | `409` `claim_being_sent` | | None waits for its procedures'' seat | `409`
+        `claim_seat_held` | | None was sent (`S`), unless `IsResend`, or the last answer to it was a rejection | `409` `already_sent`
+        | | None is held in process (`I`) | `422` `claims_invalid`, "Cannot send a claim with a status of Hold for In Process."
+        | | One clinic, one `MedType`, the one the format takes | `422` `claims_invalid`, in Send Claims'' words | | The carrier
+        takes electronic claims, of this order of coverage | `422` `claims_invalid`, in the words of `Context`''s window |
+        | The providers'' term dates, unless `IsResend` | `422` `claims_invalid` | | An X12 format: the practice as sender
+        | `422` `claims_invalid`, `X12Sender.GetSender`''s words | | The procedures'' attachments, completed by their provider
+        | `409` `attachments_incomplete` | | The next insurance''s question, as `sendClaims` asks it | `409` `question`, answered
+        in `Answers` |
+
+        The data a connection''s own format needs is the program''s to check before it calls.
+
+        **Writes:** the send''s own record; the clearinghouse''s next batch number, in one statement; each claim''s fee as
+        the sum of its rows, and its `CorrectionType` when `AsReplacement`; an `etrans` for each claim (`ClaimSent`, or `Claim_Ren`
+        or `Claim_Ramq` by the format), with the note "Being sent". `ClaimStatus` and the dates sent do not change. The claims''
+        ETags change. Emits `claim.updated` for each.
+
+        **A repeat** with the same `Idempotency-Key` gives the send it began, as it is now, also after the implementation
+        stopped in between. A begin that failed inside the implementation, or stopped before it was answered, sent nothing:
+        it is closed as `NotSent`, its rows removed, and the same request begins anew.'
+      x-billing-write: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ClaimNums
+              - ClearinghouseNum
+              - Context
+              - ComputerName
+              properties:
+                ClaimNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                  description: The claims of one batch, in its order.
+                ClearinghouseNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                  description: The practice's clearinghouse (never a clinic's own row) the claims go through.
+                Context:
+                  type: string
+                  enum:
+                  - SendClaims
+                  - EditClaim
+                  - Predetermination
+                  description: Where the send was asked for; it decides the words of refusals and of the security log.
+                IsResend:
+                  type: boolean
+                  default: false
+                  description: 'Edit Claim''s Resend: a claim already sent goes again. `DateResent` is written when it went.'
+                AsReplacement:
+                  type: boolean
+                  default: false
+                  description: The claims go as replacements (`CorrectionType` `Replacement`), written before the file is
+                    built. false leaves `CorrectionType` as the claim has it.
+                ComputerName:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                  description: The computer that sends.
+                Answers:
+                  $ref: '#/components/schemas/ClaimAnswers'
+      responses:
+        '200':
+          description: The send, `Sending`, with its numbers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegacyClaimSend'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+    get:
+      operationId: listLegacyClaimSends
+      summary: List the program's sends of claims.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimSend
+      - ClaimView
+      description: Feature `ClaimsLegacySending`. The newest first, at most 1,000; without `State` those still open (`Sending`,
+        `Unknown`).
+      parameters:
+      - name: State
+        in: query
+        description: Only sends in this state; `Open` (the default) for `Sending` and `Unknown`, `All` for every one.
+        schema:
+          type: string
+          enum:
+          - Open
+          - All
+          - Sending
+          - Unknown
+          - Sent
+          - NotSent
+      - name: ClaimNum
+        in: query
+        description: Only sends of this claim, in every state unless `State` is given.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegacyClaimSendList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+  /claims/LegacySends/{LegacySendNum}:
+    get:
+      operationId: getLegacyClaimSend
+      summary: Get one of the program's sends of claims.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimSend
+      - ClaimView
+      description: Feature `ClaimsLegacySending`.
+      parameters:
+      - name: LegacySendNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegacyClaimSend'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+  /claims/LegacySends/{LegacySendNum}/Finish:
+    post:
+      operationId: finishLegacyClaimSend
+      summary: Say what became of a send.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimSend
+      description: "Feature `ClaimsLegacySending`. What the implementation writes, by `Result`, for each claim still open:\n\
+        - **`Sent`**: the message text, once, and its number on each `etrans`, whose note is emptied; the claim marked as\
+        \ the\n  program marks a claim sent (`Etranss.SetClaimSentOrPrinted`: `S` unless it is `R` or `I`, `DateSent`, `DateSentOrig`\
+        \ the\n  first time), and `DateResent` for a resend, all with the day the send began; the security log `ClaimSend`\
+        \ in the\n  words of `Context`'s window; the acknowledgment imported; the claim received as no payment where the practice\
+        \ does that\n  (`Claims.ReceiveAsNoPaymentIfNeeded`), and the answer given at `beginLegacyClaimSend` to the next insurance's\n\
+        \  question carried out. Emits `claim.sent`.\n- **`NotSent`**: the `etrans` rows removed; the claim is as it was,\
+        \ and may be sent again. The batch number stays used.\n  Before it says so the program has removed its file from where\
+        \ something could still send it; if it cannot, the\n  result is `Unknown`.\n- **`Unknown`**: the note \"May have been\
+        \ sent\", the text if given, and an alert (`claim_legacy_send_unknown.<LegacySendNum>`).\n  A person settles it (`settleLegacyClaimSend`),\
+        \ or evidence does.\n\n**Without a finish** the send becomes `Unknown` at `DateTimeExpected`. The implementation never\
+        \ decides from time alone that a claim did not go. **Evidence** settles an open or unknown send as `Sent` by itself:\
+        \ an acknowledgment of its batch, a 277 or an ERA for the claim, a payment on it.\n**Again, or late:** the same result\
+        \ for a send so settled answers the send as it is and writes nothing twice, but a `MessageText` the send does not\
+        \ have yet is still added. `Sent` after a person said it did not go marks the claim sent all the same, unless it is\
+        \ being sent again, and raises an alert in either case. Any other result for a settled send is `409` `send_settled`,\
+        \ and nothing is written.\n**Large texts:** `MessageText`, `Acknowledgment` and each claim's text take up to 15 MiB\
+        \ of UTF-8 (15,728,640 bytes) each, and the request 48 MiB; larger is `422` `message_too_large` with nothing written,\
+        \ and the same finish without the text is taken."
+      x-billing-write: true
+      parameters:
+      - name: LegacySendNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Result
+              properties:
+                Result:
+                  $ref: '#/components/schemas/LegacySendResult'
+                Reason:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 255
+                  description: Why it was not sent, or is not known, in the connection's words. No patient data.
+                HandedOver:
+                  type:
+                  - string
+                  - 'null'
+                  enum:
+                  - Answered
+                  - FileWritten
+                  - ProgramStarted
+                  - null
+                  description: 'What `Sent` rests on: the receiver answered that it has the claims, or the file was written
+                    where the vendor''s program takes it (`FileWritten`), or that program was started with it (`ProgramStarted`).'
+                MessageText:
+                  type:
+                  - string
+                  - 'null'
+                  description: What went out, as it went. Left out when the program does not have it any more; it may come
+                    with a later call.
+                ClaimResults:
+                  type: array
+                  maxItems: 1000
+                  description: 'For a format that writes a file for each claim: the claims whose result is not `Result`, or
+                    that have a text of their own. A claim left out has `Result`.'
+                  items:
+                    type: object
+                    required:
+                    - ClaimNum
+                    - Result
+                    properties:
+                      ClaimNum:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                      Result:
+                        $ref: '#/components/schemas/LegacySendResult'
+                      Reason:
+                        type:
+                        - string
+                        - 'null'
+                        maxLength: 255
+                      MessageText:
+                        type:
+                        - string
+                        - 'null'
+                        description: The claim's own text.
+                Acknowledgment:
+                  type:
+                  - string
+                  - 'null'
+                  description: The 999 or TA1 that came back with the send, imported once the claims are marked.
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegacyClaimSend'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /claims/LegacySends/{LegacySendNum}/Settle:
+    post:
+      operationId: settleLegacyClaimSend
+      summary: Say whether claims went of which the program does not know.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimSend
+      description: 'Feature `ClaimsLegacySending`. A person''s word after looking with the payer or the clearinghouse. `Sent`
+        writes what `finishLegacyClaimSend` `Sent` writes, without a text, `NotSent` what `NotSent` writes, each with a line
+        in the security log (`ClaimSend`): "Marked as sent by hand after an interrupted send." or "Marked as not sent after
+        an interrupted send." Refused with `409` `send_running` before `DateTimeExpected` while the send is `Sending`, but
+        for the user who began it, on the same computer; with `409` `send_settled` when it is settled already the other way.
+        Settled that way already, the send is answered as it is. Resolves the alert.'
+      x-billing-write: true
+      parameters:
+      - name: LegacySendNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Outcome
+              properties:
+                Outcome:
+                  type: string
+                  enum:
+                  - Sent
+                  - NotSent
+                ClaimNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                  description: Only these claims of the send; all still open when left out.
+                ComputerName:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 255
+                  description: The computer the person is at.
+                Answers:
+                  $ref: '#/components/schemas/ClaimAnswers'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegacyClaimSend'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /claims/MaintenanceCheck:
     post:
       operationId: runClaimsMaintenanceCheck
@@ -15796,7 +16210,9 @@ paths:
         on a patient specific level", `InsPlanInvalidNum` and the checks of the same pattern), fixing nothing where the program
         fixes nothing (decision 2026-12-17, S23). The answer carries the program''s log text with IDs only, never a patient''s
         name. Database Maintenance''s permission `Setup` (the family balancer''s tools, `SecurityAdmin`, are elsewhere). Feature
-        `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.'
+        `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+        Feature `ClaimsLegacySending`: a claim the program is sending, or of which nobody knows whether it went (`LegacySend`),
+        is skipped by a fix that would delete it or change its status or rows, and named in the text.'
       x-billing-write: true
       x-billing-write-when: when Mode is Fix
       parameters:
@@ -15878,7 +16294,9 @@ paths:
         a claim set to `W` or `H` also gets its rows'' `ProcDate` (a grouped procedure''s the group''s latest date, any other
         the procedure''s own) and its `DateService` (the latest row''s date for a multi-visit claim, else the last row''s),
         as the program writes them. Answers with the claims changed. Emits `claim.updated` for each. Feature `ClaimsArea`
-        on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area (`getClaimsOwner`).'
+        on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area (`getClaimsOwner`).
+        Feature `ClaimsLegacySending`: a claim the program is sending, or of which nobody knows whether it went (`LegacySend`),
+        is left as it is.'
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -15954,7 +16372,17 @@ paths:
         clearinghouse still serves a program that sends to it, and `EraPosting` and `ReportImport` still import that clearinghouse''s
         ERAs and reports: a program leaves them to the API wherever these features are listed (corrected 2026-12-22). A database
         whose program has no such preference yet (a release before the move) is the program''s: the API writes no claim until
-        the preference exists and is off. `InFlight` says whether the owner may change now. Read by anyone signed in.'
+        the preference exists and is off. `InFlight` says whether the owner may change now. Read by anyone signed in. **Who
+        sends** (feature `ClaimsLegacySending`, decision 2026-12-23): `forksetting` may hold a second row, `ClaimsLegacySendingOnly`,
+        which the program''s release adds whatever the setting''s value; `1` says that every program on the database leaves
+        the area to the API. With it (`SendingOnly`) the setting says only who sends:
+
+        | `ClaimsLegacyProgram` | `ClaimsLegacySendingOnly` | The area | Sending claims, fetching reports | |---|---|---|---|
+        | off | either | the API | the API | | on | no row, or not `1` | the program | the program | | on | `1` | the API
+        | the program |
+
+        In the last case `ClaimCreation` runs, `ClaimSubmission` sends nothing but releases claims waiting for their seat,
+        and `ReportImport` and `EraPosting` import the API clearinghouse''s own as before.'
       responses:
         '200':
           description: The result.
@@ -15983,7 +16411,10 @@ paths:
       description: 'Sets the program setting `ClaimsLegacyProgram` (`forksetting`), as the program''s Setup does through this
         operation. Refused with `409` `claims_in_flight` while anything of the area is under way in the API: a claim queued
         or held for sending, a delivery not finished, an ERA posting or report import running (`InFlight` names them), so
-        the two never write at once. Entered in the security log (`Setup`). Emits `claim.owner.updated`.'
+        the two never write at once. Entered in the security log (`Setup`). Emits `claim.owner.updated`. With the feature
+        `ClaimsLegacySending` (decision 2026-12-23) a claim waiting to send no longer counts, but for one that waits for its
+        procedures'' seat: whoever sends next takes the waiting ones. A send of the program under way, or of which nobody
+        knows whether it went, counts (`LegacySendsOpen`).'
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -16039,7 +16470,8 @@ paths:
         received as no payment if needed, not asked again, as the program prints them. Emits `claim.sent`. Feature `ClaimsArea`
         on `/claims`; `409` `claims_owned_by_program` while the program owns the area. **A claim waiting for its seat** (feature
         `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever
-        its status: it goes by itself once released (`releaseClaimSeatHold`).'
+        its status: it goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`: `409` `claim_being_sent`
+        for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).'
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -16286,7 +16718,8 @@ paths:
         `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area. Every send refuses with
         `422` and the program''s words what `x837Controller.CanMakeSender` refuses (S16). **A claim waiting for its seat**
         (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims,
-        whatever its status: it goes by itself once released (`releaseClaimSeatHold`).'
+        whatever its status: it goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`: `409`
+        `claims_sent_by_program` while the program sends (`getClaimsOwner`).'
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -16344,7 +16777,10 @@ paths:
         the send-time refusals (`ClaimL.SendClaimSendQueueItems`), and the X12 sender check every send makes (`x837Controller.CanMakeSender`:
         the clearinghouse''s sender TIN, or the practice''s TIN, name and telephone; the program''s words from `X12Sender.GetSender`;
         decision 2026-12-17, S16); and whether a procedure on it still needs attachments its provider has not completed (`getProcedureAttachments`).
-        A claim with `MissingData` is not sent; the work list shows its reasons. Writes nothing. Feature `ClaimsArea` on `/claims`.'
+        A claim with `MissingData` is not sent; the work list shows its reasons. A claim the program sends in a format the
+        API does not build is not checked for that format''s own data: the program does that before `beginLegacyClaimSend`.
+        So where the practice asks that a new claim miss no data, nothing counts as missing for such a format (decision 2026-12-23).
+        Writes nothing. Feature `ClaimsArea` on `/claims`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -16506,7 +16942,8 @@ paths:
           $ref: '#/components/responses/Problem'
       description: Totals are computed from the claim's procedures and cannot be set. Changing a claim that was sent needs
         `ClaimSentEdit` within its date limit. `ClaimStatus` may be set to `U`, `H`, `W`, `S` or `R`; setting `R` (received)
-        is what a finished insurance payment needs. A received claim's procedures are left as they are.
+        is what a finished insurance payment needs. A received claim's procedures are left as they are. `409` `claim_being_sent`
+        for a claim the program is sending (`LegacySend`).
       x-billing-write: true
     delete:
       operationId: deleteClaim
@@ -16534,7 +16971,8 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: Refused with 409 while insurance payments or a check are attached or the claim is received. Its procedures
-        go back to estimates, and electronic transaction records that referred to it are detached.
+        go back to estimates, and electronic transaction records that referred to it are detached. `409` `claim_being_sent`
+        for a claim the program is sending (`LegacySend`).
       x-billing-write: true
     parameters:
     - name: ClaimNum
@@ -16561,7 +16999,8 @@ paths:
         snapshots taken by the `Service` trigger are kept, as the program keeps them. `If-Match` is the claim''s ETag the
         window read: a claim another computer changed or deleted is not taken back (`412`, `404`), as the program''s status
         check refuses it. A claim the window did not make is closed without this. Emits `claim.deleted`. Feature `ClaimsArea`
-        on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.'
+        on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area. Feature `ClaimsLegacySending`:
+        `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -16611,7 +17050,8 @@ paths:
         Claim checks it for every claim and Edit Claim for every claim but a preauthorization; Edit Claim''s Delete of a preauthorization
         (`Context` `EditClaim` on a claim of type `PreAuth`) checks no `ClaimDelete` (`FormClaimEdit` enables its Delete for
         a preauthorization without it) and needs only `ClaimView`, the permission Edit Claim is opened with. A preauthorization''s
-        EOBs and their `ImageDelete` stay the program''s, before it calls.'
+        EOBs and their `ImageDelete` stay the program''s, before it calls. Feature `ClaimsLegacySending`: `409` `claim_being_sent`
+        for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -16775,7 +17215,8 @@ paths:
         to send. `409` `claim_not_held` when the claim has no waiting procedures. Emits `claim.seathold.released` and `claim.updated`
         for each claim written. A claim another user holds open in Edit Claim is refused (`409` `claim_in_edit`), as the implementation''s
         own release skips it until the next pass; the caller''s own open Edit Claim (the window that calls this, after saving
-        its changes with `saveClaimEdit`) is never refused.'
+        its changes with `saveClaimEdit`) is never refused. Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a
+        claim the program is sending, or of which nobody knows whether it went (`LegacySend`).'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -16860,7 +17301,8 @@ paths:
         `question` asked before anything is written, answered in `Answers`). Edit Claim''s next-insurance prompt after a payment
         typed in the window is `receiveClaimPayment`''s, not this one''s. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`.
         **A claim waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`,
-        naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`).'
+        naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`:
+        `409` `claims_sent_by_program` while the program sends (`getClaimsOwner`).'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -16926,7 +17368,8 @@ paths:
         first answer and sends nothing again (the program''s key is the retry''s own, `claimRetry.Key`). A retry by mail is
         recorded by its mailing''s print instead. `409` `attachments_incomplete` while a procedure''s attachments are not
         completed, `409` `not_failed` when nothing failed. A part the implementation retries by itself (`ClearinghouseFailureClass`)
-        marks the claim the same way once confirmed. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`.'
+        marks the claim the same way once confirmed. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`. Feature `ClaimsLegacySending`:
+        `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -17015,7 +17458,8 @@ paths:
         anything Edit Claim changes but the status, which stays as it is while the hold waits (`U` for the primary, `H` for
         a claim behind it): a `ClaimStatus` other than the stored one, whatever it is, is refused with `409` `claim_seat_held`;
         a person sends it without the seat with `releaseClaimSeatHold` `On` `PrepDate`. A row''s `ProcDate` the window sends
-        is saved as sent; the release dates every row again.'
+        is saved as sent; the release dates every row again. Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a
+        claim the program is sending, or of which nobody knows whether it went (`LegacySend`).'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -17079,7 +17523,9 @@ paths:
         status to Sent with `DateSent` (and `DateSentOrig` the first time) and records an electronic transaction row of the
         matching kind, as the client does when it prints or sends a claim. Claims sent through `clearinghouse/batches` are
         marked by that part. **A claim waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused
-        with `409` `claim_seat_held`, naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`).'
+        with `409` `claim_seat_held`, naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`).
+        Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows
+        whether it went (`LegacySend`).'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -17156,7 +17602,8 @@ paths:
         in process, the one field the program''s following `Claims.Update` of the new claim changes; so no follow-up save
         is needed and none is made (no security log, as the program writes none). The original claim''s own `I` to `W` stays
         the window''s, saved at its OK. Any signed-in user may split a claim not yet sent, as in the program; a sent or received
-        claim needs `ClaimSentEdit` (`PreAuthSentEdit` for a preauthorization) for its `DateSent`, else 403.'
+        claim needs `ClaimSentEdit` (`PreAuthSentEdit` for a preauthorization) for its `DateSent`, else 403. Feature `ClaimsLegacySending`:
+        `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -17926,7 +18373,9 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: 'The clinics'' rows go with the practice''s. Nothing asks whether it is in use, as in the program: where
-        the practice''s settings name it for dental or medical claims or for eligibility, they name none afterwards.'
+        the practice''s settings name it for dental or medical claims or for eligibility, they name none afterwards. `409`
+        `claim_being_sent` while the program sends claims through it, or it is not known whether they went (feature `ClaimsLegacySending`
+        on `/claims`).'
     parameters:
     - name: ClearinghouseNum
       in: path
@@ -19697,9 +20146,13 @@ paths:
       - Setup
       x-since: '1.0'
       x-permission: []
-      description: Adds the workstation if it is new and sets its `LastHeartBeat` to now. The Open PMS client calls it at
+      description: 'Adds the workstation if it is new and sets its `LastHeartBeat` to now. The Open PMS client calls it at
         start and every few minutes; with `Stopping`, it clears the heartbeat as the client closes. A new workstation gets
-        a default printer choice while the preference `EasyHidePrinters` is on.
+        a default printer choice while the preference `EasyHidePrinters` is on. `ProgramVersion` says which program runs there
+        (feature `ClaimsLegacySending` on `/claims`, decision 2026-12-23): while the setting Legacy Open Dental claims divides
+        the claims area (`getClaimsOwner`), a computer whose `LastHeartBeat` is less than 7 minutes old and that sent no version
+        in that time counts as running an older program, and the claims area is refused (`409` `older_program_running`). So
+        a program that knows the divided area sends it at its start, before its first claims operation, and with each heartbeat.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -19718,6 +20171,14 @@ paths:
                 Stopping:
                   type: boolean
                   default: false
+                ProgramVersion:
+                  type:
+                  - string
+                  - 'null'
+                  minLength: 1
+                  maxLength: 50
+                  description: The version of the Open PMS program running on the computer. Kept with the time it came in
+                    the implementation's own records.
                 CopyPrintersFrom:
                   type:
                   - string
@@ -33745,7 +34206,9 @@ paths:
         are the Insurance Plan window''s values not saved yet, in place of the stored ones, which are not written. The program
         checks no permission here (Request Benefits is open without `InsPlanEdit`; the batch verification has no window),
         so neither does this: any signed-in user. Emits `etrans.created`. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program`
-        while the program owns the area.'
+        while the program owns the area. While the program sends (feature `ClaimsLegacySending`) this serves only a practice
+        whose clearinghouse for eligibility is the OpenPMS API connection; the program asks through any other itself, with
+        `beginLegacyRequest`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -33851,6 +34314,322 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /etranss/ImportReport:
+    post:
+      operationId: importLegacyReport
+      summary: Import a report the program fetched through one of its own connections.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission: []
+      description: 'Feature `ClaimsLegacySending` on `/claims` (decision 2026-12-23), refused as `beginLegacyClaimSend` is
+        while the program does not send. `Etranss.ProcessIncomingReport` step for step: a TA1, 997, 999, 277, ERA (835) or
+        any other text of a clearinghouse, filed as an `etrans` with its text, matched to the claims it answers, and an ERA
+        posted at once where the carrier or the practice posts fully automatically.
+
+        *Read whole before anything is written:* what cannot be read is `422` `report_unreadable`, nothing written, and the
+        program keeps the file for the next time. *Once:* the same X12 text of the same clearinghouse is not imported again:
+        `AlreadyImported`, with the rows it made the first time. A text that is not X12 is always filed. An ERA imported and
+        not posted stays imported; the work list shows it as any ERA that waits for staff. A 997, 999 or TA1 is matched to
+        the claims of its batch, and a partly accepted one to the claims of its sets. What answers a claim of a send still
+        open or unknown settles the send as `Sent` (`SettledSendNums`). The rows carry the signed-in user. The text has the
+        limit of `finishLegacyClaimSend` (`422` `message_too_large`). Emits `etrans.created`, and what the posting emits.'
+      x-billing-write: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ClearinghouseNum
+              - MessageText
+              - DateTimeReport
+              properties:
+                ClearinghouseNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                  description: The practice's clearinghouse the report came through.
+                MessageText:
+                  type: string
+                  minLength: 1
+                  description: The report as it came.
+                DateTimeReport:
+                  type: string
+                  format: date-time
+                  description: When its file was made; the reports of a batch are looked for in the 14 days before it.
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - EtransNums
+                - Etype
+                - AlreadyImported
+                - SettledSendNums
+                - Eras
+                properties:
+                  EtransNums:
+                    type: array
+                    items:
+                      type: integer
+                      format: int64
+                    description: The rows made, or that were made the first time.
+                  Etype:
+                    type: string
+                    description: 'What the report is, an `etrans` `Etype`: `Ack_Interchange`, `Acknowledge_997`, `Acknowledge_999`,
+                      `StatusNotify_277`, `ERA_835` or `TextReport`.'
+                  AlreadyImported:
+                    type: boolean
+                  SettledSendNums:
+                    type: array
+                    items:
+                      type: integer
+                      format: int64
+                    description: The sends this report proved.
+                  Eras:
+                    type: array
+                    description: For an ERA, each transaction in it.
+                    items:
+                      type: object
+                      required:
+                      - EtransNum
+                      - Posted
+                      - Left
+                      properties:
+                        EtransNum:
+                          type: integer
+                          format: int64
+                        Status:
+                          $ref: '#/components/schemas/X835Status'
+                        Posted:
+                          type: array
+                          items:
+                            type: integer
+                            format: int64
+                          description: The claims posted automatically.
+                        Left:
+                          type: array
+                          description: What automatic posting left for staff; empty also where nothing is posted automatically.
+                          items:
+                            type: object
+                            required:
+                            - ClpSegmentIndex
+                            - Reason
+                            properties:
+                              ClpSegmentIndex:
+                                type: integer
+                              ClaimNum:
+                                type:
+                                - integer
+                                - 'null'
+                                format: int64
+                              Reason:
+                                type: string
+                                description: The program's words.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /etranss/LegacyRequests:
+    post:
+      operationId: beginLegacyRequest
+      summary: Record a request the program is about to make through one of its own connections, that is not a claim's send.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission: []
+      description: "Feature `ClaimsLegacySending` on `/claims` (decision 2026-12-23), refused as `beginLegacyClaimSend` is\
+        \ while the program does not send, and for Canada's format. Gives the clearinghouse's next batch number, for the kinds\
+        \ that use one, and writes the request's row; `finishLegacyRequest` completes it. Nothing waits on a request and a\
+        \ claim is not held by one: it may be asked twice without harm. One without its finish is closed as failed at `DateTimeExpected`.\n\
+        - `ClaimValidation`: a claim checked by its clearinghouse before it is sent (ClaimConnect's validation; XConnect's).\n\
+        \  `ClaimNum` is required. Nothing is written until the finish, as in the program.\n- `Eligibility270`: a 270 sent\
+        \ through the practice's own connection. `PatNum`, `PlanNum` and `InsSubNum` are required. Its\n  `etrans` (`BenefitInquiry270`)\
+        \ is written now."
+      x-billing-write: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Kind
+              - ClearinghouseNum
+              - ComputerName
+              properties:
+                Kind:
+                  $ref: '#/components/schemas/LegacyRequestKind'
+                ClearinghouseNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                  description: The practice's clearinghouse (never a clinic's own row).
+                ComputerName:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                ClaimNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 1
+                PatNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 1
+                PlanNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 1
+                InsSubNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 1
+                NeedsBatchNumber:
+                  type: boolean
+                  default: true
+                  description: false for a request without one (XConnect's).
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegacyRequest'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /etranss/LegacyRequests/{LegacyRequestNum}/Finish:
+    post:
+      operationId: finishLegacyRequest
+      summary: Record the answer to a request of the program's own connections.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission: []
+      description: "Feature `ClaimsLegacySending`. The rows the program wrote:\n- `ClaimValidation` through ClaimConnect:\
+        \ the answer alone, an `etrans` of the claim (`DXCAttachments`) with\n  `ResponseText`. Through XConnect (`RequestType`\
+        \ `XConnect`): the request (`Claim_XConnect`) with `MessageText` and, when an answer\n  came, the answer (`ClaimAck_XConnect`)\
+        \ it points to; without one, the request's note says \"No response from\n  DentalXChange.\".\n- `Eligibility270`:\
+        \ `MessageText` is the 270 and `ResponseText` its answer, recorded as `requestEligibility` records\n  them: the answer's\
+        \ row by what it is (271, 997, 999, 277, 835, TA1), `AckEtransNum` and the note. `ResponseHtml` is the page some\n\
+        \  connections give beside the 271 (an `etrans` `HTML` the answer points to).\n\n`Failed`, or an answer to a 270 that\
+        \ is not X12: the 270's row is removed, as the program removes it, and `Error` holds the reason. Repeated for a request\
+        \ already finished, it answers what was written. The limits of `finishLegacyClaimSend` hold for each text. Emits `etrans.created`."
+      x-billing-write: true
+      parameters:
+      - name: LegacyRequestNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Result
+              properties:
+                Result:
+                  type: string
+                  enum:
+                  - Answered
+                  - Failed
+                  description: '`Failed`: no answer came.'
+                RequestType:
+                  type:
+                  - string
+                  - 'null'
+                  enum:
+                  - ClaimConnect
+                  - XConnect
+                  - null
+                  description: 'For `ClaimValidation`: whose; required there.'
+                Reason:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 255
+                  description: 'For `Failed`: the connection''s words. No patient data.'
+                MessageText:
+                  type:
+                  - string
+                  - 'null'
+                  description: The request as it went.
+                ResponseText:
+                  type:
+                  - string
+                  - 'null'
+                  description: The answer as it came; required with `Answered`.
+                ResponseHtml:
+                  type:
+                  - string
+                  - 'null'
+                  description: 'For `Eligibility270`: the page that came beside the answer.'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegacyRequest'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /etranss/UndoClaimSend:
     post:
       operationId: undoClaimSends
@@ -33866,7 +34645,8 @@ paths:
         `Claim_Ren`), else `422` (`undo_one_at_a_time`, the program''s words: "That type of transaction cannot be undone as
         a group.  Please undo one at a time."). The program asks first; the client asks the user before calling. Answers with
         the claims changed. Emits `claim.updated` for each. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409`
-        `claims_owned_by_program` while the program owns the area.'
+        `claims_owned_by_program` while the program owns the area. Feature `ClaimsLegacySending`: `409` `claim_being_sent`
+        for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).'
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -52714,7 +53494,8 @@ paths:
       - PatientEdit
       - AccountModule
       description: The note is stored on the guarantor's patient note, whichever family member is named. A text that differs
-        only in its line ends is no change. Emits `patientnote.updated` for the guarantor.
+        only in its line ends is no change. With `If-Match`, the `ETag` of the patient's note as it was read, a note changed
+        since is refused (412). Emits `patientnote.updated` for the guarantor.
       parameters:
       - name: PatNum
         in: path
@@ -52724,6 +53505,13 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+        description: The `ETag` of the patient's note, as `getPatientNote` answered it. Refused with 412 if the note has changed
+          since. Left out, the note is replaced whatever it says.
       requestBody:
         required: true
         content:
@@ -52755,6 +53543,8 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
   /patientnotes/{PatNum}/OrthoLock:
@@ -53170,8 +53960,10 @@ paths:
       description: 'Every check comes before the first patient is made. The first member is the guarantor. Left out, `PriProv`
         is the clinic''s or the practice''s default (required with `PriProvDefaultToSelectProv`), `BillingType` the default
         one, `PatStatus` `Patient`, and `Position` `Child` from the third member on. Refused with 409: `email_taken` (an address
-        two members share, or another patient has), `duplicate_patient` until `DuplicateOk`. Insurance is entered after it.
-        Entered in the security log; emits `patient.created` for each member.'
+        two members share, or another patient has), `duplicate_patient` until `DuplicateOk`. The family is added whole or
+        not at all: when a member cannot be added after all, those before are taken back (status `Deleted`), and the family
+        can be sent again; `PatNums` in the answer names any that could not be. Insurance is entered after it. Entered in
+        the security log; emits `patient.created` for each member.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -54136,15 +54928,18 @@ paths:
         family. Address, phone and billing changes the practice shares across the family (by preference) are copied to the
         other members, never the `Email`; `Save` copies only what staff checked. `ApptModNote` and `PlannedIsDone` need `AppointmentsModule`
         or `ChartModule`; `FamFinUrgNote` and `BillingCycleDay` `AccountModule`; `SmokingSnoMed`, `Premed`, `MedUrgNote` and
-        `PreferContactConfidential` `ChartModule`; `PatientEdit` covers these, and every other field needs it. When the patient
-        is also a referral source, its name, address, phone, SSN and e-mail address follow. An `Email` another chart already
-        holds is refused with 409 `email_taken`: an address belongs to one chart, except on non-patient, archived and deleted
-        charts (it signs a patient in to the practice''s portal). Entered in the security log; emits `patient.updated`. `SameForFamily`
-        chooses instead what is copied, as staff checked the "same for family" boxes of the edit patient screen: every field
-        of each group named, as the patient has it after the change, whether the family shared it before or not. An unknown
-        name is refused (400). With `Source` `Ins834`, a member of an insurance enrollment file, nothing is copied to the
-        family unless `SameForFamily` names it, and the security log has the import''s line; the permissions asked are the
-        same. `WhenEmailTaken` `LeaveOut` saves the rest without an address that is taken.'
+        `PreferContactConfidential` `ChartModule`; `PatientEdit` covers these, and every other field needs it. A birth date
+        the chart already has is changed only with `PatientDOBView`; a first one needs no more than the change. An archived
+        patient''s change needs `ArchivedPatientEdit`, but not for the fields above, `BillingType`, `TxtMsgOk`, `TrophyFolder`
+        and the status `Prospective`, sent without `SameForFamily`: they are changed outside the edit patient screen, which
+        alone asks for it. When the patient is also a referral source, its name, address, phone, SSN and e-mail address follow.
+        An `Email` another chart already holds is refused with 409 `email_taken`: an address belongs to one chart, except
+        on non-patient, archived and deleted charts (it signs a patient in to the practice''s portal). Entered in the security
+        log; emits `patient.updated`. `SameForFamily` chooses instead what is copied, as staff checked the "same for family"
+        boxes of the edit patient screen: every field of each group named, as the patient has it after the change, whether
+        the family shared it before or not. An unknown name is refused (400). With `Source` `Ins834`, a member of an insurance
+        enrollment file, nothing is copied to the family unless `SameForFamily` names it, and the security log has the import''s
+        line; the permissions asked are the same. `WhenEmailTaken` `LeaveOut` saves the rest without an address that is taken.'
     delete:
       operationId: deletePatient
       summary: Delete a patient.
@@ -54622,6 +55417,49 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Problem'
+  /patients/{PatNum}/ImageFolder:
+    post:
+      operationId: ensurePatientImageFolder
+      summary: Name the patient's image folder when the chart has none.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission: []
+      description: 'Answers the `ImageFolder` of the chart. A chart without one gets it first, named as the program names
+        it: the letters of the last and the first name, then `PatNum`. Any signed-in user may ask, as any window that shows
+        or saves an image does; a patient being entered (`Start`) has one too. No folder is made on the disk, and no event
+        is emitted.'
+      parameters:
+      - name: PatNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      x-no-body: true
+      responses:
+        '200':
+          description: The folder's name.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientImageFolder'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /patients/{PatNum}/ImportForm:
     post:
       operationId: importPatientForm
@@ -54864,7 +55702,13 @@ paths:
 
         change. `PatientEdit`; an archived patient also needs `ArchivedPatientEdit`, `BillingType` and `HasSuperBilling`
 
-        `PatientBillingEdit`, a `PriProv` other than the one there is `PatPriProvEdit`, the restriction `PatientApptRestrict`.
+        `PatientBillingEdit`, a `PriProv` other than the one there is `PatPriProvEdit`, the restriction `PatientApptRestrict`,
+        and a
+
+        birth date other than the one stored `PatientDOBView` (not a first one, nor a new patient''s). Of the relationships
+        only
+
+        those new or changed are checked: one whose guardian is gone does not get in the way.
 
 
         Refused with 409: `patient_deleted`; `not_new` (`IsNew` on a patient that was not started, or is saved);
@@ -62898,7 +63742,6 @@ paths:
       x-since: '1.0'
       x-permission:
       - TreatPlanEdit
-      - ProcTPEditFee
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -62931,7 +63774,9 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-      description: Only while the plan is not signed. Changing amounts needs `ProcTPEditFee`.
+      description: Changes only the fields sent, within the date limit of `TreatPlanEdit` at the plan's `DateTP`, and only
+        while neither the patient nor the practice has signed the plan (409 `plan_signed`). A new `FeeAmt` needs `ProcTPEditFee`
+        too. No other amount follows one that changes. `FeeAllowed` -1 is none. Entered in the security log.
     delete:
       operationId: deleteProcTP
       summary: Delete a saved treatment plan row.
@@ -62957,7 +63802,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Only while the plan is not signed.
+      description: Within the date limit of `TreatPlanEdit` at the plan's `DateTP`, and only while the plan is not signed
+        (409 `plan_signed`). Entered in the security log.
     parameters:
     - name: ProcTPNum
       in: path
@@ -67368,7 +68214,9 @@ paths:
       x-since: '1.0'
       x-permission:
       - RefAttachAdd
-      description: It changes places with the one before or after it; the first does not move up, nor the last down.
+      description: 'It changes places with the one before or after it; the first does not move up, nor the last down. With
+        `ProcNum` the list is the referrals of that procedure, as its window shows them: the one before or after is of the
+        same procedure.'
       parameters:
       - name: RefAttachNum
         in: path
@@ -67392,6 +68240,13 @@ paths:
                   enum:
                   - Up
                   - Down
+                ProcNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 1
+                  description: The procedure whose referrals the list shows; none, all of the patient's.
       responses:
         '200':
           description: The result.
@@ -80382,7 +81237,8 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: Puts a planned procedure on an active or inactive plan, with its priority (a treatment-priority definition).
-        A procedure on only inactive plans becomes inactive-planned (`TPi`).
+        A procedure on only inactive plans becomes inactive-planned (`TPi`). The program saves a plan's procedures together
+        (`saveTreatPlanEdit`).
   /treatplanattaches/{TreatPlanAttachNum}:
     get:
       operationId: getTreatPlanAttach
@@ -80450,7 +81306,7 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-      description: Changes the priority only.
+      description: Changes the priority only (several at once with `setTreatPlanPriorities`).
     delete:
       operationId: deleteTreatPlanAttach
       summary: Delete a treatment plan procedure.
@@ -80543,7 +81399,8 @@ paths:
       - Procedures
       x-since: '1.0'
       x-permission:
-      - TreatPlanEdit
+      - TPModule
+      - ChartModule
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -80551,7 +81408,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/TreatPlanCreate'
+              $ref: '#/components/schemas/TreatPlanNew'
       responses:
         '201':
           description: Created.
@@ -80576,8 +81433,280 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-      description: Creates an inactive plan for grouping alternative treatment. `Note` defaults to the practice's treatment
-        plan note and `TPType` to discount when the patient has a discount plan, insurance otherwise.
+      description: Creates an inactive plan, or with `MakeActive` the active one, with the procedures of `ProcNums`. `Heading`
+        defaults to "Inactive Treatment Plan" ("Active Treatment Plan" with `MakeActive`), `Note` to the practice's treatment
+        plan note and `TPType` to discount when the patient has a discount plan, insurance otherwise. The other fields are
+        a saved plan's and are refused here; `Save` makes a saved plan. The rules are those of `saveTreatPlanEdit`. Entered
+        in the security log.
+  /treatplans/MaintenanceCheck:
+    post:
+      operationId: runTreatPlansMaintenanceCheck
+      summary: Run one of the program's database maintenance checks of treatment plans, as Database Maintenance runs it.
+      tags:
+      - Procedures
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: '`Check` counts what it finds and writes nothing; `Fix` writes the fix. `TreatPlansInvalid`: patients with
+        two active plans, or a plan with another patient''s procedure, are synchronized (`synchronizeTreatPlans`) and links
+        to missing plans and procedures no longer planned are deleted. `TreatPlanAttachDuplicateProc`: a procedure linked
+        twice to a plan is linked once. `TreatPlanOrphanedProcTps`: rows of a missing saved plan get a plan "MISSING TREATMENT
+        PLAN" again. `CreateMissingActiveTPs`: patients with planned procedures and no active plan get one. The answer carries
+        the program''s log text.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Check
+              - Mode
+              properties:
+                Check:
+                  type: string
+                  enum:
+                  - TreatPlansInvalid
+                  - TreatPlanAttachDuplicateProc
+                  - TreatPlanOrphanedProcTps
+                  - CreateMissingActiveTPs
+                Mode:
+                  type: string
+                  enum:
+                  - Check
+                  - Fix
+                  description: The program's `DbmMode`.
+                Verbose:
+                  type: boolean
+                  default: false
+                  description: 'The program''s verbose log: a line even when nothing is found.'
+      responses:
+        '200':
+          description: What the check found or fixed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - Check
+                - Mode
+                - NumberFound
+                - Log
+                properties:
+                  Check:
+                    type: string
+                  Mode:
+                    type: string
+                  NumberFound:
+                    type: integer
+                  Log:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /treatplans/Priorities:
+    post:
+      operationId: setTreatPlanPriorities
+      summary: Set the priority of procedures on one or more plans of a patient.
+      tags:
+      - Procedures
+      x-since: '1.0'
+      x-permission:
+      - TPModule
+      - ChartModule
+      description: As a click in the priority list of the Treatment Plan or Chart module. Each plan with its own procedures;
+        one that is not on the plan any more is left out. On a saved plan the rows change, with `TreatPlanEdit` within its
+        date limit at the plan's `DateTP`, and not once it is signed (409 `plan_signed`). Every plan is checked before the
+        first write. The procedures follow the active plan.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              - Plans
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                Priority:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 0
+                  description: A treatment priority definition; null or 0 for none.
+                Plans:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: object
+                    required:
+                    - TreatPlanNum
+                    - ProcNums
+                    properties:
+                      TreatPlanNum:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                      ProcNums:
+                        type: array
+                        minItems: 1
+                        maxItems: 1000
+                        items:
+                          type: integer
+                          format: int64
+                          minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TreatPlansInStep'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /treatplans/ReplaceNotes:
+    post:
+      operationId: replaceTreatPlanNotes
+      summary: Put a new default note on the plans that have the old one.
+      tags:
+      - Procedures
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'For a changed practice default (`TreatmentPlanNote`): the note of every active and inactive plan, of all
+        patients, that equals `NoteOld` whatever its line ends. Saved plans keep theirs. `CountOnly` answers how many and
+        writes nothing. Entered in the security log once, with the number.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - NoteOld
+              properties:
+                NoteOld:
+                  type: string
+                NoteNew:
+                  type: string
+                  description: Required without `CountOnly`.
+                CountOnly:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - Count
+                properties:
+                  Count:
+                    type: integer
+                    description: The plans found; without `CountOnly` changed.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /treatplans/Synchronize:
+    post:
+      operationId: synchronizeTreatPlans
+      summary: Bring a patient's treatment plans in step with their procedures.
+      tags:
+      - Procedures
+      x-since: '1.0'
+      x-permission:
+      - TPModule
+      - ChartModule
+      description: 'What the program does each time the Treatment Plan or Chart module is read: one active plan (the first;
+        others become inactive), made when planned procedures need it; every planned procedure on it, and those on an appointment
+        or a planned appointment; the plan of unassigned procedures made and removed as needed; completed and deleted procedures
+        taken off the plans; each procedure''s priority from the active plan, and its discount plan amount in the plan''s
+        order. When all is in step it only reads (`Changed` false). It sends no refresh signal, and is not entered in the
+        security log. The other operations here that change a plan or its procedures end with the same.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TreatPlansInStep'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /treatplans/{TreatPlanNum}:
     get:
       operationId: getTreatPlan
@@ -80612,7 +81741,10 @@ paths:
       - Procedures
       x-since: '1.0'
       x-permission:
+      - TPModule
+      - ChartModule
       - TreatPlanEdit
+      - TreatPlanSign
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -80620,7 +81752,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/TreatPlanUpdate'
+              $ref: '#/components/schemas/TreatPlanChange'
       responses:
         '200':
           description: The updated item.
@@ -80639,14 +81771,22 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-      description: '`DateTP` changes only on saved plans. A signed saved plan''s contents cannot change; changing what the
-        signature covers (the note, the date, the signature texts) clears the signature.'
+      description: 'Changes only the fields sent. Of an active or inactive plan: `Heading`, `Note` and `TPType` (its procedures
+        with `saveTreatPlanEdit`); the heading of the plan of unassigned procedures cannot change (409 `unassigned_plan`).
+        Of a saved plan `DateTP`, `Heading`, `Note`, `ResponsParty`, `DocNum` and `UserNumPresenter`, as its edit window:
+        `TreatPlanEdit` within its date limit at the plan''s `DateTP`; for the heading alone `TreatPlanSign` is enough, and
+        a new `UserNumPresenter` (0: none) needs `TreatPlanPresenterEdit`. `DocNum` 0 detaches the stored copy. A saved plan
+        that the patient or the practice signed does not change (409 `plan_signed`); `ClearSignatures` empties both signatures,
+        typed names and dates first, in the same save. The plan as read is compared (`If-Match`), so a signature stored meanwhile
+        refuses the save. Entered in the security log.'
     delete:
       operationId: deleteTreatPlan
       summary: Delete a treatment plan.
@@ -80654,6 +81794,8 @@ paths:
       - Procedures
       x-since: '1.0'
       x-permission:
+      - TPModule
+      - ChartModule
       - TreatPlanEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
@@ -80672,7 +81814,11 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Deleting a saved plan deletes its rows; an active plan's procedures stay.
+      description: 'A saved plan goes with its rows, needs `TreatPlanEdit` within its date limit at the plan''s `DateTP`,
+        and is refused while the patient or the practice has signed it (409 `plan_signed`: clear the signature first). An
+        inactive plan goes with its links to procedures, which stay planned; one left on no plan goes to the plan of unassigned
+        procedures. Refused for the active plan (409 `active_plan`) and the plan of unassigned procedures (409 `unassigned_plan`).
+        Entered in the security log.'
     parameters:
     - name: TreatPlanNum
       in: path
@@ -80681,6 +81827,86 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /treatplans/{TreatPlanNum}/Edit:
+    post:
+      operationId: saveTreatPlanEdit
+      summary: Save an active or inactive plan with its procedures, and make it active.
+      tags:
+      - Procedures
+      x-since: '1.0'
+      x-permission:
+      - TPModule
+      - ChartModule
+      description: 'As the plan''s edit window saves: the heading, note and type, and `ProcNums`, all the procedures of the
+        plan. A procedure that stays keeps its priority; a new one has none; one left out comes off this plan. `MakeActive`
+        makes the plan active and the active one inactive ("Active Treatment Plan" is renamed "Inactive Treatment Plan").
+        On the active plan its procedures become planned (`TP`) and the patient''s others inactive-planned (`TPi`). Everything
+        is checked before the first write. 422 `not_planned` for a procedure that is not a planned one of the patient, and
+        422 `on_appointment` when the active plan would lack a procedure that is on an appointment or a planned one. 409 `plan_saved`
+        for a saved plan; the plan of unassigned procedures is saved only with `MakeActive` (409 `unassigned_plan`). Entered
+        in the security log.'
+      parameters:
+      - name: TreatPlanNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ProcNums
+              properties:
+                Heading:
+                  type: string
+                  maxLength: 255
+                  description: Not blank. Left out, it stays, but with `MakeActive` a plan the program named itself is named
+                    "Active Treatment Plan".
+                Note:
+                  type: string
+                TPType:
+                  $ref: '#/components/schemas/TreatPlanType'
+                MakeActive:
+                  type: boolean
+                  default: false
+                ProcNums:
+                  type: array
+                  uniqueItems: true
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TreatPlan'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
   /treatplans/{TreatPlanNum}/Save:
     post:
       operationId: saveTreatPlan
@@ -80689,11 +81915,15 @@ paths:
       - Procedures
       x-since: '1.0'
       x-permission:
+      - TPModule
       - TreatPlanEdit
-      description: Creates a saved plan with one row per procedure (all of the plan's, or those in `ProcNums`) in priority
+      description: 'Creates a saved plan with one row per procedure (all of the plan''s, or those in `ProcNums`) in priority
         order, copying the code, tooth, description and the amounts as currently estimated (fee, allowed fee, primary and
         secondary insurance, discount, tax, patient portion). If `ExpectedPatAmt` is given and the total patient portion differs,
-        nothing is saved (409 `plan_changed`), so a patient never signs amounts other than those shown.
+        nothing is saved (409 `plan_changed`), so a patient never signs amounts other than those shown. A client that works
+        the amounts out itself sends the rows it shows (`Rows`), and they are saved in that order: the description, amounts
+        and names as sent, the tooth, surface and code from the procedure as it is now, and the priority from the plan (none
+        for a procedure no longer on it). Such a row may be of a procedure completed meanwhile, but only of this patient.'
       parameters:
       - name: TreatPlanNum
         in: path
@@ -80724,6 +81954,13 @@ paths:
                     type: integer
                     format: int64
                   description: Only these procedures of the plan.
+                Rows:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    $ref: '#/components/schemas/TreatPlanRowShown'
+                  description: The rows as the client shows them, in order; not together with `ProcNums`.
                 ExpectedPatAmt:
                   type: number
                   x-money: true
@@ -80771,7 +82008,20 @@ paths:
         the note changed meanwhile (another signer at the same time), 409 `signature_changed`, and the plan is read and signed
         again. The practice''s signature needs a practice signature box on its treatment plan sheet. Sending no `Strokes`
         clears that signature. When the practice keeps signed plans as PDFs, one is archived to the patient''s documents.
-        A patient signs a saved plan with `patient/me/treatmentplans/{TreatPlanNum}/Sign`, which uses this.'
+        A patient signs a saved plan with `patient/me/treatmentplans/{TreatPlanNum}/Sign`, which uses this. A plan the patient
+        declined is not signed (409 `declined`). A patient''s new signature chooses the plan, wherever it is made: the patient''s
+        other open saved plans are declined for it, and the plan it was saved from becomes the active one.
+
+        A client with a signature window sends the boxes it saves, `Patient`, `Practice` or both, in place of `Signer` and
+        its fields: a box left out is not touched. When a typed name changes, a signature not made again is stored again so
+        that it stays valid; one from a signature pad cannot be (409 `other_signature_topaz`). A box that the practice''s
+        sheet restricts to providers needs a user who is one, and an electronic signature a box that allows it. Another person
+        signs with their own session. `ExpectedKeyText` and an `If-Match` make sure that the plan is as the window read it.
+        A copy that cannot be stored never undoes the signature; the answer''s `ArchiveProblem` says so. Nor does a choice
+        that cannot be completed: the answer is still 200, with what was done, and `ChoiceProblem` says what is left. When
+        only the plan it was saved from is not active, make that one active (`saveTreatPlanEdit` with `MakeActive`). When
+        other open plans are not declined, clear the signature (`updateTreatPlan` with `ClearSignatures`) and have the patient
+        sign again: the new signature does what is left. No other operation declines a plan.'
       parameters:
       - name: TreatPlanNum
         in: path
@@ -80781,6 +82031,13 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+        description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
+          it has changed since.
       requestBody:
         required: true
         content:
@@ -80793,7 +82050,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TreatPlan'
+                $ref: '#/components/schemas/TreatPlanSigned'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -80806,6 +82063,8 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
   /ucums:
@@ -88072,11 +89331,13 @@ paths:
         \ declined yet;\n- the plan this option was saved from, the one active or inactive plan holding its procedures, becomes\n\
         \  the Active plan as the client's Make Active does (the Active plan before it becomes Inactive). When no\n  single\
         \ plan holds them, the Active plan is left as it is.\nThe answer names the plans declined (`DeclinedTreatPlanNums`),\
-        \ the earlier choices changed\n(`ChangedTreatPlanNums`) and the plan made Active (`ActiveTreatPlanNum`).\n\nSigning\
-        \ is what a self-schedule release waits for (`/scheduling/releases`), and only the chosen option\ncounts: a procedure\
-        \ on a declined option is never offered. Every release of the patient waiting only on\nthe signature opens (`scheduling.release.opened`),\
-        \ and the rule set's automatic release\nrules (`Releases.AutoRules`) run on the plan's procedures. The answer lists\
-        \ the releases now open\n(`OpenReleaseNums`), so the application can go straight to booking them.\n"
+        \ the earlier choices changed\n(`ChangedTreatPlanNums`) and the plan made Active (`ActiveTreatPlanNum`). When one\
+        \ of these steps cannot be\ncompleted, the plan is signed all the same: the answer names what was done, and the office\
+        \ gets a task that\nsays what is left.\n\nSigning is what a self-schedule release waits for (`/scheduling/releases`),\
+        \ and only the chosen option\ncounts: a procedure on a declined option is never offered. Every release of the patient\
+        \ waiting only on\nthe signature opens (`scheduling.release.opened`), and the rule set's automatic release\nrules\
+        \ (`Releases.AutoRules`) run on the plan's procedures. The answer lists the releases now open\n(`OpenReleaseNums`),\
+        \ so the application can go straight to booking them.\n"
       tags:
       - PatientMe
       x-since: '1.0'
@@ -97728,13 +98989,16 @@ paths:
         \ and a person sees only a claim software cannot finish. Both jobs: one per practice (category\n`Claims`, `BillingWrite`\
         \ true, `AllowsMultiple` false, no settings), made enabled by the implementation when it\nlists the feature; not deletable\
         \ (`409` `job_required`). While the program owns the area (its setting Legacy\nOpen Dental claims on, or not yet in\
-        \ the program) each pass does nothing and is recorded as skipped, not as\nmissed. A claim another user holds open\
-        \ in Edit Claim (the program's record lock) is skipped and taken up at\nthe next run. Both act as the job's acting\
-        \ user (`ActsAsUserNum`). An implementation may make its own user for\nthem when it is installed (hidden from the\
-        \ program's sign-in list, with a password nobody holds, in a group\nholding only the permissions these jobs use) and\
-        \ set it as the acting user of a job that has none; it never\nreplaces one a person chose, and that one user is accepted\
-        \ as an acting user although hidden. With no acting\nuser a run makes and sends nothing: its item is `Skipped` with\
-        \ reason `NeedsPerson` (the run is not failed),\nand a `NeedsPerson` alert asks for a user.\n- *`ClaimCreation`:*\
+        \ the program) each pass does nothing and is recorded as skipped, not as\nmissed. **While the program only sends**\
+        \ (feature `ClaimsLegacySending` on `/claims`, decision 2026-12-23: the setting on, and\n`ClaimsLegacySendingOnly`\
+        \ in the program), `ClaimCreation` runs, and `ClaimSubmission` sends nothing, holds nothing and\nraises no alert for\
+        \ a claim waiting to send, but releases the claims whose seat is done and keeps their alerts.\nA claim another user\
+        \ holds open in Edit Claim (the program's record lock) is skipped and taken up at\nthe next run. Both act as the job's\
+        \ acting user (`ActsAsUserNum`). An implementation may make its own user for\nthem when it is installed (hidden from\
+        \ the program's sign-in list, with a password nobody holds, in a group\nholding only the permissions these jobs use)\
+        \ and set it as the acting user of a job that has none; it never\nreplaces one a person chose, and that one user is\
+        \ accepted as an acting user although hidden. With no acting\nuser a run makes and sends nothing: its item is `Skipped`\
+        \ with reason `NeedsPerson` (the run is not failed),\nand a `NeedsPerson` alert asks for a user.\n- *`ClaimCreation`:*\
         \ daily at the practice's time, the program's setting `ClaimCreationTime` (`forksetting`) (`HH:mm:ss`,\n  19:00:00\
         \ when it is not set; `TriggerFrom` `Practice`, read before each scheduling decision, edited in the\n  program's setup;\
         \ a value that is not a time raises the `NeedsPerson` alert `claim_creation_time_invalid`,\n  resolved when it is\
@@ -98936,9 +100200,12 @@ paths:
         \ resolved when it is posted or finalized; - an unpaid-claim follow-up (`unpaid_claim.<ClaimNum>`, `OpenTask` with\
         \ the staff task, or `OpenClaim`); resolved\n  when the claim is received or its task is done;\n- a procedure whose\
         \ attachments wait for its provider (`attachments_needed.<ProcNum>`, `CompleteAttachments`,\n  `For` the procedure's\
-        \ provider); resolved when the provider completes them (`completeProcedureAttachments`);\n- an intervention a payer's\
-        \ site asks for (`OpenIntervention`) and a payer's setup to fix (`OpenPayer`), whose\n  `Resource` names the intervention\
-        \ or the payer."
+        \ provider); resolved when the provider completes them (`completeProcedureAttachments`);\n- claims the program may\
+        \ have sent (`claim_legacy_send_unknown.<LegacySendNum>`, `OpenClaim` with the send's first claim,\n  its others in\
+        \ `References`; feature `ClaimsLegacySending` on `/claims`): a person looks with the payer or the\n  clearinghouse\
+        \ and settles it (`settleLegacyClaimSend`); resolved when it is settled, by a person or by evidence;\n- an intervention\
+        \ a payer's site asks for (`OpenIntervention`) and a payer's setup to fix (`OpenPayer`), whose\n  `Resource` names\
+        \ the intervention or the payer."
       tags:
       - Workflow alerts
       x-since: '1.0'
@@ -113213,6 +114480,16 @@ components:
           - type: 'null'
           readOnly: true
           x-computed: true
+        LegacySend:
+          description: 'Feature `ClaimsLegacySending` (decision 2026-12-23). The claim''s latest send by the Open PMS program
+            through its own connections (`beginLegacyClaimSend`), whatever became of it; null for a claim never sent that
+            way. While its `State` is `Sending` or `Unknown` the claim is not sent, changed or deleted (`409` `claim_being_sent`),
+            and `ClaimStatus` is what it was before. Not a column: the implementation keeps the sends in its own records.'
+          oneOf:
+          - $ref: '#/components/schemas/ClaimLegacySend'
+          - type: 'null'
+          readOnly: true
+          x-computed: true
       x-key: ClaimNum
       x-excluded-fields:
       - AttachedImages
@@ -113220,8 +114497,11 @@ components:
       - SecurityHash
     ClaimAnswers:
       type: object
-      description: Answers to the questions a claims operation asked with `409` `question`, by the question's `code`, each
-        one of the question's `choices`. A question answered here is not asked again; one not answered is.
+      description: 'Answers to the questions a claims operation asked with `409` `question`, by the question''s `code`, each
+        one of the question''s `choices`. A question answered here is not asked again; one not answered is. While the program
+        sends (feature `ClaimsLegacySending`), `Send` for `next_insurance_claims` and `primary_claims` does what `Print` does:
+        the claims are set waiting to send and computed again, and the client sends them, the question''s `claimNums`, with
+        a `beginLegacyClaimSend` of their own. `icd9_codes` is then not asked: the program asks it before it sends.'
       additionalProperties:
         type: string
         maxLength: 100
@@ -114479,6 +115759,76 @@ components:
             items:
               $ref: '#/components/schemas/ClaimFormItem'
             description: By `ClaimFormItemNum`.
+    ClaimLegacySend:
+      type: object
+      description: A claim's latest send by the program. Feature `ClaimsLegacySending` (decision 2026-12-23).
+      required:
+      - LegacySendNum
+      - State
+      - DateTimeBegun
+      - DateTimeExpected
+      - UserNum
+      - ComputerName
+      - IsResend
+      properties:
+        LegacySendNum:
+          type: integer
+          format: int64
+        State:
+          $ref: '#/components/schemas/LegacySendState'
+        DateTimeBegun:
+          type: string
+          format: date-time
+        DateTimeExpected:
+          type: string
+          format: date-time
+          description: Until then a result is awaited; after it the send is `Unknown`.
+        DateTimeSettled:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        SettledBy:
+          type:
+          - string
+          - 'null'
+          enum:
+          - Result
+          - Evidence
+          - Person
+          - Interrupted
+          - null
+          description: 'How it was settled: the program''s result; an acknowledgment, 277, ERA or payment; a person; or `Interrupted`,
+            a begin that was never answered, so that nothing went.'
+        UserNum:
+          type: integer
+          format: int64
+          description: Who began it.
+        UserName:
+          type:
+          - string
+          - 'null'
+        ComputerName:
+          type: string
+        ClearinghouseNum:
+          type: integer
+          format: int64
+        BatchNumber:
+          type: integer
+        EtransNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The claim's transaction; null once it was removed (`NotSent`).
+        IsResend:
+          type: boolean
+        Reason:
+          type:
+          - string
+          - 'null'
+          description: Why it did not go, or is not known.
+      x-core: true
     ClaimList:
       type: object
       required:
@@ -116894,7 +118244,8 @@ components:
             ClaimsQueued:
               type: integer
               minimum: 0
-              description: Claims waiting to be sent or held in the API.
+              description: Claims waiting to be sent or held in the API; with the feature `ClaimsLegacySending`, only those
+                waiting for their procedures' seat.
             DeliveriesOpen:
               type: integer
               minimum: 0
@@ -116902,6 +118253,21 @@ components:
             ImportsRunning:
               type: boolean
               description: An ERA posting or report import is running.
+            LegacySendsOpen:
+              type: integer
+              minimum: 0
+              description: Sends of the program under way, or of which nobody knows whether they went (`ClaimLegacySend` `State`
+                `Sending` or `Unknown`). Feature `ClaimsLegacySending`.
+        SendingOnly:
+          type: boolean
+          description: '`forksetting` has `ClaimsLegacySendingOnly` = `1`: with `LegacyProgram` true the API owns the area
+            and the program sends. Feature `ClaimsLegacySending` (decision 2026-12-23).'
+        OlderProgramComputers:
+          type: array
+          description: The computers running a program that does not know the second row, for which the area answers `409`
+            `older_program_running`; empty when there are none, or while the area is not divided this way.
+          items:
+            type: string
       x-core: true
     Clearinghouse:
       type: object
@@ -118095,7 +119461,10 @@ components:
 
         evidence and version are still recorded and the recent-claims check still looks, but a failed part waits for a
 
-        person (`retryClearinghouseDelivery`), as before, and `WaitingFor` is null on it.
+        person (`retryClearinghouseDelivery`), as before, and `WaitingFor` is null on it. The same holds while the API owns
+        the area
+
+        and the program sends (`getClaimsOwner`, `SendingOnly`).
 
         '
       enum:
@@ -150231,6 +151600,226 @@ components:
           type: boolean
           description: As this gets more sophisticated, we will use this field to mark some phrases obsolete instead of just
             deleting them outright. That way, translators will still have access to them. For now, this is not used at all
+    LegacyClaimSend:
+      type: object
+      description: 'One batch the program sends through its own connection. Feature `ClaimsLegacySending` (decision 2026-12-23).
+        Kept in the implementation''s own records: numbers, names of users and computers, and times.'
+      required:
+      - LegacySendNum
+      - State
+      - ClearinghouseNum
+      - BatchNumber
+      - Context
+      - IsResend
+      - UserNum
+      - ComputerName
+      - DateTimeBegun
+      - DateTimeExpected
+      - Claims
+      properties:
+        LegacySendNum:
+          type: integer
+          format: int64
+        State:
+          $ref: '#/components/schemas/LegacySendState'
+        ClearinghouseNum:
+          type: integer
+          format: int64
+        BatchNumber:
+          type: integer
+          description: The clearinghouse's batch number for the file (1 to 999).
+        Context:
+          type: string
+          enum:
+          - SendClaims
+          - EditClaim
+          - Predetermination
+        IsResend:
+          type: boolean
+        UserNum:
+          type: integer
+          format: int64
+        UserName:
+          type:
+          - string
+          - 'null'
+        ComputerName:
+          type: string
+        DateTimeBegun:
+          type: string
+          format: date-time
+        DateTimeExpected:
+          type: string
+          format: date-time
+          description: Fifteen minutes later unless the practice set another time (`Workflow.LegacySend.ExpectedMinutes`).
+        HandedOver:
+          type:
+          - string
+          - 'null'
+          enum:
+          - Answered
+          - FileWritten
+          - ProgramStarted
+          - null
+        HasMessageText:
+          type: boolean
+          description: Whether what went out is stored.
+        Claims:
+          type: array
+          description: In the batch's order.
+          items:
+            type: object
+            required:
+            - ClaimNum
+            - State
+            properties:
+              ClaimNum:
+                type: integer
+                format: int64
+              PatNum:
+                type: integer
+                format: int64
+              State:
+                $ref: '#/components/schemas/LegacySendState'
+              EtransNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              SecDateTEdit:
+                type:
+                - string
+                - 'null'
+                format: date-time
+                description: The claim's stamp now, for the window that has it open; null for a claim that is gone.
+              DateTimeSettled:
+                type:
+                - string
+                - 'null'
+                format: date-time
+              SettledBy:
+                type:
+                - string
+                - 'null'
+                enum:
+                - Result
+                - Evidence
+                - Person
+                - Interrupted
+                - null
+              Reason:
+                type:
+                - string
+                - 'null'
+        NextInsuranceClaimNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 'From `finishLegacyClaimSend` and `settleLegacyClaimSend`: the next insurance''s claims set waiting
+            for the answer `Send` or `Print`, which the client now sends or prints. Empty otherwise.'
+        References:
+          type: array
+          description: The claims and their patients, named for the caller as alerts' references are.
+          items:
+            $ref: '#/components/schemas/RecordReference'
+      x-core: true
+    LegacyClaimSendList:
+      type: object
+      required:
+      - Items
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LegacyClaimSend'
+        ServerDateTime:
+          $ref: '#/components/schemas/ServerDateTime'
+      x-core: true
+    LegacyRequest:
+      type: object
+      description: A request of one of the program's own connections, and what was recorded of it. Feature `ClaimsLegacySending`.
+      required:
+      - LegacyRequestNum
+      - Kind
+      - State
+      - DateTimeExpected
+      properties:
+        LegacyRequestNum:
+          type: integer
+          format: int64
+        Kind:
+          $ref: '#/components/schemas/LegacyRequestKind'
+        State:
+          type: string
+          enum:
+          - Waiting
+          - Answered
+          - Failed
+        DateTimeExpected:
+          type: string
+          format: date-time
+        BatchNumber:
+          type:
+          - integer
+          - 'null'
+        EtransNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The request's row, or the answer's where the program keeps only that; null when none is kept.
+        AckEtransNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The answer's row.
+        AckEtype:
+          type:
+          - string
+          - 'null'
+          description: What the answer is, an `etrans` `Etype`.
+        Note:
+          type:
+          - string
+          - 'null'
+          description: The request's note, as recorded.
+        Error:
+          type:
+          - string
+          - 'null'
+          description: What the program shows as the error; null for a good answer.
+      x-core: true
+    LegacyRequestKind:
+      type: string
+      enum:
+      - ClaimValidation
+      - Eligibility270
+      description: The requests of the program's own connections that are not a claim's send. Feature `ClaimsLegacySending`.
+        Those of Canada's network will be added when it is served.
+      x-core: true
+    LegacySendResult:
+      type: string
+      enum:
+      - Sent
+      - NotSent
+      - Unknown
+      description: '`Sent`: the receiver has the claims, as far as the connection can say. `NotSent`: it cannot have them.
+        `Unknown`: nobody knows. Feature `ClaimsLegacySending`.'
+      x-core: true
+    LegacySendState:
+      type: string
+      enum:
+      - Sending
+      - Unknown
+      - Sent
+      - NotSent
+      description: 'Feature `ClaimsLegacySending`. `Sending`: begun, its result awaited until `DateTimeExpected`. `Unknown`:
+        the program could not tell, or no result came by then; a person or evidence settles it. `Sent`, `NotSent`: settled.
+        A send of several claims is `Sending` or `Unknown` while one of its claims is, then `Sent` when one of them went.'
+      x-core: true
     Letter:
       type: object
       description: A simple letter template with its body text, used to write letters to patients.
@@ -158423,6 +160012,19 @@ components:
             type: integer
             format: int64
           description: The patients whose e-mail address another chart holds.
+      x-core: true
+    PatientImageFolder:
+      type: object
+      required:
+      - PatNum
+      - ImageFolder
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        ImageFolder:
+          type: string
+          description: The folder's name, without the folder of its first letter it is in.
       x-core: true
     PatientLink:
       type: object
@@ -168980,6 +170582,7 @@ components:
           format: int32
           description: The order of this proc within its tp. This is set when the tp is first created and can't be changed.
             Drastically simplifies loading the tp
+          readOnly: true
         Priority:
           type:
           - integer
@@ -169067,6 +170670,7 @@ components:
           x-money: true
           description: Holds the Sales Tax estimate for this procedure. Used to review history when being reviewed by accounting.
             In the Treatment Plan, this represents an estimate and a record for pre-payments
+          readOnly: true
         ProvNum:
           type:
           - integer
@@ -169074,12 +170678,14 @@ components:
           format: int64
           x-references: provider.ProvNum
           description: FK to provider.ProvNum. Holds the ProvNum for this procedure's provider
+          readOnly: true
         DateTP:
           type:
           - string
           - 'null'
           format: date
           description: Holds the DateTP for this procedure
+          readOnly: true
         ClinicNum:
           type:
           - integer
@@ -169087,9 +170693,11 @@ components:
           format: int64
           x-references: clinic.ClinicNum
           description: FK to clinic.ClinicNum. Holds the ClinicNum for this procedure's clinic
+          readOnly: true
         CatPercUCR:
           type: number
           description: The UCR fee for the procedure. Cannot be changed by the user
+          readOnly: true
       x-key: ProcTPNum
     ProcTPCreate:
       type: object
@@ -169111,11 +170719,6 @@ components:
           x-references: patient.PatNum
           description: FK to patient.PatNum
           x-write-once: true
-        ItemOrder:
-          type: integer
-          format: int32
-          description: The order of this proc within its tp. This is set when the tp is first created and can't be changed.
-            Drastically simplifies loading the tp
         Priority:
           type:
           - integer
@@ -169173,34 +170776,6 @@ components:
           x-money: true
           description: The amount primary insurance allows. Should be the exact amount in the FormClaimProc allowed amount
             field. May be either the PPO fee or the out of network allowed fee
-        TaxAmt:
-          type: number
-          x-money: true
-          description: Holds the Sales Tax estimate for this procedure. Used to review history when being reviewed by accounting.
-            In the Treatment Plan, this represents an estimate and a record for pre-payments
-        ProvNum:
-          type:
-          - integer
-          - 'null'
-          format: int64
-          x-references: provider.ProvNum
-          description: FK to provider.ProvNum. Holds the ProvNum for this procedure's provider
-        DateTP:
-          type:
-          - string
-          - 'null'
-          format: date
-          description: Holds the DateTP for this procedure
-        ClinicNum:
-          type:
-          - integer
-          - 'null'
-          format: int64
-          x-references: clinic.ClinicNum
-          description: FK to clinic.ClinicNum. Holds the ClinicNum for this procedure's clinic
-        CatPercUCR:
-          type: number
-          description: The UCR fee for the procedure. Cannot be changed by the user
       required:
       - TreatPlanNum
       - PatNum
@@ -169224,11 +170799,6 @@ components:
       description: The ProcTP fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        ItemOrder:
-          type: integer
-          format: int32
-          description: The order of this proc within its tp. This is set when the tp is first created and can't be changed.
-            Drastically simplifies loading the tp
         Priority:
           type:
           - integer
@@ -169286,34 +170856,6 @@ components:
           x-money: true
           description: The amount primary insurance allows. Should be the exact amount in the FormClaimProc allowed amount
             field. May be either the PPO fee or the out of network allowed fee
-        TaxAmt:
-          type: number
-          x-money: true
-          description: Holds the Sales Tax estimate for this procedure. Used to review history when being reviewed by accounting.
-            In the Treatment Plan, this represents an estimate and a record for pre-payments
-        ProvNum:
-          type:
-          - integer
-          - 'null'
-          format: int64
-          x-references: provider.ProvNum
-          description: FK to provider.ProvNum. Holds the ProvNum for this procedure's provider
-        DateTP:
-          type:
-          - string
-          - 'null'
-          format: date
-          description: Holds the DateTP for this procedure
-        ClinicNum:
-          type:
-          - integer
-          - 'null'
-          format: int64
-          x-references: clinic.ClinicNum
-          description: FK to clinic.ClinicNum. Holds the ClinicNum for this procedure's clinic
-        CatPercUCR:
-          type: number
-          description: The UCR fee for the procedure. Cannot be changed by the user
     ProcUnitQtyType:
       type: string
       enum:
@@ -188252,7 +189794,10 @@ components:
         D0150, D0180; cleanings D1110, D1120, D4910; fluoride and sealants D1206, D1208, D1351; crowns D2710-D2799; scaling
         and root planing D4341, D4342). `Workflow` also holds `Workflow.Reminders.DirectionsLink` (Text, an `https://` address
         or empty, changed with `WorkflowSetup`): the link an appointment reminder gives for directions to the practice, a
-        maps search for the practice''s name and address when empty (decision 2026-12-20).'
+        maps search for the practice''s name and address when empty (decision 2026-12-20). `Workflow` holds too `Workflow.LegacySend.ExpectedMinutes`
+        (an `Integer` of minutes, 1 to 1440, default 15, changed with `WorkflowSetup`; feature `ClaimsLegacySending` on `/claims`):
+        how long after `beginLegacyClaimSend` the program''s result is awaited before the send counts as not known (decision
+        2026-12-23).'
     SystemSubscription:
       type: object
       required:
@@ -190800,6 +192345,7 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
+          x-write-once: true
         DateTP:
           type:
           - string
@@ -190902,9 +192448,11 @@ components:
         SignatureText:
           type: string
           description: The typed name of the person who signed the treatplan
+          readOnly: true
         SignaturePracticeText:
           type: string
           description: The typed name of the person who signed the practice signature
+          readOnly: true
         MobileAppDeviceNum:
           type:
           - integer
@@ -190912,6 +192460,22 @@ components:
           format: int64
           description: FK to MobileAppDevice
           readOnly: true
+        DateTDeclined:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: When the patient declined this saved plan by signing another; null for a plan not declined.
+          readOnly: true
+          x-computed: true
+        TreatPlanNumChosen:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The plan the patient signed instead of this declined one. That plan may be deleted since.
+          readOnly: true
+          x-computed: true
       x-key: TreatPlanNum
     TreatPlanAttach:
       type: object
@@ -191008,6 +192572,16 @@ components:
           x-references: definition.DefNum
           description: FK to definition.DefNum, which contains the text of the priority. Identical to Procedure.Priority but
             used to allow different priorities for the same procedure depending on which TP it is a part of
+    TreatPlanChange:
+      allOf:
+      - $ref: '#/components/schemas/TreatPlanUpdate'
+      - type: object
+        properties:
+          ClearSignatures:
+            type: boolean
+            default: false
+            description: 'Of a saved plan: empties both signatures with their typed names and dates before the other changes.'
+      x-core: true
     TreatPlanCreate:
       type: object
       description: Fields for a new TreatPlan.
@@ -191019,6 +192593,7 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
+          x-write-once: true
         DateTP:
           type:
           - string
@@ -191060,12 +192635,6 @@ components:
           - $ref: '#/components/schemas/TreatPlanType'
           description: Determines the type of insurance this treatment plan was saved with. Used for displaying proper information
             when loading
-        SignatureText:
-          type: string
-          description: The typed name of the person who signed the treatplan
-        SignaturePracticeText:
-          type: string
-          description: The typed name of the person who signed the practice signature
       required:
       - PatNum
     TreatPlanList:
@@ -191083,17 +192652,145 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    TreatPlanNew:
+      allOf:
+      - $ref: '#/components/schemas/TreatPlanCreate'
+      - type: object
+        properties:
+          ProcNums:
+            type: array
+            uniqueItems: true
+            maxItems: 1000
+            items:
+              type: integer
+              format: int64
+              minimum: 1
+            description: The planned procedures of the plan.
+          MakeActive:
+            type: boolean
+            default: false
+      x-core: true
+    TreatPlanRowShown:
+      type: object
+      description: A row of a plan as the client shows it. Amounts are stored to the cent.
+      required:
+      - ProcNum
+      - Descript
+      - FeeAmt
+      - PatAmt
+      properties:
+        ProcNum:
+          type: integer
+          format: int64
+          minimum: 1
+        Descript:
+          type: string
+        FeeAmt:
+          type: number
+          x-money: true
+        PriInsAmt:
+          type: number
+          x-money: true
+          default: 0
+        SecInsAmt:
+          type: number
+          x-money: true
+          default: 0
+        Discount:
+          type: number
+          x-money: true
+          default: 0
+        PatAmt:
+          type: number
+          x-money: true
+        Prognosis:
+          type: string
+          default: ''
+        Dx:
+          type: string
+          default: ''
+        ProcAbbr:
+          type: string
+          default: ''
+          maxLength: 50
+        FeeAllowed:
+          type: number
+          x-money: true
+          default: -1
+          description: '-1: none.'
+        TaxAmt:
+          type: number
+          x-money: true
+          default: 0
+        ProvNum:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The procedure's when left out, as the next two.
+        DateTP:
+          type: string
+          format: date
+        ClinicNum:
+          type: integer
+          format: int64
+          minimum: 0
+        CatPercUCR:
+          type: number
+          x-money: true
+          default: 0
+      x-core: true
+    TreatPlanSignBox:
+      type: object
+      description: What was done in one signature box. At most one of `Strokes`, `Digital`, `Topaz` and `Clear`; none leaves
+        the signature and changes the typed name alone.
+      properties:
+        SignatureText:
+          type: string
+          maxLength: 255
+          description: The typed name; left out, it stays.
+        Strokes:
+          $ref: '#/components/schemas/TreatPlanStrokes'
+        BoxWidth:
+          type: number
+          exclusiveMinimum: 0
+          description: Width of the box the strokes were drawn in.
+        BoxHeight:
+          type: number
+          exclusiveMinimum: 0
+        Digital:
+          type: boolean
+          default: false
+          description: 'An electronic signature of the signed-in user: the server writes who and when.'
+        Topaz:
+          type: object
+          description: A signature pad's own encrypted text, which the server cannot open.
+          required:
+          - Signature
+          - KeyText
+          properties:
+            Signature:
+              type: string
+              minLength: 1
+              maxLength: 65535
+              pattern: ^[0-9A-Fa-f\\s]+$
+            KeyText:
+              type: string
+              description: The 16 characters the pad encrypted with, in base 64. They must be those of the plan as this call
+                leaves it (409 `plan_changed`).
+        Clear:
+          type: boolean
+          default: false
+      x-core: true
     TreatPlanSignature:
       type: object
-      required:
-      - Signer
+      description: Either `Signer` with its fields, for one box, or `Patient` and `Practice`.
       properties:
         Signer:
           type: string
           enum:
           - Patient
           - Practice
-          description: Whose signature box.
+          description: Whose signature box. Required without `Patient` or `Practice`.
         Strokes:
           type: array
           description: The pen strokes, each a list of points in the box given; none clears the signature.
@@ -191115,6 +192812,10 @@ components:
         SignatureText:
           type: string
           description: The signer's typed name.
+        Patient:
+          $ref: '#/components/schemas/TreatPlanSignBox'
+        Practice:
+          $ref: '#/components/schemas/TreatPlanSignBox'
         ResponsParty:
           type:
           - integer
@@ -191124,6 +192825,52 @@ components:
         ExpectedPatAmt:
           type: number
           x-money: true
+        ExpectedKeyText:
+          type: string
+          description: 'The 16 characters the plan as the client read it is bound to, in base 64: when they are no longer
+            the plan''s, 409 `plan_changed`.'
+        Pdf:
+          type: string
+          format: byte
+          description: The practice's own copy of the plan as signed, a PDF, stored in place of the server's in every image
+            category for treatment plans.
+      x-core: true
+    TreatPlanSigned:
+      allOf:
+      - $ref: '#/components/schemas/TreatPlan'
+      - type: object
+        description: The plan (the `ETag` is the plan's), with what the signature did.
+        properties:
+          ArchiveProblem:
+            type:
+            - string
+            - 'null'
+            description: Why no copy was stored, for staff; the plan is signed all the same.
+          ChoiceProblem:
+            type:
+            - string
+            - 'null'
+            description: What of the patient's choice was not completed and how to finish it, for staff; it names no patient.
+              The plan is signed all the same.
+          DeclinedTreatPlanNums:
+            type: array
+            items:
+              type: integer
+              format: int64
+            description: The other open plans this signature declined, also when not all could be.
+          ChangedTreatPlanNums:
+            type: array
+            items:
+              type: integer
+              format: int64
+            description: Plans signed earlier that the patient changed for this one.
+          ActiveTreatPlanNum:
+            type:
+            - integer
+            - 'null'
+            format: int64
+            description: The plan it was saved from, now active; null when the patient did not sign, when no single plan has
+              its procedures, or with a `ChoiceProblem` about it.
       x-core: true
     TreatPlanStatus:
       type: string
@@ -191136,6 +192883,18 @@ components:
         Active: 1
         Inactive: 2
       description: 0 - Saved, 1 - Active, 2 - Inactive
+    TreatPlanStrokes:
+      type: array
+      description: The pen strokes, each a list of points in the box given.
+      items:
+        type: array
+        items:
+          type: array
+          minItems: 2
+          maxItems: 2
+          items:
+            type: number
+      x-core: true
     TreatPlanType:
       type: string
       enum:
@@ -191150,13 +192909,6 @@ components:
       description: The TreatPlan fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        PatNum:
-          type:
-          - integer
-          - 'null'
-          format: int64
-          x-references: patient.PatNum
-          description: FK to patient.PatNum
         DateTP:
           type:
           - string
@@ -191198,12 +192950,29 @@ components:
           - $ref: '#/components/schemas/TreatPlanType'
           description: Determines the type of insurance this treatment plan was saved with. Used for displaying proper information
             when loading
-        SignatureText:
-          type: string
-          description: The typed name of the person who signed the treatplan
-        SignaturePracticeText:
-          type: string
-          description: The typed name of the person who signed the practice signature
+    TreatPlansInStep:
+      type: object
+      required:
+      - Changed
+      - ActiveTreatPlanNum
+      - UnassignedTreatPlanNum
+      properties:
+        Changed:
+          type: boolean
+          description: Whether anything was written.
+        ActiveTreatPlanNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The patient's active plan.
+        UnassignedTreatPlanNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The plan of planned procedures on no other plan.
+      x-core: true
     TreatmentArea:
       type: string
       enum:

@@ -1442,7 +1442,10 @@ secondary, and a person sees only a claim software cannot finish. Both jobs: one
 `Claims`, `BillingWrite` true, `AllowsMultiple` false, no settings), made enabled by the implementation when it
 lists the feature; not deletable (`409` `job_required`). While the program owns the area (its setting Legacy
 Open Dental claims on, or not yet in the program) each pass does nothing and is recorded as skipped, not as
-missed. A claim another user holds open in Edit Claim (the program's record lock) is skipped and taken up at
+missed. **While the program only sends** (feature `ClaimsLegacySending` on `/claims`, decision 2026-12-23: the setting on, and
+`ClaimsLegacySendingOnly` in the program), `ClaimCreation` runs, and `ClaimSubmission` sends nothing, holds nothing and
+raises no alert for a claim waiting to send, but releases the claims whose seat is done and keeps their alerts.
+A claim another user holds open in Edit Claim (the program's record lock) is skipped and taken up at
 the next run. Both act as the job's acting user (`ActsAsUserNum`). An implementation may make its own user for
 them when it is installed (hidden from the program's sign-in list, with a password nobody holds, in a group
 holding only the permissions these jobs use) and set it as the acting user of a job that has none; it never

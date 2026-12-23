@@ -2053,7 +2053,8 @@ components:
         while the Open PMS program's setting **Legacy Open Dental claims** (`ClaimsLegacyProgram`, `forksetting`) is off. While it is
         on, or the program has no such preference yet, the program owns the claims area and its sending: the class,
         evidence and version are still recorded and the recent-claims check still looks, but a failed part waits for a
-        person (`retryClearinghouseDelivery`), as before, and `WaitingFor` is null on it.
+        person (`retryClearinghouseDelivery`), as before, and `WaitingFor` is null on it. The same holds while the API owns the area
+        and the program sends (`getClaimsOwner`, `SendingOnly`).
       enum: [SiteDown, WorkflowFault, WorkerFault, Undecided, NeedsPerson, PayerRefused, MayBeWithPayer]
     ClearinghouseFailureEvidence:
       type: object

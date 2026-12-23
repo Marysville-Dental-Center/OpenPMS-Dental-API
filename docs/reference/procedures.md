@@ -1537,9 +1537,9 @@ Operation: `getProcTP` · since 1.0 · permission: `TPModule`
 
 **Update a saved treatment plan row: only the fields sent change.**
 
-Only while the plan is not signed. Changing amounts needs `ProcTPEditFee`.
+Changes only the fields sent, within the date limit of `TreatPlanEdit` at the plan's `DateTP`, and only while neither the patient nor the practice has signed the plan (409 `plan_signed`). A new `FeeAmt` needs `ProcTPEditFee` too. No other amount follows one that changes. `FeeAllowed` -1 is none. Entered in the security log.
 
-Operation: `updateProcTP` · since 1.0 · permission: `TreatPlanEdit` or `ProcTPEditFee`
+Operation: `updateProcTP` · since 1.0 · permission: `TreatPlanEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1563,7 +1563,7 @@ Request body (`application/json`): [ProcTPUpdate](#proctpupdate)
 
 **Delete a saved treatment plan row.**
 
-Only while the plan is not signed.
+Within the date limit of `TreatPlanEdit` at the plan's `DateTP`, and only while the plan is not signed (409 `plan_signed`). Entered in the security log.
 
 Operation: `deleteProcTP` · since 1.0 · permission: `TreatPlanEdit`
 
@@ -1741,7 +1741,7 @@ Operation: `listTreatPlanAttaches` · since 1.0 · permission: `TPModule`
 
 **Create a treatment plan procedure.**
 
-Puts a planned procedure on an active or inactive plan, with its priority (a treatment-priority definition). A procedure on only inactive plans becomes inactive-planned (`TPi`).
+Puts a planned procedure on an active or inactive plan, with its priority (a treatment-priority definition). A procedure on only inactive plans becomes inactive-planned (`TPi`). The program saves a plan's procedures together (`saveTreatPlanEdit`).
 
 Operation: `createTreatPlanAttach` · since 1.0 · permission: `TreatPlanEdit`
 
@@ -1783,7 +1783,7 @@ Operation: `getTreatPlanAttach` · since 1.0 · permission: `TPModule`
 
 **Update a treatment plan procedure: only the fields sent change.**
 
-Changes the priority only.
+Changes the priority only (several at once with `setTreatPlanPriorities`).
 
 Operation: `updateTreatPlanAttach` · since 1.0 · permission: `TreatPlanEdit`
 
@@ -1856,15 +1856,15 @@ Operation: `listTreatPlans` · since 1.0 · permission: `TPModule`
 
 **Create a treatment plan.**
 
-Creates an inactive plan for grouping alternative treatment. `Note` defaults to the practice's treatment plan note and `TPType` to discount when the patient has a discount plan, insurance otherwise.
+Creates an inactive plan, or with `MakeActive` the active one, with the procedures of `ProcNums`. `Heading` defaults to "Inactive Treatment Plan" ("Active Treatment Plan" with `MakeActive`), `Note` to the practice's treatment plan note and `TPType` to discount when the patient has a discount plan, insurance otherwise. The other fields are a saved plan's and are refused here; `Save` makes a saved plan. The rules are those of `saveTreatPlanEdit`. Entered in the security log.
 
-Operation: `createTreatPlan` · since 1.0 · permission: `TreatPlanEdit`
+Operation: `createTreatPlan` · since 1.0 · permission: `TPModule` or `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): [TreatPlanCreate](#treatplancreate)
+Request body (`application/json`): [TreatPlanNew](#treatplannew)
 
 | Response | Meaning |
 |---|---|
@@ -1872,6 +1872,106 @@ Request body (`application/json`): [TreatPlanCreate](#treatplancreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /treatplans/MaintenanceCheck`
+
+**Run one of the program's database maintenance checks of treatment plans, as Database Maintenance runs it.**
+
+`Check` counts what it finds and writes nothing; `Fix` writes the fix. `TreatPlansInvalid`: patients with two active plans, or a plan with another patient's procedure, are synchronized (`synchronizeTreatPlans`) and links to missing plans and procedures no longer planned are deleted. `TreatPlanAttachDuplicateProc`: a procedure linked twice to a plan is linked once. `TreatPlanOrphanedProcTps`: rows of a missing saved plan get a plan "MISSING TREATMENT PLAN" again. `CreateMissingActiveTPs`: patients with planned procedures and no active plan get one. The answer carries the program's log text.
+
+Operation: `runTreatPlansMaintenanceCheck` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What the check found or fixed. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /treatplans/Priorities`
+
+**Set the priority of procedures on one or more plans of a patient.**
+
+As a click in the priority list of the Treatment Plan or Chart module. Each plan with its own procedures; one that is not on the plan any more is left out. On a saved plan the rows change, with `TreatPlanEdit` within its date limit at the plan's `DateTP`, and not once it is signed (409 `plan_signed`). Every plan is checked before the first write. The procedures follow the active plan.
+
+Operation: `setTreatPlanPriorities` · since 1.0 · permission: `TPModule` or `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [TreatPlansInStep](#treatplansinstep)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /treatplans/ReplaceNotes`
+
+**Put a new default note on the plans that have the old one.**
+
+For a changed practice default (`TreatmentPlanNote`): the note of every active and inactive plan, of all patients, that equals `NoteOld` whatever its line ends. Saved plans keep theirs. `CountOnly` answers how many and writes nothing. Entered in the security log once, with the number.
+
+Operation: `replaceTreatPlanNotes` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /treatplans/Synchronize`
+
+**Bring a patient's treatment plans in step with their procedures.**
+
+What the program does each time the Treatment Plan or Chart module is read: one active plan (the first; others become inactive), made when planned procedures need it; every planned procedure on it, and those on an appointment or a planned appointment; the plan of unassigned procedures made and removed as needed; completed and deleted procedures taken off the plans; each procedure's priority from the active plan, and its discount plan amount in the plan's order. When all is in step it only reads (`Changed` false). It sends no refresh signal, and is not entered in the security log. The other operations here that change a plan or its procedures end with the same.
+
+Operation: `synchronizeTreatPlans` · since 1.0 · permission: `TPModule` or `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [TreatPlansInStep](#treatplansinstep)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -1898,16 +1998,16 @@ Operation: `getTreatPlan` · since 1.0 · permission: `TPModule`
 
 **Update a treatment plan: only the fields sent change.**
 
-`DateTP` changes only on saved plans. A signed saved plan's contents cannot change; changing what the signature covers (the note, the date, the signature texts) clears the signature.
+Changes only the fields sent. Of an active or inactive plan: `Heading`, `Note` and `TPType` (its procedures with `saveTreatPlanEdit`); the heading of the plan of unassigned procedures cannot change (409 `unassigned_plan`). Of a saved plan `DateTP`, `Heading`, `Note`, `ResponsParty`, `DocNum` and `UserNumPresenter`, as its edit window: `TreatPlanEdit` within its date limit at the plan's `DateTP`; for the heading alone `TreatPlanSign` is enough, and a new `UserNumPresenter` (0: none) needs `TreatPlanPresenterEdit`. `DocNum` 0 detaches the stored copy. A saved plan that the patient or the practice signed does not change (409 `plan_signed`); `ClearSignatures` empties both signatures, typed names and dates first, in the same save. The plan as read is compared (`If-Match`), so a signature stored meanwhile refuses the save. Entered in the security log.
 
-Operation: `updateTreatPlan` · since 1.0 · permission: `TreatPlanEdit`
+Operation: `updateTreatPlan` · since 1.0 · permission: `TPModule` or `ChartModule` or `TreatPlanEdit` or `TreatPlanSign`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TreatPlanNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
-Request body (`application/json`): [TreatPlanUpdate](#treatplanupdate)
+Request body (`application/json`): [TreatPlanChange](#treatplanchange)
 
 | Response | Meaning |
 |---|---|
@@ -1916,6 +2016,7 @@ Request body (`application/json`): [TreatPlanUpdate](#treatplanupdate)
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -1924,9 +2025,9 @@ Request body (`application/json`): [TreatPlanUpdate](#treatplanupdate)
 
 **Delete a treatment plan.**
 
-Deleting a saved plan deletes its rows; an active plan's procedures stay.
+A saved plan goes with its rows, needs `TreatPlanEdit` within its date limit at the plan's `DateTP`, and is refused while the patient or the practice has signed it (409 `plan_signed`: clear the signature first). An inactive plan goes with its links to procedures, which stay planned; one left on no plan goes to the plan of unassigned procedures. Refused for the active plan (409 `active_plan`) and the plan of unassigned procedures (409 `unassigned_plan`). Entered in the security log.
 
-Operation: `deleteTreatPlan` · since 1.0 · permission: `TreatPlanEdit`
+Operation: `deleteTreatPlan` · since 1.0 · permission: `TPModule` or `ChartModule` or `TreatPlanEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1943,13 +2044,41 @@ Operation: `deleteTreatPlan` · since 1.0 · permission: `TreatPlanEdit`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `POST /treatplans/{TreatPlanNum}/Edit`
+
+**Save an active or inactive plan with its procedures, and make it active.**
+
+As the plan's edit window saves: the heading, note and type, and `ProcNums`, all the procedures of the plan. A procedure that stays keeps its priority; a new one has none; one left out comes off this plan. `MakeActive` makes the plan active and the active one inactive ("Active Treatment Plan" is renamed "Inactive Treatment Plan"). On the active plan its procedures become planned (`TP`) and the patient's others inactive-planned (`TPi`). Everything is checked before the first write. 422 `not_planned` for a procedure that is not a planned one of the patient, and 422 `on_appointment` when the active plan would lack a procedure that is on an appointment or a planned one. 409 `plan_saved` for a saved plan; the plan of unassigned procedures is saved only with `MakeActive` (409 `unassigned_plan`). Entered in the security log.
+
+Operation: `saveTreatPlanEdit` · since 1.0 · permission: `TPModule` or `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `TreatPlanNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [TreatPlan](#treatplan)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
 ### `POST /treatplans/{TreatPlanNum}/Save`
 
 **Save a frozen copy of an active or inactive plan.**
 
-Creates a saved plan with one row per procedure (all of the plan's, or those in `ProcNums`) in priority order, copying the code, tooth, description and the amounts as currently estimated (fee, allowed fee, primary and secondary insurance, discount, tax, patient portion). If `ExpectedPatAmt` is given and the total patient portion differs, nothing is saved (409 `plan_changed`), so a patient never signs amounts other than those shown.
+Creates a saved plan with one row per procedure (all of the plan's, or those in `ProcNums`) in priority order, copying the code, tooth, description and the amounts as currently estimated (fee, allowed fee, primary and secondary insurance, discount, tax, patient portion). If `ExpectedPatAmt` is given and the total patient portion differs, nothing is saved (409 `plan_changed`), so a patient never signs amounts other than those shown. A client that works the amounts out itself sends the rows it shows (`Rows`), and they are saved in that order: the description, amounts and names as sent, the tooth, surface and code from the procedure as it is now, and the priority from the plan (none for a procedure no longer on it). Such a row may be of a procedure completed meanwhile, but only of this patient.
 
-Operation: `saveTreatPlan` · since 1.0 · permission: `TreatPlanEdit`
+Operation: `saveTreatPlan` · since 1.0 · permission: `TPModule` or `TreatPlanEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1973,7 +2102,8 @@ Request body (`application/json`): object
 
 **Sign a saved plan, for the patient or for the practice.**
 
-The server stores the signature the way the client verifies it: scaled to the client's signature box and bound to the plan's contents (note, date, signature texts and each row's description and patient amount), so the client shows it valid only while the plan is unchanged. With `ExpectedPatAmt` the total is checked first (409 `plan_changed`). The signature is stored only over the plan as it was read: when a signature, a signature text or the note changed meanwhile (another signer at the same time), 409 `signature_changed`, and the plan is read and signed again. The practice's signature needs a practice signature box on its treatment plan sheet. Sending no `Strokes` clears that signature. When the practice keeps signed plans as PDFs, one is archived to the patient's documents. A patient signs a saved plan with `patient/me/treatmentplans/{TreatPlanNum}/Sign`, which uses this.
+The server stores the signature the way the client verifies it: scaled to the client's signature box and bound to the plan's contents (note, date, signature texts and each row's description and patient amount), so the client shows it valid only while the plan is unchanged. With `ExpectedPatAmt` the total is checked first (409 `plan_changed`). The signature is stored only over the plan as it was read: when a signature, a signature text or the note changed meanwhile (another signer at the same time), 409 `signature_changed`, and the plan is read and signed again. The practice's signature needs a practice signature box on its treatment plan sheet. Sending no `Strokes` clears that signature. When the practice keeps signed plans as PDFs, one is archived to the patient's documents. A patient signs a saved plan with `patient/me/treatmentplans/{TreatPlanNum}/Sign`, which uses this. A plan the patient declined is not signed (409 `declined`). A patient's new signature chooses the plan, wherever it is made: the patient's other open saved plans are declined for it, and the plan it was saved from becomes the active one.
+A client with a signature window sends the boxes it saves, `Patient`, `Practice` or both, in place of `Signer` and its fields: a box left out is not touched. When a typed name changes, a signature not made again is stored again so that it stays valid; one from a signature pad cannot be (409 `other_signature_topaz`). A box that the practice's sheet restricts to providers needs a user who is one, and an electronic signature a box that allows it. Another person signs with their own session. `ExpectedKeyText` and an `If-Match` make sure that the plan is as the window read it. A copy that cannot be stored never undoes the signature; the answer's `ArchiveProblem` says so. Nor does a choice that cannot be completed: the answer is still 200, with what was done, and `ChoiceProblem` says what is left. When only the plan it was saved from is not active, make that one active (`saveTreatPlanEdit` with `MakeActive`). When other open plans are not declined, clear the signature (`updateTreatPlan` with `ClearSignatures`) and have the patient sign again: the new signature does what is left. No other operation declines a plan.
 
 Operation: `signTreatPlan` · since 1.0 · permission: `TreatPlanSign`
 
@@ -1981,18 +2111,20 @@ Operation: `signTreatPlan` · since 1.0 · permission: `TreatPlanSign`
 |---|---|---|---|
 | `TreatPlanNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
 Request body (`application/json`): [TreatPlanSignature](#treatplansignature)
 
 | Response | Meaning |
 |---|---|
-| `200` | The result. (application/json: [TreatPlan](#treatplan)) |
+| `200` | The result. (application/json: [TreatPlanSigned](#treatplansigned)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ## Schemas
@@ -2304,7 +2436,7 @@ These are copies of procedures that are attached to saved treatment plans. The P
 | `TreatPlanNum` | integer (int64), or null | set on create only · refers to `treatplan.TreatPlanNum` · FK to treatplan.TreatPlanNum. The treatment plan to which this proc is attached |
 | `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `ProcNumOrig` | integer (int64), or null | read-only · refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum. This procNum is only here to compare and test the existence of the referenced procedure. If present, it will check to see whether the procedure is still status TP |
-| `ItemOrder` | integer (int32) | The order of this proc within its tp. This is set when the tp is first created and can't be changed. Drastically simplifies loading the tp |
+| `ItemOrder` | integer (int32) | read-only · The order of this proc within its tp. This is set when the tp is first created and can't be changed. Drastically simplifies loading the tp |
 | `Priority` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum which contains the text of the priority |
 | `ToothNumTP` | string | A simple string displaying the tooth number. If international tooth numbers are used, then this will be in international format already. For Canadian users, using FDI nomenclature, we use 51 as a placeholder for supernumerary teeth, which is tooth number 99 according to CDHA standards (2/17/2014). Logic for this is handled in the tooth logic class |
 | `Surf` | string | Tooth surfaces or area. This is already converted for international use. If arch or quad, then it will have U,LR, etc |
@@ -2322,11 +2454,11 @@ These are copies of procedures that are attached to saved treatment plans. The P
 | `SecDateEntry` | string (date), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
 | `FeeAllowed` | number, money | The amount primary insurance allows. Should be the exact amount in the FormClaimProc allowed amount field. May be either the PPO fee or the out of network allowed fee |
-| `TaxAmt` | number, money | Holds the Sales Tax estimate for this procedure. Used to review history when being reviewed by accounting. In the Treatment Plan, this represents an estimate and a record for pre-payments |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Holds the ProvNum for this procedure's provider |
-| `DateTP` | string (date), or null | Holds the DateTP for this procedure |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Holds the ClinicNum for this procedure's clinic |
-| `CatPercUCR` | number | The UCR fee for the procedure. Cannot be changed by the user |
+| `TaxAmt` | number, money | read-only · Holds the Sales Tax estimate for this procedure. Used to review history when being reviewed by accounting. In the Treatment Plan, this represents an estimate and a record for pre-payments |
+| `ProvNum` | integer (int64), or null | read-only · refers to `provider.ProvNum` · FK to provider.ProvNum. Holds the ProvNum for this procedure's provider |
+| `DateTP` | string (date), or null | read-only · Holds the DateTP for this procedure |
+| `ClinicNum` | integer (int64), or null | read-only · refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Holds the ClinicNum for this procedure's clinic |
+| `CatPercUCR` | number | read-only · The UCR fee for the procedure. Cannot be changed by the user |
 
 ### ProcTPCreate
 
@@ -2336,7 +2468,6 @@ Fields for a new ProcTP.
 |---|---|---|
 | `TreatPlanNum` | integer (int64), or null | **required** · set on create only · refers to `treatplan.TreatPlanNum` · FK to treatplan.TreatPlanNum. The treatment plan to which this proc is attached |
 | `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `ItemOrder` | integer (int32) | The order of this proc within its tp. This is set when the tp is first created and can't be changed. Drastically simplifies loading the tp |
 | `Priority` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum which contains the text of the priority |
 | `ToothNumTP` | string | A simple string displaying the tooth number. If international tooth numbers are used, then this will be in international format already. For Canadian users, using FDI nomenclature, we use 51 as a placeholder for supernumerary teeth, which is tooth number 99 according to CDHA standards (2/17/2014). Logic for this is handled in the tooth logic class |
 | `Surf` | string | Tooth surfaces or area. This is already converted for international use. If arch or quad, then it will have U,LR, etc |
@@ -2351,11 +2482,6 @@ Fields for a new ProcTP.
 | `Dx` | string | Text from diagnosis definition. Can be changed by user at any time |
 | `ProcAbbr` | string | The ProcedureCode abbreviation. Can be changed by user at any time |
 | `FeeAllowed` | number, money | The amount primary insurance allows. Should be the exact amount in the FormClaimProc allowed amount field. May be either the PPO fee or the out of network allowed fee |
-| `TaxAmt` | number, money | Holds the Sales Tax estimate for this procedure. Used to review history when being reviewed by accounting. In the Treatment Plan, this represents an estimate and a record for pre-payments |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Holds the ProvNum for this procedure's provider |
-| `DateTP` | string (date), or null | Holds the DateTP for this procedure |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Holds the ClinicNum for this procedure's clinic |
-| `CatPercUCR` | number | The UCR fee for the procedure. Cannot be changed by the user |
 
 ### ProcTPList
 
@@ -2371,7 +2497,6 @@ The ProcTP fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `ItemOrder` | integer (int32) | The order of this proc within its tp. This is set when the tp is first created and can't be changed. Drastically simplifies loading the tp |
 | `Priority` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum which contains the text of the priority |
 | `ToothNumTP` | string | A simple string displaying the tooth number. If international tooth numbers are used, then this will be in international format already. For Canadian users, using FDI nomenclature, we use 51 as a placeholder for supernumerary teeth, which is tooth number 99 according to CDHA standards (2/17/2014). Logic for this is handled in the tooth logic class |
 | `Surf` | string | Tooth surfaces or area. This is already converted for international use. If arch or quad, then it will have U,LR, etc |
@@ -2386,11 +2511,6 @@ The ProcTP fields to change; fields left out keep their value.
 | `Dx` | string | Text from diagnosis definition. Can be changed by user at any time |
 | `ProcAbbr` | string | The ProcedureCode abbreviation. Can be changed by user at any time |
 | `FeeAllowed` | number, money | The amount primary insurance allows. Should be the exact amount in the FormClaimProc allowed amount field. May be either the PPO fee or the out of network allowed fee |
-| `TaxAmt` | number, money | Holds the Sales Tax estimate for this procedure. Used to review history when being reviewed by accounting. In the Treatment Plan, this represents an estimate and a record for pre-payments |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Holds the ProvNum for this procedure's provider |
-| `DateTP` | string (date), or null | Holds the DateTP for this procedure |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Holds the ClinicNum for this procedure's clinic |
-| `CatPercUCR` | number | The UCR fee for the procedure. Cannot be changed by the user |
 
 ### Procedure
 
@@ -3048,7 +3168,7 @@ Stores all treatment plans, including Active, Inactive, and Saved treatment plan
 | Field | Type | Notes |
 |---|---|---|
 | `TreatPlanNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `DateTP` | string (date), or null | The date of the treatment plan |
 | `Heading` | string | The heading that shows at the top of the treatment plan. Usually 'Proposed Treatment Plan' |
 | `Note` | string | A note specific to this treatment plan that shows at the bottom |
@@ -3065,9 +3185,11 @@ Stores all treatment plans, including Active, Inactive, and Saved treatment plan
 | `SignaturePractice` | string | read-only · The encrypted and bound signature in base64 format. The signature is bound to the concatenation of the tp Note, DateTP, and to each proctp Descript and PatAmt |
 | `DateTSigned` | string (date-time), or null | read-only · The date of the treatment plan is signed |
 | `DateTPracticeSigned` | string (date-time), or null | read-only · The date of the treatment plan is signed by the office |
-| `SignatureText` | string | The typed name of the person who signed the treatplan |
-| `SignaturePracticeText` | string | The typed name of the person who signed the practice signature |
+| `SignatureText` | string | read-only · The typed name of the person who signed the treatplan |
+| `SignaturePracticeText` | string | read-only · The typed name of the person who signed the practice signature |
 | `MobileAppDeviceNum` | integer (int64), or null | read-only · FK to MobileAppDevice |
+| `DateTDeclined` | string (date-time), or null | read-only · When the patient declined this saved plan by signing another; null for a plan not declined. |
+| `TreatPlanNumChosen` | integer (int64), or null | read-only · The plan the patient signed instead of this declined one. That plan may be deleted since. |
 
 ### TreatPlanAttach
 
@@ -3106,22 +3228,13 @@ The TreatPlanAttach fields to change; fields left out keep their value.
 |---|---|---|
 | `Priority` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum, which contains the text of the priority. Identical to Procedure.Priority but used to allow different priorities for the same procedure depending on which TP it is a part of |
 
-### TreatPlanCreate
+### TreatPlanChange
 
-Fields for a new TreatPlan.
+All of: [TreatPlanUpdate](#treatplanupdate), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
-| `DateTP` | string (date), or null | The date of the treatment plan |
-| `Heading` | string | The heading that shows at the top of the treatment plan. Usually 'Proposed Treatment Plan' |
-| `Note` | string | A note specific to this treatment plan that shows at the bottom |
-| `ResponsParty` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. Can be 0. The patient responsible for approving the treatment. Public health field not visible to everyone else |
-| `DocNum` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum. Can be 0. If signed, this is the pdf document of the TP at time of signing. See PrefName.TreatPlanSaveSignedToPdf |
-| `UserNumPresenter` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The user that will present the treatment plan. Defaults to the user that entered the treatment plan, but can be changed with the TreatPlanPresenterEdit permission |
-| `TPType` | [TreatPlanType](enums.md#treatplantype) | Determines the type of insurance this treatment plan was saved with. Used for displaying proper information when loading |
-| `SignatureText` | string | The typed name of the person who signed the treatplan |
-| `SignaturePracticeText` | string | The typed name of the person who signed the practice signature |
+| `ClearSignatures` | boolean | Of a saved plan: empties both signatures with their typed names and dates before the other changes. |
 
 ### TreatPlanList
 
@@ -3131,25 +3244,22 @@ Fields for a new TreatPlan.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### TreatPlanSignature
+### TreatPlanNew
+
+All of: [TreatPlanCreate](#treatplancreate), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Signer` | one of `Patient`, `Practice` | **required** · Whose signature box. |
-| `Strokes` | array of array of array of number | The pen strokes, each a list of points in the box given; none clears the signature. |
-| `BoxWidth` | number | Width of the box the strokes were drawn in. |
-| `BoxHeight` | number |  |
-| `SignatureText` | string | The signer's typed name. |
-| `ResponsParty` | integer (int64), or null | Who signed when not the patient (a guarantor for a minor). |
-| `ExpectedPatAmt` | number, money |  |
+| `ProcNums` | array of integer (int64) | The planned procedures of the plan. |
+| `MakeActive` | boolean |  |
 
-### TreatPlanUpdate
+### TreatPlanCreate
 
-The TreatPlan fields to change; fields left out keep their value.
+Fields for a new TreatPlan.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `DateTP` | string (date), or null | The date of the treatment plan |
 | `Heading` | string | The heading that shows at the top of the treatment plan. Usually 'Proposed Treatment Plan' |
 | `Note` | string | A note specific to this treatment plan that shows at the bottom |
@@ -3157,5 +3267,73 @@ The TreatPlan fields to change; fields left out keep their value.
 | `DocNum` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum. Can be 0. If signed, this is the pdf document of the TP at time of signing. See PrefName.TreatPlanSaveSignedToPdf |
 | `UserNumPresenter` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The user that will present the treatment plan. Defaults to the user that entered the treatment plan, but can be changed with the TreatPlanPresenterEdit permission |
 | `TPType` | [TreatPlanType](enums.md#treatplantype) | Determines the type of insurance this treatment plan was saved with. Used for displaying proper information when loading |
-| `SignatureText` | string | The typed name of the person who signed the treatplan |
-| `SignaturePracticeText` | string | The typed name of the person who signed the practice signature |
+
+### TreatPlanSignature
+
+Either `Signer` with its fields, for one box, or `Patient` and `Practice`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Signer` | one of `Patient`, `Practice` | Whose signature box. Required without `Patient` or `Practice`. |
+| `Strokes` | array of array of array of number | The pen strokes, each a list of points in the box given; none clears the signature. |
+| `BoxWidth` | number | Width of the box the strokes were drawn in. |
+| `BoxHeight` | number |  |
+| `SignatureText` | string | The signer's typed name. |
+| `Patient` | [TreatPlanSignBox](#treatplansignbox) |  |
+| `Practice` | [TreatPlanSignBox](#treatplansignbox) |  |
+| `ResponsParty` | integer (int64), or null | Who signed when not the patient (a guarantor for a minor). |
+| `ExpectedPatAmt` | number, money |  |
+| `ExpectedKeyText` | string | The 16 characters the plan as the client read it is bound to, in base 64: when they are no longer the plan's, 409 `plan_changed`. |
+| `Pdf` | string (byte) | The practice's own copy of the plan as signed, a PDF, stored in place of the server's in every image category for treatment plans. |
+
+### TreatPlanSignBox
+
+What was done in one signature box. At most one of `Strokes`, `Digital`, `Topaz` and `Clear`; none leaves the signature and changes the typed name alone.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SignatureText` | string | The typed name; left out, it stays. |
+| `Strokes` | [TreatPlanStrokes](#treatplanstrokes) |  |
+| `BoxWidth` | number | Width of the box the strokes were drawn in. |
+| `BoxHeight` | number |  |
+| `Digital` | boolean | An electronic signature of the signed-in user: the server writes who and when. |
+| `Topaz` | object | A signature pad's own encrypted text, which the server cannot open. |
+| `Clear` | boolean |  |
+
+### TreatPlanSigned
+
+All of: [TreatPlan](#treatplan), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ArchiveProblem` | string, or null | Why no copy was stored, for staff; the plan is signed all the same. |
+| `ChoiceProblem` | string, or null | What of the patient's choice was not completed and how to finish it, for staff; it names no patient. The plan is signed all the same. |
+| `DeclinedTreatPlanNums` | array of integer (int64) | The other open plans this signature declined, also when not all could be. |
+| `ChangedTreatPlanNums` | array of integer (int64) | Plans signed earlier that the patient changed for this one. |
+| `ActiveTreatPlanNum` | integer (int64), or null | The plan it was saved from, now active; null when the patient did not sign, when no single plan has its procedures, or with a `ChoiceProblem` about it. |
+
+### TreatPlanStrokes
+
+The pen strokes, each a list of points in the box given.
+
+### TreatPlanUpdate
+
+The TreatPlan fields to change; fields left out keep their value.
+
+| Field | Type | Notes |
+|---|---|---|
+| `DateTP` | string (date), or null | The date of the treatment plan |
+| `Heading` | string | The heading that shows at the top of the treatment plan. Usually 'Proposed Treatment Plan' |
+| `Note` | string | A note specific to this treatment plan that shows at the bottom |
+| `ResponsParty` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. Can be 0. The patient responsible for approving the treatment. Public health field not visible to everyone else |
+| `DocNum` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum. Can be 0. If signed, this is the pdf document of the TP at time of signing. See PrefName.TreatPlanSaveSignedToPdf |
+| `UserNumPresenter` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The user that will present the treatment plan. Defaults to the user that entered the treatment plan, but can be changed with the TreatPlanPresenterEdit permission |
+| `TPType` | [TreatPlanType](enums.md#treatplantype) | Determines the type of insurance this treatment plan was saved with. Used for displaying proper information when loading |
+
+### TreatPlansInStep
+
+| Field | Type | Notes |
+|---|---|---|
+| `Changed` | boolean | **required** · Whether anything was written. |
+| `ActiveTreatPlanNum` | integer (int64), or null | **required** · The patient's active plan. |
+| `UnassignedTreatPlanNum` | integer (int64), or null | **required** · The plan of planned procedures on no other plan. |
