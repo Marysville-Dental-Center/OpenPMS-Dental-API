@@ -254,7 +254,7 @@ Request body (`application/json`): [CodeGroupWholeListUpdate](#codegroupwholelis
 
 **All procedure code groups at once, with one ETag.**
 
-Every one of the procedure code groups, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is what `replaceCodeGroups` takes. `409` `list_too_large` above 1,000.
+Every one of the procedure code groups, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is what `replaceCodeGroups` takes.
 
 Operation: `getAllCodeGroups` · since 1.0 · permission: any signed-in user
 
@@ -263,7 +263,6 @@ Operation: `getAllCodeGroups` · since 1.0 · permission: any signed-in user
 | `200` | The whole list. (application/json: [CodeGroupWholeList](#codegroupwholelist)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
 
 ### `POST /codegroups/Reset`
@@ -1897,7 +1896,7 @@ Operation: `listToothInitials` · since 1.0 · permission: `ChartModule`
 
 **Create a tooth chart mark.**
 
-`ToothNum` is one tooth (1 to 32, or A to T). Setting a type already set for the tooth replaces it. Movements need `Movement` (millimetres or degrees).
+`ToothNum` is one tooth (1 to 32, or A to T). Setting a type already set for the tooth replaces it. Movements need `Movement` (millimetres or degrees). A drawing or a text belongs to no tooth: there may be any number. Tooth marks enter no security log.
 
 Operation: `createToothInitial` · since 1.0 · permission: `ChartModule`
 
@@ -1932,6 +1931,31 @@ Request body (`application/json`): object or object
 | Response | Meaning |
 |---|---|
 | `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /toothinitials/SetMarks`
+
+**Set, move and clear the marks of a patient's teeth in one call.**
+
+What one button of the tooth chart does. `ClearTypes` first removes every mark of those types from the whole mouth; then the changes are made in their order. `Set` replaces the tooth's mark of that type (a movement of 0 removes it), `Add` adds to the movement stored now (a sum of 0 removes it), `Clear` removes the mark. Drawings and texts have their own operations. Everything is checked before the first write.
+
+Operation: `setToothMarks` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The patient's tooth chart marks as they are now. (application/json: [ToothMarks](#toothmarks)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -3964,6 +3988,12 @@ The ToothInitial fields to change; fields left out keep their value.
 | `DrawingSegment` | string | Point data for a drawing segment. The format would look similar to this: 45,68;48,70;49,72;0,0;55,88;etc. It's simply a sequence of points, separated by semicolons. Only positive numbers are used. 0,0 is the upper left of the tooth chart, and the lower right is at 410,307. This scale of 410,307 is always used, regardless of how the tooth chart control is scaled for viewing. Floats with tenths can be included. If the pen is picked up, it becomes a new segment, so a new row in the database |
 | `ColorDraw` | integer (int32) |  |
 | `DrawText` | string | For text not associated with any tooth. The location of the text within 410,307 is incorporated into this string. Example: 25.3,123.8;This shows. Carriage returns etc are not supported. ColorDraw is used |
+
+### ToothMarks
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ToothInitial](#toothinitial) | **required** |
 
 ### TreatPlan
 

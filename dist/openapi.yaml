@@ -8735,7 +8735,7 @@ paths:
       x-since: '1.0'
       x-permission: []
       description: Every one of the appointment types, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is what `replaceAppointmentTypes`
-        takes. `409` `list_too_large` above 1,000.
+        takes.
       responses:
         '200':
           description: The whole list.
@@ -8750,8 +8750,6 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '409':
-          $ref: '#/components/responses/Conflict'
         default:
           $ref: '#/components/responses/Problem'
   /appointmenttypes/{AppointmentTypeNum}:
@@ -8975,7 +8973,7 @@ paths:
       x-since: '1.0'
       x-permission: []
       description: Every one of the appointment field definitions, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is
-        what `replaceApptFieldDefs` takes. `409` `list_too_large` above 1,000.
+        what `replaceApptFieldDefs` takes.
       responses:
         '200':
           description: The whole list.
@@ -8990,8 +8988,6 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '409':
-          $ref: '#/components/responses/Conflict'
         default:
           $ref: '#/components/responses/Problem'
   /apptfielddefs/Reorder:
@@ -9020,7 +9016,6 @@ paths:
                 Items:
                   type: array
                   minItems: 1
-                  maxItems: 1000
                   items:
                     type: object
                     required:
@@ -9466,7 +9461,6 @@ paths:
                 Items:
                   type: array
                   minItems: 1
-                  maxItems: 1000
                   items:
                     type: object
                     required:
@@ -12168,7 +12162,6 @@ paths:
                 Items:
                   type: array
                   minItems: 1
-                  maxItems: 1000
                   items:
                     type: object
                     required:
@@ -12337,6 +12330,14 @@ paths:
                   type: boolean
                   default: false
                   description: 'The program''s verbose log: a line even when nothing is found.'
+                PatNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 1
+                  description: 'Only for `ToothChartInvalidDrawingSegments`: this patient''s drawings alone, as the chart
+                    asks it.'
       responses:
         '200':
           description: What the check found or fixed.
@@ -19914,7 +19915,7 @@ paths:
       x-since: '1.0'
       x-permission: []
       description: Every one of the procedure code groups, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is what `replaceCodeGroups`
-        takes. `409` `list_too_large` above 1,000.
+        takes.
       responses:
         '200':
           description: The whole list.
@@ -19929,8 +19930,6 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '409':
-          $ref: '#/components/responses/Conflict'
         default:
           $ref: '#/components/responses/Problem'
   /codegroups/Reset:
@@ -21378,7 +21377,6 @@ paths:
                 Items:
                   type: array
                   minItems: 1
-                  maxItems: 1000
                   items:
                     type: object
                     required:
@@ -23957,7 +23955,7 @@ paths:
       x-since: '1.0'
       x-permission: []
       description: Every one of the problem definitions, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is what `replaceDiseaseDefs`
-        takes. `409` `list_too_large` above 1,000.
+        takes.
       responses:
         '200':
           description: The whole list.
@@ -23972,8 +23970,6 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '409':
-          $ref: '#/components/responses/Conflict'
         default:
           $ref: '#/components/responses/Problem'
   /diseasedefs/FillSnomedCodes:
@@ -38750,7 +38746,6 @@ paths:
                 Items:
                   type: array
                   minItems: 1
-                  maxItems: 1000
                   items:
                     type: object
                     required:
@@ -38994,7 +38989,7 @@ paths:
       x-since: '1.0'
       x-permission: []
       description: Every one of the field hiding rules, hidden ones too, by key, unpaged; its `ETag` is what `replaceFieldDefLinks`
-        takes. `409` `list_too_large` above 1,000.
+        takes.
       responses:
         '200':
           description: The whole list.
@@ -39009,8 +39004,6 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '409':
-          $ref: '#/components/responses/Conflict'
         default:
           $ref: '#/components/responses/Problem'
   /fielddeflinks/{FieldDefLinkNum}:
@@ -41411,7 +41404,6 @@ paths:
                 Items:
                   type: array
                   minItems: 1
-                  maxItems: 1000
                   items:
                     type: object
                     required:
@@ -42247,7 +42239,6 @@ paths:
                 Items:
                   type: array
                   minItems: 1
-                  maxItems: 1000
                   items:
                     type: object
                     required:
@@ -50746,7 +50737,6 @@ paths:
                 Items:
                   type: array
                   minItems: 1
-                  maxItems: 1000
                   items:
                     type: object
                     required:
@@ -51823,7 +51813,7 @@ paths:
       x-since: '1.0'
       x-permission: []
       description: Every one of the operatories, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is what `replaceOperatorys`
-        takes. `409` `list_too_large` above 1,000.
+        takes.
       responses:
         '200':
           description: The whole list.
@@ -51838,8 +51828,6 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '409':
-          $ref: '#/components/responses/Conflict'
         default:
           $ref: '#/components/responses/Problem'
   /operatories/Merge:
@@ -52610,7 +52598,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Deletes the row with its cells.
+      description: Deletes the row with its cells. `OrthoChartEditFull` with its date limit, by the row's date. Enters the
+        security log.
     parameters:
     - name: OrthoChartRowNum
       in: path
@@ -52711,6 +52700,147 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /orthocharts/Save:
+    post:
+      operationId: saveOrthoChart
+      summary: Save the changes of a patient's orthodontic chart.
+      tags:
+      - Orthodontics
+      x-since: '1.0'
+      x-permission:
+      - OrthoChartEditFull
+      - OrthoChartEditUser
+      description: By the user who holds the chart (`setOrthoChartLock`; 409 `not_locked_by_you`), or, with `TakenOver`, by
+        the one it was just taken from. Rows and cells that are not sent stay as they are. A cell sent empty is removed; a
+        row left without any value is deleted, with the empty rows of an earlier save; a new row without a value is not kept.
+        Only cells of columns that exist now (`displayfields`) are written. Each row that changes needs `OrthoChartEditFull`,
+        or `OrthoChartEditUser` for one the user entered or nobody signed, with the date limit by the row's date. Changed,
+        added and removed cells, deleted rows and signatures enter the security log. Everything is checked before the first
+        write, and the chart is freed last; a save that stopped part-way can be sent again.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              - Rows
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                Rows:
+                  type: array
+                  maxItems: 1000
+                  items:
+                    $ref: '#/components/schemas/OrthoChartRowSave'
+                DeletedRows:
+                  type: array
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  description: Rows deleted with their cells. A row that also has a value in a column that exists no more
+                    keeps that value, and stays.
+                TakenOver:
+                  type: boolean
+                  default: false
+                  description: Another user has taken the chart; what was entered until then is saved. It stays theirs.
+                ReleaseLock:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrthoChartWhole'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /orthocharts/StartDay:
+    post:
+      operationId: startOrthoChartDay
+      summary: Open or close a patient's orthodontic chart for the day.
+      tags:
+      - Orthodontics
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: '`Open`, by the user who holds the chart (`setOrthoChartLock`; 409 `not_locked_by_you`): today''s row is
+        made, with the patient''s primary provider, unless one has a cell in the columns shown (`FieldNames`). `Close`, by
+        the same user, deletes today''s rows that have no value, and frees the chart with `ReleaseLock`. The answer is the
+        chart.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              - Do
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                Do:
+                  type: string
+                  enum:
+                  - Open
+                  - Close
+                FieldNames:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: string
+                    maxLength: 255
+                  description: 'With `Open`: the columns the chart shows; all of them when left out.'
+                ReleaseLock:
+                  type: boolean
+                  default: false
+                  description: With `Close`.
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrthoChartWhole'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /orthocharts/{OrthoChartNum}:
     get:
       operationId: getOrthoChart
@@ -52779,8 +52909,9 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-      description: '`OrthoChartEditUser` allows only the cells of rows the user entered; `OrthoChartEditFull` allows any.
-        Entered in the security log.'
+      description: '`OrthoChartEditUser` allows only the cells of rows the user entered, or that nobody signed; `OrthoChartEditFull`
+        allows any. Both have their date limits, by the row''s date. Entered in the security log. The program saves a chart
+        with `saveOrthoChart`.'
     delete:
       operationId: deleteOrthoChart
       summary: Delete a ortho chart cell.
@@ -53063,6 +53194,216 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /orthocharttabs/Replace:
+    post:
+      operationId: replaceOrthoChartTabs
+      summary: Save the tabs of the orthodontic chart as a whole.
+      tags:
+      - Orthodontics
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'The tabs become those sent, in order: one with a key is changed, one without is added, one left out is
+        deleted. At least one must not be hidden (422 `no_visible_tab`). `Known` are the tabs the client read: when the list
+        has another, 409 `list_changed`.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Items
+              - Known
+              properties:
+                Known:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    type: object
+                    required:
+                    - TabName
+                    properties:
+                      OrthoChartTabNum:
+                        type:
+                        - integer
+                        - 'null'
+                        format: int64
+                        minimum: 1
+                      TabName:
+                        type: string
+                        minLength: 1
+                        maxLength: 255
+                      IsHidden:
+                        type: boolean
+                        default: false
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrthoChartTabList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /orthocharttabs/SaveColumns:
+    post:
+      operationId: saveOrthoChartColumns
+      summary: Save the columns of the orthodontic chart and the tabs they show in.
+      tags:
+      - Orthodontics
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'As the program''s display fields of the orthodontic chart. `Fields` are all columns that some tab shows:
+        one with a key is changed, one without is added, and `DeletedFields` are deleted, but for one that a tab not sent
+        still shows; what patients have in them stays. A new one with the description of a stored column that is not sent
+        is that column. A value left out keeps what a stored column or link has. `Tabs` gives each tab its columns in order,
+        by their `Description`; the links of a tab that is not sent stay. At most one column is the signature (422 `two_signature_fields`),
+        and no two have the same description (400).'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Fields
+              - Tabs
+              properties:
+                Fields:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    required:
+                    - Description
+                    properties:
+                      DisplayFieldNum:
+                        type:
+                        - integer
+                        - 'null'
+                        format: int64
+                        minimum: 1
+                      InternalName:
+                        type: string
+                        enum:
+                        - ''
+                        - Signature
+                        - Provider
+                        description: '`Signature`, `Provider`, or empty for a column of the practice''s own.'
+                      Description:
+                        type: string
+                        minLength: 1
+                        maxLength: 255
+                        description: What cells name their column by.
+                      DescriptionOverride:
+                        type: string
+                        maxLength: 255
+                      ColumnWidth:
+                        type: integer
+                        format: int32
+                        minimum: 0
+                      ItemOrder:
+                        type: integer
+                        format: int32
+                        minimum: 0
+                      PickList:
+                        type: string
+                        maxLength: 65535
+                DeletedFields:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                Tabs:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    required:
+                    - OrthoChartTabNum
+                    - Columns
+                    properties:
+                      OrthoChartTabNum:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                      Columns:
+                        type: array
+                        maxItems: 500
+                        items:
+                          type: object
+                          required:
+                          - Description
+                          properties:
+                            Description:
+                              type: string
+                              minLength: 1
+                              maxLength: 255
+                            ColumnWidthOverride:
+                              type: integer
+                              format: int32
+                              minimum: 0
+      responses:
+        '200':
+          description: The columns and their links as stored.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - Fields
+                - Links
+                properties:
+                  Fields:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DisplayField'
+                  Links:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/OrthoChartTabLink'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /orthocharttabs/{OrthoChartTabNum}:
     get:
       operationId: getOrthoChartTab
@@ -53154,6 +53495,7 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: 409 `last_visible_tab` for the only tab that is not hidden. Its links go with it; the columns stay.
     parameters:
     - name: OrthoChartTabNum
       in: path
@@ -53258,7 +53600,184 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-      description: '`ToothRange` is a tooth for a bracket, two teeth joined by a dash for a wire or an elastic.'
+      description: '`ToothRange` is a tooth for a bracket, two teeth joined by a dash for a wire (`3-14`), and teeth joined
+        by commas for an elastic (`6,27,28`). The kind (`OrthoHardwareSpecNum`) is one of the same type.'
+  /orthohardwares/Add:
+    post:
+      operationId: addOrthoHardwares
+      summary: Chart orthodontic hardware for today.
+      tags:
+      - Orthodontics
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'Exactly one of three. `Teeth` with `OrthoHardwareSpecNums`: each kind on those teeth, a bracket on each,
+        a wire for the upper and one for the lower teeth from the first to the last sent (none for a single tooth), an elastic
+        over all of them. `OrthoRxNums`: what these prescriptions name, on their own teeth. `CopyFrom`: these items of the
+        patient again, with today''s date.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                OrthoHardwareSpecNums:
+                  type: array
+                  maxItems: 100
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                Teeth:
+                  type: array
+                  maxItems: 32
+                  items:
+                    type: string
+                  description: Teeth 1 to 32 or A to T, in the order of the mouth.
+                OrthoRxNums:
+                  type: array
+                  maxItems: 100
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                CopyFrom:
+                  type: array
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+      responses:
+        '200':
+          description: The items added.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrthoHardwareList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /orthohardwares/Delete:
+    post:
+      operationId: deleteOrthoHardwares
+      summary: Delete charted orthodontic hardware.
+      tags:
+      - Orthodontics
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: Each item enters the security log. One that is gone already is passed over.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - OrthoHardwareNums
+              properties:
+                OrthoHardwareNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  description: Of one patient.
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /orthohardwares/SetHidden:
+    post:
+      operationId: setOrthoHardwaresHidden
+      summary: Hide or show charted orthodontic hardware.
+      tags:
+      - Orthodontics
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - OrthoHardwareNums
+              - IsHidden
+              properties:
+                OrthoHardwareNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  description: Of one patient.
+                IsHidden:
+                  type: boolean
+      responses:
+        '200':
+          description: The items as they are now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrthoHardwareList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /orthohardwares/{OrthoHardwareNum}:
     get:
       operationId: getOrthoHardware
@@ -53351,6 +53870,7 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: Enters the security log.
     parameters:
     - name: OrthoHardwareNum
       in: path
@@ -53429,6 +53949,53 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /orthohardwarespecs/Reorder:
+    post:
+      operationId: reorderOrthoHardwareSpecs
+      summary: Put the hardware kinds of one type in order.
+      tags:
+      - Orthodontics
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: '`OrthoHardwareSpecNums` are all kinds of one type, in the order they are to have; 409 `list_changed` when
+        they are not the ones stored.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - OrthoHardwareSpecNums
+              properties:
+                OrthoHardwareSpecNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
         '422':
@@ -53952,6 +54519,53 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /orthorxs/Reorder:
+    post:
+      operationId: reorderOrthoRxs
+      summary: Put the ortho hardware prescriptions in order.
+      tags:
+      - Orthodontics
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: '`OrthoRxNums` are all of them, in the order they are to have; 409 `list_changed` when they are not the
+        ones stored.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - OrthoRxNums
+              properties:
+                OrthoRxNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /orthorxs/{OrthoRxNum}:
     get:
       operationId: getOrthoRx
@@ -54224,7 +54838,6 @@ paths:
                 Items:
                   type: array
                   minItems: 1
-                  maxItems: 1000
                   items:
                     type: object
                     required:
@@ -62333,7 +62946,6 @@ paths:
                 Items:
                   type: array
                   minItems: 1
-                  maxItems: 1000
                   items:
                     type: object
                     required:
@@ -67738,7 +68350,6 @@ paths:
                 Items:
                   type: array
                   minItems: 1
-                  maxItems: 1000
                   items:
                     type: object
                     required:
@@ -72684,8 +73295,356 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: '`RxDefNum` fills the drug, directions, quantity, refills, controlled flag and patient instructions from
-        a prescription template; values given override it. `ClinicNum` defaults to the patient''s. A matching entry is added
-        to the patient''s medications. Electronic prescribing stays with its own integration.'
+        a prescription template; values given override it. `RxDate` defaults to today and `ClinicNum` to the patient''s. From
+        a template, a matching entry is added to the patient''s medications, ordered by the prescriber when the user is a
+        provider; a blank prescription adds none. 422 `provider_term` when the provider''s term date is past. Its pharmacy
+        is linked to the clinic when it was not. Enters the security log.'
+  /rxpats/ErxGuids:
+    post:
+      operationId: setErxGuids
+      summary: Keep the numbers a prescribing service gave the medications sent to it.
+      tags:
+      - Clinical
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'After the client sent the patient''s own medications to the service: each entry, and the prescription
+        it belongs to, gets the service''s number, so that it is changed there next time and not sent as a new one.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              - Medications
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                Medications:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: object
+                    required:
+                    - MedicationPatNum
+                    - ExternalId
+                    properties:
+                      MedicationPatNum:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                      ExternalId:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                        description: The number the service gave it.
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /rxpats/ErxOpened:
+    post:
+      operationId: recordErxOpened
+      summary: Record that electronic prescribing was opened for a patient.
+      tags:
+      - Clinical
+      x-since: '1.0'
+      x-permission:
+      - RxCreate
+      description: Keeps which provider it was opened for, and the request that opened it, by which a prescription that comes
+        back is given its provider. The client sends the request without its credentials. Enters the security log.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              - ProvNum
+              - Service
+              - MsgText
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                ProvNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                Service:
+                  $ref: '#/components/schemas/ErxService'
+                MsgText:
+                  type: string
+                  maxLength: 1000000
+                  description: The request, its credentials removed.
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /rxpats/ErxPatientId:
+    post:
+      operationId: setOidExternal
+      summary: Keep the number a patient has at the DoseSpot service.
+      tags:
+      - Clinical
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: One number for each patient; another one replaces it. The practice's identifier for the service is made
+        the first time.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              - IDExternal
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                IDExternal:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /rxpats/ErxSync:
+    post:
+      operationId: syncErxPrescriptions
+      summary: Bring a patient's prescriptions in step with the electronic prescribing service.
+      tags:
+      - Clinical
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'The client asks its prescribing service and sends what it answered; the matching is done here. A prescription
+        is found by the service''s number and the patient: added when new, updated when it changed, and deleted when the service
+        deleted it. Each has its entry in the patient''s medications, by the same number; one that is no longer active at
+        the service is stopped. What the service left out keeps its stored value. The same answer sent again changes nothing.
+        Everything is checked before the first write.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              - Service
+              - Prescriptions
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                Service:
+                  $ref: '#/components/schemas/ErxService'
+                Prescriptions:
+                  type: array
+                  maxItems: 1000
+                  description: 'All the service has for the patient: with `NewCrop`, an entry it made that is not here is
+                    stopped.'
+                  items:
+                    $ref: '#/components/schemas/ErxPrescription'
+      responses:
+        '200':
+          description: What changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErxSynced'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /rxpats/PdmpAccess:
+    post:
+      operationId: recordPdmpAccess
+      summary: Record that a patient's prescription monitoring report was opened.
+      tags:
+      - Clinical
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: Keeps the patient, the user with their provider, the day and the service, as a row of `RxType` `LogicoyAccess`
+        or `BambooAccess`.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              - RxType
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                RxType:
+                  type: string
+                  enum:
+                  - LogicoyAccess
+                  - BambooAccess
+      responses:
+        '200':
+          description: The row.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RxPat'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /rxpats/Print:
+    post:
+      operationId: printRxPats
+      summary: Record that prescriptions were printed.
+      tags:
+      - Clinical
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'Sent once the printer took them. Each becomes `Printed`, unless it is queued or was sent electronically,
+        and enters the security log. One without a provider is not printed: it is left as it is and named in `Skipped`.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - RxNums
+              properties:
+                RxNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+      responses:
+        '200':
+          description: What was recorded.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - Items
+                - Skipped
+                properties:
+                  Items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RxPat'
+                    description: The prescriptions printed, as they are now.
+                  Skipped:
+                    type: array
+                    items:
+                      type: integer
+                      format: int64
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /rxpats/{RxNum}:
     get:
       operationId: getRxPat
@@ -72721,6 +73680,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - RxEdit
+      - RxCreate
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -72753,6 +73713,9 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: Needs `RxEdit`, or `RxCreate` for a prescription the same user made today, until its window is closed.
+        The provider, sent or stored, must be there and not past the term date, as on the create. A change enters the security
+        log; a changed `SendStatus` has a line of its own.
     delete:
       operationId: deleteRxPat
       summary: Delete a prescription.
@@ -72778,7 +73741,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: A procedure that requires the prescription keeps it from being deleted with the procedure.
+      description: Enters the security log. The patient's medication entry stays. A procedure the prescription was written
+        for does not hold it back. 409 `access_record` for the record of a monitoring report.
     parameters:
     - name: RxNum
       in: path
@@ -76339,7 +77303,6 @@ paths:
                 Items:
                   type: array
                   minItems: 1
-                  maxItems: 1000
                   items:
                     type: object
                     required:
@@ -76565,7 +77528,6 @@ paths:
                 Items:
                   type: array
                   minItems: 1
-                  maxItems: 1000
                   items:
                     type: object
                     required:
@@ -82847,7 +83809,8 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: '`ToothNum` is one tooth (1 to 32, or A to T). Setting a type already set for the tooth replaces it. Movements
-        need `Movement` (millimetres or degrees).'
+        need `Movement` (millimetres or degrees). A drawing or a text belongs to no tooth: there may be any number. Tooth
+        marks enter no security log.'
   /toothinitials/ClearMovements:
     post:
       operationId: clearToothMovements
@@ -82886,6 +83849,88 @@ paths:
       responses:
         '204':
           description: Done.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /toothinitials/SetMarks:
+    post:
+      operationId: setToothMarks
+      summary: Set, move and clear the marks of a patient's teeth in one call.
+      tags:
+      - Procedures
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: What one button of the tooth chart does. `ClearTypes` first removes every mark of those types from the
+        whole mouth; then the changes are made in their order. `Set` replaces the tooth's mark of that type (a movement of
+        0 removes it), `Add` adds to the movement stored now (a sum of 0 removes it), `Clear` removes the mark. Drawings and
+        texts have their own operations. Everything is checked before the first write.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                ClearTypes:
+                  type: array
+                  maxItems: 9
+                  items:
+                    $ref: '#/components/schemas/ToothMarkType'
+                Changes:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    required:
+                    - ToothNum
+                    - InitialType
+                    - Do
+                    properties:
+                      ToothNum:
+                        type: string
+                        description: 1 to 32, or A to T.
+                      InitialType:
+                        $ref: '#/components/schemas/ToothMarkType'
+                      Do:
+                        type: string
+                        enum:
+                        - Set
+                        - Add
+                        - Clear
+                        description: '`Add` only for a movement.'
+                      Movement:
+                        type: number
+                        minimum: -1000
+                        maximum: 1000
+                        default: 0
+                        description: Millimetres or degrees, for a movement.
+      responses:
+        '200':
+          description: The patient's tooth chart marks as they are now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToothMarks'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -110941,7 +111986,6 @@ components:
       properties:
         Items:
           type: array
-          maxItems: 1000
           items:
             $ref: '#/components/schemas/AppointmentType'
         AppointmentTypeShowPrompt:
@@ -110959,7 +112003,6 @@ components:
       properties:
         Items:
           type: array
-          maxItems: 1000
           items:
             $ref: '#/components/schemas/AppointmentTypeListItem'
         AppointmentTypeShowPrompt:
@@ -111346,7 +112389,6 @@ components:
       properties:
         Items:
           type: array
-          maxItems: 1000
           items:
             $ref: '#/components/schemas/ApptFieldDef'
     ApptFieldDefWholeListUpdate:
@@ -111358,7 +112400,6 @@ components:
       properties:
         Items:
           type: array
-          maxItems: 1000
           items:
             $ref: '#/components/schemas/ApptFieldDefListItem'
     ApptFieldList:
@@ -123804,11 +124845,15 @@ components:
       - EduResourceInvalidDiseaseDefNum
       - MedicationPatWithInvalidMedNum
       - MedicationWithInvalidGenericNum
+      - OrthoChartDeleteDuplicates
+      - OrthoChartFieldsWithoutValues
       - PerioMeasureDuplicateMissingTeeth
       - PerioMeasureWithInvalidIntTooth
       - PreferenceAllergiesIndicateNone
       - PreferenceMedicationsIndicateNone
       - PreferenceProblemsIndicateNone
+      - ToothChartInvalidDrawingSegments
+      - ToothChartInvalidInitialTypes
       x-core: true
     ClockEvent:
       type: object
@@ -124446,7 +125491,6 @@ components:
       properties:
         Items:
           type: array
-          maxItems: 1000
           items:
             $ref: '#/components/schemas/CodeGroup'
     CodeGroupWholeListUpdate:
@@ -124458,7 +125502,6 @@ components:
       properties:
         Items:
           type: array
-          maxItems: 1000
           items:
             $ref: '#/components/schemas/CodeGroupListItem'
     CodeSystem:
@@ -130879,7 +131922,6 @@ components:
       properties:
         Items:
           type: array
-          maxItems: 1000
           items:
             $ref: '#/components/schemas/DiseaseDef'
     DiseaseDefWholeListUpdate:
@@ -130891,7 +131933,6 @@ components:
       properties:
         Items:
           type: array
-          maxItems: 1000
           items:
             $ref: '#/components/schemas/DiseaseDefListItem'
     DiseaseList:
@@ -141816,6 +142857,126 @@ components:
         DoseSpotWithNewCrop: 2
       description: This Enumeration should match the enumeration in WebServiceCustomerUpdates.ProviderErx. Any changes made
         to this enum need to also be changed there.
+    ErxPrescription:
+      type: object
+      required:
+      - ExternalId
+      description: One prescription, or one medication the patient reported, as the service has it.
+      properties:
+        ExternalId:
+          type: string
+          minLength: 1
+          maxLength: 36
+          description: 'The service''s number for it: a whole number, or a GUID.'
+        Do:
+          type: string
+          enum:
+          - Save
+          - Delete
+          - Ignore
+          default: Save
+          description: '`Delete`: the service deleted the prescription. `Ignore`: nothing is kept of it (it is in error there,
+            or its prescriber is not known here), but its medication may be stopped.'
+        IsSelfReported:
+          type: boolean
+          default: false
+          description: 'A medication the patient reported: it has no prescription here.'
+        IsActive:
+          type: boolean
+          default: true
+          description: 'false: no longer taken; its medication is stopped.'
+        IsNew:
+          type: boolean
+          default: true
+          description: 'false: the service does not know it as current, so it is not named in `New`.'
+        DateInactive:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: The day it was stopped; yesterday when left out.
+        RxDate:
+          type:
+          - string
+          - 'null'
+          format: date
+        WrittenAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: 'With `NewCrop`: when it was written, to find which provider it was opened for.'
+        Drug:
+          type: string
+          maxLength: 255
+        DrugName:
+          type: string
+          maxLength: 255
+          description: The drug's bare name, when the service has one; `Drug` when left out.
+        GenericName:
+          type: string
+          maxLength: 255
+          description: Used after `DrugName` to find the RxNorm code when `RxCui` is 0.
+        RxCui:
+          type: integer
+          format: int64
+          minimum: 0
+          default: 0
+          description: The RxNorm code.
+        Sig:
+          type: string
+          maxLength: 255
+        Disp:
+          type: string
+          maxLength: 255
+        Refills:
+          type:
+          - string
+          - 'null'
+          maxLength: 30
+        Notes:
+          type: string
+          maxLength: 255
+        PatientInstruction:
+          type: string
+          maxLength: 65535
+        ErxPharmacyInfo:
+          type:
+          - string
+          - 'null'
+          maxLength: 255
+        DosageCode:
+          type: string
+          maxLength: 255
+        IsControlled:
+          type: boolean
+          default: false
+        SendStatus:
+          $ref: '#/components/schemas/RxSendStatus'
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: The prescriber, when the client knows.
+        PrescriberId:
+          type: string
+          maxLength: 50
+          description: 'With `NewCrop`: the prescriber''s NPI or provider number as sent when it was opened. Without a match
+            a prescription not kept yet gets a hidden provider made for that.'
+        IsProvOrder:
+          type: boolean
+          default: false
+          description: A provider ordered it, not staff for them.
+      x-core: true
+    ErxService:
+      type: string
+      enum:
+      - NewCrop
+      - DoseSpot
+      description: The electronic prescribing service of the program's eRx link.
+      x-core: true
     ErxStatus:
       type: string
       enum:
@@ -141845,6 +143006,49 @@ components:
       description: Stored in providererx.IsEnabled and clinicerx.EnabledStatus. Open Dental's servers used to set it; now
         eRx Setup sets providererx.IsEnabled for NewCrop locally (Enabled or Disabled), and DoseSpot no longer reads either
         table. The values stay for schema compatibility. Enum is in this file because it belongs to multiple tables.
+    ErxSynced:
+      type: object
+      required:
+      - Changed
+      - New
+      - DeletedRxNums
+      - StoppedMedicationPatNums
+      properties:
+        Changed:
+          type: boolean
+          description: A prescription was added, changed or deleted.
+        New:
+          type: array
+          description: What was not known here before, for what the client does with a new prescription.
+          items:
+            type: object
+            required:
+            - ExternalId
+            - RxNum
+            - MedicationPatNum
+            properties:
+              ExternalId:
+                type: string
+              RxNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: null for a medication the patient reported.
+              MedicationPatNum:
+                type: integer
+                format: int64
+        DeletedRxNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+        StoppedMedicationPatNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+      x-core: true
     Etrans:
       type: object
       description: One electronic transaction. Typically, one claim or response. Or one benefit request or response. Is constantly
@@ -144369,7 +145573,6 @@ components:
       properties:
         Items:
           type: array
-          maxItems: 1000
           items:
             $ref: '#/components/schemas/FieldDefLink'
     FieldDefLinkWholeListUpdate:
@@ -144381,7 +145584,6 @@ components:
       properties:
         Items:
           type: array
-          maxItems: 1000
           items:
             $ref: '#/components/schemas/FieldDefLinkListItem'
     FieldDefTypes:
@@ -159432,7 +160634,6 @@ components:
       properties:
         Items:
           type: array
-          maxItems: 1000
           items:
             $ref: '#/components/schemas/Operatory'
     OperatoryWholeListUpdate:
@@ -159444,7 +160645,6 @@ components:
       properties:
         Items:
           type: array
-          maxItems: 1000
           items:
             $ref: '#/components/schemas/OperatoryListItem'
     OrthoAutoProcFrequency:
@@ -159977,6 +161177,88 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    OrthoChartRowSave:
+      type: object
+      required:
+      - Cells
+      properties:
+        OrthoChartRowNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: 'Left out: a new row.'
+        DateTimeService:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: Required for a new row; a stored one keeps its own when left out.
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: Left out, it does not change.
+        Cells:
+          type: array
+          maxItems: 500
+          items:
+            type: object
+            required:
+            - FieldName
+            - FieldValue
+            properties:
+              FieldName:
+                type: string
+                minLength: 1
+                maxLength: 255
+              FieldValue:
+                type: string
+                maxLength: 65535
+        Signature:
+          allOf:
+          - $ref: '#/components/schemas/OrthoChartRowSignature'
+          description: The signed-in user signs the row as it will be saved, and becomes its user. Another person signs with
+            their own session. Where only providers may sign, 403 `providers_only` for a user who is none. Left out, it does
+            not change.
+      x-core: true
+    OrthoChartRowSignature:
+      type: object
+      description: 'One of: `Strokes` drawn in a client, stored the way the program verifies them, bound to the row''s date
+        and cells; `Sealed`, what a signature device or a digital signature made over that same text itself (a digital one
+        is refused with 422 `signature_invalid` when it was not made over the row as it will be saved); `Clear`. 422 `no_signature_field`
+        when no column of the chart is the signature.'
+      properties:
+        Strokes:
+          type: array
+          items:
+            type: array
+            items:
+              type: array
+              minItems: 2
+              maxItems: 2
+              items:
+                type: number
+        BoxWidth:
+          type: number
+          exclusiveMinimum: 0
+        BoxHeight:
+          type: number
+          exclusiveMinimum: 0
+        Sealed:
+          type: string
+          minLength: 1
+          maxLength: 65535
+        SigIsTopaz:
+          type: boolean
+          default: false
+        Clear:
+          type: boolean
+          default: false
+      x-core: true
     OrthoChartRowUpdate:
       type: object
       description: The OrthoChartRow fields to change; fields left out keep their value.
@@ -159999,6 +161281,18 @@ components:
           type: string
           description: The signature over the row's cells as the client stores it (a signature-pad or drawn signature encoded
             with the row's text); empty when unsigned.
+    OrthoChartRowWhole:
+      allOf:
+      - $ref: '#/components/schemas/OrthoChartRow'
+      - type: object
+        required:
+        - Cells
+        properties:
+          Cells:
+            type: array
+            items:
+              $ref: '#/components/schemas/OrthoChart'
+      x-core: true
     OrthoChartTab:
       type: object
       description: A tab of the ortho chart; its columns are the display fields linked to it in `orthocharttablinks`.
@@ -160146,17 +161440,13 @@ components:
       type: object
       required:
       - Items
-      - Next
-      - ServerDateTime
       properties:
         Items:
           type: array
           items:
             $ref: '#/components/schemas/OrthoChartTab'
-        Next:
-          $ref: '#/components/schemas/NextLink'
-        ServerDateTime:
-          $ref: '#/components/schemas/ServerDateTime'
+          description: In their order.
+      x-core: true
     OrthoChartTabUpdate:
       type: object
       description: The OrthoChartTab fields to change; fields left out keep their value.
@@ -160200,6 +161490,21 @@ components:
           format: int64
           x-references: provider.ProvNum
           description: Deprecated, use orthochartrow table instead. FK to provider.ProvNum. Can be 0
+    OrthoChartWhole:
+      type: object
+      required:
+      - PatNum
+      - Rows
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        Rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrthoChartRowWhole'
+          description: In the order of their dates.
+      x-core: true
     OrthoClaimType:
       type: string
       enum:
@@ -160241,6 +161546,7 @@ components:
           allOf:
           - $ref: '#/components/schemas/EnumOrthoHardwareType'
           description: Bracket, Wire, or Elastic
+          x-write-once: true
         OrthoHardwareSpecNum:
           type:
           - integer
@@ -160282,6 +161588,7 @@ components:
           allOf:
           - $ref: '#/components/schemas/EnumOrthoHardwareType'
           description: Bracket, Wire, or Elastic
+          x-write-once: true
         OrthoHardwareSpecNum:
           type:
           - integer
@@ -160308,17 +161615,12 @@ components:
       type: object
       required:
       - Items
-      - Next
-      - ServerDateTime
       properties:
         Items:
           type: array
           items:
             $ref: '#/components/schemas/OrthoHardware'
-        Next:
-          $ref: '#/components/schemas/NextLink'
-        ServerDateTime:
-          $ref: '#/components/schemas/ServerDateTime'
+      x-core: true
     OrthoHardwareSpec:
       type: object
       description: The practice's list of bracket, wire and elastic kinds, each with a description and the colour it is drawn
@@ -160334,6 +161636,7 @@ components:
           allOf:
           - $ref: '#/components/schemas/EnumOrthoHardwareType'
           description: Bracket, Wire, or Elastic
+          x-write-once: true
         Description:
           type: string
           description: Example NITI 16x25
@@ -160356,6 +161659,7 @@ components:
           allOf:
           - $ref: '#/components/schemas/EnumOrthoHardwareType'
           description: Bracket, Wire, or Elastic
+          x-write-once: true
         Description:
           type: string
           description: Example NITI 16x25
@@ -160392,10 +161696,6 @@ components:
       description: The OrthoHardwareSpec fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        OrthoHardwareType:
-          allOf:
-          - $ref: '#/components/schemas/EnumOrthoHardwareType'
-          description: Bracket, Wire, or Elastic
         Description:
           type: string
           description: Example NITI 16x25
@@ -160422,10 +161722,6 @@ components:
           description: Every hardware entry is tied to a single date. At each exam, a copy can be made of the hardware from
             the previous exam, and then it can be edited. It normally shows the most recent exam, and the hardware items showing
             in the ortho grid only include the most recent exam. Not sure yet how we will show hardware for previous exams/dates
-        OrthoHardwareType:
-          allOf:
-          - $ref: '#/components/schemas/EnumOrthoHardwareType'
-          description: Bracket, Wire, or Elastic
         OrthoHardwareSpecNum:
           type:
           - integer
@@ -160729,7 +162025,6 @@ components:
       required:
       - OrthoHardwareSpecNum
       - Description
-      - ToothRange
     OrthoRxList:
       type: object
       required:
@@ -178057,7 +179352,6 @@ components:
       properties:
         Items:
           type: array
-          maxItems: 1000
           items:
             allOf:
             - $ref: '#/components/schemas/QuickPasteCat'
@@ -178078,7 +179372,6 @@ components:
       properties:
         Items:
           type: array
-          maxItems: 1000
           items:
             type: object
             required:
@@ -178099,7 +179392,6 @@ components:
                 description: The kinds of text box it is the default for, as the table keeps them.
               Notes:
                 type: array
-                maxItems: 5000
                 items:
                   type: object
                   required:
@@ -181464,7 +182756,6 @@ components:
       required:
       - PatNum
       - ProvNum
-      - Drug
     RxPatList:
       type: object
       required:
@@ -195453,6 +196744,30 @@ components:
           type: string
           description: 'For text not associated with any tooth. The location of the text within 410,307 is incorporated into
             this string. Example: 25.3,123.8;This shows. Carriage returns etc are not supported. ColorDraw is used'
+    ToothMarkType:
+      type: string
+      enum:
+      - Missing
+      - Hidden
+      - Primary
+      - ShiftM
+      - ShiftO
+      - ShiftB
+      - Rotate
+      - TipM
+      - TipB
+      description: The marks a tooth has at most one of. The last six are movements.
+      x-core: true
+    ToothMarks:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ToothInitial'
+      x-core: true
     ToothPaintingType:
       type: string
       enum:
