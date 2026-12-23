@@ -1507,7 +1507,7 @@ Operation: `cancelNewPatient` · since 1.0 · permission: `PatientEdit`
 
 **Make a clone of the patient.**
 
-A second chart for the same person, so that another provider, clinic or specialty is accounted for on its own. For a clone, its original is cloned. The clone gets the names in capitals and everything `syncPatientClones` copies; with the preference `CloneCreateSuperFamily` it is a family of its own in the original's super family (made when there is none), else a member of the original's family. Its e-mail address stays empty, and its insurance is not copied: the client adds it. Entered in the security log; emits `patient.created`, and `patient.updated` for each patient put into a new super family.
+A second chart for the same person, so that another provider, clinic or specialty is accounted for on its own. For a clone, its original is cloned. The clone gets the names in capitals and everything `syncPatientClones` copies; with the preference `CloneCreateSuperFamily` it is a family of its own in the original's super family (made when there is none), else a member of the original's family. Its e-mail address stays empty. It gets the original's insurance coverage (`copyCoverageToClone`); when that cannot be finished the answer is an error with the clone in `PatNumClone`: it is there, and `syncPatientClones` copies the coverage. Entered in the security log; emits `patient.created`, and `patient.updated` for each patient put into a new super family.
 
 Operation: `createPatientClone` · since 1.0 · permission: `PatientEdit`
 
@@ -1895,9 +1895,9 @@ Request body (`application/json`): object
 
 ### `POST /patients/{PatNum}/SyncClones`
 
-**Copy the patient's demographics to the clones.**
+**Copy the patient's demographics and insurance to the clones.**
 
-Copies the selected patient's names (capitals for a clone), title, birth date, responsible party, status, gender, language, SSN, position, address, county, phones, texting consent, billing type, fee schedule, credit type, Medicaid ID and urgent medical note to every other chart of the clone group, the original among them. Never the e-mail address: each chart keeps its own; a chart whose copied status brings it under the rule of one address for each patient loses an address that is this patient's too, and an address of anyone else is a 409 `email_taken` before anything is changed. Insurance is not copied. Entered in the security log; emits `patient.updated` for each chart changed.
+Copies the selected patient's names (capitals for a clone), title, birth date, responsible party, status, gender, language, SSN, position, address, county, phones, texting consent, billing type, fee schedule, credit type, Medicaid ID and urgent medical note to every other chart of the clone group, the original among them. Never the e-mail address: each chart keeps its own; a chart whose copied status brings it under the rule of one address for each patient loses an address that is this patient's too, and an address of anyone else is a 409 `email_taken` before anything is changed. Each chart's coverage follows as `copyCoverageToClone` makes it. Entered in the security log; emits `patient.updated` for each chart changed.
 
 Operation: `syncPatientClones` · since 1.0 · permission: `PatientEdit`
 

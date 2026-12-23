@@ -644,7 +644,7 @@ Request body (`application/json`): [ProviderCreate](#providercreate)
 
 **Merge one provider into another.**
 
-Moves every reference to `ProvNumFrom` (patients, appointments, schedules, procedures, claims, payments, adjustments and the rest) to `ProvNumInto`, then hides `ProvNumFrom` and marks it deleted. It cannot be undone. Because it changes ledger and insurance rows, the reference implementation leaves it to the Open PMS client until the billing engine exists.
+Moves every reference to `ProvNumFrom` (patients, appointments, schedules, procedures, claims, payments, adjustments, images, the practice's default providers and the rest) to `ProvNumInto`, then hides `ProvNumFrom` and marks it deleted. Where both have a fee for the same code, schedule and clinic the one of `ProvNumInto` stays. Signed treatment plans, history and the claims' referrals are not changed. It cannot be undone; one that stopped part-way is finished by the same request. Entered in the security log with the number of rows changed. `409` `provider_deleted` when `ProvNumInto` has been deleted, `claims_owned_by_program` while the program owns the claims area.
 
 Operation: `mergeProviders` · since 1.0 · permission: `ProviderMerge` · billing write (see the proposal, section 8)
 
