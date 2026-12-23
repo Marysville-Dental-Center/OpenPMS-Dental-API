@@ -18,10 +18,10 @@ domains:
         event: schoolclass
         description: A class of students by graduation year, for example "Dental 2027" or "Hygiene 2026".
         ops: [list, get, create, update, delete]
-        create_required: [GradYear, Descript]
+        create_required: [GradYear]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
-          delete: Refused with 409 while a student (provider) or a requirement refers to the class.
+          delete: Refused with 409 `in_use` while a student (provider) or a requirement refers to the class.
 
       - path: schoolcourses
         table: SchoolCourse
@@ -33,7 +33,6 @@ domains:
         description: A course, for example "OP 732 Operative Dentistry Clinic II", with its dates, class and grading scale.
         ops: [list, get, create, update, delete]
         filters: [SchoolClassNum]
-        create_required: [CourseID, Descript]
         field_descriptions:
           DateStart: The first day of the course.
           DateEnd: The last day of the course.
@@ -41,7 +40,7 @@ domains:
           GradingScaleNum: The grading scale the course's evaluations use.
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
-          delete: Refused with 409 while a requirement or a completed requirement refers to the course.
+          delete: Refused with 409 `in_use` while a requirement or a student's requirement refers to the course.
 
       - path: reqneededs
         table: ReqNeeded
@@ -57,7 +56,13 @@ domains:
         create_required: [Descript, SchoolCourseNum, SchoolClassNum]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
-          delete: Refused with 409 while a completed requirement refers to it.
+          create: 400 `duplicate` when the class has a requirement of that description in the course.
+          delete: Students' requirements made from it stay.
+        whole_list:
+          order: by `Descript`
+          description: >-
+            As the program's window saves. A new requirement with the description, class and course of another is refused (400 `duplicate`). Students' requirements
+            made from one that goes stay.
 
       - path: reqstudents
         table: ReqStudent
@@ -69,12 +74,51 @@ domains:
         description: >-
           One requirement completed (or in progress) by a student (`ProvNum`) on a patient, attached to an
           appointment, and signed off by an instructor (`InstructorNum`, `DateCompleted`). A requirement may be
-          completed several times.
+          completed several times. No permission guards it: a user whose provider is a student may change their own only, and of those only
+          the patient and the appointment; an instructor may change those of no instructor and their own; other users may change all (403 `not_granted`).
         ops: [list, get, create, update, delete]
         filters: [ReqNeededNum, SchoolCourseNum, ProvNum, AptNum, InstructorNum]
         create_required: [ReqNeededNum, ProvNum]
         field_descriptions:
           ProcNum: The procedure that satisfied the requirement, if recorded.
-        permissions: {read: [], create: [AppointmentEdit], update: [AppointmentEdit, AdminDentalInstructors], delete: [AppointmentEdit]}
+        read_only: [ReqNeededNum, Descript, SchoolCourseNum, ProvNum]
+        permissions: {read: [], create: [], update: [], delete: []}
         descriptions:
-          update: Setting `InstructorNum` and `DateCompleted` (the sign-off) needs `AdminDentalInstructors`.
+          create: '`Descript` and `SchoolCourseNum` are copied from the requirement when left out.'
+          update: An appointment brings its patient; another patient without an appointment detaches the appointment.
+          delete: Not by a student.
+        actions:
+          - name: SaveForAppointment
+            scope: collection
+            method: POST
+            operationId: saveAppointmentRequirements
+            summary: Save the student requirements of an appointment.
+            description: >-
+              `Items` are those the appointment has: one with its key is attached to it, with the instructor sent; one without is new, for the appointment's patient. `Removed`
+              are deleted. Another one the appointment has and that is not sent stays as it is. The instructor of a completed requirement does not change.
+            permission: []
+            event: reqstudent.updated
+            request:
+              type: object
+              required: [AptNum, Items]
+              properties:
+                AptNum: {type: integer, format: int64, minimum: 1}
+                Items:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    properties:
+                      ReqStudentNum: {type: integer, format: int64, minimum: 1, description: Of one there is; then the student and the requirement are not sent.}
+                      ReqNeededNum: {type: integer, format: int64, minimum: 1, description: The requirement of a new one.}
+                      ProvNum: {type: integer, format: int64, minimum: 1, description: The student of a new one.}
+                      InstructorNum: {type: [integer, 'null'], format: int64, description: 'The instructor; null for none. Left out, it stays.'}
+                Removed: {type: array, maxItems: 500, items: {type: integer, format: int64, minimum: 1}}
+            response: ReqStudentList
+            response_description: What the appointment has now.
+        schemas:
+          ReqStudentList:
+            type: object
+            required: [Items]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/ReqStudent'}}

@@ -12,22 +12,47 @@ domains:
         label: evaluation forms
         label_one: evaluation form
         description: An evaluation form for a course, with its title and grading scale; its rows are `evaluationcriteriondefs`.
-        ops: [list, get, create, update, delete]
+        ops: [list, get, delete]
+        retired:
+          create: "The record is written with its rows (`saveEvaluationDef`)."
+          update: "The record is written with its rows (`saveEvaluationDef`)."
         filters: [SchoolCourseNum]
-        create_required: [EvalTitle, SchoolCourseNum, GradingScaleNum]
+        create_required: [SchoolCourseNum, GradingScaleNum]
         exclude: [SchoolCourseDefNum]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
           delete: Deletes the form and its rows; evaluations already copied from it are kept.
+        tree:
+          description: >-
+            The rows keep the order they are sent in. `MaxPointsPoss` counts only where the row's grading scale is `Weighted`; elsewhere it is stored as 0.
+          children:
+            - as: Criterions
+              table: EvaluationCriterionDef
+              parent: EvaluationDefNum
+              exclude: [ItemOrder]
+              order: By `ItemOrder`.
+        actions:
+          - name: Copy
+            operationId: copyEvaluationDef
+            summary: Copy an evaluation form with its rows.
+            description: The new form has the title of the old one with `-copy` after it.
+            permission: [Setup]
+            event: evaluationdef.created
+            response: EvaluationDefWhole
+            response_description: The new form with its rows.
 
       - path: evaluationcriteriondefs
         table: EvaluationCriterionDef
         label: evaluation form rows
         label_one: evaluation form row
-        description: One row of an evaluation form, a graded item or a category heading (`IsCategoryName`), with its grading scale and the most points possible.
-        ops: [list, get, create, update, delete]
+        description: One row of an evaluation form, a graded item or a category heading (`IsCategoryName`), with its grading scale and the most points possible. Written with its form (`saveEvaluationDef`).
+        ops: [list, get]
+        retired:
+          create: "The rows are written with the record they belong to (`saveEvaluationDef`)."
+          update: "The rows are written with the record they belong to (`saveEvaluationDef`)."
+          delete: "The rows are written with the record they belong to (`saveEvaluationDef`)."
         filters: [EvaluationDefNum]
-        create_required: [EvaluationDefNum, CriterionDescript]
+        create_required: [CriterionDescript, GradingScaleNum]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
 
       - path: evaluations
@@ -36,8 +61,12 @@ domains:
         label_one: evaluation
         description: >-
           One evaluation of a student (`StudentNum`, a provider) by an instructor (`InstructNum`) for a course,
-          copied from a form, with the overall grade (as shown and as a number), an override and notes.
-        ops: [list, get, create, update, delete]
+          copied from a form, with the overall grade, as shown and as a number. For users with `AdminDentalEvaluations`, who see
+          every evaluation, and for instructors (a user whose provider has `IsInstructor`), who without it see and write their own only.
+        ops: [list, get, delete]
+        retired:
+          create: "The record is written with its rows (`saveEvaluation`)."
+          update: "The record is written with its rows (`saveEvaluation`)."
         filters:
           - StudentNum
           - InstructNum
@@ -48,43 +77,70 @@ domains:
           - name: DateEnd
             description: Only evaluations on or before this date.
             schema: {type: string, format: date}
-        create_required: [StudentNum, InstructNum, SchoolCourseNum, EvalTitle, DateEval, GradingScaleNum]
+        create_required: [StudentNum, SchoolCourseNum, DateEval, GradingScaleNum]
         exclude: [GradeOverride]
-        permissions: {read: [AdminDentalEvaluations], create: [AdminDentalEvaluations], update: [AdminDentalEvaluations], delete: [AdminDentalEvaluations]}
+        permissions: {read: [], create: [], update: [], delete: []}
         descriptions:
-          create: >-
-            Its rows are then created as `evaluationcriterions`, copied from the form's rows by the caller. An
-            instructor may only evaluate as themselves unless they also have `AdminDentalInstructors`.
           delete: Deletes the evaluation and its rows.
+        tree:
+          description: >-
+            403 `not_granted` for a user who is neither an instructor nor has `AdminDentalEvaluations`. Only an instructor adds an evaluation; `InstructNum` is then
+            the user's own provider, and it does not change later. A new evaluation is sent as a copy of its form (`getEvaluationDefWhole`): the title, course,
+            grading scale and rows. The client works out the overall grade from the rows; one typed over it is sent in its place, and `null` or left out on a new one is 0.
+          exclude: [InstructNum]
+          children:
+            - as: Criterions
+              table: EvaluationCriterion
+              parent: EvaluationNum
+              order: By `ItemOrder`.
 
       - path: evaluationcriterions
         table: EvaluationCriterion
         label: evaluation rows
         label_one: evaluation row
-        description: One graded row of a student's evaluation, with the grade (as shown and as a number), the points possible and notes.
-        ops: [list, get, create, update, delete]
+        description: One graded row of a student's evaluation, with the grade (as shown and as a number), the points possible and notes. Read as its evaluation is, and written with it (`saveEvaluation`).
+        ops: [list, get]
+        retired:
+          create: "The rows are written with the record they belong to (`saveEvaluation`)."
+          update: "The rows are written with the record they belong to (`saveEvaluation`)."
+          delete: "The rows are written with the record they belong to (`saveEvaluation`)."
         filters: [EvaluationNum]
-        create_required: [EvaluationNum, CriterionDescript]
-        permissions: {read: [AdminDentalEvaluations], create: [AdminDentalEvaluations], update: [AdminDentalEvaluations], delete: [AdminDentalEvaluations]}
+        create_required: [CriterionDescript, GradingScaleNum]
+        permissions: {read: [], create: [AdminDentalEvaluations], update: [AdminDentalEvaluations], delete: [AdminDentalEvaluations]}
 
       - path: gradingscales
         table: GradingScale
         label: grading scales
         label_one: grading scale
         description: A grading scale (`ScaleType`), which is a percentage, points, or a pick list of grades (its `gradingscaleitems`).
-        ops: [list, get, create, update, delete]
+        ops: [list, get, delete]
+        retired:
+          create: "The record is written with its rows (`saveGradingScale`)."
+          update: "The record is written with its rows (`saveGradingScale`)."
         create_required: [Description, ScaleType]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
-          create: A description already used returns 409.
-          delete: Refused with 409 while an evaluation or form uses the scale. Deletes its grades.
+          delete: Refused with 409 `in_use` while an evaluation or form, or a row of one, uses the scale. Deletes its grades.
+        tree:
+          description: >-
+            409 `in_use` while an evaluation uses the scale: its grades would change with it. The description must be unique (400 `duplicate`). A scale that
+            is no `PickList` has no grades: those it had are deleted, and `Items` must be empty. A grade without `GradeShowing` shows its number.
+          children:
+            - as: Items
+              table: GradingScaleItem
+              parent: GradingScaleNum
+              order: By `GradeNumber`, the highest first.
 
       - path: gradingscaleitems
         table: GradingScaleItem
         label: grading scale grades
         label_one: grading scale grade
-        description: One grade of a pick-list grading scale, as shown (`GradeShowing`) and as a number, copied into evaluations when used.
-        ops: [list, get, create, update, delete]
+        description: One grade of a pick-list grading scale, as shown (`GradeShowing`) and as a number, copied into evaluations when used. Written with its scale (`saveGradingScale`).
+        ops: [list, get]
+        retired:
+          create: "The rows are written with the record they belong to (`saveGradingScale`)."
+          update: "The rows are written with the record they belong to (`saveGradingScale`)."
+          delete: "The rows are written with the record they belong to (`saveGradingScale`)."
         filters: [GradingScaleNum]
-        create_required: [GradingScaleNum, GradeShowing, GradeNumber]
+        create_required: [GradeNumber]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
