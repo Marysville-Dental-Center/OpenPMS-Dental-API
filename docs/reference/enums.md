@@ -192,6 +192,28 @@ A way to group a metric's values. Time: `Day`, `Week` (Monday to Sunday), `Month
 | `BookingChannel` |  |
 | `PatientKind` |  |
 
+## AppointmentsMaintenanceCheckName
+
+The program's check, by its method name.
+
+| Value | Stored as |
+|---|---|
+| `AppointmentPlannedDuplicateItemOrderPlanned` |  |
+| `AppointmentsEndingOnDifferentDay` |  |
+| `AppointmentsNoDateOrProcs` |  |
+| `AppointmentsNoPattern` |  |
+| `LabCaseWithInvalidLaboratory` |  |
+| `LaboratoryWithInvalidSlip` |  |
+| `OperatoryInvalidReference` |  |
+| `ProviderHiddenOnAppointmentView` |  |
+| `ScheduleOpsInvalidScheduleNum` |  |
+| `SchedulesBlockoutStopBeforeStart` |  |
+| `SchedulesDeleteDuplicateBlockouts` |  |
+| `SchedulesDeleteHiddenProviders` |  |
+| `SchedulesDeleteProvClosed` |  |
+| `SchedulesDeleteShort` |  |
+| `UnscheduledApptsWithInvalidOpNum` |  |
+
 ## ApptFieldType
 
 
@@ -5185,6 +5207,31 @@ A code system of Other Procedure Codes. New codes go in the category `CDHA`, `DA
 | `DacFrench` |  |
 | `Ramq` |  |
 | `Cda` |  |
+
+## ProceduresMaintenanceCheckName
+
+The program's check, by its method name.
+
+| Value | Stored as |
+|---|---|
+| `GroupNoteWithInvalidAptNum` |  |
+| `GroupNoteWithInvalidProcStatus` |  |
+| `ProcedurecodeCategoryNotSet` |  |
+| `ProcedurecodeFixDuplicateProcedureCodes` |  |
+| `ProcedurecodeInvalidPaintType` |  |
+| `ProcedurecodeInvalidProvNum` |  |
+| `ProcedurelogAttachedToApptWithProcStatusDeleted` |  |
+| `ProcedurelogAttachedToWrongApptDate` |  |
+| `ProcedurelogAttachedToWrongAppts` |  |
+| `ProcedurelogBaseUnitsZero` |  |
+| `ProcedurelogCodeNumInvalid` |  |
+| `ProcedurelogFixInvalidToothranges` |  |
+| `ProcedurelogLabAttachedToDeletedProc` |  |
+| `ProcedurelogToothNums` |  |
+| `ProcedurelogUnitQtyZero` |  |
+| `ProcedurelogWithInvalidAptNum` |  |
+| `ProcedurelogWithInvalidClinicNum` |  |
+| `ProcedurelogWithInvalidProvNum` |  |
 
 ## ProcessStat
 

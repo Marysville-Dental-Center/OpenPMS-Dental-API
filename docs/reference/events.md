@@ -819,6 +819,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `userodpref.created` | `/userodprefs` | A user setting was created. | any signed-in user |
 | `userodpref.updated` | `/userodprefs` | A user setting was updated. | any signed-in user |
 | `userodpref.deleted` | `/userodprefs` | A user setting was deleted. | any signed-in user |
+| `securitylog.updated` | `/securitylogs` | A security log entry was updated. | `AuditTrail` |
 | `employee.created` | `/employees` | A employee was created. | any signed-in user |
 | `employee.updated` | `/employees` | A employee was updated. | any signed-in user |
 | `employee.deleted` | `/employees` | A employee was deleted. | any signed-in user |

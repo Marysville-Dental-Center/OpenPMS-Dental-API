@@ -228,6 +228,33 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /appointments/ImportMessage`
+
+**Save the appointment of an inbound HL7 message.**
+
+The sender reads the message, and saves its patient first with `importHl7Patient`; this saves what the message says of the appointment, all of it checked before the first write. `Schedule` is a message that tells of an appointment (SIU): the appointment with the number `AptNum` is changed, and one that is not there is made with that number, scheduled, or broken when the message cancels it. `Request` is a message that asks for a change (SRM): the appointment must be there (404), and it takes no time.
+
+The dentist left out is, for `Schedule`, the patient's primary provider. A note is added to the note there, unless it has it already; `IsNoteReplaced` puts it in its place. A cancellation sets the appointment to `Broken`, and in a `Schedule` says so in the note; no broken procedure is charted and its procedures stay. A new scheduled one gets the plan's amounts per visit. The schedule's own rules (overlaps, double booking, provider hours) are not asked, as in the program: the sending system has decided. Refused with `409`: `wrong_patient` (the appointment is another patient's), `patient_name_missing`. A changed confirmation status is entered in the security log with the source HL7. The message itself (`hl7msg`) is the sender's to write.
+
+Operation: `importHl7Appointment` · since 1.0 · permission: `AppointmentCreate` or `AppointmentEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [AppointmentHl7Import](#appointmenthl7import)
+
+| Response | Meaning |
+|---|---|
+| `200` | What was saved. (application/json: [AppointmentHl7Imported](#appointmenthl7imported)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /appointments/LockTimes`
 
 **Lock the length of every appointment.**
@@ -243,6 +270,31 @@ Operation: `lockAllAppointmentTimes` · since 1.0 · permission: `Setup`
 | Response | Meaning |
 |---|---|
 | `200` | The result. (application/json: [AppointmentsCounted](#appointmentscounted)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /appointments/MaintenanceCheck`
+
+**Run one of the program's database maintenance checks that write appointments, schedules, operatories or lab cases, as Database Maintenance runs it.**
+
+The checks of the program's Database Maintenance (`DatabaseMaintenances`) whose fixes write appointments, the schedule, operatories, appointment views, lab cases or laboratories, each the program's own query and fix: `Check` counts what it finds and writes nothing; `Fix` writes the fix, and its maintenance log rows (`dbmlog`) where the program writes them, under the caller. The checks that only report (the program's "Manual fix needed") stay the program's: they read. The answer carries the program's log text with numbers only, never a name.
+
+Operation: `runAppointmentsMaintenanceCheck` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What the check found or fixed. (application/json: [AppointmentsMaintenanceCheckResult](#appointmentsmaintenancecheckresult)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -482,7 +534,7 @@ Request body (`application/json`): object
 
 **Get one appointment.**
 
-Operation: `getAppointment` · since 1.0 · permission: `AppointmentsModule`
+Operation: `getAppointment` · since 1.0 · permission: `AppointmentsModule` or `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1598,6 +1650,36 @@ Fields for a new Appointment.
 | `PatternSecondary` | string | Time pattern, X for secondary provider time, / for spacing. Stored in 5 minute increments. Converted as needed to 10 or 15 minute representations for display. This could be Dr or Hyg, depending on if the IsHyg box is checked. Does not have any effect on appointment length. Probably same length as Pattern, but no guarantee |
 | `IsMirrored` | boolean | Added in Open Dental 25.2 (schema) for appointment mirroring: also show a linked copy of this appointment in the secondary provider's operatory. Column only until the mirroring feature is ported |
 
+### AppointmentHl7Import
+
+The appointment of an inbound HL7 message, as the sender read it.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Kind` | one of `Schedule`, `Request` | **required** · What the message does: `Schedule` tells of an appointment (SIU), `Request` asks to change one (SRM). |
+| `AptNum` | integer (int64), or null | The appointment's number in the message. Left out in a `Schedule`, a new one gets the next number; required in a `Request`. |
+| `PatNum` | integer (int64) | **required** · The patient of the message. |
+| `AptDateTime` | string (date-time), or null | Its start, for a `Schedule`; required for a new one, and left out the appointment keeps its time and length. |
+| `Minutes` | integer (int32), or null | Its length, in whole blocks of five minutes, all of it the provider's time. Left out, or shorter than five: ten minutes. Only with `AptDateTime`. |
+| `Notes` | array of string | The notes of the message, in its order. |
+| `IsNoteReplaced` | boolean | The first of `Notes` takes the place of the note there, as the older eClinicalWorks messages do. |
+| `ProvNum` | integer (int64), or null | The dentist. |
+| `ProvHyg` | integer (int64), or null | The hygienist. |
+| `ClinicNum` | integer (int64), or null |  |
+| `Confirmed` | integer (int64), or null | The confirmation status (a definition in ApptConfirmed). |
+| `IsCancelled` | boolean | The message cancels the appointment (S15 of a `Schedule`, S04 of a `Request`). |
+
+### AppointmentHl7Imported
+
+The appointment an HL7 message saved.
+
+| Field | Type | Notes |
+|---|---|---|
+| `AptNum` | integer (int64) | **required** |
+| `PatNum` | integer (int64) | **required** |
+| `IsNew` | boolean | **required** |
+| `ProcNumsScheduled` | array of integer (int64) | **required** · The procedures made for the plan's amounts per visit. |
+
 ### AppointmentList
 
 | Field | Type | Notes |
@@ -1792,6 +1874,17 @@ The Appointment fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `Count` | integer | **required** · The appointments changed. |
+
+### AppointmentsMaintenanceCheckResult
+
+What a maintenance check found or fixed.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Check` | [AppointmentsMaintenanceCheckName](enums.md#appointmentsmaintenancecheckname) | **required** |
+| `Mode` | one of `Check`, `Fix` | **required** |
+| `NumberFound` | integer (int64) | **required** · The rows found or fixed. |
+| `Log` | string | **required** · The program's log text, with numbers only. |
 
 ### ApptField
 

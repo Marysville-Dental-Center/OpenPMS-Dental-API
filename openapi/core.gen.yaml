@@ -3585,6 +3585,11 @@ x-events:
   Resource: /userodprefs
   Description: A user setting was deleted.
   Permission: *id265
+- Type: securitylog.updated
+  Resource: /securitylogs
+  Description: A security log entry was updated.
+  Permission: &id352
+  - AuditTrail
 - Type: employee.created
   Resource: /employees
   Description: A employee was created.
@@ -6523,6 +6528,59 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+  /appointments/ImportMessage:
+    post:
+      operationId: importHl7Appointment
+      summary: Save the appointment of an inbound HL7 message.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission:
+      - AppointmentCreate
+      - AppointmentEdit
+      description: 'The sender reads the message, and saves its patient first with `importHl7Patient`; this saves what the
+        message says of the appointment, all of it checked before the first write. `Schedule` is a message that tells of an
+        appointment (SIU): the appointment with the number `AptNum` is changed, and one that is not there is made with that
+        number, scheduled, or broken when the message cancels it. `Request` is a message that asks for a change (SRM): the
+        appointment must be there (404), and it takes no time.
+
+
+        The dentist left out is, for `Schedule`, the patient''s primary provider. A note is added to the note there, unless
+        it has it already; `IsNoteReplaced` puts it in its place. A cancellation sets the appointment to `Broken`, and in
+        a `Schedule` says so in the note; no broken procedure is charted and its procedures stay. A new scheduled one gets
+        the plan''s amounts per visit. The schedule''s own rules (overlaps, double booking, provider hours) are not asked,
+        as in the program: the sending system has decided. Refused with `409`: `wrong_patient` (the appointment is another
+        patient''s), `patient_name_missing`. A changed confirmation status is entered in the security log with the source
+        HL7. The message itself (`hl7msg`) is the sender''s to write.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppointmentHl7Import'
+      responses:
+        '200':
+          description: What was saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentHl7Imported'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /appointments/LockTimes:
     post:
       operationId: lockAllAppointmentTimes
@@ -6543,6 +6601,66 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AppointmentsCounted'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /appointments/MaintenanceCheck:
+    post:
+      operationId: runAppointmentsMaintenanceCheck
+      summary: Run one of the program's database maintenance checks that write appointments, schedules, operatories or lab
+        cases, as Database Maintenance runs it.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'The checks of the program''s Database Maintenance (`DatabaseMaintenances`) whose fixes write appointments,
+        the schedule, operatories, appointment views, lab cases or laboratories, each the program''s own query and fix: `Check`
+        counts what it finds and writes nothing; `Fix` writes the fix, and its maintenance log rows (`dbmlog`) where the program
+        writes them, under the caller. The checks that only report (the program''s "Manual fix needed") stay the program''s:
+        they read. The answer carries the program''s log text with numbers only, never a name.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Check
+              - Mode
+              properties:
+                Check:
+                  $ref: '#/components/schemas/AppointmentsMaintenanceCheckName'
+                Mode:
+                  type: string
+                  enum:
+                  - Check
+                  - Fix
+                  description: The program's `DbmMode`.
+                Verbose:
+                  type: boolean
+                  default: false
+                  description: 'The program''s verbose log: a line even when nothing is found.'
+      responses:
+        '200':
+          description: What the check found or fixed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentsMaintenanceCheckResult'
         '400':
           $ref: common.yaml#/components/responses/BadRequest
         '401':
@@ -7037,6 +7155,15 @@ paths:
                   - integer
                   - 'null'
                   format: int64
+                LabCaseNums:
+                  type: array
+                  maxItems: 100
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  description: Lab cases of the patient to attach with this save, as `attachLabCases` does; those attached
+                    already stay. Refused with `409` `lab_case_attached` when one is on another appointment.
                 Broken:
                   $ref: '#/components/schemas/AppointmentBroken'
                 Then:
@@ -7212,7 +7339,9 @@ paths:
       tags:
       - Appointments
       x-since: '1.0'
-      x-permission: *id001
+      x-permission:
+      - AppointmentsModule
+      - ChartModule
       responses:
         '200':
           description: The item.
@@ -51125,6 +51254,70 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         default:
           $ref: common.yaml#/components/responses/Problem
+  /operatories/Merge:
+    post:
+      operationId: mergeOperatories
+      summary: Combine operatories into one, with their appointments.
+      tags:
+      - Schedule
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'As Combine in the program''s Operatories window: the scheduled, complete and broken appointments and the
+        patient notes of `OperatoryNums`, of all time, move to `OperatoryNumInto`, and the operatories they leave are hidden.
+        Schedules, blockouts and appointment views stay as they are. Where appointments may not overlap (the practice''s preference),
+        any that would, in the operatory they come to, refuses the whole with `409` `appointment_conflicts`; `AptNums` names
+        them. Question, answered in `Answers`: `appointments_moved`, with how many there are; there is no way back. Entered
+        in the security log. Emits `appointment.updated` and `operatory.updated`.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - OperatoryNumInto
+              - OperatoryNums
+              properties:
+                OperatoryNumInto:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                  description: The operatory to keep.
+                OperatoryNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  description: The operatories to combine into it, itself not among them.
+                Answers:
+                  $ref: '#/components/schemas/AppointmentAnswers'
+      responses:
+        '200':
+          description: What was combined.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperatoriesMerged'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /operatories/{OperatoryNum}:
     get:
       operationId: getOperatory
@@ -51200,6 +51393,62 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /operatories/{OperatoryNum}/UpdateProviders:
+    post:
+      operationId: updateOperatoryAppointmentProviders
+      summary: Give the operatory's appointments from today on the providers of its schedule.
+      tags:
+      - Schedule
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'As Update Provs on Future Appts in the program''s Edit Operatory window. Every appointment of the operatory
+        from the start of today, those on the unscheduled list left out, takes the dentist and the hygienist its schedule
+        has there at that time, or the operatory''s own, with the hygiene mark, the clinic, and the provider and clinic of
+        its procedures. A place without a dentist leaves the appointment its own. Lengths stay, and overlaps, double booking,
+        frequencies and specialties are not asked. Refused with `409` `provider_term` before anything is written when a provider
+        of the operatory or its schedule ends before its last appointment. An appointment whose provider ends before it is
+        left as it is and answered in `AptNumsSkipped`. Question, answered in `Answers`: `update_providers`. Needs `AppointmentEdit`
+        beside `Setup`. Entered in the security log, for the run and for each appointment changed. Emits `appointment.updated`.'
+      parameters:
+      - name: OperatoryNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                Answers:
+                  $ref: '#/components/schemas/AppointmentAnswers'
+      responses:
+        '200':
+          description: What was changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperatoryProvidersUpdated'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /orthocases:
     get:
       operationId: listOrthoCases
@@ -62367,10 +62616,23 @@ paths:
         A new procedure that went through the Edit Procedure window is sent once, at its Save, as the one entry with `Edited`:
         it is then checked, asked about, dated and logged as `saveProcedure` does, and nothing is written before; cancelling
         the window sends nothing. When a practice''s auto code suggests another code, `409` `question` `auto_code` names the
-        entry (`Entry`) and the code (`CodeNum`), answered with the entry''s `AutoCode` (with `Edited`, in its `Answers`).'
+        entry (`Entry`) and the code (`CodeNum`), answered with the entry''s `AutoCode` (with `Edited`, in its `Answers`).
+        `Source` says who enters them and what goes with it. `Dictation`: the chart''s entry, each with a line that it was
+        entered from dictation. `QuickCharge` and `SalesTax` (needs `AccountProcsQuickAdd`): the account''s, one entry with
+        `Edited`, with the account''s line; the sales tax''s fee is worked out here from `SalesTaxProcNums`, its provider
+        is the practice''s for sales tax, and `409` `question` `sales_tax_exists` is asked when one of them has a sales tax
+        adjustment (`409` `no_sales_tax_code`, `none_taxable` or `no_sales_tax` when there is nothing to add). `Screening`:
+        planned or completed as a school screening does, with its line and no first visit. `RepeatingCharge`: the manual charge
+        of a repeating charge''s window, completed, with the charge''s code, fee and note unless others are sent, and no log.
+        `Hl7`: a procedure of an inbound message (PR1), its completion logged with the source HL7 and the first visit dated
+        on its own day; one with an `ExternalId` taken already is `409` `external_id_taken`. The last three do not look at
+        the setting to complete from the chart; they and `Dictation` suggest no code. A completed entry needs `ProcComplCreate`,
+        within its date limit but for a screening''s and a message''s. `Openpms-Signer` is taken with `Edited` only.'
       x-billing-write: true
+      x-signer: 1
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Signer
       requestBody:
         required: true
         content:
@@ -62390,8 +62652,23 @@ paths:
                   enum:
                   - Chart
                   - TreatmentPlan
+                  - Dictation
+                  - QuickCharge
+                  - SalesTax
+                  - Screening
+                  - RepeatingCharge
+                  - Hl7
                   default: Chart
                   description: 'TreatmentPlan: each procedure is entered in the security log as added from that module.'
+                SalesTaxProcNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  description: 'With `SalesTax`: the completed procedures taxed.'
                 TreatPlanNums:
                   type: array
                   items:
@@ -62486,6 +62763,17 @@ paths:
                   format: int64
                   minimum: 1
                   description: The provider they become (a dictated treatment's speaker).
+                Source:
+                  type: string
+                  enum:
+                  - Chart
+                  - Dictation
+                  - Screening
+                  default: Chart
+                  description: 'Dictation, Screening: with their line in the security log, as in `createProcedures`; a screening
+                    does not look at the setting to complete from the chart.'
+                ETags:
+                  $ref: '#/components/schemas/ProcedureETags'
                 Answers:
                   $ref: '#/components/schemas/ProcedureAnswers'
       responses:
@@ -62519,9 +62807,12 @@ paths:
       x-permission:
       - ChartModule
       description: Marks procedures as entered by a provider (`IsCpoe`), never the other way. Only a provider who enters orders
-        in the computer may (403 `not_cpoe`).
+        in the computer may (403 `not_cpoe`). With `Openpms-Signer` it is that person, as a cancelled Edit Procedure window
+        keeps the mark of the user it was changed to.
+      x-signer: 1
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Signer
       requestBody:
         required: true
         content:
@@ -62630,11 +62921,14 @@ paths:
       - TPModule
       - AppointmentsModule
       - AccountModule
+      - ClaimEdit
       description: 'As the Edit All Procedures window: the claim procedures follow, the estimates are computed again where
         the date changed, and the changes are entered in the security log. The attached payment splits and adjustments keep
         their provider. Questions, answered in `Answers`: `appointment_date` when a date is not its appointment''s, and `provider_fee`.
         Fees of planned procedures change only with `ProcTPEditFee`; without it they are left and `Warnings` says so. The
-        claim procedures of a claim keep their date.'
+        claim procedures of a claim keep their date. `Source` `EditClaim` is Edit Claim''s save, for procedures on a claim
+        (409 `not_on_claim`): `PlaceService`, and the prosthesis (`Prosthesis`, `DateOriginalProsth`) with a line for each
+        procedure. It needs `ClaimEdit` and nothing else, and takes no other field; without it, those fields are refused.'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -62666,6 +62960,28 @@ paths:
                   type: integer
                   format: int64
                   minimum: 0
+                Source:
+                  type: string
+                  enum:
+                  - EditAll
+                  - EditClaim
+                  default: EditAll
+                PlaceService:
+                  $ref: '#/components/schemas/PlaceOfService'
+                Prosthesis:
+                  type: string
+                  enum:
+                  - I
+                  - R
+                  description: Initial or replacement, for those of the procedures whose code is a prosthesis; the others
+                    are left as they are.
+                DateOriginalProsth:
+                  type:
+                  - string
+                  - 'null'
+                  format: date
+                ETags:
+                  $ref: '#/components/schemas/ProcedureETags'
                 Answers:
                   $ref: '#/components/schemas/ProcedureAnswers'
       responses:
@@ -62703,11 +63019,16 @@ paths:
         any status, or none), with the note as its first procedure note. Left out: `ProcDate` is the latest procedure''s date
         (today with none), `ProvNum` the procedures'' provider when they share one, then the user''s, then the practice''s,
         `ClinicNum` theirs when they share one, `Note` the code''s default note, or the procedures'' notes joined when the
-        practice joins them (then the unsigned procedures'' own notes are emptied). Attached procedures are the patient''s,
-        not group notes, not locked and not deleted (`409` `not_attachable`). Permissions are the group note''s own: `ProcCompleteNote`
+        practice joins them (then the unsigned procedures'' own notes are emptied; with `Note` sent, those of `ProcNumsJoined`).
+        Attached procedures are the patient''s, not group notes, not locked and not deleted (`409` `not_attachable`). Two
+        signatures (`Signature`, `Signature2`) are two people''s (409 `same_signer`): `Openpms-Signer` makes the first, `Openpms-Signer2`
+        the second, the signed-in user where the header is left out. Permissions are the group note''s own: `ProcCompleteNote`
         within its date limit when a completed procedure (or none) is attached, else `ProcDelete`.'
+      x-signer: 2
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Signer
+      - $ref: common.yaml#/components/parameters/Signer2
       requestBody:
         required: true
         content:
@@ -62876,6 +63197,128 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+  /procedurelogs/InsuranceHistory/Save:
+    post:
+      operationId: saveProcedureInsuranceHistory
+      summary: Save the Insurance History window's dates.
+      tags:
+      - Procedures
+      x-since: '1.0'
+      x-permission:
+      - InsPlanEdit
+      - FamilyModule
+      description: 'The dates staff entered, changed or removed for a coverage, by the rows of the code groups marked Show
+        In History. An `Item` without `ProcNum` is a new date: an existing-other procedure of the row''s History Proc Code
+        with an insurance history row. One with `ProcNum` moves that existing-other procedure and its insurance history rows
+        to `ProcDate` (`ProcExistingEdit`), or, with `ProcDate` null, deletes it (`ProcDelete`), each within its date limit;
+        `409` `question` `dates_removed` first. Two dates of a row may not be the same (422). Everything is checked before
+        the first write; a procedure that cannot be deleted (`Procedures.Delete`''s reasons) refuses the save. The recalls
+        follow once. Completed procedures are never changed here.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              - InsSubNum
+              - Items
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                InsSubNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: object
+                    required:
+                    - CodeGroupNum
+                    - ProcDate
+                    properties:
+                      CodeGroupNum:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                      Quadrant:
+                        type: string
+                        enum:
+                        - ''
+                        - UL
+                        - UR
+                        - LL
+                        - LR
+                        default: ''
+                        description: The row's quadrant, of a Perio Four Quadrants group.
+                      ProcNum:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                        description: The existing-other procedure the box showed; left out for a new date.
+                      ProcDate:
+                        type:
+                        - string
+                        - 'null'
+                        format: date
+                        description: 'null: removed.'
+                Answers:
+                  $ref: '#/components/schemas/ProcedureAnswers'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - ProcNumsCreated
+                - ProcNumsUpdated
+                - ProcNumsDeleted
+                - Warnings
+                properties:
+                  ProcNumsCreated:
+                    type: array
+                    items:
+                      type: integer
+                      format: int64
+                  ProcNumsUpdated:
+                    type: array
+                    items:
+                      type: integer
+                      format: int64
+                  ProcNumsDeleted:
+                    type: array
+                    items:
+                      type: integer
+                      format: int64
+                  Warnings:
+                    type: array
+                    items:
+                      type: string
+                    description: Dates saved that the window does not show, because more recent procedures are on file.
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /procedurelogs/Lock:
     post:
       operationId: lockProcedures
@@ -62912,6 +63355,78 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProceduresLocked'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /procedurelogs/MaintenanceCheck:
+    post:
+      operationId: runProceduresMaintenanceCheck
+      summary: Run one of the program's database maintenance checks that write procedures or procedure codes, as Database
+        Maintenance runs it.
+      tags:
+      - Procedures
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'The checks of the program''s Database Maintenance (`DatabaseMaintenances`) whose fixes write procedures,
+        group notes or procedure codes, each the program''s own query and fix: `Check` counts what it finds and writes nothing;
+        `Fix` writes the fix and a maintenance log row (`dbmlog`) for each procedure or code, as the program does, under the
+        caller. `Breakdown` lists what is found, for `ProcedurelogLabAttachedToDeletedProc` only; a mode a check does not
+        have is refused (400). `ProcedurelogCodeNumInvalid` and `ProcedurelogFixInvalidToothranges` take `PatNum`, as Database
+        Maintenance''s patient mode does; the others refuse it (400). The checks that only report (the program''s "Manual
+        fix needed") stay the program''s: they read. The answer carries the program''s log text with numbers only, never a
+        name. 422 `no_default_provider` when `ProcedurelogWithInvalidProvNum` needs the practice''s default provider and there
+        is none.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Check
+              - Mode
+              properties:
+                Check:
+                  $ref: '#/components/schemas/ProceduresMaintenanceCheckName'
+                Mode:
+                  type: string
+                  enum:
+                  - Check
+                  - Breakdown
+                  - Fix
+                  description: The program's `DbmMode`.
+                PatNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 1
+                  description: Only this patient's procedures, for a patient-specific check.
+                Verbose:
+                  type: boolean
+                  default: false
+                  description: 'The program''s verbose log: a line even when nothing is found.'
+      responses:
+        '200':
+          description: What the check found or fixed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProceduresMaintenanceCheckResult'
         '400':
           $ref: common.yaml#/components/responses/BadRequest
         '401':
@@ -63024,6 +63539,8 @@ paths:
                   format: int64
                   minimum: 1
                   description: The appointment they are deleted from; required with `Appointment`.
+                ETags:
+                  $ref: '#/components/schemas/ProcedureETags'
                 Answers:
                   $ref: '#/components/schemas/ProcedureAnswers'
       responses:
@@ -63058,11 +63575,13 @@ paths:
       - ProcedureNoteFull
       - ProcedureNoteUser
       description: The signed-in user signs the newest note of each procedure (a group note included), in a new note row with
-        the same text. Another person signs with their own session. `Signature` is drawn once for all; a device that encrypts
+        the same text. Another person signs with `Openpms-Signer`. `Signature` is drawn once for all; a device that encrypts
         by itself sends one text per procedure (`Signatures`), made with the key text of `getProcedureNoteSignatureKey`. A
         note that may not be signed is skipped with its reason.
+      x-signer: 1
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Signer
       requestBody:
         required: true
         content:
@@ -63307,6 +63826,138 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /procedurelogs/{ProcNum}/AppendSignatureKey:
+    post:
+      operationId: getAppendedNoteSignatureKey
+      summary: Get the text a device encrypts the signature of an added note with.
+      tags:
+      - Procedures
+      x-since: '1.0'
+      x-permission:
+      - ProcedureNoteFull
+      - ProcedureNoteUser
+      description: 'Before `saveProcedureNote` with `AppendNote` and `DeviceSignature`: the locked note with the text added
+        as it will be stored, and the text its signature is bound to. Nothing is written. When the note changed since (`ProcNoteNum`),
+        the save asks for a new signature (409 `signature_stale`).'
+      parameters:
+      - name: ProcNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Note
+              properties:
+                Note:
+                  type: string
+                  minLength: 1
+                  description: The text to add.
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - ProcNoteNum
+                - AppendedAt
+                - KeyText
+                properties:
+                  ProcNoteNum:
+                    type: integer
+                    format: int64
+                  AppendedAt:
+                    type: string
+                    format: date-time
+                  KeyText:
+                    type: string
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /procedurelogs/{ProcNum}/AttachLab:
+    post:
+      operationId: attachProcedureLab
+      summary: Attach one or two lab procedures to a procedure (Canada).
+      tags:
+      - Procedures
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'As the chart''s Attach Lab Fee: each lab procedure (`IsCanadianLab` on its code) gets this procedure as
+        its `ProcNumLab`, also when it was another''s, and this procedure''s estimates are computed again. A lab on a claim
+        is left as it is, and `Warnings` says so. `409` `on_claim` when this procedure is on a claim already; `409` `not_regular`
+        when it is a lab itself; `409` `not_lab` when one of `ProcNums` is not; `409` `too_many_labs` when it would have more
+        than two.'
+      x-billing-write: true
+      parameters:
+      - name: ProcNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ProcNums
+              properties:
+                ProcNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 2
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  description: The lab procedures, of the same patient.
+      responses:
+        '200':
+          description: The lab procedures that were attached.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProceduresWritten'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /procedurelogs/{ProcNum}/Attachments:
     get:
       operationId: getProcedureAttachments
@@ -63539,6 +64190,91 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+  /procedurelogs/{ProcNum}/DetachLab:
+    post:
+      operationId: detachProcedureLab
+      summary: Detach a lab procedure from its procedure (Canada).
+      tags:
+      - Procedures
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'As the chart''s Detach Lab Fee, for the lab procedure: its `ProcNumLab` becomes 0, and the estimates of
+        the procedure it was on are computed again, unless that one is on a claim. `409` `not_attached` when it is on none;
+        `409` `on_claim` when the lab is on a claim already.'
+      x-billing-write: true
+      parameters:
+      - name: ProcNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      x-no-body: true
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Procedure'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /procedurelogs/{ProcNum}/EditData:
+    get:
+      operationId: getProcedureEditData
+      summary: Get what Edit Procedure shows beside the procedure, in one read.
+      tags:
+      - Procedures
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      - TPModule
+      - AccountModule
+      description: 'The rows Edit Procedure loads when it opens: the patient''s coverage with the family''s subscriptions,
+        the procedure''s insurance estimates and the claims they are on, its payments, adjustments and referrals, and its
+        ortho case link. The procedure itself is `getProcedure`, its group notes `listProcedureGroupNotes`, and its estimates
+        for values not saved yet `previewClaimEstimates`. It reads only: a patient plan whose subscription is missing is answered
+        as stored.'
+      parameters:
+      - name: ProcNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProcedureEditData'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /procedurelogs/{ProcNum}/GroupNote:
     post:
       operationId: updateProcedureGroupNote
@@ -63554,9 +64290,11 @@ paths:
         a note row (notes are never overwritten), and a changed text, date or set of procedures clears the signatures not
         made again here. The note needs `ProcCompleteNote` (a completed procedure, or none, attached) or `ProcDelete`; the
         date, the provider and the procedures `ProcCompleteEdit` or `ProcDelete`, for the group note as it was and as it will
-        be; a note another user signed `GroupNoteEditSigned`. `409` `question` `note_merge` when a newer note was written
-        than `ProcNoteNumSeen`, and `signature_cleared` when someone else's signature goes. A locked group note is only added
-        to (`saveProcedureNote` with `AppendNote`) or invalidated.
+        be; a note another user signed `GroupNoteEditSigned`. `Openpms-Signer` makes the first signature and `Openpms-Signer2`
+        the second, the signed-in user where the header is left out; two people's (409 `same_signer`). `409` `question` `note_merge`
+        when a newer note was written than `ProcNoteNumSeen`, and `signature_cleared` when someone else's signature goes.
+        A locked group note is only added to (`saveProcedureNote` with `AppendNote`) or invalidated.
+      x-signer: 2
       parameters:
       - name: ProcNum
         in: path
@@ -63566,6 +64304,8 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Signer
+      - $ref: common.yaml#/components/parameters/Signer2
       requestBody:
         required: true
         content:
@@ -63693,9 +64433,13 @@ paths:
         when one is another user''s, answered with `ConfirmSignaturesCleared`. When a newer note was written than `ProcNoteNumSeen`,
         `409` `question` `note_merge` names it (`ProcNoteNum`), answered with `MergeChoice` and `ProcNoteNumMerged`; a practice
         that joins such notes by itself is not asked. A locked note takes only `AppendNote`: the text is added under a line
-        with the time and the user''s name. Besides a note permission (editing another user''s signed note needs `ProcedureNoteFull`),
-        a completed procedure''s note needs `ProcCompleteNote` and existing work''s `ProcExistingEdit`, each within its date
-        limit; a group note''s its own permissions (`createProcedureGroupNote`).'
+        with the time and the user''s name. Text added is signed as it is saved: drawn (`Signature`), or by a device or the
+        practice''s digital signature (`DeviceSignature`), made with the key text of `getAppendedNoteSignatureKey` and sent
+        with its `AppendedAt` and `ProcNoteNumSeen`. The person signed in adds it: `Openpms-Signer` with `AppendNote` is 400.
+        Besides a note permission (editing another user''s signed note needs `ProcedureNoteFull`), a completed procedure''s
+        note needs `ProcCompleteNote` and existing work''s `ProcExistingEdit`, each within its date limit; a group note''s
+        its own permissions (`createProcedureGroupNote`).'
+      x-signer: 1
       parameters:
       - name: ProcNum
         in: path
@@ -63705,6 +64449,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Signer
       requestBody:
         required: true
         content:
@@ -63741,6 +64486,12 @@ paths:
                   default: false
                 Signature:
                   $ref: '#/components/schemas/ProcNoteSignature'
+                DeviceSignature:
+                  $ref: '#/components/schemas/ProcNoteDeviceSignature'
+                AppendedAt:
+                  type: string
+                  format: date-time
+                  description: 'With `DeviceSignature`: the time `getAppendedNoteSignatureKey` gave, at most 15 minutes ago.'
       responses:
         '200':
           description: The result.
@@ -63789,8 +64540,10 @@ paths:
         `ProcCompleteNote` or `ProcCompleteEditMisc`, existing work `ProcExistingEdit`, each within its date limit; a completion
         `ProcComplCreate`; a fee typed on a planned procedure `ProcTPEditFee`; a discount `AdjustmentCreate` and the treatment
         plan discount''s adjustment type; the code, date, provider, fee or status of one on a sent claim `ClaimSentEdit` or
-        `PreAuthSentEdit`.'
+        `PreAuthSentEdit`. Another person signs with `Openpms-Signer` (Change User): the note is theirs and signed as theirs,
+        and a signer who enters orders in the computer marks the procedure (`IsCpoe`). `IsLocked` locks it with the save (Lock).'
       x-billing-write: true
+      x-signer: 1
       parameters:
       - name: ProcNum
         in: path
@@ -63800,6 +64553,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Signer
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
         required: true
@@ -63831,6 +64585,15 @@ paths:
                   default: false
                 Signature:
                   $ref: '#/components/schemas/ProcNoteSignature'
+                IsLocked:
+                  type: boolean
+                  description: 'true: lock it with this save. Only a completed one, when the practice locks notes (409 `locking_off`,
+                    `not_complete`). It is never unlocked.'
+                NoBillIns:
+                  type: boolean
+                  description: 'The Do Not Bill to Ins box, only when the person clicked it: the estimates and the procedure
+                    take it, also when the box stood as it did by the code''s or the plan''s default. Needs `InsWriteOffEdit`
+                    at the day the procedure was entered.'
                 IsQuickAdd:
                   type: boolean
                   default: false
@@ -63882,7 +64645,8 @@ paths:
       - ProcedureNoteFull
       - ProcedureNoteUser
       description: 'For a signature device that encrypts by itself: the text the signature of the procedure''s newest note
-        is bound to, for the signed-in user. A signature drawn in a client needs no key (`signProcedureNotes`).'
+        is bound to, for the signed-in user or the `Openpms-Signer`. A signature drawn in a client needs no key (`signProcedureNotes`).'
+      x-signer: 1
       parameters:
       - name: ProcNum
         in: path
@@ -63900,6 +64664,7 @@ paths:
           - 1
           - 2
           default: 1
+      - $ref: common.yaml#/components/parameters/Signer
       responses:
         '200':
           description: The result.
@@ -73723,8 +74488,7 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission: &id352
-      - AuditTrail
+      x-permission: *id352
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -73788,6 +74552,75 @@ paths:
           $ref: common.yaml#/components/responses/Forbidden
         '400':
           $ref: common.yaml#/components/responses/BadRequest
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /securitylogs/LogSignerChange:
+    post:
+      operationId: logSignerChange
+      summary: Log that another person signs than the one signed in.
+      tags:
+      - Staff and Security
+      x-since: '1.0'
+      x-permission: []
+      description: 'Change User on a signature box, after the domain checked that person''s password: the program calls it
+        only then, and the entry says so. The names are the API''s, from `FromUserNum` (who the box had) and the `Openpms-Signer`.
+        The entry is the signed-in user''s, for the patient, under `ProcedureNoteUser` (`ProcedureNote`), `GroupNoteEditSigned`
+        (`GroupNote`, `GroupNoteSignature2`) or `OrthoChartEditUser` (`OrthoChart`). Any staff user may call it.'
+      x-signer: required
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - name: Openpms-Signer
+        in: header
+        required: true
+        schema:
+          type: string
+        description: '`Bearer <access token>` of the person who signs, as in the shared header of that name.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Place
+              - PatNum
+              - FromUserNum
+              properties:
+                Place:
+                  type: string
+                  enum:
+                  - ProcedureNote
+                  - GroupNote
+                  - GroupNoteSignature2
+                  - OrthoChart
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                ProcNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                  description: 'The procedure or group note, the patient''s: required but for `OrthoChart`, which has none.'
+                FromUserNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
   /securitylogs/{SecurityLogNum}:
@@ -87660,6 +88493,115 @@ components:
       required:
       - PatNum
       - AptStatus
+    AppointmentHl7Import:
+      type: object
+      description: The appointment of an inbound HL7 message, as the sender read it.
+      required:
+      - Kind
+      - PatNum
+      properties:
+        Kind:
+          type: string
+          enum:
+          - Schedule
+          - Request
+          description: 'What the message does: `Schedule` tells of an appointment (SIU), `Request` asks to change one (SRM).'
+        AptNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: The appointment's number in the message. Left out in a `Schedule`, a new one gets the next number;
+            required in a `Request`.
+        PatNum:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The patient of the message.
+        AptDateTime:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: Its start, for a `Schedule`; required for a new one, and left out the appointment keeps its time and
+            length.
+        Minutes:
+          type:
+          - integer
+          - 'null'
+          format: int32
+          minimum: 0
+          maximum: 1275
+          description: 'Its length, in whole blocks of five minutes, all of it the provider''s time. Left out, or shorter
+            than five: ten minutes. Only with `AptDateTime`.'
+        Notes:
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            maxLength: 65535
+          description: The notes of the message, in its order.
+        IsNoteReplaced:
+          type: boolean
+          default: false
+          description: The first of `Notes` takes the place of the note there, as the older eClinicalWorks messages do.
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: The dentist.
+        ProvHyg:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: The hygienist.
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+        Confirmed:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: The confirmation status (a definition in ApptConfirmed).
+        IsCancelled:
+          type: boolean
+          default: false
+          description: The message cancels the appointment (S15 of a `Schedule`, S04 of a `Request`).
+      x-core: true
+    AppointmentHl7Imported:
+      type: object
+      description: The appointment an HL7 message saved.
+      required:
+      - AptNum
+      - PatNum
+      - IsNew
+      - ProcNumsScheduled
+      properties:
+        AptNum:
+          type: integer
+          format: int64
+        PatNum:
+          type: integer
+          format: int64
+        IsNew:
+          type: boolean
+        ProcNumsScheduled:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The procedures made for the plan's amounts per visit.
+      x-core: true
     AppointmentList:
       type: object
       required:
@@ -87987,6 +88929,50 @@ components:
           type: integer
           minimum: 0
           description: The appointments changed.
+      x-core: true
+    AppointmentsMaintenanceCheckName:
+      type: string
+      description: The program's check, by its method name.
+      enum:
+      - AppointmentPlannedDuplicateItemOrderPlanned
+      - AppointmentsEndingOnDifferentDay
+      - AppointmentsNoDateOrProcs
+      - AppointmentsNoPattern
+      - LabCaseWithInvalidLaboratory
+      - LaboratoryWithInvalidSlip
+      - OperatoryInvalidReference
+      - ProviderHiddenOnAppointmentView
+      - ScheduleOpsInvalidScheduleNum
+      - SchedulesBlockoutStopBeforeStart
+      - SchedulesDeleteDuplicateBlockouts
+      - SchedulesDeleteHiddenProviders
+      - SchedulesDeleteProvClosed
+      - SchedulesDeleteShort
+      - UnscheduledApptsWithInvalidOpNum
+      x-core: true
+    AppointmentsMaintenanceCheckResult:
+      type: object
+      description: What a maintenance check found or fixed.
+      required:
+      - Check
+      - Mode
+      - NumberFound
+      - Log
+      properties:
+        Check:
+          $ref: '#/components/schemas/AppointmentsMaintenanceCheckName'
+        Mode:
+          type: string
+          enum:
+          - Check
+          - Fix
+        NumberFound:
+          type: integer
+          format: int64
+          description: The rows found or fixed.
+        Log:
+          type: string
+          description: The program's log text, with numbers only.
       x-core: true
     ApptField:
       type: object
@@ -116153,6 +117139,22 @@ components:
       minProperties: 1
       properties:
         IDRoot: *id2196
+    OperatoriesMerged:
+      type: object
+      required:
+      - OperatoryNum
+      - AptNumsMoved
+      properties:
+        OperatoryNum:
+          type: integer
+          format: int64
+          description: The operatory kept.
+        AptNumsMoved:
+          type: array
+          items:
+            type: integer
+            format: int64
+      x-core: true
     Operatory:
       type: object
       description: 'A chair or room: a column in the appointment book, in `ItemOrder`. An operatory is hidden rather than
@@ -116294,6 +117296,25 @@ components:
         SetProspective: *id2205
         IsWebSched: *id2206
         OperatoryType: *id2207
+    OperatoryProvidersUpdated:
+      type: object
+      required:
+      - AptNumsChanged
+      - AptNumsSkipped
+      properties:
+        AptNumsChanged:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The appointments that got another provider.
+        AptNumsSkipped:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 'Left as they were: their provider or hygienist ends before the appointment.'
+      x-core: true
     OperatoryUpdate:
       type: object
       description: The Operatory fields to change; fields left out keep their value.
@@ -125020,6 +126041,20 @@ components:
       type: object
       description: Fields for a new ProcNote.
       properties: {}
+    ProcNoteDeviceSignature:
+      type: object
+      required:
+      - Signature
+      description: A signature a device or the practice's digital signature made, encrypted by the client with the key text.
+      properties:
+        Signature:
+          type: string
+          minLength: 1
+          maxLength: 65535
+        SigIsTopaz:
+          type: boolean
+          default: false
+      x-core: true
     ProcNoteList:
       type: object
       required:
@@ -125078,7 +126113,8 @@ components:
         BoxWidth:
           type: number
           exclusiveMinimum: 0
-          description: Width of the box the strokes were drawn in.
+          description: Width of the box the strokes were drawn in. They are stored for the program's own box of that note
+            (362 by 79 for a procedure's), at the same size when it is that one.
         BoxHeight:
           type: number
           exclusiveMinimum: 0
@@ -126492,6 +127528,93 @@ components:
       required:
       - PatNum
       - ProcStatus
+    ProcedureETags:
+      type: object
+      description: 'The `ETag` each procedure was read with, by its `ProcNum`. When one of them was changed by someone else
+        since, nothing is written: `412` `changed`, with `ProcNums`. Left out, or a procedure left out: not checked.'
+      additionalProperties:
+        type: string
+      x-core: true
+    ProcedureEditData:
+      type: object
+      description: The rows Edit Procedure shows beside the procedure.
+      required:
+      - ProcNum
+      - PatNum
+      - PatPlans
+      - InsSubs
+      - InsPlans
+      - Benefits
+      - ClaimProcs
+      - Claims
+      - PaySplits
+      - Payments
+      - Adjustments
+      - RefAttaches
+      - OrthoProcLink
+      properties:
+        ProcNum:
+          type: integer
+          format: int64
+        PatNum:
+          type: integer
+          format: int64
+        PatPlans:
+          type: array
+          items:
+            $ref: '#/components/schemas/PatPlan'
+          description: The patient's plans, by `Ordinal`.
+        InsSubs:
+          type: array
+          items:
+            $ref: '#/components/schemas/InsSub'
+          description: Every subscription a member of the family holds or is covered by, by effective date.
+        InsPlans:
+          type: array
+          items:
+            $ref: '#/components/schemas/InsPlan'
+          description: The plans of those subscriptions.
+        Benefits:
+          type: array
+          items:
+            $ref: '#/components/schemas/Benefit'
+          description: The benefits of the patient's plans.
+        ClaimProcs:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClaimProc'
+          description: The procedure's estimates and claim rows.
+        Claims:
+          type: array
+          items:
+            $ref: '#/components/schemas/Claim'
+          description: The claims and pre-authorizations the procedure is on, by date of service.
+        PaySplits:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaySplit'
+          description: The patient payments' splits on the procedure.
+        Payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payment'
+          description: The payments of those splits.
+        Adjustments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Adjustment'
+          description: The procedure's adjustments, by date.
+        RefAttaches:
+          type: array
+          items:
+            $ref: '#/components/schemas/RefAttach'
+          description: The referrals attached to the procedure, in their order.
+        OrthoProcLink:
+          description: The procedure's link to an ortho case, or null.
+          oneOf:
+          - $ref: '#/components/schemas/OrthoProcLink'
+          - type: 'null'
+      x-core: true
     ProcedureEntry:
       description: A new procedure of the call's patient; the code may be given as `CodeNum` or `ProcCode`.
       allOf:
@@ -126512,6 +127635,26 @@ components:
             - 'Yes'
             - 'No'
             description: The answer to `auto_code` for this entry.
+          RepeatChargeNum:
+            type: integer
+            format: int64
+            minimum: 1
+            description: 'With `RepeatingCharge`: the patient''s repeating charge it is of.'
+          ExternalId:
+            type: object
+            required:
+            - Root
+            - Extension
+            description: 'With `Hl7`: the sender''s number of the procedure.'
+            properties:
+              Root:
+                type: string
+                minLength: 1
+                maxLength: 255
+              Extension:
+                type: string
+                minLength: 1
+                maxLength: 255
       x-core: true
     ProcedureEntryEdited:
       type: object
@@ -126527,6 +127670,12 @@ components:
             Left out: not changed.'
         Signature:
           $ref: '#/components/schemas/ProcNoteSignature'
+        IsLocked:
+          type: boolean
+          description: As in `saveProcedure`.
+        NoBillIns:
+          type: boolean
+          description: As in `saveProcedure`.
         IsQuickAdd:
           type: boolean
           default: false
@@ -126626,6 +127775,14 @@ components:
           items:
             type: integer
             format: int64
+        ProcNumsJoined:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 'With `Note`: the procedures whose notes were copied into it. When the practice joins notes, the unsigned
+            notes of these are emptied, of those still in `ProcNums`; another one attached keeps its note. Left out: all of
+            `ProcNums`.'
         Note:
           type: string
         ProcDate:
@@ -126643,6 +127800,10 @@ components:
           description: Lock it (when the practice locks notes).
         Signature:
           $ref: '#/components/schemas/ProcNoteSignature'
+        Signature2:
+          description: The second signature, by another user than the first.
+          allOf:
+          - $ref: '#/components/schemas/ProcNoteSignature'
       x-core: true
     ProcedureGroupNoteSave:
       type: object
@@ -126678,6 +127839,8 @@ components:
           format: int64
           minimum: 0
           description: 'The newest note row when the group note was opened. Left out: not checked.'
+        ETags:
+          $ref: '#/components/schemas/ProcedureETags'
         MergeChoice:
           $ref: '#/components/schemas/ProcNoteMergeChoice'
         ProcNoteNumMerged:
@@ -126935,6 +128098,54 @@ components:
         Locked:
           type: integer
           description: How many became locked.
+      x-core: true
+    ProceduresMaintenanceCheckName:
+      type: string
+      description: The program's check, by its method name.
+      enum:
+      - GroupNoteWithInvalidAptNum
+      - GroupNoteWithInvalidProcStatus
+      - ProcedurecodeCategoryNotSet
+      - ProcedurecodeFixDuplicateProcedureCodes
+      - ProcedurecodeInvalidPaintType
+      - ProcedurecodeInvalidProvNum
+      - ProcedurelogAttachedToApptWithProcStatusDeleted
+      - ProcedurelogAttachedToWrongApptDate
+      - ProcedurelogAttachedToWrongAppts
+      - ProcedurelogBaseUnitsZero
+      - ProcedurelogCodeNumInvalid
+      - ProcedurelogFixInvalidToothranges
+      - ProcedurelogLabAttachedToDeletedProc
+      - ProcedurelogToothNums
+      - ProcedurelogUnitQtyZero
+      - ProcedurelogWithInvalidAptNum
+      - ProcedurelogWithInvalidClinicNum
+      - ProcedurelogWithInvalidProvNum
+      x-core: true
+    ProceduresMaintenanceCheckResult:
+      type: object
+      description: What a maintenance check found or fixed.
+      required:
+      - Check
+      - Mode
+      - NumberFound
+      - Log
+      properties:
+        Check:
+          $ref: '#/components/schemas/ProceduresMaintenanceCheckName'
+        Mode:
+          type: string
+          enum:
+          - Check
+          - Breakdown
+          - Fix
+        NumberFound:
+          type: integer
+          format: int64
+          description: The rows found or fixed.
+        Log:
+          type: string
+          description: The program's log text, with numbers only.
       x-core: true
     ProceduresWritten:
       type: object
