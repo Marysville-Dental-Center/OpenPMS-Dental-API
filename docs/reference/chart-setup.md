@@ -741,9 +741,9 @@ Request body (`application/json`): object
 
 **Save a prescription template with its rows.**
 
-`RxDefNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getRxDefWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
+Needs `Setup`; `RxEdit` is enough to give a template without an `RxCui` its code, as the program asks while a prescription is written from it. `RxDefNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getRxDefWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
 
-Operation: `saveRxDef` · since 1.0 · permission: `Setup`
+Operation: `saveRxDef` · since 1.0 · permission: `Setup` or `RxEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

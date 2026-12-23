@@ -2602,7 +2602,7 @@ One of the procedure code groups in `replaceCodeGroups`: every field it writes, 
 | `Medications` | array of [HealthImportDone](#healthimportdone) | **required** · One for each item sent, in its order. |
 | `VitalsignNum` | integer (int64), or null | The vital signs added. |
 | `VitalsAlreadyThere` | boolean | **required** · The same vital signs were on file already. |
-| `Changes` | array of string | **required** · What changed, in the program's words. |
+| `Changes` | array of string | **required** · What changed, in the program's words: with `Sheet` a line of its import window (`Latex changed from '' to 'Y'`). |
 | `NotImported` | array of string | **required** · What was left out, in the program's words. |
 
 ### HealthImportDone

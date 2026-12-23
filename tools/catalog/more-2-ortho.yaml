@@ -202,6 +202,7 @@ domains:
               patient's primary provider, unless one has a cell in the columns shown (`FieldNames`). `Close`, by the same user, deletes today's rows that
               have no value, and frees the chart with `ReleaseLock`. The answer is the chart.
             permission: [ChartModule]
+            signer: 1
             event: orthochart.updated
             request:
               type: object
@@ -224,7 +225,10 @@ domains:
               needs `OrthoChartEditFull`, or `OrthoChartEditUser` for one the user entered or nobody signed, with the date limit by the
               row's date. Changed, added and removed cells, deleted rows and signatures enter the security log. Everything is checked before
               the first write, and the chart is freed last; a save that stopped part-way can be sent again.
+              After a change of user in the chart's window `Openpms-Signer` is the person changed to: the chart may be theirs too, and the rows are
+              entered and signed by them, except those with `IsSigners` `false`.
             permission: [OrthoChartEditFull, OrthoChartEditUser]
+            signer: 1
             event: orthochart.updated
             request:
               type: object
@@ -247,6 +251,7 @@ domains:
               OrthoChartRowNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'Left out: a new row.'}
               DateTimeService: {type: [string, 'null'], format: date-time, description: 'Required for a new row; a stored one keeps its own when left out.'}
               ProvNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'Left out, it does not change.'}
+              IsSigners: {type: boolean, default: true, description: 'Only with `Openpms-Signer`: `false` for a row the signed-in user changed before the change of user.'}
               Cells:
                 type: array
                 maxItems: 500
@@ -258,7 +263,7 @@ domains:
                     FieldValue: {type: string, maxLength: 65535}
               Signature:
                 allOf: [{$ref: '#/components/schemas/OrthoChartRowSignature'}]
-                description: 'The signed-in user signs the row as it will be saved, and becomes its user. Another person signs with their own session. Where only providers may sign, 403 `providers_only` for a user who is none. Left out, it does not change.'
+                description: 'The signed-in user signs the row as it will be saved, and becomes its user, or the person of `Openpms-Signer`. Where only providers may sign, 403 `providers_only` for a user who is none. Left out, it does not change.'
           OrthoChartRowSignature:
             type: object
             description: >-

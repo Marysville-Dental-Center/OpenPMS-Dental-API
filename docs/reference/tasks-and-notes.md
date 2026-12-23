@@ -1846,7 +1846,7 @@ The URL of the next page, or null on the last page.
 
 ### Popup
 
-A message shown when a patient is opened, for that patient or, by its level, their whole family or super family, until `DateTimeDisabled`. Changing the text first keeps the old text as an archived copy (`IsArchived`, `PopupNumArchive` pointing at the current popup), so the history is never lost; a popup is retired by archiving it, not deleted. Listing by `PatNum` with `IncludeFamily` returns every popup that applies to the patient.
+A message shown when a patient is opened, for that patient or, by its level, their whole family or super family, until `DateTimeDisabled`. Changing the text first keeps the old text as an archived copy (`IsArchived`, `PopupNumArchive` pointing at the current popup, with the end date sent), so the history is never lost; a popup is retired by archiving it, not deleted. Listing by `PatNum` with `IncludeFamily` returns every popup that applies to the patient.
 
 | Field | Type | Notes |
 |---|---|---|
