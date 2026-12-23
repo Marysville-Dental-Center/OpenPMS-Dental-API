@@ -2591,7 +2591,7 @@ domains:
           - RxType
           - {name: RxDateFrom, description: 'Only prescriptions written on or after this date.', schema: {type: string, format: date}}
           - {name: RxDateTo, description: 'Only prescriptions written on or before this date.', schema: {type: string, format: date}}
-        create_required: [PatNum, ProvNum, Drug]
+        create_required: [PatNum, ProvNum]
         create_request: RxPatNew
         read_only: [ErxGuid, IsErxOld, ErxPharmacyInfo, UserNum]
         permissions: {read: [ChartModule], create: [RxCreate], update: [RxEdit, RxCreate], delete: [RxEdit]}
@@ -2607,7 +2607,7 @@ domains:
             create apply to what is sent. A change enters the security log; a changed `SendStatus` has a line of its own.
           delete: >-
             Enters the security log. The patient's medication entry stays. A procedure the prescription was written for does not
-            hold it back.
+            hold it back. 409 `access_record` for the record of a monitoring report.
         actions:
           - name: Print
             scope: collection
@@ -2751,11 +2751,13 @@ domains:
                 description: '`Delete`: the service deleted the prescription. `Ignore`: nothing is kept of it (it is in error there, or its prescriber is not known here), but its medication may be stopped.'
               IsSelfReported: {type: boolean, default: false, description: 'A medication the patient reported: it has no prescription here.'}
               IsActive: {type: boolean, default: true, description: 'false: no longer taken; its medication is stopped.'}
-              IsNew: {type: boolean, default: true, description: 'false: the service does not know it as current, so it is not named in `NewRxNums`.'}
+              IsNew: {type: boolean, default: true, description: 'false: the service does not know it as current, so it is not named in `New`.'}
               DateInactive: {type: [string, 'null'], format: date, description: 'The day it was stopped; yesterday when left out.'}
               RxDate: {type: [string, 'null'], format: date}
+              WrittenAt: {type: [string, 'null'], format: date-time, description: 'With `NewCrop`: when it was written, to find which provider it was opened for.'}
               Drug: {type: string, maxLength: 255}
-              GenericName: {type: string, maxLength: 255, description: 'Used with `Drug` to find the RxNorm code when `RxCui` is 0.'}
+              DrugName: {type: string, maxLength: 255, description: 'The drug''s bare name, when the service has one; `Drug` when left out.'}
+              GenericName: {type: string, maxLength: 255, description: 'Used after `DrugName` to find the RxNorm code when `RxCui` is 0.'}
               RxCui: {type: integer, format: int64, minimum: 0, default: 0, description: 'The RxNorm code.'}
               Sig: {type: string, maxLength: 255}
               Disp: {type: string, maxLength: 255}
@@ -2774,10 +2776,19 @@ domains:
               IsProvOrder: {type: boolean, default: false, description: 'A provider ordered it, not staff for them.'}
           ErxSynced:
             type: object
-            required: [Changed, NewRxNums, DeletedRxNums, StoppedMedicationPatNums]
+            required: [Changed, New, DeletedRxNums, StoppedMedicationPatNums]
             properties:
               Changed: {type: boolean, description: 'A prescription was added, changed or deleted.'}
-              NewRxNums: {type: array, items: {type: integer, format: int64}, description: 'The prescriptions added, for what the client does with a new one.'}
+              New:
+                type: array
+                description: What was not known here before, for what the client does with a new prescription.
+                items:
+                  type: object
+                  required: [ExternalId, RxNum, MedicationPatNum]
+                  properties:
+                    ExternalId: {type: string}
+                    RxNum: {type: [integer, 'null'], format: int64, description: 'null for a medication the patient reported.'}
+                    MedicationPatNum: {type: integer, format: int64}
               DeletedRxNums: {type: array, items: {type: integer, format: int64}}
               StoppedMedicationPatNums: {type: array, items: {type: integer, format: int64}}
           RxPatNew:
