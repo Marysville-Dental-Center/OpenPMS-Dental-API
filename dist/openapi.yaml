@@ -59317,10 +59317,12 @@ paths:
         practice''s own; otherwise `If-Match` is the `ETag` of `getProgramWhole`, or of the last save. What is left out stays
         as it is. `eClinicalWorks` needs `SecurityAdmin` in place of `Setup`; a credential or a high security setting also
         needs `ManageHighSecurityProgProperties`, and each one changed is entered in the security log, never with its value.
-        A credential is stored as the program reads it and, for a link whose outside calls the API makes, in the API''s key
-        store; one that only the API uses is kept in the key store alone. X-Charge''s `AuthKey` is always marked high security.
-        Refused: a discontinued link enabled, a web address that is not a full `https://` one, and Headquarters'' `Location
-        ID` of `XDR` from a user restricted to clinics (403 `clinic_not_allowed`). Emits `program.updated`, or `program.created`.'
+        The log also gets the line a link''s own window wrote: the link switched on or off, a business associate agreement
+        recorded, a client certificate imported, chosen or removed. A client therefore writes none itself. A credential is
+        stored as the program reads it and, for a link whose outside calls the API makes, in the API''s key store; one that
+        only the API uses is kept in the key store alone. X-Charge''s `AuthKey` is always marked high security. Refused: a
+        discontinued link enabled, a web address that is not a full `https://` one, and Headquarters'' `Location ID` of `XDR`
+        from a user restricted to clinics (403 `clinic_not_allowed`). Emits `program.updated`, or `program.created`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       - name: If-Match
