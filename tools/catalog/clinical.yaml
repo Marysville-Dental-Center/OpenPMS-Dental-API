@@ -174,8 +174,10 @@ domains:
               completed as a school screening does, with its line and no first visit. `RepeatingCharge`: the manual charge of a
               repeating charge's window, completed, with the charge's code, fee and note unless others are sent, and no log. `Hl7`:
               a procedure of an inbound message (PR1), its completion logged with the source HL7 and the first visit dated on its
-              own day; one with an `ExternalId` taken already is `409` `external_id_taken`. The last three do not look at the setting
-              to complete from the chart; they and `Dictation` suggest no code. A completed entry needs `ProcComplCreate`,
+              own day; one with an `ExternalId` taken already is `409` `external_id_taken`. `Appointment`: the quick add of the
+              appointment window, planned only; the first visit is dated on `AptDate`, not today, and not at all without it. It is
+              put on the appointment when the window is saved, not here. `Screening`, `RepeatingCharge` and `Hl7` do not look at the setting
+              to complete from the chart; they, `Dictation` and `Appointment` suggest no code. A completed entry needs `ProcComplCreate`,
               within its date limit but for a screening's and a message's. `Openpms-Signer` is taken with `Edited` only.
             signer: 1
             permission: [ChartModule, TPModule, AppointmentsModule, AccountModule]
@@ -186,7 +188,8 @@ domains:
               required: [PatNum, Entries]
               properties:
                 PatNum: {type: integer, format: int64, minimum: 1}
-                Source: {type: string, enum: [Chart, TreatmentPlan, Dictation, QuickCharge, SalesTax, Screening, RepeatingCharge, Hl7], default: Chart, description: 'TreatmentPlan: each procedure is entered in the security log as added from that module.'}
+                Source: {type: string, enum: [Chart, TreatmentPlan, Dictation, QuickCharge, SalesTax, Screening, RepeatingCharge, Hl7, Appointment], default: Chart, description: 'TreatmentPlan: each procedure is entered in the security log as added from that module. Appointment: planned procedures only, taken without a tooth or surface their code needs, and with a hidden code; no other code is suggested.'}
+                AptDate: {type: [string, 'null'], format: date, description: 'With `Appointment`: the appointment''s date; left out for one that has none.'}
                 SalesTaxProcNums: {type: array, minItems: 1, maxItems: 500, items: {type: integer, format: int64, minimum: 1}, description: 'With `SalesTax`: the completed procedures taxed.'}
                 TreatPlanNums: {type: array, items: {type: integer, format: int64, minimum: 1}, description: 'The active or inactive plans planned procedures go on.'}
                 MultiVisitGroups:

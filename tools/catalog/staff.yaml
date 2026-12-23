@@ -200,6 +200,12 @@ domains:
           create: [Setup]
           update: [Setup]
           delete: [Setup]
+        descriptions:
+          delete: >-
+            Refused with 409 `in_use` for an employee with clock events, time adjustments or a user. The appointments the
+            employee assists at lose their assistant, and the employee's schedule, time card rules and certifications are
+            deleted; whoever reports to the employee reports to nobody. The history of appointments keeps the employee's
+            number. The employee is deleted last: a call that stopped part-way is finished by the same call.
 
       - path: clockevents
         table: ClockEvent

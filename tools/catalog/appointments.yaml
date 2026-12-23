@@ -439,14 +439,34 @@ domains:
                   type: boolean
                   default: false
                   description: >-
-                    Fit it into its place: made shorter where it would overlap, or sent to the unscheduled list where its start is
-                    covered or its type is not allowed on the blockout. `Placement` says what was done.
+                    Fit it into its place after the save, whatever its status there (scheduled, complete, broken, a patient note). Sent to the
+                    unscheduled list where its start is on a blockout it may not sit on, and, when it is new, where its start is
+                    covered by another appointment. Else made shorter until nothing is in its way, down to one step, and left where it is even
+                    if its start is still covered. `Placement` says what was done and `PlacementReason` why.
+                FitFrom:
+                  type: string
+                  enum: [Schedule, Chart]
+                  default: Schedule
+                  description: >-
+                    Where the window was opened, for `FitPlace`. `Chart`, the patient's appointments too: only made shorter, never sent to the
+                    unscheduled list.
                 IsDraft:
                   type: boolean
                   default: false
                   description: >-
                     The window stays open, or puts it on the pinboard: something needs the appointment's key. The entry of the new or
                     changed appointment is not made; `cancelNewAppointment` takes a new one back.
+                IsPinned:
+                  type: boolean
+                  default: false
+                  description: >-
+                    The window's Pin button: checked, asked about and saved as at its OK, but the entry of the new or changed appointment is not
+                    made, as with `IsDraft`; put on the schedule it is entered there.
+                IsNew:
+                  type: boolean
+                  description: >-
+                    `false`: the window opened an appointment that was there, so its save is entered as a change. Left out, one the same user made
+                    today that has no entry yet is still new.
                 Answers: {$ref: '#/components/schemas/AppointmentAnswers'}
             response: AppointmentPlaced
           - name: CancelNew
@@ -458,6 +478,23 @@ domains:
               enters the cancellation. Any other is refused with `409` `not_new`.
             permission: [AppointmentCreate, AppointmentEdit]
             event: appointment.deleted
+            response: none
+          - name: CancelUnsaved
+            scope: collection
+            method: POST
+            operationId: cancelUnsavedAppointment
+            summary: Enter the cancellation of a new appointment that was never saved.
+            description: >-
+              For a window that saved nothing, and so has no `AptNum` for `cancelNewAppointment`. Only the security log's line is written, the same one.
+              Procedures added in the window stay in the chart, planned and on no appointment, whichever of the two is called and
+              also when the window of an existing appointment is cancelled.
+            permission: [AppointmentCreate, AppointmentEdit]
+            request:
+              type: object
+              required: [PatNum]
+              properties:
+                PatNum: {type: integer, format: int64, minimum: 1}
+                AptDateTime: {type: [string, 'null'], format: date-time, description: The time it was to have; none for one of the pinboard.}
             response: none
           - name: Recall
             scope: collection
@@ -487,10 +524,12 @@ domains:
             summary: Delete appointments, as the place they are deleted from does.
             description: >-
               Each as `deleteAppointment` does, with the entry of its place. The procedures and lab cases are detached, never deleted, and a
-              planned procedure without a date gets today's. From the `UnscheduledList` it needs `AppointmentEdit`; from the `Pinboard`, which takes only
-              appointments that never had a date, no permission; elsewhere `AppointmentDelete`, or
+              planned procedure without a date gets today's. From the `UnscheduledList` it needs `AppointmentEdit`; from the pinboard no
+              permission; elsewhere `AppointmentDelete`, or
               `AppointmentCompleteDelete` for a complete one (`409` `completed_procedures` when the practice protects those). `Chart` takes only planned ones.
-              Everything is checked for all of them first; one already gone is passed over.
+              Everything is checked for all of them first; one already gone is passed over. The pinboard's own are deleted only while they have no date, and
+              the others passed over: `PinboardClear`, its Clear button (a planned one stays), enters nothing in the security log;
+              `Pinboard`, those left on it when the program closes (of the unscheduled list only), does.
             permission: [AppointmentDelete, AppointmentCompleteDelete, AppointmentEdit, AppointmentsModule]
             billing_write: when they are broken first and a procedure is charted for it
             event: appointment.deleted
@@ -499,14 +538,15 @@ domains:
               required: [AptNums, Source]
               properties:
                 AptNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
-                Source: {type: string, enum: [Schedule, Edit, UnscheduledList, Chart, Pinboard, PatientDeceased]}
+                Source: {type: string, enum: [Schedule, Edit, UnscheduledList, Chart, Pinboard, PinboardClear, PatientDeceased]}
                 SaveNotesInCommlog: {type: boolean, default: false, description: 'Keep each appointment''s note in a commlog entry of the patient.'}
                 Broken: {$ref: '#/components/schemas/AppointmentBroken'}
             response:
               type: object
-              required: [AptNums]
+              required: [AptNums, ProcNumsCompleted]
               properties:
                 AptNums: {type: array, items: {type: integer, format: int64}, description: Those deleted.}
+                ProcNumsCompleted: {type: array, items: {type: integer, format: int64}, description: 'The broken-appointment procedures charted for those broken first.'}
           - name: Planned/Done
             scope: collection
             method: POST
@@ -790,6 +830,7 @@ domains:
               ProvNum: {type: [integer, 'null'], format: int64}
               ClinicNum: {type: [integer, 'null'], format: int64}
               Note: {type: string, maxLength: 65535}
+              BillingNote: {type: string, maxLength: 255, description: The procedure's note for the account.}
           ConfirmationSource:
             type: string
             enum: [Schedule, ConfirmationList, ConfirmationListMessage, ScheduleMessage]
@@ -798,13 +839,19 @@ domains:
               either. Left out: through the API.
           AppointmentPlaced:
             type: object
-            required: [Appointment, Placement, DeletedAptNums, ProcNumsCompleted, ProcNumsScheduled, ProcNumsElsewhere, Warnings]
+            required: [Appointment, Placement, PlacementReason, DeletedAptNums, ProcNumsCompleted, ProcNumsScheduled, ProcNumsElsewhere, Warnings]
             properties:
               Appointment: {oneOf: [{$ref: '#/components/schemas/Appointment'}, {type: 'null'}], description: 'As stored; `null` when it was deleted instead.'}
               Placement:
                 type: string
                 enum: [Kept, Shortened, Unscheduled, Deleted]
                 description: 'What became of the place asked for. `Unscheduled`: it is on the unscheduled list, because the operation or its place wanted so.'
+              PlacementReason:
+                type: [string, 'null']
+                enum: [Blockout, StartTaken, TooLong, null]
+                description: >-
+                  Why `FitPlace` changed it. `Blockout`: its start is on a blockout it may not sit on. `StartTaken`: another appointment covers the
+                  start of a new one. `TooLong`: it would run over another appointment or a blockout.
               DeletedAptNums: {type: array, items: {type: integer, format: int64}, description: 'Appointments deleted because no procedure was left on them, or because the answer said so.'}
               ProcNumsCompleted: {type: array, items: {type: integer, format: int64}, description: 'The procedures this call completed, the broken-appointment procedure among them.'}
               ProcNumsScheduled: {type: array, items: {type: integer, format: int64}, description: The procedures newly attached.}

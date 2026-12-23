@@ -6652,6 +6652,57 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Problem'
+  /appointments/CancelUnsaved:
+    post:
+      operationId: cancelUnsavedAppointment
+      summary: Enter the cancellation of a new appointment that was never saved.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission:
+      - AppointmentCreate
+      - AppointmentEdit
+      description: For a window that saved nothing, and so has no `AptNum` for `cancelNewAppointment`. Only the security log's
+        line is written, the same one. Procedures added in the window stay in the chart, planned and on no appointment, whichever
+        of the two is called and also when the window of an existing appointment is cancelled.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                AptDateTime:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
+                  description: The time it was to have; none for one of the pinboard.
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /appointments/ConfirmMany:
     post:
       operationId: confirmAppointments
@@ -7205,11 +7256,13 @@ paths:
       - AppointmentCompleteDelete
       - AppointmentEdit
       - AppointmentsModule
-      description: Each as `deleteAppointment` does, with the entry of its place. The procedures and lab cases are detached,
-        never deleted, and a planned procedure without a date gets today's. From the `UnscheduledList` it needs `AppointmentEdit`;
-        from the `Pinboard`, which takes only appointments that never had a date, no permission; elsewhere `AppointmentDelete`,
-        or `AppointmentCompleteDelete` for a complete one (`409` `completed_procedures` when the practice protects those).
-        `Chart` takes only planned ones. Everything is checked for all of them first; one already gone is passed over.
+      description: 'Each as `deleteAppointment` does, with the entry of its place. The procedures and lab cases are detached,
+        never deleted, and a planned procedure without a date gets today''s. From the `UnscheduledList` it needs `AppointmentEdit`;
+        from the pinboard no permission; elsewhere `AppointmentDelete`, or `AppointmentCompleteDelete` for a complete one
+        (`409` `completed_procedures` when the practice protects those). `Chart` takes only planned ones. Everything is checked
+        for all of them first; one already gone is passed over. The pinboard''s own are deleted only while they have no date,
+        and the others passed over: `PinboardClear`, its Clear button (a planned one stays), enters nothing in the security
+        log; `Pinboard`, those left on it when the program closes (of the unscheduled list only), does.'
       x-billing-write: true
       x-billing-write-when: when they are broken first and a procedure is charted for it
       parameters:
@@ -7240,6 +7293,7 @@ paths:
                   - UnscheduledList
                   - Chart
                   - Pinboard
+                  - PinboardClear
                   - PatientDeceased
                 SaveNotesInCommlog:
                   type: boolean
@@ -7256,6 +7310,7 @@ paths:
                 type: object
                 required:
                 - AptNums
+                - ProcNumsCompleted
                 properties:
                   AptNums:
                     type: array
@@ -7263,6 +7318,12 @@ paths:
                       type: integer
                       format: int64
                     description: Those deleted.
+                  ProcNumsCompleted:
+                    type: array
+                    items:
+                      type: integer
+                      format: int64
+                    description: The broken-appointment procedures charted for those broken first.
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -7373,13 +7434,33 @@ paths:
                 FitPlace:
                   type: boolean
                   default: false
-                  description: 'Fit it into its place: made shorter where it would overlap, or sent to the unscheduled list
-                    where its start is covered or its type is not allowed on the blockout. `Placement` says what was done.'
+                  description: Fit it into its place after the save, whatever its status there (scheduled, complete, broken,
+                    a patient note). Sent to the unscheduled list where its start is on a blockout it may not sit on, and,
+                    when it is new, where its start is covered by another appointment. Else made shorter until nothing is
+                    in its way, down to one step, and left where it is even if its start is still covered. `Placement` says
+                    what was done and `PlacementReason` why.
+                FitFrom:
+                  type: string
+                  enum:
+                  - Schedule
+                  - Chart
+                  default: Schedule
+                  description: 'Where the window was opened, for `FitPlace`. `Chart`, the patient''s appointments too: only
+                    made shorter, never sent to the unscheduled list.'
                 IsDraft:
                   type: boolean
                   default: false
                   description: 'The window stays open, or puts it on the pinboard: something needs the appointment''s key.
                     The entry of the new or changed appointment is not made; `cancelNewAppointment` takes a new one back.'
+                IsPinned:
+                  type: boolean
+                  default: false
+                  description: 'The window''s Pin button: checked, asked about and saved as at its OK, but the entry of the
+                    new or changed appointment is not made, as with `IsDraft`; put on the schedule it is entered there.'
+                IsNew:
+                  type: boolean
+                  description: '`false`: the window opened an appointment that was there, so its save is entered as a change.
+                    Left out, one the same user made today that has no entry yet is still new.'
                 Answers:
                   $ref: '#/components/schemas/AppointmentAnswers'
       responses:
@@ -9661,8 +9742,10 @@ paths:
       x-since: '1.0'
       x-permission:
       - Setup
-      description: The copy has every field and item of the view and stands directly after it; the clinic's later views move
-        down one. Entered in the security log. Emits `apptview.created`, and `apptview.updated` for each view moved.
+      description: 'The copy has every field and item of the view and stands directly after it; the clinic''s later views
+        move down one. Entered in the security log. Emits `apptview.created`, and `apptview.updated` for each view moved.
+        A window that shows the copy before it is saved calls this once, at its OK, with `View`: nothing is stored or entered
+        before, and a Cancel calls nothing.'
       parameters:
       - name: ApptViewNum
         in: path
@@ -9684,6 +9767,11 @@ paths:
                   minLength: 1
                   maxLength: 255
                   description: The copy's name; the view's with " (copy)" after it when left out.
+                View:
+                  $ref: '#/components/schemas/ApptViewSave'
+                  description: The copy as its window saves it, checked as `saveApptView` checks a new view; without `Description`
+                    beside it, without `ApptViewNum`, and without `ItemOrder`, which is the place after the view copied. Entered
+                    under the name it has here.
       responses:
         '200':
           description: The copy.
@@ -33908,6 +33996,10 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: 'Refused with 409 `in_use` for an employee with clock events, time adjustments or a user. The appointments
+        the employee assists at lose their assistant, and the employee''s schedule, time card rules and certifications are
+        deleted; whoever reports to the employee reports to nobody. The history of appointments keeps the employee''s number.
+        The employee is deleted last: a call that stopped part-way is finished by the same call.'
     parameters:
     - name: EmployeeNum
       in: path
@@ -51776,11 +51868,13 @@ paths:
       - Setup
       description: 'As the program''s Operatories window saves on closing. An operatory is never deleted: a list that leaves
         one out is refused (`400`, `required`), whatever is said of rows left out below. Hiding one with a future appointment
-        that is not on the unscheduled list is refused (`409` `in_use`). `ItemOrder` is each item''s place. An item with its
-        key is that row, one without is new, and a row left out is deleted. Everything is checked before the first write,
-        and an error names its item by place (`Items[3].Name`). A field sent as it is served is neither checked nor written.
-        `409` `in_use` when a row left out is in use. The answer is the list as stored, in the order sent. Should a save stop
-        part-way, the list has changed: the same request is then refused with `412`, and never adds a row twice.'
+        that is not on the unscheduled list is refused (`409` `in_use`). The appointment types of Web Sched an operatory takes
+        (`WebSchedDefNums`) are saved with it, as `setDefLinks` does; they are not in the answer (`listDefLinks`). `ItemOrder`
+        is each item''s place. An item with its key is that row, one without is new, and a row left out is deleted. Everything
+        is checked before the first write, and an error names its item by place (`Items[3].Name`). A field sent as it is served
+        is neither checked nor written. `409` `in_use` when a row left out is in use. The answer is the list as stored, in
+        the order sent. Should a save stop part-way, the list has changed: the same request is then refused with `412`, and
+        never adds a row twice.'
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -63934,9 +64028,12 @@ paths:
         planned or completed as a school screening does, with its line and no first visit. `RepeatingCharge`: the manual charge
         of a repeating charge''s window, completed, with the charge''s code, fee and note unless others are sent, and no log.
         `Hl7`: a procedure of an inbound message (PR1), its completion logged with the source HL7 and the first visit dated
-        on its own day; one with an `ExternalId` taken already is `409` `external_id_taken`. The last three do not look at
-        the setting to complete from the chart; they and `Dictation` suggest no code. A completed entry needs `ProcComplCreate`,
-        within its date limit but for a screening''s and a message''s. `Openpms-Signer` is taken with `Edited` only.'
+        on its own day; one with an `ExternalId` taken already is `409` `external_id_taken`. `Appointment`: the quick add
+        of the appointment window, planned only; the first visit is dated on `AptDate`, not today, and not at all without
+        it. It is put on the appointment when the window is saved, not here. `Screening`, `RepeatingCharge` and `Hl7` do not
+        look at the setting to complete from the chart; they, `Dictation` and `Appointment` suggest no code. A completed entry
+        needs `ProcComplCreate`, within its date limit but for a screening''s and a message''s. `Openpms-Signer` is taken
+        with `Edited` only.'
       x-billing-write: true
       x-signer: 1
       parameters:
@@ -63967,8 +64064,17 @@ paths:
                   - Screening
                   - RepeatingCharge
                   - Hl7
+                  - Appointment
                   default: Chart
-                  description: 'TreatmentPlan: each procedure is entered in the security log as added from that module.'
+                  description: 'TreatmentPlan: each procedure is entered in the security log as added from that module. Appointment:
+                    planned procedures only, taken without a tooth or surface their code needs, and with a hidden code; no
+                    other code is suggested.'
+                AptDate:
+                  type:
+                  - string
+                  - 'null'
+                  format: date
+                  description: 'With `Appointment`: the appointment''s date; left out for one that has none.'
                 SalesTaxProcNums:
                   type: array
                   minItems: 1
@@ -74776,6 +74882,57 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+  /schedules/RemoveProviders:
+    post:
+      operationId: removeProvidersFromSchedule
+      summary: Take providers off the schedule from tomorrow on.
+      tags:
+      - Schedule
+      x-since: '1.0'
+      x-permission:
+      - ProviderEdit
+      description: 'As the program does before it hides a provider: every block of the providers after today is deleted, with
+        its operatories. Appointments are not touched. The security log says nothing of it, as the program''s. Emits one `schedule.changed`.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ProvNums
+              properties:
+                ProvNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+      responses:
+        '200':
+          description: How many blocks were deleted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleChangeCount'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
   /schedules/SaveDay:
@@ -111360,6 +111517,10 @@ components:
         Note:
           type: string
           maxLength: 65535
+        BillingNote:
+          type: string
+          maxLength: 255
+          description: The procedure's note for the account.
       x-core: true
     AppointmentCompleted:
       type: object
@@ -111683,6 +111844,7 @@ components:
       required:
       - Appointment
       - Placement
+      - PlacementReason
       - DeletedAptNums
       - ProcNumsCompleted
       - ProcNumsScheduled
@@ -111703,6 +111865,17 @@ components:
           - Deleted
           description: 'What became of the place asked for. `Unscheduled`: it is on the unscheduled list, because the operation
             or its place wanted so.'
+        PlacementReason:
+          type:
+          - string
+          - 'null'
+          enum:
+          - Blockout
+          - StartTaken
+          - TooLong
+          - null
+          description: 'Why `FitPlace` changed it. `Blockout`: its start is on a blockout it may not sit on. `StartTaken`:
+            another appointment covers the start of a new one. `TooLong`: it would run over another appointment or a blockout.'
         DeletedAptNums:
           type: array
           items:
@@ -160566,6 +160739,15 @@ components:
           x-references: definition.DefNum
           description: FK to definition.DefNum. The type of the Operatory. This value is not normally used, but rather to
             just mark which type the Operatory is
+        WebSchedDefNums:
+          type: array
+          maxItems: 1000
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          description: All the Web Sched appointment types linked to it, the new patients' and the existing patients' (definitions
+            in WebSchedNewPatApptTypes and WebSchedExistingApptTypes). Left out, its links stay.
     OperatoryProvidersUpdated:
       type: object
       required:
