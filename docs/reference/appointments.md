@@ -351,26 +351,28 @@ Request body (`application/json`): object
 
 **Set an appointment complete, with its procedures.**
 
-Sets the appointment and its attached procedures complete, stamps the patient's plans in `InsPlan1` and `InsPlan2`, updates recalls, and creates insurance estimates. It changes the ledger and insurance, so the reference implementation leaves it to the Open PMS client until the billing engine exists.
+The one Set Complete, of the Appointments module and of the chart. The appointment becomes `Complete`, with the patient's primary and secondary dental plans now in `InsPlan1` and `InsPlan2`; the procedures of the primary plan's amounts per visit are planned on it (`PerVisitPatAmountProcCode`, `PerVisitInsAmountProcCode`); then each procedure not deleted is completed on the appointment's date, with its clinic and providers, its estimates, discounts, payment plan charges and orthodontic case. After them: the default notes in the visit's group note, the sales tax, the recalls, and, wherever it is done, the family's aging and the billing list are brought up to date. A patient note only becomes `PtNoteCompleted`. A complete appointment is completed again when procedures were added to it. Everything is checked before the first write: `AppointmentEdit`; the status (409 `appointment_status` for `Planned` and `UnschedList`); a date after today (`future_appointment`, `future_date`, by the practice's settings); codes in a hidden category (`hidden_code`); no procedures (`no_procedures`); `ProcComplCreate` on the appointment's date; providers past their term (`provider_term`). Procedures already complete under another provider are left alone, with the reason in `Warnings`, or, when they may change, asked about: `409` `question` `completed_provider`, answered by `ChangeCompletedProviders`. If a completion broke off, the same request finishes it: `If-Match` is not looked at while a complete appointment has unfinished procedures.
 
-Operation: `completeAppointment` · since 1.0 · permission: `AppointmentEdit` or `ProcComplCreate` · billing write (see the proposal, section 8)
+Operation: `completeAppointment` · since 1.0 · permission: `AppointmentEdit` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `200` | The result. (application/json: [Appointment](#appointment)) |
+| `200` | The result. (application/json: [AppointmentCompleted](#appointmentcompleted)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `POST /appointments/{AptNum}/Confirm`
@@ -787,6 +789,29 @@ Operation: `getAllApptFieldDefs` · since 1.0 · permission: any signed-in user
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
 
+### `POST /apptfielddefs/Reorder`
+
+**Move appointment field definitions in their list.**
+
+Sets `ItemOrder`, the place, of each row sent; the others keep theirs. Everything is checked before the first write, and an error names its item by place (`Items[3].ApptFieldDefNum`). A row already at its place is not written. Emits the updated event for each row written.
+
+Operation: `reorderApptFieldDefs` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Moved. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /apptfielddefs/{ApptFieldDefNum}`
 
 **Get one appointment field definition.**
@@ -1142,6 +1167,16 @@ One appointment. `Pattern` is the length in 5-minute steps (`X` provider time, `
 
 Never returned: `SecurityHash`.
 
+### AppointmentCompleted
+
+| Field | Type | Notes |
+|---|---|---|
+| `Appointment` | [Appointment](#appointment) | **required** |
+| `Procedures` | array of [Procedure](#procedure) | **required** · All the procedures of the appointment, as stored. |
+| `ProcNumsCompleted` | array of integer (int64) | **required** · Those this call completed. |
+| `GroupNoteProcNums` | array of integer (int64) | **required** · The group notes the default notes went into. |
+| `Warnings` | array of string | **required** · What was left undone and why, in words, no patient data. |
+
 ### AppointmentCreate
 
 Fields for a new Appointment.
@@ -1185,7 +1220,7 @@ Fields for a new Appointment.
 
 ### AppointmentRule
 
-A rule that blocks double booking: while it is enabled, a patient cannot have two appointments at the same time if either has a procedure in the code range `CodeStart` to `CodeEnd` (409 `double_booking`).
+A rule that blocks double booking: while it is enabled, a provider cannot have two appointments at the same time if either has a procedure in the code range `CodeStart` to `CodeEnd` (409 `double_booking`). Both codes must be valid procedure codes.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1601,6 +1636,82 @@ Never returned: `SecurityHash`.
 ### NextLink
 
 The URL of the next page, or null on the last page.
+
+### Procedure
+
+Database table is procedurelog. A procedure for a patient. Can be treatment planned or completed. Once it's completed, it gets tracked more closely by the security portion of the program. A procedure can NEVER be deleted. Status can just be changed to "deleted".
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProcNum` | integer (int64) | read-only · Primary key |
+| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
+| `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. Only allowed to attach proc to one appt(not counting planned appt) |
+| `ProcDate` | string (date), or null | Procedure date that will show in the account as the date performed. If just treatment planned, the date can be the date it was tp'd, or the date can be min val if we don't care. Also see ProcTime column |
+| `ProcFee` | number, money | Procedure fee |
+| `Surf` | string | Surfaces, or use "UL" etc for quadrant, "2" etc for sextant, "U","L" for arches. Sextants in the United States are: 1 (Upper Right), 2 (Upper Anterior), 3 (Upper Left), 4 (Lower Left), 5 (Lower Anterior), 6 (Lower Right). In Canada, Sextants are 03 through 08 (add 2 to the US sextant and prepend a zero) |
+| `ToothNum` | string | May be blank, otherwise 1-32 or A-T, 1 or 2 char. For supernumerary, add 50 to use 51-82. For supernumerary primary, use AS-TS. For Canadian users, using FDI nomenclature, we use 51 as a placeholder for supernumerary teeth, which is tooth number 99 according to CDHA standards (2/17/2014). Logic for this is handled in the tooth logic class |
+| `ToothRange` | string | May be blank, otherwise is series of toothnumbers separated by commas. No dashes. Tooth numbers include 1-32 or A-T. Supernumeraries not supported here yet |
+| `Priority` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum, which contains the text of the priority |
+| `ProcStatus` | [ProcStat](enums.md#procstat) | TP=1,Complete=2,Existing Cur Prov=3,Existing Other Prov=4,Referred=5,Deleted=6,Condition=7 |
+| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
+| `Dx` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum, which contains text of the Diagnosis |
+| `PlannedAptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. Was called NextAptNum in older versions. Allows this procedure to be attached to a Planned appointment as well as a standard appointment |
+| `PlaceService` | [PlaceOfService](enums.md#placeofservice) | Only used in Public Health. Zero(Office) until procedure set complete. Then it's set to the value of the DefaultProcedurePlaceService preference |
+| `Prosthesis` | string | Single char. Blank=no, I=Initial, R=Replacement |
+| `DateOriginalProsth` | string (date), or null | For a prosthesis Replacement, this is the original date |
+| `ClaimNote` | string | This note goes out on e-claims. Not visible in Canada |
+| `DateEntryC` | string (date), or null | read-only · This is the date this procedure was entered or set complete. If not status C, then the value is ignored. This date is set automatically when Insert, but older data or converted data might not have this value set. It gets updated when set complete. User never allowed to edit. This will be enhanced later |
+| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0 if no clinic |
+| `MedicalCode` | string | FK to procedurecode.ProcCode. Optional |
+| `DiagnosticCode` | string | Simple text for ICD-9 code. Gets sent with medical claims |
+| `IsPrincDiag` | boolean | Set true if this medical diagnostic code is the principal diagnosis for the visit. If no principal diagnosis is marked for any procedures on a medical e-claim, then it won't be allowed to be sent. If more than one is marked, then it will just use one at random |
+| `ProcNumLab` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum. Only used in Canada. If not zero, then this proc is a lab fee and this indicates to which actual procedure the lab fee is attached. For ordinary use, they are treated like two separate procedures. It's only for insurance claims that we need to know which lab fee belongs to which procedure. Two lab fees may be attached to one procedure |
+| `BillingTypeOne` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Lets some users track charges for certain types of reports. For example, a Medicaid billing type could be assigned to a procedure, flagging it for inclusion in a report mandated by goverment. Would be more useful if it was automated to flow down based on insurance plan type, but that can be added later. Not visible if prefs.EasyHideMedicaid is true |
+| `BillingTypeTwo` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Same as BillingTypeOne, but used when there is a secondary billing type to account for |
+| `CodeNum` | integer (int64), or null | refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum |
+| `CodeMod1` | string | Modifier for certain CPT codes |
+| `CodeMod2` | string | Modifier for certain CPT codes |
+| `CodeMod3` | string | Modifier for certain CPT codes |
+| `CodeMod4` | string | Modifier for certain CPT codes |
+| `RevCode` | string | NUBC Revenue Code for medical/inst billing. Used on UB04 and 837I |
+| `UnitQty` | integer (int32) | Default is 1. Becomes Service Unit Count on institutional UB claimforms SV205. Becomes Service Unit Count on medical 1500 claimforms SV104. Becomes procedure count on dental claims SV306. Gets multiplied by fee in all accounting calculations |
+| `BaseUnits` | integer (int32) | Base units used for some billing codes. Default is 0. No UI for this field. It is only edited in the ProcedureCode window. The database maint tool changes BaseUnits of all procedures to match that of the procCode. Not sure yet what it's for |
+| `StartTime` | integer (int32) | Start time in military. Doesn't seem to affect sorting in the ProgressNotes, although we could do that some day |
+| `StopTime` | integer (int32) | Stop time in military. No longer used, but not deleting just in case someone has critical information stored here |
+| `DateTP` | string (date), or null | The date that the procedure was originally treatment planned. Does not change when marked complete |
+| `SiteNum` | integer (int64), or null | refers to `site.SiteNum` · FK to site.SiteNum |
+| `HideGraphics` | boolean | Set to true to hide the chart graphics for this procedure. For example, a crown was done, but then tooth extracted |
+| `CanadianTypeCodes` | string | F16, up to 5 char. One or more of the following: A=Repair of a prior service, B=Temporary placement, C=TMJ, E=Implant, L=Appliance lost, S=Appliance stolen, X=none of the above. Blank is equivalent to X for claim output, but one value will not be automatically converted to the other in this table. That will allow us to track user entry for procedurecode.IsProsth |
+| `ProcTime` | string (duration-hms) | Used to be part of the ProcDate, but that was causing reporting issues |
+| `ProcTimeEnd` | string (duration-hms) | Marks the time a procedure was finished |
+| `DateTStamp` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed |
+| `Prognosis` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum, which contains text of the Prognosis |
+| `DrugUnit` | [EnumProcDrugUnit](enums.md#enumprocdrugunit) | For 837I and UB04 |
+| `DrugQty` | number | Includes fractions. For 837I |
+| `UnitQtyType` | [ProcUnitQtyType](enums.md#procunitqtytype) | For dental, the type is always sent electronically as MultiProcs. For institutional SV204, Days will be sent electronically if chosen, otherwise ServiceUnits will be sent. For medical SV103, MinutesAnesth will be sent electronically if chosen, otherwise ServiceUnits will be sent |
+| `StatementNum` | integer (int64), or null | read-only · refers to `statement.StatementNum` · FK to statement.StatementNum. Only used when the statement in an invoice |
+| `IsLocked` | boolean | read-only · If this flag is set, then the proc is locked down tight. No changes at all can be made except to append, sign, or invalidate. Invalidate really just sets the proc to status 'deleted'. An invalidated proc retains its IsLocked status. All locked procs will be status of C or D. Locked group notes will be status of EC or D |
+| `BillingNote` | string | A note that will show directly in the Account module. Also used for repeating charges. Helps distinguish between charges for the same proccode in the same month |
+| `RepeatChargeNum` | integer (int64), or null | read-only · refers to `repeatcharge.RepeatChargeNum` · FK to repeatcharge.RepeatChargeNum. Used in repeating charges to determine which procedures belong to each repeating charge. If the repeat charge that this RepeatChargeNum points to is deleted, this column will not be set to 0 so that a record will still exist that this procedure came from a repeat charge |
+| `DiagnosticCode2` | string | Simple text for ICD-9 code. Gets sent with medical claims |
+| `DiagnosticCode3` | string | Simple text for ICD-9 code. Gets sent with medical claims |
+| `DiagnosticCode4` | string | Simple text for ICD-9 code. Gets sent with medical claims |
+| `Discount` | number, money | Stores the dollar amount of the discount, not full price. E.g. for a 10% discount, Fee = $160 Discount = $16. This column is used by treatment planned procedures to create an adjustment when set complete. It should not be used as an accurate monetary discount value for completed procedures |
+| `SnomedBodySite` | string | Some procedures require a SNOMED code which indicates that site on the body at which this procedure was performed |
+| `ProvOrderOverride` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Ordering provider override. Goes hand-in-hand with OrderingReferralNum. Medical eclaims only. Defaults to zero |
+| `IsDateProsthEst` | boolean | For prosthesis replacement procedures on 5010 eclaims only. If true, indicates that the DateOriginalProsth is an estimated date. Estimated dates are often used when the original prosthesis was performed by another doctor |
+| `IcdVersion` | integer (int32) | The ICD code version for all diagnosis codes on this procedure, including DiagnosisCode, DiagnosisCode2, DiagnosisCode3, and DiagnosisCode4. Value of 9 for ICD-9, 10 for ICD-10, etc. Default value is 9. This value is copied from the DxIcdVersion preference when a procedure is created. The user can also manually change the IcdVersion on individual procedures |
+| `IsCpoe` | boolean | Procedures will be flagged as CPOE (Computerized Provider Order Entry) if this procedure was created by a provider. If a provider views, edits, or has any interaction with this procedure after its creation, it will be flagged as IsCPOE. Also, there will be a helpful window where providers can go to to "approve" non-CPOE procedures and mark them as CPOE to help meet EHR measures. If a staff person is logged in and enters this procedure then this is non-CPOE, so false |
+| `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. Set to the user logged in when the row was inserted at SecDateEntry date and time |
+| `SecDateEntry` | string (date-time), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date and time of entry |
+| `DateComplete` | string (date), or null | read-only · The date the procedure was originally set complete. If status is set complete and then set to something other than complete, this field will be set to DateTime.MinValue if DateComplete is today. If DateComplete is set to a day in the past and the status is changed from complete to something else, the field will not be cleared or updated. Db only field used by one customer and this is how they requested it. PatNum #19191 |
+| `OrderingReferralNum` | integer (int64), or null | refers to `referral.ReferralNum` · FK to referral.ReferralNum. Goes hand-in-hand with ProvOrderOverride. Medical eclaims only. Defaults to zero. If set, and the ProvOrderOverride is not set, then this referral will go out at the ordering provider on medical e-claims |
+| `TaxAmt` | number, money | read-only · Holds the Sales Tax estimate for this procedure. Becomes a finalized amount when the procedure is marked complete |
+| `Urgency` | [ProcUrgency](enums.md#procurgency) | Used in 1500 Medical Claim Form box 24c. Normal=blank 24c,Emergency='Y' in 24c |
+| `DiscountPlanAmt` | number, money | read-only · The difference between the UCR fee and discount plan fee. Frequently recalculated when procedure is TP |
+| `NoBillIns` | boolean | Added in Open Dental 25.4: the "Do Not Bill Insurance" decision for this procedure, which its claimprocs copy when they are estimated. False on rows made before 25.4 |
+
+Never returned: `OldCode`.
 
 ### ServerDateTime
 

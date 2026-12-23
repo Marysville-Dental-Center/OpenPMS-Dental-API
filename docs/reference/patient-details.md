@@ -30,6 +30,56 @@ Operation: `listPatientLinks` · since 1.0 · permission: `FamilyModule`
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
+### `POST /patientlinks/DeletePaySimpleCustomer`
+
+**Forget a customer number PaySimple no longer knows.**
+
+Every patient's link to it is deleted; when there is none, nothing is done.
+
+Operation: `deletePaySimpleCustomer` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /patientlinks/SetPaySimpleCustomer`
+
+**Keep a patient's customer number at PaySimple.**
+
+The patient has one; another takes its place. Emits `patientlink.updated`.
+
+Operation: `setPaySimpleCustomer` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [PatientLink](#patientlink)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /patientlinks/{PatientLinkNum}`
 
 **Get one patient link.**
@@ -52,7 +102,7 @@ Operation: `getPatientLink` · since 1.0 · permission: `FamilyModule`
 
 **List payor types.**
 
-Operation: `listPayorTypes` · since 1.0 · permission: `FamilyModule`
+Operation: `listPayorTypes` · since 1.0 · permission: `FamilyModule` or `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -73,7 +123,7 @@ Operation: `listPayorTypes` · since 1.0 · permission: `FamilyModule`
 
 **Create a payor type.**
 
-Operation: `createPayorType` · since 1.0 · permission: `PatientEdit`
+Operation: `createPayorType` · since 1.0 · permission: `FamilyModule` or `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -95,7 +145,7 @@ Request body (`application/json`): [PayorTypeCreate](#payortypecreate)
 
 **Get one payor type.**
 
-Operation: `getPayorType` · since 1.0 · permission: `FamilyModule`
+Operation: `getPayorType` · since 1.0 · permission: `FamilyModule` or `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -113,7 +163,7 @@ Operation: `getPayorType` · since 1.0 · permission: `FamilyModule`
 
 **Update a payor type: only the fields sent change.**
 
-Operation: `updatePayorType` · since 1.0 · permission: `PatientEdit`
+Operation: `updatePayorType` · since 1.0 · permission: `FamilyModule` or `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -137,7 +187,7 @@ Request body (`application/json`): [PayorTypeUpdate](#payortypeupdate)
 
 **Delete a payor type.**
 
-Operation: `deletePayorType` · since 1.0 · permission: `PatientEdit`
+Operation: `deletePayorType` · since 1.0 · permission: `FamilyModule` or `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -194,6 +244,31 @@ Request body (`application/json`): [ReactivationCreate](#reactivationcreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /reactivations/SetStatus`
+
+**Set the contact status of one or more patients.**
+
+A patient without a reactivation record gets one. Emits `reactivation.created` or `reactivation.updated` for each that changed.
+
+Operation: `setReactivationStatus` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The patients' reactivation records. (application/json: [ReactivationList](#reactivationlist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -265,7 +340,7 @@ Operation: `deleteReactivation` · since 1.0 · permission: any signed-in user
 
 ### PatientLink
 
-Records that one patient (`PatNumFrom`) was merged into or cloned as another (`PatNumTo`), with when. Written by patient merges and clones.
+Records that one patient (`PatNumFrom`) was merged into or cloned as another (`PatNumTo`), with when. Written by patient merges and clones. A link of type `PaySimple` names the patient's customer number at that card processor in `PatNumTo`.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -289,7 +364,7 @@ The URL of the next page, or null on the last page.
 
 ### PayorType
 
-The patient's source of payment from `DateStart` until the next payor type's start, as a Source of Payment Typology code (`sops`).
+The patient's source of payment from `DateStart` until the next payor type's start, as a Source of Payment Typology code (`sops`). Two of a patient do not start on the same day (`409` `duplicate`).
 
 | Field | Type | Notes |
 |---|---|---|

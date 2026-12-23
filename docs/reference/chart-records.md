@@ -12,7 +12,7 @@ Patient records kept with the chart: links between a group note and its procedur
 
 **List lab case products.**
 
-Operation: `listLabCaseProducts` · since 1.0 · permission: `AppointmentsModule` or `ChartModule`
+Operation: `listLabCaseProducts` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -33,7 +33,7 @@ Operation: `listLabCaseProducts` · since 1.0 · permission: `AppointmentsModule
 
 **Create a lab case product.**
 
-Operation: `createLabCaseProduct` · since 1.0 · permission: `AppointmentsModule` or `ChartModule`
+Operation: `createLabCaseProduct` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -55,7 +55,7 @@ Request body (`application/json`): [LabCaseProductCreate](#labcaseproductcreate)
 
 **Get one lab case product.**
 
-Operation: `getLabCaseProduct` · since 1.0 · permission: `AppointmentsModule` or `ChartModule`
+Operation: `getLabCaseProduct` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -73,7 +73,7 @@ Operation: `getLabCaseProduct` · since 1.0 · permission: `AppointmentsModule` 
 
 **Update a lab case product: only the fields sent change.**
 
-Operation: `updateLabCaseProduct` · since 1.0 · permission: `AppointmentsModule` or `ChartModule`
+Operation: `updateLabCaseProduct` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -97,7 +97,7 @@ Request body (`application/json`): [LabCaseProductUpdate](#labcaseproductupdate)
 
 **Delete a lab case product.**
 
-Operation: `deleteLabCaseProduct` · since 1.0 · permission: `AppointmentsModule` or `ChartModule`
+Operation: `deleteLabCaseProduct` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -290,19 +290,44 @@ Operation: `listProcMultiVisits` · since 1.0 · permission: `ChartModule`
 
 **Group procedures as one multiple-visit procedure.**
 
-Puts the patient's listed procedures (at least two, none already in a group, 409 otherwise) in a new group and sets each one's in-process state. Emits `procmultivisit.created` for each.
+Puts the patient's listed procedures (at least two, of one patient, no group note, none already in a group, `409` `multi_visit` otherwise) in a new group, sets its in-process state and brings its claims up to date: an unsent claim of a completed procedure waits while the group is in process. The program asks no permission of its own for it beyond the chart.
 
-Operation: `groupProcMultiVisits` · since 1.0 · permission: `ProcEdit`
+Operation: `groupProcMultiVisits` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): object
+Request body (`application/json`): [ProcMultiVisitProcs](#procmultivisitprocs)
 
 | Response | Meaning |
 |---|---|
-| `200` | The result. (application/json: [ProcMultiVisitList](#procmultivisitlist)) |
+| `200` | The result. (application/json: [ProcMultiVisitGroup](#procmultivisitgroup)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /procmultivisits/Ungroup`
+
+**Take procedures out of their multiple-visit group.**
+
+The listed procedures, all of one group, leave it; when only one would be left, the group ends. The group's in-process state and its procedures' claims are brought up to date.
+
+Operation: `ungroupProcMultiVisits` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [ProcMultiVisitProcs](#procmultivisitprocs)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ProcMultiVisitGroup](#procmultivisitgroup)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -356,7 +381,7 @@ Operation: `deleteProcMultiVisit` · since 1.0 · permission: `ProcEdit`
 
 **List questionnaire answers.**
 
-Operation: `listQuestions` · since 1.0 · permission: `ChartModule` or `FamilyModule`
+Operation: `listQuestions` · since 1.0 · permission: `ChartModule` or `FamilyModule` or `AccountModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -373,33 +398,11 @@ Operation: `listQuestions` · since 1.0 · permission: `ChartModule` or `FamilyM
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
-### `POST /questions`
-
-**Create a questionnaire answer.**
-
-Operation: `createQuestion` · since 1.0 · permission: `PatientEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-
-Request body (`application/json`): [QuestionCreate](#questioncreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [Question](#question)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `GET /questions/{QuestionNum}`
 
 **Get one questionnaire answer.**
 
-Operation: `getQuestion` · since 1.0 · permission: `ChartModule` or `FamilyModule`
+Operation: `getQuestion` · since 1.0 · permission: `ChartModule` or `FamilyModule` or `AccountModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -417,7 +420,7 @@ Operation: `getQuestion` · since 1.0 · permission: `ChartModule` or `FamilyMod
 
 **Update a questionnaire answer: only the fields sent change.**
 
-Operation: `updateQuestion` · since 1.0 · permission: `PatientEdit`
+Operation: `updateQuestion` · since 1.0 · permission: `ChartModule` or `AccountModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -560,6 +563,14 @@ One procedure of a group done over several visits (for example a crown prep and 
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
 | `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum |
 
+### ProcMultiVisitGroup
+
+The rows of the group as they are now; none when it ended.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ProcMultiVisit](#procmultivisit) | **required** |
+
 ### ProcMultiVisitList
 
 | Field | Type | Notes |
@@ -568,6 +579,12 @@ One procedure of a group done over several visits (for example a crown prep and 
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### ProcMultiVisitProcs
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProcNums` | array of integer (int64) | **required** |
+
 ### Question
 
 One answered question of a patient's medical history questionnaire, with a copy of the question's text. A patient who never filled in the questionnaire has none.
@@ -575,23 +592,11 @@ One answered question of a patient's medical history questionnaire, with a copy 
 | Field | Type | Notes |
 |---|---|---|
 | `QuestionNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `ItemOrder` | integer (int32) | The order that this question shows in the list |
-| `Description` | string | The original question |
+| `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `ItemOrder` | integer (int32) | read-only · The order that this question shows in the list |
+| `Description` | string | read-only · The original question |
 | `Answer` | string | The answer to the question in text form |
-| `FormPatNum` | integer (int64), or null | refers to `formpat.FormPatNum` · FK to formpat.FormPatNum |
-
-### QuestionCreate
-
-Fields for a new Question.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `ItemOrder` | integer (int32) | The order that this question shows in the list |
-| `Description` | string | **required** · The original question |
-| `Answer` | string | The answer to the question in text form |
-| `FormPatNum` | integer (int64), or null | refers to `formpat.FormPatNum` · FK to formpat.FormPatNum |
+| `FormPatNum` | integer (int64), or null | read-only · refers to `formpat.FormPatNum` · FK to formpat.FormPatNum |
 
 ### QuestionList
 
@@ -607,10 +612,7 @@ The Question fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `ItemOrder` | integer (int32) | The order that this question shows in the list |
-| `Description` | string | The original question |
 | `Answer` | string | The answer to the question in text form |
-| `FormPatNum` | integer (int64), or null | refers to `formpat.FormPatNum` · FK to formpat.FormPatNum |
 
 ### ServerDateTime
 

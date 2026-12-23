@@ -469,6 +469,54 @@ Operation: `deleteImagingDevice` · since 1.0 · permission: `Setup`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `GET /imagingdevices/{ImagingDeviceNum}/Settings`
+
+**Get an imaging device's shared capture settings.**
+
+The settings every workstation captures with on this device, in the order they were added. The `ETag` is their signature: the SHA-256, in hexadecimal, of each row's number, key, value and edit time (`yyyy-MM-dd HH:mm:ss`, the practice's time), each followed by a line feed.
+
+Operation: `getImagingDeviceSettings` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ImagingDeviceNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ImagingDeviceSettings](#imagingdevicesettings)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `PUT /imagingdevices/{ImagingDeviceNum}/Settings`
+
+**Save an imaging device's shared capture settings as a whole.**
+
+Replaces the device's settings under the lock older programs also take, and enters `LogText` in the security log, unchanged and under the device, which capturing compares the settings with. A setting left out is deleted. `409` `record_busy` while another workstation saves them.
+
+Operation: `saveImagingDeviceSettings` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ImagingDeviceNum` | path | integer (int64) | **required** ·  |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ImagingDeviceSettings](#imagingdevicesettings)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
 ## Schemas
 
 ### DocumentAdjust
@@ -675,6 +723,14 @@ Fields for a new ImagingDevice.
 | `Items` | array of [ImagingDevice](#imagingdevice) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### ImagingDeviceSettings
+
+The shared capture settings of an imaging device.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of object | **required** |
 
 ### ImagingDeviceUpdate
 

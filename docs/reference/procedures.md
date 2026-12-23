@@ -127,7 +127,7 @@ Operation: `listCodeGroups` · since 1.0 · permission: any signed-in user
 
 **Create a procedure code group.**
 
-Groups of codes (ranges such as `D0100-D0999`) that frequency and age limitations and insurance history count by. A hidden group shows nowhere; `HistProcCode` is required with `ShowInHistory` and must be in the group; only one group may split perio into four quadrants.
+Groups of codes (ranges such as `D0100-D0999`) that frequency and age limitations and insurance history count by. `ProcCodes` is stored without spaces and repeats; its codes need not exist, and a range that runs backwards is refused. `HistProcCode`, one existing code, is required with `ShowInHistory`; limitations count it only when the group's codes hold it. `IsPerioFourQuads` needs `ShowInHistory`; both are cleared without it.
 
 Operation: `createCodeGroup` · since 1.0 · permission: `Setup`
 
@@ -143,6 +143,73 @@ Request body (`application/json`): [CodeGroupCreate](#codegroupcreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `PUT /codegroups`
+
+**Save the procedure code groups as a whole.**
+
+As the program's Code Groups window saves. The hidden groups come after all the others. Each group added, changed or deleted is entered in the security log. `ItemOrder` is each item's place. An item with its key is that row, one without is new, and a row left out is deleted. Everything is checked before the first write, and an error names its item by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. `409` `in_use` when a row left out is in use. The answer is the list as stored, in the order sent. Should a save stop part-way, the list has changed: the same request is then refused with `412`, and never adds a row twice.
+
+Operation: `replaceCodeGroups` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [CodeGroupWholeListUpdate](#codegroupwholelistupdate)
+
+| Response | Meaning |
+|---|---|
+| `200` | The list as stored. (application/json: [CodeGroupWholeList](#codegroupwholelist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /codegroups/All`
+
+**All procedure code groups at once, with one ETag.**
+
+Every one of the procedure code groups, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is what `replaceCodeGroups` takes. `409` `list_too_large` above 1,000.
+
+Operation: `getAllCodeGroups` · since 1.0 · permission: any signed-in user
+
+| Response | Meaning |
+|---|---|
+| `200` | The whole list. (application/json: [CodeGroupWholeList](#codegroupwholelist)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `default` | An error. |
+
+### `POST /codegroups/Reset`
+
+**Replace the code groups by the program's default ones.**
+
+Makes the default groups of a code system, moves the benefits of a group to the default one of the same fixed type, else of the same name, and deletes the old groups. A default group that has no codes for the code system takes those of the group it replaces. `409` `unmatched_groups`, with nothing changed, when benefits use a group no default one matches, until `KeepUnmatched` keeps such groups hidden. Needs `SecurityAdmin` besides.
+
+Operation: `resetCodeGroups` · since 1.0 · permission: `ProcCodeEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -175,6 +242,7 @@ Operation: `updateCodeGroup` · since 1.0 · permission: `Setup`
 |---|---|---|---|
 | `CodeGroupNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [CodeGroupUpdate](#codegroupupdate)
 
@@ -193,7 +261,7 @@ Request body (`application/json`): [CodeGroupUpdate](#codegroupupdate)
 
 **Delete a procedure code group.**
 
-Refused with 409 while a benefit uses the group.
+Refused with 409 while a benefit uses the group; hide it instead.
 
 Operation: `deleteCodeGroup` · since 1.0 · permission: `Setup`
 
@@ -492,9 +560,9 @@ Operation: `listProcedureCodes` · since 1.0 · permission: any signed-in user
 
 **Create a procedure code.**
 
-`ProcCode` must be unique. `ProcTime` is a pattern of `X` (provider time) and `/` (assistant time) in the practice's time increments. `PaintText` needs `PaintType` `Text`; `AreaAlsoToothRange` a quadrant or arch treatment area; `SubstOnlyIf` a `SubstitutionCode`. `DiagnosticCodes` holds up to four ICD-10 codes, comma-separated. Fees are set in `fees`.
+`ProcCode` must be unique, of at most 15 characters, without commas or hyphens. `ProcTime` is a pattern of `X` (provider time) and `/` (assistant time) in 5-minute increments, `/X/` when left out. `PaintText` is shown with `PaintType` `Text` or `TextBelow`; `AreaAlsoToothRange` is kept only with a quadrant or arch treatment area. `MedicalCode` and `SubstitutionCode` name existing codes. `DiagnosticCodes` holds up to four ICD-10 codes, comma-separated; one the practice's list does not hold is taken. Fees are set in `fees`.
 
-Operation: `createProcedureCode` · since 1.0 · permission: `ProcCodeEdit` or `Setup`
+Operation: `createProcedureCode` · since 1.0 · permission: `ProcCodeEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -508,6 +576,56 @@ Request body (`application/json`): [ProcedureCodeCreate](#procedurecodecreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /procedurecodes/ApplyImport`
+
+**Apply an import of procedure codes from a file.**
+
+The client reads the file, compares it with the practice's codes and sends what to add and what to change; the file itself is not sent. `Source` says which of the program's imports it is. `Cdt` and `Cda`: Procedure Code Tools' import of a licensed code file; `Cdt` takes only codes of `D` and four digits, and `Cda` only adds. `Other`: Other Procedure Codes, for the code system in `OtherCodeSystem`. `Xml`: a procedure code list in the format the program exports; it only adds.
+Every row is checked before anything is written: one that cannot be saved refuses the whole import with 400, and the errors name each such row. A code that is already there is not added again and counts in `CountSkipped`, so an import that broke off can be sent again. A category that is missing is made. Each code added or changed is entered in the security log, and the import. With nothing in `Adds` and `Changes` nothing is written; `Xml` still enters the import. Fees are not touched.
+Needs `SecurityAdmin` and `ProcCodeEdit`, or for `Xml` `DefEdit` alone.
+
+Operation: `applyProcedureCodeImport` · since 1.0 · permission: `ProcCodeEdit` or `DefEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [ProcedureCodeImport](#procedurecodeimport)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ProcedureCodeImportResult](#procedurecodeimportresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /procedurecodes/ClearTCodes`
+
+**Delete the unused codes that start with T, and put the others away.**
+
+As Procedure Code Tools' T Codes. A code that starts with `T` and is in no procedure, auto code, procedure button, recall type, benefit or CDT encounter is deleted, with its fees and providers' notes. The others in a shown category move to the category `Obsolete`, which is made when missing and hidden; the category `Never Used` is hidden too. Running it again changes nothing more. Entered in the security log. `procedurecode.updated` names the deleted codes too. Needs `SecurityAdmin` besides.
+
+Operation: `clearTCodes` · since 1.0 · permission: `ProcCodeEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -536,12 +654,13 @@ Operation: `getProcedureCode` · since 1.0 · permission: any signed-in user
 
 Changes apply to future procedures; existing procedures keep what they were charted with.
 
-Operation: `updateProcedureCode` · since 1.0 · permission: `ProcCodeEdit` or `Setup`
+Operation: `updateProcedureCode` · since 1.0 · permission: `ProcCodeEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CodeNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ProcedureCodeUpdate](#procedurecodeupdate)
 
@@ -599,7 +718,7 @@ Operation: `listProcedures` · since 1.0 · permission: `ChartModule` or `TPModu
 
 **Create a procedure.**
 
-`ProcStatus` may be `TP` (planned), `C` (completed), `EC` or `EO` (existing work, by this office or another), `R` (referred out) or `Cn` (a condition). The code is `CodeNum` or `ProcCode`. Tooth, surface and range are validated against the code's treatment area (a tooth for tooth and surface codes, a surface, quadrant, sextant or arch where the area needs one, a range for range codes). Defaults: `ProcFee` from the fee schedule (`fees/Lookup` rules, fees in effect on the procedure date), the provider from the appointment, then the patient's primary provider, then the practice's; `ClinicNum` the patient's; `DateTP` today; the diagnostic codes from the code. For a planned procedure this is not a billing write: it is attached to the patient's active treatment plan, and its insurance estimate is computed by the client when it next opens the patient. A completed procedure needs `ProcComplCreate` within its date limit, gets the code's completion note, and creates its discount and tax adjustments; it is a billing write. `Note` becomes the first procedure note.
+`ProcStatus` may be `TP` (planned), `C` (completed), `EC` or `EO` (existing work, by this office or another), `R` (referred out) or `Cn` (a condition). The code is `CodeNum` or `ProcCode`. Tooth, surface and range are validated against the code's treatment area (a tooth for tooth and surface codes, a surface, quadrant, sextant or arch where the area needs one, a range for range codes). Defaults: `ProcFee` from the fee schedule (`fees/Lookup` rules, fees in effect on the procedure date), the provider from the appointment, then the patient's primary provider, then the practice's; `ClinicNum` the patient's; `DateTP` today; the diagnostic codes from the code. Existing work and work referred out have no fee unless one is sent; a planned procedure's own fee needs `ProcTPEditFee`. A planned procedure is attached to the patient's active treatment plan, which is made when there is none; it is not a billing write. Its insurance estimates are computed. A completed procedure needs `ProcComplCreate` within its date limit and the practice's setting to complete procedures from the chart; its code's default note goes to the visit's group note, and it gets its discount and tax adjustments; it is a billing write. `Note` becomes the first procedure note. No other code is suggested here (`createProcedures`); where the practice requires the suggested one, `409` `auto_code_required`.
 
 Operation: `createProcedure` · since 1.0 · permission: `ChartModule` or `TreatPlanEdit` or `ProcComplCreate` · billing write (see the proposal, section 8)
 
@@ -644,13 +763,138 @@ Operation: `getProcedureAmounts` · since 1.0 · permission: `TPModule` or `Char
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
+### `POST /procedurelogs/Batch`
+
+**Add procedures to a patient as the chart or the treatment plan does.**
+
+One call for one entry of the chart: each procedure with its code, tooth and area, in order. Every entry is checked before any is written. An entry's defaults are those of `createProcedure`; a completed one also gets its discount, sales tax and group note, and is linked to the patient's active ortho case; a planned one goes on `TreatPlanNums`, else on the active plan, which is made when there is none. This is the chart's quick entry: whatever the status, the first visit is dated today when the patient has none and no completed procedure (never by `D9986` or `D9987`). A new procedure that went through the Edit Procedure window is sent once, at its Save, as the one entry with `Edited`: it is then checked, asked about, dated and logged as `saveProcedure` does, and nothing is written before; cancelling the window sends nothing. When a practice's auto code suggests another code, `409` `question` `auto_code` names the entry (`Entry`) and the code (`CodeNum`), answered with the entry's `AutoCode` (with `Edited`, in its `Answers`).
+
+Operation: `createProcedures` · since 1.0 · permission: `ChartModule` or `TPModule` or `AppointmentsModule` or `AccountModule` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ProceduresWritten](#procedureswritten)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /procedurelogs/ChangeStatus`
+
+**Set several procedures of a patient complete, or as existing work.**
+
+As the chart's Set Complete, Set EO and Set EC. Every procedure is checked first; one that cannot change stops all. A procedure on an appointment takes its date, clinic and place, another one `ProcDate`. A completed procedure that becomes existing work loses its adjustments: `409` `question` `adjustments_deleted`, answered in `Answers`. Setting complete needs the practice's setting to allow it from the chart, and `ProcComplCreate` within its date limit.
+
+Operation: `changeProcedureStatuses` · since 1.0 · permission: `ChartModule` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ProceduresWritten](#procedureswritten)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /procedurelogs/Cpoe`
+
+**Approve radiology orders.**
+
+Marks procedures as entered by a provider (`IsCpoe`), never the other way. Only a provider who enters orders in the computer may (403 `not_cpoe`).
+
+Operation: `setProceduresCpoe` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ProceduresApproved](#proceduresapproved)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /procedurelogs/Discount`
+
+**Give planned procedures of a patient a percent discount.**
+
+As the Treatment Plan module's Discount: `Percent` of each fee; 0 clears it. Needs `AdjustmentCreate` today, and the practice's treatment plan discount type open to the user. Procedures of an ortho case are skipped, with their number in `Warnings`. `409` `question` `discount_exists` when one has a discount already.
+
+Operation: `discountProcedures` · since 1.0 · permission: `TPModule` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ProceduresWritten](#procedureswritten)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /procedurelogs/EditAll`
+
+**Change the date, provider or clinic of several procedures of a patient.**
+
+As the Edit All Procedures window: the claim procedures follow, the estimates are computed again where the date changed, and the changes are entered in the security log. The attached payment splits and adjustments keep their provider. Questions, answered in `Answers`: `appointment_date` when a date is not its appointment's, and `provider_fee`. Fees of planned procedures change only with `ProcTPEditFee`; without it they are left and `Warnings` says so. The claim procedures of a claim keep their date.
+
+Operation: `updateProcedures` · since 1.0 · permission: `ChartModule` or `TPModule` or `AppointmentsModule` or `AccountModule` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ProceduresWritten](#procedureswritten)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /procedurelogs/GroupNote`
 
 **Write one note for several procedures.**
 
-Creates a group-note procedure (code `~GRP~`, existing-current status) dated the latest member's date, linked to the procedures given, with the note as its first procedure note, signed by the caller when `IsSigned`. Members must belong to the patient and be ones a group note may cover.
+Creates a group note: a procedure of the code `~GRP~`, status `EC`, linked to the procedures given (of any status, or none), with the note as its first procedure note. Left out: `ProcDate` is the latest procedure's date (today with none), `ProvNum` the procedures' provider when they share one, then the user's, then the practice's, `ClinicNum` theirs when they share one, `Note` the code's default note, or the procedures' notes joined when the practice joins them (then the unsigned procedures' own notes are emptied). Attached procedures are the patient's, not group notes, not locked and not deleted (`409` `not_attachable`). Permissions are the group note's own: `ProcCompleteNote` within its date limit when a completed procedure (or none) is attached, else `ProcDelete`.
 
-Operation: `createProcedureGroupNote` · since 1.0 · permission: `ProcedureNoteFull` or `ProcedureNoteUser`
+Operation: `createProcedureGroupNote` · since 1.0 · permission: `ProcCompleteNote` or `ProcDelete`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -735,6 +979,31 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /procedurelogs/Lock`
+
+**Lock the completed procedures and group notes of some dates.**
+
+As the Procedure Lock Tool: they can then only be invalidated or appended to, for good. More than 7 days needs `SecurityAdmin` too. Entered in the security log.
+
+Operation: `lockProcedures` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ProceduresLocked](#procedureslocked)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /procedurelogs/NotBilled`
 
 **List completed procedures not yet billed to insurance.**
@@ -759,6 +1028,81 @@ Operation: `listProceduresNotBilled` · since 1.0 · permission: `ClaimView` or 
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
+### `POST /procedurelogs/Remove`
+
+**Delete several procedures of a patient.**
+
+As the module named in `Source` deletes the rows selected in it. The chart and the treatment plan skip a procedure they do not delete and go on (`Skipped`, with the reason); completed and locked procedures are not deleted there. From an appointment, completed procedures too are deleted (`ProcCompleteStatusEdit`). All are refused when they would leave an appointment without a procedure its type or the practice requires. `409` `question` `empty_planned_appointments` (`Appointment` only) when planned appointments would be left empty: Yes deletes them too, with `AppointmentDelete`.
+
+Operation: `deleteProcedures` · since 1.0 · permission: `ProcDelete` or `ProcCompleteStatusEdit` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ProceduresDeleted](#proceduresdeleted)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /procedurelogs/SignNotes`
+
+**Sign procedures' notes as they are.**
+
+The signed-in user signs the newest note of each procedure (a group note included), in a new note row with the same text. Another person signs with their own session. `Signature` is drawn once for all; a device that encrypts by itself sends one text per procedure (`Signatures`), made with the key text of `getProcedureNoteSignatureKey`. A note that may not be signed is skipped with its reason.
+
+Operation: `signProcedureNotes` · since 1.0 · permission: `ProcedureNoteFull` or `ProcedureNoteUser`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ProcNotesSigned](#procnotessigned)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /procedurelogs/UpdateFees`
+
+**Bring a patient's planned procedures to today's fees.**
+
+As the Treatment Plan module's Update Fees: the fee, the estimates and the discount plan's amount of every planned procedure of the patient, on active and inactive plans. `TreatPlanNum` is the plan it is asked from; a saved one is refused (409 `saved_plan`).
+
+Operation: `updateTreatPlanFees` · since 1.0 · permission: `TPModule` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ProceduresWritten](#procedureswritten)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /procedurelogs/{ProcNum}`
 
 **Get one procedure.**
@@ -781,7 +1125,7 @@ Operation: `getProcedure` · since 1.0 · permission: `ChartModule` or `TPModule
 
 **Update a procedure: only the fields sent change.**
 
-Only the fields sent change. Moving a planned procedure to an appointment (`AptNum`, `PlannedAptNum`) or back is not a billing write. A completed procedure keeps its code, tooth, surface and discount, needs `ProcCompleteEdit` within its date limit, and changing it is a billing write; existing work needs `ProcExistingEdit`. To complete a procedure use `Complete`; setting `ProcStatus` to `C` here does the same. Reopening a completed procedure removes its adjustments. Linked payment splits and payment plan charges follow the procedure's provider and date, and the appointment's procedure description is rebuilt.
+Only the fields sent change. Moving a planned procedure to an appointment (`AptNum`, `PlannedAptNum`) or back, and its `Priority`, are sent by themselves and are not a billing write. Any other field is saved as `saveProcedure` saves it, with its checks and permissions; what that would ask is answered `409` `question` here too, and the change is then made with `saveProcedure` and the answer. To complete a procedure use `Complete`; setting `ProcStatus` to `C` here does the same.
 
 Operation: `updateProcedure` · since 1.0 · permission: `ProcEdit` or `ProcCompleteEdit` or `ProcCompleteStatusEdit` or `ProcExistingEdit` or `TreatPlanEdit` · billing write (see the proposal, section 8)
 
@@ -807,7 +1151,7 @@ Request body (`application/json`): [ProcedureUpdate](#procedureupdate)
 
 **Delete a procedure.**
 
-Planned procedures (and conditions) need `ProcDelete`; completed procedures need `ProcCompleteStatusEdit` and are a billing write. Refused with 409 when the procedure is on a claim (other than a pre-authorization), has insurance or patient payments, adjustments, a prescription, a referral or a payment plan attached, is the last procedure of a pre-authorization or an appointment that requires one, or is linked to an ortho case. The row is kept with status `D`; its estimates are removed.
+As Edit Procedure's Delete. A procedure not done needs `ProcDelete` within its date limit; a completed one `ProcCompleteStatusEdit` and `ProcCompleteEdit`, existing work `ProcExistingEdit`, and either is a billing write. Refused with 409 when the procedure is on a claim (other than a pre-authorization), has insurance or patient payments, adjustments, a prescription, a referral or a payment plan attached, is the last procedure of a pre-authorization, or of an appointment when the practice wants none empty, is one its appointment's type requires, or is linked to an ortho case. The row is kept with status `D`; its estimates are removed. A locked procedure is only invalidated (`invalidateProcedure`).
 
 Operation: `deleteProcedure` · since 1.0 · permission: `ProcDelete` or `ProcCompleteStatusEdit` · billing write (see the proposal, section 8)
 
@@ -904,7 +1248,7 @@ Operation: `completeProcedureAttachments` · since 1.0 · permission: any signed
 
 **Set a procedure complete.**
 
-Sets `ProcStatus` to `C` with the date (today unless given) and provider, adds the code's completion note, turns the insurance estimates into amounts to bill, creates the discount-plan, discount and sales-tax adjustments, moves a prepayment made on the planned procedure onto it, updates payment plan credits, and brings the patient's recalls up to date. Usually done for a whole appointment by `appointments/{AptNum}/Complete`.
+As `changeProcedureStatuses` with `C` for one procedure, dated by its appointment, else `ProcDate` (today unless given), with `ProvNum` its provider. A whole appointment is completed with `appointments/{AptNum}/Complete`.
 
 Operation: `completeProcedure` · since 1.0 · permission: `ProcComplCreate` · billing write (see the proposal, section 8)
 
@@ -928,18 +1272,18 @@ Request body (`application/json`): object
 
 ### `POST /procedurelogs/{ProcNum}/GroupNote`
 
-**Change a group note's text, members or signature.**
+**Save a group note's text, members, date, provider and signatures, or lock it.**
 
-Adds a new note row (notes are never overwritten; the previous text stays in the history). `AppendNote` keeps the current text and adds to it. Editing a note another user signed needs `GroupNoteEditSigned`; a text change clears a second signature. Only `~GRP~` procedures.
+Only the fields sent change; what the user did not touch is left out. A changed text or signature adds a note row (notes are never overwritten), and a changed text, date or set of procedures clears the signatures not made again here. The note needs `ProcCompleteNote` (a completed procedure, or none, attached) or `ProcDelete`; the date, the provider and the procedures `ProcCompleteEdit` or `ProcDelete`, for the group note as it was and as it will be; a note another user signed `GroupNoteEditSigned`. `409` `question` `note_merge` when a newer note was written than `ProcNoteNumSeen`, and `signature_cleared` when someone else's signature goes. A locked group note is only added to (`saveProcedureNote` with `AppendNote`) or invalidated.
 
-Operation: `updateProcedureGroupNote` · since 1.0 · permission: `ProcedureNoteFull` or `ProcedureNoteUser` or `GroupNoteEditSigned`
+Operation: `updateProcedureGroupNote` · since 1.0 · permission: `ProcCompleteNote` or `ProcDelete` or `ProcCompleteEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProcNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): object
+Request body (`application/json`): [ProcedureGroupNoteSave](#proceduregroupnotesave)
 
 | Response | Meaning |
 |---|---|
@@ -952,11 +1296,137 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `DELETE /procedurelogs/{ProcNum}/GroupNote`
+
+**Delete a group note, or invalidate a locked one.**
+
+The group note's procedure is kept with status `D`, its links to procedures are removed, and the procedures stay as they are. A locked group note is only invalidated (`Invalidate`), with `ProcDelete` within its date limit and `GroupNoteEditSigned`.
+
+Operation: `deleteProcedureGroupNote` · since 1.0 · permission: `ProcCompleteNote` or `ProcDelete`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ProcNum` | path | integer (int64) | **required** ·  |
+| `Invalidate` | query | boolean | true: invalidate a locked group note. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /procedurelogs/{ProcNum}/Invalidate`
+
+**Invalidate a locked procedure.**
+
+The locked procedure is kept with status `D`, hidden from the tooth chart, and entered in the security log. Refused when it is on a claim, or as `deleteProcedure` is refused. A group note is invalidated with `deleteProcedureGroupNote`.
+
+Operation: `invalidateProcedure` · since 1.0 · permission: `ProcCompleteStatusEdit` or `ProcExistingEdit` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ProcNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /procedurelogs/{ProcNum}/Note`
+
+**Save a procedure's note, or add to a locked one.**
+
+Writes the text as a new note row by the user; earlier rows are the history. The text as it is already saves nothing (`Saved` false). Both signatures are cleared by a changed text; `409` `question` `signature_cleared` when one is another user's, answered with `ConfirmSignaturesCleared`. When a newer note was written than `ProcNoteNumSeen`, `409` `question` `note_merge` names it (`ProcNoteNum`), answered with `MergeChoice` and `ProcNoteNumMerged`; a practice that joins such notes by itself is not asked. A locked note takes only `AppendNote`: the text is added under a line with the time and the user's name. Besides a note permission (editing another user's signed note needs `ProcedureNoteFull`), a completed procedure's note needs `ProcCompleteNote` and existing work's `ProcExistingEdit`, each within its date limit; a group note's its own permissions (`createProcedureGroupNote`).
+
+Operation: `saveProcedureNote` · since 1.0 · permission: `ProcedureNoteFull` or `ProcedureNoteUser`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ProcNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ProcNoteSaved](#procnotesaved)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /procedurelogs/{ProcNum}/Save`
+
+**Save a procedure as the Edit Procedure window does.**
+
+Changes the fields sent in `Procedure`, with everything that goes with them, in one call: the claim procedures' provider, clinic and date, the payment splits' and adjustments' provider, the ortho case, the discount, sales tax and payment plan credits of a completion, the visit's group note, the tooth of an extraction, the first visit, the note with its signature, the insurance estimates, the recalls, the appointments' descriptions and the security log. Every check comes before the first write. What the window asks is asked with `409` `question`, one at a time, and answered in `Answers`: `drug_quantity`, `prosthesis_date`, `split_provider`, `adjustment_provider`, `adjustments_deleted`, `provider_fee` and `auto_code` (with `CodeNum`, the code suggested; with the practice's setting to require it, No is refused). A No to any but `provider_fee` and `auto_code` saves nothing (`409` `cancelled`). `note_merge` and `signature_cleared` are answered as in `saveProcedureNote`. A procedure completed here, or entered as completed in this window (`createProcedures` with `Edited`), dates the patient's first visit on its own `ProcDate`, unless the patient has another completed procedure or a first visit more than a week ago; `D9986` and `D9987` never do. An entry of the chart (`createProcedures`, `createProcedure`) dates it today. Permissions follow the fields changed: a completed procedure needs `ProcCompleteEdit`, `ProcCompleteStatusEdit`, `ProcCompleteNote` or `ProcCompleteEditMisc`, existing work `ProcExistingEdit`, each within its date limit; a completion `ProcComplCreate`; a fee typed on a planned procedure `ProcTPEditFee`; a discount `AdjustmentCreate` and the treatment plan discount's adjustment type; the code, date, provider, fee or status of one on a sent claim `ClaimSentEdit` or `PreAuthSentEdit`.
+
+Operation: `saveProcedure` · since 1.0 · permission: `ChartModule` or `TPModule` or `AppointmentsModule` or `AccountModule` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ProcNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [Procedure](#procedure)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /procedurelogs/{ProcNum}/SignatureKey`
+
+**Get the text a device encrypts a note's signature with.**
+
+For a signature device that encrypts by itself: the text the signature of the procedure's newest note is bound to, for the signed-in user. A signature drawn in a client needs no key (`signProcedureNotes`).
+
+Operation: `getProcedureNoteSignatureKey` · since 1.0 · permission: `ProcedureNoteFull` or `ProcedureNoteUser`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ProcNum` | path | integer (int64) | **required** ·  |
+| `Box` | query | integer | 2: the second signature of a group note. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /procnotes`
 
 **List procedure notes.**
 
-Newest first. A procedure's note is its newest row; older rows are its history and are never changed.
+Newest first. A procedure's note is its newest row; older rows are its history and are never changed. A note is written with `saveProcedureNote` and signed with `signProcedureNotes`.
 
 Operation: `listProcNotes` · since 1.0 · permission: `ChartModule`
 
@@ -976,30 +1446,6 @@ Operation: `listProcNotes` · since 1.0 · permission: `ChartModule`
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `default` | An error. |
-
-### `POST /procnotes`
-
-**Create a procedure note.**
-
-Adds a note row that becomes the procedure's note, written by the caller. With `IsSigned` the server signs it for the caller, bound to the note's text and author, so the client shows the signature valid only while the note is unchanged. `AppendNote` keeps the current text and adds to it. Notes on completed procedures need `ProcCompleteNote`; editing another user's note needs `ProcedureNoteFull`.
-
-Operation: `createProcNote` · since 1.0 · permission: `ProcedureNoteFull` or `ProcedureNoteUser` or `ProcCompleteNote`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-
-Request body (`application/json`): [ProcNoteNew](#procnotenew)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [ProcNote](#procnote)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /procnotes/{ProcNoteNum}`
@@ -1668,6 +2114,40 @@ The CodeGroup fields to change; fields left out keep their value.
 | `HistProcCode` | string | Added in Open Dental 26.1: the single procedure code used when insurance history is entered for this code group (ProcCodes may list several) |
 | `IsPerioFourQuads` | boolean | Added in Open Dental 26.1: whether this code group shows four times in the Insurance History window, once per quadrant (perio codes) |
 
+### CodeGroupWholeList
+
+All procedure code groups, hidden ones too, by `ItemOrder`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [CodeGroup](#codegroup) | **required** |
+
+### CodeGroupWholeListUpdate
+
+The procedure code groups as they are to be, by `ItemOrder`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [CodeGroupListItem](#codegrouplistitem) | **required** |
+
+### CodeGroupListItem
+
+One of the procedure code groups in `replaceCodeGroups`: every field it writes, and its key, left out or `null` for a new one.
+
+| Field | Type | Notes |
+|---|---|---|
+| `CodeGroupNum` | integer (int64), or null | The row's key; left out or `null` for a new one. |
+| `GroupName` | string | **required** |
+| `ProcCodes` | string | **required** · list of D codes. Comma delimited, no spaces |
+| `CodeGroupFixed` | [EnumCodeGroupFixed](enums.md#enumcodegroupfixed) | **required** · 0=None,BW,PanoFMX,Exam,Perio,Prophy,SRP,FMDebride,Fluoride,Sealant. Six are used in sheet static text fields (example StaticTextField.dateLastBW), and seven are used in Ins History Window |
+| `IsHidden` | boolean | **required** · If true, this codegroup will be hidden from the frequency limitations grid. Control of showing in age limitations grid is done separately using ShowInAgeLimit |
+| `ShowInAgeLimit` | boolean | **required** · If true, this codegroup will show in Age Limitations grid. Control of showing in Freq Lim is done separately using IsHidden |
+| `ShowInFrequency` | boolean | **required** · Added in Open Dental 25.1: whether this code group shows as a row in the frequency limitations grid. Before 25.1 that was !IsHidden; the fork migration copies it over once, when it adds the column to a 24.3 database. Callers are switched by the code group feature package |
+| `ShowInOther` | boolean | **required** · Added in Open Dental 25.3: whether this code group shows in the Other Benefits grid of the insurance benefits window |
+| `ShowInHistory` | boolean | **required** · Added in Open Dental 26.1: whether this code group shows as its own row in the Insurance History window |
+| `HistProcCode` | string | **required** · Added in Open Dental 26.1: the single procedure code used when insurance history is entered for this code group (ProcCodes may list several) |
+| `IsPerioFourQuads` | boolean | **required** · Added in Open Dental 26.1: whether this code group shows four times in the Insurance History window, once per quadrant (perio codes) |
+
 ### NextLink
 
 The URL of the next page, or null on the last page.
@@ -1781,11 +2261,11 @@ A procedure note for one procedure. User does not have any direct control over t
 | Field | Type | Notes |
 |---|---|---|
 | `ProcNoteNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
-| `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum |
+| `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `ProcNum` | integer (int64), or null | read-only · refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum |
 | `EntryDateTime` | string (date-time), or null | read-only · The server time that this note was entered. Essentially a timestamp |
 | `UserNum` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum |
-| `Note` | string | The actual note |
+| `Note` | string | read-only · The actual note |
 | `SigIsTopaz` | boolean | read-only · There are two kinds of signatures. Topaz signatures use hardware manufactured by that company, and the signature is created by their library. OD signatures work exactly the same way, but are only for on-screen signing |
 | `Signature` | string | read-only · The encrypted signature. A signature starts as a collection of vectors. The Topaz .sig file format is proprietary. The OD signature format looks like this: 45,68;48,70;49,72;0,0;55,88;etc. It's simply a sequence of points, separated by semicolons. 0,0 represents pen up. Then, a hash is created from the Note, concatenated directly with the userNum. For example, "This is a note3" gets turned into a hash of 2849283940385391 (16 bytes). The hash is used to encrypt the signature data string using symmetric encryption. Therefore, the actual signature cannot be retrieved from the database by ordinary means. Also, the signature info cannot even be retrieved by Open Dental at all unless it supplies the same hash as before, proving that the data has not changed since signed. If OD supplies the correct hash, then it will be able to extract the sequence of vectors which it will then use to display the signature. The OD sigs are not compressed, and the Topaz sigs are. But there is very little difference in their sizes. It would be very rare for a signature to be larger than 1000 bytes |
 | `UserNum2` | integer (int64), or null | read-only · refers to `userod.UserNum` · Added in Open Dental 26.1. FK to userod.UserNum: the user who made the second signature. 0 if there is none |
@@ -1800,24 +2280,19 @@ A procedure note for one procedure. User does not have any direct control over t
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### ProcNoteNew
-
-All of: [ProcNoteCreate](#procnotecreate), the fields below.
+### ProcNoteSaved
 
 | Field | Type | Notes |
 |---|---|---|
-| `IsSigned` | boolean | Sign the note as the caller. |
-| `AppendNote` | boolean | Keep the current note and add this text after it. |
+| `Saved` | boolean | **required** · false: the note was already so, or the newer one was kept. |
+| `ProcNote` | [ProcNote](#procnote) or null | The procedure's newest note row; null when it has none. |
 
-### ProcNoteCreate
-
-Fields for a new ProcNote.
+### ProcNotesSigned
 
 | Field | Type | Notes |
 |---|---|---|
-| `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
-| `ProcNum` | integer (int64), or null | **required** · refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum |
-| `Note` | string | **required** · The actual note |
+| `Signed` | array of [ProcNote](#procnote) | **required** · The new note rows. |
+| `Skipped` | array of object | **required** |
 
 ### ProcTP
 
@@ -2163,6 +2638,51 @@ Fields for a new ProcedureCode.
 | `AreaAlsoToothRange` | boolean | This is an adjunct to TreatArea. If Quad or Arch, then this allows users to also specify a tooth or tooth range. Required by some insurance |
 | `DiagnosticCodes` | string | Text to store up to 4 ICD-10 codes. Codes are comma-separated with no whitespace. Used to set the default DiagnosticCode, DiagnosticCode2, DiagnosticCode3, and DiagnosticCode4 fields for new procedures linked to the procedure code. When this field is not empty or null, it will override the ICD9DefaultForNewProcs preference. Example: M26.31,K08.401,K02.51 |
 
+### ProcedureCodeImport
+
+| Field | Type | Notes |
+|---|---|---|
+| `Source` | [ProcedureCodeImportSource](enums.md#procedurecodeimportsource) | **required** |
+| `OtherCodeSystem` | [ProcedureCodeImportSystem](enums.md#procedurecodeimportsystem) | Required with `Other`, and only for it. |
+| `Updates` | array of [ProcedureCodeImportField](enums.md#procedurecodeimportfield) | Only with `Other`, the fields of existing codes the user chose to update; `Changes` may set no other. Required with the system `Cda`. |
+| `Adds` | array of [ProcedureCodeImportAdd](#procedurecodeimportadd) |  |
+| `Changes` | array of [ProcedureCodeImportChange](#procedurecodeimportchange) | Only with `Cdt` and `Other`; each code once. |
+| `CountSkipped` | integer | With `Other`, for the security log: codes of the file that are there and stay as they are. |
+| `CountNotFound` | integer | With `Other`, for the security log: codes of the file that are not there and are not added. |
+| `CountRefused` | integer | With `Other`, for the security log: rows of the file that could not be read. |
+
+### ProcedureCodeImportAdd
+
+| Field | Type | Notes |
+|---|---|---|
+| `CategoryName` | string | The procedure code category, by its exact name. Blank: `Imported Codes` with `Cdt` and `Cda`, the first category of the list with `Xml`. Not taken with `Other`, whose code system decides. |
+| `Code` | [ProcedureCode](#procedurecode) | **required** · The new code's fields, as `createProcedureCode` takes them. `ProcCat` and `ProvNumDefault` are not used: the category is `CategoryName`, and an imported code has no provider. Only `ProcCode` is required, and with `Other` the description; there the abbreviation is the code itself when blank. A `Ramq` code ends in `R`. |
+
+### ProcedureCodeImportChange
+
+What changes of a code; a field left out or blank stays.
+
+| Field | Type | Notes |
+|---|---|---|
+| `CodeNum` | integer (int64) | **required** |
+| `Descript` | string |  |
+| `AbbrDesc` | string | With `Cdt` only filled in where the code has none. |
+| `TreatArea` | [TreatmentArea](enums.md#treatmentarea) | Only with `Other`. |
+| `PaintType` | [ToothPaintingType](enums.md#toothpaintingtype) | Only with `Other`. |
+| `MoveToObsolete` | boolean | Only with `Cdt`: the code set removed the code. It moves to the category `Obsolete`, made when missing and hidden. |
+
+### ProcedureCodeImportResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `CountAdded` | integer | **required** |
+| `CountUpdated` | integer | **required** · Codes with a changed field; a move to `Obsolete` alone is not counted. |
+| `CountDescriptionsUpdated` | integer | **required** |
+| `CountAbbrsFilled` | integer | **required** · Abbreviations changed. |
+| `CountMovedToObsolete` | integer | **required** |
+| `CountSkipped` | integer | **required** · The `CountSkipped` sent, and the codes of `Adds` that were there already. |
+| `CategoriesCreated` | array of string | **required** |
+
 ### ProcedureCodeList
 
 | Field | Type | Notes |
@@ -2219,11 +2739,16 @@ The ProcedureCode fields to change; fields left out keep their value.
 | `ProcNum` | integer (int64) | **required** · The group-note procedure. |
 | `PatNum` | integer (int64) | **required** |
 | `ProvNum` | integer (int64), or null |  |
+| `ClinicNum` | integer (int64), or null |  |
 | `ProcDate` | string (date), or null |  |
 | `ProcNums` | array of integer (int64) | **required** |
 | `Note` | string | **required** |
+| `ProcNoteNum` | integer (int64), or null | The current note row. |
 | `IsSigned` | boolean | **required** |
+| `IsSigned2` | boolean | The second box is signed. |
+| `IsLocked` | boolean |  |
 | `UserNum` | integer (int64), or null | Who wrote the current note. |
+| `UserNum2` | integer (int64), or null | Who signed the second box. |
 | `EntryDateTime` | string (date-time), or null |  |
 
 ### ProcedureGroupNoteList
@@ -2237,10 +2762,41 @@ The ProcedureCode fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `PatNum` | integer (int64) | **required** |
-| `Note` | string | **required** |
-| `ProcNums` | array of integer (int64) | **required** |
-| `ProvNum` | integer (int64) | The patient's primary provider if left out. |
-| `IsSigned` | boolean |  |
+| `ProcNums` | array of integer (int64) |  |
+| `Note` | string |  |
+| `ProcDate` | string (date) |  |
+| `ProvNum` | integer (int64) |  |
+| `ClinicNum` | integer (int64) |  |
+| `IsLocked` | boolean | Lock it (when the practice locks notes). |
+| `Signature` | [ProcNoteSignature](#procnotesignature) |  |
+
+### ProcNoteSignature
+
+The signed-in user's signature, stored the way the client verifies it, bound to the note.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Strokes` | array of array of array of number | **required** · The pen strokes, each a list of points in the box given; none clears the signature. |
+| `BoxWidth` | number | Width of the box the strokes were drawn in. |
+| `BoxHeight` | number |  |
+
+### ProcedureGroupNoteSave
+
+| Field | Type | Notes |
+|---|---|---|
+| `Note` | string |  |
+| `ProcNums` | array of integer (int64) | The new set of attached procedures. |
+| `ProcDate` | string (date) |  |
+| `ProvNum` | integer (int64) |  |
+| `ClinicNum` | integer (int64) |  |
+| `IsLocked` | boolean | true: lock it (when the practice locks notes). A locked one is not unlocked. |
+| `Signature` | [ProcNoteSignature](#procnotesignature) |  |
+| `Signature2` | [ProcNoteSignature](#procnotesignature) | The second signature, by another user than the first. |
+| `ProcNoteNumSeen` | integer (int64) | The newest note row when the group note was opened. Left out: not checked. |
+| `MergeChoice` | [ProcNoteMergeChoice](enums.md#procnotemergechoice) |  |
+| `ProcNoteNumMerged` | integer (int64) |  |
+| `NoteMerged` | string |  |
+| `ConfirmSignaturesCleared` | boolean |  |
 
 ### ProcedureInsuranceHistory
 
@@ -2400,6 +2956,33 @@ The Procedure fields to change; fields left out keep their value.
 | `OrderingReferralNum` | integer (int64), or null | refers to `referral.ReferralNum` · FK to referral.ReferralNum. Goes hand-in-hand with ProvOrderOverride. Medical eclaims only. Defaults to zero. If set, and the ProvOrderOverride is not set, then this referral will go out at the ordering provider on medical e-claims |
 | `Urgency` | [ProcUrgency](enums.md#procurgency) | Used in 1500 Medical Claim Form box 24c. Normal=blank 24c,Emergency='Y' in 24c |
 | `NoBillIns` | boolean | Added in Open Dental 25.4: the "Do Not Bill Insurance" decision for this procedure, which its claimprocs copy when they are estimated. False on rows made before 25.4 |
+
+### ProceduresApproved
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProcNums` | array of integer (int64) | **required** · Those newly marked. |
+
+### ProceduresDeleted
+
+| Field | Type | Notes |
+|---|---|---|
+| `Deleted` | array of integer (int64) | **required** |
+| `Skipped` | array of object | **required** |
+| `AptNumsDeleted` | array of integer (int64) | **required** · The planned appointments deleted because they were left empty. |
+
+### ProceduresLocked
+
+| Field | Type | Notes |
+|---|---|---|
+| `Locked` | integer | **required** · How many became locked. |
+
+### ProceduresWritten
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [Procedure](#procedure) | **required** · The procedures as stored, in the order sent. |
+| `Warnings` | array of string | **required** · What was left undone and why, in words, no patient data. |
 
 ### ServerDateTime
 

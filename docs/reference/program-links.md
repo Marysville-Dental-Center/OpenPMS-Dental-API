@@ -120,6 +120,108 @@ Request body (`application/json`): [ProgramCreate](#programcreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /programs/CopyToClinics`
+
+**Give clinics without settings of a payment link a copy of the practice's.**
+
+For PayConnect and X-Charge: each clinic listed that has no setting of the link gets the practice's, with their marks; a setting that is only the practice's is left out.
+
+Operation: `copyProgramPropertiesToClinics` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ProgramLinksEnsured](#programlinksensured)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /programs/Ensure`
+
+**Add the built-in program links and settings that are missing.**
+
+The links and settings the program expects, added where a database does not have them: a link is disabled, a setting has the program's default, a credential is empty. Nothing that is there changes, but that a credential is marked as one, that a link still pointing to a desktop program that ended is turned off, and that a link's old default description becomes its new one. The program asks for it as its setup windows open.
+
+Operation: `ensureProgramLinks` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ProgramLinksEnsured](#programlinksensured)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /programs/MaintenanceCheck`
+
+**Run one of the program's database maintenance checks of program links, auto codes, procedure buttons and message buttons.**
+
+The checks of the program's Database Maintenance whose fixes write these tables, each the program's own: `Check` counts and writes nothing; `Fix` fixes. The log is the program's text.
+
+Operation: `runProgramLinksMaintenanceCheck` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ProgramLinksMaintenanceCheckResult](#programlinksmaintenancecheckresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /programs/Save`
+
+**Save a program link with its settings, credentials and buttons.**
+
+What a program link's setup window saves, in one request. `ProgramNum` 0 or left out adds a link of the practice's own; otherwise `If-Match` is the `ETag` of `getProgramWhole`, or of the last save. What is left out stays as it is. `eClinicalWorks` needs `SecurityAdmin` in place of `Setup`; a credential or a high security setting also needs `ManageHighSecurityProgProperties`, and each one changed is entered in the security log, never with its value. A credential is stored as the program reads it and, for a link whose outside calls the API makes, in the API's key store; one that only the API uses is kept in the key store alone. X-Charge's `AuthKey` is always marked high security. Refused: a discontinued link enabled, a web address that is not a full `https://` one, and Headquarters' `Location ID` of `XDR` from a user restricted to clinics (403 `clinic_not_allowed`). Emits `program.updated`, or `program.created`.
+
+Operation: `saveProgramLink` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ProgramWhole](#programwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
 ### `GET /programs/{ProgramNum}`
 
 **Get one program link.**
@@ -166,7 +268,7 @@ Request body (`application/json`): [ProgramUpdate](#programupdate)
 
 **Delete a program link.**
 
-Deletes a link the practice added, with its toolbar buttons; built-in links are disabled instead (409).
+Deletes a link the practice added, with its toolbar buttons and settings; built-in links are disabled instead (409).
 
 Operation: `deleteProgram` · since 1.0 · permission: `Setup`
 
@@ -183,6 +285,79 @@ Operation: `deleteProgram` · since 1.0 · permission: `Setup`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /programs/{ProgramNum}/RotateSecret`
+
+**Store the next refresh token of a program link, if the last one is still the one read.**
+
+A refresh token that its vendor replaces at each use (`Refresh Token` of QuickBooks Online). Written only while the stored one is still `ValueOld`: `409` `changed_elsewhere` when another computer was first, and that one's is then the token to use. Neither value is repeated in an answer, a log or an event.
+
+Operation: `rotateProgramLinkSecret` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ProgramNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Stored. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /programs/{ProgramNum}/SetHiddenClinics`
+
+**Set the clinics that do not see a program link's buttons.**
+
+Of the clinics the caller may use (and the practice without a clinic, 0), those listed are hidden from and the others are not. Clinics the caller may not use stay as they are.
+
+Operation: `setProgramLinkHiddenClinics` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ProgramNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Set. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /programs/{ProgramNum}/Whole`
+
+**Get one program link with its settings and buttons.**
+
+The link, its toolbar buttons and every setting it has, for the practice and for each clinic. A credential's value is null; `IsSet` says whether there is one. The `ETag` is what `saveProgramLink` takes; it does not follow a credential's value. Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics.
+
+Operation: `getProgramWhole` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ProgramNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ProgramWhole](#programwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /providererxs`
@@ -205,6 +380,31 @@ Operation: `listProviderErxs` · since 1.0 · permission: `Setup`
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `default` | An error. |
+
+### `POST /providererxs/SetEnabled`
+
+**Let a provider prescribe electronically through one integration, or not.**
+
+By national provider ID; the enrollment is added when there is none. Enabling and disabling are the practice's own decision, so the permission is that of the security administrator.
+
+Operation: `setProviderErxEnabled` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ProviderErx](#providererx)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /providererxs/{ProviderErxNum}`
@@ -393,6 +593,21 @@ Fields for a new Program.
 | `FileTemplate` | string | For custom program links only. Stores the template of a file to be generated when launching the program link |
 | `FilePath` | string | For custom program links only. Stores the path of a file to be generated when launching the program link |
 
+### ProgramLinksEnsured
+
+| Field | Type | Notes |
+|---|---|---|
+| `Changed` | array of string | **required** · The links (`ProgName`) something was added to or changed in. |
+
+### ProgramLinksMaintenanceCheckResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `Check` | [ProgramLinksMaintenanceCheckName](enums.md#programlinksmaintenancecheckname) | **required** |
+| `Mode` | one of `Check`, `Fix` | **required** |
+| `NumberFound` | integer | **required** |
+| `Log` | string | **required** |
+
 ### ProgramList
 
 | Field | Type | Notes |
@@ -407,7 +622,7 @@ The URL of the next page, or null on the last page.
 
 ### ProgramProperty
 
-One setting of a program link (`PropertyDesc`, fixed by the bridge), practice-wide, for one clinic, or a workstation's override of the program's path (`ComputerName`). Properties marked `IsMasked` hold credentials: their `PropertyValue` is always returned as null and cannot be written through the API.
+One setting of a program link (`PropertyDesc`, fixed by the bridge), practice-wide, for one clinic, or a workstation's override of the program's path (`ComputerName`). Properties marked `IsMasked` hold credentials: their `PropertyValue` is always returned as null and cannot be written through the API. Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -453,6 +668,28 @@ The Program fields to change; fields left out keep their value.
 | `ButtonImage` | string | The toolbar button's picture, a base64-encoded 22 by 22 image; empty for none. |
 | `FileTemplate` | string | For custom program links only. Stores the template of a file to be generated when launching the program link |
 | `FilePath` | string | For custom program links only. Stores the path of a file to be generated when launching the program link |
+
+### ProgramWhole
+
+All of: [Program](#program), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ButtonText` | string |  |
+| `ToolBars` | array of [EnumToolBar](enums.md#enumtoolbar) |  |
+| `PathOverrides` | array of object |  |
+| `Properties` | array of [ProgramSetting](#programsetting) |  |
+
+### ProgramSetting
+
+| Field | Type | Notes |
+|---|---|---|
+| `PropertyDesc` | string | **required** |
+| `ClinicNum` | integer (int64) | **required** |
+| `Value` | string, or null | **required** · Null for a credential. |
+| `IsSet` | boolean | **required** · Whether there is a value that is not empty. |
+| `IsMasked` | boolean | **required** · A credential. |
+| `IsHighSecurity` | boolean | **required** |
 
 ### ProviderErx
 

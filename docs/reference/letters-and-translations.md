@@ -33,6 +33,8 @@ Operation: `listLanguageForeigns` · since 1.0 · permission: any signed-in user
 
 **Create a translation.**
 
+One translation for a phrase and culture. `Translation` and `Comments` are not both empty.
+
 Operation: `createLanguageForeign` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -73,12 +75,15 @@ Operation: `getLanguageForeign` · since 1.0 · permission: any signed-in user
 
 **Update a translation: only the fields sent change.**
 
+A translation left with neither text nor comment is refused; delete it instead.
+
 Operation: `updateLanguageForeign` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `LanguageForeignNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [LanguageForeignUpdate](#languageforeignupdate)
 
@@ -156,6 +161,31 @@ Request body (`application/json`): [LanguagePatCreate](#languagepatcreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /languagepats/Set`
+
+**Set the translation of a text shown to patients.**
+
+One of `PrefName` and `EFormFieldDefNum`. The translation of that text into `Language` becomes `Translation`, added when there is none. An empty one is kept for a preference and deletes that of an eForm field. The practice's own language is refused (400): that text is the preference itself.
+
+Operation: `setLanguagePat` · since 1.0 · permission: `Setup` or `EFormEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -268,6 +298,56 @@ Request body (`application/json`): [LanguageCreate](#languagecreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /languages/Add`
+
+**Add the phrases the client showed for the first time.**
+
+Those already there, by class and English text, are skipped.
+
+Operation: `createLanguages` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /languages/Delete`
+
+**Delete phrases from the list.**
+
+By class and English text. Their translations stay.
+
+Operation: `deleteLanguages` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /languages/{LanguageNum}`
 
 **Get one translatable phrase.**
@@ -307,28 +387,6 @@ Operation: `listLetterMergeFields` · since 1.0 · permission: any signed-in use
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
-### `POST /lettermergefields`
-
-**Create a letter merge field.**
-
-Operation: `createLetterMergeField` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-
-Request body (`application/json`): [LetterMergeFieldCreate](#lettermergefieldcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [LetterMergeField](#lettermergefield)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `GET /lettermergefields/{FieldNum}`
 
 **Get one letter merge field.**
@@ -345,27 +403,6 @@ Operation: `getLetterMergeField` · since 1.0 · permission: any signed-in user
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `DELETE /lettermergefields/{FieldNum}`
-
-**Delete a letter merge field.**
-
-Operation: `deleteLetterMergeField` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `FieldNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /lettermerges`
@@ -388,25 +425,30 @@ Operation: `listLetterMerges` · since 1.0 · permission: any signed-in user
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
-### `POST /lettermerges`
+### `POST /lettermerges/Save`
 
-**Create a letter merge template.**
+**Save a letter merge template with its rows.**
 
-Operation: `createLetterMerge` · since 1.0 · permission: `Setup`
+At least one field is of the patient or the referral; the fields of the letter itself alone are refused. `LetterMergeNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getLetterMergeWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
+
+Operation: `saveLetterMerge` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `LetterMergeNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
-Request body (`application/json`): [LetterMergeCreate](#lettermergecreate)
+Request body (`application/json`): [LetterMergeSave](#lettermergesave)
 
 | Response | Meaning |
 |---|---|
-| `201` | Created. (application/json: [LetterMerge](#lettermerge)) |
+| `200` | The record as stored. (application/json: [LetterMergeWhole](#lettermergewhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -428,35 +470,13 @@ Operation: `getLetterMerge` · since 1.0 · permission: any signed-in user
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `PUT /lettermerges/{LetterMergeNum}`
-
-**Update a letter merge template: only the fields sent change.**
-
-Operation: `updateLetterMerge` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `LetterMergeNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-Request body (`application/json`): [LetterMergeUpdate](#lettermergeupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [LetterMerge](#lettermerge)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `DELETE /lettermerges/{LetterMergeNum}`
 
 **Delete a letter merge template.**
 
-Operation: `deleteLetterMerge` · since 1.0 · permission: `Setup`
+Deletes the letter merge with its fields. Its rows go with it. `If-Match` is the `ETag` of `getLetterMergeWhole` or of the letter merge template alone.
+
+Operation: `deleteLetterMerge` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -471,6 +491,26 @@ Operation: `deleteLetterMerge` · since 1.0 · permission: `Setup`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /lettermerges/{LetterMergeNum}/Whole`
+
+**Get one letter merge template with its rows.**
+
+The letter merge template and every row it is saved with; its `ETag` is what `saveLetterMerge` takes.
+
+Operation: `getLetterMergeWhole` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `LetterMergeNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The record with its rows. (application/json: [LetterMergeWhole](#lettermergewhole)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /letters`
@@ -496,7 +536,7 @@ Operation: `listLetters` · since 1.0 · permission: any signed-in user
 
 **Create a letter template.**
 
-Operation: `createLetter` · since 1.0 · permission: `Setup`
+Operation: `createLetter` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -536,12 +576,13 @@ Operation: `getLetter` · since 1.0 · permission: any signed-in user
 
 **Update a letter template: only the fields sent change.**
 
-Operation: `updateLetter` · since 1.0 · permission: `Setup`
+Operation: `updateLetter` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `LetterNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [LetterUpdate](#letterupdate)
 
@@ -560,7 +601,7 @@ Request body (`application/json`): [LetterUpdate](#letterupdate)
 
 **Delete a letter template.**
 
-Operation: `deleteLetter` · since 1.0 · permission: `Setup`
+Operation: `deleteLetter` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -624,7 +665,7 @@ Fields for a new LanguageForeign.
 | `ClassType` | string | **required** · set on create only · A string representing the class where the translation is used |
 | `English` | string | **required** · set on create only · The English version of the phrase. Case sensitive |
 | `Culture` | string | **required** · set on create only · The specific culture name. Almost always in 5 digit format like this: en-US |
-| `Translation` | string | **required** · The foreign translation. Remember we use Unicode-8, so this translation can be in any language, including Russian, Hebrew, and Chinese |
+| `Translation` | string | The foreign translation. Remember we use Unicode-8, so this translation can be in any language, including Russian, Hebrew, and Chinese |
 | `Comments` | string | Comments for other translators for the foreign language |
 
 ### LanguageForeignList
@@ -710,7 +751,7 @@ Fields for a new Letter.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | **required** · Description of the Letter |
+| `Description` | string | Description of the Letter |
 | `BodyText` | string |  |
 
 ### LetterList
@@ -734,36 +775,15 @@ A letter merge: the word processor template and the data file it merges from, in
 | `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
 | `ImageFolder` | integer (int64), or null | refers to `definition.DefNum` · The image category (a definition) the merged letter is saved to as a patient document; null for none. |
 
-### LetterMergeCreate
-
-Fields for a new LetterMerge.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string | **required** · Description of this letter |
-| `TemplateName` | string | **required** · The file name of the word processor template, in the letter merge folder. |
-| `DataFileName` | string | **required** · The name of the data file. eg MyTemplate.txt |
-| `Category` | integer (int64), or null | **required** · refers to `definition.DefNum` · FK to definition.DefNum |
-| `ImageFolder` | integer (int64), or null | refers to `definition.DefNum` · The image category (a definition) the merged letter is saved to as a patient document; null for none. |
-
 ### LetterMergeField
 
-One field a letter merge writes to its data file.
+One field a letter merge writes to its data file. Written with its letter merge (`saveLetterMerge`).
 
 | Field | Type | Notes |
 |---|---|---|
 | `FieldNum` | integer (int64) | read-only · Primary key |
 | `LetterMergeNum` | integer (int64), or null | refers to `lettermerge.LetterMergeNum` · FK to lettermerge.LetterMergeNum |
 | `FieldName` | string | One of the preset available field names |
-
-### LetterMergeFieldCreate
-
-Fields for a new LetterMergeField.
-
-| Field | Type | Notes |
-|---|---|---|
-| `LetterMergeNum` | integer (int64), or null | **required** · refers to `lettermerge.LetterMergeNum` · FK to lettermerge.LetterMergeNum |
-| `FieldName` | string | **required** · One of the preset available field names |
 
 ### LetterMergeFieldList
 
@@ -781,17 +801,38 @@ Fields for a new LetterMergeField.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### LetterMergeUpdate
+### LetterMergeSave
 
-The LetterMerge fields to change; fields left out keep their value.
+A letter merge template as it is to be. A field left out keeps its value; on a new row it takes the program's default.
 
 | Field | Type | Notes |
 |---|---|---|
+| `LetterMergeNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
 | `Description` | string | Description of this letter |
 | `TemplateName` | string | The file name of the word processor template, in the letter merge folder. |
 | `DataFileName` | string | The name of the data file. eg MyTemplate.txt |
 | `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
 | `ImageFolder` | integer (int64), or null | refers to `definition.DefNum` · The image category (a definition) the merged letter is saved to as a patient document; null for none. |
+| `Fields` | array of [LetterMergeFieldSave](#lettermergefieldsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
+
+### LetterMergeFieldSave
+
+One row of `Fields` as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `FieldNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `FieldName` | string | One of the preset available field names |
+
+### LetterMergeWhole
+
+A letter merge template, with the rows below it.
+
+All of: [LetterMerge](#lettermerge), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Fields` | array of [LetterMergeField](#lettermergefield) | By `FieldNum`. |
 
 ### LetterUpdate
 

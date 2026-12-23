@@ -556,6 +556,9 @@ def build(catalog, tables, enums):
             "x-permission": perms.get("read", []), "description": f"The {one} and every row it is saved with; its `ETag` is what `save{noun}` takes.",
             "parameters": [{"name": key, "in": "path", "required": True, "schema": {"type": "integer", "format": "int64", "minimum": 1}}],
             "responses": responses("200", json_ok({"$ref": f"#/components/schemas/{cls}Whole"}, "The record with its rows.", etag=True), *STD_READ, ("404", "NotFound"))}}
+        gone = paths.get(f"{p}/{{{key}}}", {}).get("delete")
+        if gone:
+            gone["description"] = (gone.get("description", "").strip() + f" Its rows go with it. `If-Match` is the `ETag` of `get{noun}Whole` or of the {one} alone.").strip()
         paths[f"{p}/Save"] = {"post": {"operationId": opid(f"save{noun}"), "summary": f"Save a {one} with its rows.", "tags": [tag], "x-since": since,
             "x-permission": perms.get("update", perms.get("save", [])),
             "description": (node.get("description", "").strip() + " " if node.get("description") else "")

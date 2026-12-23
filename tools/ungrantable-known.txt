@@ -20,17 +20,11 @@ deletePaymentsMethod
 updatePaymentsMethod
 # CreditCardTerminal
 listPaymentsTerminals
-# EmployerCreate
-createEmployer
-deleteEmployer
 # PatFamilyHealthEdit
 createFamilyHealth
 deleteFamilyHealth
 updateFamilyHealth
 # PatientFieldEdit
-createPatField
-deletePatField
-updatePatField
 # PayPlanChargeEdit
 createPayPlanCharge
 deletePayPlanCharge

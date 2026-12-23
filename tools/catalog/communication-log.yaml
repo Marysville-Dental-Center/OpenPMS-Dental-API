@@ -65,15 +65,20 @@ domains:
             description: Only popups not archived and not yet disabled.
             schema: {type: boolean, default: false}
         create_required: [PatNum, Description]
-        read_only: [IsDisabled, PopupNumArchive]
+        read_only: [PatNum, IsDisabled, PopupNumArchive, UserNum, IsArchived]
+        update_writable: [IsArchived]
         permissions:
           read: [FamilyModule, AppointmentsModule, ChartModule, AccountModule]
-          create: [PopupEdit]
-          update: [PopupEdit]
+          create: []
+          update: []
         descriptions:
+          create: >-
+            Anyone may add one. Without `DateTimeDisabled` it ends after the time in the `PopupsDisableTimeSpan` preference, or never
+            when that is empty (send `null` for never). `SuperFamily` needs a patient in a super family.
           update: >-
-            A change of `Description` first saves the old text as an archived copy; setting `IsArchived` retires the
-            popup. Emits `popup.updated`.
+            A popup is changed by the user who wrote it, or with `PopupEdit`. A change of `Description` first saves the old text as
+            an archived copy, and the popup is then the caller's; `DateTimeEntry` stays. `IsArchived` `true` retires the popup, and an
+            archived one is not changed (`409` `popup_archived`). Emits `popup.updated`.
 
       - path: tasks
         table: Task
@@ -564,19 +569,46 @@ domains:
             description: Only referrals whose business name contains this (case ignored).
             schema: {type: string, maxLength: 255}
         create_required: [LName]
+        create_request: ReferralNew
+        update_request: ReferralChange
         permissions:
           read: []
           create: [ReferralAdd]
           update: [ReferralEdit]
           delete: [ReferralEdit]
+        descriptions:
+          create: >-
+            A `Telephone` of ten digits with the usual punctuation is stored as the ten digits; any other as typed, at most 30
+            characters. Emits `referral.created`.
+          update: >-
+            `Telephone` as on a create. A patient's referral (`PatNum`) keeps its `Specialty` and `IsDoctor`. Emits
+            `referral.updated`.
+          delete: >-
+            Refused with `409` `in_use` while a patient, a claim or a procedure names it. Its clinics and its commlog entries go
+            with it. Emits `referral.deleted`.
+        schemas:
+          ReferralNew:
+            allOf:
+              - {$ref: '#/components/schemas/ReferralCreate'}
+              - type: object
+                properties:
+                  ClinicNums: {type: array, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}, description: 'The clinics it is offered in; left out or empty, every clinic.'}
+                  CommlogNums: {type: array, maxItems: 100, items: {type: integer, format: int64, minimum: 1}, description: Commlog entries written about it before it was saved; those of no referral yet become its own.}
+                  DuplicateOk: {type: boolean, description: '`false` refuses a referral with the same last and first name as another (`409` `duplicate_referral`), so staff can be asked. Left out or `true`, it is added.'}
+          ReferralChange:
+            allOf:
+              - {$ref: '#/components/schemas/ReferralUpdate'}
+              - type: object
+                properties:
+                  ClinicNums: {type: array, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}, description: 'The clinics it is offered in, in place of those it has; empty, every clinic. Links to clinics that are hidden, or that the user may not work in, stay.'}
         actions:
           - name: Merge
             scope: collection
             operationId: mergeReferrals
             summary: Merge one referral source into another.
             description: >-
-              Moves every patient attachment and claim reference of `ReferralNumFrom` to `ReferralNumInto`, then
-              deletes `ReferralNumFrom`. It cannot be undone.
+              Claims, procedures, patient attachments and commlog entries that name `ReferralNumFrom` name `ReferralNumInto`
+              afterwards; `ReferralNumFrom` is deleted with its clinics. It cannot be undone.
             permission: [ReferralMerge]
             request:
               type: object
@@ -609,9 +641,26 @@ domains:
             description: Only referrals dated on or before this date.
             schema: {type: string, format: date}
         create_required: [ReferralNum, PatNum, RefType]
-        read_only: [ItemOrder]
+        read_only: [PatNum, ItemOrder]
         permissions:
           read: [FamilyModule, ChartModule]
           create: [RefAttachAdd]
           update: [RefAttachAdd]
           delete: [RefAttachDelete]
+        descriptions:
+          update: Only a referral out (`RefTo`) keeps a `ProvNum`. The change is entered in the security log. Emits `refattache.updated`.
+          delete: Those after it on the patient's list move up one. Emits `refattache.deleted`.
+        actions:
+          - name: Move
+            scope: item
+            operationId: moveRefAttach
+            summary: Move a referral up or down on the patient's list.
+            description: It changes places with the one before or after it; the first does not move up, nor the last down.
+            permission: [RefAttachAdd]
+            request:
+              type: object
+              required: [Direction]
+              properties:
+                Direction: {type: string, enum: [Up, Down]}
+            response: self
+            etag: true
