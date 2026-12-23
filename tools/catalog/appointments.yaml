@@ -282,7 +282,8 @@ domains:
               patient's primary and secondary dental plans now in `InsPlan1` and `InsPlan2`; the procedures of the
               primary plan's amounts per visit are planned on it (`PerVisitPatAmountProcCode`,
               `PerVisitInsAmountProcCode`); then each procedure not deleted is completed on the appointment's date, with
-              its clinic and providers, its estimates, discounts, payment plan charges and orthodontic case. After them:
+              its clinic and providers, its estimates, discounts, payment plan charges and orthodontic case, and the labs of
+              each (Canada) with it. After them:
               the default notes in the visit's group note, the sales tax, the recalls, and, wherever it is done, the
               family's aging and the billing list are brought up to date. A patient note
               only becomes `PtNoteCompleted`. A complete appointment is completed again when procedures were added to it.

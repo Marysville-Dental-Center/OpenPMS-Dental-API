@@ -80,7 +80,8 @@ domains:
             patient payments, adjustments, a prescription, a referral or a payment plan attached, is the last procedure
             of a pre-authorization, or of an appointment when the practice wants none empty, is one its appointment's
             type requires, or is linked to an ortho case. The row is kept with status `D`; its estimates are removed. A
-            locked procedure is only invalidated (`invalidateProcedure`).
+            locked procedure is only invalidated (`invalidateProcedure`). The procedure's labs (Canada) are deleted with
+            it, and one that may not be deleted refuses the whole.
         actions:
           - name: Complete
             scope: item
@@ -128,7 +129,8 @@ domains:
               Another person signs with `Openpms-Signer` (Change User): the note is theirs and signed as theirs, and a
               signer who enters orders in the computer marks the procedure (`IsCpoe`). `IsLocked` locks it with the save (Lock);
               with a signature a device encrypts by itself, the lock goes with `signProcedureNotes` instead. The procedure's
-              labs (Canada) follow its status, and as it is completed its date, clinic, place, site and appointment.
+              labs (Canada) follow its status, and as it is completed its date, clinic, place, site and appointment; a lab
+              saved by itself gives its procedure, and the other lab, its status.
             signer: 1
             permission: [ChartModule, TPModule, AppointmentsModule, AccountModule]
             billing_write: true
@@ -252,7 +254,8 @@ domains:
               stops all. A procedure on an appointment takes its date, clinic and place, another one `ProcDate`. A
               completed procedure that becomes existing work loses its adjustments: `409` `question`
               `adjustments_deleted`, answered in `Answers`. Setting complete needs the practice's setting to allow it
-              from the chart, and `ProcComplCreate` within its date limit.
+              from the chart, and `ProcComplCreate` within its date limit. Labs (Canada) and their procedure change together,
+              as in `saveProcedure`.
             permission: [ChartModule]
             billing_write: true
             event: procedure.updated
@@ -706,8 +709,9 @@ domains:
               History. An `Item` without `ProcNum` is a new date: an existing-other procedure of the row's History Proc Code with
               an insurance history row. One with `ProcNum` moves that existing-other procedure and its insurance history rows to
               `ProcDate` (`ProcExistingEdit`), or, with `ProcDate` null, deletes it (`ProcDelete`), each within its date limit;
-              `409` `question` `dates_removed` first. Two dates of a row may not be the same (422). Everything is checked before
-              the first write; a procedure that cannot be deleted (`Procedures.Delete`'s reasons) refuses the save. The recalls
+              `409` `question` `dates_removed` first. Two dates of a row may not be the same (422). Permissions and dates are checked before
+              the first write. As in the window, a new date whose row has no valid History Proc Code, and a procedure that cannot
+              be deleted (`Procedures.Delete`'s reasons), are left out and named in `Warnings`; the others are saved. The recalls
               follow once. Completed procedures are never changed here.
             permission: [InsPlanEdit, FamilyModule]
             event: procedure.updated
@@ -737,7 +741,7 @@ domains:
                 ProcNumsCreated: {type: array, items: {type: integer, format: int64}}
                 ProcNumsUpdated: {type: array, items: {type: integer, format: int64}}
                 ProcNumsDeleted: {type: array, items: {type: integer, format: int64}}
-                Warnings: {type: array, items: {type: string}, description: 'Dates saved that the window does not show, because more recent procedures are on file.'}
+                Warnings: {type: array, items: {type: string}, description: 'Dates not saved or not removed, with the reason, and dates saved that the window does not show, because more recent procedures are on file.'}
           - name: NotBilled
             scope: collection
             method: GET
@@ -1241,10 +1245,13 @@ domains:
               button, recall type, benefit or CDT encounter is deleted, with its fees and providers' notes. The others in a
               shown category move to the category `Obsolete`, which is made when missing and hidden; the category
               `Never Used` is hidden too. Running it again changes nothing more. Entered in the security log.
-              `procedurecode.updated` names the deleted codes too. Needs `SecurityAdmin` besides.
+              `procedurecode.updated` names the deleted codes too. Needs `SecurityAdmin` besides. The body may be left out.
             permission: [ProcCodeEdit]
             event: procedurecode.updated
-            request: null
+            request:
+              type: object
+              properties:
+                IsRunEntered: {type: boolean, default: false, description: 'Procedure Code Tools runs several tools at once and enters the run once: true when an earlier operation of the same run has entered it.'}
             response:
               type: object
               required: [CountDeleted, CountMoved]
@@ -1312,6 +1319,7 @@ domains:
               CountSkipped: {type: integer, minimum: 0, default: 0, description: 'With `Other`, for the security log: codes of the file that are there and stay as they are.'}
               CountNotFound: {type: integer, minimum: 0, default: 0, description: 'With `Other`, for the security log: codes of the file that are not there and are not added.'}
               CountRefused: {type: integer, minimum: 0, default: 0, description: 'With `Other`, for the security log: rows of the file that could not be read.'}
+              IsRunEntered: {type: boolean, default: false, description: 'With `Cdt`, `Cda` and `NCodes`. Procedure Code Tools runs several tools at once and enters the run once: true when an earlier operation of the same run has entered it.'}
           ProcedureCodeImportAdd:
             type: object
             required: [Code]
@@ -1423,6 +1431,7 @@ domains:
               properties:
                 CodeSystem: {type: string, enum: [CDT, CDA]}
                 KeepUnmatched: {type: boolean, default: false, description: 'Keep, hidden, the groups that benefits use and no default one matches.'}
+                IsRunEntered: {type: boolean, default: false, description: 'Procedure Code Tools runs several tools at once and enters the run once: true when an earlier operation of the same run has entered it.'}
             response:
               type: object
               required: [CountCreated, CountDeleted, CountKeptRetired, CountBenefitsRepointed, CountProcCodesKept]
