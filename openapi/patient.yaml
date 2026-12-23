@@ -712,7 +712,9 @@ paths:
           the Active plan as the client's Make Active does (the Active plan before it becomes Inactive). When no
           single plan holds them, the Active plan is left as it is.
         The answer names the plans declined (`DeclinedTreatPlanNums`), the earlier choices changed
-        (`ChangedTreatPlanNums`) and the plan made Active (`ActiveTreatPlanNum`).
+        (`ChangedTreatPlanNums`) and the plan made Active (`ActiveTreatPlanNum`). When one of these steps cannot be
+        completed, the plan is signed all the same: the answer names what was done, and the office gets a task that
+        says what is left.
 
         Signing is what a self-schedule release waits for (`/scheduling/releases`), and only the chosen option
         counts: a procedure on a declined option is never offered. Every release of the patient waiting only on
