@@ -37,7 +37,6 @@ deletePayPlanCharge
 # ProcEdit
 createProcGroupItem
 deleteProcMultiVisit
-groupProcMultiVisits
 # RepeatChargeCreate
 createRepeatCharge
 # RepeatChargeDelete

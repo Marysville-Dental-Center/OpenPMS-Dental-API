@@ -12880,7 +12880,8 @@ paths:
                     filling an appointment from a recall and adding the per-visit procedures do: the procedure''s existing
                     claim procedures are not looked at, so none is removed and each of the plans gets a new estimate; only
                     when one was added are the patient''s claim procedures read again and computed. Ortho Auto Claims passes
-                    an empty list too.'
+                    an empty list too. With `Cumulative` it holds for the last of `ProcNums` only: those before it are computed
+                    over their own claim procedures (2026-12-22).'
                 ProcedureOptions:
                   type: array
                   maxItems: 1000
@@ -14508,14 +14509,14 @@ paths:
         has a claim, a claim procedure row that is not an estimate, or an `etrans` (`ValidateNoKeys`). `Carrier` (`Carriers.Combine`):
         `etrans.CarrierNum` and `etrans.CarrierNum2`. `Provider` (`Providers.Merge`): `claim.ProvTreat`, `claim.ProvBill`,
         `claim.ReferringProv`, `claim.ProvOrderOverride` and `claimproc.ProvNum`, the claim columns the program''s list names.
-        `Referral` (`Referrals.MergeReferrals`): `claim.ReferringProv`. The tables outside the area (appointments, benefits,
-        the blue book, payment plans, referral attachments) stay the program''s merge''s. Each kind needs the permission its
-        window checks: `InsPlanMerge` (`Plan`), `InsPlanEdit` or `InsPlanChangeSubsc` (`SubscriberPlan`, `InsHistPlan`, `SubscriberDeleted`;
-        with `Context` `PlanRepair`, `SubscriberDeleted` as `InsSubs.ValidatePlanNum` drops a subscriber''s rows when its
-        plan is missing, which checks no permission, needs none: any signed-in user, decision 2026-12-17, S26), `InsCarrierCombine`
-        (`Carrier`), `ProviderMerge` (`Provider`), `ReferralMerge` (`Referral`). Answers with the rows changed in each table.
-        Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the
-        area.'
+        `Referral` (`Referrals.MergeReferrals`): `claim.ReferringProv` and `claim.OrderingReferralNum`. The tables outside
+        the area (appointments, benefits, the blue book, payment plans, referral attachments) stay the program''s merge''s.
+        Each kind needs the permission its window checks: `InsPlanMerge` (`Plan`), `InsPlanEdit` or `InsPlanChangeSubsc` (`SubscriberPlan`,
+        `InsHistPlan`, `SubscriberDeleted`; with `Context` `PlanRepair`, `SubscriberDeleted` as `InsSubs.ValidatePlanNum`
+        drops a subscriber''s rows when its plan is missing, which checks no permission, needs none: any signed-in user, decision
+        2026-12-17, S26), `InsCarrierCombine` (`Carrier`), `ProviderMerge` (`Provider`), `ReferralMerge` (`Referral`). Answers
+        with the rows changed in each table. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program`
+        while the program owns the area.'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -14648,37 +14649,39 @@ paths:
         claim then goes by its payer''s channel (`deliveries`). All or nothing: `422` `claims_invalid` when a claim fails
         validation (`validateClaims`; the problem''s `errors` name each claim), `409` `attachments_incomplete` when a procedure
         on a claim needs attachments its provider has not completed, naming the procedures (no send-anyway; the claim goes
-        by itself once they are completed, decision 2026-12-16). The `ClaimSubmission` job sends the same way. **Received
-        as no payment** (decision 2026-12-16): each claim that ends sent (`S`) is then received as the program''s `Claims.ReceiveAsNoPaymentIfNeeded`
-        receives it when its clinic''s `InsAutoReceiveNoAssign` is on: not a pre-authorization, benefits not assigned to the
-        provider, not a rejected Canadian claim, and no row received or paid yet; each row (but a capitation row or an overpayment)
-        `Received` with `DateEntry` and `DateCP` today, every row''s insurance estimate, paid amount, deductible and payment
-        plan cleared (write-offs kept), with its payment audit entry; the claim `R` with `DateReceived` today and its totals
-        cleared but the write-off, the security log `ClaimSentEdit` under no user ("A claim was automatically received by
-        the ''Auto receive claims with no assignment of benefits'' preference."), and the next insurance''s claims recalculated
-        when `ClaimPrimaryReceivedRecalcSecondary` is on; `claim.received` is emitted for it. **Then the program''s question**
-        (`ClaimL.PromptForPrimaryOrSecondaryClaim`, as Send Claims asks it for the claims it received): when the received
-        claims'' procedures are on claims of the next insurance not yet received, `409` `question` with code `next_insurance_claims`
-        (the program''s words, "There is at least one unsent claim for the next insurance on the received procedures.", the
-        claims in the problem''s `question.claimNums`), asked before anything is sent, with the choices `WaitingToSend`, `Send`,
-        `Print`, and `DoNothing` unless `ClaimPrimaryRecievedForceSecondaryStatus` is on. `WaitingToSend`, `Send` and `Print`
-        set those claims `W` keeping their attachments (`ClaimAttaches.SetClaimsWaitingToSend`) and recalculate them when
-        `ClaimPrimaryReceivedRecalcSecondary` is on; `Send` then sends them as this operation does (those that fail validation
-        stay `W`) and receives them as no payment if needed, as the program''s Send does it (`ClaimL.cs`, S16): the clearinghouse-side
-        validations the program runs on those claims before sending (its two queue filters; a claim with errors stays `W`),
-        then `SendClaimSendQueueItems`'' checks in its words (one clinic, one clearinghouse, one `MedType` matching the clearinghouse''s
-        format: refused, nothing sent), its question `icd9_codes` ("There are ICD-9 codes attached to a procedure.  Would
-        you like to send the claim without the ICD-9 codes?", `Yes` or `No`; `No` sends nothing; asked as a `409` `question`
-        before anything is written), the missing-information check, and `NoSendElect` ("Not allowed to send e-claims."; "Only
-        allowed to send primary insurance e-claims." for a claim not primary under `NoSendSecondaryElect`), and the sender
-        check above; `Print` leaves them for the client to print and mark with `markClaimsPrinted` (`AskNextInsurance` false).
-        After a medical claim the same question is `primary_claims` ("There is at least one unsent primary claim for the received
-        procedures.", `ClaimMedReceivedForcePrimaryStatus`), where the program asks it (Edit Claim, the ERA claim payment
-        window, `createClaimsFromProcedures` `Others`). Emits `claim.sent` for each claim. Feature `ClaimsArea` on `/claims`;
-        `409` `claims_owned_by_program` while the program owns the area. Every send refuses with `422` and the program''s
-        words what `x837Controller.CanMakeSender` refuses (S16). **A claim waiting for its seat** (feature `ClaimSeatDate`,
-        `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it
-        goes by itself once released (`releaseClaimSeatHold`).'
+        by itself once they are completed, decision 2026-12-16). **Once** (decision 2026-12-22): `409` `already_sent`, naming
+        the claim, while it is being entered at its payer, and when it is `S` and its last delivery went electronically or
+        by fax; it is sent again on purpose with `resendClaim`. A claim whose delivery failed is sent. The `ClaimSubmission`
+        job sends the same way. **Received as no payment** (decision 2026-12-16): each claim that ends sent (`S`) is then
+        received as the program''s `Claims.ReceiveAsNoPaymentIfNeeded` receives it when its clinic''s `InsAutoReceiveNoAssign`
+        is on: not a pre-authorization, benefits not assigned to the provider, not a rejected Canadian claim, and no row received
+        or paid yet; each row (but a capitation row or an overpayment) `Received` with `DateEntry` and `DateCP` today, every
+        row''s insurance estimate, paid amount, deductible and payment plan cleared (write-offs kept), with its payment audit
+        entry; the claim `R` with `DateReceived` today and its totals cleared but the write-off, the security log `ClaimSentEdit`
+        under no user ("A claim was automatically received by the ''Auto receive claims with no assignment of benefits'' preference."),
+        and the next insurance''s claims recalculated when `ClaimPrimaryReceivedRecalcSecondary` is on; `claim.received` is
+        emitted for it. **Then the program''s question** (`ClaimL.PromptForPrimaryOrSecondaryClaim`, as Send Claims asks it
+        for the claims it received): when the received claims'' procedures are on claims of the next insurance not yet received,
+        `409` `question` with code `next_insurance_claims` (the program''s words, "There is at least one unsent claim for
+        the next insurance on the received procedures.", the claims in the problem''s `question.claimNums`), asked before
+        anything is sent, with the choices `WaitingToSend`, `Send`, `Print`, and `DoNothing` unless `ClaimPrimaryRecievedForceSecondaryStatus`
+        is on. `WaitingToSend`, `Send` and `Print` set those claims `W` keeping their attachments (`ClaimAttaches.SetClaimsWaitingToSend`)
+        and recalculate them when `ClaimPrimaryReceivedRecalcSecondary` is on; `Send` then sends them as this operation does
+        (those that fail validation stay `W`) and receives them as no payment if needed, as the program''s Send does it (`ClaimL.cs`,
+        S16): the clearinghouse-side validations the program runs on those claims before sending (its two queue filters; a
+        claim with errors stays `W`), then `SendClaimSendQueueItems`'' checks in its words (one clinic, one clearinghouse,
+        one `MedType` matching the clearinghouse''s format: refused, nothing sent), its question `icd9_codes` ("There are
+        ICD-9 codes attached to a procedure.  Would you like to send the claim without the ICD-9 codes?", `Yes` or `No`; `No`
+        sends nothing; asked as a `409` `question` before anything is written), the missing-information check, and `NoSendElect`
+        ("Not allowed to send e-claims."; "Only allowed to send primary insurance e-claims." for a claim not primary under
+        `NoSendSecondaryElect`), and the sender check above; `Print` leaves them for the client to print and mark with `markClaimsPrinted`
+        (`AskNextInsurance` false). After a medical claim the same question is `primary_claims` ("There is at least one unsent
+        primary claim for the received procedures.", `ClaimMedReceivedForcePrimaryStatus`), where the program asks it (Edit
+        Claim, the ERA claim payment window, `createClaimsFromProcedures` `Others`). Emits `claim.sent` for each claim. Feature
+        `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area. Every send refuses with
+        `422` and the program''s words what `x837Controller.CanMakeSender` refuses (S16). **A claim waiting for its seat**
+        (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims,
+        whatever its status: it goes by itself once released (`releaseClaimSeatHold`).'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -15244,14 +15247,14 @@ paths:
       - ClaimSend
       description: 'As the program''s Resend: `AsReplacement` sets the claim''s `CorrectionType` to replacement; otherwise
         it stays original and `DateResent` and `DateSent` become today. Then the claim is sent as `sendClaims` sends it, with
-        the same refusals (`422` `claims_invalid`, `409` `attachments_incomplete`). Then, as Edit Claim''s save after the
-        send (`SaveCleanup`, `ReceiveAsNoPaymentIfNeeded`; decision 2026-12-17, S14): when the claim was not `S` before and
-        is `S` now, it is received as no payment as `sendClaims` states it, and the next insurance''s question follows as
-        there (`next_insurance_claims` or `primary_claims`, `409` `question` asked before anything is written, answered in
-        `Answers`). Edit Claim''s next-insurance prompt after a payment typed in the window is `receiveClaimPayment`''s, not
-        this one''s. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`. **A claim waiting for its seat** (feature `ClaimSeatDate`,
-        `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it
-        goes by itself once released (`releaseClaimSeatHold`).'
+        the same refusals (`422` `claims_invalid`, `409` `attachments_incomplete`; `409` `already_sent` only while the claim
+        is being entered at its payer). Then, as Edit Claim''s save after the send (`SaveCleanup`, `ReceiveAsNoPaymentIfNeeded`;
+        decision 2026-12-17, S14): when the claim was not `S` before and is `S` now, it is received as no payment as `sendClaims`
+        states it, and the next insurance''s question follows as there (`next_insurance_claims` or `primary_claims`, `409`
+        `question` asked before anything is written, answered in `Answers`). Edit Claim''s next-insurance prompt after a payment
+        typed in the window is `receiveClaimPayment`''s, not this one''s. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`.
+        **A claim waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`,
+        naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`).'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -15396,14 +15399,17 @@ paths:
         sent or received, and the claim''s fee, estimate, deductible, paid and write-off totals are saved. A sent claim needs
         `ClaimSentEdit` (within its date limit), a sent pre-authorization `PreAuthSentEdit`, a change of history `ClaimHistoryEdit`.
         A change to the narrative or the attached images reopens the completed attachments of the claim''s procedures (`getProcedureAttachments`).
-        **`Context` `NextInsuranceRecalc`** (decision 2026-12-17, S12): Edit Claim''s OK after a payment recalculating the
-        next insurance''s claims (`Claims.CalculateAndUpdate`, which checks nothing): only the recalculation, with `Recalculate`
-        true and no other change (`422` otherwise), no `ClaimSentEdit` or `PreAuthSentEdit` check and no security log; `ClaimView`,
-        the permission Edit Claim is opened with. Emits `claim.updated`. Feature `ClaimsArea` on `/claims`. **A claim waiting
-        for its seat** (feature `ClaimSeatDate`): the save may change anything Edit Claim changes but the status, which stays
-        as it is while the hold waits (`U` for the primary, `H` for a claim behind it): a `ClaimStatus` other than the stored
-        one, whatever it is, is refused with `409` `claim_seat_held`; a person sends it without the seat with `releaseClaimSeatHold`
-        `On` `PrepDate`. A row''s `ProcDate` the window sends is saved as sent; the release dates every row again.'
+        **A claim sent meanwhile** (decision 2026-12-22): `ClaimStatus` `W` on a claim `S` or `R` is left out, with the sent
+        dates, and the rest saved, when the window opened before the claim was sent: `IsNew`, or the claim is being entered
+        at its payer or went within the minutes an Edit Claim lock counts. **`Context` `NextInsuranceRecalc`** (decision 2026-12-17,
+        S12): Edit Claim''s OK after a payment recalculating the next insurance''s claims (`Claims.CalculateAndUpdate`, which
+        checks nothing): only the recalculation, with `Recalculate` true and no other change (`422` otherwise), no `ClaimSentEdit`
+        or `PreAuthSentEdit` check and no security log; `ClaimView`, the permission Edit Claim is opened with. Emits `claim.updated`.
+        Feature `ClaimsArea` on `/claims`. **A claim waiting for its seat** (feature `ClaimSeatDate`): the save may change
+        anything Edit Claim changes but the status, which stays as it is while the hold waits (`U` for the primary, `H` for
+        a claim behind it): a `ClaimStatus` other than the stored one, whatever it is, is refused with `409` `claim_seat_held`;
+        a person sends it without the seat with `releaseClaimSeatHold` `On` `PrepDate`. A row''s `ProcDate` the window sends
+        is saved as sent; the release dates every row again.'
       x-billing-write: true
       parameters:
       - name: ClaimNum

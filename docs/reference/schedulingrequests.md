@@ -43,7 +43,8 @@ time. With `RecallNum`, the recall is held for `RecallHoldDays` so recall remind
 
 Preferred times are checked against the request slots (at most `MaxPreferredTimes`, from tomorrow to
 `MaxDaysAhead`); they are not held. One open request per patient and reason (409 `request_open`).
-Emits `scheduling.request.created`.
+A patient's own request is refused (409 `patient_restricted`) when their chart may not be scheduled, or they
+are on the practice's list of people who can't book online. Emits `scheduling.request.created`.
 
 Operation: `createSchedulingRequest` · since 1.0 · permission: `AppointmentCreate` · patient token: own data and family only
 
