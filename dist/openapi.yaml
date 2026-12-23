@@ -20808,12 +20808,17 @@ paths:
       x-since: '1.0'
       x-permission: []
       description: 'Adds the workstation if it is new and sets its `LastHeartBeat` to now. The Open PMS client calls it at
-        start and every few minutes; with `Stopping`, it clears the heartbeat as the client closes. A new workstation gets
+        start and every few minutes, also while nobody is signed in: a registered client that signs its users in may call
+        it with its certificate alone; with `Stopping`, it clears the heartbeat as the client closes. A new workstation gets
         a default printer choice while the preference `EasyHidePrinters` is on. `ProgramVersion` says which program runs there
         (feature `ClaimsLegacySending` on `/claims`, decision 2026-12-23): while the setting Legacy Open Dental claims divides
         the claims area (`getClaimsOwner`), a computer whose `LastHeartBeat` is less than 7 minutes old and that sent no version
         in that time counts as running an older program, and the claims area is refused (`409` `older_program_running`). So
         a program that knows the divided area sends it at its start, before its first claims operation, and with each heartbeat.'
+      security:
+      - clientCertificate: []
+        bearerToken: []
+      - clientCertificate: []
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -22450,7 +22455,7 @@ paths:
       - DefEdit
       description: 'Takes every definition of the category in order, hidden ones too. When they are no longer the ones sent,
         `409` `list_changed`: read them again. Refused for a category of fixed rows (`not_allowed_for_category`). Each one
-        that moves is entered in the security log.'
+        that moves is entered in the security log; with `LogEach`, as the program''s Alphabetize does, every one sent is.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -22472,6 +22477,10 @@ paths:
                     type: integer
                     format: int64
                     minimum: 1
+                LogEach:
+                  type: boolean
+                  default: false
+                  description: A line in the security log for every definition sent, also one that keeps its place.
       responses:
         '204':
           description: Done.
@@ -50894,6 +50903,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - ImagingModule
+      - Setup
       description: The mount layout and every row it is saved with; its `ETag` is what `saveMountDef` takes.
       parameters:
       - name: MountDefNum
@@ -62026,7 +62036,9 @@ paths:
                         description: The setting's name, for example `CrmRefreshSeconds`.
                       SettingValue:
                         type: string
-                        maxLength: 4000
+                        maxLength: 60000
+                        description: At most 4,000 characters; `EhrValueSetRelease`, the record of an import of value sets,
+                          60,000 bytes.
                       ValueOld:
                         type:
                         - string
@@ -66898,8 +66910,7 @@ paths:
   /programs/MaintenanceCheck:
     post:
       operationId: runProgramLinksMaintenanceCheck
-      summary: Run one of the program's database maintenance checks of program links, auto codes, procedure buttons and message
-        buttons.
+      summary: Run one of the program's database maintenance checks of program links and other setup lists.
       tags:
       - Program Links
       x-since: '1.0'
@@ -66961,14 +66972,16 @@ paths:
       x-permission: []
       description: 'What a program link''s setup window saves, in one request. `ProgramNum` 0 or left out adds a link of the
         practice''s own; otherwise `If-Match` is the `ETag` of `getProgramWhole`, or of the last save. What is left out stays
-        as it is. `eClinicalWorks` needs `SecurityAdmin` in place of `Setup`; a credential or a high security setting also
-        needs `ManageHighSecurityProgProperties`, and each one changed is entered in the security log, never with its value.
-        The log also gets the line a link''s own window wrote: the link switched on or off, a business associate agreement
-        recorded, a client certificate imported, chosen or removed. A client therefore writes none itself. A credential is
-        stored as the program reads it and, for a link whose outside calls the API makes, in the API''s key store; one that
-        only the API uses is kept in the key store alone. X-Charge''s `AuthKey` is always marked high security. Refused: a
-        discontinued link enabled, a web address that is not a full `https://` one, and Headquarters'' `Location ID` of `XDR`
-        from a user restricted to clinics (403 `clinic_not_allowed`). Emits `program.updated`, or `program.created`.'
+        as it is. `eClinicalWorks` needs `SecurityAdmin` in place of `Setup`; a high security setting also needs `ManageHighSecurityProgProperties`,
+        and each one changed is entered in the security log, never with its value. A credential is one of them, unless the
+        link has it unmarked (CallFire, DemandForce, DentalTek, Divvy and Pearl): that one needs `Setup`, stays unmarked and
+        has no line. The SFTP link''s password, which Data Paths saves, needs `Setup` alone. The log also gets the line a
+        link''s own window wrote: the link switched on or off, a business associate agreement recorded, a client certificate
+        imported, chosen or removed. A client therefore writes none itself. A credential is stored as the program reads it
+        and, for a link whose outside calls the API makes, in the API''s key store; one that only the API uses is kept in
+        the key store alone. X-Charge''s `AuthKey` is always marked high security. Refused: a discontinued link enabled, a
+        web address that is not a full `https://` one, and Headquarters'' `Location ID` of `XDR` from a user restricted to
+        clinics (403 `clinic_not_allowed`). Emits `program.updated`, or `program.created`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       - name: If-Match
@@ -67216,7 +67229,8 @@ paths:
       x-permission: []
       description: 'A refresh token that its vendor replaces at each use (`Refresh Token` of QuickBooks Online). Written only
         while the stored one is still `ValueOld`: `409` `changed_elsewhere` when another computer was first, and that one''s
-        is then the token to use. Neither value is repeated in an answer, a log or an event.'
+        is then the token to use. Neither value is repeated in an answer, a log or an event. `RefreshTokenExpires` is stored
+        with it, as the link''s setting of that name; when only that changed, `ValueNew` is `ValueOld`.'
       parameters:
       - name: ProgramNum
         in: path
@@ -67248,6 +67262,12 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 4000
+                RefreshTokenExpires:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
+                  description: When the token ends, as the vendor said. Left out, the time stored stays.
       responses:
         '204':
           description: Stored.
@@ -177821,6 +177841,9 @@ components:
       - ProgramPropertiesMissingForClinic
       - AutoCodesDeleteWithNoItems
       - ProcButtonItemsDeleteWithInvalidAutoCode
+      - AutomationTriggersWithNoSheetDefs
+      - ComputerPrefDuplicates
+      - QuickPasteNoteWithInvalidCatNum
       - MessageButtonDuplicateButtonIndex
       x-core: true
     ProgramLinksMaintenanceCheckResult:

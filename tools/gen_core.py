@@ -506,6 +506,8 @@ def build(catalog, tables, enums):
                     if fp: params.append(fp)
                 if method == "post" or a.get("keyed"):  # keyed: a PUT that takes an Idempotency-Key (style.md)
                     params.append({"$ref": f"{COMMON}/parameters/IdempotencyKey"})
+                if a.get("certificate_alone"):  # with a session, or without one by a registered client's certificate
+                    op["security"] = [{"clientCertificate": [], "bearerToken": []}, {"clientCertificate": []}]
                 if a.get("signer"):  # 1: another person's session may sign (Openpms-Signer); 2: a second one too; required: always sent (style.md)
                     op["x-signer"] = a["signer"]
                     params.append({"$ref": f"{COMMON}/parameters/Signer"} if a["signer"] != "required" else
@@ -562,7 +564,7 @@ def build(catalog, tables, enums):
         level(node, cls, key, f"A {one}")
         since = str(node.get("since", res.get("since", "1.0")))
         paths[f"{p}/{{{key}}}/Whole"] = {"get": {"operationId": opid(f"get{noun}Whole"), "summary": f"Get one {one} with its rows.", "tags": [tag], "x-since": since,
-            "x-permission": perms.get("read", []), "description": f"The {one} and every row it is saved with; its `ETag` is what `save{noun}` takes.",
+            "x-permission": perms.get("whole", perms.get("read", [])), "description": f"The {one} and every row it is saved with; its `ETag` is what `save{noun}` takes.",
             "parameters": [{"name": key, "in": "path", "required": True, "schema": {"type": "integer", "format": "int64", "minimum": 1}}],
             "responses": responses("200", json_ok({"$ref": f"#/components/schemas/{cls}Whole"}, "The record with its rows.", etag=True), *STD_READ, ("404", "NotFound"))}}
         gone = paths.get(f"{p}/{{{key}}}", {}).get("delete")
