@@ -632,7 +632,8 @@ domains:
           - {name: SecDateTEdit, description: 'Only fees changed at or after this time.', schema: {type: string, format: date-time}}
           - {name: EffectiveOn, description: 'Only the fee rows in effect on this day (the latest row dated on or before it, for each schedule, code, clinic and provider).', schema: {type: string, format: date}}
         create_required: [Amount, FeeSched, CodeNum]
-        read_only: [FeeSched, CodeNum, ClinicNum, ProvNum]
+        read_only: [FeeSched, CodeNum, ClinicNum, ProvNum, DateEffective, UseDefaultFee, UseDefaultCov]
+        create_writable: [ClinicNum, ProvNum, DateEffective]
         exclude: [OldCode]
         permissions: {read: [], create: [FeeSchedEdit], update: [FeeSchedEdit], delete: [FeeSchedEdit]}
         descriptions:
@@ -642,10 +643,14 @@ domains:
             effective dates make a fee's history and its scheduled changes.
           create: >-
             Refused with 409 if a fee already exists for the same schedule, code, clinic, provider and effective
-            date. Clinic and provider overrides are refused on a global schedule. Changing a provider's fee also
-            needs `ProviderFeeEdit`. Existing procedures keep their fee; treatment-planned procedures are re-priced
-            only when the client updates fees.
-          update: Only `Amount` and `DateEffective` change.
+            date. Clinic and provider overrides are refused on a global schedule. A fee needs `FeeSchedEdit`, and one with a
+            provider `ProviderFeeEdit` too. A user restricted to clinics changes only those clinics' fees, and the
+            default fees of a global schedule. An `Amount` of -1 says there is no fee here. Existing procedures keep their fee; treatment-planned procedures are re-priced
+            only when the client updates fees. Where the clinic is in a fee schedule group, the group's other clinics get the same fee.
+          update: >-
+            Only `Amount` changes: a fee from another day on is a row of its own. The other clinics of a fee schedule group
+            follow.
+          delete: The same fee of the other clinics of a fee schedule group goes with it.
         actions:
           - name: Lookup
             scope: collection
@@ -669,7 +674,158 @@ domains:
               - {name: FeeSched, description: 'Use this fee schedule instead of choosing one.', schema: {type: integer, format: int64, minimum: 1}}
               - {name: AsOf, description: 'The day the fee must be in effect; today if left out.', schema: {type: string, format: date}}
             response: FeeLookupResult
+          - name: Save
+            scope: collection
+            operationId: saveFees
+            summary: Save the fees typed in the Procedure Codes list.
+            description: >-
+              The new, changed and deleted fees of the list, at most 5,000 in a call, all checked before the first is written. An
+              item without `FeeNum` is a new fee; one with it is that row with another `Amount`, or gone when `Amount` is `null`,
+              and needs the `SecDateTEdit` it was read with: 409 (`list_changed`, member `FeeNums`) names the rows changed or
+              deleted meanwhile. Fees that say the same as another (schedule, code, clinic, provider and day) refuse the whole call
+              with 409 (`duplicate`); nothing is lost, and the client keeps what was typed. The other clinics of a fee schedule
+              group follow, as in `createFee`. Each fee makes two entries in the audit trail. What may be changed is as in
+              `createFee`. A fee tool that writes one of the schedules refuses the call with 409 (`record_busy`).
+              Emits one `fee.updated` without a number.
+            permission: [FeeSchedEdit]
+            event: fee.updated
+            request:
+              type: object
+              required: [Fees]
+              properties:
+                Fees:
+                  type: array
+                  minItems: 1
+                  maxItems: 5000
+                  items:
+                    type: object
+                    required: [Amount]
+                    properties:
+                      FeeNum: {type: [integer, "null"], format: int64, minimum: 1, description: '`null` or left out for a new fee.'}
+                      SecDateTEdit: {type: [string, "null"], format: date-time, description: 'As read; required with `FeeNum`.'}
+                      Amount: {type: [number, "null"], x-money: true, description: '`null` deletes the row; -1 says there is no fee here.'}
+                      FeeSched: {type: integer, format: int64, minimum: 1, description: 'Required for a new fee, like `CodeNum`; not read for a row.'}
+                      CodeNum: {type: integer, format: int64, minimum: 1}
+                      ClinicNum: {type: integer, format: int64, minimum: 0, default: 0}
+                      ProvNum: {type: integer, format: int64, minimum: 0, default: 0}
+                      DateEffective: {type: [string, "null"], format: date, description: 'The day it starts; `null`: always in effect.'}
+            response: FeesSaved
+          - name: ToolRuns
+            scope: collection
+            operationId: startFeeToolRun
+            summary: Start one of the fee tools.
+            description: >-
+              The Fee Tools window. `Kind` says which, and each reads its own fields:
+
+              - `Clear`: every fee of `FeeSched`, the clinic or group and `ProvNum`, past and to come, is deleted.
+
+              - `Copy`: the fees in effect today of `FeeSched`, clinic or group and `ProvNum` become those of `ToFeeSched`,
+              `ToClinicNums` or `ToFeeSchedGroupNum`, and `ToProvNum`, from `DateEffective` on (`null`: always in effect); the fees
+              there that start on that day or later go. The new fees are written before the others are deleted.
+
+              - `Increase`: the fees in effect on `AsOf` (today) are raised by `Percent` (-99 to 99) and rounded to `RoundTo` places.
+              Without `DateEffective` those in effect today change in place and the others get a fee dated today; with it each gets
+              a fee from that day. Amounts of 0 and -1 stay. For a clinic's or provider's own fees 409 (`question`,
+              `only_overrides`) says how many there are, and 409 (`nothing_to_do`) that there are none.
+
+              - `Import`: `Lines` are the lines of a fee file. A line without a day takes `DateEffective`; no `Amount` deletes the
+              fee of that day; an unknown code is skipped (`Skipped`); the first of two lines with one code and day counts.
+
+              - `CopyCode`: in each schedule where `CodeNum` has fees (or in `FeeSched` alone), `ToCodeNum` gets exactly its fees.
+              Not for a user restricted to clinics.
+
+              - `UpdateFees`: the treatment planned procedures of `ClinicNums` get today's fee, not the estimates.
+
+              - `UpdateWriteoffs`: the treatment planned procedures of `ClinicNums` get their discount plan amounts and estimates
+              worked out again. With `AllClinics` the clinics go in the order of their numbers and the last one finished is kept,
+              so that a run that was stopped can go on: 409 (`question`, `resume`; `Yes` goes on, `No` starts over).
+
+              A clinic that is in a fee schedule group is cleared, copied to, increased and imported with its group
+              (`FeeSchedGroupNum`; 409 `in_group`). The rules of `createFee` about providers and restricted users hold for the
+              fees written. The answer is the run, read with `getFeeToolRun` every second or two. One run at a time writes a
+              schedule, and one the procedures: 409 (`already_running`, member `RunNum`). At its end it emits `fee.updated`,
+              `procedure.updated` or `claimproc.updated` without a number.
+            permission: [FeeSchedEdit]
+            request: FeeToolRunStart
+            response: FeeToolRun
+          - name: ToolRuns/{RunNum}
+            scope: collection
+            method: GET
+            operationId: getFeeToolRun
+            summary: Get the progress of a fee tool.
+            permission: [FeeSchedEdit]
+            path_params:
+              - {name: RunNum, description: 'The run `startFeeToolRun` answered.', schema: {type: integer, format: int64, minimum: 1}}
+            response: FeeToolRun
+          - name: ToolRuns/{RunNum}/Cancel
+            scope: collection
+            operationId: cancelFeeToolRun
+            summary: Stop a fee tool.
+            description: >-
+              It stops between two fees, each written with its group's fees and its entries in the audit trail. What was written
+              stays. A run that has ended stays as it is.
+            permission: [FeeSchedEdit]
+            path_params:
+              - {name: RunNum, description: 'The run `startFeeToolRun` answered.', schema: {type: integer, format: int64, minimum: 1}}
+            response: FeeToolRun
         schemas:
+          FeesSaved:
+            type: object
+            required: [FeeNums, Inserted, Updated, Deleted]
+            properties:
+              FeeNums: {type: array, items: {type: [integer, "null"], format: int64}, description: 'The row of each fee sent, in the order sent; `null` for a deleted one.'}
+              Inserted: {type: integer}
+              Updated: {type: integer}
+              Deleted: {type: integer}
+          FeeToolRunStart:
+            type: object
+            required: [Kind]
+            properties:
+              Kind: {type: string, enum: [Clear, Copy, Increase, Import, CopyCode, UpdateFees, UpdateWriteoffs]}
+              FeeSched: {type: [integer, "null"], format: int64, minimum: 1, description: 'Required for `Clear`, `Copy`, `Increase` and `Import`; `null` with `CopyCode` is every schedule.'}
+              ClinicNum: {type: integer, format: int64, minimum: 0, default: 0, description: 'Whose fees; 0 is the default fees.'}
+              FeeSchedGroupNum: {type: [integer, "null"], format: int64, minimum: 1, description: 'A group of `FeeSched`, instead of a clinic.'}
+              ProvNum: {type: integer, format: int64, minimum: 0, default: 0}
+              ToFeeSched: {type: [integer, "null"], format: int64, minimum: 1}
+              ToClinicNums: {type: array, maxItems: 1000, items: {type: integer, format: int64, minimum: 0}}
+              ToFeeSchedGroupNum: {type: [integer, "null"], format: int64, minimum: 1}
+              ToProvNum: {type: integer, format: int64, minimum: 0, default: 0}
+              DateEffective: {type: [string, "null"], format: date}
+              Percent: {type: [integer, "null"], minimum: -99, maximum: 99}
+              RoundTo: {type: integer, enum: [0, 1, 2], default: 0, description: 'Places: whole units, tenths or hundredths.'}
+              AsOf: {type: [string, "null"], format: date}
+              Lines:
+                type: array
+                maxItems: 20000
+                items:
+                  type: object
+                  required: [ProcCode]
+                  properties:
+                    ProcCode: {type: string, maxLength: 15}
+                    Amount: {type: [number, "null"], x-money: true}
+                    DateEffective: {type: [string, "null"], format: date}
+              CodeNum: {type: [integer, "null"], format: int64, minimum: 1}
+              ToCodeNum: {type: [integer, "null"], format: int64, minimum: 1}
+              ClinicNums: {type: array, maxItems: 1000, items: {type: integer, format: int64, minimum: 0}, description: 'For the two updates; not read while clinics are off.'}
+              AllClinics: {type: boolean, default: false, description: '`ClinicNums` are all the clinics there are to choose.'}
+              Answers: {type: object, additionalProperties: {type: string, enum: ['Yes', 'No']}, description: 'The questions answered, by code.'}
+          FeeToolRun:
+            type: object
+            description: A fee tool that runs on its own, asked for until `State` is no longer `Running`.
+            required: [RunNum, State, Done, Total, FeeScheds, Inserted, Updated, Deleted, Unchanged, Skipped, Procedures, Message]
+            properties:
+              RunNum: {type: integer, format: int64}
+              State: {$ref: '#/components/schemas/InsRunState'}
+              Done: {type: integer, description: 'Fees, lines or patients gone through.'}
+              Total: {type: integer}
+              FeeScheds: {type: integer, description: 'The schedules `CopyCode` found fees of the first code in. The counts are 0 until the run has ended.'}
+              Inserted: {type: integer}
+              Updated: {type: integer}
+              Deleted: {type: integer}
+              Unchanged: {type: integer}
+              Skipped: {type: integer, description: 'Lines with a code the practice does not have.'}
+              Procedures: {type: integer, description: 'Procedures the two updates changed, or worked out again.'}
+              Message: {type: string, description: 'What stopped it, for `Failed` and `Interrupted`; else empty.'}
           FeeLookupResult:
             type: object
             required: [CodeNum, Amount, FeeSched]
@@ -688,6 +844,7 @@ domains:
         label: fee schedules
         label_one: fee schedule
         event: feesched
+        also_emits: [deleted]
         ops: [list, get, create, update]
         filters:
           - FeeSchedType
@@ -696,13 +853,53 @@ domains:
           - {name: SecDateTEdit, description: 'Only schedules changed at or after this time.', schema: {type: string, format: date-time}}
         create_required: [Description, FeeSchedType]
         read_only: [FeeSchedType]
+        reorder: ItemOrder
         permissions: {read: [], create: [FeeSchedEdit], update: [FeeSchedEdit]}
         descriptions:
           create: >-
             `FeeSchedType` (normal, copay, out of network, fixed benefit, manual allowed fees) cannot change later.
             `IsGlobal` (the default) allows one fee per code; otherwise clinics and providers may have their own.
-            `ItemOrder` is assigned at the end of the list.
-          update: Fee schedules are hidden, never deleted, because plans, patients and providers refer to them.
+            `ItemOrder` is assigned at the end of the list. A manual blue book schedule can be made only while the Blue Book is
+            on.
+          update: >-
+            Fee schedules are hidden, never deleted, because plans, patients and providers refer to them. Hiding is refused with
+            409 (`in_use`) while a visible provider or a patient who is not deleted uses the schedule, and `IsGlobal` while a
+            fee schedule group names it.
+        actions:
+          - name: CleanUp
+            scope: collection
+            operationId: cleanUpFeeScheds
+            summary: Delete the out-of-network fee schedules no plan uses.
+            description: >-
+              Takes the out-of-network schedule off hidden plans, then deletes the out-of-network schedules no plan names, with
+              their notes, and the fees of every schedule that is gone. Emits `feesched.deleted` for each.
+            permission: [SecurityAdmin]
+            response: FeeSchedCount
+          - name: HideUnused
+            scope: collection
+            operationId: hideUnusedFeeScheds
+            summary: Hide the fee schedules nothing uses.
+            description: >-
+              Hides those no insurance plan, provider, discount plan or patient names. Back up the database first, as the program
+              does. Emits `feesched.updated` for each.
+            permission: [FeeSchedEdit]
+            response: FeeSchedCount
+          - name: GenerateAllowed
+            scope: collection
+            operationId: generateAllowedFeeScheds
+            summary: Make the out-of-network fee schedules that are missing.
+            description: >-
+              For each carrier name with a visible category percentage plan that has no out-of-network schedule: the schedule of
+              exactly that name is found or made (global), and those plans get it. Emits `feesched.created` for each made and
+              `insplan.updated` without a number.
+            permission: [Setup]
+            response: FeeSchedCount
+        schemas:
+          FeeSchedCount:
+            type: object
+            required: [Count]
+            properties:
+              Count: {type: integer, description: 'How many schedules were deleted or hidden, or how many plans got one.'}
 
       # ------------------------------------------------------------------ computed views
       - path: accountmodules

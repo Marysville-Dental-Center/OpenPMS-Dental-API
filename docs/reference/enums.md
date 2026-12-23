@@ -681,6 +681,37 @@ A database maintenance check of the program whose fix writes the claim tables, b
 | `Delivered` |  |
 | `PartlyFailed` |  |
 
+## ClearinghouseBridge
+
+How the claims reach the clearinghouse; `None` leaves the files in `ExportPath`. `OpenPmsApi` takes 5010 claims only, and its row is saved without a sign-in name, password, folders, program or location.
+
+| Value | Stored as |
+|---|---|
+| `None` | 0 |
+| `WebMD` | 1 |
+| `BCBSGA` | 2 |
+| `Renaissance` | 3 |
+| `ClaimConnect` | 4 |
+| `RECS` | 5 |
+| `Inmediata` | 6 |
+| `AOS` | 7 |
+| `PostnTrack` | 8 |
+| `ITRANS` | 9 |
+| `Tesia` | 10 |
+| `MercuryDE` | 11 |
+| `ClaimX` | 12 |
+| `DentiCal` | 13 |
+| `EmdeonMedical` | 14 |
+| `Claimstream` | 15 |
+| `NHS` | 16 |
+| `EDS` | 17 |
+| `Ramq` | 18 |
+| `EdsMedical` | 19 |
+| `Lantek` | 20 |
+| `ITRANS2` | 21 |
+| `VyneDental` | 22 |
+| `OpenPmsApi` | 111 |
+
 ## ClearinghouseChannel
 
 How a payer is reached. `Electronic` covers any electronic means the implementation uses.
@@ -3156,6 +3187,40 @@ The different types of overrides that can be created for an insurance plan.
 | Value | Stored as |
 |---|---|
 | `ProcCodeNoBillIns` | 0 |
+
+## InsRunState
+
+`Cancelled` and `Failed` keep what was written until then. `Interrupted`: the server stopped while it ran; it is not resumed, and starting it again goes on from what is there.
+
+| Value | Stored as |
+|---|---|
+| `Running` |  |
+| `Done` |  |
+| `Cancelled` |  |
+| `Failed` |  |
+| `Interrupted` |  |
+
+## InsuranceMaintenanceCheckName
+
+A database maintenance check of the program whose fix writes the insurance setup and fee tables, by the program's method name.
+
+| Value | Stored as |
+|---|---|
+| `DatesNoZeros` |  |
+| `BenefitsWithExactDuplicatesForInsPlan` |  |
+| `CanadaCarriersCdaMissingInfo` |  |
+| `DiscountPlanSubWithInvalidDiscountPlanNum` |  |
+| `FeeDeleteDuplicates` |  |
+| `FeeDeleteForInvalidProc` |  |
+| `FeeScheduleHiddenWithPatient` |  |
+| `InsPendingWithInvalidPatient` |  |
+| `InsPlanInvalidCarrier` |  |
+| `InsPlanNoClaimForm` |  |
+| `InsVerifyRedundantEntries` |  |
+| `PatPlanDeleteWithInvalidInsSubNum` |  |
+| `PatPlanDeleteWithInvalidPatNum` |  |
+| `PatPlanOrdinalTwoToOne` |  |
+| `PatPlanOrdinalZeroToOne` |  |
 
 ## InterventionCodeSet
 

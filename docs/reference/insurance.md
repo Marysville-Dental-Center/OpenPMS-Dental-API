@@ -82,7 +82,7 @@ Operation: `getBenefit` · since 1.0 · permission: `FamilyModule` or `TPModule`
 
 **Update a benefit: only the fields sent change.**
 
-The owner (`PlanNum` or `PatPlanNum`) cannot change.
+The owner (`PlanNum` or `PatPlanNum`) cannot change. The estimates of the patients covered are recomputed after every write of a benefit.
 
 Operation: `updateBenefit` · since 1.0 · permission: `InsPlanEdit`
 
@@ -155,7 +155,7 @@ Operation: `listCarriers` · since 1.0 · permission: `FamilyModule` or `ClaimVi
 
 **Create a insurance carrier.**
 
-`State` is validated as a two-letter code (or a province where the practice uses them) and `Zip` as a postal code; the phone number is stored in the practice's format. An insurance plan must name a carrier, so a new payer is created here first.
+Only `CarrierName` is required; `State` and `Zip` are stored as sent. The phone number is stored in the practice's format, a `TIN` of nine digits without its hyphen, and `PreAuthCodes` with an entry given twice kept once. Other values of `TIN`, `PreAuthCodes` and `ElectID` are stored as sent: the rules of `updateCarrier` are the client's to check here.
 
 Operation: `createCarrier` · since 1.0 · permission: `CarrierCreate`
 
@@ -171,6 +171,56 @@ Request body (`application/json`): [CarrierCreate](#carriercreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /carriers/FindOrCreate`
+
+**Find the carrier with these details, or make it.**
+
+The carrier whose name, address, phone digits, electronic ID and `NoSendElect` are those sent, as the program looks one up when staff type a carrier on a plan or a label. The `FromCarrierNum` carrier is preferred when it matches. When none does, one is made: it takes every other field from `FromCarrierNum`'s carrier, unless both the name and the electronic ID are other ones, which makes it another payer; it is not hidden. With `Create` false, or in Canada, none is made (404). Emits `carrier.created` for a new one.
+
+Operation: `findOrCreateCarrier` · since 1.0 · permission: `CarrierEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [Carrier](#carrier)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /carriers/ImportCanadian`
+
+**Bring the carriers in line with the Canadian network's carrier list.**
+
+The program reads the network's list from the vendor's own program and sends it here, by hand or on its hourly check (`IsAutomatic`: the edit log then names no user). For each entry, every CDAnet carrier (`IsCDA`) with its `ElectID` gets its network, transaction types and version; the two reversal types are dropped when the entry has them no more, other types are only added. `Import` says what else is taken: `Name`; `Phone` and `Address` where the carrier has none; `AddMissing` makes a carrier when none with the `ElectID` has the entry's name. An entry whose carrier cannot be written is left out and counted in `Skipped`; the others go on. For a practice in Canada only (409 `not_canada`). Emits `carrier.created` for each new one and one `carrier.updated` without a number.
+
+Operation: `importCanadianCarriers` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [CanadianCarrierImport](#canadiancarrierimport)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -197,7 +247,7 @@ Operation: `getCarrier` · since 1.0 · permission: `FamilyModule` or `ClaimView
 
 **Update a insurance carrier: only the fields sent change.**
 
-Renaming a carrier renames it on every plan that uses it, and needs `InsPlanChangeCarrierName` as well as `CarrierEdit`.
+Renaming a carrier renames it on every plan that uses it. `TIN` is nine digits, with or without the hyphen; one stored otherwise is kept while its digits are not changed. `PreAuthCodes` is a list of procedure codes and ranges separated by commas (`D2740,D6010-D6199`): spaces inside an entry, an empty entry and a range whose start is after its end are refused, an entry given twice is kept once. In Canada a CDAnet carrier needs an `ElectID` of exactly six digits, and the `ElectID` of a carrier with claim history cannot change.
 
 Operation: `updateCarrier` · since 1.0 · permission: `CarrierEdit`
 
@@ -223,7 +273,7 @@ Request body (`application/json`): [CarrierUpdate](#carrierupdate)
 
 **Delete a insurance carrier.**
 
-Refused with 409 (`in_use`) while any insurance plan uses the carrier; hide it instead (`IsHidden`).
+Refused with 409 (`in_use`) while an insurance plan uses the carrier (its subscribers are the `references`) or the transaction history names it (the dates sent are in the message); hide it instead (`IsHidden`).
 
 Operation: `deleteCarrier` · since 1.0 · permission: `CarrierEdit`
 
@@ -242,11 +292,37 @@ Operation: `deleteCarrier` · since 1.0 · permission: `CarrierEdit`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `POST /carriers/{CarrierNum}/Combine`
+
+**Combine carriers into this one.**
+
+The insurance plans, blue book rows, transaction history, clearinghouse payer and automation conditions of the carriers in `CarrierNums` become this carrier's, which also takes their `PreAuthCodes` it does not have; then those carriers are deleted. Claims reach a carrier through their plan, so they follow. A carrier that something still names is kept and answered in `Refused`. All carriers are checked before the first write; nothing is estimated again. A combine that stopped is finished by sending it again. Emits `carrier.updated` for this one, `carrier.deleted` for each of the others and one `insplan.updated` without a number.
+
+Operation: `combineCarriers` · since 1.0 · permission: `InsCarrierCombine`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `CarrierNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [CarrierCombineResult](#carriercombineresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /claimforms`
 
 **List claim forms.**
 
-The claim form layouts a plan can name; layouts themselves are set up in the client.
+The claim form layouts a plan or a provider can name.
 
 Operation: `listClaimForms` · since 1.0 · permission: any signed-in user
 
@@ -264,6 +340,33 @@ Operation: `listClaimForms` · since 1.0 · permission: any signed-in user
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
+### `POST /claimforms/Save`
+
+**Save a claim form with its rows.**
+
+As the program's Edit Claim Form window does. A copy of a form, a built-in one or an import is saved as a new one with its fields. `ClaimFormNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getClaimFormWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
+
+Operation: `saveClaimForm` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `ClaimFormNum` is 0 or left out. The save is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [ClaimFormSave](#claimformsave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The record as stored. (application/json: [ClaimFormWhole](#claimformwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /claimforms/{ClaimFormNum}`
 
 **Get one claim form.**
@@ -277,6 +380,75 @@ Operation: `getClaimForm` · since 1.0 · permission: any signed-in user
 | Response | Meaning |
 |---|---|
 | `200` | The item. (application/json: [ClaimForm](#claimform)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `DELETE /claimforms/{ClaimFormNum}`
+
+**Delete a claim form.**
+
+Deletes the layout with its fields. Refused with 409 (`in_use`) while an insurance plan uses it or it is a provider's default; the message names the providers by abbreviation. `reassignClaimForm` moves the plans to another form first. Its rows go with it. `If-Match` is the `ETag` of `getClaimFormWhole` or of the claim form alone.
+
+Operation: `deleteClaimForm` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ClaimFormNum` | path | integer (int64) | **required** ·  |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+| Response | Meaning |
+|---|---|
+| `204` | Deleted. |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /claimforms/{ClaimFormNum}/Reassign`
+
+**Move the insurance plans of a claim form to another one.**
+
+Every plan that uses this form gets `ToClaimFormNum`. Claims already made keep theirs. Emits `insplan.updated` without a number when plans changed: read them again.
+
+Operation: `reassignClaimForm` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ClaimFormNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ClaimFormReassigned](#claimformreassigned)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /claimforms/{ClaimFormNum}/Whole`
+
+**Get one claim form with its rows.**
+
+The claim form and every row it is saved with; its `ETag` is what `saveClaimForm` takes.
+
+Operation: `getClaimFormWhole` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ClaimFormNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The record with its rows. (application/json: [ClaimFormWhole](#claimformwhole)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
@@ -1893,6 +2065,52 @@ Request body (`application/json`): [CovCatCreate](#covcatcreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /covcats/Reorder`
+
+**Move coverage categories in their list.**
+
+Sets `CovOrder`, the place, of each row sent; the others keep theirs. Everything is checked before the first write, and an error names its item by place (`Items[3].CovCatNum`). A row already at its place is not written. Emits the updated event for each row written.
+
+Operation: `reorderCovCats` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Moved. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /covcats/Reset`
+
+**Set the coverage categories' order and code ranges back to the defaults.**
+
+Deletes the spans of each electronic-benefit category and writes the default ranges (the United States' or Canada's, by the practice's region; in Canada the categories `Implants` and `SC/RP` are made when missing), then puts the categories in their default order, the others after them and the hidden ones last. Affects every patient whose plan uses the categories. Refused with 409 (`categories_incomplete`) while a visible category is missing or given twice for one of the 14 electronic-benefit categories; the message lists them. Emits `covcat.updated` without a number: read the categories and the spans again.
+
+Operation: `resetCovCats` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `204` | Reset. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /covcats/{CovCatNum}`
 
 **Get one coverage category.**
@@ -1961,7 +2179,7 @@ Operation: `listCovSpans` · since 1.0 · permission: any signed-in user
 
 **Create a coverage span.**
 
-A range of procedure codes, `FromCode` to `ToCode` inclusive in code order, that belongs to a coverage category. `FromCode` must not sort after `ToCode`; the codes need not exist.
+A range of procedure codes, `FromCode` to `ToCode` inclusive in code order, that belongs to a coverage category. `FromCode` must not sort after `ToCode`, compared as text; one code is a range of its own. The codes need not exist.
 
 Operation: `createCovSpan` · since 1.0 · permission: `Setup`
 
@@ -2069,9 +2287,9 @@ Operation: `listDiscountPlans` · since 1.0 · permission: any signed-in user
 
 **Create a discount plan.**
 
-A membership or discount plan: its fee schedule, the adjustment type its discounts post as (`DefNum`, an adjustment type for discount plans), an annual maximum and frequency limits (`null` for none).
+A membership or discount plan: its fee schedule (one that is not hidden), the adjustment type its discounts post as (`DefNum`, an adjustment type for discount plans), an annual maximum and frequency limits. A limit left out is -1: none.
 
-Operation: `createDiscountPlan` · since 1.0 · permission: `DiscountPlanAdd`
+Operation: `createDiscountPlan` · since 1.0 · permission: `InsPlanEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2111,9 +2329,9 @@ Operation: `getDiscountPlan` · since 1.0 · permission: any signed-in user
 
 **Update a discount plan: only the fields sent change.**
 
-Plans are hidden (`IsHidden`) rather than deleted; merging plans stays in the client.
+Plans are hidden (`IsHidden`) rather than deleted. The patients on the plan keep it when it is hidden.
 
-Operation: `updateDiscountPlan` · since 1.0 · permission: `DiscountPlanEdit`
+Operation: `updateDiscountPlan` · since 1.0 · permission: `InsPlanEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2130,6 +2348,32 @@ Request body (`application/json`): [DiscountPlanUpdate](#discountplanupdate)
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /discountplans/{DiscountPlanNum}/Merge`
+
+**Merge another discount plan into this one.**
+
+The patients on `FromDiscountPlanNum` are on this plan after, and that plan is deleted. The discounts of their planned procedures are not worked out again. Refused with 400 when the two are the same. Emits `discountplan.updated` for both.
+
+Operation: `mergeDiscountPlans` · since 1.0 · permission: `InsPlanEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DiscountPlanNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [DiscountPlan](#discountplan)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -2158,9 +2402,9 @@ Operation: `listDiscountPlanSubs` · since 1.0 · permission: `FamilyModule` or 
 
 **Create a discount plan subscription.**
 
-A patient has at most one discount plan, and not together with insurance. `DateEffective` `null` means from the start of the current year, `DateTerm` `null` means no end.
+A patient has at most one discount plan, and not together with insurance. `DateEffective` `null` is stored as no date, `DateTerm` `null` means no end. The discounts of the patient's treatment planned procedures are worked out again after every write. 409: `has_insurance`, or `exists` when the patient has a discount plan.
 
-Operation: `createDiscountPlanSub` · since 1.0 · permission: `DiscountPlanAddDrop`
+Operation: `createDiscountPlanSub` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2174,6 +2418,31 @@ Request body (`application/json`): [DiscountPlanSubCreate](#discountplansubcreat
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /discountplansubs/Save`
+
+**Give a patient a discount plan, or change the one they have.**
+
+The Save of the program's discount plan window: the patient's subscription is changed when there is one, else made; the discounts of their treatment planned procedures are worked out again, and their treatment plans become discount plan ones. `PlanNote`, when it differs, is written on the plan itself (`InsPlanEdit`, 403 without it). Refused with 409 (`has_insurance`) while a patient without a discount plan has insurance. Emits `discountplansub.created` or `discountplansub.updated`.
+
+Operation: `saveDiscountPlanSub` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [DiscountPlanSub](#discountplansub)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -2200,7 +2469,9 @@ Operation: `getDiscountPlanSub` · since 1.0 · permission: `FamilyModule` or `T
 
 **Update a discount plan subscription: only the fields sent change.**
 
-Operation: `updateDiscountPlanSub` · since 1.0 · permission: `DiscountPlanAddDrop`
+The client saves with `saveDiscountPlanSub`, which finds the patient's row.
+
+Operation: `updateDiscountPlanSub` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2224,7 +2495,9 @@ Request body (`application/json`): [DiscountPlanSubUpdate](#discountplansubupdat
 
 **Delete a discount plan subscription.**
 
-Operation: `deleteDiscountPlanSub` · since 1.0 · permission: `DiscountPlanAddDrop`
+As `dropDiscountPlanSub`, with the subscriber note not kept.
+
+Operation: `deleteDiscountPlanSub` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2239,6 +2512,32 @@ Operation: `deleteDiscountPlanSub` · since 1.0 · permission: `DiscountPlanAddD
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /discountplansubs/{DiscountSubNum}/Drop`
+
+**Take a patient off their discount plan.**
+
+The discounts of the patient's treatment planned procedures become 0, the subscription is deleted, and their treatment plans become insurance ones. With `SaveNote` a subscriber note that is not blank is kept as a commlog. The operations that add insurance to a patient do this themselves, always keeping the note.
+
+Operation: `dropDiscountPlanSub` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DiscountSubNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Dropped. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /eobattaches`
@@ -2831,6 +3130,260 @@ Request body (`application/json`): [InsPlanCreate](#insplancreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /insplans/ApplyTrojan`
+
+**Update the plan of a Trojan ID from Trojan's plan file.**
+
+The program reads the file and sends each plan in it. The plan with `TrojanID` gets the carrier with exactly these details (made when there is none), the employer of that name (made too), `GroupName` and `GroupNum`; every subscription of it gets `BenefitNotes`. With `Benefits` those replace the plan's benefits, and the estimates of everyone it covers follow. `PlanNote` replaces the note when sent. When no plan has the ID, nothing is written and `PlanNum` is `null`. Everything is checked before the first write.
+
+Operation: `applyTrojanPlan` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [TrojanPlanResult](#trojanplanresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /insplans/ChangeFeeSched`
+
+**Give insurance plans a fee schedule.**
+
+Check Insurance Plan Fees: the schedule goes where its type says (normal: the plan's schedule; out of network; copay or fixed benefit: the copay schedule; manual blue book), on every plan of `PlanNums` that has another one. `FeeSchedNum` `null` takes the schedule of `FeeSchedType` off. Refused with 400: a fixed benefit schedule for a plan that is not a fixed benefit PPO plan, a copay one for a plan that is, and a manual blue book one while the Blue Book is off. `IsBlueBookEnabled` is set too when sent; a plan it is turned off for loses its blue book rows. Every plan is checked before the first write. Each change is in the plan's edit log. Estimates are not worked out again. Emits one `insplan.updated` without a number.
+
+Operation: `changeInsPlansFeeSched` · since 1.0 · permission: `InsPlanEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [InsPlanCount](#insplancount)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /insplans/ChangePlanType`
+
+**Change the type of insurance plans.**
+
+Check Insurance Plan Fees' other change, on every plan of `PlanNums` that has another type. From a percentage type to `f` (flat copay) or `c` (capitation) the plan's percentages above 0 are deleted first, which those types do not use. The plan uses the Blue Book after only when it becomes category percentage and the Blue Book is on; else its blue book rows are deleted. Each change is in the plan's edit log. Refused with 409 when a plan is gone. Emits one `insplan.updated` without a number.
+
+Operation: `changeInsPlansPlanType` · since 1.0 · permission: `InsPlanEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [InsPlanCount](#insplancount)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /insplans/DropTrojan`
+
+**Drop the plans of a Trojan ID that Trojan deleted.**
+
+Each plan with `TrojanID` loses the ID, its note gets the first line `PLAN DROPPED BY TROJAN`, and everyone it covers loses that coverage, with their estimates.
+
+Operation: `dropTrojanPlan` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [TrojanDropResult](#trojandropresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /insplans/HideUnused`
+
+**Hide the insurance plans nobody is subscribed to.**
+
+Hides every plan without a subscription. Each is in the plan's edit log. Emits one `insplan.updated` without a number.
+
+Operation: `hideUnusedInsPlans` · since 1.0 · permission: `InsPlanEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [InsPlanCount](#insplancount)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /insplans/ImportMember`
+
+**Write one member's coverage from an X12 834 enrollment file.**
+
+The program reads the file, finds or makes the patient, and sends each member here. The carrier is the one of `CarrierName` and `TIN`, or a new one. The subscription is the family's with `SubscriberID` at a carrier of that name: one that covers the patient first, and of those one whose plan the file does not contradict; its plan is the one meant. The file contradicts a plan with another group number, filing code or employer: what the file leaves out contradicts nothing, nor does a filing code or employer the plan does not have yet, nor another employer of the same name, but a plan without a group number differs from a file with one. Without a subscription it is the carrier's plan that equals the file's, else one that only lacks the filing code or the employer, which it then gets, else a new plan. Then the subscription (its dates and `ReleaseInfo`) and the patient's coverage are made or brought up to date for each of `Coverages`; one with `IsDropped` is dropped when there is one, and with `DropOthers` so is the patient's coverage that is not in the file. When the file contradicts the plan of the subscription, nothing of that coverage is written, also with `IsDropped`, and `DropOthers` leaves it: its `Result` is `PlanDiffers`, `Differs` says in what, and staff decide. Estimates are computed again after a drop only. Everything is checked before the first write, and sending the member again changes nothing more.
+
+Operation: `importInsPlanMember` · since 1.0 · permission: `InsPlanEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [InsPlanMemberImport](#insplanmemberimport)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /insplans/MaintenanceCheck`
+
+**Run one of the program's database maintenance checks that write the insurance setup and fee tables.**
+
+As `runClaimsMaintenanceCheck`, for the checks of the program's Database Maintenance whose fixes write these tables: `Check` counts what it finds and writes nothing; `Fix` writes the program's fix and its maintenance log rows (`dbmlog`) under the caller. `DatesNoZeros` looks at these tables only. `CanadaCarriersCdaMissingInfo` finds nothing outside Canada, as in the program. A fix that changed something emits one `<noun>.updated` without a number for what it changed.
+
+Operation: `runInsuranceMaintenanceCheck` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [InsuranceMaintenanceCheckResult](#insurancemaintenancecheckresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /insplans/MoveRuns/{RunNum}`
+
+**Get the progress of a move of subscribers.**
+
+Operation: `getInsPlanMoveRun` · since 1.0 · permission: `InsPlanChangeSubsc`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `RunNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [InsPlanMoveRun](#insplanmoverun)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /insplans/Save`
+
+**Save an insurance plan as its window does.**
+
+The Save of the program's Edit Insurance Plan window as one operation: the coverage, the plan or a plan of this subscription's own, its benefits and substitutions, the subscription, and all that follows (what points at the plan through the subscription, estimates, appointments, the edit logs and the security log). A part left out is not changed; a list sent is the whole list.
+
+**Which plan is written.** `PlanNum` is the plan shown; another one than the subscription's was picked from the list. Changed means a field of the plan, one of its benefits or a substitution; the patient's own benefits do not count. Without `PatPlanNum`, or with `ForAll`, the plan shown is changed for everyone on it. Otherwise ("create new plan if needed") a changed plan that other subscriptions share stays as it is, and this subscription gets a plan of its own with the changes and copies of the benefits, substitutions and billing overrides; a plan no one else is on is changed. With `IsNewPlan` (`addPatientInsurance` made it) the empty new plan is filled, or deleted when another plan is picked and used as it is.
+
+**Checked before the first write.** `If-Match` is the `ETag` of `getInsPlanEdit` for the same `PlanNum` and `PatPlanNum`: 412 when the plan, its benefits, the subscription or the coverage changed since. A part sent without its permission is 403: the plan, benefits, substitutions, carrier and employer need `InsPlanEdit`; new carrier details also `CarrierEdit` and `CarrierCreate`; the plan's ortho fields `InsPlanOrthoEdit`; another subscriber `InsPlanChangeSubsc`; `AssignBen` `InsPlanChangeAssign`; the verified dates `InsuranceVerification`; another plan than one just made `InsPlanPickListExisting`. Only what differs from what is stored counts as sent.
+
+**Questions** are asked with 409 `question` and answered `Yes` or `No` in `Answers`: `blue_book_deleted` (the plan stops being eligible for the Blue Book, whose rows of the plan are deleted), `carrier_received_claims` (the carrier's name changes and received claims are on the plan), `hidden_fee_sched` (a hidden fee schedule stays on the plan).
+
+The carrier, the employer and, with Legacy Blue Book, a new plan's out-of-network schedule are found or made last, after every check and answer.
+
+**Send an `Idempotency-Key`.** Nothing rolls back: a save that fails after its first write answers `save_stopped` (500, or 503 with the database away), and the same request sent again with the same key goes on from the step it reached, writing nothing twice. Without a key it cannot be finished: the next request is a save of its own, checked against what is there then (412 with the old `ETag` when the plan changed). Either way the problem's `stopped` says what was written: `Finished` (the steps done: `Made`, `Assignment`, `Coverage`, `Opened`, `Plan`, `Benefits`, `Links`, `Subscription`, `References`, `Logs`, `Estimates`, `Appointments`), `Failed` (the step that failed, which may be done in part; `null` when all is saved and only the answer failed), `CarrierNum`, `EmployerNum` and `FeeSchedNum` (made by it), `PlanNum` with `IsNewPlan` and `BenefitsAdded`, `DeletedPlanNum`, `InsSubNum` and `PatPlanNum`; `null` for what it had not come to.
+
+Operation: `saveInsPlanEdit` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [InsPlanEditSaved](#insplaneditsaved)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /insplans/SetAll`
+
+**Set one of the practice's plan defaults on every plan.**
+
+For the family preferences and the plan type maintenance tool: exactly one of the fields, on every plan that has another value. `PlanType` `p` makes the category percentage plans PPO percentage (their blue book rows are deleted), `""` the other way round; other types keep theirs. `PlanType` needs `SecurityAdmin`, the other two `Setup`. Each change is in the plan's edit log. Estimates are not worked out again. Emits one `insplan.updated` without a number.
+
+Operation: `setAllInsPlans` · since 1.0 · permission: `Setup` or `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [InsPlanCount](#insplancount)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /insplans/{PlanNum}`
 
 **Get one insurance plan.**
@@ -2853,7 +3406,7 @@ Operation: `getInsPlan` · since 1.0 · permission: `FamilyModule` or `ClaimView
 
 **Update a insurance plan: only the fields sent change.**
 
-Changes apply to every subscriber of the plan. The insurance estimates of procedures that are not yet completed are recomputed by the Open PMS client the next time it opens them; nothing posted to the ledger changes.
+Changes apply to every subscriber of the plan. The insurance estimates of the subscribers' patients' procedures that are not completed are recomputed; nothing posted to the ledger changes. The program's window saves with `saveInsPlanEdit`.
 
 Operation: `updateInsPlan` · since 1.0 · permission: `InsPlanEdit`
 
@@ -2879,7 +3432,7 @@ Request body (`application/json`): [InsPlanUpdate](#insplanupdate)
 
 **Delete a insurance plan.**
 
-Refused with 409 (`in_use`) while a subscriber, claim or payment plan refers to the plan.
+Deletes the plan with its benefits, billing overrides, procedure substitutions and verification, and with its only subscriber when it has one (their coverage is dropped, the patients' appointments and estimates brought up to date). Refused with 409 (`in_use`) while a claim, a procedure's claim record, an appointment that is complete, broken or a note, or a payment plan refers to the plan, and while it has more than one subscriber.
 
 Operation: `deleteInsPlan` · since 1.0 · permission: `InsPlanEdit`
 
@@ -2895,6 +3448,126 @@ Operation: `deleteInsPlan` · since 1.0 · permission: `InsPlanEdit`
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /insplans/{PlanNum}/Edit`
+
+**Read an insurance plan as its window edits it.**
+
+The plan with what the program's Edit Insurance Plan window shows and saves together: its benefits, procedure substitutions, carrier, employer and verification, and, opened from a patient's coverage (`PatPlanNum`), that coverage, its subscription and the patient's own benefits. A plan picked from the list for a coverage is read with the picked `PlanNum` and the coverage's `PatPlanNum`; the subscription then still names the plan it is on. The `ETag` is what `saveInsPlanEdit` takes: it changes with any of them but the carrier and the count.
+
+Operation: `getInsPlanEdit` · since 1.0 · permission: `FamilyModule` or `ClaimView` or `TPModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PlanNum` | path | integer (int64) | **required** ·  |
+| `PatPlanNum` | query | integer (int64) | The patient's coverage the window is opened from; left out from the list of plans. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [InsPlanEdit](#insplanedit)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /insplans/{PlanNum}/Merge`
+
+**Merge insurance plans into this one.**
+
+What refers to the plans in `PlanNums` (subscriptions, appointments, claims, procedures' estimates, transaction history, payment plans, blue book rows, billing overrides this plan has none of its own for) refers to this plan after, and those plans are deleted with their benefits and substitutions. This plan's own benefits count from then on. Only one merge runs at a time. Question `blue_book_rows_deleted`: with the Blue Book on and a plan kept that is not eligible for it, the merged plans' blue book rows are deleted. Estimates are not worked out again. A merge that stopped keeps what it merged; sending it again does the rest. Emits `insplan.updated` for this plan and `insplan.deleted` for each merged one.
+
+Operation: `mergeInsPlans` · since 1.0 · permission: `InsPlanMerge`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PlanNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [InsPlanMergeResult](#insplanmergeresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /insplans/{PlanNum}/MoveSubscribers`
+
+**Move all subscribers of this plan to another one.**
+
+Every subscription of this plan gets a new one on `IntoPlanNum` (same subscriber, member ID and end date, no notes), the coverage through the old one points at the new, without the patients' own benefits, and their treatment planned procedures are estimated again. The old subscriptions stay, with their claims, on this plan, which is hidden at the end. Refused with 409 (`in_use`), naming the patients as `references`, while a subscriber who is covered has a claim for this plan dated today. It can take minutes: the answer is the run, read with `getInsPlanMoveRun` every second or two. A plan already being moved, from or into, is refused with 409 (`already_running`, member `RunNum`). Started again after a stop, it goes on with the subscriptions left.
+
+Operation: `moveInsPlanSubscribers` · since 1.0 · permission: `InsPlanChangeSubsc`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PlanNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [InsPlanMoveRun](#insplanmoverun)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /insplans/{PlanNum}/SubstitutionLinks`
+
+**Read a plan's procedure substitutions as one list.**
+
+Operation: `getInsPlanSubstitutionLinks` · since 1.0 · permission: `FamilyModule` or `TPModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PlanNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [InsPlanSubstitutionList](#insplansubstitutionlist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `PUT /insplans/{PlanNum}/SubstitutionLinks`
+
+**Replace a plan's procedure substitutions.**
+
+The list becomes the plan's substitutions: a row whose `SubstitutionLinkNum` is sent is changed, one without is made, one left out is deleted. Refused with 400 when a code is given the same substitution twice. No log and no new estimates, as in the program.
+
+Operation: `replaceInsPlanSubstitutionLinks` · since 1.0 · permission: `InsPlanEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PlanNum` | path | integer (int64) | **required** ·  |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [InsPlanSubstitutionList](#insplansubstitutionlist)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [InsPlanSubstitutionList](#insplansubstitutionlist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
@@ -2947,6 +3620,31 @@ Request body (`application/json`): [InsSubCreate](#inssubcreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /inssubs/SetAllAssignBen`
+
+**Set the assignment of benefits of every subscription.**
+
+For the family module's setup: `AssignBen` of every subscription that has the other value. Logged with the count. Emits one `inssub.updated` without a number.
+
+Operation: `setAllInsSubsAssignBen` · since 1.0 · permission: `InsPlanChangeAssign`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [InsPlanCount](#insplancount)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /inssubs/{InsSubNum}`
 
 **Get one insurance subscriber.**
@@ -2969,9 +3667,9 @@ Operation: `getInsSub` · since 1.0 · permission: `FamilyModule` or `ClaimView`
 
 **Update a insurance subscriber: only the fields sent change.**
 
-`PlanNum` cannot change here (move the subscriber with a new record instead). Changing `Subscriber` needs `InsPlanChangeSubsc` and is refused with 409 once claims, payment plans or transaction records refer to the subscriber. The `InsSubNum` stays the same, so family members' coverage keeps pointing at it.
+`PlanNum` cannot change here: a subscription moves to another plan with `saveInsPlanEdit`. Changing `Subscriber` needs `InsPlanChangeSubsc` and is refused with 409 once claims, payment plans or transaction records refer to the subscriber (procedures' estimates alone do not refuse it, and the practice's setting may allow it). Changing `AssignBen` needs `InsPlanChangeAssign`. The `InsSubNum` stays the same, so family members' coverage keeps pointing at it. The estimates of the subscriber's patients are recomputed.
 
-Operation: `updateInsSub` · since 1.0 · permission: `InsPlanEditSub`
+Operation: `updateInsSub` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2995,9 +3693,9 @@ Request body (`application/json`): [InsSubUpdate](#inssubupdate)
 
 **Delete a insurance subscriber.**
 
-Refused with 409 (`in_use`) while any patient is covered through it or any claim refers to it.
+Drops every patient's coverage through it, with their estimates and appointments brought up to date, and deletes the subscription; the plan is kept. Refused with 409 (`in_use`) while a claim, a procedure's claim record that is more than an estimate, a transaction record or a payment plan refers to it.
 
-Operation: `deleteInsSub` · since 1.0 · permission: `InsPlanEditSub`
+Operation: `deleteInsSub` · since 1.0 · permission: `InsPlanEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -3012,6 +3710,30 @@ Operation: `deleteInsSub` · since 1.0 · permission: `InsPlanEditSub`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /inssubs/{InsSubNum}/RepairPlan`
+
+**Repair a subscription whose plan is gone.**
+
+A client that finds a subscription naming no plan sends this instead of showing an error. With a plan: `Valid`, nothing changes. Else the missing plan is taken off appointments, and the subscription is deleted with its coverage (`Deleted`) unless something refers to it, when it is put on a plan of the carrier `UNKNOWN CARRIER`, found or made (`BlankPlan`).
+
+Operation: `repairInsSubPlan` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `InsSubNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [InsSubRepair](#inssubrepair)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /insverifies`
@@ -3039,6 +3761,54 @@ Operation: `listInsVerifies` · since 1.0 · permission: `InsuranceVerification`
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `default` | An error. |
+
+### `POST /insverifies/Assign`
+
+**Assign verifications, or set their status or note, together.**
+
+Each field sent is written to every record of `InsVerifyNums`, and `DateLastAssigned` becomes now. All must exist (409 otherwise, nothing written). Emits `insverify.updated` for each.
+
+Operation: `assignInsVerifies` · since 1.0 · permission: `InsuranceVerification`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [InsVerifyCount](#insverifycount)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /insverifies/ClearExpired`
+
+**Clear assignments that are more than 30 days old.**
+
+As opening the verification list does: the user, status, note and assignment date of every record assigned more than 30 whole days ago go, unless a patient it concerns has a scheduled or complete appointment between today and the end of the list's days. Emits one `insverify.updated` without a number when any was cleared.
+
+Operation: `clearExpiredInsVerifies` · since 1.0 · permission: `InsuranceVerification`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [InsVerifyCount](#insverifycount)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /insverifies/Worklist`
@@ -3089,7 +3859,7 @@ Operation: `getInsVerify` · since 1.0 · permission: `InsuranceVerification` or
 
 **Update a insurance verification: only the fields sent change.**
 
-Assigns the verification (`UserNum`), sets its status (`DefNum`, an insurance-verification status definition) or its note. To record that it was verified use `Verify`. Every change is also kept in `insverifyhists`.
+Assigns the verification (`UserNum`), sets its status (`DefNum`, an insurance-verification status definition) or its note; `DateLastAssigned` becomes now when any of them changed. To record that it was verified use `Verify`, which writes `insverifyhists` too.
 
 Operation: `updateInsVerify` · since 1.0 · permission: `InsuranceVerification`
 
@@ -3115,7 +3885,7 @@ Request body (`application/json`): [InsVerifyUpdate](#insverifyupdate)
 
 **Record that the coverage or the plan's benefits were verified.**
 
-Sets `DateLastVerified` (today unless given), the status and note, and clears the assignment; a history row is written to `insverifyhists`. Used by staff after a call or a check on the payer's site, and by the workflow job that checks insurance before appointments when an eligibility reply settles it.
+Writes a history row to `insverifyhists` with who had it, the status and the note (those sent, else the record's), then clears the assignment, status and note and sets `DateLastVerified`: `DateLastVerified` when sent, today otherwise, or the appointment's day when the practice dates verifications ahead (`InsVerifyFutureDateBenefitYear` for a plan, `InsVerifyFutureDatePatEnrollmentYear` for a coverage). `AptNum` is the appointment it was due for: with it the hours that were available to verify are recorded. Used by staff after a call or a check on the payer's site.
 
 Operation: `verifyInsVerify` · since 1.0 · permission: `InsuranceVerification`
 
@@ -3141,7 +3911,7 @@ Request body (`application/json`): object
 
 **List insurance verification history.**
 
-Every change to a verification, newest first. Written by the server; never created or changed directly.
+Every time a coverage or a plan was verified, as it was assigned then, newest first. Written by the server; never created or changed directly.
 
 Operation: `listInsVerifyHists` · since 1.0 · permission: `InsuranceVerification` or `InsPlanVerifyList`
 
@@ -3211,7 +3981,7 @@ Operation: `listPatPlans` · since 1.0 · permission: `FamilyModule` or `ClaimVi
 
 **Create a patient coverage.**
 
-Covers a patient under a subscriber's plan, with the patient's `Relationship` to the subscriber. `Ordinal` defaults to the next free position; giving the position of an existing coverage moves that coverage and the ones after it down. Refused with 409 if the patient is already covered through this subscriber. An enrollment verification record is created. The patient's `HasIns` is set and their appointments that are not complete, broken or notes carry the primary and secondary dental plans (`InsPlan1`, `InsPlan2`), as the client does. `IsPending` marks coverage a patient reported that staff have not yet checked. The insurance estimates of the patient's procedures that are not completed are recomputed by the Open PMS client when it next opens the patient, as for treatment-planned procedures; claims and the ledger do not change.
+Covers a patient under a subscriber's plan, with the patient's `Relationship` to the subscriber. `Ordinal` defaults to the next free position; giving the position of an existing coverage moves that coverage and the ones after it down. Refused with 409 if the patient is already covered through this subscriber. An enrollment verification record is created. The patient's `HasIns` is set and their appointments that are not complete, broken or notes carry the primary and secondary dental plans (`InsPlan1`, `InsPlan2`), as the client does. `IsPending` marks coverage a patient reported that staff have not yet checked. The insurance estimates of the patient's procedures that are not completed are recomputed; claims and the ledger do not change. When that fails the coverage stands and `Warnings` says so.
 
 Operation: `createPatPlan` · since 1.0 · permission: any signed-in user
 
@@ -3227,6 +3997,106 @@ Request body (`application/json`): [PatPlanCreate](#patplancreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /patplans/Add`
+
+**Add insurance to a patient, to be completed in its window.**
+
+What the program's Add Insurance writes before it opens Edit Insurance Plan: with `InsSubNum`, the patient covered through that subscription of the subscriber, last in the order, `Relationship` `Self`; without it, first a new plan with the subscriber's employer and the practice's default benefits, and the subscription (`SubscriberID` the subscriber's `MedicaidID`). Finish with `saveInsPlanEdit` (`IsNewPatPlan`, and `IsNewPlan` when a plan was made), or take it back with `cancelNewInsPlanEdit`; the log entry, estimates and appointments come with the save. Refused with 409 (`has_discount_plan`) while the patient has a discount plan.
+
+Operation: `addPatientInsurance` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [InsPlanEdit](#insplanedit)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /patplans/AddSuperFamilyPlan`
+
+**Add the super family guarantor's primary insurance to a family.**
+
+What the program offers when a family joins a super family (`SuperFamNewPatAddIns`): each member of `Guarantor`'s family not yet covered by the super family guarantor's primary plan becomes a subscriber of it (`SubscriberID` the member's `MedicaidID`), covered as `Self` after their other coverage. `PatNumsNeedingID` are the members added without a member ID: the client opens Edit Insurance Plan for each. `Added` is empty when the super family's guarantor has no coverage of their own.
+
+Operation: `addSuperFamilyInsurance` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [SuperFamilyInsurance](#superfamilyinsurance)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /patplans/CopyToClone`
+
+**Make a clone's coverage the same as the patient's.**
+
+The insurance part of synchronizing a clone: coverage the patient does not have at a position is dropped, what is missing is added, and `Ordinal`, `IsPending`, `Relationship` and `PatID` of the rest become the patient's. A coverage of the clone's with a claim for its plan dated today is left as it is and answered in `Kept`. The clone's estimates and `HasIns` follow when anything changed. `PatNumClone` must be a clone of `PatNum`, or the other way round (422).
+
+Operation: `copyCoverageToClone` · since 1.0 · permission: `PatientEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [CloneCoverageResult](#clonecoverageresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /patplans/Cover`
+
+**Cover patients on one insurance, found or made.**
+
+What importing insurance from a sheet and Add Many Patients write. The plan is `PlanNum`, or a new one of `NewPlan` for the carrier `CarrierNum` or named by `CarrierName` and `CarrierPhone` (found by exactly those, else made), with the practice's default type and benefits. The subscription is `InsSubNum`, the last the subscriber has on that plan, or a new one with `SubscriberID`. Each patient of `Patients` is covered at `Ordinal`, in the place of `ReplacesPatPlanNum` when sent; one already covered through the subscription is left out. Estimates, `HasIns` and appointments follow, and a discount plan the patient had is dropped (see `dropDiscountPlanSub`). Everything is checked before the first write. A new plan needs `InsPlanEdit` for a sheet. The client asks the user about differences between a picked plan and the sheet before this.
+
+Operation: `coverPatients` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [CoverResult](#coverresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -3275,9 +4145,9 @@ Operation: `getPatPlan` · since 1.0 · permission: `FamilyModule` or `ClaimView
 
 **Update a patient coverage: only the fields sent change.**
 
-`PatNum` cannot change: drop the coverage and add it again. Changing `Ordinal` reorders the patient's other coverage the same way creating does.
+`PatNum` cannot change: drop the coverage and add it again. Changing `Ordinal` reorders the patient's other coverage the same way creating does. The patient's estimates are recomputed.
 
-Operation: `updatePatPlan` · since 1.0 · permission: `InsPlanEdit`
+Operation: `updatePatPlan` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -3301,9 +4171,9 @@ Request body (`application/json`): [PatPlanUpdate](#patplanupdate)
 
 **Delete a patient coverage.**
 
-Drops the coverage ("drop" in the client). The plan and the subscriber are kept, and claims already made are not affected; the dropped coverage's estimates on procedures that are not completed are removed when the client next recomputes them.
+Drops the coverage ("drop" in the client). The plan and the subscriber are kept, and claims already made are not affected. The later coverages move up, and the patient's estimates and appointments are brought up to date. Refused with 409 (`in_use`) while the patient has a claim for the plan dated today: delete it first.
 
-Operation: `deletePatPlan` · since 1.0 · permission: `InsPlanDropPat`
+Operation: `deletePatPlan` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -3318,6 +4188,32 @@ Operation: `deletePatPlan` · since 1.0 · permission: `InsPlanDropPat`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /patplans/{PatPlanNum}/CancelNew`
+
+**Take back insurance that was being added.**
+
+The Cancel of Edit Insurance Plan for coverage `addPatientInsurance` made: with `IsNewPlan` the subscription, the plan with its benefits and the plan's edit log rows, else the coverage alone; the patient's other coverage moves up and the estimates are worked out again. Refused with 409 (`in_use`), nothing taken back, when something refers to the new plan or subscription already.
+
+Operation: `cancelNewInsPlanEdit` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatPlanNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Taken back. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /substitutionlinks`
@@ -3345,7 +4241,7 @@ Operation: `listSubstitutionLinks` · since 1.0 · permission: `FamilyModule` or
 
 **Create a procedure substitution.**
 
-For this plan, estimate the procedure (`CodeNum`) as if it were `SubstitutionCode` (a procedure code, case-sensitive) when `SubstOnlyIf` holds (always, molars, second molars, posterior teeth, or never to turn off the code's own substitution).
+For this plan, estimate the procedure (`CodeNum`) as if it were `SubstitutionCode` (a procedure code, case-sensitive) when `SubstOnlyIf` holds (always, molars, second molars, posterior teeth, or never to turn off the code's own substitution). The program's window saves a plan's substitutions with the plan (`saveInsPlanEdit`).
 
 Operation: `createSubstitutionLink` · since 1.0 · permission: `InsPlanEdit`
 
@@ -3437,8 +4333,8 @@ Corresponds to the benefit table in the database which replaces the old covpat t
 | Field | Type | Notes |
 |---|---|---|
 | `BenefitNum` | integer (int64) | read-only · Primary key |
-| `PlanNum` | integer (int64), or null | read-only · refers to `insplan.PlanNum` · FK to insplan.PlanNum. Most benefits should be attached using PlanNum. The exception would be if each patient has a different percentage. If PlanNum is used, then PatPlanNum should be 0 |
-| `PatPlanNum` | integer (int64), or null | read-only · refers to `patplan.PatPlanNum` · FK to patplan.PatPlanNum. It is rare to attach benefits this way. Usually only used to override percentages for patients. In this case, PlanNum should be 0 |
+| `PlanNum` | integer (int64), or null | set on create only · refers to `insplan.PlanNum` · FK to insplan.PlanNum. Most benefits should be attached using PlanNum. The exception would be if each patient has a different percentage. If PlanNum is used, then PatPlanNum should be 0 |
+| `PatPlanNum` | integer (int64), or null | set on create only · refers to `patplan.PatPlanNum` · FK to patplan.PatPlanNum. It is rare to attach benefits this way. Usually only used to override percentages for patients. In this case, PlanNum should be 0 |
 | `CovCatNum` | integer (int64), or null | refers to `covcat.CovCatNum` · FK to covcat.CovCatNum. Corresponds to X12 EB03- Service Type code. Situational, so it can be 0. Will probably be 0 for general deductible and annual max. There are very specific categories covered by X12. Users should set their InsCovCats to the defaults we provide |
 | `BenefitType` | [InsBenefitType](enums.md#insbenefittype) | Corresponds to X12 EB01. Examples: 0=ActiveCoverage, 1=CoInsurance, 2=Deductible, 3=CoPayment, 4=Exclusions, 5=Limitations. ActiveCoverage doesn't really provide meaningful information |
 | `Percent` | integer (int32) | Only used if BenefitType=CoInsurance. Valid values are 0 to 100. -1 indicates empty, which is almost always true if not CoInsurance. The percentage that insurance will pay on the procedure. Note that benefits coming from carriers are usually backwards, indicating the percentage that the patient is responsible for |
@@ -3460,6 +4356,8 @@ Fields for a new Benefit.
 
 | Field | Type | Notes |
 |---|---|---|
+| `PlanNum` | integer (int64), or null | set on create only · refers to `insplan.PlanNum` · FK to insplan.PlanNum. Most benefits should be attached using PlanNum. The exception would be if each patient has a different percentage. If PlanNum is used, then PatPlanNum should be 0 |
+| `PatPlanNum` | integer (int64), or null | set on create only · refers to `patplan.PatPlanNum` · FK to patplan.PatPlanNum. It is rare to attach benefits this way. Usually only used to override percentages for patients. In this case, PlanNum should be 0 |
 | `CovCatNum` | integer (int64), or null | refers to `covcat.CovCatNum` · FK to covcat.CovCatNum. Corresponds to X12 EB03- Service Type code. Situational, so it can be 0. Will probably be 0 for general deductible and annual max. There are very specific categories covered by X12. Users should set their InsCovCats to the defaults we provide |
 | `BenefitType` | [InsBenefitType](enums.md#insbenefittype) | **required** · Corresponds to X12 EB01. Examples: 0=ActiveCoverage, 1=CoInsurance, 2=Deductible, 3=CoPayment, 4=Exclusions, 5=Limitations. ActiveCoverage doesn't really provide meaningful information |
 | `Percent` | integer (int32) | Only used if BenefitType=CoInsurance. Valid values are 0 to 100. -1 indicates empty, which is almost always true if not CoInsurance. The percentage that insurance will pay on the procedure. Note that benefits coming from carriers are usually backwards, indicating the percentage that the patient is responsible for |
@@ -3500,6 +4398,14 @@ The Benefit fields to change; fields left out keep their value.
 | `TreatArea` | [TreatmentArea](enums.md#treatmentarea) | Only for frequency limitations, ignored for all other benefits. Enforced by the UI. Example 3 fillings per year [mouth]. Tests: 140 through 147. 0 means default |
 | `ToothRange` | string | Added in Open Dental 25.3: comma-separated tooth numbers this benefit row is limited to. Empty for benefits that apply to every tooth. The column is nullable (varchar(255) DEFAULT NULL), which loads as an empty string |
 
+### CanadianCarrierImport
+
+| Field | Type | Notes |
+|---|---|---|
+| `Created` | integer | **required** |
+| `Updated` | integer | **required** · Carriers that changed. |
+| `Skipped` | integer | **required** · Entries and carriers that could not be written. |
+
 ### Carrier
 
 Every InsPlan has a Carrier. The carrier stores the name and address.
@@ -3535,6 +4441,15 @@ Every InsPlan has a Carrier. The carrier stores the name and address.
 | `OrthoInsPayConsolidate` | [EnumOrthoInsPayConsolidate](enums.md#enumorthoinspayconsolidate) | Global (0) by default. Determines how this carrier requires payments made to ortho claims made by the Auto Ortho Tool. This will override the OrthoInsPayConsolidated preference when not set to Global |
 | `PaySuiteTransSup` | [EnumPaySuiteTransTypes](enums.md#enumpaysuitetranstypes) | Added in Open Dental 25.4. Enum:EnumPaySuiteTransTypes None (0) by default. Which PaySuite transactions this Canadian carrier supports. Schema and data compatibility; the PaySuite integration is a separate vendor package |
 | `PreAuthCodes` | string | Added in Open Dental 26.1. Procedure codes and code ranges this carrier requires a preauthorization for: commas between items, a hyphen inside a range, no spaces. Empty when none |
+
+### CarrierCombineResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `CarrierNum` | integer (int64) | **required** |
+| `DeletedCarrierNums` | array of integer (int64) | **required** |
+| `PlansMoved` | integer | **required** · How many insurance plans changed carrier. |
+| `Refused` | array of object | **required** |
 
 ### CarrierCreate
 
@@ -3775,6 +4690,72 @@ Stores the information for printing different types of claim forms. Each claimfo
 | `Items` | array of [ClaimForm](#claimform) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### ClaimFormReassigned
+
+| Field | Type | Notes |
+|---|---|---|
+| `PlanCount` | integer | **required** · How many plans were moved. |
+
+### ClaimFormSave
+
+A claim form as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClaimFormNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `Description` | string | eg. ADA2002 or CA Medicaid |
+| `IsHidden` | boolean |  |
+| `FontName` | string | Valid font name for all text on the form |
+| `FontSize` | number | Font size for all text on the form |
+| `UniqueID` | string | Deprecated as of version 17.2. Internal claimforms have been moved over to XML files in OpenPmsDentalBusiness.Properties.Resources |
+| `PrintImages` | boolean | Set to false to not print images. This removes the background for printing on premade forms |
+| `OffsetX` | integer (int32) |  |
+| `OffsetY` | integer (int32) |  |
+| `Width` | integer (int32) | The width of the claim form |
+| `Height` | integer (int32) | The height of the claim form |
+| `Items` | array of [ClaimFormItemSave](#claimformitemsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
+
+### ClaimFormItemSave
+
+One row of `Items` as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClaimFormItemNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `ImageFileName` | string | If this item is an image. Usually only one per claimform. eg ADA2002.emf. Otherwise it MUST be left blank, or it will trigger an error that the image cannot be found |
+| `FieldName` | string | Must be one of the hardcoded available fieldnames for claims |
+| `FormatString` | string | For dates, the format string. ie MM/dd/yyyy or M d y among many other possibilities |
+| `XPos` | number | The x position of the item on the claim form. In pixels. 100 pixels per inch |
+| `YPos` | number | The y position of the item |
+| `Width` | number | Limits the printable area of the item. Set to zero to not limit |
+| `Height` | number | Limits the printable area of the item. Set to zero to not limit |
+
+### ClaimFormWhole
+
+A claim form, with the rows below it.
+
+All of: [ClaimForm](#claimform), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ClaimFormItem](#claimformitem) | By `ClaimFormItemNum`. |
+
+### ClaimFormItem
+
+One field printed on a claim form (`ClaimFormNum`): which value (`FieldName`), its format, and where it goes on the page; or a background image (`ImageFileName`).
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClaimFormItemNum` | integer (int64) | read-only |
+| `ClaimFormNum` | integer (int64) |  |
+| `ImageFileName` | string | If this item is an image. Usually only one per claimform. eg ADA2002.emf. Otherwise it MUST be left blank, or it will trigger an error that the image cannot be found |
+| `FieldName` | string | Must be one of the hardcoded available fieldnames for claims |
+| `FormatString` | string | For dates, the format string. ie MM/dd/yyyy or M d y among many other possibilities |
+| `XPos` | number | The x position of the item on the claim form. In pixels. 100 pixels per inch |
+| `YPos` | number | The y position of the item |
+| `Width` | number | Limits the printable area of the item. Set to zero to not limit |
+| `Height` | number | Limits the printable area of the item. Set to zero to not limit |
 
 ### ClaimList
 
@@ -4280,6 +5261,14 @@ Fields for a new Claim.
 | `PreferenceExists` | boolean | **required** · false: `forksetting` has no `ClaimsLegacyProgram` row yet (the program's release adds it, off, in a schema step), so the program owns the area. |
 | `InFlight` | object | **required** · What keeps the owner from changing now. |
 
+### CloneCoverageResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `Changed` | boolean | **required** |
+| `Lines` | array of string | **required** · What was done, as the client lists it to staff. |
+| `Kept` | array of integer (int64) | **required** · The clone's coverage left because of a claim dated today. |
+
 ### CovCat
 
 Insurance coverage categories. They need to look like in the manual for the American calculations to work properly.
@@ -4288,7 +5277,7 @@ Insurance coverage categories. They need to look like in the manual for the Amer
 |---|---|---|
 | `CovCatNum` | integer (int64) | read-only · Primary key. Only used in Benefit and CovSpan tables |
 | `Description` | string | Description of this category |
-| `DefaultPercent` | integer (int32) | Default percent for this category. -1 to skip this category and not apply a percentage |
+| `DefaultPercent` | integer (int32) | The percentage a new plan's benefits start with, 0 to 100; -1 for none. |
 | `CovOrder` | integer (int32) | The order in which the categories are displayed. Includes hidden categories. 0-based |
 | `IsHidden` | boolean | If true, this category will be hidden |
 | `EbenefitCat` | [EbenefitCategory](enums.md#ebenefitcategory) | The X12 benefit categories. Each CovCat can link to one X12 category. Default is 0 (unlinked) |
@@ -4299,8 +5288,8 @@ Fields for a new CovCat.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | **required** · Description of this category |
-| `DefaultPercent` | integer (int32) | Default percent for this category. -1 to skip this category and not apply a percentage |
+| `Description` | string | Description of this category |
+| `DefaultPercent` | integer (int32) | The percentage a new plan's benefits start with, 0 to 100; -1 for none. |
 | `CovOrder` | integer (int32) | The order in which the categories are displayed. Includes hidden categories. 0-based |
 | `IsHidden` | boolean | If true, this category will be hidden |
 | `EbenefitCat` | [EbenefitCategory](enums.md#ebenefitcategory) | The X12 benefit categories. Each CovCat can link to one X12 category. Default is 0 (unlinked) |
@@ -4320,7 +5309,7 @@ The CovCat fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `Description` | string | Description of this category |
-| `DefaultPercent` | integer (int32) | Default percent for this category. -1 to skip this category and not apply a percentage |
+| `DefaultPercent` | integer (int32) | The percentage a new plan's benefits start with, 0 to 100; -1 for none. |
 | `CovOrder` | integer (int32) | The order in which the categories are displayed. Includes hidden categories. 0-based |
 | `IsHidden` | boolean | If true, this category will be hidden |
 | `EbenefitCat` | [EbenefitCategory](enums.md#ebenefitcategory) | The X12 benefit categories. Each CovCat can link to one X12 category. Default is 0 (unlinked) |
@@ -4363,6 +5352,18 @@ The CovSpan fields to change; fields left out keep their value.
 | `FromCode` | string | Lower range of the span. Does not need to be a valid code |
 | `ToCode` | string | Upper range of the span. Does not need to be a valid code |
 
+### CoverResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `CarrierNum` | integer (int64) |  |
+| `PlanNum` | integer (int64) | **required** |
+| `InsSubNum` | integer (int64) | **required** |
+| `PatPlanNums` | array of integer (int64) | **required** · The coverage made. |
+| `IsCarrierCreated` | boolean | **required** |
+| `IsPlanCreated` | boolean | **required** |
+| `IsInsSubCreated` | boolean | **required** |
+
 ### DiscountPlan
 
 Discount plans will automatically create adjustments when procedures are completed. The fee schedule associated to the discount plan will be used with the UCR fee schedule in order to determine the "discount". The associated DefNum will be the adjustment type that is used so that users can quickly query adjustments to see discount plan usage.
@@ -4375,14 +5376,14 @@ Discount plans will automatically create adjustments when procedures are complet
 | `DefNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Represents the adjustment type of the feesched plan |
 | `IsHidden` | boolean | Set true to hide in Discount Plan list |
 | `PlanNote` | string | Note for this plan |
-| `ExamFreqLimit` | integer (int32) | Number of Procedures allowed for a discount plans Exam category |
-| `XrayFreqLimit` | integer (int32) | Number of Procedures allowed for a discount plans X-Ray category |
-| `ProphyFreqLimit` | integer (int32) | Number of Procedures allowed for a discount plans Prophylaxis category |
-| `FluorideFreqLimit` | integer (int32) | Number of Procedures allowed for a discount plans Fluoride category |
-| `PerioFreqLimit` | integer (int32) | Number of Procedures allowed for a discount plans Periodontal category |
-| `LimitedExamFreqLimit` | integer (int32) | Number of Procedures allowed for a discount plans Limited Exam category |
-| `PAFreqLimit` | integer (int32) | Number of Procedures allowed for a discount plans Periapical X-Ray category |
-| `AnnualMax` | number, money | Annual discount maximum for frequency limitations. -1 indicates blank or no annual max limitation |
+| `ExamFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
+| `XrayFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
+| `ProphyFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
+| `FluorideFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
+| `PerioFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
+| `LimitedExamFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
+| `PAFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
+| `AnnualMax` | number, money | The most the plan discounts in a year; -1 for no maximum. |
 
 ### DiscountPlanCreate
 
@@ -4395,14 +5396,14 @@ Fields for a new DiscountPlan.
 | `DefNum` | integer (int64), or null | **required** · refers to `definition.DefNum` · FK to definition.DefNum. Represents the adjustment type of the feesched plan |
 | `IsHidden` | boolean | Set true to hide in Discount Plan list |
 | `PlanNote` | string | Note for this plan |
-| `ExamFreqLimit` | integer (int32) | Number of Procedures allowed for a discount plans Exam category |
-| `XrayFreqLimit` | integer (int32) | Number of Procedures allowed for a discount plans X-Ray category |
-| `ProphyFreqLimit` | integer (int32) | Number of Procedures allowed for a discount plans Prophylaxis category |
-| `FluorideFreqLimit` | integer (int32) | Number of Procedures allowed for a discount plans Fluoride category |
-| `PerioFreqLimit` | integer (int32) | Number of Procedures allowed for a discount plans Periodontal category |
-| `LimitedExamFreqLimit` | integer (int32) | Number of Procedures allowed for a discount plans Limited Exam category |
-| `PAFreqLimit` | integer (int32) | Number of Procedures allowed for a discount plans Periapical X-Ray category |
-| `AnnualMax` | number, money | Annual discount maximum for frequency limitations. -1 indicates blank or no annual max limitation |
+| `ExamFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
+| `XrayFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
+| `ProphyFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
+| `FluorideFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
+| `PerioFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
+| `LimitedExamFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
+| `PAFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
+| `AnnualMax` | number, money | The most the plan discounts in a year; -1 for no maximum. |
 
 ### DiscountPlanList
 
@@ -4467,14 +5468,14 @@ The DiscountPlan fields to change; fields left out keep their value.
 | `DefNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Represents the adjustment type of the feesched plan |
 | `IsHidden` | boolean | Set true to hide in Discount Plan list |
 | `PlanNote` | string | Note for this plan |
-| `ExamFreqLimit` | integer (int32) | Number of Procedures allowed for a discount plans Exam category |
-| `XrayFreqLimit` | integer (int32) | Number of Procedures allowed for a discount plans X-Ray category |
-| `ProphyFreqLimit` | integer (int32) | Number of Procedures allowed for a discount plans Prophylaxis category |
-| `FluorideFreqLimit` | integer (int32) | Number of Procedures allowed for a discount plans Fluoride category |
-| `PerioFreqLimit` | integer (int32) | Number of Procedures allowed for a discount plans Periodontal category |
-| `LimitedExamFreqLimit` | integer (int32) | Number of Procedures allowed for a discount plans Limited Exam category |
-| `PAFreqLimit` | integer (int32) | Number of Procedures allowed for a discount plans Periapical X-Ray category |
-| `AnnualMax` | number, money | Annual discount maximum for frequency limitations. -1 indicates blank or no annual max limitation |
+| `ExamFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
+| `XrayFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
+| `ProphyFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
+| `FluorideFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
+| `PerioFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
+| `LimitedExamFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
+| `PAFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
+| `AnnualMax` | number, money | The most the plan discounts in a year; -1 for no maximum. |
 
 ### EobAttach
 
@@ -4619,6 +5620,12 @@ Subscribers can share insplans by using the InsSub table. The patplan table dete
 | `PerVisitPatAmount` | number, money | The per visit patient copay amount. 0 by default. When an appt is scheduled or set complete, a new proc gets created with code specified in pref.PerVisitPatAmountProcCode |
 | `PerVisitInsAmount` | number, money | The per visit amount to bill insurance. 0 by default. When an appt is scheduled or set complete, a new proc gets created with code specified in pref.PerVisitInsAmountProcCode |
 
+### InsPlanCount
+
+| Field | Type | Notes |
+|---|---|---|
+| `Count` | integer | **required** · How many insurance plans (or subscriptions) changed. |
+
 ### InsPlanCreate
 
 Fields for a new InsPlan.
@@ -4635,7 +5642,7 @@ Fields for a new InsPlan.
 | `ClaimsUseUCR` | boolean | Fee billed on claim should be the standard provider fee (called the UCR fee before 25.4) for the patient's provider |
 | `CopayFeeSched` | integer (int64), or null | refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum. Not usually used. This fee schedule holds only co-pays(patient portions). Only used for Capitation or for fixed copay plans |
 | `EmployerNum` | integer (int64), or null | refers to `employer.EmployerNum` · FK to employer.EmployerNum |
-| `CarrierNum` | integer (int64), or null | **required** · refers to `carrier.CarrierNum` · FK to carrier.CarrierNum |
+| `CarrierNum` | integer (int64), or null | refers to `carrier.CarrierNum` · FK to carrier.CarrierNum |
 | `AllowedFeeSched` | integer (int64), or null | refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum. Not usually used. This fee schedule holds amounts allowed by carriers. Always represents a feesched of type OutOfNetwork |
 | `TrojanID` | string |  |
 | `DivisionNo` | string | Only used in Canada. It's a suffix to the plan number (group number) |
@@ -4669,6 +5676,52 @@ Fields for a new InsPlan.
 | `PerVisitPatAmount` | number, money | The per visit patient copay amount. 0 by default. When an appt is scheduled or set complete, a new proc gets created with code specified in pref.PerVisitPatAmountProcCode |
 | `PerVisitInsAmount` | number, money | The per visit amount to bill insurance. 0 by default. When an appt is scheduled or set complete, a new proc gets created with code specified in pref.PerVisitInsAmountProcCode |
 
+### InsPlanEdit
+
+| Field | Type | Notes |
+|---|---|---|
+| `Plan` | [InsPlan](#insplan) | **required** |
+| `Carrier` | [Carrier](#carrier) or null |  |
+| `EmployerName` | string |  |
+| `Benefits` | array of [InsPlanEditBenefit](#insplaneditbenefit) | **required** |
+| `SubstitutionLinks` | array of [InsPlanSubstitution](#insplansubstitution) | **required** |
+| `InsSub` | [InsSub](#inssub) or null |  |
+| `PatPlan` | [PatPlan](#patplan) or null |  |
+| `OtherSubscriptionCount` | integer | **required** · The subscriptions on the plan besides this one. |
+| `DateBenefitsVerified` | string (date), or null |  |
+| `DateEligibilityVerified` | string (date), or null |  |
+
+### InsPlanEditBenefit
+
+A benefit as the list holds it, every field with its meaning in `Benefit`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `BenefitNum` | integer (int64), or null | `null` or left out for a new one. |
+| `IsPatientOwn` | boolean | An override for this patient's coverage, not the plan's. |
+| `CovCatNum` | integer (int64), or null |  |
+| `BenefitType` | [InsBenefitType](enums.md#insbenefittype) | **required** |
+| `Percent` | integer, or null |  |
+| `MonetaryAmt` | number, money, or null |  |
+| `TimePeriod` | [BenefitTimePeriod](enums.md#benefittimeperiod) |  |
+| `QuantityQualifier` | [BenefitQuantity](enums.md#benefitquantity) |  |
+| `Quantity` | integer |  |
+| `CodeNum` | integer (int64), or null |  |
+| `CoverageLevel` | [BenefitCoverageLevel](enums.md#benefitcoveragelevel) | **required** |
+| `CodeGroupNum` | integer (int64), or null |  |
+| `TreatArea` | [TreatmentArea](enums.md#treatmentarea) |  |
+| `ToothRange` | string |  |
+
+### InsPlanEditSaved
+
+| Field | Type | Notes |
+|---|---|---|
+| `Edit` | [InsPlanEdit](#insplanedit) | **required** |
+| `Written` | one of `None`, `Update`, `InsertCopy`, `FillNewPlan` | **required** · What became of the plan: not written, changed, a plan of this subscription's own made, or the empty new plan filled. |
+| `PatNumsRecomputed` | array of integer (int64) | **required** · The patients whose estimates were worked out again. |
+| `SetBillingType` | integer (int64), or null | The billing type the plan gives a patient with new primary coverage, when it is another one than the patient's: the client saves it on the patient. |
+| `Warnings` | array of string | **required** · What was saved but not finished, in words to show. |
+
 ### InsPlanList
 
 | Field | Type | Notes |
@@ -4676,6 +5729,64 @@ Fields for a new InsPlan.
 | `Items` | array of [InsPlan](#insplan) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### InsPlanMemberImport
+
+| Field | Type | Notes |
+|---|---|---|
+| `CarrierNum` | integer (int64) | **required** |
+| `IsCarrierCreated` | boolean | **required** |
+| `Coverages` | array of [InsPlanMemberCoverage](#insplanmembercoverage) | **required** · What became of each of `Coverages`, in their order. |
+| `DroppedPatPlanNums` | array of integer (int64) | **required** · What `DropOthers` dropped. |
+
+### InsPlanMemberCoverage
+
+| Field | Type | Notes |
+|---|---|---|
+| `Result` | one of `Written`, `Dropped`, `NotCovered`, `PlanDiffers` | **required** · `NotCovered`: the file drops coverage the patient does not have. |
+| `PlanNum` | integer (int64), or null | **required** · For `PlanDiffers`, the plan the subscription is on. |
+| `InsSubNum` | integer (int64), or null | **required** |
+| `PatPlanNum` | integer (int64), or null | **required** |
+| `IsPlanCreated` | boolean | **required** |
+| `IsInsSubCreated` | boolean | **required** |
+| `IsPatPlanCreated` | boolean | **required** |
+| `Differs` | array of one of `GroupNum`, `FilingCode`, `EmployerNum` | **required** |
+
+### InsPlanMergeResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `PlanNum` | integer (int64) | **required** |
+| `MergedPlanNums` | array of integer (int64) | **required** · The plans merged into it and deleted. |
+| `Refused` | array of object | **required** · Plans whose references moved but which could not be deleted, because something new refers to them. |
+
+### InsPlanMoveRun
+
+A move of subscribers that runs on its own, asked for until `State` is no longer `Running`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `RunNum` | integer (int64) | **required** |
+| `State` | [InsRunState](enums.md#insrunstate) | **required** |
+| `Done` | integer | **required** · Subscriptions gone through. |
+| `Total` | integer | **required** |
+| `SubscribersMoved` | integer | **required** · Those that covered someone, as the program counts them. |
+| `Message` | string | **required** · What stopped it, for `Failed` and `Interrupted`; else empty. |
+
+### InsPlanSubstitution
+
+| Field | Type | Notes |
+|---|---|---|
+| `SubstitutionLinkNum` | integer (int64), or null | `null` or left out for a new one. |
+| `CodeNum` | integer (int64) | **required** |
+| `SubstitutionCode` | string | **required** · The code estimated instead. |
+| `SubstOnlyIf` | [SubstitutionCondition](enums.md#substitutioncondition) | **required** |
+
+### InsPlanSubstitutionList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [InsPlanSubstitution](#insplansubstitution) | **required** |
 
 ### InsPlanUpdate
 
@@ -4773,6 +5884,13 @@ Fields for a new InsSub.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### InsSubRepair
+
+| Field | Type | Notes |
+|---|---|---|
+| `Result` | one of `Valid`, `Deleted`, `BlankPlan` | **required** |
+| `PlanNum` | integer (int64), or null | The plan it is on; `null` when it was deleted. |
+
 ### InsSubUpdate
 
 The InsSub fields to change; fields left out keep their value.
@@ -4795,7 +5913,7 @@ A row for the most recent time an insplan benefit or patplan enrollment was veri
 | Field | Type | Notes |
 |---|---|---|
 | `InsVerifyNum` | integer (int64) | read-only · Primary key |
-| `DateLastVerified` | string (date), or null | The date of the last successful verification |
+| `DateLastVerified` | string (date), or null | read-only · The date of the last successful verification |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. Typically 0. There is an optional feature that lets an office "assign" users to a verification so that they can split the load of verifying between different users |
 | `VerifyType` | [VerifyTypes](enums.md#verifytypes) | read-only · either InsuranceBenefits or PatientEnrollment |
 | `FKey` | integer (int64) | read-only · Foreign key either insplan.PlanNum or patplan.PatPlanNum |
@@ -4803,10 +5921,16 @@ A row for the most recent time an insplan benefit or patplan enrollment was veri
 | `DateLastAssigned` | string (date-time), or null | DateTime of either the last time this verification was assigned or the last time a status/note was set. A date column until Open Dental 25.4 made it datetime; the 25.4 fork migration step widens it and keeps its key |
 | `Note` | string | Note for this insurance verification |
 | `DateTimeEntry` | string (date-time), or null | read-only · DateTime the row was added |
-| `HoursAvailableForVerification` | number | Number of hours that were available from the time the insurance needed verified to the date of the appointment. Includes minutes if applicable |
+| `HoursAvailableForVerification` | number | read-only · Number of hours that were available from the time the insurance needed verified to the date of the appointment. Includes minutes if applicable |
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed |
 
 Never returned: `SecurityHash`.
+
+### InsVerifyCount
+
+| Field | Type | Notes |
+|---|---|---|
+| `Count` | integer | **required** |
 
 ### InsVerifyHist
 
@@ -4852,12 +5976,10 @@ The InsVerify fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `DateLastVerified` | string (date), or null | The date of the last successful verification |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. Typically 0. There is an optional feature that lets an office "assign" users to a verification so that they can split the load of verifying between different users |
 | `DefNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Links to the category InsVerifyStatus |
 | `DateLastAssigned` | string (date-time), or null | DateTime of either the last time this verification was assigned or the last time a status/note was set. A date column until Open Dental 25.4 made it datetime; the 25.4 fork migration step widens it and keeps its key |
 | `Note` | string | Note for this insurance verification |
-| `HoursAvailableForVerification` | number | Number of hours that were available from the time the insurance needed verified to the date of the appointment. Includes minutes if applicable |
 
 ### InsVerifyWorklist
 
@@ -4883,6 +6005,15 @@ A verification that is due, with the appointment that makes it due.
 | `CarrierNum` | integer (int64) |  |
 | `CarrierName` | string |  |
 
+### InsuranceMaintenanceCheckResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `Check` | [InsuranceMaintenanceCheckName](enums.md#insurancemaintenancecheckname) | **required** |
+| `Mode` | one of `Check`, `Fix` | **required** |
+| `NumberFound` | integer | **required** · The rows the check found (for `Fix`, the rows it fixed). |
+| `Log` | string | **required** · The program's log text for the check, IDs only. |
+
 ### NextLink
 
 The URL of the next page, or null on the last page.
@@ -4904,6 +6035,7 @@ Each row represents the linking of one insplan to one patient for current covera
 | `OrthoAutoNextClaimDate` | string (date), or null | Only for Ortho practices. The date before which the next automatic ortho procedure/claim cannot be automatically generated. If blank, this patient's ortho treatment has been stopped |
 | `SecDateTEntry` | string (date-time), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
+| `Warnings` | array of string | read-only · Only in the answer of `createPatPlan`, and only when the coverage was added but something after it failed: what was left undone, in words to show (the estimates not worked out again, a discount plan not dropped). |
 
 ### PatPlanCreate
 
@@ -5024,3 +6156,23 @@ The SubstitutionLink fields to change; fields left out keep their value.
 |---|---|---|
 | `SubstitutionCode` | string | FK to procedurecode.ProcCode |
 | `SubstOnlyIf` | [SubstitutionCondition](enums.md#substitutioncondition) |  |
+
+### SuperFamilyInsurance
+
+| Field | Type | Notes |
+|---|---|---|
+| `Added` | array of object | **required** |
+| `PatNumsNeedingID` | array of integer (int64) | **required** |
+
+### TrojanDropResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `PlanNums` | array of integer (int64) | **required** |
+| `CoveragesDropped` | integer | **required** |
+
+### TrojanPlanResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `PlanNum` | integer (int64), or null | **required** · The plan updated. |
