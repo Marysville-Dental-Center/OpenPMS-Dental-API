@@ -422,9 +422,9 @@ domains:
             description: >-
               For the family preferences and the plan type maintenance tool: exactly one of the fields, on every plan that has another value.
               `PlanType` `p` makes the category percentage plans PPO percentage (their blue book rows are deleted), `""` the other
-              way round; other types keep theirs. Each change is
+              way round; other types keep theirs. `PlanType` needs `SecurityAdmin`, the other two `Setup`. Each change is
               in the plan's edit log. Estimates are not worked out again. Emits one `insplan.updated` without a number.
-            permission: [Setup]
+            permission: [Setup, SecurityAdmin]
             event: insplan.updated
             request:
               type: object
@@ -449,14 +449,16 @@ domains:
             description: >-
               The program reads the file, finds or makes the patient, and sends each member here. The carrier is the one of
               `CarrierName` and `TIN`, or a new one. The subscription is the family's with `SubscriberID` at a carrier of that
-              name; its plan is the one meant while the file's group number, filing code and employer do not contradict it (one
-              that either side lacks contradicts nothing). Without a subscription it is the carrier's plan that equals the
+              name: one that covers the patient first, and of those one whose plan the file does not contradict; its plan is the one
+              meant. The file contradicts a plan with another group number, filing code or employer: what the file leaves out
+              contradicts nothing, nor does a filing code or employer the plan does not have yet, nor another employer of the
+              same name, but a plan without a group number differs from a file with one. Without a subscription it is the carrier's plan that equals the
               file's, else one that only lacks the filing code or the employer, which it then gets, else a new plan. Then the
               subscription (its dates and `ReleaseInfo`) and the patient's coverage are made or brought up to date for each of
               `Coverages`; one with `IsDropped` is dropped when there is one, and with `DropOthers` so is the patient's
               coverage that is not in the file.
-              When the file contradicts the plan of the subscription, nothing of that coverage is written: its `Result` is
-              `PlanDiffers`, `Differs` says in what, and staff decide. Estimates are computed again after a drop only. Everything
+              When the file contradicts the plan of the subscription, nothing of that coverage is written, also with
+              `IsDropped`, and `DropOthers` leaves it: its `Result` is `PlanDiffers`, `Differs` says in what, and staff decide. Estimates are computed again after a drop only. Everything
               is checked before the first write, and sending the member again changes nothing more.
             permission: [InsPlanEdit]
             request:
@@ -802,6 +804,8 @@ domains:
         ops: [list, get, create, update, delete]
         filters: [InsSubNum, Ordinal, IsPending]
         create_required: [PatNum, InsSubNum]
+        computed:
+          Warnings: {type: array, items: {type: string}, description: 'Only in the answer of `createPatPlan`, and only when the coverage was added but something after it failed: what was left undone, in words to show (the estimates not worked out again, a discount plan not dropped).'}
         permissions: {read: [FamilyModule, ClaimView, TPModule], create: [], update: [], delete: []}
         descriptions:
           list: A patient's coverage in order (`Ordinal` 1 is primary). Without coverage a patient is self-pay.
@@ -813,7 +817,8 @@ domains:
             appointments that are not complete, broken or notes carry the primary and secondary dental plans
             (`InsPlan1`, `InsPlan2`), as the client does. `IsPending` marks coverage a patient
             reported that staff have not yet checked. The insurance estimates of the patient's procedures that
-            are not completed are recomputed; claims and the ledger do not change.
+            are not completed are recomputed; claims and the ledger do not change. When that fails the coverage stands and
+            `Warnings` says so.
           update: >-
             `PatNum` cannot change: drop the coverage and add it again. Changing `Ordinal` reorders the patient's
             other coverage the same way creating does. The patient's estimates are recomputed.
