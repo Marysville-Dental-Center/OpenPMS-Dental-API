@@ -29,8 +29,6 @@ updateDiscountPlanSub
 # DiscountPlanEdit
 updateDiscountPlan
 # EmployerCreate
-createEmployer
-deleteEmployer
 # InsPlanDropPat
 deletePatPlan
 # InsPlanEditSub
@@ -41,9 +39,6 @@ createFamilyHealth
 deleteFamilyHealth
 updateFamilyHealth
 # PatientFieldEdit
-createPatField
-deletePatField
-updatePatField
 # PayPlanChargeEdit
 createPayPlanCharge
 deletePayPlanCharge

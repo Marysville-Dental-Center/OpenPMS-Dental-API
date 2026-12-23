@@ -2610,6 +2610,14 @@ Add this.
 | `Treatment` |  |
 | `DiscountPlan` |  |
 
+## FrequencyToRunEnum
+
+Frequency with which an action will be run. When adding a new value to this Enum add a case for it in the ScheduledProcessThread in OpendentalService with the logic to check if the action should be run.
+
+| Value | Stored as |
+|---|---|
+| `Daily` | 0 |
+
 ## FrontdeskPunch
 
 
@@ -2951,6 +2959,19 @@ Identifier Type. OID:2.16.840.1.113883.12.203 HL70369 code:HL70203. Source phinv
 | `VN` | 83 |
 | `WC` | 84 |
 | `WCN` | 85 |
+
+## HL7InternalType
+
+Stored in the database as a string. The items in this enumeration can be freely rearranged without damaging the database. But can't change spelling or remove existing items.
+
+| Value | Stored as |
+|---|---|
+| `eCWFull` | 0 |
+| `eCWStandalone` | 1 |
+| `eCWTight` | 2 |
+| `Centricity` | 3 |
+| `HL7v2_6` | 4 |
+| `MedLabv2_3` | 5 |
 
 ## HL7MessageStatus
 
@@ -3339,6 +3360,15 @@ A procedures type as it relates to an Ortho Case
 | `Banding` | 0 |
 | `Debond` | 1 |
 | `Visit` | 2 |
+
+## PatConsentFlags
+
+
+
+| Value | Stored as |
+|---|---|
+| `None` | 0 |
+| `ShareMedicationHistoryErx` | 1 |
 
 ## PatFieldType
 
@@ -4956,6 +4986,16 @@ Used to identify the printer to use for the given PrintSituation.
 | `Resolved` | 1 |
 | `Inactive` | 2 |
 
+## ProcNoteMergeChoice
+
+What becomes of a note when another user wrote a newer one meanwhile: this text (`KeepMine`), the newer one (`KeepTheirs`, nothing saved), or both (`SaveMerged`).
+
+| Value | Stored as |
+|---|---|
+| `KeepMine` |  |
+| `KeepTheirs` |  |
+| `SaveMerged` |  |
+
 ## ProcStat
 
 Procedure Status. These statuses are transalted via class type "enumProcStat" (ex Lan.g("enumProcStat","..."))
@@ -4991,6 +5031,41 @@ Used for marking procedures on medical claims as 'Emergency' on the 1500 claim f
 | `Normal` | 0 |
 | `Emergency` | 1 |
 
+## ProcedureCodeImportField
+
+
+
+| Value | Stored as |
+|---|---|
+| `Descriptions` |  |
+| `Abbreviations` |  |
+| `TreatArea` |  |
+| `PaintType` |  |
+
+## ProcedureCodeImportSource
+
+
+
+| Value | Stored as |
+|---|---|
+| `Cdt` |  |
+| `Cda` |  |
+| `Other` |  |
+| `Xml` |  |
+| `NCodes` |  |
+
+## ProcedureCodeImportSystem
+
+A code system of Other Procedure Codes. New codes go in the category `CDHA`, `DAC` (both languages) or `RAMQ`; `Cda` only changes codes that are there.
+
+| Value | Stored as |
+|---|---|
+| `Cdha` |  |
+| `DacEnglish` |  |
+| `DacFrench` |  |
+| `Ramq` |  |
+| `Cda` |  |
+
 ## ProcessStat
 
 
@@ -5010,6 +5085,19 @@ Used for marking procedures on medical claims as 'Emergency' on the 1500 claim f
 | `Procedure` | 0 |
 | `Adjustment` | 1 |
 | `PayPlanCharge` | 2 |
+
+## ProgramLinksMaintenanceCheckName
+
+A database maintenance check of the program, by its method name.
+
+| Value | Stored as |
+|---|---|
+| `ProgramPropertiesDuplicateLocalPath` |  |
+| `ProgramPropertiesDuplicatesForHQ` |  |
+| `ProgramPropertiesMissingForClinic` |  |
+| `AutoCodesDeleteWithNoItems` |  |
+| `ProcButtonItemsDeleteWithInvalidAutoCode` |  |
+| `MessageButtonDuplicateButtonIndex` |  |
 
 ## PronounPreferred
 
@@ -5295,6 +5383,16 @@ For schedule timeblocks.
 | `Blockout` | 2 |
 | `Employee` | 3 |
 | `WebSchedASAP` | 4 |
+
+## ScheduledActionEnum
+
+Action to be selected by user when scheduling. When adding a new value to this Enum add a case for it in the ScheduledProcessThread in OpendentalService and a method to handle the action.
+
+| Value | Stored as |
+|---|---|
+| `RecallSync` | 0 |
+| `InsVerifyBatch` | 1 |
+| `Statements` | 2 |
 
 ## SchedulingAudience
 

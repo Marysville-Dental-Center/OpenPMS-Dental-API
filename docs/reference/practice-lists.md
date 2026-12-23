@@ -51,6 +51,32 @@ Request body (`application/json`): [InsPlanPreferenceCreate](#insplanpreferencec
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
+| `200` | The plan had an override for the item; its value is the one sent. (application/json: [InsPlanPreference](#insplanpreference)) |
+
+### `POST /insplanpreferences/Set`
+
+**Set or remove an override on several plans at once.**
+
+For each plan in `PlanNums`, the override of the item (`FKeyType`, `FKey`) becomes `ValueString`; `null` removes it. Everything is checked before the first write.
+
+Operation: `setInsPlanPreferences` · since 1.0 · permission: `ProcCodeEdit` or `InsPlanEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
 
 ### `GET /insplanpreferences/{InsPlanPrefNum}`
 
@@ -80,6 +106,7 @@ Operation: `updateInsPlanPreference` · since 1.0 · permission: `ProcCodeEdit` 
 |---|---|---|---|
 | `InsPlanPrefNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [InsPlanPreferenceUpdate](#insplanpreferenceupdate)
 
@@ -140,7 +167,7 @@ Operation: `listPharmClinics` · since 1.0 · permission: any signed-in user
 
 **Create a pharmacy clinic.**
 
-Operation: `createPharmClinic` · since 1.0 · permission: `Setup`
+Operation: `createPharmClinic` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -157,6 +184,7 @@ Request body (`application/json`): [PharmClinicCreate](#pharmcliniccreate)
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
+| `200` | The link was there already. (application/json: [PharmClinic](#pharmclinic)) |
 
 ### `GET /pharmclinics/{PharmClinicNum}`
 
@@ -180,7 +208,7 @@ Operation: `getPharmClinic` · since 1.0 · permission: any signed-in user
 
 **Delete a pharmacy clinic.**
 
-Operation: `deletePharmClinic` · since 1.0 · permission: `Setup`
+Operation: `deletePharmClinic` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -237,6 +265,56 @@ Request body (`application/json`): [PrinterCreate](#printercreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /printers/Set`
+
+**Set the printer a workstation uses for one print situation.**
+
+By the workstation's name. A choice with no printer, no question and no file is none: its row is deleted. A workstation that is not known is left as it is.
+
+Operation: `setPrinter` · since 1.0 · permission: `PrinterSetup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /printers/UseSimple`
+
+**Turn the simple printer setup on or off.**
+
+Turned on, it deletes the printer choices of every workstation, gives each one default choice that asks, and `CompName` the default sent. Sets the preference `EasyHidePrinters`.
+
+Operation: `useSimplePrinterSetup` · since 1.0 · permission: `PrinterSetup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -514,28 +592,6 @@ Operation: `listReferralClinicLinks` · since 1.0 · permission: any signed-in u
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
-### `POST /referralcliniclinks`
-
-**Create a referral clinic link.**
-
-Operation: `createReferralClinicLink` · since 1.0 · permission: `ReferralEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-
-Request body (`application/json`): [ReferralClinicLinkCreate](#referralcliniclinkcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [ReferralClinicLink](#referralcliniclink)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `GET /referralcliniclinks/{ReferralClinicLinkNum}`
 
 **Get one referral clinic link.**
@@ -552,27 +608,6 @@ Operation: `getReferralClinicLink` · since 1.0 · permission: any signed-in use
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `DELETE /referralcliniclinks/{ReferralClinicLinkNum}`
-
-**Delete a referral clinic link.**
-
-Operation: `deleteReferralClinicLink` · since 1.0 · permission: `ReferralEdit`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ReferralClinicLinkNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /requiredfieldconditions`
@@ -600,7 +635,7 @@ Operation: `listRequiredFieldConditions` · since 1.0 · permission: any signed-
 
 **Create a required field condition.**
 
-Operation: `createRequiredFieldCondition` · since 1.0 · permission: `RequiredFields`
+Operation: `createRequiredFieldCondition` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -640,7 +675,7 @@ Operation: `getRequiredFieldCondition` · since 1.0 · permission: any signed-in
 
 **Update a required field condition: only the fields sent change.**
 
-Operation: `updateRequiredFieldCondition` · since 1.0 · permission: `RequiredFields`
+Operation: `updateRequiredFieldCondition` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -664,7 +699,7 @@ Request body (`application/json`): [RequiredFieldConditionUpdate](#requiredfield
 
 **Delete a required field condition.**
 
-Operation: `deleteRequiredFieldCondition` · since 1.0 · permission: `RequiredFields`
+Operation: `deleteRequiredFieldCondition` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -706,7 +741,7 @@ Operation: `listRequiredFields` · since 1.0 · permission: any signed-in user
 
 **Create a required field.**
 
-Operation: `createRequiredField` · since 1.0 · permission: `RequiredFields`
+Operation: `createRequiredField` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -720,6 +755,56 @@ Request body (`application/json`): [RequiredFieldCreate](#requiredfieldcreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /requiredfields/Add`
+
+**Require several fields at once.**
+
+One row for each name not yet required on that window. Answers every required field of the window.
+
+Operation: `addRequiredFields` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /requiredfields/Remove`
+
+**Stop requiring several fields at once.**
+
+Deletes the rows with their conditions. A row already gone is skipped.
+
+Operation: `removeRequiredFields` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -748,11 +833,170 @@ Operation: `getRequiredField` · since 1.0 · permission: any signed-in user
 
 Deletes the requirement with its conditions.
 
-Operation: `deleteRequiredField` · since 1.0 · permission: `RequiredFields`
+Operation: `deleteRequiredField` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `RequiredFieldNum` | path | integer (int64) | **required** ·  |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+| Response | Meaning |
+|---|---|
+| `204` | Deleted. |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /requiredfields/{RequiredFieldNum}/Conditions/{ConditionType}`
+
+**The conditions of one kind of a required field, with one ETag.**
+
+Operation: `getRequiredFieldConditions` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `RequiredFieldNum` | path | integer (int64) | **required** ·  |
+| `ConditionType` | path | [RequiredFieldName](enums.md#requiredfieldname) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `PUT /requiredfields/{RequiredFieldNum}/Conditions/{ConditionType}`
+
+**Save the conditions of one kind of a required field.**
+
+The field's conditions of that type become those sent; an empty list removes them. `Birthdate` (an age), `AdmitDate`, `DischargeDate` and `DateTimeDeceased` take one comparison, or two joined by `And` or `Or`; the other types one row for each value, all `Equals` or all `NotEquals`. Everything is checked before the first write.
+
+Operation: `setRequiredFieldConditions` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `RequiredFieldNum` | path | integer (int64) | **required** ·  |
+| `ConditionType` | path | [RequiredFieldName](enums.md#requiredfieldname) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /scheduledprocesses`
+
+**List scheduled processes.**
+
+Operation: `listScheduledProcesses` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Offset` | query | integer | Number of items to skip. |
+| `Limit` | query | integer | Maximum number of items to return. |
+| `ScheduledAction` | query | [ScheduledActionEnum](enums.md#scheduledactionenum) | Only items whose ScheduledAction is this value. |
+
+| Response | Meaning |
+|---|---|
+| `200` | A page of items. (application/json: [ScheduledProcessList](#scheduledprocesslist)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `default` | An error. |
+
+### `POST /scheduledprocesses`
+
+**Create a scheduled process.**
+
+Refused (400 `duplicate`) when the same action already runs at that time and frequency.
+
+Operation: `createScheduledProcess` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [ScheduledProcessCreate](#scheduledprocesscreate)
+
+| Response | Meaning |
+|---|---|
+| `201` | Created. (application/json: [ScheduledProcess](#scheduledprocess)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /scheduledprocesses/{ScheduledProcessNum}`
+
+**Get one scheduled process.**
+
+Operation: `getScheduledProcess` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ScheduledProcessNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The item. (application/json: [ScheduledProcess](#scheduledprocess)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `PUT /scheduledprocesses/{ScheduledProcessNum}`
+
+**Update a scheduled process: only the fields sent change.**
+
+Refused (400 `duplicate`) when another row has the same action, time and frequency.
+
+Operation: `updateScheduledProcess` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ScheduledProcessNum` | path | integer (int64) | **required** ·  |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [ScheduledProcessUpdate](#scheduledprocessupdate)
+
+| Response | Meaning |
+|---|---|
+| `200` | The updated item. (application/json: [ScheduledProcess](#scheduledprocess)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `DELETE /scheduledprocesses/{ScheduledProcessNum}`
+
+**Delete a scheduled process.**
+
+Operation: `deleteScheduledProcess` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ScheduledProcessNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 | Response | Meaning |
@@ -834,6 +1078,7 @@ Operation: `updateStateAbbr` · since 1.0 · permission: `Setup`
 |---|---|---|---|
 | `StateAbbrNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [StateAbbrUpdate](#stateabbrupdate)
 
@@ -915,6 +1160,31 @@ Request body (`application/json`): [UserodApptViewCreate](#userodapptviewcreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /userodapptviews/Set`
+
+**Remember the appointment view the signed-in user chose, for a clinic.**
+
+What the Appointments module does when a user picks a view: the user's one row for the clinic is changed, or made. Always the caller's own. Emits `userodapptview.created` or `userodapptview.updated`.
+
+Operation: `setUserApptView` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The user's row for the clinic. (application/json: [UserodApptView](#userodapptview)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /userodapptviews/{UserodApptViewNum}`
 
 **Get one user's last appointment view.**
@@ -966,6 +1236,112 @@ Operation: `deleteUserodApptView` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `UserodApptViewNum` | path | integer (int64) | **required** ·  |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+| Response | Meaning |
+|---|---|
+| `204` | Deleted. |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /userqueries`
+
+**List saved queries.**
+
+Operation: `listUserQueries` · since 1.0 · permission: `UserQuery`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Offset` | query | integer | Number of items to skip. |
+| `Limit` | query | integer | Maximum number of items to return. |
+| `IsReleased` | query | boolean | Only items whose IsReleased is this value. |
+
+| Response | Meaning |
+|---|---|
+| `200` | A page of items. (application/json: [UserQueryList](#userquerylist)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `default` | An error. |
+
+### `POST /userqueries`
+
+**Create a saved query.**
+
+Operation: `createUserQuery` · since 1.0 · permission: `UserQueryAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [UserQueryCreate](#userquerycreate)
+
+| Response | Meaning |
+|---|---|
+| `201` | Created. (application/json: [UserQuery](#userquery)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /userqueries/{QueryNum}`
+
+**Get one saved query.**
+
+Operation: `getUserQuery` · since 1.0 · permission: `UserQuery`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `QueryNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The item. (application/json: [UserQuery](#userquery)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `PUT /userqueries/{QueryNum}`
+
+**Update a saved query: only the fields sent change.**
+
+Operation: `updateUserQuery` · since 1.0 · permission: `UserQueryAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `QueryNum` | path | integer (int64) | **required** ·  |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [UserQueryUpdate](#userqueryupdate)
+
+| Response | Meaning |
+|---|---|
+| `200` | The updated item. (application/json: [UserQuery](#userquery)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `DELETE /userqueries/{QueryNum}`
+
+**Delete a saved query.**
+
+Operation: `deleteUserQuery` · since 1.0 · permission: `UserQueryAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `QueryNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 | Response | Meaning |
@@ -1168,22 +1544,13 @@ The ProviderIdent fields to change; fields left out keep their value.
 
 ### ReferralClinicLink
 
-Limits a referral source to the clinics linked here; one with no links is offered in every clinic.
+Limits a referral source to the clinics linked here; one with no links is offered in every clinic. Written with the referral source (`ClinicNums`).
 
 | Field | Type | Notes |
 |---|---|---|
 | `ReferralClinicLinkNum` | integer (int64) | read-only · Primary key |
 | `ReferralNum` | integer (int64), or null | refers to `referral.ReferralNum` · FK to referral.ReferralNum |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-
-### ReferralClinicLinkCreate
-
-Fields for a new ReferralClinicLink.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ReferralNum` | integer (int64), or null | **required** · refers to `referral.ReferralNum` · FK to referral.ReferralNum |
-| `ClinicNum` | integer (int64), or null | **required** · refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
 
 ### ReferralClinicLinkList
 
@@ -1264,6 +1631,46 @@ Fields for a new RequiredField.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### ScheduledProcess
+
+The time of day a background job of the practice runs (`ScheduledAction`): recall synchronization, the batch insurance verification or statements. The workflow part's jobs `RecallSync`, `InsuranceCheck` and `Statements` follow these rows; when a job last ran is the job's to say.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ScheduledProcessNum` | integer (int64) | read-only · Primary Key |
+| `ScheduledAction` | [ScheduledActionEnum](enums.md#scheduledactionenum) |  |
+| `TimeToRun` | string (date-time), or null | The time of day it runs, in the practice's time zone; the date has no meaning. |
+| `FrequencyToRun` | [FrequencyToRunEnum](enums.md#frequencytorunenum) |  |
+| `LastRanDateTime` | string (date-time), or null | read-only · Written by earlier versions of the program; null for a row added since. |
+
+### ScheduledProcessCreate
+
+Fields for a new ScheduledProcess.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ScheduledAction` | [ScheduledActionEnum](enums.md#scheduledactionenum) | **required** |
+| `TimeToRun` | string (date-time), or null | **required** · The time of day it runs, in the practice's time zone; the date has no meaning. |
+| `FrequencyToRun` | [FrequencyToRunEnum](enums.md#frequencytorunenum) | **required** |
+
+### ScheduledProcessList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ScheduledProcess](#scheduledprocess) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### ScheduledProcessUpdate
+
+The ScheduledProcess fields to change; fields left out keep their value.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ScheduledAction` | [ScheduledActionEnum](enums.md#scheduledactionenum) |  |
+| `TimeToRun` | string (date-time), or null | The time of day it runs, in the practice's time zone; the date has no meaning. |
+| `FrequencyToRun` | [FrequencyToRunEnum](enums.md#frequencytorunenum) |  |
+
 ### ServerDateTime
 
 The server's time when the response was produced; use it as the next `DateTStamp`.
@@ -1277,7 +1684,7 @@ A state or province and its abbreviation, offered when entering addresses, with 
 | `StateAbbrNum` | integer (int64) | read-only · Primary key |
 | `Description` | string | Full state name |
 | `Abbr` | string | Short state abbreviation (usually 2 digit) |
-| `MedicaidIDLength` | integer (int32) | The length that the Medicaid ID should be for this state. If 0, then the Medicaid length is not enforced for this state |
+| `MedicaidIDLength` | integer (int32) | The length of the state's Medicaid IDs, 0 for any. Written only while the preference `EnforceMedicaidIDLength` is on; otherwise it keeps what it was. |
 
 ### StateAbbrCreate
 
@@ -1287,7 +1694,7 @@ Fields for a new StateAbbr.
 |---|---|---|
 | `Description` | string | **required** · Full state name |
 | `Abbr` | string | **required** · Short state abbreviation (usually 2 digit) |
-| `MedicaidIDLength` | integer (int32) | The length that the Medicaid ID should be for this state. If 0, then the Medicaid length is not enforced for this state |
+| `MedicaidIDLength` | integer (int32) | The length of the state's Medicaid IDs, 0 for any. Written only while the preference `EnforceMedicaidIDLength` is on; otherwise it keeps what it was. |
 
 ### StateAbbrList
 
@@ -1305,7 +1712,55 @@ The StateAbbr fields to change; fields left out keep their value.
 |---|---|---|
 | `Description` | string | Full state name |
 | `Abbr` | string | Short state abbreviation (usually 2 digit) |
-| `MedicaidIDLength` | integer (int32) | The length that the Medicaid ID should be for this state. If 0, then the Medicaid length is not enforced for this state |
+| `MedicaidIDLength` | integer (int32) | The length of the state's Medicaid IDs, 0 for any. Written only while the preference `EnforceMedicaidIDLength` is on; otherwise it keeps what it was. |
+
+### UserQuery
+
+A query the practice saved as a favorite: its title, its text and whether it is released to users who may not write queries. The API stores the text and never runs it. One not released is served only with UserQueryAdmin.
+
+| Field | Type | Notes |
+|---|---|---|
+| `QueryNum` | integer (int64) | read-only · Primary key |
+| `Description` | string | Description |
+| `FileName` | string | The name of the file to export to |
+| `QueryText` | string | The text of the query |
+| `IsReleased` | boolean | Determines whether the query is safe for users with lower permissions. Also causes this user query to be available in the Main Menu, Reports, Query Favorites Filtered |
+| `IsPromptSetup` | boolean | Determines whether the Query Favorites window should prompt for query values via FormQueryParser/'SET Fields' popup when running query |
+| `DefaultFormatRaw` | boolean | Determines whether the UserQuery window loads with the 'Raw' format radio button pre-selected. For a new userquery, this is set based on pref.UserQueryDefaultRaw |
+
+### UserQueryCreate
+
+Fields for a new UserQuery.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Description` | string | **required** · Description |
+| `FileName` | string | The name of the file to export to |
+| `QueryText` | string | The text of the query |
+| `IsReleased` | boolean | Determines whether the query is safe for users with lower permissions. Also causes this user query to be available in the Main Menu, Reports, Query Favorites Filtered |
+| `IsPromptSetup` | boolean | Determines whether the Query Favorites window should prompt for query values via FormQueryParser/'SET Fields' popup when running query |
+| `DefaultFormatRaw` | boolean | Determines whether the UserQuery window loads with the 'Raw' format radio button pre-selected. For a new userquery, this is set based on pref.UserQueryDefaultRaw |
+
+### UserQueryList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [UserQuery](#userquery) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### UserQueryUpdate
+
+The UserQuery fields to change; fields left out keep their value.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Description` | string | Description |
+| `FileName` | string | The name of the file to export to |
+| `QueryText` | string | The text of the query |
+| `IsReleased` | boolean | Determines whether the query is safe for users with lower permissions. Also causes this user query to be available in the Main Menu, Reports, Query Favorites Filtered |
+| `IsPromptSetup` | boolean | Determines whether the Query Favorites window should prompt for query values via FormQueryParser/'SET Fields' popup when running query |
+| `DefaultFormatRaw` | boolean | Determines whether the UserQuery window loads with the 'Raw' format radio button pre-selected. For a new userquery, this is set based on pref.UserQueryDefaultRaw |
 
 ### UserodApptView
 

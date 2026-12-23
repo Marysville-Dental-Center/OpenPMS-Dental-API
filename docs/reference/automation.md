@@ -28,28 +28,6 @@ Operation: `listAutoCodeConds` · since 1.0 · permission: any signed-in user
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
-### `POST /autocodeconds`
-
-**Create a auto code condition.**
-
-Operation: `createAutoCodeCond` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-
-Request body (`application/json`): [AutoCodeCondCreate](#autocodecondcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [AutoCodeCond](#autocodecond)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `GET /autocodeconds/{AutoCodeCondNum}`
 
 **Get one auto code condition.**
@@ -66,51 +44,6 @@ Operation: `getAutoCodeCond` · since 1.0 · permission: any signed-in user
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /autocodeconds/{AutoCodeCondNum}`
-
-**Update a auto code condition: only the fields sent change.**
-
-Operation: `updateAutoCodeCond` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AutoCodeCondNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-Request body (`application/json`): [AutoCodeCondUpdate](#autocodecondupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [AutoCodeCond](#autocodecond)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /autocodeconds/{AutoCodeCondNum}`
-
-**Delete a auto code condition.**
-
-Operation: `deleteAutoCodeCond` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AutoCodeCondNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /autocodeitems`
@@ -134,28 +67,6 @@ Operation: `listAutoCodeItems` · since 1.0 · permission: any signed-in user
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
-### `POST /autocodeitems`
-
-**Create a auto code item.**
-
-Operation: `createAutoCodeItem` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-
-Request body (`application/json`): [AutoCodeItemCreate](#autocodeitemcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [AutoCodeItem](#autocodeitem)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `GET /autocodeitems/{AutoCodeItemNum}`
 
 **Get one auto code item.**
@@ -172,53 +83,6 @@ Operation: `getAutoCodeItem` · since 1.0 · permission: any signed-in user
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /autocodeitems/{AutoCodeItemNum}`
-
-**Update a auto code item: only the fields sent change.**
-
-Operation: `updateAutoCodeItem` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AutoCodeItemNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-Request body (`application/json`): [AutoCodeItemUpdate](#autocodeitemupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [AutoCodeItem](#autocodeitem)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /autocodeitems/{AutoCodeItemNum}`
-
-**Delete a auto code item.**
-
-Deletes the item and its conditions.
-
-Operation: `deleteAutoCodeItem` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AutoCodeItemNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /autocodes`
@@ -241,25 +105,55 @@ Operation: `listAutoCodes` · since 1.0 · permission: any signed-in user
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
-### `POST /autocodes`
+### `POST /autocodes/Reset`
 
-**Create a auto code.**
+**Replace every auto code with the default ones.**
 
-Operation: `createAutoCode` · since 1.0 · permission: `Setup`
+As the program's Procedure Code Tools does: deletes every auto code with its items and conditions and adds the default ones of the country's code set. An item whose code the practice's list lacks is left out. Procedure buttons name auto codes by number, so reset them after this (`resetProcButtons`).
+
+Operation: `resetAutoCodes` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): [AutoCodeCreate](#autocodecreate)
+Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `201` | Created. (application/json: [AutoCode](#autocode)) |
+| `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /autocodes/Save`
+
+**Save a auto code with its rows.**
+
+Every item has a number of conditions, the same for all of them, each from another category (tooth position, number of surfaces, first or additional unit, arch, pontic or retainer, primary or permanent); together the items cover the categories used, each combination once. A code belongs to one auto code: `409` `code_in_use` when another has it. An item another auto code left behind when it was deleted is taken away. `AutoCodeNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getAutoCodeWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
+
+Operation: `saveAutoCode` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `AutoCodeNum` is 0 or left out. The save is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [AutoCodeSave](#autocodesave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The record as stored. (application/json: [AutoCodeWhole](#autocodewhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -281,35 +175,11 @@ Operation: `getAutoCode` · since 1.0 · permission: any signed-in user
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `PUT /autocodes/{AutoCodeNum}`
-
-**Update a auto code: only the fields sent change.**
-
-Operation: `updateAutoCode` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AutoCodeNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-Request body (`application/json`): [AutoCodeUpdate](#autocodeupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [AutoCode](#autocode)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `DELETE /autocodes/{AutoCodeNum}`
 
 **Delete a auto code.**
 
-Deletes the auto code with its items and their conditions. Refused with 409 while a procedure button uses it.
+Deletes the auto code with its items and their conditions. Refused with 409 while a procedure button uses it. Its rows go with it. `If-Match` is the `ETag` of `getAutoCodeWhole` or of the auto code alone.
 
 Operation: `deleteAutoCode` · since 1.0 · permission: `Setup`
 
@@ -326,6 +196,26 @@ Operation: `deleteAutoCode` · since 1.0 · permission: `Setup`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /autocodes/{AutoCodeNum}/Whole`
+
+**Get one auto code with its rows.**
+
+The auto code and every row it is saved with; its `ETag` is what `saveAutoCode` takes.
+
+Operation: `getAutoCodeWhole` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `AutoCodeNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The record with its rows. (application/json: [AutoCodeWhole](#autocodewhole)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /automationconditions`
@@ -348,28 +238,6 @@ Operation: `listAutomationConditions` · since 1.0 · permission: any signed-in 
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
-### `POST /automationconditions`
-
-**Create a automation condition.**
-
-Operation: `createAutomationCondition` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-
-Request body (`application/json`): [AutomationConditionCreate](#automationconditioncreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [AutomationCondition](#automationcondition)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `GET /automationconditions/{AutomationConditionNum}`
 
 **Get one automation condition.**
@@ -386,51 +254,6 @@ Operation: `getAutomationCondition` · since 1.0 · permission: any signed-in us
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /automationconditions/{AutomationConditionNum}`
-
-**Update a automation condition: only the fields sent change.**
-
-Operation: `updateAutomationCondition` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AutomationConditionNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-Request body (`application/json`): [AutomationConditionUpdate](#automationconditionupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [AutomationCondition](#automationcondition)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /automationconditions/{AutomationConditionNum}`
-
-**Delete a automation condition.**
-
-Operation: `deleteAutomationCondition` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AutomationConditionNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /automations`
@@ -454,25 +277,30 @@ Operation: `listAutomations` · since 1.0 · permission: any signed-in user
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
-### `POST /automations`
+### `POST /automations/Save`
 
-**Create a automation.**
+**Save a automation with its rows.**
 
-Operation: `createAutomation` · since 1.0 · permission: `Setup`
+What the trigger and the action do not use is cleared: `ProcCodes` but for the triggers ProcedureComplete and ProcSchedule, and the message, sheet, commlog type and appointment type but for the actions that take them. Of a condition, the comparison and the text are cleared where its field takes none. `AutomationNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getAutomationWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
+
+Operation: `saveAutomation` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `AutomationNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
-Request body (`application/json`): [AutomationCreate](#automationcreate)
+Request body (`application/json`): [AutomationSave](#automationsave)
 
 | Response | Meaning |
 |---|---|
-| `201` | Created. (application/json: [Automation](#automation)) |
+| `200` | The record as stored. (application/json: [AutomationWhole](#automationwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -494,35 +322,11 @@ Operation: `getAutomation` · since 1.0 · permission: any signed-in user
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `PUT /automations/{AutomationNum}`
-
-**Update a automation: only the fields sent change.**
-
-Operation: `updateAutomation` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `AutomationNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-Request body (`application/json`): [AutomationUpdate](#automationupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [Automation](#automation)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `DELETE /automations/{AutomationNum}`
 
 **Delete a automation.**
 
-Deletes the automation and its conditions.
+Deletes the automation and its conditions. Its rows go with it. `If-Match` is the `ETag` of `getAutomationWhole` or of the automation alone.
 
 Operation: `deleteAutomation` · since 1.0 · permission: `Setup`
 
@@ -541,6 +345,26 @@ Operation: `deleteAutomation` · since 1.0 · permission: `Setup`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `GET /automations/{AutomationNum}/Whole`
+
+**Get one automation with its rows.**
+
+The automation and every row it is saved with; its `ETag` is what `saveAutomation` takes.
+
+Operation: `getAutomationWhole` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `AutomationNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The record with its rows. (application/json: [AutomationWhole](#automationwhole)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ## Schemas
 
 ### AutoCode
@@ -556,22 +380,13 @@ A button-sized group of procedure codes ("Composite", "Crown") from which the ri
 
 ### AutoCodeCond
 
-One condition of an auto code item (a number of surfaces, anterior or posterior, primary or permanent, and the like).
+One condition of an auto code item (a number of surfaces, anterior or posterior, primary or permanent, and the like). Written with its auto code (`saveAutoCode`).
 
 | Field | Type | Notes |
 |---|---|---|
 | `AutoCodeCondNum` | integer (int64) | read-only · Primary key |
 | `AutoCodeItemNum` | integer (int64), or null | refers to `autocodeitem.AutoCodeItemNum` · FK to autocodeitem.AutoCodeItemNum |
 | `Cond` | [AutoCondition](enums.md#autocondition) |  |
-
-### AutoCodeCondCreate
-
-Fields for a new AutoCodeCond.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AutoCodeItemNum` | integer (int64), or null | **required** · refers to `autocodeitem.AutoCodeItemNum` · FK to autocodeitem.AutoCodeItemNum |
-| `Cond` | [AutoCondition](enums.md#autocondition) | **required** |
 
 ### AutoCodeCondList
 
@@ -581,28 +396,9 @@ Fields for a new AutoCodeCond.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### AutoCodeCondUpdate
-
-The AutoCodeCond fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AutoCodeItemNum` | integer (int64), or null | refers to `autocodeitem.AutoCodeItemNum` · FK to autocodeitem.AutoCodeItemNum |
-| `Cond` | [AutoCondition](enums.md#autocondition) |  |
-
-### AutoCodeCreate
-
-Fields for a new AutoCode.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string | **required** · Displays meaningful decription, like "Amalgam" |
-| `IsHidden` | boolean | User can hide autocodes |
-| `LessIntrusive` | boolean | This will be true if user no longer wants to see this autocode message when closing a procedure. This makes it less intrusive, but it can still be used in procedure buttons |
-
 ### AutoCodeItem
 
-One procedure code of an auto code, chosen when all of its conditions hold.
+One procedure code of an auto code, chosen when all of its conditions hold. Written with its auto code (`saveAutoCode`).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -612,15 +408,6 @@ One procedure code of an auto code, chosen when all of its conditions hold.
 
 Never returned: `OldCode`.
 
-### AutoCodeItemCreate
-
-Fields for a new AutoCodeItem.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AutoCodeNum` | integer (int64), or null | **required** · refers to `autocode.AutoCodeNum` · FK to autocode.AutoCodeNum |
-| `CodeNum` | integer (int64), or null | **required** · refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum |
-
 ### AutoCodeItemList
 
 | Field | Type | Notes |
@@ -628,15 +415,6 @@ Fields for a new AutoCodeItem.
 | `Items` | array of [AutoCodeItem](#autocodeitem) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### AutoCodeItemUpdate
-
-The AutoCodeItem fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AutoCodeNum` | integer (int64), or null | refers to `autocode.AutoCodeNum` · FK to autocode.AutoCodeNum |
-| `CodeNum` | integer (int64), or null | refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum |
 
 ### AutoCodeList
 
@@ -646,15 +424,47 @@ The AutoCodeItem fields to change; fields left out keep their value.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### AutoCodeUpdate
+### AutoCodeSave
 
-The AutoCode fields to change; fields left out keep their value.
+A auto code as it is to be. A field left out keeps its value; on a new row it takes the program's default.
 
 | Field | Type | Notes |
 |---|---|---|
+| `AutoCodeNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
 | `Description` | string | Displays meaningful decription, like "Amalgam" |
 | `IsHidden` | boolean | User can hide autocodes |
 | `LessIntrusive` | boolean | This will be true if user no longer wants to see this autocode message when closing a procedure. This makes it less intrusive, but it can still be used in procedure buttons |
+| `Items` | array of [AutoCodeItemSave](#autocodeitemsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
+
+### AutoCodeItemSave
+
+One row of `Items` as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `AutoCodeItemNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `CodeNum` | integer (int64), or null | refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum |
+| `Conditions` | array of [AutoCondition](enums.md#autocondition) | Its conditions as they are to be; none for an auto code of one code. |
+
+### AutoCodeWhole
+
+A auto code, with the rows below it.
+
+All of: [AutoCode](#autocode), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [AutoCodeItemWhole](#autocodeitemwhole) | By `AutoCodeItemNum`. |
+
+### AutoCodeItemWhole
+
+One row of `Items`, with the rows below it.
+
+All of: [AutoCodeItem](#autocodeitem), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Conditions` | array of [AutoCondition](enums.md#autocondition) | What must hold for the item's code to be the one picked, in the enum's order. |
 
 ### Automation
 
@@ -676,7 +486,7 @@ A trigger (`Autotrigger`) and the action it causes (`AutoAction`): show a messag
 
 ### AutomationCondition
 
-One condition of an automation, comparing a patient or appointment field with a value. Conditions are ANDed.
+One condition of an automation, comparing a patient or appointment field with a value. Conditions are ANDed. Written with its automation (`saveAutomation`).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -684,17 +494,6 @@ One condition of an automation, comparing a patient or appointment field with a 
 | `AutomationNum` | integer (int64), or null | refers to `automation.AutomationNum` · FK to automation.AutomationNum |
 | `CompareField` | [AutoCondField](enums.md#autocondfield) |  |
 | `Comparison` | [AutoCondComparison](enums.md#autocondcomparison) | Not all comparisons are allowed with all data types |
-| `CompareString` | string |  |
-
-### AutomationConditionCreate
-
-Fields for a new AutomationCondition.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AutomationNum` | integer (int64), or null | **required** · refers to `automation.AutomationNum` · FK to automation.AutomationNum |
-| `CompareField` | [AutoCondField](enums.md#autocondfield) | **required** |
-| `Comparison` | [AutoCondComparison](enums.md#autocondcomparison) | **required** · Not all comparisons are allowed with all data types |
 | `CompareString` | string |  |
 
 ### AutomationConditionList
@@ -705,34 +504,6 @@ Fields for a new AutomationCondition.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### AutomationConditionUpdate
-
-The AutomationCondition fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AutomationNum` | integer (int64), or null | refers to `automation.AutomationNum` · FK to automation.AutomationNum |
-| `CompareField` | [AutoCondField](enums.md#autocondfield) |  |
-| `Comparison` | [AutoCondComparison](enums.md#autocondcomparison) | Not all comparisons are allowed with all data types |
-| `CompareString` | string |  |
-
-### AutomationCreate
-
-Fields for a new Automation.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string | **required** |
-| `Autotrigger` | [EnumAutomationTrigger](enums.md#enumautomationtrigger) | **required** · What triggers this automation |
-| `ProcCodes` | string | If this has a CompleteProcedure trigger, this is a comma-delimited list of codes that will trigger the action |
-| `AutoAction` | [AutomationAction](enums.md#automationaction) | **required** · The action taken as a result of the trigger. To get more than one action, create multiple automation entries |
-| `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum. If the action is to print a sheet, then this tells which sheet to print. So it must be a custom sheet. Also, not that this organization does not allow passing parameters to the sheet such as which procedures were completed, or which appt was broken |
-| `CommType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Only used if action is CreateCommlog |
-| `MessageContent` | string | If a commlog action, then this is the text that goes in the commlog. If this is a ShowStatementNoteBold action, then this is the NoteBold. Might later be expanded to work with email or to use variables |
-| `AptStatus` | [ApptStatus](enums.md#apptstatus) | This column is not used anymore |
-| `AppointmentTypeNum` | integer (int64), or null | refers to `appointmenttype.AppointmentTypeNum` · FK to appointmenttype.AppointmentTypeNum |
-| `PatStatus` | [PatientStatus](enums.md#patientstatus) | - used to determine which status to change to for ChangePatientStatus automation actions. Should never be 'Deleted' |
-
 ### AutomationList
 
 | Field | Type | Notes |
@@ -741,12 +512,13 @@ Fields for a new Automation.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### AutomationUpdate
+### AutomationSave
 
-The Automation fields to change; fields left out keep their value.
+A automation as it is to be. A field left out keeps its value; on a new row it takes the program's default.
 
 | Field | Type | Notes |
 |---|---|---|
+| `AutomationNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
 | `Description` | string |  |
 | `Autotrigger` | [EnumAutomationTrigger](enums.md#enumautomationtrigger) | What triggers this automation |
 | `ProcCodes` | string | If this has a CompleteProcedure trigger, this is a comma-delimited list of codes that will trigger the action |
@@ -754,9 +526,30 @@ The Automation fields to change; fields left out keep their value.
 | `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum. If the action is to print a sheet, then this tells which sheet to print. So it must be a custom sheet. Also, not that this organization does not allow passing parameters to the sheet such as which procedures were completed, or which appt was broken |
 | `CommType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Only used if action is CreateCommlog |
 | `MessageContent` | string | If a commlog action, then this is the text that goes in the commlog. If this is a ShowStatementNoteBold action, then this is the NoteBold. Might later be expanded to work with email or to use variables |
-| `AptStatus` | [ApptStatus](enums.md#apptstatus) | This column is not used anymore |
 | `AppointmentTypeNum` | integer (int64), or null | refers to `appointmenttype.AppointmentTypeNum` · FK to appointmenttype.AppointmentTypeNum |
 | `PatStatus` | [PatientStatus](enums.md#patientstatus) | - used to determine which status to change to for ChangePatientStatus automation actions. Should never be 'Deleted' |
+| `Conditions` | array of [AutomationConditionSave](#automationconditionsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
+
+### AutomationConditionSave
+
+One row of `Conditions` as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `AutomationConditionNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `CompareField` | [AutoCondField](enums.md#autocondfield) |  |
+| `Comparison` | [AutoCondComparison](enums.md#autocondcomparison) | Not all comparisons are allowed with all data types |
+| `CompareString` | string |  |
+
+### AutomationWhole
+
+A automation, with the rows below it.
+
+All of: [Automation](#automation), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Conditions` | array of [AutomationCondition](#automationcondition) | By `AutomationConditionNum`. |
 
 ### NextLink
 

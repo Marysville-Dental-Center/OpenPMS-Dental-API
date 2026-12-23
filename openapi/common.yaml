@@ -113,6 +113,12 @@ components:
             For `409` with `code` `in_use` (a record that cannot be deleted because others use it): how many records use it.
             `detail` and `references` name the first of them, as many as the Open PMS program lists. Added 2026-12-22
             within `v1`.
+        Reason:
+          type: string
+          description: >-
+            For `409` with `code` `confirm_required`: which question `detail` asks, for example `definition_in_use`. The client asks the
+            user and, on yes, sends the same request again with it in `Confirm`. Nothing was written. An operation that asks
+            this way names its reasons at `Confirm`. Added 2026-12-22 within `v1`.
         question:
           type: object
           description: >-

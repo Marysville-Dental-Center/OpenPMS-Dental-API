@@ -135,28 +135,6 @@ Operation: `listProcButtonItems` · since 1.0 · permission: any signed-in user
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
-### `POST /procbuttonitems`
-
-**Create a procedure button item.**
-
-Operation: `createProcButtonItem` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-
-Request body (`application/json`): [ProcButtonItemCreate](#procbuttonitemcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [ProcButtonItem](#procbuttonitem)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `GET /procbuttonitems/{ProcButtonItemNum}`
 
 **Get one procedure button item.**
@@ -173,51 +151,6 @@ Operation: `getProcButtonItem` · since 1.0 · permission: any signed-in user
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /procbuttonitems/{ProcButtonItemNum}`
-
-**Update a procedure button item: only the fields sent change.**
-
-Operation: `updateProcButtonItem` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ProcButtonItemNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-Request body (`application/json`): [ProcButtonItemUpdate](#procbuttonitemupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [ProcButtonItem](#procbuttonitem)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /procbuttonitems/{ProcButtonItemNum}`
-
-**Delete a procedure button item.**
-
-Operation: `deleteProcButtonItem` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ProcButtonItemNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /procbuttonquicks`
@@ -345,25 +278,78 @@ Operation: `listProcButtons` · since 1.0 · permission: any signed-in user
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
-### `POST /procbuttons`
+### `POST /procbuttons/Reorder`
 
-**Create a procedure button.**
+**Move procedure buttons in their list.**
 
-Operation: `createProcButton` · since 1.0 · permission: `Setup`
+Sets `ItemOrder`, the place, of each row sent; the others keep theirs. Everything is checked before the first write, and an error names its item by place (`Items[3].ProcButtonNum`). A row already at its place is not written. Emits the updated event for each row written.
+
+Operation: `reorderProcButtons` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): [ProcButtonCreate](#procbuttoncreate)
+Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `201` | Created. (application/json: [ProcButton](#procbutton)) |
+| `204` | Moved. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /procbuttons/Reset`
+
+**Replace every procedure button with the default ones.**
+
+As the program's Procedure Code Tools does: deletes every procedure button, quick button and button category (definitions of the category ProcButtonCats) and adds the default ones of the country's code set. A button is added when the practice has a code or a visible auto code of it, so reset the auto codes first (`resetAutoCodes`).
+
+Operation: `resetProcButtons` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /procbuttons/Save`
+
+**Save a procedure button with its rows.**
+
+A new button goes last; one moved to another category goes last there, unless its `ItemOrder` is sent too. An auto code with no items is refused. `ProcButtonNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getProcButtonWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
+
+Operation: `saveProcButton` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `ProcButtonNum` is 0 or left out. The save is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [ProcButtonSave](#procbuttonsave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The record as stored. (application/json: [ProcButtonWhole](#procbuttonwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -385,35 +371,11 @@ Operation: `getProcButton` · since 1.0 · permission: any signed-in user
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `PUT /procbuttons/{ProcButtonNum}`
-
-**Update a procedure button: only the fields sent change.**
-
-Operation: `updateProcButton` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `ProcButtonNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-Request body (`application/json`): [ProcButtonUpdate](#procbuttonupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [ProcButton](#procbutton)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `DELETE /procbuttons/{ProcButtonNum}`
 
 **Delete a procedure button.**
 
-Deletes the button with its items.
+Deletes the button with its items and their visits. Its rows go with it. `If-Match` is the `ETag` of `getProcButtonWhole` or of the procedure button alone.
 
 Operation: `deleteProcButton` · since 1.0 · permission: `Setup`
 
@@ -430,6 +392,26 @@ Operation: `deleteProcButton` · since 1.0 · permission: `Setup`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /procbuttons/{ProcButtonNum}/Whole`
+
+**Get one procedure button with its rows.**
+
+The procedure button and every row it is saved with; its `ETag` is what `saveProcButton` takes.
+
+Operation: `getProcButtonWhole` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ProcButtonNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The record with its rows. (application/json: [ProcButtonWhole](#procbuttonwhole)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /proccodenotes`
@@ -504,6 +486,7 @@ Operation: `updateProcCodeNote` · since 1.0 · permission: `ProcCodeEdit`
 |---|---|---|---|
 | `ProcCodeNoteNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ProcCodeNoteUpdate](#proccodenoteupdate)
 
@@ -690,28 +673,6 @@ Operation: `listRxAlerts` · since 1.0 · permission: any signed-in user
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
-### `POST /rxalerts`
-
-**Create a prescription alert.**
-
-Operation: `createRxAlert` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-
-Request body (`application/json`): [RxAlertCreate](#rxalertcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [RxAlert](#rxalert)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `GET /rxalerts/{RxAlertNum}`
 
 **Get one prescription alert.**
@@ -728,51 +689,6 @@ Operation: `getRxAlert` · since 1.0 · permission: any signed-in user
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
-| `default` | An error. |
-
-### `PUT /rxalerts/{RxAlertNum}`
-
-**Update a prescription alert: only the fields sent change.**
-
-Operation: `updateRxAlert` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `RxAlertNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-Request body (`application/json`): [RxAlertUpdate](#rxalertupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [RxAlert](#rxalert)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
-### `DELETE /rxalerts/{RxAlertNum}`
-
-**Delete a prescription alert.**
-
-Operation: `deleteRxAlert` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `RxAlertNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-| Response | Meaning |
-|---|---|
-| `204` | Deleted. |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /rxdefs`
@@ -796,33 +712,11 @@ Operation: `listRxDefs` · since 1.0 · permission: any signed-in user
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
-### `POST /rxdefs`
-
-**Create a prescription template.**
-
-Operation: `createRxDef` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-
-Request body (`application/json`): [RxDefCreate](#rxdefcreate)
-
-| Response | Meaning |
-|---|---|
-| `201` | Created. (application/json: [RxDef](#rxdef)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `POST /rxdefs/Merge`
 
-**Merge two prescription templates.**
+**Merge prescription templates into one.**
 
-Moves the alerts of `RxDefNumFrom` to `RxDefNumInto` and deletes `RxDefNumFrom`. Entered in the security log.
+Moves the alerts of every template named by `RxDefNumsFrom` (or the one of `RxDefNumFrom`) to `RxDefNumInto` and deletes them. Each is entered in the security log.
 
 Operation: `mergeRxDefs` · since 1.0 · permission: `RxMerge`
 
@@ -840,6 +734,33 @@ Request body (`application/json`): object
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /rxdefs/Save`
+
+**Save a prescription template with its rows.**
+
+`RxDefNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getRxDefWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
+
+Operation: `saveRxDef` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `RxDefNum` is 0 or left out. The save is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [RxDefSave](#rxdefsave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The record as stored. (application/json: [RxDefWhole](#rxdefwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -861,35 +782,11 @@ Operation: `getRxDef` · since 1.0 · permission: any signed-in user
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
-### `PUT /rxdefs/{RxDefNum}`
-
-**Update a prescription template: only the fields sent change.**
-
-Operation: `updateRxDef` · since 1.0 · permission: `Setup`
-
-| Parameter | In | Type | Notes |
-|---|---|---|---|
-| `RxDefNum` | path | integer (int64) | **required** ·  |
-| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-
-Request body (`application/json`): [RxDefUpdate](#rxdefupdate)
-
-| Response | Meaning |
-|---|---|
-| `200` | The updated item. (application/json: [RxDef](#rxdef)) |
-| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
-| `401` | No valid client certificate or token, or the token belongs to another certificate. |
-| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `404` | No such object, or not visible to this caller. |
-| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
-
 ### `DELETE /rxdefs/{RxDefNum}`
 
 **Delete a prescription template.**
 
-Deletes the template with its alerts.
+Deletes the template with its alerts. Its rows go with it. `If-Match` is the `ETag` of `getRxDefWhole` or of the prescription template alone.
 
 Operation: `deleteRxDef` · since 1.0 · permission: `Setup`
 
@@ -906,6 +803,26 @@ Operation: `deleteRxDef` · since 1.0 · permission: `Setup`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /rxdefs/{RxDefNum}/Whole`
+
+**Get one prescription template with its rows.**
+
+The prescription template and every row it is saved with; its `ETag` is what `saveRxDef` takes.
+
+Operation: `getRxDefWhole` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `RxDefNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The record with its rows. (application/json: [RxDefWhole](#rxdefwhole)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ## Schemas
@@ -966,21 +883,9 @@ A button in the Chart module, in a category (a definition), that charts the proc
 | `ButtonImage` | string | The button's picture, a base64-encoded image; empty for none. |
 | `IsMultiVisit` | boolean | Only useful for procedure buttons which cause more than one procedure to be charted. Example: Crown (D code) and Delivery (N code). Causes the procedures generated by this procedure button to be grouped using links in the procmultivisit table |
 
-### ProcButtonCreate
-
-Fields for a new ProcButton.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Description` | string | **required** · The text to show on the button |
-| `ItemOrder` | integer (int32) | Order that they will show in the Chart module |
-| `Category` | integer (int64), or null | **required** · refers to `definition.DefNum` · FK to definition.DefNum |
-| `ButtonImage` | string | The button's picture, a base64-encoded image; empty for none. |
-| `IsMultiVisit` | boolean | Only useful for procedure buttons which cause more than one procedure to be charted. Example: Crown (D code) and Delivery (N code). Causes the procedures generated by this procedure button to be grouped using links in the procmultivisit table |
-
 ### ProcButtonItem
 
-One procedure code (`CodeNum`) or auto code (`AutoCodeNum`) a procedure button charts, in `ItemOrder`; exactly one of the two is set.
+One procedure code (`CodeNum`) or auto code (`AutoCodeNum`) a procedure button charts, in `ItemOrder`; exactly one of the two is set. Written with its button (`saveProcButton`).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -992,17 +897,6 @@ One procedure code (`CodeNum`) or auto code (`AutoCodeNum`) a procedure button c
 
 Never returned: `OldCode`.
 
-### ProcButtonItemCreate
-
-Fields for a new ProcButtonItem.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ProcButtonNum` | integer (int64), or null | **required** · refers to `procbutton.ProcButtonNum` · FK to procbutton.ProcButtonNum |
-| `AutoCodeNum` | integer (int64), or null | refers to `autocode.AutoCodeNum` · FK to autocode.AutoCodeNum. 0 if this is a procedure code |
-| `CodeNum` | integer (int64), or null | refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum. 0 if this is an autocode |
-| `ItemOrder` | integer (int64) | Unusual ItemOrder column. Set implicitly based on the order procedures were added to the procedure button. This should prevent "random" ordered procedures on buttons with multiple procedures |
-
 ### ProcButtonItemList
 
 | Field | Type | Notes |
@@ -1010,17 +904,6 @@ Fields for a new ProcButtonItem.
 | `Items` | array of [ProcButtonItem](#procbuttonitem) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### ProcButtonItemUpdate
-
-The ProcButtonItem fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `ProcButtonNum` | integer (int64), or null | refers to `procbutton.ProcButtonNum` · FK to procbutton.ProcButtonNum |
-| `AutoCodeNum` | integer (int64), or null | refers to `autocode.AutoCodeNum` · FK to autocode.AutoCodeNum. 0 if this is a procedure code |
-| `CodeNum` | integer (int64), or null | refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum. 0 if this is an autocode |
-| `ItemOrder` | integer (int64) | Unusual ItemOrder column. Set implicitly based on the order procedures were added to the procedure button. This should prevent "random" ordered procedures on buttons with multiple procedures |
 
 ### ProcButtonList
 
@@ -1078,17 +961,31 @@ The ProcButtonQuick fields to change; fields left out keep their value.
 | `ItemOrder` | integer (int32) | Items within each row are sorted using item order. Smallest item order will be drawn on the left |
 | `IsLabel` | boolean | If true, this "button" will be displayed as a label |
 
-### ProcButtonUpdate
+### ProcButtonSave
 
-The ProcButton fields to change; fields left out keep their value.
+A procedure button as it is to be. A field left out keeps its value; on a new row it takes the program's default.
 
 | Field | Type | Notes |
 |---|---|---|
+| `ProcButtonNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
 | `Description` | string | The text to show on the button |
 | `ItemOrder` | integer (int32) | Order that they will show in the Chart module |
 | `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
 | `ButtonImage` | string | The button's picture, a base64-encoded image; empty for none. |
 | `IsMultiVisit` | boolean | Only useful for procedure buttons which cause more than one procedure to be charted. Example: Crown (D code) and Delivery (N code). Causes the procedures generated by this procedure button to be grouped using links in the procmultivisit table |
+| `Codes` | array of object | **required** · Every procedure code the button is to chart, in order. |
+| `AutoCodeNums` | array of integer (int64) | **required** · Every auto code the button is to chart, in order. |
+
+### ProcButtonWhole
+
+A procedure button, with the rows below it.
+
+All of: [ProcButton](#procbutton), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Codes` | array of object | The procedure codes the button charts, in order. |
+| `AutoCodeNums` | array of integer (int64) | The auto codes the button charts, in order, after its codes. |
 
 ### ProcCodeNote
 
@@ -1113,7 +1010,7 @@ Fields for a new ProcCodeNote.
 | `ProvNum` | integer (int64), or null | **required** · refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `Note` | string | The note |
 | `ProcTime` | string | The time pattern in 5-minute increments, `X` for provider time and `/` for assistant time. |
-| `ProcStatus` | [ProcStat](enums.md#procstat) | Indicates which status the procedure has to be set to in order for this note to take affect. Should only ever be 1 (TP) or 2 (C). See procedurelog.ProcStatus for more info |
+| `ProcStatus` | [ProcStat](enums.md#procstat) | **required** · Indicates which status the procedure has to be set to in order for this note to take affect. Should only ever be 1 (TP) or 2 (C). See procedurelog.ProcStatus for more info |
 
 ### ProcCodeNoteList
 
@@ -1176,25 +1073,12 @@ The QuestionDef fields to change; fields left out keep their value.
 
 ### RxAlert
 
-An alert shown when a prescription template is used for a patient who has a problem (`DiseaseDefNum`), an allergy (`AllergyDefNum`) or a medication (`MedicationNum`); exactly one of the three is set.
+An alert shown when a prescription template is used for a patient who has a problem (`DiseaseDefNum`), an allergy (`AllergyDefNum`) or a medication (`MedicationNum`); exactly one of the three is set. Written with its template (`saveRxDef`).
 
 | Field | Type | Notes |
 |---|---|---|
 | `RxAlertNum` | integer (int64) | read-only · Primary key |
 | `RxDefNum` | integer (int64), or null | refers to `rxdef.RxDefNum` · FK to rxdef.RxDefNum. This alert is to be shown when user attempts to write an Rx for this RxDef |
-| `DiseaseDefNum` | integer (int64), or null | refers to `diseasedef.DiseaseDefNum` · A problem; the alert shows when the patient has it (a drug-problem interaction). Null unless this is a problem alert. |
-| `AllergyDefNum` | integer (int64), or null | refers to `allergydef.AllergyDefNum` · An allergy; the alert shows when the patient has it (a drug-allergy interaction). Null unless this is an allergy alert. |
-| `MedicationNum` | integer (int64), or null | refers to `medication.MedicationNum` · A medication; the alert shows when the patient takes it (a drug-drug interaction). Null unless this is a medication alert. |
-| `NotificationMsg` | string | This is typically blank, so a default message will be displayed by OD. But if this contains a message, then this message will be used instead |
-| `IsHighSignificance` | boolean | False by default. Set to true to flag the drug-drug or drug-allergy intervention as high significance |
-
-### RxAlertCreate
-
-Fields for a new RxAlert.
-
-| Field | Type | Notes |
-|---|---|---|
-| `RxDefNum` | integer (int64), or null | **required** · refers to `rxdef.RxDefNum` · FK to rxdef.RxDefNum. This alert is to be shown when user attempts to write an Rx for this RxDef |
 | `DiseaseDefNum` | integer (int64), or null | refers to `diseasedef.DiseaseDefNum` · A problem; the alert shows when the patient has it (a drug-problem interaction). Null unless this is a problem alert. |
 | `AllergyDefNum` | integer (int64), or null | refers to `allergydef.AllergyDefNum` · An allergy; the alert shows when the patient has it (a drug-allergy interaction). Null unless this is an allergy alert. |
 | `MedicationNum` | integer (int64), or null | refers to `medication.MedicationNum` · A medication; the alert shows when the patient takes it (a drug-drug interaction). Null unless this is a medication alert. |
@@ -1208,19 +1092,6 @@ Fields for a new RxAlert.
 | `Items` | array of [RxAlert](#rxalert) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
-
-### RxAlertUpdate
-
-The RxAlert fields to change; fields left out keep their value.
-
-| Field | Type | Notes |
-|---|---|---|
-| `RxDefNum` | integer (int64), or null | refers to `rxdef.RxDefNum` · FK to rxdef.RxDefNum. This alert is to be shown when user attempts to write an Rx for this RxDef |
-| `DiseaseDefNum` | integer (int64), or null | refers to `diseasedef.DiseaseDefNum` · A problem; the alert shows when the patient has it (a drug-problem interaction). Null unless this is a problem alert. |
-| `AllergyDefNum` | integer (int64), or null | refers to `allergydef.AllergyDefNum` · An allergy; the alert shows when the patient has it (a drug-allergy interaction). Null unless this is an allergy alert. |
-| `MedicationNum` | integer (int64), or null | refers to `medication.MedicationNum` · A medication; the alert shows when the patient takes it (a drug-drug interaction). Null unless this is a medication alert. |
-| `NotificationMsg` | string | This is typically blank, so a default message will be displayed by OD. But if this contains a message, then this message will be used instead |
-| `IsHighSignificance` | boolean | False by default. Set to true to flag the drug-drug or drug-allergy intervention as high significance |
 
 ### RxDef
 
@@ -1239,22 +1110,6 @@ A prescription template: drug, directions, quantity, refills, notes and the RxNo
 | `IsProcRequired` | boolean | If true will require procedure be attached to this prescription when printed. Usually true if IsControlled is true |
 | `PatientInstruction` | string | Directions intended for the patient |
 
-### RxDefCreate
-
-Fields for a new RxDef.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Drug` | string | **required** · The name of the drug |
-| `Sig` | string | Directions intended for the pharmacist |
-| `Disp` | string | Amount to dispense |
-| `Refills` | string | Number of refills |
-| `Notes` | string | Notes about this drug. Will not be copied to the rxpat |
-| `IsControlled` | boolean | Is a controlled substance. This will affect the way it prints |
-| `RxCui` | integer (int64) | RxNorm Code identifier. Copied down into medicationpat.RxCui (medical order) when a prescription is written |
-| `IsProcRequired` | boolean | If true will require procedure be attached to this prescription when printed. Usually true if IsControlled is true |
-| `PatientInstruction` | string | Directions intended for the patient |
-
 ### RxDefList
 
 | Field | Type | Notes |
@@ -1263,12 +1118,13 @@ Fields for a new RxDef.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
-### RxDefUpdate
+### RxDefSave
 
-The RxDef fields to change; fields left out keep their value.
+A prescription template as it is to be. A field left out keeps its value; on a new row it takes the program's default.
 
 | Field | Type | Notes |
 |---|---|---|
+| `RxDefNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
 | `Drug` | string | The name of the drug |
 | `Sig` | string | Directions intended for the pharmacist |
 | `Disp` | string | Amount to dispense |
@@ -1278,6 +1134,30 @@ The RxDef fields to change; fields left out keep their value.
 | `RxCui` | integer (int64) | RxNorm Code identifier. Copied down into medicationpat.RxCui (medical order) when a prescription is written |
 | `IsProcRequired` | boolean | If true will require procedure be attached to this prescription when printed. Usually true if IsControlled is true |
 | `PatientInstruction` | string | Directions intended for the patient |
+| `Alerts` | array of [RxAlertSave](#rxalertsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
+
+### RxAlertSave
+
+One row of `Alerts` as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `RxAlertNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `DiseaseDefNum` | integer (int64), or null | refers to `diseasedef.DiseaseDefNum` · A problem; the alert shows when the patient has it (a drug-problem interaction). Null unless this is a problem alert. |
+| `AllergyDefNum` | integer (int64), or null | refers to `allergydef.AllergyDefNum` · An allergy; the alert shows when the patient has it (a drug-allergy interaction). Null unless this is an allergy alert. |
+| `MedicationNum` | integer (int64), or null | refers to `medication.MedicationNum` · A medication; the alert shows when the patient takes it (a drug-drug interaction). Null unless this is a medication alert. |
+| `NotificationMsg` | string | This is typically blank, so a default message will be displayed by OD. But if this contains a message, then this message will be used instead |
+| `IsHighSignificance` | boolean | False by default. Set to true to flag the drug-drug or drug-allergy intervention as high significance |
+
+### RxDefWhole
+
+A prescription template, with the rows below it.
+
+All of: [RxDef](#rxdef), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Alerts` | array of [RxAlert](#rxalert) | By `RxAlertNum`. |
 
 ### ServerDateTime
 
