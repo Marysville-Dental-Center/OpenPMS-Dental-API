@@ -83447,6 +83447,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - TPModule
+      - ChartModule
       parameters:
       - $ref: '#/components/parameters/Offset'
       - $ref: '#/components/parameters/Limit'
@@ -83814,6 +83815,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - TPModule
+      - ChartModule
       responses:
         '200':
           description: The item.
@@ -84021,7 +84023,8 @@ paths:
         nothing is saved (409 `plan_changed`), so a patient never signs amounts other than those shown. A client that works
         the amounts out itself sends the rows it shows (`Rows`), and they are saved in that order: the description, amounts
         and names as sent, the tooth, surface and code from the procedure as it is now, and the priority from the plan (none
-        for a procedure no longer on it). Such a row may be of a procedure completed meanwhile, but only of this patient.'
+        for a procedure no longer on it). Such a row may be of a procedure completed or deleted meanwhile, but only of this
+        patient.'
       parameters:
       - name: TreatPlanNum
         in: path
@@ -84040,7 +84043,7 @@ paths:
               properties:
                 Heading:
                   type: string
-                  description: The source plan's heading if left out.
+                  description: Stored as sent; not blank. The source plan's heading if left out.
                 UserNumPresenter:
                   type:
                   - integer
@@ -84112,14 +84115,18 @@ paths:
 
         A client with a signature window sends the boxes it saves, `Patient`, `Practice` or both, in place of `Signer` and
         its fields: a box left out is not touched. When a typed name changes, a signature not made again is stored again so
-        that it stays valid; one from a signature pad cannot be (409 `other_signature_topaz`). A box that the practice''s
-        sheet restricts to providers needs a user who is one, and an electronic signature a box that allows it. Another person
-        signs with their own session. `ExpectedKeyText` and an `If-Match` make sure that the plan is as the window read it.
-        A copy that cannot be stored never undoes the signature; the answer''s `ArchiveProblem` says so. Nor does a choice
-        that cannot be completed: the answer is still 200, with what was done, and `ChoiceProblem` says what is left. When
-        only the plan it was saved from is not active, make that one active (`saveTreatPlanEdit` with `MakeActive`). When
-        other open plans are not declined, clear the signature (`updateTreatPlan` with `ClearSignatures`) and have the patient
-        sign again: the new signature does what is left. No other operation declines a plan.'
+        that it stays valid; one from a signature pad the client sends again (`Topaz` with `StoredAgain`), else 409 `other_signature_topaz`.
+        A box that the practice''s sheet (that of `ClinicNum`) restricts to providers needs a signer who is one, and an electronic
+        signature a box that allows it. Another person than the signed-in user signs with their own session: `Openpms-Signer`
+        for the patient''s box, `Openpms-Signer2` for the practice''s. The permission and the security log''s user stay the
+        signed-in user''s, and the log names who signed. Neither header goes with `Signer`. A box signed, cleared or given
+        another name whose signature is then there gives a new archived copy. `ExpectedKeyText` and an `If-Match` make sure
+        that the plan is as the window read it. A copy that cannot be stored never undoes the signature; the answer''s `ArchiveProblem`
+        says so. Nor does a choice that cannot be completed: the answer is still 200, with what was done, and `ChoiceProblem`
+        says what is left. When only the plan it was saved from is not active, make that one active (`saveTreatPlanEdit` with
+        `MakeActive`). When other open plans are not declined, clear the signature (`updateTreatPlan` with `ClearSignatures`)
+        and have the patient sign again: the new signature does what is left. No other operation declines a plan.'
+      x-signer: 2
       parameters:
       - name: TreatPlanNum
         in: path
@@ -84129,6 +84136,8 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Signer'
+      - $ref: '#/components/parameters/Signer2'
       - name: If-Match
         in: header
         required: false
@@ -195975,7 +195984,17 @@ components:
         Digital:
           type: boolean
           default: false
-          description: 'An electronic signature of the signed-in user: the server writes who and when.'
+          description: 'An electronic signature of who signs: the server writes who and when.'
+        DigitalAt:
+          type: string
+          format: date-time
+          description: 'With `Digital`, when the button was pressed, as the signature and the client''s own copy show it:
+            today, and not ahead of the server''s clock. The time of the save when left out.'
+        SignerByDomain:
+          type: boolean
+          default: false
+          description: The other person of this box's signer header signed in with a domain account; the security log says
+            so.
         Topaz:
           type: object
           description: A signature pad's own encrypted text, which the server cannot open.
@@ -195992,6 +196011,11 @@ components:
               type: string
               description: The 16 characters the pad encrypted with, in base 64. They must be those of the plan as this call
                 leaves it (409 `plan_changed`).
+            StoredAgain:
+              type: boolean
+              default: false
+              description: 'The box''s own signature, not a new one: the client could read it and encrypted it again because
+                a typed name changed. The box keeps its date. Only where a pad''s signature is stored.'
         Clear:
           type: boolean
           default: false
@@ -196044,6 +196068,12 @@ components:
           type: string
           description: 'The 16 characters the plan as the client read it is bound to, in base 64: when they are no longer
             the plan''s, 409 `plan_changed`.'
+        ClinicNum:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The clinic the user works in, whose treatment plan sheet has the boxes' rules (0 the practice's); one
+            the user may see. The patient's when left out. Not with `Signer`.
         Pdf:
           type: string
           format: byte
@@ -203204,21 +203234,25 @@ x-events:
   Description: A treatment plan was created.
   Permission:
   - TPModule
+  - ChartModule
 - Type: treatplan.updated
   Resource: /treatplans
   Description: A treatment plan was updated.
   Permission:
   - TPModule
+  - ChartModule
 - Type: treatplan.deleted
   Resource: /treatplans
   Description: A treatment plan was deleted.
   Permission:
   - TPModule
+  - ChartModule
 - Type: treatplan.signed
   Resource: /treatplans
   Description: A saved treatment plan was signed or its signature cleared.
   Permission:
   - TPModule
+  - ChartModule
 - Type: proctp.created
   Resource: /proctps
   Description: A saved treatment plan row was created.
