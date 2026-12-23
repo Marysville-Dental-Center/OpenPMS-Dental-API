@@ -580,6 +580,33 @@ Request body (`application/json`): [ProcedureCodeCreate](#procedurecodecreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /procedurecodes/ApplyImport`
+
+**Apply an import of procedure codes from a file.**
+
+The client reads the file, compares it with the practice's codes and sends what to add and what to change; the file itself is not sent. `Source` says which of the program's imports it is. `Cdt` and `Cda`: Procedure Code Tools' import of a licensed code file; `Cdt` takes only codes of `D` and four digits, and `Cda` only adds. `Other`: Other Procedure Codes, for the code system in `OtherCodeSystem`. `Xml`: a procedure code list in the format the program exports; it only adds.
+Every row is checked before anything is written: one that cannot be saved refuses the whole import with 400, and the errors name each such row. A code that is already there is not added again and counts in `CountSkipped`, so an import that broke off can be sent again. A category that is missing is made. Each code added or changed is entered in the security log, and the import. With nothing in `Adds` and `Changes` nothing is written; `Xml` still enters the import. Fees are not touched.
+Needs `SecurityAdmin` and `ProcCodeEdit`, or for `Xml` `DefEdit` alone.
+
+Operation: `applyProcedureCodeImport` · since 1.0 · permission: `ProcCodeEdit` or `DefEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [ProcedureCodeImport](#procedurecodeimport)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ProcedureCodeImportResult](#procedurecodeimportresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /procedurecodes/ClearTCodes`
 
 **Delete the unused codes that start with T, and put the others away.**
@@ -2610,6 +2637,51 @@ Fields for a new ProcedureCode.
 | `PaintText` | string | The text to draw on the tooth for paint type Text |
 | `AreaAlsoToothRange` | boolean | This is an adjunct to TreatArea. If Quad or Arch, then this allows users to also specify a tooth or tooth range. Required by some insurance |
 | `DiagnosticCodes` | string | Text to store up to 4 ICD-10 codes. Codes are comma-separated with no whitespace. Used to set the default DiagnosticCode, DiagnosticCode2, DiagnosticCode3, and DiagnosticCode4 fields for new procedures linked to the procedure code. When this field is not empty or null, it will override the ICD9DefaultForNewProcs preference. Example: M26.31,K08.401,K02.51 |
+
+### ProcedureCodeImport
+
+| Field | Type | Notes |
+|---|---|---|
+| `Source` | [ProcedureCodeImportSource](enums.md#procedurecodeimportsource) | **required** |
+| `OtherCodeSystem` | [ProcedureCodeImportSystem](enums.md#procedurecodeimportsystem) | Required with `Other`, and only for it. |
+| `Updates` | array of [ProcedureCodeImportField](enums.md#procedurecodeimportfield) | Only with `Other`, the fields of existing codes the user chose to update; `Changes` may set no other. Required with the system `Cda`. |
+| `Adds` | array of [ProcedureCodeImportAdd](#procedurecodeimportadd) |  |
+| `Changes` | array of [ProcedureCodeImportChange](#procedurecodeimportchange) | Only with `Cdt` and `Other`; each code once. |
+| `CountSkipped` | integer | With `Other`, for the security log: codes of the file that are there and stay as they are. |
+| `CountNotFound` | integer | With `Other`, for the security log: codes of the file that are not there and are not added. |
+| `CountRefused` | integer | With `Other`, for the security log: rows of the file that could not be read. |
+
+### ProcedureCodeImportAdd
+
+| Field | Type | Notes |
+|---|---|---|
+| `CategoryName` | string | The procedure code category, by its exact name. Blank: `Imported Codes` with `Cdt` and `Cda`, the first category of the list with `Xml`. Not taken with `Other`, whose code system decides. |
+| `Code` | [ProcedureCode](#procedurecode) | **required** · The new code's fields, as `createProcedureCode` takes them. `ProcCat` and `ProvNumDefault` are not used: the category is `CategoryName`, and an imported code has no provider. Only `ProcCode` is required, and with `Other` the description; there the abbreviation is the code itself when blank. A `Ramq` code ends in `R`. |
+
+### ProcedureCodeImportChange
+
+What changes of a code; a field left out or blank stays.
+
+| Field | Type | Notes |
+|---|---|---|
+| `CodeNum` | integer (int64) | **required** |
+| `Descript` | string |  |
+| `AbbrDesc` | string | With `Cdt` only filled in where the code has none. |
+| `TreatArea` | [TreatmentArea](enums.md#treatmentarea) | Only with `Other`. |
+| `PaintType` | [ToothPaintingType](enums.md#toothpaintingtype) | Only with `Other`. |
+| `MoveToObsolete` | boolean | Only with `Cdt`: the code set removed the code. It moves to the category `Obsolete`, made when missing and hidden. |
+
+### ProcedureCodeImportResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `CountAdded` | integer | **required** |
+| `CountUpdated` | integer | **required** · Codes with a changed field; a move to `Obsolete` alone is not counted. |
+| `CountDescriptionsUpdated` | integer | **required** |
+| `CountAbbrsFilled` | integer | **required** · Abbreviations changed. |
+| `CountMovedToObsolete` | integer | **required** |
+| `CountSkipped` | integer | **required** · The `CountSkipped` sent, and the codes of `Adds` that were there already. |
+| `CategoriesCreated` | array of string | **required** |
 
 ### ProcedureCodeList
 

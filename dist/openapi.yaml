@@ -55077,6 +55077,58 @@ paths:
         with `PaintType` `Text` or `TextBelow`; `AreaAlsoToothRange` is kept only with a quadrant or arch treatment area.
         `MedicalCode` and `SubstitutionCode` name existing codes. `DiagnosticCodes` holds up to four ICD-10 codes, comma-separated;
         one the practice''s list does not hold is taken. Fees are set in `fees`.'
+  /procedurecodes/ApplyImport:
+    post:
+      operationId: applyProcedureCodeImport
+      summary: Apply an import of procedure codes from a file.
+      tags:
+      - Procedures
+      x-since: '1.0'
+      x-permission:
+      - ProcCodeEdit
+      - DefEdit
+      description: 'The client reads the file, compares it with the practice''s codes and sends what to add and what to change;
+        the file itself is not sent. `Source` says which of the program''s imports it is. `Cdt` and `Cda`: Procedure Code
+        Tools'' import of a licensed code file; `Cdt` takes only codes of `D` and four digits, and `Cda` only adds. `Other`:
+        Other Procedure Codes, for the code system in `OtherCodeSystem`. `Xml`: a procedure code list in the format the program
+        exports; it only adds.
+
+        Every row is checked before anything is written: one that cannot be saved refuses the whole import with 400, and the
+        errors name each such row. A code that is already there is not added again and counts in `CountSkipped`, so an import
+        that broke off can be sent again. A category that is missing is made. Each code added or changed is entered in the
+        security log, and the import. With nothing in `Adds` and `Changes` nothing is written; `Xml` still enters the import.
+        Fees are not touched.
+
+        Needs `SecurityAdmin` and `ProcCodeEdit`, or for `Xml` `DefEdit` alone.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProcedureCodeImport'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProcedureCodeImportResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /procedurecodes/ClearTCodes:
     post:
       operationId: clearTCodes
@@ -162845,6 +162897,156 @@ components:
       - Descript
       - AbbrDesc
       - ProcCat
+    ProcedureCodeImport:
+      type: object
+      required:
+      - Source
+      properties:
+        Source:
+          $ref: '#/components/schemas/ProcedureCodeImportSource'
+        OtherCodeSystem:
+          description: Required with `Other`, and only for it.
+          allOf:
+          - $ref: '#/components/schemas/ProcedureCodeImportSystem'
+        Updates:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProcedureCodeImportField'
+          description: Only with `Other`, the fields of existing codes the user chose to update; `Changes` may set no other.
+            Required with the system `Cda`.
+        Adds:
+          type: array
+          maxItems: 10000
+          items:
+            $ref: '#/components/schemas/ProcedureCodeImportAdd'
+        Changes:
+          type: array
+          maxItems: 10000
+          items:
+            $ref: '#/components/schemas/ProcedureCodeImportChange'
+          description: Only with `Cdt` and `Other`; each code once.
+        CountSkipped:
+          type: integer
+          minimum: 0
+          default: 0
+          description: 'With `Other`, for the security log: codes of the file that are there and stay as they are.'
+        CountNotFound:
+          type: integer
+          minimum: 0
+          default: 0
+          description: 'With `Other`, for the security log: codes of the file that are not there and are not added.'
+        CountRefused:
+          type: integer
+          minimum: 0
+          default: 0
+          description: 'With `Other`, for the security log: rows of the file that could not be read.'
+      x-core: true
+    ProcedureCodeImportAdd:
+      type: object
+      required:
+      - Code
+      properties:
+        CategoryName:
+          type: string
+          maxLength: 255
+          description: 'The procedure code category, by its exact name. Blank: `Imported Codes` with `Cdt` and `Cda`, the
+            first category of the list with `Xml`. Not taken with `Other`, whose code system decides.'
+        Code:
+          description: 'The new code''s fields, as `createProcedureCode` takes them. `ProcCat` and `ProvNumDefault` are not
+            used: the category is `CategoryName`, and an imported code has no provider. Only `ProcCode` is required, and with
+            `Other` the description; there the abbreviation is the code itself when blank. A `Ramq` code ends in `R`.'
+          allOf:
+          - $ref: '#/components/schemas/ProcedureCode'
+      x-core: true
+    ProcedureCodeImportChange:
+      type: object
+      required:
+      - CodeNum
+      description: What changes of a code; a field left out or blank stays.
+      properties:
+        CodeNum:
+          type: integer
+          format: int64
+          minimum: 1
+        Descript:
+          type: string
+          maxLength: 255
+        AbbrDesc:
+          type: string
+          maxLength: 50
+          description: With `Cdt` only filled in where the code has none.
+        TreatArea:
+          description: Only with `Other`.
+          allOf:
+          - $ref: '#/components/schemas/TreatmentArea'
+        PaintType:
+          description: Only with `Other`.
+          allOf:
+          - $ref: '#/components/schemas/ToothPaintingType'
+        MoveToObsolete:
+          type: boolean
+          default: false
+          description: 'Only with `Cdt`: the code set removed the code. It moves to the category `Obsolete`, made when missing
+            and hidden.'
+      x-core: true
+    ProcedureCodeImportField:
+      type: string
+      enum:
+      - Descriptions
+      - Abbreviations
+      - TreatArea
+      - PaintType
+      x-core: true
+    ProcedureCodeImportResult:
+      type: object
+      required:
+      - CountAdded
+      - CountUpdated
+      - CountDescriptionsUpdated
+      - CountAbbrsFilled
+      - CountMovedToObsolete
+      - CountSkipped
+      - CategoriesCreated
+      properties:
+        CountAdded:
+          type: integer
+        CountUpdated:
+          type: integer
+          description: Codes with a changed field; a move to `Obsolete` alone is not counted.
+        CountDescriptionsUpdated:
+          type: integer
+        CountAbbrsFilled:
+          type: integer
+          description: Abbreviations changed.
+        CountMovedToObsolete:
+          type: integer
+        CountSkipped:
+          type: integer
+          description: The `CountSkipped` sent, and the codes of `Adds` that were there already.
+        CategoriesCreated:
+          type: array
+          items:
+            type: string
+      x-core: true
+    ProcedureCodeImportSource:
+      type: string
+      enum:
+      - Cdt
+      - Cda
+      - Other
+      - Xml
+      x-core: true
+    ProcedureCodeImportSystem:
+      type: string
+      description: A code system of Other Procedure Codes. New codes go in the category `CDHA`, `DAC` (both languages) or
+        `RAMQ`; `Cda` only changes codes that are there.
+      enum:
+      - Cdha
+      - DacEnglish
+      - DacFrench
+      - Ramq
+      - Cda
+      x-core: true
     ProcedureCodeList:
       type: object
       required:

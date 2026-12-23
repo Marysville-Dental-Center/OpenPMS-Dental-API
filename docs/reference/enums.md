@@ -5022,6 +5022,40 @@ Used for marking procedures on medical claims as 'Emergency' on the 1500 claim f
 | `Normal` | 0 |
 | `Emergency` | 1 |
 
+## ProcedureCodeImportField
+
+
+
+| Value | Stored as |
+|---|---|
+| `Descriptions` |  |
+| `Abbreviations` |  |
+| `TreatArea` |  |
+| `PaintType` |  |
+
+## ProcedureCodeImportSource
+
+
+
+| Value | Stored as |
+|---|---|
+| `Cdt` |  |
+| `Cda` |  |
+| `Other` |  |
+| `Xml` |  |
+
+## ProcedureCodeImportSystem
+
+A code system of Other Procedure Codes. New codes go in the category `CDHA`, `DAC` (both languages) or `RAMQ`; `Cda` only changes codes that are there.
+
+| Value | Stored as |
+|---|---|
+| `Cdha` |  |
+| `DacEnglish` |  |
+| `DacFrench` |  |
+| `Ramq` |  |
+| `Cda` |  |
+
 ## ProcessStat
 
 
