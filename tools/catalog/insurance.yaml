@@ -74,6 +74,42 @@ domains:
                 Create: {type: boolean, default: true, description: 'Whether to make the carrier when there is none.'}
             response: self
 
+          - name: Combine
+            scope: item
+            operationId: combineCarriers
+            summary: Combine carriers into this one.
+            description: >-
+              The insurance plans, blue book rows, transaction history, clearinghouse payer and automation conditions of the
+              carriers in `CarrierNums` become this carrier's, which also takes their `PreAuthCodes` it does not have; then
+              those carriers are deleted. Claims reach a carrier through their plan, so they follow. A carrier that something
+              still names is kept and answered in `Refused`. All carriers are checked before the first write; nothing is
+              estimated again. A combine that stopped is finished by sending it again. Emits `carrier.updated` for this one,
+              `carrier.deleted` for each of the others and one `insplan.updated` without a number.
+            permission: [InsCarrierCombine]
+            event: carrier.updated
+            request:
+              type: object
+              required: [CarrierNums]
+              properties:
+                CarrierNums: {type: array, minItems: 1, maxItems: 500, items: {type: integer, format: int64, minimum: 1}, description: 'The carriers that go; this one, when named, is left out.'}
+            response: CarrierCombineResult
+        schemas:
+          CarrierCombineResult:
+            type: object
+            required: [CarrierNum, DeletedCarrierNums, PlansMoved, Refused]
+            properties:
+              CarrierNum: {type: integer, format: int64}
+              DeletedCarrierNums: {type: array, items: {type: integer, format: int64}}
+              PlansMoved: {type: integer, description: 'How many insurance plans changed carrier.'}
+              Refused:
+                type: array
+                items:
+                  type: object
+                  required: [CarrierNum, Reason]
+                  properties:
+                    CarrierNum: {type: integer, format: int64}
+                    Reason: {type: string}
+
       - path: insplans
         table: InsPlan
         key: PlanNum
@@ -234,7 +270,163 @@ domains:
             event: insplan.updated
             request: {$ref: '#/components/schemas/InsPlanSubstitutionList'}
             response: InsPlanSubstitutionList
+          - name: Merge
+            scope: item
+            operationId: mergeInsPlans
+            summary: Merge insurance plans into this one.
+            description: >-
+              What refers to the plans in `PlanNums` (subscriptions, appointments, claims, procedures' estimates, transaction
+              history, payment plans, blue book rows, billing overrides this plan has none of its own for) refers to this plan
+              after, and those plans are deleted with their benefits and substitutions. This plan's own benefits count from then
+              on. Only one merge runs at a time. Question `blue_book_rows_deleted`: with the Blue Book on and a plan kept that is not
+              eligible for it, the merged plans' blue book rows are deleted. Estimates are not worked out again. A merge that
+              stopped keeps what it merged; sending it again does the rest. Emits `insplan.updated` for this plan and
+              `insplan.deleted` for each merged one.
+            permission: [InsPlanMerge]
+            event: insplan.updated
+            request:
+              type: object
+              required: [PlanNums]
+              properties:
+                PlanNums: {type: array, minItems: 1, maxItems: 500, items: {type: integer, format: int64, minimum: 1}, description: 'The plans that go; this one, when named, is left out.'}
+                Answers: {type: object, additionalProperties: {type: string, enum: ['Yes', 'No']}, description: 'The questions answered, by code.'}
+            response: InsPlanMergeResult
+          - name: MoveSubscribers
+            scope: item
+            operationId: moveInsPlanSubscribers
+            summary: Move all subscribers of this plan to another one.
+            description: >-
+              Every subscription of this plan gets a new one on `IntoPlanNum` (same subscriber, member ID and end date, no
+              notes), the coverage through the old one points at the new, without the patients' own benefits, and their treatment
+              planned procedures are estimated again. The old subscriptions stay, with their claims, on this plan, which is hidden
+              at the end. Refused with 409 (`in_use`), naming the patients as `references`, while a subscriber who is covered has a
+              claim for this plan dated today. It can take minutes: the answer is the run, read with `getInsPlanMoveRun` every second or
+              two. A plan already being moved, from or into, is refused with 409 (`already_running`, member `RunNum`). Started again
+              after a stop, it goes on with the subscriptions left.
+            permission: [InsPlanChangeSubsc]
+            event: insplan.updated
+            request:
+              type: object
+              required: [IntoPlanNum]
+              properties:
+                IntoPlanNum: {type: integer, format: int64, minimum: 1}
+            response: InsPlanMoveRun
+          - name: MoveRuns/{RunNum}
+            scope: collection
+            method: GET
+            operationId: getInsPlanMoveRun
+            summary: Get the progress of a move of subscribers.
+            permission: [InsPlanChangeSubsc]
+            path_params:
+              - {name: RunNum, description: 'The run `moveInsPlanSubscribers` answered.', schema: {type: integer, format: int64, minimum: 1}}
+            response: InsPlanMoveRun
+          - name: ChangeFeeSched
+            scope: collection
+            operationId: changeInsPlansFeeSched
+            summary: Give insurance plans a fee schedule.
+            description: >-
+              Check Insurance Plan Fees: the schedule goes where its type says (normal: the plan's schedule; out of network;
+              copay or fixed benefit: the copay schedule; manual blue book), on every plan of `PlanNums` that has another one.
+              `FeeSchedNum` `null` takes the schedule of `FeeSchedType` off. Refused with 400: a fixed benefit schedule for a plan
+              that is not a fixed benefit PPO plan, a copay one for a plan that is, and a manual blue book one while the Blue
+              Book is off. `IsBlueBookEnabled` is set too when sent; a plan it
+              is turned off for loses its blue book rows. Every plan is checked before the first write. Each change is in the plan's
+              edit log. Estimates are not worked out again. Emits one `insplan.updated` without a number.
+            permission: [InsPlanEdit]
+            event: insplan.updated
+            request:
+              type: object
+              required: [PlanNums, FeeSchedType]
+              properties:
+                PlanNums: {type: array, minItems: 1, maxItems: 20000, items: {type: integer, format: int64, minimum: 1}}
+                FeeSchedType: {$ref: '#/components/schemas/FeeScheduleType'}
+                FeeSchedNum: {type: [integer, "null"], format: int64, description: 'One of that type.'}
+                IsBlueBookEnabled: {type: [boolean, "null"], description: 'Left out: not changed.'}
+            response: InsPlanCount
+          - name: ChangePlanType
+            scope: collection
+            operationId: changeInsPlansPlanType
+            summary: Change the type of insurance plans.
+            description: >-
+              Check Insurance Plan Fees' other change, on every plan of `PlanNums` that has another type. From a percentage type to
+              `f` (flat copay) or `c` (capitation) the plan's percentages above 0 are deleted first, which those types do not
+              use. The plan uses the Blue Book after only when it becomes category percentage and the Blue Book is on; else its
+              blue book rows are deleted. Each change is in the plan's edit log. Refused with 409 when a plan is gone. Emits
+              one `insplan.updated` without a number.
+            permission: [InsPlanEdit]
+            event: insplan.updated
+            request:
+              type: object
+              required: [PlanNums, PlanType]
+              properties:
+                PlanNums: {type: array, minItems: 1, maxItems: 20000, items: {type: integer, format: int64, minimum: 1}}
+                PlanType: {type: string, enum: ['', p, f, c], description: 'As `InsPlan.PlanType`.'}
+            response: InsPlanCount
+          - name: SetAll
+            scope: collection
+            operationId: setAllInsPlans
+            summary: Set one of the practice's plan defaults on every plan.
+            description: >-
+              For the family preferences and the plan type maintenance tool: exactly one of the fields, on every plan that has another value.
+              `PlanType` `p` makes the category percentage plans PPO percentage (their blue book rows are deleted), `""` the other
+              way round; other types keep theirs. Each change is
+              in the plan's edit log. Estimates are not worked out again. Emits one `insplan.updated` without a number.
+            permission: [Setup]
+            event: insplan.updated
+            request:
+              type: object
+              properties:
+                ClaimsUseUCR: {type: boolean, description: 'Only `true`: claims show the office fee.'}
+                CobRule: {type: string, enum: [Basic, Standard, CarveOut, SecondaryMedicaid], description: 'How secondary benefits are worked out.'}
+                PlanType: {type: string, enum: ['', p]}
+            response: InsPlanCount
+          - name: HideUnused
+            scope: collection
+            operationId: hideUnusedInsPlans
+            summary: Hide the insurance plans nobody is subscribed to.
+            description: >-
+              Hides every plan without a subscription. Each is in the plan's edit log. Emits one `insplan.updated` without a number.
+            permission: [InsPlanEdit]
+            event: insplan.updated
+            response: InsPlanCount
         schemas:
+          InsPlanCount:
+            type: object
+            required: [Count]
+            properties:
+              Count: {type: integer, description: 'How many insurance plans (or subscriptions) changed.'}
+          InsPlanMergeResult:
+            type: object
+            required: [PlanNum, MergedPlanNums, Refused]
+            properties:
+              PlanNum: {type: integer, format: int64}
+              MergedPlanNums: {type: array, items: {type: integer, format: int64}, description: 'The plans merged into it and deleted.'}
+              Refused:
+                type: array
+                description: Plans whose references moved but which could not be deleted, because something new refers to them.
+                items:
+                  type: object
+                  required: [PlanNum, Reason]
+                  properties:
+                    PlanNum: {type: integer, format: int64}
+                    Reason: {type: string}
+          InsPlanMoveRun:
+            type: object
+            description: A move of subscribers that runs on its own, asked for until `State` is no longer `Running`.
+            required: [RunNum, State, Done, Total, SubscribersMoved, Message]
+            properties:
+              RunNum: {type: integer, format: int64}
+              State: {$ref: '#/components/schemas/InsRunState'}
+              Done: {type: integer, description: 'Subscriptions gone through.'}
+              Total: {type: integer}
+              SubscribersMoved: {type: integer, description: 'Those that covered someone, as the program counts them.'}
+              Message: {type: string, description: 'What stopped it, for `Failed` and `Interrupted`; else empty.'}
+          InsRunState:
+            type: string
+            enum: [Running, Done, Cancelled, Failed, Interrupted]
+            description: >-
+              `Cancelled` and `Failed` keep what was written until then. `Interrupted`: the server stopped while it ran; it is
+              not resumed, and starting it again goes on from what is there.
           InsPlanSubstitution:
             type: object
             required: [CodeNum, SubstitutionCode, SubstOnlyIf]
@@ -348,6 +540,41 @@ domains:
             subscription; the plan is kept. Refused with 409 (`in_use`) while a claim, a procedure's claim record that is more
             than an estimate, a transaction record or a payment plan refers to it.
 
+        actions:
+          - name: SetAllAssignBen
+            scope: collection
+            operationId: setAllInsSubsAssignBen
+            summary: Set the assignment of benefits of every subscription.
+            description: >-
+              For the family module's setup: `AssignBen` of every subscription that has the other value. Logged with the count.
+              Emits one `inssub.updated` without a number.
+            permission: [InsPlanChangeAssign]
+            event: inssub.updated
+            request:
+              type: object
+              required: [AssignBen]
+              properties:
+                AssignBen: {type: boolean}
+            response: InsPlanCount
+          - name: RepairPlan
+            scope: item
+            operationId: repairInsSubPlan
+            summary: Repair a subscription whose plan is gone.
+            description: >-
+              A client that finds a subscription naming no plan sends this instead of showing an error. With a plan: `Valid`,
+              nothing changes. Else the missing plan is taken off appointments, and the subscription is deleted with its
+              coverage (`Deleted`) unless something refers to it, when it is put on a plan of the carrier `UNKNOWN CARRIER`,
+              found or made (`BlankPlan`).
+            permission: []
+            response: InsSubRepair
+        schemas:
+          InsSubRepair:
+            type: object
+            required: [Result]
+            properties:
+              Result: {type: string, enum: [Valid, Deleted, BlankPlan]}
+              PlanNum: {type: [integer, "null"], format: int64, description: 'The plan it is on; `null` when it was deleted.'}
+
       - path: patplans
         table: PatPlan
         key: PatPlanNum
@@ -415,6 +642,74 @@ domains:
                 IsNewPlan: {type: boolean, default: false, description: 'The plan was made with the coverage.'}
             response: none
             response_description: Taken back.
+          - name: Cover
+            scope: collection
+            operationId: coverPatients
+            summary: Cover patients on one insurance, found or made.
+            description: >-
+              What importing insurance from a sheet and Add Many Patients write. The plan is `PlanNum`, or a new one of
+              `NewPlan` for the carrier `CarrierNum` or named by `CarrierName` and `CarrierPhone` (found by exactly those, else
+              made), with the practice's default type and benefits. The subscription is `InsSubNum`, the last the subscriber
+              has on that plan, or a new one with `SubscriberID`. Each patient of `Patients` is covered at `Ordinal`, in the
+              place of `ReplacesPatPlanNum` when sent; one already covered through the subscription is left out. Estimates,
+              `HasIns` and appointments follow, and a discount plan the patient had is dropped (see `dropDiscountPlanSub`).
+              Everything is checked before the first write. A new plan needs `InsPlanEdit` for a sheet. The client asks the user about
+              differences between a picked plan and the sheet before this.
+            permission: []
+            request:
+              type: object
+              required: [Source, Subscriber, Patients]
+              properties:
+                Source: {type: string, enum: [Sheet, AddFamily], description: '`AddFamily` gives a new plan the practice''s claim fee and coordination defaults too, and is logged once for the family.'}
+                PlanNum: {type: [integer, "null"], format: int64, description: 'The plan; `null` for a new one.'}
+                NewPlan:
+                  description: The new plan.
+                  oneOf:
+                    - {$ref: '#/components/schemas/CoverNewPlan'}
+                    - {type: 'null'}
+                Subscriber: {type: integer, format: int64, minimum: 1}
+                InsSubNum: {type: [integer, "null"], format: int64, description: 'A subscription of the subscriber to `PlanNum`.'}
+                SubscriberID: {type: string, maxLength: 255}
+                Patients:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items: {$ref: '#/components/schemas/CoverPatient'}
+            response: CoverResult
+          - name: CopyToClone
+            scope: collection
+            operationId: copyCoverageToClone
+            summary: Make a clone's coverage the same as the patient's.
+            description: >-
+              The insurance part of synchronizing a clone: coverage the patient does not have at a position is dropped, what is missing is
+              added, and `Ordinal`, `IsPending`, `Relationship` and `PatID` of the rest become the patient's. A coverage of the
+              clone's with a claim for its plan dated today is left as it is and answered in `Kept`. The clone's estimates and
+              `HasIns` follow when anything changed. `PatNumClone` must be a clone of `PatNum`, or the other way round (422).
+            permission: [PatientEdit]
+            request:
+              type: object
+              required: [PatNum, PatNumClone]
+              properties:
+                PatNum: {type: integer, format: int64, minimum: 1, description: 'Whose coverage is copied.'}
+                PatNumClone: {type: integer, format: int64, minimum: 1, description: 'Whose coverage changes.'}
+            response: CloneCoverageResult
+          - name: AddSuperFamilyPlan
+            scope: collection
+            operationId: addSuperFamilyInsurance
+            summary: Add the super family guarantor's primary insurance to a family.
+            description: >-
+              What the program offers when a family joins a super family (`SuperFamNewPatAddIns`): each member of `Guarantor`'s
+              family not yet covered by the super family guarantor's primary plan becomes a subscriber of it (`SubscriberID`
+              the member's `MedicaidID`), covered as `Self` after their other coverage. `PatNumsNeedingID` are the members added
+              without a member ID: the client opens Edit Insurance Plan for each. `Added` is empty when the super family's
+              guarantor has no coverage of their own.
+            permission: []
+            request:
+              type: object
+              required: [Guarantor]
+              properties:
+                Guarantor: {type: integer, format: int64, minimum: 1, description: 'The guarantor of the family that joins.'}
+            response: SuperFamilyInsurance
           - name: Summary
             scope: collection
             method: GET
@@ -432,6 +727,55 @@ domains:
               - {name: AsOf, description: 'The day whose benefit year is reported; today if left out.', schema: {type: string, format: date}}
             response: PatPlanSummary
         schemas:
+          CoverNewPlan:
+            type: object
+            properties:
+              CarrierNum: {type: [integer, "null"], format: int64}
+              CarrierName: {type: string, maxLength: 255}
+              CarrierPhone: {type: string, maxLength: 255}
+              EmployerName: {type: string, maxLength: 255, description: 'Found, else made.'}
+              GroupName: {type: string, maxLength: 50}
+              GroupNum: {type: string, maxLength: 25}
+          CoverPatient:
+            type: object
+            required: [PatNum, Relationship, Ordinal]
+            properties:
+              PatNum: {type: integer, format: int64, minimum: 1}
+              Relationship: {$ref: '#/components/schemas/Relat'}
+              Ordinal: {type: integer, minimum: 1, maximum: 255}
+              ReplacesPatPlanNum: {type: [integer, "null"], format: int64, description: 'The patient''s coverage dropped for it.'}
+          CoverResult:
+            type: object
+            required: [PlanNum, InsSubNum, PatPlanNums, IsPlanCreated, IsInsSubCreated, IsCarrierCreated]
+            properties:
+              CarrierNum: {type: integer, format: int64}
+              PlanNum: {type: integer, format: int64}
+              InsSubNum: {type: integer, format: int64}
+              PatPlanNums: {type: array, items: {type: integer, format: int64}, description: 'The coverage made.'}
+              IsCarrierCreated: {type: boolean}
+              IsPlanCreated: {type: boolean}
+              IsInsSubCreated: {type: boolean}
+          CloneCoverageResult:
+            type: object
+            required: [Changed, Lines, Kept]
+            properties:
+              Changed: {type: boolean}
+              Lines: {type: array, items: {type: string}, description: 'What was done, as the client lists it to staff.'}
+              Kept: {type: array, items: {type: integer, format: int64}, description: 'The clone''s coverage left because of a claim dated today.'}
+          SuperFamilyInsurance:
+            type: object
+            required: [Added, PatNumsNeedingID]
+            properties:
+              Added:
+                type: array
+                items:
+                  type: object
+                  required: [PatNum, PatPlanNum, InsSubNum]
+                  properties:
+                    PatNum: {type: integer, format: int64}
+                    PatPlanNum: {type: integer, format: int64}
+                    InsSubNum: {type: integer, format: int64}
+              PatNumsNeedingID: {type: array, items: {type: integer, format: int64}}
           PatPlanSummary:
             type: object
             required: [PatNum, Items]
@@ -565,7 +909,7 @@ domains:
           - DefNum
           - {name: SecDateTEdit, description: 'Only verifications changed at or after this time.', schema: {type: string, format: date-time}}
           - {name: VerifiedBefore, description: 'Only verifications last verified before this date (or never).', schema: {type: string, format: date}}
-        read_only: [VerifyType, FKey]
+        read_only: [VerifyType, FKey, DateLastVerified, DateTimeEntry, HoursAvailableForVerification]
         permissions: {read: [InsuranceVerification, InsPlanVerifyList], update: [InsuranceVerification]}
         descriptions:
           list: >-
@@ -574,16 +918,20 @@ domains:
             directly. `FKey` needs `VerifyType`.
           update: >-
             Assigns the verification (`UserNum`), sets its status (`DefNum`, an insurance-verification status
-            definition) or its note. To record that it was verified use `Verify`, which alone writes `insverifyhists`.
+            definition) or its note; `DateLastAssigned` becomes now when any of them changed. To record that it was verified use
+            `Verify`, which writes `insverifyhists` too.
         actions:
           - name: Verify
             scope: item
             method: POST
             summary: Record that the coverage or the plan's benefits were verified.
             description: >-
-              Sets `DateLastVerified` (today unless given), the status and note, and clears the assignment; a
-              history row is written to `insverifyhists`. Used by staff after a call or a check on the payer's site, and by
-              the workflow job that checks insurance before appointments when an eligibility reply settles it.
+              Writes a history row to `insverifyhists` with who had it, the status and the note (those sent, else the record's),
+              then clears the assignment, status and note and sets `DateLastVerified`: `DateLastVerified` when sent, today
+              otherwise, or the appointment's day when the practice dates verifications ahead
+              (`InsVerifyFutureDateBenefitYear` for a plan, `InsVerifyFutureDatePatEnrollmentYear` for a coverage). `AptNum` is
+              the appointment it was due for: with it the hours that were available to verify are recorded. Used by staff after a
+              call or a check on the payer's site.
             permission: [InsuranceVerification]
             event: insverify.verified
             event_description: A coverage or a plan's benefits were verified.
@@ -592,8 +940,38 @@ domains:
               properties:
                 DateLastVerified: {type: string, format: date, description: 'The day it was verified; today if left out.'}
                 DefNum: {type: [integer, "null"], format: int64, description: 'The status (an insurance-verification status definition).'}
-                Note: {type: string, description: 'What was found; replaces the note.'}
+                Note: {type: string, description: 'What was found, kept in the history row.'}
+                AptNum: {type: [integer, "null"], format: int64, description: 'The appointment that made it due (`listInsVerifyWorklist`).'}
             response: self
+          - name: Assign
+            scope: collection
+            operationId: assignInsVerifies
+            summary: Assign verifications, or set their status or note, together.
+            description: >-
+              Each field sent is written to every record of `InsVerifyNums`, and `DateLastAssigned` becomes now. All must exist
+              (409 otherwise, nothing written). Emits `insverify.updated` for each.
+            permission: [InsuranceVerification]
+            event: insverify.updated
+            request:
+              type: object
+              required: [InsVerifyNums]
+              properties:
+                InsVerifyNums: {type: array, minItems: 1, maxItems: 2000, items: {type: integer, format: int64, minimum: 1}}
+                UserNum: {type: [integer, "null"], format: int64, description: 'The user; 0 or `null` takes the assignment off. Left out: not changed.'}
+                DefNum: {type: [integer, "null"], format: int64, description: 'The status; 0 or `null` for none. Left out: not changed.'}
+                Note: {type: string, description: 'Replaces the note. Left out: not changed.'}
+            response: InsVerifyCount
+          - name: ClearExpired
+            scope: collection
+            operationId: clearExpiredInsVerifies
+            summary: Clear assignments that are more than 30 days old.
+            description: >-
+              As opening the verification list does: the user, status, note and assignment date of every record assigned more than
+              30 whole days ago go, unless a patient it concerns has a scheduled or complete appointment between today and the
+              end of the list's days. Emits one `insverify.updated` without a number when any was cleared.
+            permission: [InsuranceVerification]
+            event: insverify.updated
+            response: InsVerifyCount
           - name: Worklist
             scope: collection
             method: GET
@@ -614,6 +992,11 @@ domains:
               - DefNum
             response: InsVerifyWorklist
         schemas:
+          InsVerifyCount:
+            type: object
+            required: [Count]
+            properties:
+              Count: {type: integer}
           InsVerifyWorklist:
             type: object
             required: [Items, ServerDateTime]
@@ -3565,6 +3948,24 @@ domains:
             none.
           update: Plans are hidden (`IsHidden`) rather than deleted. The patients on the plan keep it when it is hidden.
 
+        actions:
+          - name: Merge
+            scope: item
+            operationId: mergeDiscountPlans
+            summary: Merge another discount plan into this one.
+            description: >-
+              The patients on `FromDiscountPlanNum` are on this plan after, and that plan is deleted. The discounts of their
+              planned procedures are not worked out again. Refused with 400 when the two are the same. Emits
+              `discountplan.updated` for both.
+            permission: [InsPlanEdit]
+            event: discountplan.updated
+            request:
+              type: object
+              required: [FromDiscountPlanNum]
+              properties:
+                FromDiscountPlanNum: {type: integer, format: int64, minimum: 1, description: 'The plan that goes.'}
+            response: self
+
       - path: discountplansubs
         table: DiscountPlanSub
         key: DiscountSubNum
@@ -3581,7 +3982,49 @@ domains:
           create: >-
             A patient has at most one discount plan, and not together with insurance. `DateEffective` `null` is stored as no
             date, `DateTerm` `null` means no end. The discounts of the patient's treatment planned procedures are worked out again
-            after every write.
+            after every write. 409: `has_insurance`, or `exists` when the patient has a discount plan.
+          update: The client saves with `saveDiscountPlanSub`, which finds the patient's row.
+          delete: As `dropDiscountPlanSub`, with the subscriber note not kept.
+        actions:
+          - name: Save
+            scope: collection
+            operationId: saveDiscountPlanSub
+            summary: Give a patient a discount plan, or change the one they have.
+            description: >-
+              The Save of the program's discount plan window: the patient's subscription is changed when there is one, else made;
+              the discounts of their treatment planned procedures are worked out again, and their treatment plans become discount
+              plan ones. `PlanNote`, when it differs, is written on the plan itself (`InsPlanEdit`, 403 without it). Refused with
+              409 (`has_insurance`) while a patient without a discount plan has insurance. Emits `discountplansub.created` or
+              `discountplansub.updated`.
+            permission: []
+            event: discountplansub.updated
+            request:
+              type: object
+              required: [PatNum, DiscountPlanNum]
+              properties:
+                PatNum: {type: integer, format: int64, minimum: 1}
+                DiscountPlanNum: {type: integer, format: int64, minimum: 1}
+                DateEffective: {type: [string, "null"], format: date}
+                DateTerm: {type: [string, "null"], format: date}
+                SubNote: {type: string, description: 'A note about the patient''s membership.'}
+                PlanNote: {type: [string, "null"], description: 'The plan''s own note; `null` or left out: not changed.'}
+            response: self
+          - name: Drop
+            scope: item
+            operationId: dropDiscountPlanSub
+            summary: Take a patient off their discount plan.
+            description: >-
+              The discounts of the patient's treatment planned procedures become 0, the subscription is deleted, and their treatment plans
+              become insurance ones. With `SaveNote` a subscriber note that is not blank is kept as a commlog. The
+              operations that add insurance to a patient do this themselves, always keeping the note.
+            permission: []
+            event: discountplansub.deleted
+            request:
+              type: object
+              properties:
+                SaveNote: {type: boolean, default: false}
+            response: none
+            response_description: Dropped.
 
       - path: substitutionlinks
         table: SubstitutionLink
