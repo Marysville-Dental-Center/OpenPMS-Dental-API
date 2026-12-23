@@ -381,7 +381,7 @@ def build(catalog, tables, enums):
                 kp = {"name": key, "in": "path", "required": True, "schema": {"type": "integer", "format": "int64", "minimum": 1}}
                 if "get" in ops:
                     item["get"] = {"operationId": opid("get" + noun), "summary": f"Get one {res.get('label_one', noun)}.", "tags": [tag],
-                                   "x-since": since, "x-permission": perms.get("read", []),
+                                   "x-since": since, "x-permission": perms.get("get", perms.get("read", [])),
                                    "responses": responses("200", json_ok({"$ref": f"#/components/schemas/{cls}"}, "The item.", etag=True), *STD_READ, ("404", "NotFound"))}
                 if "update" in ops:
                     item["put"] = {"operationId": opid("update" + noun), "summary": f"Update a {res.get('label_one', noun)}: only the fields sent change.",
@@ -506,6 +506,13 @@ def build(catalog, tables, enums):
                     if fp: params.append(fp)
                 if method == "post" or a.get("keyed"):  # keyed: a PUT that takes an Idempotency-Key (style.md)
                     params.append({"$ref": f"{COMMON}/parameters/IdempotencyKey"})
+                if a.get("signer"):  # 1: another person's session may sign (Openpms-Signer); 2: a second one too; required: always sent (style.md)
+                    op["x-signer"] = a["signer"]
+                    params.append({"$ref": f"{COMMON}/parameters/Signer"} if a["signer"] != "required" else
+                                  {"name": "Openpms-Signer", "in": "header", "required": True, "schema": {"type": "string"},
+                                   "description": "`Bearer <access token>` of the person who signs, as in the shared header of that name."})
+                    if a["signer"] == 2:
+                        params.append({"$ref": f"{COMMON}/parameters/Signer2"})
                 if a.get("if_match") == "optional":  # one that also makes a new record, which has no ETag yet
                     params.append({"name": "If-Match", "in": "header", "required": False, "schema": {"type": "string"},
                                    "description": "The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since."})

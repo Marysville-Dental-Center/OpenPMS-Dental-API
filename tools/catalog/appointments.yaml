@@ -71,6 +71,7 @@ domains:
         read_only: [ProcDescript, ProcsColored, InsPlan1, InsPlan2, ItemOrderPlanned]
         permissions:
           read: [AppointmentsModule]
+          get: [AppointmentsModule, ChartModule]
           create: [AppointmentCreate]
           update: [AppointmentEdit]
           delete: [AppointmentDelete]
@@ -431,6 +432,7 @@ domains:
                 ProcNums: {type: array, maxItems: 500, items: {type: integer, format: int64, minimum: 1}, description: 'All the procedures it is to have; the others are detached.'}
                 InsPlan1: {type: [integer, 'null'], format: int64, description: 'The plan staff picked for one that was complete, broken or a patient note. Every other gets the patient''s own of today.'}
                 InsPlan2: {type: [integer, 'null'], format: int64}
+                LabCaseNums: {type: array, maxItems: 100, items: {type: integer, format: int64, minimum: 1}, description: 'Lab cases of the patient to attach with this save, as `attachLabCases` does; those attached already stay. Refused with `409` `lab_case_attached` when one is on another appointment.'}
                 Broken: {$ref: '#/components/schemas/AppointmentBroken'}
                 Then: {type: string, enum: [Stay, Unscheduled, Pinboard], default: Stay, description: 'Where one set to `Broken` goes, as in `breakAppointment`.'}
                 FitPlace:
@@ -668,7 +670,106 @@ domains:
                 AptNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
                 DateStart: {type: string, format: date}
             response: AppointmentsCounted
+          - name: ImportMessage
+            scope: collection
+            method: POST
+            operationId: importHl7Appointment
+            summary: Save the appointment of an inbound HL7 message.
+            description: >-
+              The sender reads the message, and saves its patient first with `importHl7Patient`; this saves what the message says of the
+              appointment, all of it checked before the first write. `Schedule` is a message that tells of an appointment (SIU): the appointment
+              with the number `AptNum` is changed, and one that is not there is made with that number, scheduled, or broken when the message
+              cancels it. `Request` is a message that asks for a change (SRM): the appointment must be there (404), and it takes no time.
+
+
+              The dentist left out is, for `Schedule`, the patient's primary provider. A note is added to the note there, unless
+              it has it already; `IsNoteReplaced` puts it in its place. A cancellation sets the appointment to `Broken`, and in a
+              `Schedule` says so in the note; no broken procedure is charted and its procedures stay. A new scheduled one gets the plan's amounts
+              per visit. The schedule's own rules (overlaps, double booking, provider hours) are not asked, as in the program: the sending
+              system has decided. Refused with `409`: `wrong_patient` (the appointment is another patient's), `patient_name_missing`.
+              A changed confirmation status is entered in the security log with the source HL7. The message itself (`hl7msg`) is the sender's
+              to write.
+            permission: [AppointmentCreate, AppointmentEdit]
+            event: appointment.updated
+            request: AppointmentHl7Import
+            response: AppointmentHl7Imported
+            response_description: What was saved.
+          - name: MaintenanceCheck
+            scope: collection
+            method: POST
+            operationId: runAppointmentsMaintenanceCheck
+            summary: Run one of the program's database maintenance checks that write appointments, schedules, operatories or lab cases, as Database Maintenance runs it.
+            description: >-
+              The checks of the program's Database Maintenance (`DatabaseMaintenances`) whose fixes write appointments, the schedule, operatories,
+              appointment views, lab cases or laboratories, each the program's own query and fix: `Check` counts what it finds and writes nothing;
+              `Fix` writes the fix, and its maintenance log rows (`dbmlog`) where the program writes them, under the caller. The checks that
+              only report (the program's "Manual fix needed") stay the program's: they read. The answer carries the program's
+              log text with numbers only, never a name.
+            permission: [Setup]
+            request:
+              type: object
+              required: [Check, Mode]
+              properties:
+                Check: {$ref: '#/components/schemas/AppointmentsMaintenanceCheckName'}
+                Mode: {type: string, enum: [Check, Fix], description: 'The program''s `DbmMode`.'}
+                Verbose: {type: boolean, default: false, description: 'The program''s verbose log: a line even when nothing is found.'}
+            response: AppointmentsMaintenanceCheckResult
+            response_description: What the check found or fixed.
         schemas:
+          AppointmentHl7Import:
+            type: object
+            description: The appointment of an inbound HL7 message, as the sender read it.
+            required: [Kind, PatNum]
+            properties:
+              Kind: {type: string, enum: [Schedule, Request], description: 'What the message does: `Schedule` tells of an appointment (SIU), `Request` asks to change one (SRM).'}
+              AptNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The appointment''s number in the message. Left out in a `Schedule`, a new one gets the next number; required in a `Request`.'}
+              PatNum: {type: integer, format: int64, minimum: 1, description: The patient of the message.}
+              AptDateTime: {type: [string, 'null'], format: date-time, description: 'Its start, for a `Schedule`; required for a new one, and left out the appointment keeps its time and length.'}
+              Minutes: {type: [integer, 'null'], format: int32, minimum: 0, maximum: 1275, description: 'Its length, in whole blocks of five minutes, all of it the provider''s time. Left out, or shorter than five: ten minutes. Only with `AptDateTime`.'}
+              Notes: {type: array, maxItems: 50, items: {type: string, maxLength: 65535}, description: 'The notes of the message, in its order.'}
+              IsNoteReplaced: {type: boolean, default: false, description: 'The first of `Notes` takes the place of the note there, as the older eClinicalWorks messages do.'}
+              ProvNum: {type: [integer, 'null'], format: int64, minimum: 1, description: The dentist.}
+              ProvHyg: {type: [integer, 'null'], format: int64, minimum: 1, description: The hygienist.}
+              ClinicNum: {type: [integer, 'null'], format: int64, minimum: 1}
+              Confirmed: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The confirmation status (a definition in ApptConfirmed).'}
+              IsCancelled: {type: boolean, default: false, description: 'The message cancels the appointment (S15 of a `Schedule`, S04 of a `Request`).'}
+          AppointmentHl7Imported:
+            type: object
+            description: The appointment an HL7 message saved.
+            required: [AptNum, PatNum, IsNew, ProcNumsScheduled]
+            properties:
+              AptNum: {type: integer, format: int64}
+              PatNum: {type: integer, format: int64}
+              IsNew: {type: boolean}
+              ProcNumsScheduled: {type: array, items: {type: integer, format: int64}, description: The procedures made for the plan's amounts per visit.}
+          AppointmentsMaintenanceCheckName:
+            type: string
+            description: The program's check, by its method name.
+            enum:
+              - AppointmentPlannedDuplicateItemOrderPlanned
+              - AppointmentsEndingOnDifferentDay
+              - AppointmentsNoDateOrProcs
+              - AppointmentsNoPattern
+              - LabCaseWithInvalidLaboratory
+              - LaboratoryWithInvalidSlip
+              - OperatoryInvalidReference
+              - ProviderHiddenOnAppointmentView
+              - ScheduleOpsInvalidScheduleNum
+              - SchedulesBlockoutStopBeforeStart
+              - SchedulesDeleteDuplicateBlockouts
+              - SchedulesDeleteHiddenProviders
+              - SchedulesDeleteProvClosed
+              - SchedulesDeleteShort
+              - UnscheduledApptsWithInvalidOpNum
+          AppointmentsMaintenanceCheckResult:
+            type: object
+            description: What a maintenance check found or fixed.
+            required: [Check, Mode, NumberFound, Log]
+            properties:
+              Check: {$ref: '#/components/schemas/AppointmentsMaintenanceCheckName'}
+              Mode: {type: string, enum: [Check, Fix]}
+              NumberFound: {type: integer, format: int64, description: The rows found or fixed.}
+              Log: {type: string, description: 'The program''s log text, with numbers only.'}
           AppointmentAnswers:
             type: object
             description: The answers to an operation's questions, by the question's code.
