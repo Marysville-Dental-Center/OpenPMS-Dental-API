@@ -1057,7 +1057,7 @@ Request body (`application/json`): [TaskListCreate](#tasklistcreate)
 
 | Response | Meaning |
 |---|---|
-| `201` | Created. (application/json: [TaskList](#tasklist)) |
+| `201` | Created. (application/json: [TaskListSaved](#tasklistsaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -1109,7 +1109,7 @@ Operation: `getTaskList` · since 1.0 · permission: any signed-in user
 
 **Update a task list: only the fields sent change.**
 
-Operation: `updateTaskList` · since 1.0 · permission: `TaskListCreate`
+Operation: `updateTaskList` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1120,7 +1120,7 @@ Request body (`application/json`): [TaskListUpdate](#tasklistupdate)
 
 | Response | Meaning |
 |---|---|
-| `200` | The updated item. (application/json: [TaskList](#tasklist)) |
+| `200` | The updated item. (application/json: [TaskListSaved](#tasklistsaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -1133,7 +1133,7 @@ Request body (`application/json`): [TaskListUpdate](#tasklistupdate)
 
 **Delete a task list.**
 
-Operation: `deleteTaskList` · since 1.0 · permission: `TaskListCreate`
+Operation: `deleteTaskList` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1154,9 +1154,9 @@ Operation: `deleteTaskList` · since 1.0 · permission: `TaskListCreate`
 
 **Archive a task list.**
 
-Hides the list from the task lists, turns off its reminders, removes its subscribers and stops it being anyone's inbox. A list with a list below it that is still active cannot be archived (409).
+Hides the list from the task lists, with the lists below it. For all of them the reminders are turned off, the subscribers removed, and they are nobody's inbox any more. Only the list itself becomes Archived. One archived already is answered as it is.
 
-Operation: `archiveTaskList` · since 1.0 · permission: `TaskListCreate`
+Operation: `archiveTaskList` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1167,7 +1167,33 @@ Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `200` | The result. (application/json: [TaskList](#tasklist)) |
+| `200` | The result. (application/json: [TaskListSaved](#tasklistsaved)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /tasklists/{TaskListNum}/Move`
+
+**Move a task list with everything in it.**
+
+Puts the list in another one, or on the main trunk (`Parent` null). The lists below come along, and every task in them is found under its new lists. Moved into a list below itself, the lists directly in it stay where it was. Subscriptions stay. 409 `into_itself`; 409 `list_moved` when it is no longer in `FromParent`; 422 as for a change.
+
+Operation: `moveTaskList` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `TaskListNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [TaskListMove](#tasklistmove)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [TaskListSaved](#tasklistsaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -1180,7 +1206,9 @@ Request body (`application/json`): object
 
 **Bring an archived task list back.**
 
-Operation: `unarchiveTaskList` · since 1.0 · permission: `TaskListCreate`
+Its subscribers, reminders and inboxes stay as archiving left them.
+
+Operation: `unarchiveTaskList` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1191,7 +1219,7 @@ Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `200` | The result. (application/json: [TaskList](#tasklist)) |
+| `200` | The result. (application/json: [TaskListSaved](#tasklistsaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -1486,6 +1514,32 @@ Operation: `deleteTask` · since 1.0 · permission: `TaskDelete`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `POST /tasks/{TaskNum}/Copy`
+
+**Paste a copy of a task in a task list.**
+
+A new task with the fields and the notes of this one as they are now, the notes under their own authors and times, without its attachments. It comes from no repeating task, and a reminder gets a group of its own. Its history says where it was copied from; its readers are told. 409 `appointment_task` for an open task of an appointment, unless the practice allows several (`TasksForApptAllowMultiple`). 422 as for a new task. Emits `task.created` and `task.popup`.
+
+Operation: `copyTask` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `TaskNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [TaskCopy](#taskcopy)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [TaskSaved](#tasksaved)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /tasks/{TaskNum}/Done`
 
 **Mark a task done.**
@@ -1669,7 +1723,7 @@ Operation: `createTaskSubscription` · since 1.0 · permission: any signed-in us
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): [TaskSubscriptionCreate](#tasksubscriptioncreate)
+Request body (`application/json`): [TaskSubscriptionNew](#tasksubscriptionnew)
 
 | Response | Meaning |
 |---|---|
@@ -2298,6 +2352,15 @@ All of: [TaskUpdate](#taskupdate), the fields below.
 | `MarkUnread` | boolean | Keep it unread for the user. Not with `MarkRead`. Without effect in someone else's inbox, and on a task that is done. |
 | `Reason` | one of `Cut`, `SentToMe`, `None`, or null | `Cut`: cut from its list and pasted in `TaskListNum`: it keeps its status, comes from no repeating task any more, gets a reminder group of its own, tells its readers, and its history says from where to where. `SentToMe`: moved to the user's own inbox (409 `no_inbox` without one), with its status, and tells nobody. |
 
+### TaskCopy
+
+| Field | Type | Notes |
+|---|---|---|
+| `TaskListNum` | integer (int64), or null | **required** · The list it is pasted in; null for the main trunk. |
+| `DateTask` | string (date), or null | Its date there; left out, as copied. |
+| `DateType` | [TaskDateType](enums.md#taskdatetype) |  |
+| `IsRepeating` | boolean | It goes among the repeating tasks. |
+
 ### TaskEditData
 
 | Field | Type | Notes |
@@ -2326,7 +2389,7 @@ An attachment to a task, either a patient document (`DocNum`) or a piece of text
 
 ### TaskList
 
-A folder of tasks, which may hold other lists (`Parent`; none for the main trunk), be dated or repeating, or be about a patient or an appointment. A user's inbox is a list (`userods.TaskListInBox`). A list with child lists, tasks or an owner's inbox cannot be deleted (409); archive it instead.
+A folder of tasks, which may hold other lists (`Parent`; none for the main trunk), be dated or repeating, or be about a patient or an appointment. A user's inbox is a list (`userods.TaskListInBox`). A list with child lists or tasks (409 `in_use`) or that is a user's inbox (409 `is_inbox`) cannot be deleted; archive it instead. Deleting one ends its subscriptions. Every user may change, move, archive and delete lists; adding one needs `TaskListCreate`, and is logged. A list is moved with `Move`: an update refuses another `Parent` or `IsRepeating`, and takes `FromNum` only as null (the list then comes from no repeating list). 422: `repeating_dated`, `dated_without_type`, `repeating_child_dated`.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -2383,6 +2446,27 @@ Fields for a new TaskList.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### TaskListMove
+
+| Field | Type | Notes |
+|---|---|---|
+| `Parent` | integer (int64), or null | **required** · The list it goes into; null for the main trunk. |
+| `FromParent` | integer (int64), or null | The list it was taken from, null for the trunk: when it is elsewhere by now it is not moved. |
+| `DateTL` | string (date), or null | Its date there; left out, it stays. |
+| `DateType` | [TaskDateType](enums.md#taskdatetype) |  |
+| `IsRepeating` | boolean | It goes among the repeating lists, and the lists below with it. |
+| `ClearDates` | boolean | The lists below lose their dates and date types: it goes among the repeating or the dated lists. |
+
+### TaskListSaved
+
+A task list as it is stored. The `ETag` is the list's alone.
+
+All of: [TaskList](#tasklist), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SignalNums` | array of integer (int64) | The signals this save wrote (`signalods`), for a client that ignores its own. |
+
 ### TaskListUpdate
 
 The TaskList fields to change; fields left out keep their value.
@@ -2397,6 +2481,7 @@ The TaskList fields to change; fields left out keep their value.
 | `ObjectType` | [TaskObjectType](enums.md#taskobjecttype) | 0=none, 1=Patient, 2=Appointment. More will be added later. If a type is selected, then this list will be visible in the appropriate places for attaching the correct type of object. The type is not copied to a task when created. Tasks in this list do not have to be of the same type. You can only attach an object to a task, not a tasklist |
 | `DateTimeEntry` | string (date-time), or null | The date and time that this list was added. Used to sort the list by the order entered |
 | `GlobalTaskFilterType` | [EnumTaskFilterType](enums.md#enumtaskfiltertype) | 0=Disabled, 1=Default, 2=None, 3=Clinic, 4=Region. If a type is selected, then tasks in this tasklist will be filtered by default such that only tasks that match the tasklist's GlobalFilterType will show in the view. Disabled is not valid for tasklists and will be treated as Default if applied to a tasklist; it is only valid on the TasksGlobalFilterType preference |
+| `FromNum` | integer (int64), or null | refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum If this is derived from a repeating list, then this will hold the TaskListNum of that list. It helps automate the adding and deleting of lists. It might be deleted automatically if no tasks are marked complete |
 
 ### TaskNew
 
@@ -2519,22 +2604,12 @@ All of: [Task](#task), the fields below.
 
 ### TaskSubscription
 
-A user's subscription to a task list (or to one task): new and changed tasks in it, or in a list below it, are marked unread for the user. A user subscribes and unsubscribes themselves; another user needs `TaskEdit`.
+A user's subscription to a task list (or to one task): new and changed tasks in it, or in a list below it, are marked unread for the user. A user subscribes and unsubscribes themselves (403 `not_yours`), to a list (409 `already_subscribed`). Subscribing marks the reminders in the list that are due later unread for the user, so that they pop up, and takes the marks of those whose time has passed; unsubscribing takes the marks of later reminders the user follows no more.
 
 | Field | Type | Notes |
 |---|---|---|
 | `TaskSubscriptionNum` | integer (int64) | read-only · Primary key |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
-| `TaskListNum` | integer (int64), or null | refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum When this is not 0 then TaskNum will be 0 |
-| `TaskNum` | integer (int64), or null | refers to `task.TaskNum` · FK to task.TaskNum. When this is not 0 then TaskListNum will be 0 |
-
-### TaskSubscriptionCreate
-
-Fields for a new TaskSubscription.
-
-| Field | Type | Notes |
-|---|---|---|
-| `UserNum` | integer (int64), or null | **required** · refers to `userod.UserNum` · FK to userod.UserNum |
 | `TaskListNum` | integer (int64), or null | refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum When this is not 0 then TaskNum will be 0 |
 | `TaskNum` | integer (int64), or null | refers to `task.TaskNum` · FK to task.TaskNum. When this is not 0 then TaskListNum will be 0 |
 
@@ -2545,6 +2620,24 @@ Fields for a new TaskSubscription.
 | `Items` | array of [TaskSubscription](#tasksubscription) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### TaskSubscriptionNew
+
+All of: [TaskSubscriptionCreate](#tasksubscriptioncreate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClinicNum` | integer (int64), or null | The clinic the user works in: with task filters on, the marks of tasks hidden there stay. |
+
+### TaskSubscriptionCreate
+
+Fields for a new TaskSubscription.
+
+| Field | Type | Notes |
+|---|---|---|
+| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
+| `TaskListNum` | integer (int64), or null | **required** · refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum When this is not 0 then TaskNum will be 0 |
+| `TaskNum` | integer (int64), or null | refers to `task.TaskNum` · FK to task.TaskNum. When this is not 0 then TaskListNum will be 0 |
 
 ### TaskUnreadList
 

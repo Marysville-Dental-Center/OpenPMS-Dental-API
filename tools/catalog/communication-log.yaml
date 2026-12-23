@@ -244,6 +244,19 @@ domains:
               properties: {}
             response: TaskSaved
             etag: true
+          - name: Copy
+            scope: item
+            operationId: copyTask
+            summary: Paste a copy of a task in a task list.
+            description: >-
+              A new task with the fields and the notes of this one as they are now, the notes under their own authors and times, without its
+              attachments. It comes from no repeating task, and a reminder gets a group of its own. Its history says where it was copied from;
+              its readers are told. 409 `appointment_task` for an open task of an appointment, unless the practice allows several
+              (`TasksForApptAllowMultiple`). 422 as for a new task. Emits `task.created` and `task.popup`.
+            permission: []
+            request: TaskCopy
+            response: TaskSaved
+            etag: true
           - name: Edit
             scope: item
             method: GET
@@ -302,6 +315,14 @@ domains:
             response: list
             response_description: The due reminders.
         schemas:
+          TaskCopy:
+            type: object
+            required: [TaskListNum]
+            properties:
+              TaskListNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The list it is pasted in; null for the main trunk.'}
+              DateTask: {type: [string, 'null'], format: date, description: 'Its date there; left out, as copied.'}
+              DateType: {$ref: '#/components/schemas/TaskDateType', description: 'Its date type there; left out, as copied.'}
+              IsRepeating: {type: boolean, default: false, description: 'It goes among the repeating tasks.'}
           TaskNew:
             allOf:
               - {$ref: '#/components/schemas/TaskCreate'}
@@ -438,40 +459,61 @@ domains:
         description: >-
           A folder of tasks, which may hold other lists (`Parent`; none for the main trunk), be dated or repeating,
           or be about a patient or an appointment. A user's inbox is a list (`userods.TaskListInBox`). A list with
-          child lists, tasks or an owner's inbox cannot be deleted (409); archive it instead.
+          child lists or tasks (409 `in_use`) or that is a user's inbox (409 `is_inbox`) cannot be deleted; archive it instead. Deleting one
+          ends its subscriptions. Every user may change, move, archive and delete lists; adding one needs `TaskListCreate`, and is logged. A
+          list is moved with `Move`: an update refuses another `Parent` or `IsRepeating`, and takes `FromNum` only as null (the list then
+          comes from no repeating list). 422: `repeating_dated`, `dated_without_type`, `repeating_child_dated`.
         ops: [list, get, create, update, delete]
         filters: [Parent, TaskListStatus, DateType, IsRepeating, ObjectType, Descript]
         create_required: [Descript]
         read_only: [TaskListStatus, FromNum]
+        update_writable: [FromNum]
+        create_response: TaskListSaved
+        update_response: TaskListSaved
         permissions:
           read: []
           create: [TaskListCreate]
-          update: [TaskListCreate]
-          delete: [TaskListCreate]
+          update: []
+          delete: []
         actions:
+          - name: Move
+            scope: item
+            operationId: moveTaskList
+            summary: Move a task list with everything in it.
+            description: >-
+              Puts the list in another one, or on the main trunk (`Parent` null). The lists below come along, and every task in them is
+              found under its new lists. Moved into a list below itself, the lists directly in it stay where it was. Subscriptions stay.
+              409 `into_itself`; 409 `list_moved` when it is no longer in `FromParent`; 422 as for a change.
+            permission: []
+            request: TaskListMove
+            response: TaskListSaved
+            etag: true
           - name: Archive
             scope: item
             operationId: archiveTaskList
             summary: Archive a task list.
             description: >-
-              Hides the list from the task lists, turns off its reminders, removes its subscribers and stops it
-              being anyone's inbox. A list with a list below it that is still active cannot be archived (409).
-            permission: [TaskListCreate]
+              Hides the list from the task lists, with the lists below it. For all of them the reminders are turned off, the subscribers removed,
+              and they are nobody's inbox any more. Only the list itself becomes Archived. One archived already is answered as it is.
+            permission: []
             request:
               type: object
               description: No fields; send an empty object.
               properties: {}
-            response: self
+            response: TaskListSaved
+            etag: true
           - name: Unarchive
             scope: item
             operationId: unarchiveTaskList
             summary: Bring an archived task list back.
-            permission: [TaskListCreate]
+            description: Its subscribers, reminders and inboxes stay as archiving left them.
+            permission: []
             request:
               type: object
               description: No fields; send an empty object.
               properties: {}
-            response: self
+            response: TaskListSaved
+            etag: true
           - name: Counts
             scope: collection
             method: GET
@@ -489,6 +531,23 @@ domains:
             response: TaskListCountList
             response_description: The counts.
         schemas:
+          TaskListSaved:
+            description: A task list as it is stored. The `ETag` is the list's alone.
+            allOf:
+              - {$ref: '#/components/schemas/TaskList'}
+              - type: object
+                properties:
+                  SignalNums: {type: array, items: {type: integer, format: int64}, description: 'The signals this save wrote (`signalods`), for a client that ignores its own.'}
+          TaskListMove:
+            type: object
+            required: [Parent]
+            properties:
+              Parent: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The list it goes into; null for the main trunk.'}
+              FromParent: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The list it was taken from, null for the trunk: when it is elsewhere by now it is not moved.'}
+              DateTL: {type: [string, 'null'], format: date, description: 'Its date there; left out, it stays.'}
+              DateType: {$ref: '#/components/schemas/TaskDateType', description: 'Its date type there; left out, it stays.'}
+              IsRepeating: {type: boolean, default: false, description: 'It goes among the repeating lists, and the lists below with it.'}
+              ClearDates: {type: boolean, default: false, description: 'The lists below lose their dates and date types: it goes among the repeating or the dated lists.'}
           TaskListCount:
             type: object
             x-table: tasklist
@@ -538,11 +597,20 @@ domains:
         label_one: task subscription
         description: >-
           A user's subscription to a task list (or to one task): new and changed tasks in it, or in a list below
-          it, are marked unread for the user. A user subscribes and unsubscribes themselves; another user needs
-          `TaskEdit`.
+          it, are marked unread for the user. A user subscribes and unsubscribes themselves (403 `not_yours`), to a list (409
+          `already_subscribed`). Subscribing marks the reminders in the list that are due later unread for the user, so that they pop up,
+          and takes the marks of those whose time has passed; unsubscribing takes the marks of later reminders the user follows no more.
         ops: [list, get, create, delete]
         filters: [UserNum, TaskListNum, TaskNum]
-        create_required: [UserNum]
+        create_required: [TaskListNum]
+        create_request: TaskSubscriptionNew
+        schemas:
+          TaskSubscriptionNew:
+            allOf:
+              - {$ref: '#/components/schemas/TaskSubscriptionCreate'}
+              - type: object
+                properties:
+                  ClinicNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The clinic the user works in: with task filters on, the marks of tasks hidden there stay.'}
         permissions:
           read: []
           create: []
