@@ -752,7 +752,7 @@ Request body (`application/json`): [PatientNoteUpdate](#patientnoteupdate)
 
 **Replace the family's financial note.**
 
-The note is stored on the guarantor's patient note, whichever family member is named. A text that differs only in its line ends is no change. Emits `patientnote.updated` for the guarantor.
+The note is stored on the guarantor's patient note, whichever family member is named. A text that differs only in its line ends is no change. With `If-Match`, the `ETag` of the patient's note as it was read, a note changed since is refused (412). Emits `patientnote.updated` for the guarantor.
 
 Operation: `setPatientNoteFamilyFinancial` · since 1.0 · permission: `PatientEdit` or `AccountModule`
 
@@ -760,6 +760,7 @@ Operation: `setPatientNoteFamilyFinancial` · since 1.0 · permission: `PatientE
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` of the patient's note, as `getPatientNote` answered it. Refused with 412 if the note has changed since. Left out, the note is replaced whatever it says. |
 
 Request body (`application/json`): object
 
@@ -772,6 +773,7 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /patientnotes/{PatNum}/OrthoLock`
@@ -951,7 +953,7 @@ Request body (`application/json`): [PatientNew](#patientnew)
 
 **Add a family of up to five at once.**
 
-Every check comes before the first patient is made. The first member is the guarantor. Left out, `PriProv` is the clinic's or the practice's default (required with `PriProvDefaultToSelectProv`), `BillingType` the default one, `PatStatus` `Patient`, and `Position` `Child` from the third member on. Refused with 409: `email_taken` (an address two members share, or another patient has), `duplicate_patient` until `DuplicateOk`. Insurance is entered after it. Entered in the security log; emits `patient.created` for each member.
+Every check comes before the first patient is made. The first member is the guarantor. Left out, `PriProv` is the clinic's or the practice's default (required with `PriProvDefaultToSelectProv`), `BillingType` the default one, `PatStatus` `Patient`, and `Position` `Child` from the third member on. Refused with 409: `email_taken` (an address two members share, or another patient has), `duplicate_patient` until `DuplicateOk`. The family is added whole or not at all: when a member cannot be added after all, those before are taken back (status `Deleted`), and the family can be sent again; `PatNums` in the answer names any that could not be. Insurance is entered after it. Entered in the security log; emits `patient.created` for each member.
 
 Operation: `addFamily` · since 1.0 · permission: `PatientEdit`
 
@@ -1381,7 +1383,7 @@ Operation: `getPatient` · since 1.0 · permission: `FamilyModule` or `Appointme
 
 **Update a patient: only the fields sent change.**
 
-Changes only the fields sent. Aging, balances and other computed fields cannot be written. Changing `Guarantor` moves only this patient (use `Move` and `SetGuarantor` for family changes), and a head of household whose family has other members cannot change it (409 `guarantor_has_family`); `SuperFamily` null takes the family out of its super family. Address, phone and billing changes the practice shares across the family (by preference) are copied to the other members, never the `Email`; `Save` copies only what staff checked. `ApptModNote` and `PlannedIsDone` need `AppointmentsModule` or `ChartModule`; `FamFinUrgNote` and `BillingCycleDay` `AccountModule`; `SmokingSnoMed`, `Premed`, `MedUrgNote` and `PreferContactConfidential` `ChartModule`; `PatientEdit` covers these, and every other field needs it. When the patient is also a referral source, its name, address, phone, SSN and e-mail address follow. An `Email` another chart already holds is refused with 409 `email_taken`: an address belongs to one chart, except on non-patient, archived and deleted charts (it signs a patient in to the practice's portal). Entered in the security log; emits `patient.updated`. `SameForFamily` chooses instead what is copied, as staff checked the "same for family" boxes of the edit patient screen: every field of each group named, as the patient has it after the change, whether the family shared it before or not. An unknown name is refused (400). With `Source` `Ins834`, a member of an insurance enrollment file, nothing is copied to the family unless `SameForFamily` names it, and the security log has the import's line; the permissions asked are the same. `WhenEmailTaken` `LeaveOut` saves the rest without an address that is taken.
+Changes only the fields sent. Aging, balances and other computed fields cannot be written. Changing `Guarantor` moves only this patient (use `Move` and `SetGuarantor` for family changes), and a head of household whose family has other members cannot change it (409 `guarantor_has_family`); `SuperFamily` null takes the family out of its super family. Address, phone and billing changes the practice shares across the family (by preference) are copied to the other members, never the `Email`; `Save` copies only what staff checked. `ApptModNote` and `PlannedIsDone` need `AppointmentsModule` or `ChartModule`; `FamFinUrgNote` and `BillingCycleDay` `AccountModule`; `SmokingSnoMed`, `Premed`, `MedUrgNote` and `PreferContactConfidential` `ChartModule`; `PatientEdit` covers these, and every other field needs it. A birth date the chart already has is changed only with `PatientDOBView`; a first one needs no more than the change. An archived patient's change needs `ArchivedPatientEdit`, but not for the fields above, `BillingType`, `TxtMsgOk`, `TrophyFolder` and the status `Prospective`, sent without `SameForFamily`: they are changed outside the edit patient screen, which alone asks for it. When the patient is also a referral source, its name, address, phone, SSN and e-mail address follow. An `Email` another chart already holds is refused with 409 `email_taken`: an address belongs to one chart, except on non-patient, archived and deleted charts (it signs a patient in to the practice's portal). Entered in the security log; emits `patient.updated`. `SameForFamily` chooses instead what is copied, as staff checked the "same for family" boxes of the edit patient screen: every field of each group named, as the patient has it after the change, whether the family shared it before or not. An unknown name is refused (400). With `Source` `Ins834`, a member of an insurance enrollment file, nothing is copied to the family unless `SameForFamily` names it, and the security log has the import's line; the permissions asked are the same. `WhenEmailTaken` `LeaveOut` saves the rest without an address that is taken.
 
 Operation: `updatePatient` · since 1.0 · permission: `PatientEdit` or `AppointmentsModule` or `ChartModule` or `AccountModule`
 
@@ -1641,6 +1643,30 @@ Operation: `getPatientFamily` · since 1.0 · permission: `FamilyModule`
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
+### `POST /patients/{PatNum}/ImageFolder`
+
+**Name the patient's image folder when the chart has none.**
+
+Answers the `ImageFolder` of the chart. A chart without one gets it first, named as the program names it: the letters of the last and the first name, then `PatNum`. Any signed-in user may ask, as any window that shows or saves an image does; a patient being entered (`Start`) has one too. No folder is made on the disk, and no event is emitted.
+
+Operation: `ensurePatientImageFolder` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The folder's name. (application/json: [PatientImageFolder](#patientimagefolder)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /patients/{PatNum}/ImportForm`
 
 **Save what a filled sheet or eForm says of the patient.**
@@ -1752,7 +1778,9 @@ Operation: `removeFromSuperFamily` · since 1.0 · permission: `PatientEdit`
 
 Everything is checked before the first write. A part or field left out is unchanged, and a field sent as it was read is no
 change. `PatientEdit`; an archived patient also needs `ArchivedPatientEdit`, `BillingType` and `HasSuperBilling`
-`PatientBillingEdit`, a `PriProv` other than the one there is `PatPriProvEdit`, the restriction `PatientApptRestrict`.
+`PatientBillingEdit`, a `PriProv` other than the one there is `PatPriProvEdit`, the restriction `PatientApptRestrict`, and a
+birth date other than the one stored `PatientDOBView` (not a first one, nor a new patient's). Of the relationships only
+those new or changed are checked: one whose guardian is gone does not get in the way.
 
 Refused with 409: `patient_deleted`; `not_new` (`IsNew` on a patient that was not started, or is saved);
 `chart_number_taken`; `email_taken`; `patient_merged` (the status of an archived patient who was merged into another).
@@ -2581,6 +2609,13 @@ Who an HL7 message saved.
 | `GuarantorPatNum` | integer (int64), or null | **required** · The guarantor the message named; null when it named none. |
 | `IsNewGuarantor` | boolean | **required** |
 | `EmailsLeftOut` | array of integer (int64) | **required** · The patients whose e-mail address another chart holds. |
+
+### PatientImageFolder
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `ImageFolder` | string | **required** · The folder's name, without the folder of its first letter it is in. |
 
 ### PatientList
 

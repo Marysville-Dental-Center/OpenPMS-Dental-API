@@ -660,12 +660,15 @@ domains:
             scope: item
             operationId: moveRefAttach
             summary: Move a referral up or down on the patient's list.
-            description: It changes places with the one before or after it; the first does not move up, nor the last down.
+            description: >-
+              It changes places with the one before or after it; the first does not move up, nor the last down. With `ProcNum` the list is
+              the referrals of that procedure, as its window shows them: the one before or after is of the same procedure.
             permission: [RefAttachAdd]
             request:
               type: object
               required: [Direction]
               properties:
                 Direction: {type: string, enum: [Up, Down]}
+                ProcNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The procedure whose referrals the list shows; none, all of the patient''s.'}
             response: self
             etag: true
