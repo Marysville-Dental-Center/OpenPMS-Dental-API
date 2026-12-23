@@ -952,12 +952,19 @@ domains:
         label: task attachments
         label_one: task attachment
         event: taskattachment
-        description: An attachment to a task, either a patient document (`DocNum`) or a piece of text, with a description.
+        description: >-
+          An attachment to a task, either a patient document (`DocNum`) or a piece of text, with a description, which the document
+          gets too. Written only where the practice has an image category for task attachments (`TaskAttachmentCategory`) and the task is
+          about a patient, and not on a read-only task (409, 403).
         ops: [list, get, create, update, delete]
         filters: [TaskNum, DocNum]
         create_required: [TaskNum, Description]
         read_only: [TaskNum]
-        permissions: {read: [], create: [TaskEdit], update: [TaskEdit], delete: [TaskEdit]}
+        permissions: {read: [], create: [], update: [TaskEdit], delete: [TaskEdit]}
+        descriptions:
+          create: 'A text without a document, or a document of the task''s patient (400). Tells the task''s viewers; the task itself does not change.'
+          update: 'As `createTaskAttachment`. Where the document was deleted meanwhile, the attachment is saved all the same.'
+          delete: The document stays.
 
       - path: taskhists
         table: TaskHist
@@ -974,4 +981,23 @@ domains:
         exclude: [TriagePosition]
         field_descriptions:
           Category: Copied from the task's category.
-        permissions: {read: []}
+        permissions: {read: [TaskEdit]}
+        actions:
+          - name: DeleteBefore
+            scope: collection
+            operationId: deleteTaskHistory
+            summary: Delete the task history up to a time.
+            description: 'What a backup does with old data after it was copied. Entries written at `Through` or before are deleted; the tasks stay.'
+            permission: [Backup]
+            request:
+              type: object
+              required: [Through]
+              properties:
+                Through: {type: string, format: date-time}
+            response: TaskHistoryDeleted
+        schemas:
+          TaskHistoryDeleted:
+            type: object
+            required: [DeletedCount]
+            properties:
+              DeletedCount: {type: integer, minimum: 0}

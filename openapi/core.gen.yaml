@@ -730,6 +730,14 @@ x-events:
   Resource: /tasks
   Description: A task was deleted.
   Permission: *id039
+- Type: task.unread.updated
+  Resource: /tasks
+  Description: A task was marked read or unread for a user.
+  Permission: *id039
+- Type: task.popup
+  Resource: /tasks
+  Description: A task should pop up for the users it is unread for.
+  Permission: *id039
 - Type: tasknote.created
   Resource: /tasknotes
   Description: A task note was created.
@@ -3210,6 +3218,11 @@ x-events:
   Resource: /taskattachments
   Description: A task attachment was deleted.
   Permission: *id234
+- Type: taskhist.updated
+  Resource: /taskhists
+  Description: A task history entry was updated.
+  Permission: &id362
+  - TaskEdit
 - Type: wikipage.created
   Resource: /wikipages
   Description: A wiki page was created.
@@ -81366,8 +81379,7 @@ paths:
       tags:
       - Task History
       x-since: '1.0'
-      x-permission:
-      - TaskEdit
+      x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -81400,6 +81412,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: A text without a document, or a document of the task's patient (400). Tells the task's viewers; the task
+        itself does not change.
   /taskattachments/{TaskAttachmentNum}:
     get:
       operationId: getTaskAttachment
@@ -81466,6 +81480,7 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: As `createTaskAttachment`. Where the document was deleted meanwhile, the attachment is saved all the same.
     delete:
       operationId: deleteTaskAttachment
       summary: Delete a task attachment.
@@ -81491,6 +81506,7 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: The document stays.
     parameters:
     - name: TaskAttachmentNum
       in: path
@@ -81506,7 +81522,7 @@ paths:
       tags:
       - Task History
       x-since: '1.0'
-      x-permission: &id362 []
+      x-permission: *id362
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -81541,6 +81557,52 @@ paths:
           $ref: common.yaml#/components/responses/Forbidden
         '400':
           $ref: common.yaml#/components/responses/BadRequest
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /taskhists/DeleteBefore:
+    post:
+      operationId: deleteTaskHistory
+      summary: Delete the task history up to a time.
+      tags:
+      - Task History
+      x-since: '1.0'
+      x-permission:
+      - Backup
+      description: What a backup does with old data after it was copied. Entries written at `Through` or before are deleted;
+        the tasks stay.
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Through
+              properties:
+                Through:
+                  type: string
+                  format: date-time
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskHistoryDeleted'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
   /taskhists/{TaskHistNum}:
@@ -81972,7 +82034,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/TaskNoteCreate'
+              $ref: '#/components/schemas/TaskNoteNew'
       responses:
         '201':
           description: Created.
@@ -81984,7 +82046,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TaskNote'
+                $ref: '#/components/schemas/TaskNoteSaved'
         '400':
           $ref: common.yaml#/components/responses/BadRequest
         '401':
@@ -81997,6 +82059,7 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: By the signed-in user (`UserNum`, if sent, must be theirs), dated now whatever `DateTimeNote` says.
   /tasknotes/{TaskNoteNum}:
     get:
       operationId: getTaskNote
@@ -82045,7 +82108,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TaskNote'
+                $ref: '#/components/schemas/TaskNoteSaved'
           headers:
             ETag:
               $ref: common.yaml#/components/headers/ETag
@@ -82063,6 +82126,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: Changes the text or the date (`Note`, `DateTimeNote`); nothing is written when neither differs. `TaskNum`
+        and `UserNum` do not change.
     delete:
       operationId: deleteTaskNote
       summary: Delete a task note.
@@ -82070,7 +82135,7 @@ paths:
       - Tasks and Notes
       x-since: '1.0'
       x-permission:
-      - TaskNoteEdit
+      - TaskDelete
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       responses:
@@ -82254,7 +82319,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/TaskCreate'
+              $ref: '#/components/schemas/TaskNew'
       responses:
         '201':
           description: Created.
@@ -82266,7 +82331,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Task'
+                $ref: '#/components/schemas/TaskSaved'
         '400':
           $ref: common.yaml#/components/responses/BadRequest
         '401':
@@ -82286,7 +82351,10 @@ paths:
         `0` is none. A reminder (`ReminderType`) always gets a `ReminderGroupId`, a repeating one a `ReminderFrequency` of
         at least 1 and, when weekly without a weekday, its own; one whose time has passed is moved to the next time it is
         due. Writes the security log's `New task added`. A repeating task must have no date and sit in a repeating list (422).
-        Emits `task.created`, which a client uses to refresh and pop up the task.
+        One made with the status Done is finished now. `Notes` and `Attachments` are what the user added before saving. `CopyToTaskListNums`
+        files a copy in each list, with the notes and attachments; a copy in the user's own inbox is named in `OwnInboxTaskNum`,
+        to be opened, and marks and pops up nothing. Emits `task.created` for each, and `task.popup`, which a client uses
+        to pop up the task for its readers.
   /tasks/Reminders:
     get:
       operationId: listDueTaskReminders
@@ -82394,23 +82462,23 @@ paths:
       tags:
       - Tasks and Notes
       x-since: '1.0'
-      x-permission:
-      - TaskEdit
+      x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/TaskUpdate'
+              $ref: '#/components/schemas/TaskChange'
       responses:
         '200':
           description: The updated item.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Task'
+                $ref: '#/components/schemas/TaskSaved'
           headers:
             ETag:
               $ref: common.yaml#/components/headers/ETag
@@ -82422,14 +82490,24 @@ paths:
           $ref: common.yaml#/components/responses/Forbidden
         '404':
           $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
         '422':
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Changes only the fields sent. Moving it to another list rewrites its ancestors; a change marks it unread
-        for subscribers again. Use `Done` to finish it. Emits `task.updated`.
+      description: 'Changes only the fields sent; a field sent as it is stored is no change. All is checked before anything
+        is written. Changing `Descript` or `DescriptOverride` needs `TaskEdit`, unless the task is the user''s own (403).
+        *Status:* a task that is Done and goes to another list becomes Viewed; one opened again has no finished time; one
+        finished gets now, or the `DateTimeFinished` sent, loses all unread marks, and a repeating reminder has its next one
+        made. *Reminder:* a type other than Once needs a frequency of at least 1, and a weekly one a weekday (400); the group
+        is made where there is none; without a type there is no group. *Told again* (unread marks and `task.popup`): a changed
+        description, unless the task is done; a task that became a reminder; and whatever is sent with `Notify`. The task
+        as it was is kept in the task history, and the security log has a line for a changed status, description, author,
+        patient or appointment, and list. `FromNum` only takes `null`. A changed author is the user the client signed in for
+        it. Emits `task.updated`.'
     delete:
       operationId: deleteTask
       summary: Delete a task.
@@ -82455,6 +82533,8 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: Deletes the task with its notes, ancestors, attachments and unread marks; its history stays, with a last
+        entry of who deleted it. A linked document stays. A read-only task is not deleted (403). Entered in the security log.
     parameters:
     - name: TaskNum
       in: path
@@ -82474,8 +82554,8 @@ paths:
       description: Sets `TaskStatus` Done and `DateTimeFinished` to now (a task done already keeps its time), removes every
         unread mark, keeps the task as it was in the task history under the caller, writes the security log's `Task marked
         done`, and for a repeating reminder creates the next one, unless its group has a later one already. A read-only task
-        is finished only by its author, the user whose inbox holds it, or with EditReadOnlyTasks (403). Emits `task.updated`
-        (and `task.created` for the next reminder).
+        is finished only by its author, the user whose inbox holds it, or with EditReadOnlyTasks (403). `NextTaskNum` is the
+        next reminder. Emits `task.updated` (and `task.created` and `task.popup` for the next reminder).
       parameters:
       - name: TaskNum
         in: path
@@ -82499,7 +82579,94 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Task'
+                $ref: '#/components/schemas/TaskSaved'
+          headers:
+            ETag:
+              $ref: common.yaml#/components/headers/ETag
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /tasks/{TaskNum}/Edit:
+    get:
+      operationId: getTaskEdit
+      summary: Everything a client shows of one task, in one read.
+      tags:
+      - Tasks and Notes
+      x-since: '1.0'
+      x-permission: []
+      description: The task, its list and whose inbox that is, its notes in the order they were written, its attachments,
+        whether it is unread for the caller, and what the caller may do with it.
+      parameters:
+      - name: TaskNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The task and what belongs to it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskEditData'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /tasks/{TaskNum}/Log:
+    post:
+      operationId: logTaskAction
+      summary: Enter in the security log what a client did with a task without changing it.
+      tags:
+      - Tasks and Notes
+      x-since: '1.0'
+      x-permission: []
+      description: '`ReminderShown`: a reminder popped up for the user. `Copied`: the user copied the task''s text and notes.'
+      parameters:
+      - name: TaskNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Action
+              properties:
+                Action:
+                  type: string
+                  enum:
+                  - ReminderShown
+                  - Copied
+      responses:
+        '204':
+          description: Done.
         '400':
           $ref: common.yaml#/components/responses/BadRequest
         '401':
@@ -82522,7 +82689,10 @@ paths:
       - Tasks and Notes
       x-since: '1.0'
       x-permission: []
-      description: Removes the caller's unread mark, and sets a new task Viewed.
+      description: 'Where the practice tracks new tasks by user (`TasksNewTrackedByUser`): removes the caller''s unread mark.
+        409 `future_reminder` for a reminder due later, which stays unread so that it pops up; 409 `others_inbox` for a task
+        in someone else''s inbox that is not unread for the caller. Otherwise "new" is the task''s status, shared by all:
+        a New task becomes Viewed, and the caller''s mark goes too. Emits `task.unread.updated`.'
       parameters:
       - name: TaskNum
         in: path
@@ -82546,7 +82716,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Task'
+                $ref: '#/components/schemas/TaskSaved'
+          headers:
+            ETag:
+              $ref: common.yaml#/components/headers/ETag
         '400':
           $ref: common.yaml#/components/responses/BadRequest
         '401':
@@ -82569,6 +82742,9 @@ paths:
       - Tasks and Notes
       x-since: '1.0'
       x-permission: []
+      description: 'By user: adds the caller''s unread mark where there is none (409 `others_inbox` in someone else''s inbox).
+        Otherwise a Viewed task becomes New, which is kept in the task history and the security log. A task that is done is
+        not marked (409 `done`).'
       parameters:
       - name: TaskNum
         in: path
@@ -82592,7 +82768,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Task'
+                $ref: '#/components/schemas/TaskSaved'
+          headers:
+            ETag:
+              $ref: common.yaml#/components/headers/ETag
         '400':
           $ref: common.yaml#/components/responses/BadRequest
         '401':
@@ -82615,7 +82794,8 @@ paths:
       - Tasks and Notes
       x-since: '1.0'
       x-permission: []
-      description: Sets `TaskStatus` back to Viewed and clears `DateTimeFinished`.
+      description: 'Sets `TaskStatus` back to Viewed and clears `DateTimeFinished`; the task as it was is kept in the task
+        history. A task that is not done is answered as it is. A read-only task: as for `Done` (403).'
       parameters:
       - name: TaskNum
         in: path
@@ -82639,7 +82819,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Task'
+                $ref: '#/components/schemas/TaskSaved'
+          headers:
+            ETag:
+              $ref: common.yaml#/components/headers/ETag
         '400':
           $ref: common.yaml#/components/responses/BadRequest
         '401':
@@ -137834,10 +138017,13 @@ components:
       description: A to-do item in a task list (`TaskListNum`), optionally about a patient or an appointment (`ObjectType`,
         `KeyNum`), with a priority (a definition in TaskPriorities) and a status (New, Viewed, Done). A reminder task (`ReminderType`,
         `ReminderGroupId`) pops up at `DateTimeEntry`, and a repeating reminder is copied to its next date when marked done.
-        On every write the API keeps the task's ancestors (`taskancestors`) and marks it unread (`taskunreads`) for the users
-        subscribed to its list or any list above it, except the author; done tasks are never marked unread. A user may change
-        tasks they created; other tasks need `TaskEdit`, read-only tasks `EditReadOnlyTasks`. Deleting a task deletes its
-        notes, ancestors and unread marks.
+        On every write the API keeps the task's ancestors (`taskancestors`). What its readers should see again is marked unread
+        (`taskunreads`) for its author and the users subscribed to its list or any list above it, but not for the user who
+        acts, unless it is a reminder due later; done tasks are never marked unread. Anyone may add, note, send, finish, reopen
+        and prioritize any task. The description is changed only on one's own task (made by the user, in the user's inbox,
+        and with nobody else's note) or with `TaskEdit`. A read-only task (`IsReadOnly`) is finished or reopened only by its
+        author, the user whose inbox holds it, or with `EditReadOnlyTasks`, and only sent otherwise. An answer that holds
+        the task carries the `ETag` of the task alone, whatever else is beside it.
       x-table: task
       properties:
         TaskNum:
@@ -138027,7 +138213,9 @@ components:
         TaskListNum: *id3159
     TaskAttachment:
       type: object
-      description: An attachment to a task, either a patient document (`DocNum`) or a piece of text, with a description.
+      description: An attachment to a task, either a patient document (`DocNum`) or a piece of text, with a description, which
+        the document gets too. Written only where the practice has an image category for task attachments (`TaskAttachmentCategory`)
+        and the task is about a patient, and not on a read-only task (409, 403).
       x-table: taskattachment
       properties:
         TaskAttachmentNum:
@@ -138091,6 +138279,47 @@ components:
         DocNum: *id3161
         TextValue: *id3162
         Description: *id3163
+    TaskChange:
+      allOf:
+      - $ref: '#/components/schemas/TaskUpdate'
+      - type: object
+        properties:
+          CopyToTaskListNums:
+            type: array
+            uniqueItems: true
+            maxItems: 200
+            items:
+              type: integer
+              format: int64
+              minimum: 1
+            description: 'More lists it is sent to: a copy in each, as it is after this change, with its notes (their own
+              authors and times) and attachments.'
+          Notify:
+            type: boolean
+            default: false
+            description: 'Tell its readers again: it was sent to someone, or replied to.'
+          MarkRead:
+            type: boolean
+            default: false
+            description: 'The user has read it: takes their unread mark away. A reminder due later stays unread by user, so
+              that it pops up.'
+          MarkUnread:
+            type: boolean
+            default: false
+            description: Keep it unread for the user. Not with `MarkRead`. Without effect in someone else's inbox, and on
+              a task that is done.
+          Reason:
+            type:
+            - string
+            - 'null'
+            enum:
+            - Cut
+            - SentToMe
+            - null
+            description: '`Cut`: cut from its list and pasted in `TaskListNum`: it keeps its status, comes from no repeating
+              task any more, gets a reminder group of its own, tells its readers, and its history says from where to where.
+              `SentToMe`: moved to the user''s own inbox (409 `no_inbox` without one), with its status, and tells nobody.'
+      x-core: true
     TaskCreate:
       type: object
       description: Fields for a new Task.
@@ -138128,6 +138357,83 @@ components:
         Week: 2
         Month: 3
       description: For use by the older Repeating Tasks feature.
+    TaskEditData:
+      type: object
+      required:
+      - Task
+      - TaskETag
+      - TaskList
+      - InboxUserNum
+      - PatNum
+      - Notes
+      - Attachments
+      - IsUnread
+      - May
+      properties:
+        Task:
+          $ref: '#/components/schemas/Task'
+        TaskETag:
+          type: string
+          description: The `ETag` of `Task`, for `If-Match`.
+        TaskList:
+          oneOf:
+          - $ref: '#/components/schemas/TaskList'
+          - type: 'null'
+        InboxUserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The user whose inbox its list is.
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: Its patient, or its appointment's.
+        Notes:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskNote'
+        Attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskAttachment'
+        IsUnread:
+          type: boolean
+        May:
+          type: object
+          required:
+          - EditDescription
+          - Change
+          - Send
+          - Finish
+          - Delete
+          - AddNote
+          - EditNotes
+          - DeleteNotes
+          - SeeHistory
+          properties:
+            EditDescription:
+              type: boolean
+            Change:
+              type: boolean
+              description: Change its other fields.
+            Send:
+              type: boolean
+            Finish:
+              type: boolean
+            Delete:
+              type: boolean
+            AddNote:
+              type: boolean
+            EditNotes:
+              type: boolean
+            DeleteNotes:
+              type: boolean
+            SeeHistory:
+              type: boolean
+      x-core: true
     TaskHist:
       type: object
       description: A copy of a task as it was before one edit, with who made the edit (`UserNumHist`) and when, and whether
@@ -138326,6 +138632,15 @@ components:
         DescriptOverride: *id3201
         IsReadOnly: *id3202
         Category: *id3203
+    TaskHistoryDeleted:
+      type: object
+      required:
+      - DeletedCount
+      properties:
+        DeletedCount:
+          type: integer
+          minimum: 0
+      x-core: true
     TaskList:
       type: object
       description: A folder of tasks, which may hold other lists (`Parent`; none for the main trunk), be dated or repeating,
@@ -138489,10 +138804,66 @@ components:
         ObjectType: *id3212
         DateTimeEntry: *id3213
         GlobalTaskFilterType: *id3214
+    TaskNew:
+      allOf:
+      - $ref: '#/components/schemas/TaskCreate'
+      - type: object
+        properties:
+          Notes:
+            type: array
+            maxItems: 200
+            description: 'Notes written with the task, in order: by the user who files it, dated now.'
+            items:
+              type: object
+              required:
+              - Note
+              properties:
+                Note:
+                  type: string
+                  minLength: 1
+          Attachments:
+            type: array
+            maxItems: 200
+            description: Its attachments, by the rules of `createTaskAttachment`.
+            items:
+              type: object
+              required:
+              - Description
+              properties:
+                Description:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                DocNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 1
+                TextValue:
+                  type:
+                  - string
+                  - 'null'
+          CopyToTaskListNums:
+            type: array
+            uniqueItems: true
+            maxItems: 200
+            items:
+              type: integer
+              format: int64
+              minimum: 1
+            description: 'More lists it is filed in: a copy in each.'
+          MarkUnread:
+            type: boolean
+            default: false
+            description: Keep it unread for the user who files it.
+      x-core: true
     TaskNote:
       type: object
-      description: A note added to a task. Adding one marks the task unread for its subscribers and moves a done task back
-        to Viewed. A user may edit or delete their own notes; others' need `TaskNoteEdit`.
+      description: A note on a task. Adding, changing or deleting one tells the task's readers (unread marks and `task.popup`),
+        moves a done task back to Viewed, keeps the task's history and is entered in the security log. Anyone may add one;
+        changing one, also one's own, needs `TaskNoteEdit`, and deleting one `TaskDelete`. The notes of a read-only task do
+        not change (403).
       x-table: tasknote
       properties:
         TaskNoteNum:
@@ -138550,6 +138921,33 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    TaskNoteNew:
+      allOf:
+      - $ref: '#/components/schemas/TaskNoteCreate'
+      - type: object
+        properties:
+          Reason:
+            type:
+            - string
+            - 'null'
+            enum:
+            - ReturnedCall
+            - null
+            description: The note was started by the client for a returned call; the security log says so in place of the
+              usual line.
+      x-core: true
+    TaskNoteSaved:
+      description: A note as it is stored, with its task as it is now.
+      allOf:
+      - $ref: '#/components/schemas/TaskNote'
+      - type: object
+        properties:
+          Task:
+            $ref: '#/components/schemas/TaskSaved'
+          TaskETag:
+            type: string
+            description: The `ETag` of the task, for `If-Match`.
+      x-core: true
     TaskNoteUpdate:
       type: object
       description: The TaskNote fields to change; fields left out keep their value.
@@ -138615,6 +139013,45 @@ components:
         Saturday: 512
         Sunday: 1024
         Once: 2048
+    TaskSaved:
+      description: A task as it is stored, with what the save did beside it.
+      allOf:
+      - $ref: '#/components/schemas/Task'
+      - type: object
+        properties:
+          IsUnread:
+            type: boolean
+            description: Whether it is unread for the caller.
+          NoteCount:
+            type: integer
+            minimum: 0
+            description: How many notes it has.
+          NextTaskNum:
+            type:
+            - integer
+            - 'null'
+            format: int64
+            description: The next one of a repeating reminder, made because this one was finished.
+          CopyTaskNums:
+            type: array
+            items:
+              type: integer
+              format: int64
+            description: The copies made, in the order of `CopyToTaskListNums`.
+          OwnInboxTaskNum:
+            type:
+            - integer
+            - 'null'
+            format: int64
+            description: The copy in the user's own inbox, to be opened.
+          SignalNums:
+            type: array
+            items:
+              type: integer
+              format: int64
+            description: The refresh signals this save wrote, so that a client which reads them does not refresh for its own
+              save.
+      x-core: true
     TaskStatusEnum:
       type: string
       enum:
@@ -138766,6 +139203,21 @@ components:
         DescriptOverride: *id3178
         IsReadOnly: *id3179
         Category: *id3180
+        DateTimeFinished:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: The date and time that this task was marked "done"
+        FromNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: task.TaskNum
+          description: FK to task.TaskNum If this is derived from a repeating task, then this will hold the TaskNum of that
+            task. It helps automate the adding and deleting of tasks. It might be deleted automatically if not are marked
+            complete
     TimeAdjust:
       type: object
       description: 'An adjustment on an employee''s time card: regular or overtime hours added or taken away, paid time off
