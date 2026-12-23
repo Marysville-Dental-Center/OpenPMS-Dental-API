@@ -93,7 +93,60 @@ domains:
               properties:
                 CarrierNums: {type: array, minItems: 1, maxItems: 500, items: {type: integer, format: int64, minimum: 1}, description: 'The carriers that go; this one, when named, is left out.'}
             response: CarrierCombineResult
+          - name: ImportCanadian
+            scope: collection
+            operationId: importCanadianCarriers
+            summary: Bring the carriers in line with the Canadian network's carrier list.
+            description: >-
+              The program reads the network's list from the vendor's own program and sends it here, by hand or on its hourly
+              check (`IsAutomatic`: the edit log then names no user). For each entry, every CDAnet carrier (`IsCDA`) with its
+              `ElectID` gets its network, transaction types and version; the two reversal types are dropped when the entry has
+              them no more, other types are only added. `Import` says what else is taken: `Name`; `Phone` and `Address` where
+              the carrier has none; `AddMissing` makes a carrier when none with the `ElectID` has the entry's name. An entry
+              whose carrier cannot be written is left out and counted in `Skipped`; the others go on. For a practice in Canada
+              only (409 `not_canada`). Emits `carrier.created` for each new one and one `carrier.updated` without a number.
+            permission: []
+            event: carrier.updated
+            request:
+              type: object
+              required: [Carriers]
+              properties:
+                IsAutomatic: {type: boolean, default: false}
+                Import:
+                  type: array
+                  description: What is taken from the list besides the network's facts.
+                  items: {type: string, enum: [Phone, Address, Name, AddMissing]}
+                Carriers:
+                  type: array
+                  minItems: 1
+                  maxItems: 2000
+                  items: {$ref: '#/components/schemas/CanadianCarrierEntry'}
+            response: CanadianCarrierImport
         schemas:
+          CanadianCarrierEntry:
+            type: object
+            description: One carrier of the Canadian network's list.
+            required: [ElectID, CarrierName, Versions]
+            properties:
+              ElectID: {type: string, minLength: 1, maxLength: 255, description: 'The carrier identification number.'}
+              CarrierName: {type: string, minLength: 1, maxLength: 255, description: 'The English name.'}
+              CarrierNameFrench: {type: string, maxLength: 255}
+              Phone: {type: string, maxLength: 255}
+              Address: {type: string, maxLength: 255}
+              Address2: {type: string, maxLength: 255}
+              City: {type: string, maxLength: 255}
+              State: {type: string, maxLength: 255}
+              Zip: {type: string, maxLength: 255}
+              NetworkFolders: {type: array, items: {type: string}, description: 'The networks'' folder codes, in the list''s order. `TGB` is preferred, then `INS`, then the first; an unknown one leaves the network as it is.'}
+              Versions: {type: array, minItems: 1, items: {type: integer, minimum: 0, maximum: 99}, description: 'The CDAnet versions it takes; the highest is used.'}
+              SupportedTypes: {type: array, items: {$ref: '#/components/schemas/CanSupTransTypes'}, description: 'The transactions the list says it supports.'}
+          CanadianCarrierImport:
+            type: object
+            required: [Created, Updated, Skipped]
+            properties:
+              Created: {type: integer}
+              Updated: {type: integer, description: 'Carriers that changed.'}
+              Skipped: {type: integer, description: 'Entries and carriers that could not be written.'}
           CarrierCombineResult:
             type: object
             required: [CarrierNum, DeletedCarrierNums, PlansMoved, Refused]
@@ -389,7 +442,171 @@ domains:
             permission: [InsPlanEdit]
             event: insplan.updated
             response: InsPlanCount
+          - name: ImportMember
+            scope: collection
+            operationId: importInsPlanMember
+            summary: Write one member's coverage from an X12 834 enrollment file.
+            description: >-
+              The program reads the file, finds or makes the patient, and sends each member here. The carrier is the one of
+              `CarrierName` and `TIN`, or a new one. The subscription is the family's with `SubscriberID` at a carrier of that
+              name; its plan is the one meant while the file's group number, filing code and employer do not contradict it (one
+              that either side lacks contradicts nothing). Without a subscription it is the carrier's plan that equals the
+              file's, else one that only lacks the filing code or the employer, which it then gets, else a new plan. Then the
+              subscription (its dates and `ReleaseInfo`) and the patient's coverage are made or brought up to date for each of
+              `Coverages`; one with `IsDropped` is dropped when there is one, and with `DropOthers` so is the patient's
+              coverage that is not in the file.
+              When the file contradicts the plan of the subscription, nothing of that coverage is written: its `Result` is
+              `PlanDiffers`, `Differs` says in what, and staff decide. Estimates are computed again after a drop only. Everything
+              is checked before the first write, and sending the member again changes nothing more.
+            permission: [InsPlanEdit]
+            request:
+              type: object
+              required: [PatNum, CarrierName, SubscriberID, Relationship, Coverages]
+              properties:
+                PatNum: {type: integer, format: int64, minimum: 1}
+                CarrierName: {type: string, minLength: 1, maxLength: 255, description: 'The payer''s name in the file.'}
+                TIN: {type: string, maxLength: 255, description: 'The payer''s tax ID in the file.'}
+                SubscriberID: {type: string, minLength: 1, maxLength: 255}
+                GroupNum: {type: string, maxLength: 50}
+                Relationship: {$ref: '#/components/schemas/Relat'}
+                ReleaseInfo: {type: boolean, default: false}
+                MedicarePart: {type: [string, "null"], enum: [A, B, null], description: 'Medicare Part A or B: the plan has the practice''s filing code for it, made when there is none.'}
+                EmployerNum: {type: [integer, "null"], format: int64, description: 'The employer in the file, when employers are imported.'}
+                Coverages:
+                  type: array
+                  maxItems: 50
+                  items:
+                    type: object
+                    properties:
+                      DateEffective: {type: [string, "null"], format: date}
+                      DateTerm: {type: [string, "null"], format: date}
+                      IsDropped: {type: boolean, default: false, description: 'The file cancels it (maintenance code 002).'}
+                DropOthers: {type: boolean, default: false, description: 'Whether the patient''s coverage that is not in the file is dropped.'}
+            response: InsPlanMemberImport
+          - name: ApplyTrojan
+            scope: collection
+            operationId: applyTrojanPlan
+            summary: Update the plan of a Trojan ID from Trojan's plan file.
+            description: >-
+              The program reads the file and sends each plan in it. The plan with `TrojanID` gets the carrier with exactly these
+              details (made when there is none), the employer of that name (made too), `GroupName` and `GroupNum`; every
+              subscription of it gets `BenefitNotes`. With `Benefits` those replace the plan's benefits, and the estimates of
+              everyone it covers follow. `PlanNote` replaces the note when sent. When no plan has the ID, nothing is written and
+              `PlanNum` is `null`. Everything is checked before the first write.
+            permission: []
+            request:
+              type: object
+              required: [TrojanID, Carrier]
+              properties:
+                TrojanID: {type: string, minLength: 1, maxLength: 100}
+                Carrier: {$ref: '#/components/schemas/InsPlanEditCarrier'}
+                EmployerName: {type: string, maxLength: 255}
+                GroupName: {type: string, maxLength: 50}
+                GroupNum: {type: string, maxLength: 50}
+                BenefitNotes: {type: string, maxLength: 65535}
+                Benefits:
+                  type: [array, "null"]
+                  maxItems: 1000
+                  description: The plan's benefits from the file, without `BenefitNum`; `null` leaves the plan's as they are.
+                  items: {$ref: '#/components/schemas/InsPlanEditBenefit'}
+                PlanNote: {type: [string, "null"], maxLength: 65535, description: '`null` leaves the note as it is.'}
+            response: TrojanPlanResult
+          - name: DropTrojan
+            scope: collection
+            operationId: dropTrojanPlan
+            summary: Drop the plans of a Trojan ID that Trojan deleted.
+            description: >-
+              Each plan with `TrojanID` loses the ID, its note gets the first line `PLAN DROPPED BY TROJAN`, and everyone it
+              covers loses that coverage, with their estimates.
+            permission: []
+            request:
+              type: object
+              required: [TrojanID]
+              properties:
+                TrojanID: {type: string, minLength: 1, maxLength: 100}
+            response: TrojanDropResult
+          - name: MaintenanceCheck
+            scope: collection
+            operationId: runInsuranceMaintenanceCheck
+            summary: Run one of the program's database maintenance checks that write the insurance setup and fee tables.
+            description: >-
+              As `runClaimsMaintenanceCheck`, for the checks of the program's Database Maintenance whose fixes write these tables:
+              `Check` counts what it finds and writes nothing; `Fix` writes the program's fix and its maintenance log rows
+              (`dbmlog`) under the caller. `DatesNoZeros` looks at these tables only.
+              `CanadaCarriersCdaMissingInfo` finds nothing outside Canada, as in the program. A fix that changed something emits one
+              `<noun>.updated` without a number for what it changed.
+            permission: [Setup]
+            event: insplan.updated
+            request:
+              type: object
+              required: [Check, Mode]
+              properties:
+                Check: {$ref: '#/components/schemas/InsuranceMaintenanceCheckName'}
+                Mode: {type: string, enum: [Check, Fix], description: '`Check` finds, `Fix` fixes.'}
+                Verbose: {type: boolean, default: false, description: 'A log line even when nothing is found.'}
+            response: InsuranceMaintenanceCheckResult
         schemas:
+          InsPlanMemberImport:
+            type: object
+            required: [CarrierNum, IsCarrierCreated, Coverages, DroppedPatPlanNums]
+            properties:
+              CarrierNum: {type: integer, format: int64}
+              IsCarrierCreated: {type: boolean}
+              Coverages:
+                type: array
+                description: What became of each of `Coverages`, in their order.
+                items: {$ref: '#/components/schemas/InsPlanMemberCoverage'}
+              DroppedPatPlanNums: {type: array, items: {type: integer, format: int64}, description: 'What `DropOthers` dropped.'}
+          InsPlanMemberCoverage:
+            type: object
+            required: [Result, PlanNum, InsSubNum, PatPlanNum, IsPlanCreated, IsInsSubCreated, IsPatPlanCreated, Differs]
+            properties:
+              Result: {type: string, enum: [Written, Dropped, NotCovered, PlanDiffers], description: '`NotCovered`: the file drops coverage the patient does not have.'}
+              PlanNum: {type: [integer, "null"], format: int64, description: 'For `PlanDiffers`, the plan the subscription is on.'}
+              InsSubNum: {type: [integer, "null"], format: int64}
+              PatPlanNum: {type: [integer, "null"], format: int64}
+              IsPlanCreated: {type: boolean}
+              IsInsSubCreated: {type: boolean}
+              IsPatPlanCreated: {type: boolean}
+              Differs: {type: array, items: {type: string, enum: [GroupNum, FilingCode, EmployerNum]}}
+          TrojanPlanResult:
+            type: object
+            required: [PlanNum]
+            properties:
+              PlanNum: {type: [integer, "null"], format: int64, description: 'The plan updated.'}
+          TrojanDropResult:
+            type: object
+            required: [PlanNums, CoveragesDropped]
+            properties:
+              PlanNums: {type: array, items: {type: integer, format: int64}}
+              CoveragesDropped: {type: integer}
+          InsuranceMaintenanceCheckName:
+            type: string
+            description: A database maintenance check of the program whose fix writes the insurance setup and fee tables, by the program's method name.
+            enum:
+              - DatesNoZeros
+              - BenefitsWithExactDuplicatesForInsPlan
+              - CanadaCarriersCdaMissingInfo
+              - DiscountPlanSubWithInvalidDiscountPlanNum
+              - FeeDeleteDuplicates
+              - FeeDeleteForInvalidProc
+              - FeeScheduleHiddenWithPatient
+              - InsPendingWithInvalidPatient
+              - InsPlanInvalidCarrier
+              - InsPlanNoClaimForm
+              - InsVerifyRedundantEntries
+              - PatPlanDeleteWithInvalidInsSubNum
+              - PatPlanDeleteWithInvalidPatNum
+              - PatPlanOrdinalTwoToOne
+              - PatPlanOrdinalZeroToOne
+          InsuranceMaintenanceCheckResult:
+            type: object
+            required: [Check, Mode, NumberFound, Log]
+            properties:
+              Check: {$ref: '#/components/schemas/InsuranceMaintenanceCheckName'}
+              Mode: {type: string, enum: [Check, Fix]}
+              NumberFound: {type: integer, minimum: 0, description: 'The rows the check found (for `Fix`, the rows it fixed).'}
+              Log: {type: string, description: 'The program''s log text for the check, IDs only.'}
           InsPlanCount:
             type: object
             required: [Count]
