@@ -1350,7 +1350,7 @@ Operation: `listTasks` · since 1.0 · permission: any signed-in user
 
 **Create a task.**
 
-Files the task in its list, writes its ancestors and marks it unread for the list's subscribers (and those of every list above it) except the author. A signed-in user files as themselves (`UserNum`, if sent, must be theirs); a service principal names the user it files as. A repeating task must have no date and sit in a repeating list (422). Emits `task.created`, which a client uses to refresh and pop up the task.
+Files the task in its list, writes its ancestors and marks it unread for the list's subscribers (and those of every list above it) except the user who files it; the author is told when somebody else files it, and a reminder due later is unread for the user who files it too. A signed-in user files as themselves (`UserNum`, if sent, must be theirs); a service principal names the user it files as. Without a `PriorityDefNum` it gets the practice's default; `0` is none. A reminder (`ReminderType`) always gets a `ReminderGroupId`, a repeating one a `ReminderFrequency` of at least 1 and, when weekly without a weekday, its own; one whose time has passed is moved to the next time it is due. Writes the security log's `New task added`. A repeating task must have no date and sit in a repeating list (422). Emits `task.created`, which a client uses to refresh and pop up the task.
 
 Operation: `createTask` · since 1.0 · permission: any signed-in user
 
@@ -1482,7 +1482,7 @@ Operation: `deleteTask` · since 1.0 · permission: `TaskDelete`
 
 **Mark a task done.**
 
-Sets `TaskStatus` Done and, unless it is set already, `DateTimeFinished`; removes every unread mark, keeps the task as it was in the task history under the caller, and for a repeating reminder creates the next one. Emits `task.updated` (and `task.created` for the next reminder).
+Sets `TaskStatus` Done and `DateTimeFinished` to now (a task done already keeps its time), removes every unread mark, keeps the task as it was in the task history under the caller, writes the security log's `Task marked done`, and for a repeating reminder creates the next one, unless its group has a later one already. A read-only task is finished only by its author, the user whose inbox holds it, or with EditReadOnlyTasks (403). Emits `task.updated` (and `task.created` for the next reminder).
 
 Operation: `finishTask` · since 1.0 · permission: any signed-in user
 

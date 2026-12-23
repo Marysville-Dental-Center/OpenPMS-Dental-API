@@ -158,7 +158,7 @@ Operation: `listAppointments` · since 1.0 · permission: `AppointmentsModule`
 
 **Create a appointment.**
 
-Creates the appointment. A scheduled one needs `AptDateTime` and `Op`, must not overlap another in the operatory (409 `slot_taken`, unless the practice allows overlaps), and the patient must not be restricted from scheduling (409 `patient_restricted`). With `AppointmentTypeNum`, the type's procedures are added as treatment-planned and its pattern and color are used unless sent. Records a `Created` history row; emits `appointment.created`.
+Creates the appointment. A scheduled one needs `AptDateTime` and `Op`, must not overlap another in the operatory (409 `slot_taken`, unless the practice allows overlaps), and the patient must not be restricted from scheduling (409 `patient_restricted`). With `AppointmentTypeNum`, the type's procedures are added as treatment-planned and its pattern and color are used unless sent. `AptStatus` is `Scheduled`, `UnschedList`, `PtNote` or `PtNoteCompleted`. What is not sent is the program's own for a new appointment: the patient's providers and clinic, or those the operatory and the schedule give at that time. Also refused with `409`: `blockout`, `provider_term`, `patient_status` (archived or deceased); with `422` `two_days`. Records a `Created` history row; emits `appointment.created`.
 
 Operation: `createAppointment` · since 1.0 · permission: `AppointmentCreate`
 
@@ -232,7 +232,7 @@ Request body (`application/json`): object
 
 **Lock the length of every appointment.**
 
-Sets `TimeLocked` on every appointment, as the preference's window offers. No history.
+Sets `TimeLocked` on every appointment, as the preference's window offers. No history and no event.
 
 Operation: `lockAllAppointmentTimes` · since 1.0 · permission: `Setup`
 
@@ -255,7 +255,7 @@ Operation: `lockAllAppointmentTimes` · since 1.0 · permission: `Setup`
 
 **Create a planned appointment from treatment-planned procedures or an appointment type.**
 
-A planned appointment records the next visit the patient needs, before it is scheduled. Send `ProcNums` (treatment-planned procedures of the patient, which are attached), or an `AppointmentTypeNum` (whose procedures are added as treatment-planned procedures, priced from the fee schedule), or both. `Pattern` defaults to the procedures' times. The plan's order among the patient's planned appointments (`ItemOrderPlanned`) is set to last. Emits `appointment.created`.
+A planned appointment records the next visit the patient needs, before it is scheduled. Send `ProcNums` (treatment-planned procedures of the patient on no other planned appointment, which are attached), or an `AppointmentTypeNum` (whose procedures are added as treatment-planned procedures, priced from the fee schedule), or both. `Pattern` defaults to the procedures' times. The plan's order among the patient's planned appointments (`ItemOrderPlanned`) is set to last. Without a hygienist, one whose procedures are all hygiene gets the patient's secondary provider. The patient's `PlannedIsDone` is cleared. Refused with `409` `patient_restricted` and `patient_status` (archived or deceased). Emits `appointment.created`.
 
 Operation: `createPlannedAppointment` · since 1.0 · permission: `AppointmentCreate`
 
@@ -405,7 +405,7 @@ Request body (`application/json`): object
 
 **Save an appointment as the Edit Appointment window does.**
 
-Saves a new appointment, or an existing one (`AptNum`, with `If-Match`), with everything that goes with it, in one call: the procedures attached and detached, their provider, clinic and date, the links to planned appointments, the amounts per visit, what completing, breaking or unscheduling it brings, the recalls, the history and the security log. Every check and every question comes before the first write. Permissions follow what changes: `AppointmentCreate` for a new one, `AppointmentEdit`, or `AppointmentCompleteEdit` for one that is complete, `AppointmentMove` to the unscheduled list, `AppointmentResize` for another length, `ApptConfirmStatusEdit` for the confirmation status, and `ProcComplCreate` on its date for one set complete. Refused with `409`: `required_procedures` (the appointment type's), `no_procedures`, `procedures_completed` (taken from a complete appointment), `patient_restricted`, `specialty_conflict`, `future_appointment`, `future_date`, `hidden_code`, `completed_procedures`, `provider_term`, `broken_required`; with `422` `two_days`. Questions, one at a time, answered in `Answers`: `appointments_deleted` (another appointment is left without procedures; needs `AppointmentDelete`), `procedures_moved`, `specialty`, `recall_unscheduled`, `insurance_plans`, `provider_fee`, `completed_provider` and `frequency`. A No to any but `provider_fee` and `completed_provider` saves nothing (`409` `cancelled`).
+Saves a new appointment, or an existing one (`AptNum`, with `If-Match`), with everything that goes with it, in one call: the procedures attached and detached, their provider, clinic and date, the links to planned appointments, the amounts per visit, what completing, breaking or unscheduling it brings, the recalls, the history and the security log. Every check and every question comes before the first write. An existing one keeps its patient, time and operatory (`moveAppointment` changes those), a planned one stays planned and a patient note a note; `NextAptNum` follows from the procedures. Permissions follow what changes: `AppointmentCreate` for a new one, `AppointmentEdit`, or `AppointmentCompleteEdit` for one that is complete, `AppointmentMove` to the unscheduled list, `AppointmentResize` for another length, `ApptConfirmStatusEdit` for the confirmation status, and `ProcComplCreate` on its date for one set complete. Refused with `409`: `required_procedures` (the appointment type's), `no_procedures`, `procedures_completed` (taken from a complete appointment), `patient_restricted`, `specialty_conflict`, `future_appointment`, `future_date`, `hidden_code`, `completed_procedures`, `provider_term`, `broken_required`; with `422` `two_days`. Questions, one at a time, answered in `Answers`: `appointments_deleted` (another appointment is left without procedures; needs `AppointmentDelete`), `procedures_moved`, `specialty`, `recall_unscheduled`, `insurance_plans`, `frequency`, and, which only choose, `prospective` and `not_prospective` (a new one's operatory), `provider_fee` and `completed_provider`. A No to any of the others saves nothing (`409` `cancelled`).
 
 Operation: `saveAppointmentEdit` · since 1.0 · permission: `AppointmentCreate` or `AppointmentEdit` or `AppointmentCompleteEdit` · billing write (see the proposal, section 8)
 
@@ -575,7 +575,7 @@ Request body (`application/json`): object
 
 **Break an appointment, as missed or cancelled.**
 
-Sets the appointment `Broken`, whatever its status but a patient note's (`409` `patient_note`), and records a `Missed` or `Cancelled` history row when a broken procedure is charted. A complete one needs `AppointmentCompleteEdit` too, and is refused with `409` `completed_procedures` when the practice protects completed appointments. The broken procedure is completed today with what `Broken` says, else at the fee the program works out; the prepayments on the visit's procedures pay it when the practice says so, and what is left of each goes back to unearned income. The adjustment and the commlog entry of a broken appointment are their own operations. `409` `broken_type_required` when the practice charts both kinds and `BreakType` is not sent.
+Sets the appointment `Broken`, whatever its status but a patient note's (`409` `patient_note`), and records a `Missed` or `Cancelled` history row when a broken procedure is charted. A complete one needs `AppointmentCompleteEdit` too, and is refused with `409` `completed_procedures` when the practice protects completed appointments. The broken procedure is completed today with what `Broken` says, else at the fee the program works out; the prepayments on the visit's procedures pay it when the practice says so, and what is left of each goes back to unearned income. The adjustment and the commlog entry of a broken appointment are their own operations. `409` `broken_type_required` when the practice charts both kinds and `BreakType` is not sent, `not_set_up` when it makes adjustments for broken appointments and has chosen no adjustment type.
 
 Operation: `breakAppointment` · since 1.0 · permission: `AppointmentEdit` · billing write (see the proposal, section 8)
 
@@ -709,7 +709,7 @@ Request body (`application/json`): object
 
 **Mark the patient dismissed from the chair.**
 
-Stamps `DateTimeDismissed` and sets the practice's dismissed status, if it has one.
+Stamps `DateTimeDismissed` (now, or `DateTime`) and sets the practice's dismissed status, if it has one. Only for an appointment on the schedule (`409` `appointment_status`), at a time on its day (`422` `not_today`).
 
 Operation: `dismissAppointment` · since 1.0 · permission: `AppointmentEdit` or `ApptConfirmStatusEdit`
 
@@ -843,7 +843,7 @@ Request body (`application/json`): object
 
 **Mark the patient seated in the chair.**
 
-Stamps `DateTimeSeated` and sets the practice's seated status, if it has one.
+Stamps `DateTimeSeated` (now, or `DateTime`) and sets the practice's seated status, if it has one. Only for an appointment on the schedule (`409` `appointment_status`), at a time on its day (`422` `not_today`).
 
 Operation: `seatAppointment` · since 1.0 · permission: `AppointmentEdit` or `ApptConfirmStatusEdit`
 

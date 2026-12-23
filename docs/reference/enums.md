@@ -3577,6 +3577,28 @@ Deprecated, use patientrace table instead. Temporarily used for converting old p
 | `Deceased` | 5 |
 | `Prospective` | 6 |
 
+## PatientsMaintenanceCheckName
+
+The program's check, by its method name.
+
+| Value | Stored as |
+|---|---|
+| `BillingTypesInvalid` |  |
+| `ClaimPaymentCheckAmt` |  |
+| `InsSubInvalidSubscriber` |  |
+| `PatFieldsDeleteDuplicates` |  |
+| `PatientBadGuarantor` |  |
+| `PatientBadGuarantorWithAnotherGuarantor` |  |
+| `PatientDeletedWithClinicNumSet` |  |
+| `PatientInvalidGradeLevel` |  |
+| `PatientInvalidSuperFamilyHead` |  |
+| `PatientMissing` |  |
+| `PatientPriProvMissing` |  |
+| `PatientUnDeleteWithBalance` |  |
+| `PhoneNumbersWithEmptyDigits` |  |
+| `RefAttachDeleteWithInvalidReferral` |  |
+| `RefAttachesWithDuplicateOrder` |  |
+
 ## PayPlanChargeType
 
 Jordan-I would like to change this enum, but it would break the API.
@@ -6284,6 +6306,15 @@ Exported in HL7 RXA-18. Corresponds to CDC code set NIP002 (http://hl7v2-iz-test
 | `None` | 0 |
 | `InsuranceBenefit` | 1 |
 | `PatientEnrollment` | 2 |
+
+## WhenEmailTaken
+
+What happens when another chart holds the `Email` sent. `Refuse` saves nothing (409 `email_taken`); `LeaveOut` saves the rest, for an import with nobody to ask.
+
+| Value | Stored as |
+|---|---|
+| `Refuse` |  |
+| `LeaveOut` |  |
 
 ## WorkflowAlertKind
 
