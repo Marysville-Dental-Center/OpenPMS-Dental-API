@@ -125,6 +125,9 @@ domains:
               each within its date limit; a completion `ProcComplCreate`; a fee typed on a planned procedure
               `ProcTPEditFee`; a discount `AdjustmentCreate` and the treatment plan discount's adjustment type; the code, date, provider, fee or status of one on a sent claim `ClaimSentEdit` or
               `PreAuthSentEdit`.
+              Another person signs with `Openpms-Signer` (Change User): the note is theirs and signed as theirs, and a
+              signer who enters orders in the computer marks the procedure (`IsCpoe`). `IsLocked` locks it with the save (Lock).
+            signer: 1
             permission: [ChartModule, TPModule, AppointmentsModule, AccountModule]
             billing_write: true
             if_match: true
@@ -140,6 +143,8 @@ domains:
                 NoteMerged: {type: string}
                 ConfirmSignaturesCleared: {type: boolean, default: false}
                 Signature: {$ref: '#/components/schemas/ProcNoteSignature'}
+                IsLocked: {type: boolean, description: 'true: lock it with this save. Only a completed one, when the practice locks notes (409 `locking_off`, `not_complete`). It is never unlocked.'}
+                NoBillIns: {type: boolean, description: 'The Do Not Bill to Ins box, only when the person clicked it: the estimates and the procedure take it, also when the box stood as it did by the code''s or the plan''s default. Needs `InsWriteOffEdit` at the day the procedure was entered.'}
                 IsQuickAdd: {type: boolean, default: false, description: 'A quick charge of the account: no completion permission of its own, and no sales tax.'}
                 IsFeeTyped: {type: boolean, default: false, description: 'A person typed the fee (rather than the provider or the code changing it).'}
                 ClaimNumsSeen: {type: array, items: {type: integer, format: int64}, description: 'The claims the procedure was on when the window opened. Its estimates are left alone when they are others now.'}
@@ -161,6 +166,16 @@ domains:
               `saveProcedure` does, and nothing is written before; cancelling the window sends nothing. When a practice's auto
               code suggests another code, `409` `question` `auto_code` names the entry (`Entry`) and the code
               (`CodeNum`), answered with the entry's `AutoCode` (with `Edited`, in its `Answers`).
+              `Source` says who enters them and what goes with it. `Dictation`: the chart's entry, each with a line that it was
+              entered from dictation. `QuickCharge` and `SalesTax` (needs `AccountProcsQuickAdd`): the account's, one entry with
+              `Edited`, with the account's line; the sales tax's fee is worked out here from `SalesTaxProcNums`, its provider is the
+              practice's for sales tax, and `409` `question` `sales_tax_exists` is asked when one of them has a sales tax adjustment.
+              `Screening`: planned or completed as a school screening does, with its line. `RepeatingCharge`: a completed charge of
+              `RepeatChargeNum`, with its fee and note, and no log, recall or first visit. `Hl7`: a procedure of an inbound message
+              (PR1), its completion logged with the source HL7; one with an `ExternalId` taken already is `409` `external_id_taken`.
+              The last three ask no questions and do not look at the setting to complete from the chart. `Openpms-Signer` is taken
+              with `Edited` only.
+            signer: 1
             permission: [ChartModule, TPModule, AppointmentsModule, AccountModule]
             billing_write: true
             event: procedure.created
@@ -169,7 +184,8 @@ domains:
               required: [PatNum, Entries]
               properties:
                 PatNum: {type: integer, format: int64, minimum: 1}
-                Source: {type: string, enum: [Chart, TreatmentPlan], default: Chart, description: 'TreatmentPlan: each procedure is entered in the security log as added from that module.'}
+                Source: {type: string, enum: [Chart, TreatmentPlan, Dictation, QuickCharge, SalesTax, Screening, RepeatingCharge, Hl7], default: Chart, description: 'TreatmentPlan: each procedure is entered in the security log as added from that module.'}
+                SalesTaxProcNums: {type: array, minItems: 1, maxItems: 500, items: {type: integer, format: int64, minimum: 1}, description: 'With `SalesTax`: the completed procedures taxed.'}
                 TreatPlanNums: {type: array, items: {type: integer, format: int64, minimum: 1}, description: 'The active or inactive plans planned procedures go on.'}
                 MultiVisitGroups:
                   type: array
@@ -193,7 +209,10 @@ domains:
               keep their provider. Questions, answered in `Answers`: `appointment_date` when a date is not its
               appointment's, and `provider_fee`. Fees of planned procedures change only with `ProcTPEditFee`; without it
               they are left and `Warnings` says so. The claim procedures of a claim keep their date.
-            permission: [ChartModule, TPModule, AppointmentsModule, AccountModule]
+              `Source` `EditClaim` is Edit Claim's save, for procedures on a claim (409 `not_on_claim`): `PlaceService`, and the
+              prosthesis (`Prosthesis`, `DateOriginalProsth`) with a line for each procedure. It needs `ClaimEdit` and nothing
+              else, and takes no other field; without it, those fields are refused.
+            permission: [ChartModule, TPModule, AppointmentsModule, AccountModule, ClaimEdit]
             billing_write: true
             event: procedure.updated
             request:
@@ -204,6 +223,11 @@ domains:
                 ProcDate: {type: string, format: date}
                 ProvNum: {type: integer, format: int64, minimum: 1}
                 ClinicNum: {type: integer, format: int64, minimum: 0}
+                Source: {type: string, enum: [EditAll, EditClaim], default: EditAll}
+                PlaceService: {$ref: '#/components/schemas/PlaceOfService'}
+                Prosthesis: {type: string, enum: ['', I, R], description: 'Initial or replacement; blank: neither.'}
+                DateOriginalProsth: {type: [string, 'null'], format: date}
+                ETags: {$ref: '#/components/schemas/ProcedureETags'}
                 Answers: {$ref: '#/components/schemas/ProcedureAnswers'}
             response: ProceduresWritten
           - name: ChangeStatus
@@ -228,6 +252,8 @@ domains:
                 ProcStatus: {type: string, enum: [C, EC, EO]}
                 ProcDate: {type: string, format: date, description: 'The day of work not on an appointment; today if left out.'}
                 ProvNum: {type: integer, format: int64, minimum: 1, description: 'The provider they become (a dictated treatment''s speaker).'}
+                Source: {type: string, enum: [Chart, Dictation, Screening], default: Chart, description: 'Dictation, Screening: with their line in the security log, as in `createProcedures`; a screening does not look at the setting to complete from the chart.'}
+                ETags: {$ref: '#/components/schemas/ProcedureETags'}
                 Answers: {$ref: '#/components/schemas/ProcedureAnswers'}
             response: ProceduresWritten
           - name: Lock
@@ -253,7 +279,9 @@ domains:
             summary: Approve radiology orders.
             description: >-
               Marks procedures as entered by a provider (`IsCpoe`), never the other way. Only a provider who enters orders in
-              the computer may (403 `not_cpoe`).
+              the computer may (403 `not_cpoe`). With `Openpms-Signer` it is that person, as a cancelled Edit Procedure window
+              keeps the mark of the user it was changed to.
+            signer: 1
             permission: [ChartModule]
             event: procedure.updated
             request:
@@ -323,6 +351,7 @@ domains:
                 ProcNums: {type: array, minItems: 1, maxItems: 200, items: {type: integer, format: int64, minimum: 1}}
                 Source: {type: string, enum: [Chart, TreatmentPlan, Appointment]}
                 AptNum: {type: integer, format: int64, minimum: 1, description: 'The appointment they are deleted from; required with `Appointment`.'}
+                ETags: {$ref: '#/components/schemas/ProcedureETags'}
                 Answers: {$ref: '#/components/schemas/ProcedureAnswers'}
             response: ProceduresDeleted
           - name: Invalidate
@@ -456,8 +485,10 @@ domains:
               user's, then the practice's, `ClinicNum` theirs when they share one, `Note` the code's default note, or the
               procedures' notes joined when the practice joins them (then the unsigned procedures' own notes are emptied).
               Attached procedures are the patient's, not group notes, not locked and not deleted (`409`
-              `not_attachable`). Permissions are the group note's own: `ProcCompleteNote` within its date limit when a
+              `not_attachable`). Two signatures (`Signature`, `Signature2`) are two people's (409 `same_signer`): `Openpms-Signer`
+              makes the first, `Openpms-Signer2` the second, the signed-in user where the header is left out. Permissions are the group note's own: `ProcCompleteNote` within its date limit when a
               completed procedure (or none) is attached, else `ProcDelete`.
+            signer: 2
             permission: [ProcCompleteNote, ProcDelete]
             event: procedure.created
             event_description: A procedure was created (including group notes).
@@ -474,9 +505,12 @@ domains:
               signatures not made again here. The note needs `ProcCompleteNote` (a completed procedure, or none,
               attached) or `ProcDelete`; the date, the provider and the procedures `ProcCompleteEdit` or `ProcDelete`,
               for the group note as it was and as it will be; a note another user signed `GroupNoteEditSigned`.
+              `Openpms-Signer` makes the first signature and `Openpms-Signer2` the second, the signed-in user where the header is
+              left out; two people's (409 `same_signer`).
               `409` `question` `note_merge` when a newer note was written than `ProcNoteNumSeen`, and
               `signature_cleared` when someone else's signature goes. A locked group note is only added to
               (`saveProcedureNote` with `AppendNote`) or invalidated.
+            signer: 2
             permission: [ProcCompleteNote, ProcDelete, ProcCompleteEdit]
             request: ProcedureGroupNoteSave
             response: ProcedureGroupNote
@@ -506,9 +540,13 @@ domains:
               note was written than `ProcNoteNumSeen`, `409` `question` `note_merge` names it (`ProcNoteNum`), answered
               with `MergeChoice` and `ProcNoteNumMerged`; a practice that joins such notes by itself is not asked. A
               locked note takes only `AppendNote`: the text is added under a line with the time and the user's name.
+              Text added is signed as it is saved: drawn (`Signature`), or by a device or the practice's digital signature
+              (`DeviceSignature`), made with the key text of `getAppendedNoteSignatureKey` and sent with its `AppendedAt` and
+              `ProcNoteNumSeen`. The person signed in adds it: `Openpms-Signer` with `AppendNote` is 400.
               Besides a note permission (editing another user's signed note needs `ProcedureNoteFull`), a completed
               procedure's note needs `ProcCompleteNote` and existing work's `ProcExistingEdit`, each within its date
               limit; a group note's its own permissions (`createProcedureGroupNote`).
+            signer: 1
             permission: [ProcedureNoteFull, ProcedureNoteUser]
             event: procnote.created
             event_description: A procedure note was written (a new row; the newest is the procedure's note).
@@ -524,6 +562,8 @@ domains:
                 NoteMerged: {type: string, description: 'The text of `SaveMerged`; the newer note with this one added under a line when left out.'}
                 ConfirmSignaturesCleared: {type: boolean, default: false}
                 Signature: {$ref: '#/components/schemas/ProcNoteSignature'}
+                DeviceSignature: {$ref: '#/components/schemas/ProcNoteDeviceSignature'}
+                AppendedAt: {type: string, format: date-time, description: 'With `DeviceSignature`: the time `getAppendedNoteSignatureKey` gave, at most 15 minutes ago.'}
             response: ProcNoteSaved
           - name: SignNotes
             scope: collection
@@ -532,9 +572,10 @@ domains:
             summary: Sign procedures' notes as they are.
             description: >-
               The signed-in user signs the newest note of each procedure (a group note included), in a new note row with
-              the same text. Another person signs with their own session. `Signature` is drawn once for all; a device
+              the same text. Another person signs with `Openpms-Signer`. `Signature` is drawn once for all; a device
               that encrypts by itself sends one text per procedure (`Signatures`), made with the key text of
               `getProcedureNoteSignatureKey`. A note that may not be signed is skipped with its reason.
+            signer: 1
             permission: [ProcedureNoteFull, ProcedureNoteUser]
             event: procnote.created
             request:
@@ -562,7 +603,8 @@ domains:
             summary: Get the text a device encrypts a note's signature with.
             description: >-
               For a signature device that encrypts by itself: the text the signature of the procedure's newest note is
-              bound to, for the signed-in user. A signature drawn in a client needs no key (`signProcedureNotes`).
+              bound to, for the signed-in user or the `Openpms-Signer`. A signature drawn in a client needs no key (`signProcedureNotes`).
+            signer: 1
             permission: [ProcedureNoteFull, ProcedureNoteUser]
             query:
               - {name: Box, description: '2: the second signature of a group note.', schema: {type: integer, enum: [1, 2], default: 1}}
@@ -571,6 +613,28 @@ domains:
               required: [ProcNoteNum, KeyText]
               properties:
                 ProcNoteNum: {type: integer, format: int64}
+                KeyText: {type: string}
+          - name: AppendSignatureKey
+            scope: item
+            method: POST
+            operationId: getAppendedNoteSignatureKey
+            summary: Get the text a device encrypts the signature of an added note with.
+            description: >-
+              Before `saveProcedureNote` with `AppendNote` and `DeviceSignature`: the locked note with the text added as it
+              will be stored, and the text its signature is bound to. Nothing is written. When the note changed since
+              (`ProcNoteNum`), the save asks for a new signature (409 `signature_stale`).
+            permission: [ProcedureNoteFull, ProcedureNoteUser]
+            request:
+              type: object
+              required: [Note]
+              properties:
+                Note: {type: string, minLength: 1, description: 'The text to add.'}
+            response:
+              type: object
+              required: [ProcNoteNum, AppendedAt, KeyText]
+              properties:
+                ProcNoteNum: {type: integer, format: int64}
+                AppendedAt: {type: string, format: date-time}
                 KeyText: {type: string}
           - name: InsuranceHistory
             scope: collection
@@ -609,6 +673,48 @@ domains:
                 Category: {$ref: '#/components/schemas/ProcedureInsHistCategory'}
                 ProcDate: {type: string, format: date}
             response: self
+          - name: InsuranceHistory/Save
+            scope: collection
+            method: POST
+            operationId: saveProcedureInsuranceHistory
+            summary: Save the Insurance History window's dates.
+            description: >-
+              The dates staff entered, changed or removed for a coverage, by the rows of the code groups marked Show In
+              History. An `Item` without `ProcNum` is a new date: an existing-other procedure of the row's History Proc Code with
+              an insurance history row. One with `ProcNum` moves that existing-other procedure and its insurance history rows to
+              `ProcDate` (`ProcExistingEdit`), or, with `ProcDate` null, deletes it (`ProcDelete`), each within its date limit;
+              `409` `question` `dates_removed` first. Two dates of a row may not be the same (422). Everything is checked before
+              the first write; a procedure that cannot be deleted (`Procedures.Delete`'s reasons) refuses the save. The recalls
+              follow once. Completed procedures are never changed here.
+            permission: [InsPlanEdit, FamilyModule]
+            event: procedure.updated
+            request:
+              type: object
+              required: [PatNum, InsSubNum, Items]
+              properties:
+                PatNum: {type: integer, format: int64, minimum: 1}
+                InsSubNum: {type: integer, format: int64, minimum: 1}
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: object
+                    required: [CodeGroupNum, ProcDate]
+                    properties:
+                      CodeGroupNum: {type: integer, format: int64, minimum: 1}
+                      Quadrant: {type: string, enum: ['', UL, UR, LL, LR], default: '', description: 'The row''s quadrant, of a Perio Four Quadrants group.'}
+                      ProcNum: {type: integer, format: int64, minimum: 1, description: 'The existing-other procedure the box showed; left out for a new date.'}
+                      ProcDate: {type: [string, 'null'], format: date, description: 'null: removed.'}
+                Answers: {$ref: '#/components/schemas/ProcedureAnswers'}
+            response:
+              type: object
+              required: [ProcNumsCreated, ProcNumsUpdated, ProcNumsDeleted, Warnings]
+              properties:
+                ProcNumsCreated: {type: array, items: {type: integer, format: int64}}
+                ProcNumsUpdated: {type: array, items: {type: integer, format: int64}}
+                ProcNumsDeleted: {type: array, items: {type: integer, format: int64}}
+                Warnings: {type: array, items: {type: string}, description: 'Dates saved that the window does not show, because more recent procedures are on file.'}
           - name: NotBilled
             scope: collection
             method: GET
@@ -759,6 +865,14 @@ domains:
                   ProcCode: {type: string, description: 'The procedure code as text, instead of `CodeNum`.'}
                   Note: {type: string, description: 'The first procedure note.'}
                   AutoCode: {type: string, enum: ['Yes', 'No'], description: 'The answer to `auto_code` for this entry.'}
+                  RepeatChargeNum: {type: integer, format: int64, minimum: 1, description: 'With `RepeatingCharge`: the patient''s repeating charge it is of.'}
+                  ExternalId:
+                    type: object
+                    required: [Root, Extension]
+                    description: 'With `Hl7`: the sender''s number of the procedure.'
+                    properties:
+                      Root: {type: string, minLength: 1, maxLength: 255}
+                      Extension: {type: string, minLength: 1, maxLength: 255}
           ProcedureEntryEdited:
             type: object
             description: >-
@@ -768,8 +882,16 @@ domains:
             properties:
               ProvNumOpened: {type: integer, format: int64, minimum: 1, description: 'The provider the window opened with, when the person picked another: the fee may then follow (`provider_fee`). Left out: not changed.'}
               Signature: {$ref: '#/components/schemas/ProcNoteSignature'}
+              IsLocked: {type: boolean, description: 'As in `saveProcedure`.'}
+              NoBillIns: {type: boolean, description: 'As in `saveProcedure`.'}
               IsQuickAdd: {type: boolean, default: false, description: 'A quick charge of the account: no completion permission of its own, and no sales tax.'}
               Answers: {$ref: '#/components/schemas/ProcedureAnswers'}
+          ProcedureETags:
+            type: object
+            description: >-
+              The `ETag` each procedure was read with, by its `ProcNum`. When one of them was changed by someone else since,
+              nothing is written: `412` `changed`, with `ProcNums`. Left out, or a procedure left out: not checked.
+            additionalProperties: {type: string}
           ProceduresWritten:
             type: object
             required: [Items, Warnings]
@@ -924,8 +1046,15 @@ domains:
                     minItems: 2
                     maxItems: 2
                     items: {type: number}
-              BoxWidth: {type: number, exclusiveMinimum: 0, description: 'Width of the box the strokes were drawn in.'}
+              BoxWidth: {type: number, exclusiveMinimum: 0, description: 'Width of the box the strokes were drawn in. They are stored for the program''s own box of that note (362 by 79 for a procedure''s), at the same size when it is that one.'}
               BoxHeight: {type: number, exclusiveMinimum: 0}
+          ProcNoteDeviceSignature:
+            type: object
+            required: [Signature]
+            description: A signature a device or the practice's digital signature made, encrypted by the client with the key text.
+            properties:
+              Signature: {type: string, minLength: 1, maxLength: 65535}
+              SigIsTopaz: {type: boolean, default: false}
           ProcNoteSaved:
             type: object
             required: [Saved]
@@ -962,6 +1091,9 @@ domains:
               ClinicNum: {type: integer, format: int64}
               IsLocked: {type: boolean, default: false, description: 'Lock it (when the practice locks notes).'}
               Signature: {$ref: '#/components/schemas/ProcNoteSignature'}
+              Signature2:
+                description: The second signature, by another user than the first.
+                allOf: [{$ref: '#/components/schemas/ProcNoteSignature'}]
           ProcedureGroupNoteSave:
             type: object
             properties:
@@ -979,6 +1111,7 @@ domains:
                 description: The second signature, by another user than the first.
                 allOf: [{$ref: '#/components/schemas/ProcNoteSignature'}]
               ProcNoteNumSeen: {type: integer, format: int64, minimum: 0, description: 'The newest note row when the group note was opened. Left out: not checked.'}
+              ETags: {$ref: '#/components/schemas/ProcedureETags'}
               MergeChoice: {$ref: '#/components/schemas/ProcNoteMergeChoice'}
               ProcNoteNumMerged: {type: integer, format: int64, minimum: 1}
               NoteMerged: {type: string}

@@ -71,6 +71,7 @@ domains:
         read_only: [ProcDescript, ProcsColored, InsPlan1, InsPlan2, ItemOrderPlanned]
         permissions:
           read: [AppointmentsModule]
+          get: [AppointmentsModule, ChartModule]
           create: [AppointmentCreate]
           update: [AppointmentEdit]
           delete: [AppointmentDelete]

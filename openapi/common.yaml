@@ -62,6 +62,22 @@ components:
         does not count as activity, so it never keeps an idle session open. Without the header, or with any other
         value, a request counts.
       schema: {type: boolean}
+    Signer:
+      name: Openpms-Signer
+      in: header
+      description: >-
+        `Bearer <access token>` of the person who signs, when it is not the signed-in user: they signed in on this client
+        (`/auth`) and their session is good only for this. Same client, a staff user's session. The signature, the note's
+        user and what follows from who signed are that person's; everything else, permissions on the note included, is the
+        signed-in user's. A token that is not accepted refuses the request with 403 `signer_session` and nothing is saved.
+        An operation that does not take it answers 400 `signer_not_taken`. The token is never logged or stored, and a
+        retry with another signer is a different request.
+      schema: {type: string}
+    Signer2:
+      name: Openpms-Signer2
+      in: header
+      description: The person who makes the second signature, as `Openpms-Signer`.
+      schema: {type: string}
     IdempotencyKey:
       name: Idempotency-Key
       in: header
