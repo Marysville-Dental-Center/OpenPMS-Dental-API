@@ -1457,7 +1457,10 @@ components:
         cleanings D1110, D1120, D4910; fluoride and sealants D1206, D1208, D1351; crowns D2710-D2799; scaling and root
         planing D4341, D4342). `Workflow` also holds `Workflow.Reminders.DirectionsLink` (Text, an `https://` address or
         empty, changed with `WorkflowSetup`): the link an appointment reminder gives for directions to the practice, a maps
-        search for the practice's name and address when empty (decision 2026-12-20).
+        search for the practice's name and address when empty (decision 2026-12-20). `Workflow` holds too
+        `Workflow.LegacySend.ExpectedMinutes` (an `Integer` of minutes, 1 to 1440, default 15, changed with `WorkflowSetup`; feature
+        `ClaimsLegacySending` on `/claims`): how long after `beginLegacyClaimSend` the program's result is awaited before the send
+        counts as not known (decision 2026-12-23).
     SystemSettingKind:
       type: string
       enum: [Setting, Derived, Constant]

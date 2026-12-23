@@ -15214,7 +15214,24 @@ paths:
         rule, the API''s, and the ERA claim payment window''s rows from `previewEraClaim`. The API''s automatic writes skip
         a claim another user holds open in Edit Claim (the program''s record lock) and take it up at the next run. With the
         program owning the area, each answers `409` `claims_owned_by_program`. The program''s claims code for its other connections
-        stays the program''s (the legacy path).'
+        stays the program''s (the legacy path).
+
+        **The program sends, the API does the rest** (feature `ClaimsLegacySending` on `/claims`, decision 2026-12-23). The
+        setting Legacy Open Dental claims then says only who sends claims and fetches reports: with it on, and the second
+        row `ClaimsLegacySendingOnly` = `1` in `forksetting` (every program on the database leaves the area to the API), the
+        API is the one writer of the area as above, and the program sends through its own connections with two calls: `beginLegacyClaimSend`
+        before it builds the file, `finishLegacyClaimSend` after. `sendClaims` and `resendClaim` then answer `409` `claims_sent_by_program`;
+        `retryClaim`, `markClaimsPrinted`, `markClaimSent` and `requestEligibility` serve as before. Without the row nothing
+        changes: the setting on is the program''s area. With the setting off nothing changes either, and the operations of
+        the program''s sends answer `409` `claims_sent_by_api`. **A claim being sent,** or of which nobody knows whether it
+        went (`LegacySend` `State` `Sending` or `Unknown`), is not sent, changed or deleted: `409` `claim_being_sent`, naming
+        the claims, from `beginLegacyClaimSend`, `saveClaimEdit`, `updateClaim`, `deleteClaim`, `splitClaim`, `deleteClaimWithProcedures`,
+        `cancelNewClaim`, `undoClaimSends`, `markClaimsPrinted`, `markClaimSent`, `retryClaim`, `releaseClaimSeatHold` and
+        from the delete of its clearinghouse. `updateMultiVisitClaims` leaves such a claim as it is, and `runClaimsMaintenanceCheck`
+        skips and names one its fix would delete or change in status or rows. Payments, ERAs, tracking, notes, estimates and
+        the merges of patients, plans, providers and referrals are not refused; a payment or an ERA of the claim proves that
+        it went. **An older program:** with the setting on and the row there, the area answers `409` `older_program_running`,
+        naming the computers in `detail`, while a computer runs a program that does not know the row (`recordComputerHeartbeat`).'
     post:
       operationId: createClaim
       summary: Create a claim.
@@ -15537,6 +15554,402 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+  /claims/LegacySends:
+    post:
+      operationId: beginLegacyClaimSend
+      summary: Ask to send claims through one of the program's own connections, before anything is sent.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimSend
+      description: 'Feature `ClaimsLegacySending` on `/claims` (decision 2026-12-23). A claim never goes to its payer twice
+        by itself, also when the program or the computer stops between the payer having it and the API knowing. So the program
+        asks first, then builds and hands over the file, then says what became of it (`finishLegacyClaimSend`). Nothing may
+        leave the computer before this answers `200`.
+
+        **Checks, before any write, in this order.** A refusal refuses the whole batch and names every claim it concerns:
+
+        | Check | Answer | |---|---| | The program sends (`getClaimsOwner`) | `409` `claims_sent_by_api`; `claims_owned_by_program`
+        without the second row; `older_program_running` | | The claims and the clearinghouse are there | `404`; `400` for
+        the clearinghouse | | Its format is not Canada''s | `422` `canada_not_served`, until a later feature serves it | |
+        No claim is being sent, or may have gone | `409` `claim_being_sent` | | None waits for its procedures'' seat | `409`
+        `claim_seat_held` | | None was sent (`S`), unless `IsResend`, or the last answer to it was a rejection | `409` `already_sent`
+        | | None is held in process (`I`) | `422` `claims_invalid`, "Cannot send a claim with a status of Hold for In Process."
+        | | One clinic, one `MedType`, the one the format takes | `422` `claims_invalid`, in Send Claims'' words | | The carrier
+        takes electronic claims, of this order of coverage | `422` `claims_invalid`, in the words of `Context`''s window |
+        | The providers'' term dates, unless `IsResend` | `422` `claims_invalid` | | An X12 format: the practice as sender
+        | `422` `claims_invalid`, `X12Sender.GetSender`''s words | | The procedures'' attachments, completed by their provider
+        | `409` `attachments_incomplete` | | The next insurance''s question, as `sendClaims` asks it | `409` `question`, answered
+        in `Answers` |
+
+        The data a connection''s own format needs is the program''s to check before it calls.
+
+        **Writes:** the send''s own record; the clearinghouse''s next batch number, in one statement; each claim''s fee as
+        the sum of its rows, and its `CorrectionType` when `AsReplacement`; an `etrans` for each claim (`ClaimSent`, or `Claim_Ren`
+        or `Claim_Ramq` by the format), with the note "Being sent". `ClaimStatus` and the dates sent do not change. The claims''
+        ETags change. Emits `claim.updated` for each.
+
+        **A repeat** with the same `Idempotency-Key` gives the send it began, as it is now, also after the implementation
+        stopped in between. A begin that failed inside the implementation, or stopped before it was answered, sent nothing:
+        it is closed as `NotSent`, its rows removed, and the same request begins anew.'
+      x-billing-write: true
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ClaimNums
+              - ClearinghouseNum
+              - Context
+              - ComputerName
+              properties:
+                ClaimNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                  description: The claims of one batch, in its order.
+                ClearinghouseNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                  description: The practice's clearinghouse (never a clinic's own row) the claims go through.
+                Context:
+                  type: string
+                  enum:
+                  - SendClaims
+                  - EditClaim
+                  - Predetermination
+                  description: Where the send was asked for; it decides the words of refusals and of the security log.
+                IsResend:
+                  type: boolean
+                  default: false
+                  description: 'Edit Claim''s Resend: a claim already sent goes again. `DateResent` is written when it went.'
+                AsReplacement:
+                  type: boolean
+                  default: false
+                  description: The claims go as replacements (`CorrectionType` `Replacement`), written before the file is
+                    built. false leaves `CorrectionType` as the claim has it.
+                ComputerName:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                  description: The computer that sends.
+                Answers:
+                  $ref: '#/components/schemas/ClaimAnswers'
+      responses:
+        '200':
+          description: The send, `Sending`, with its numbers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegacyClaimSend'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+    get:
+      operationId: listLegacyClaimSends
+      summary: List the program's sends of claims.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimSend
+      - ClaimView
+      description: Feature `ClaimsLegacySending`. The newest first, at most 1,000; without `State` those still open (`Sending`,
+        `Unknown`).
+      parameters:
+      - name: State
+        in: query
+        description: Only sends in this state; `Open` (the default) for `Sending` and `Unknown`, `All` for every one.
+        schema:
+          type: string
+          enum:
+          - Open
+          - All
+          - Sending
+          - Unknown
+          - Sent
+          - NotSent
+      - name: ClaimNum
+        in: query
+        description: Only sends of this claim, in every state unless `State` is given.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegacyClaimSendList'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /claims/LegacySends/{LegacySendNum}:
+    get:
+      operationId: getLegacyClaimSend
+      summary: Get one of the program's sends of claims.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimSend
+      - ClaimView
+      description: Feature `ClaimsLegacySending`.
+      parameters:
+      - name: LegacySendNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegacyClaimSend'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /claims/LegacySends/{LegacySendNum}/Finish:
+    post:
+      operationId: finishLegacyClaimSend
+      summary: Say what became of a send.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimSend
+      description: "Feature `ClaimsLegacySending`. What the implementation writes, by `Result`, for each claim still open:\n\
+        - **`Sent`**: the message text, once, and its number on each `etrans`, whose note is emptied; the claim marked as\
+        \ the\n  program marks a claim sent (`Etranss.SetClaimSentOrPrinted`: `S` unless it is `R` or `I`, `DateSent`, `DateSentOrig`\
+        \ the\n  first time), and `DateResent` for a resend, all with the day the send began; the security log `ClaimSend`\
+        \ in the\n  words of `Context`'s window; the acknowledgment imported; the claim received as no payment where the practice\
+        \ does that\n  (`Claims.ReceiveAsNoPaymentIfNeeded`), and the answer given at `beginLegacyClaimSend` to the next insurance's\n\
+        \  question carried out. Emits `claim.sent`.\n- **`NotSent`**: the `etrans` rows removed; the claim is as it was,\
+        \ and may be sent again. The batch number stays used.\n  Before it says so the program has removed its file from where\
+        \ something could still send it; if it cannot, the\n  result is `Unknown`.\n- **`Unknown`**: the note \"May have been\
+        \ sent\", the text if given, and an alert (`claim_legacy_send_unknown.<LegacySendNum>`).\n  A person settles it (`settleLegacyClaimSend`),\
+        \ or evidence does.\n\n**Without a finish** the send becomes `Unknown` at `DateTimeExpected`. The implementation never\
+        \ decides from time alone that a claim did not go. **Evidence** settles an open or unknown send as `Sent` by itself:\
+        \ an acknowledgment of its batch, a 277 or an ERA for the claim, a payment on it.\n**Again, or late:** the same result\
+        \ for a send so settled answers the send as it is and writes nothing twice, but a `MessageText` the send does not\
+        \ have yet is still added. `Sent` after a person said it did not go marks the claim sent all the same, unless it is\
+        \ being sent again, and raises an alert in either case. Any other result for a settled send is `409` `send_settled`,\
+        \ and nothing is written.\n**Large texts:** `MessageText`, `Acknowledgment` and each claim's text take up to 15 MiB\
+        \ of UTF-8 (15,728,640 bytes) each, and the request 48 MiB; larger is `422` `message_too_large` with nothing written,\
+        \ and the same finish without the text is taken."
+      x-billing-write: true
+      parameters:
+      - name: LegacySendNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Result
+              properties:
+                Result:
+                  $ref: '#/components/schemas/LegacySendResult'
+                Reason:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 255
+                  description: Why it was not sent, or is not known, in the connection's words. No patient data.
+                HandedOver:
+                  type:
+                  - string
+                  - 'null'
+                  enum:
+                  - Answered
+                  - FileWritten
+                  - ProgramStarted
+                  - null
+                  description: 'What `Sent` rests on: the receiver answered that it has the claims, or the file was written
+                    where the vendor''s program takes it (`FileWritten`), or that program was started with it (`ProgramStarted`).'
+                MessageText:
+                  type:
+                  - string
+                  - 'null'
+                  description: What went out, as it went. Left out when the program does not have it any more; it may come
+                    with a later call.
+                ClaimResults:
+                  type: array
+                  maxItems: 1000
+                  description: 'For a format that writes a file for each claim: the claims whose result is not `Result`, or
+                    that have a text of their own. A claim left out has `Result`.'
+                  items:
+                    type: object
+                    required:
+                    - ClaimNum
+                    - Result
+                    properties:
+                      ClaimNum:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                      Result:
+                        $ref: '#/components/schemas/LegacySendResult'
+                      Reason:
+                        type:
+                        - string
+                        - 'null'
+                        maxLength: 255
+                      MessageText:
+                        type:
+                        - string
+                        - 'null'
+                        description: The claim's own text.
+                Acknowledgment:
+                  type:
+                  - string
+                  - 'null'
+                  description: The 999 or TA1 that came back with the send, imported once the claims are marked.
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegacyClaimSend'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /claims/LegacySends/{LegacySendNum}/Settle:
+    post:
+      operationId: settleLegacyClaimSend
+      summary: Say whether claims went of which the program does not know.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimSend
+      description: 'Feature `ClaimsLegacySending`. A person''s word after looking with the payer or the clearinghouse. `Sent`
+        writes what `finishLegacyClaimSend` `Sent` writes, without a text, `NotSent` what `NotSent` writes, each with a line
+        in the security log (`ClaimSend`): "Marked as sent by hand after an interrupted send." or "Marked as not sent after
+        an interrupted send." Refused with `409` `send_running` before `DateTimeExpected` while the send is `Sending`, but
+        for the user who began it, on the same computer; with `409` `send_settled` when it is settled already the other way.
+        Settled that way already, the send is answered as it is. Resolves the alert.'
+      x-billing-write: true
+      parameters:
+      - name: LegacySendNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Outcome
+              properties:
+                Outcome:
+                  type: string
+                  enum:
+                  - Sent
+                  - NotSent
+                ClaimNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                  description: Only these claims of the send; all still open when left out.
+                ComputerName:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 255
+                  description: The computer the person is at.
+                Answers:
+                  $ref: '#/components/schemas/ClaimAnswers'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegacyClaimSend'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /claims/MaintenanceCheck:
     post:
       operationId: runClaimsMaintenanceCheck
@@ -15559,7 +15972,9 @@ paths:
         on a patient specific level", `InsPlanInvalidNum` and the checks of the same pattern), fixing nothing where the program
         fixes nothing (decision 2026-12-17, S23). The answer carries the program''s log text with IDs only, never a patient''s
         name. Database Maintenance''s permission `Setup` (the family balancer''s tools, `SecurityAdmin`, are elsewhere). Feature
-        `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.'
+        `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
+        Feature `ClaimsLegacySending`: a claim the program is sending, or of which nobody knows whether it went (`LegacySend`),
+        is skipped by a fix that would delete it or change its status or rows, and named in the text.'
       x-billing-write: true
       x-billing-write-when: when Mode is Fix
       parameters:
@@ -15641,7 +16056,9 @@ paths:
         a claim set to `W` or `H` also gets its rows'' `ProcDate` (a grouped procedure''s the group''s latest date, any other
         the procedure''s own) and its `DateService` (the latest row''s date for a multi-visit claim, else the last row''s),
         as the program writes them. Answers with the claims changed. Emits `claim.updated` for each. Feature `ClaimsArea`
-        on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area (`getClaimsOwner`).'
+        on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area (`getClaimsOwner`).
+        Feature `ClaimsLegacySending`: a claim the program is sending, or of which nobody knows whether it went (`LegacySend`),
+        is left as it is.'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -15717,7 +16134,17 @@ paths:
         clearinghouse still serves a program that sends to it, and `EraPosting` and `ReportImport` still import that clearinghouse''s
         ERAs and reports: a program leaves them to the API wherever these features are listed (corrected 2026-12-22). A database
         whose program has no such preference yet (a release before the move) is the program''s: the API writes no claim until
-        the preference exists and is off. `InFlight` says whether the owner may change now. Read by anyone signed in.'
+        the preference exists and is off. `InFlight` says whether the owner may change now. Read by anyone signed in. **Who
+        sends** (feature `ClaimsLegacySending`, decision 2026-12-23): `forksetting` may hold a second row, `ClaimsLegacySendingOnly`,
+        which the program''s release adds whatever the setting''s value; `1` says that every program on the database leaves
+        the area to the API. With it (`SendingOnly`) the setting says only who sends:
+
+        | `ClaimsLegacyProgram` | `ClaimsLegacySendingOnly` | The area | Sending claims, fetching reports | |---|---|---|---|
+        | off | either | the API | the API | | on | no row, or not `1` | the program | the program | | on | `1` | the API
+        | the program |
+
+        In the last case `ClaimCreation` runs, `ClaimSubmission` sends nothing but releases claims waiting for their seat,
+        and `ReportImport` and `EraPosting` import the API clearinghouse''s own as before.'
       responses:
         '200':
           description: The result.
@@ -15746,7 +16173,10 @@ paths:
       description: 'Sets the program setting `ClaimsLegacyProgram` (`forksetting`), as the program''s Setup does through this
         operation. Refused with `409` `claims_in_flight` while anything of the area is under way in the API: a claim queued
         or held for sending, a delivery not finished, an ERA posting or report import running (`InFlight` names them), so
-        the two never write at once. Entered in the security log (`Setup`). Emits `claim.owner.updated`.'
+        the two never write at once. Entered in the security log (`Setup`). Emits `claim.owner.updated`. With the feature
+        `ClaimsLegacySending` (decision 2026-12-23) a claim waiting to send no longer counts, but for one that waits for its
+        procedures'' seat: whoever sends next takes the waiting ones. A send of the program under way, or of which nobody
+        knows whether it went, counts (`LegacySendsOpen`).'
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
@@ -15802,7 +16232,8 @@ paths:
         received as no payment if needed, not asked again, as the program prints them. Emits `claim.sent`. Feature `ClaimsArea`
         on `/claims`; `409` `claims_owned_by_program` while the program owns the area. **A claim waiting for its seat** (feature
         `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever
-        its status: it goes by itself once released (`releaseClaimSeatHold`).'
+        its status: it goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`: `409` `claim_being_sent`
+        for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -16049,7 +16480,8 @@ paths:
         `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area. Every send refuses with
         `422` and the program''s words what `x837Controller.CanMakeSender` refuses (S16). **A claim waiting for its seat**
         (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims,
-        whatever its status: it goes by itself once released (`releaseClaimSeatHold`).'
+        whatever its status: it goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`: `409`
+        `claims_sent_by_program` while the program sends (`getClaimsOwner`).'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -16107,7 +16539,10 @@ paths:
         the send-time refusals (`ClaimL.SendClaimSendQueueItems`), and the X12 sender check every send makes (`x837Controller.CanMakeSender`:
         the clearinghouse''s sender TIN, or the practice''s TIN, name and telephone; the program''s words from `X12Sender.GetSender`;
         decision 2026-12-17, S16); and whether a procedure on it still needs attachments its provider has not completed (`getProcedureAttachments`).
-        A claim with `MissingData` is not sent; the work list shows its reasons. Writes nothing. Feature `ClaimsArea` on `/claims`.'
+        A claim with `MissingData` is not sent; the work list shows its reasons. A claim the program sends in a format the
+        API does not build is not checked for that format''s own data: the program does that before `beginLegacyClaimSend`.
+        So where the practice asks that a new claim miss no data, nothing counts as missing for such a format (decision 2026-12-23).
+        Writes nothing. Feature `ClaimsArea` on `/claims`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -16268,7 +16703,8 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       description: Totals are computed from the claim's procedures and cannot be set. Changing a claim that was sent needs
         `ClaimSentEdit` within its date limit. `ClaimStatus` may be set to `U`, `H`, `W`, `S` or `R`; setting `R` (received)
-        is what a finished insurance payment needs. A received claim's procedures are left as they are.
+        is what a finished insurance payment needs. A received claim's procedures are left as they are. `409` `claim_being_sent`
+        for a claim the program is sending (`LegacySend`).
       x-billing-write: true
     delete:
       operationId: deleteClaim
@@ -16296,7 +16732,8 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: Refused with 409 while insurance payments or a check are attached or the claim is received. Its procedures
-        go back to estimates, and electronic transaction records that referred to it are detached.
+        go back to estimates, and electronic transaction records that referred to it are detached. `409` `claim_being_sent`
+        for a claim the program is sending (`LegacySend`).
       x-billing-write: true
     parameters:
     - name: ClaimNum
@@ -16323,7 +16760,8 @@ paths:
         snapshots taken by the `Service` trigger are kept, as the program keeps them. `If-Match` is the claim''s ETag the
         window read: a claim another computer changed or deleted is not taken back (`412`, `404`), as the program''s status
         check refuses it. A claim the window did not make is closed without this. Emits `claim.deleted`. Feature `ClaimsArea`
-        on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.'
+        on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area. Feature `ClaimsLegacySending`:
+        `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -16373,7 +16811,8 @@ paths:
         Claim checks it for every claim and Edit Claim for every claim but a preauthorization; Edit Claim''s Delete of a preauthorization
         (`Context` `EditClaim` on a claim of type `PreAuth`) checks no `ClaimDelete` (`FormClaimEdit` enables its Delete for
         a preauthorization without it) and needs only `ClaimView`, the permission Edit Claim is opened with. A preauthorization''s
-        EOBs and their `ImageDelete` stay the program''s, before it calls.'
+        EOBs and their `ImageDelete` stay the program''s, before it calls. Feature `ClaimsLegacySending`: `409` `claim_being_sent`
+        for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -16537,7 +16976,8 @@ paths:
         to send. `409` `claim_not_held` when the claim has no waiting procedures. Emits `claim.seathold.released` and `claim.updated`
         for each claim written. A claim another user holds open in Edit Claim is refused (`409` `claim_in_edit`), as the implementation''s
         own release skips it until the next pass; the caller''s own open Edit Claim (the window that calls this, after saving
-        its changes with `saveClaimEdit`) is never refused.'
+        its changes with `saveClaimEdit`) is never refused. Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a
+        claim the program is sending, or of which nobody knows whether it went (`LegacySend`).'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -16622,7 +17062,8 @@ paths:
         `question` asked before anything is written, answered in `Answers`). Edit Claim''s next-insurance prompt after a payment
         typed in the window is `receiveClaimPayment`''s, not this one''s. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`.
         **A claim waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`,
-        naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`).'
+        naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`:
+        `409` `claims_sent_by_program` while the program sends (`getClaimsOwner`).'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -16688,7 +17129,8 @@ paths:
         first answer and sends nothing again (the program''s key is the retry''s own, `claimRetry.Key`). A retry by mail is
         recorded by its mailing''s print instead. `409` `attachments_incomplete` while a procedure''s attachments are not
         completed, `409` `not_failed` when nothing failed. A part the implementation retries by itself (`ClearinghouseFailureClass`)
-        marks the claim the same way once confirmed. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`.'
+        marks the claim the same way once confirmed. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`. Feature `ClaimsLegacySending`:
+        `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -16777,7 +17219,8 @@ paths:
         anything Edit Claim changes but the status, which stays as it is while the hold waits (`U` for the primary, `H` for
         a claim behind it): a `ClaimStatus` other than the stored one, whatever it is, is refused with `409` `claim_seat_held`;
         a person sends it without the seat with `releaseClaimSeatHold` `On` `PrepDate`. A row''s `ProcDate` the window sends
-        is saved as sent; the release dates every row again.'
+        is saved as sent; the release dates every row again. Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a
+        claim the program is sending, or of which nobody knows whether it went (`LegacySend`).'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -16841,7 +17284,9 @@ paths:
         status to Sent with `DateSent` (and `DateSentOrig` the first time) and records an electronic transaction row of the
         matching kind, as the client does when it prints or sends a claim. Claims sent through `clearinghouse/batches` are
         marked by that part. **A claim waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused
-        with `409` `claim_seat_held`, naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`).'
+        with `409` `claim_seat_held`, naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`).
+        Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows
+        whether it went (`LegacySend`).'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -16918,7 +17363,8 @@ paths:
         in process, the one field the program''s following `Claims.Update` of the new claim changes; so no follow-up save
         is needed and none is made (no security log, as the program writes none). The original claim''s own `I` to `W` stays
         the window''s, saved at its OK. Any signed-in user may split a claim not yet sent, as in the program; a sent or received
-        claim needs `ClaimSentEdit` (`PreAuthSentEdit` for a preauthorization) for its `DateSent`, else 403.'
+        claim needs `ClaimSentEdit` (`PreAuthSentEdit` for a preauthorization) for its `DateSent`, else 403. Feature `ClaimsLegacySending`:
+        `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -17683,7 +18129,9 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: 'The clinics'' rows go with the practice''s. Nothing asks whether it is in use, as in the program: where
-        the practice''s settings name it for dental or medical claims or for eligibility, they name none afterwards.'
+        the practice''s settings name it for dental or medical claims or for eligibility, they name none afterwards. `409`
+        `claim_being_sent` while the program sends claims through it, or it is not known whether they went (feature `ClaimsLegacySending`
+        on `/claims`).'
     parameters:
     - name: ClearinghouseNum
       in: path
@@ -19439,9 +19887,13 @@ paths:
       - Setup
       x-since: '1.0'
       x-permission: []
-      description: Adds the workstation if it is new and sets its `LastHeartBeat` to now. The Open PMS client calls it at
+      description: 'Adds the workstation if it is new and sets its `LastHeartBeat` to now. The Open PMS client calls it at
         start and every few minutes; with `Stopping`, it clears the heartbeat as the client closes. A new workstation gets
-        a default printer choice while the preference `EasyHidePrinters` is on.
+        a default printer choice while the preference `EasyHidePrinters` is on. `ProgramVersion` says which program runs there
+        (feature `ClaimsLegacySending` on `/claims`, decision 2026-12-23): while the setting Legacy Open Dental claims divides
+        the claims area (`getClaimsOwner`), a computer whose `LastHeartBeat` is less than 7 minutes old and that sent no version
+        in that time counts as running an older program, and the claims area is refused (`409` `older_program_running`). So
+        a program that knows the divided area sends it at its start, before its first claims operation, and with each heartbeat.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -19460,6 +19912,14 @@ paths:
                 Stopping:
                   type: boolean
                   default: false
+                ProgramVersion:
+                  type:
+                  - string
+                  - 'null'
+                  minLength: 1
+                  maxLength: 50
+                  description: The version of the Open PMS program running on the computer. Kept with the time it came in
+                    the implementation's own records.
                 CopyPrintersFrom:
                   type:
                   - string
@@ -33403,7 +33863,9 @@ paths:
         are the Insurance Plan window''s values not saved yet, in place of the stored ones, which are not written. The program
         checks no permission here (Request Benefits is open without `InsPlanEdit`; the batch verification has no window),
         so neither does this: any signed-in user. Emits `etrans.created`. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program`
-        while the program owns the area.'
+        while the program owns the area. While the program sends (feature `ClaimsLegacySending`) this serves only a practice
+        whose clearinghouse for eligibility is the OpenPMS API connection; the program asks through any other itself, with
+        `beginLegacyRequest`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -33509,6 +33971,322 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+  /etranss/ImportReport:
+    post:
+      operationId: importLegacyReport
+      summary: Import a report the program fetched through one of its own connections.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission: []
+      description: 'Feature `ClaimsLegacySending` on `/claims` (decision 2026-12-23), refused as `beginLegacyClaimSend` is
+        while the program does not send. `Etranss.ProcessIncomingReport` step for step: a TA1, 997, 999, 277, ERA (835) or
+        any other text of a clearinghouse, filed as an `etrans` with its text, matched to the claims it answers, and an ERA
+        posted at once where the carrier or the practice posts fully automatically.
+
+        *Read whole before anything is written:* what cannot be read is `422` `report_unreadable`, nothing written, and the
+        program keeps the file for the next time. *Once:* the same X12 text of the same clearinghouse is not imported again:
+        `AlreadyImported`, with the rows it made the first time. A text that is not X12 is always filed. An ERA imported and
+        not posted stays imported; the work list shows it as any ERA that waits for staff. A 997, 999 or TA1 is matched to
+        the claims of its batch, and a partly accepted one to the claims of its sets. What answers a claim of a send still
+        open or unknown settles the send as `Sent` (`SettledSendNums`). The rows carry the signed-in user. The text has the
+        limit of `finishLegacyClaimSend` (`422` `message_too_large`). Emits `etrans.created`, and what the posting emits.'
+      x-billing-write: true
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ClearinghouseNum
+              - MessageText
+              - DateTimeReport
+              properties:
+                ClearinghouseNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                  description: The practice's clearinghouse the report came through.
+                MessageText:
+                  type: string
+                  minLength: 1
+                  description: The report as it came.
+                DateTimeReport:
+                  type: string
+                  format: date-time
+                  description: When its file was made; the reports of a batch are looked for in the 14 days before it.
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - EtransNums
+                - Etype
+                - AlreadyImported
+                - SettledSendNums
+                - Eras
+                properties:
+                  EtransNums:
+                    type: array
+                    items:
+                      type: integer
+                      format: int64
+                    description: The rows made, or that were made the first time.
+                  Etype:
+                    type: string
+                    description: 'What the report is, an `etrans` `Etype`: `Ack_Interchange`, `Acknowledge_997`, `Acknowledge_999`,
+                      `StatusNotify_277`, `ERA_835` or `TextReport`.'
+                  AlreadyImported:
+                    type: boolean
+                  SettledSendNums:
+                    type: array
+                    items:
+                      type: integer
+                      format: int64
+                    description: The sends this report proved.
+                  Eras:
+                    type: array
+                    description: For an ERA, each transaction in it.
+                    items:
+                      type: object
+                      required:
+                      - EtransNum
+                      - Posted
+                      - Left
+                      properties:
+                        EtransNum:
+                          type: integer
+                          format: int64
+                        Status:
+                          $ref: '#/components/schemas/X835Status'
+                        Posted:
+                          type: array
+                          items:
+                            type: integer
+                            format: int64
+                          description: The claims posted automatically.
+                        Left:
+                          type: array
+                          description: What automatic posting left for staff; empty also where nothing is posted automatically.
+                          items:
+                            type: object
+                            required:
+                            - ClpSegmentIndex
+                            - Reason
+                            properties:
+                              ClpSegmentIndex:
+                                type: integer
+                              ClaimNum:
+                                type:
+                                - integer
+                                - 'null'
+                                format: int64
+                              Reason:
+                                type: string
+                                description: The program's words.
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /etranss/LegacyRequests:
+    post:
+      operationId: beginLegacyRequest
+      summary: Record a request the program is about to make through one of its own connections, that is not a claim's send.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission: []
+      description: "Feature `ClaimsLegacySending` on `/claims` (decision 2026-12-23), refused as `beginLegacyClaimSend` is\
+        \ while the program does not send, and for Canada's format. Gives the clearinghouse's next batch number, for the kinds\
+        \ that use one, and writes the request's row; `finishLegacyRequest` completes it. Nothing waits on a request and a\
+        \ claim is not held by one: it may be asked twice without harm. One without its finish is closed as failed at `DateTimeExpected`.\n\
+        - `ClaimValidation`: a claim checked by its clearinghouse before it is sent (ClaimConnect's validation; XConnect's).\n\
+        \  `ClaimNum` is required. Nothing is written until the finish, as in the program.\n- `Eligibility270`: a 270 sent\
+        \ through the practice's own connection. `PatNum`, `PlanNum` and `InsSubNum` are required. Its\n  `etrans` (`BenefitInquiry270`)\
+        \ is written now."
+      x-billing-write: true
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Kind
+              - ClearinghouseNum
+              - ComputerName
+              properties:
+                Kind:
+                  $ref: '#/components/schemas/LegacyRequestKind'
+                ClearinghouseNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                  description: The practice's clearinghouse (never a clinic's own row).
+                ComputerName:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                ClaimNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 1
+                PatNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 1
+                PlanNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 1
+                InsSubNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 1
+                NeedsBatchNumber:
+                  type: boolean
+                  default: true
+                  description: false for a request without one (XConnect's).
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegacyRequest'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /etranss/LegacyRequests/{LegacyRequestNum}/Finish:
+    post:
+      operationId: finishLegacyRequest
+      summary: Record the answer to a request of the program's own connections.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission: []
+      description: "Feature `ClaimsLegacySending`. The rows the program wrote:\n- `ClaimValidation` through ClaimConnect:\
+        \ the answer alone, an `etrans` of the claim (`DXCAttachments`) with\n  `ResponseText`. Through XConnect (`RequestType`\
+        \ `XConnect`): the request (`Claim_XConnect`) with `MessageText` and, when an answer\n  came, the answer (`ClaimAck_XConnect`)\
+        \ it points to; without one, the request's note says \"No response from\n  DentalXChange.\".\n- `Eligibility270`:\
+        \ `MessageText` is the 270 and `ResponseText` its answer, recorded as `requestEligibility` records\n  them: the answer's\
+        \ row by what it is (271, 997, 999, 277, 835, TA1), `AckEtransNum` and the note. `ResponseHtml` is the page some\n\
+        \  connections give beside the 271 (an `etrans` `HTML` the answer points to).\n\n`Failed`, or an answer to a 270 that\
+        \ is not X12: the 270's row is removed, as the program removes it, and `Error` holds the reason. Repeated for a request\
+        \ already finished, it answers what was written. The limits of `finishLegacyClaimSend` hold for each text. Emits `etrans.created`."
+      x-billing-write: true
+      parameters:
+      - name: LegacyRequestNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Result
+              properties:
+                Result:
+                  type: string
+                  enum:
+                  - Answered
+                  - Failed
+                  description: '`Failed`: no answer came.'
+                RequestType:
+                  type:
+                  - string
+                  - 'null'
+                  enum:
+                  - ClaimConnect
+                  - XConnect
+                  - null
+                  description: 'For `ClaimValidation`: whose; required there.'
+                Reason:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 255
+                  description: 'For `Failed`: the connection''s words. No patient data.'
+                MessageText:
+                  type:
+                  - string
+                  - 'null'
+                  description: The request as it went.
+                ResponseText:
+                  type:
+                  - string
+                  - 'null'
+                  description: The answer as it came; required with `Answered`.
+                ResponseHtml:
+                  type:
+                  - string
+                  - 'null'
+                  description: 'For `Eligibility270`: the page that came beside the answer.'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegacyRequest'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /etranss/UndoClaimSend:
     post:
       operationId: undoClaimSends
@@ -33524,7 +34302,8 @@ paths:
         `Claim_Ren`), else `422` (`undo_one_at_a_time`, the program''s words: "That type of transaction cannot be undone as
         a group.  Please undo one at a time."). The program asks first; the client asks the user before calling. Answers with
         the claims changed. Emits `claim.updated` for each. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409`
-        `claims_owned_by_program` while the program owns the area.'
+        `claims_owned_by_program` while the program owns the area. Feature `ClaimsLegacySending`: `409` `claim_being_sent`
+        for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -89151,6 +89930,16 @@ components:
           - type: 'null'
           readOnly: true
           x-computed: true
+        LegacySend:
+          description: 'Feature `ClaimsLegacySending` (decision 2026-12-23). The claim''s latest send by the Open PMS program
+            through its own connections (`beginLegacyClaimSend`), whatever became of it; null for a claim never sent that
+            way. While its `State` is `Sending` or `Unknown` the claim is not sent, changed or deleted (`409` `claim_being_sent`),
+            and `ClaimStatus` is what it was before. Not a column: the implementation keeps the sends in its own records.'
+          oneOf:
+          - $ref: '#/components/schemas/ClaimLegacySend'
+          - type: 'null'
+          readOnly: true
+          x-computed: true
       x-key: ClaimNum
       x-excluded-fields:
       - AttachedImages
@@ -89158,8 +89947,11 @@ components:
       - SecurityHash
     ClaimAnswers:
       type: object
-      description: Answers to the questions a claims operation asked with `409` `question`, by the question's `code`, each
-        one of the question's `choices`. A question answered here is not asked again; one not answered is.
+      description: 'Answers to the questions a claims operation asked with `409` `question`, by the question''s `code`, each
+        one of the question''s `choices`. A question answered here is not asked again; one not answered is. While the program
+        sends (feature `ClaimsLegacySending`), `Send` for `next_insurance_claims` and `primary_claims` does what `Print` does:
+        the claims are set waiting to send and computed again, and the client sends them, the question''s `claimNums`, with
+        a `beginLegacyClaimSend` of their own. `icd9_codes` is then not asked: the program asks it before it sends.'
       additionalProperties:
         type: string
         maxLength: 100
@@ -89917,6 +90709,76 @@ components:
             items:
               $ref: '#/components/schemas/ClaimFormItem'
             description: By `ClaimFormItemNum`.
+    ClaimLegacySend:
+      type: object
+      description: A claim's latest send by the program. Feature `ClaimsLegacySending` (decision 2026-12-23).
+      required:
+      - LegacySendNum
+      - State
+      - DateTimeBegun
+      - DateTimeExpected
+      - UserNum
+      - ComputerName
+      - IsResend
+      properties:
+        LegacySendNum:
+          type: integer
+          format: int64
+        State:
+          $ref: '#/components/schemas/LegacySendState'
+        DateTimeBegun:
+          type: string
+          format: date-time
+        DateTimeExpected:
+          type: string
+          format: date-time
+          description: Until then a result is awaited; after it the send is `Unknown`.
+        DateTimeSettled:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        SettledBy:
+          type:
+          - string
+          - 'null'
+          enum:
+          - Result
+          - Evidence
+          - Person
+          - Interrupted
+          - null
+          description: 'How it was settled: the program''s result; an acknowledgment, 277, ERA or payment; a person; or `Interrupted`,
+            a begin that was never answered, so that nothing went.'
+        UserNum:
+          type: integer
+          format: int64
+          description: Who began it.
+        UserName:
+          type:
+          - string
+          - 'null'
+        ComputerName:
+          type: string
+        ClearinghouseNum:
+          type: integer
+          format: int64
+        BatchNumber:
+          type: integer
+        EtransNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The claim's transaction; null once it was removed (`NotSent`).
+        IsResend:
+          type: boolean
+        Reason:
+          type:
+          - string
+          - 'null'
+          description: Why it did not go, or is not known.
+      x-core: true
     ClaimList:
       type: object
       required:
@@ -91445,7 +92307,8 @@ components:
             ClaimsQueued:
               type: integer
               minimum: 0
-              description: Claims waiting to be sent or held in the API.
+              description: Claims waiting to be sent or held in the API; with the feature `ClaimsLegacySending`, only those
+                waiting for their procedures' seat.
             DeliveriesOpen:
               type: integer
               minimum: 0
@@ -91453,6 +92316,21 @@ components:
             ImportsRunning:
               type: boolean
               description: An ERA posting or report import is running.
+            LegacySendsOpen:
+              type: integer
+              minimum: 0
+              description: Sends of the program under way, or of which nobody knows whether they went (`ClaimLegacySend` `State`
+                `Sending` or `Unknown`). Feature `ClaimsLegacySending`.
+        SendingOnly:
+          type: boolean
+          description: '`forksetting` has `ClaimsLegacySendingOnly` = `1`: with `LegacyProgram` true the API owns the area
+            and the program sends. Feature `ClaimsLegacySending` (decision 2026-12-23).'
+        OlderProgramComputers:
+          type: array
+          description: The computers running a program that does not know the second row, for which the area answers `409`
+            `older_program_running`; empty when there are none, or while the area is not divided this way.
+          items:
+            type: string
       x-core: true
     Clearinghouse:
       type: object
@@ -110460,6 +111338,226 @@ components:
         ClassType: *id1971
         English: *id1972
         IsObsolete: *id1973
+    LegacyClaimSend:
+      type: object
+      description: 'One batch the program sends through its own connection. Feature `ClaimsLegacySending` (decision 2026-12-23).
+        Kept in the implementation''s own records: numbers, names of users and computers, and times.'
+      required:
+      - LegacySendNum
+      - State
+      - ClearinghouseNum
+      - BatchNumber
+      - Context
+      - IsResend
+      - UserNum
+      - ComputerName
+      - DateTimeBegun
+      - DateTimeExpected
+      - Claims
+      properties:
+        LegacySendNum:
+          type: integer
+          format: int64
+        State:
+          $ref: '#/components/schemas/LegacySendState'
+        ClearinghouseNum:
+          type: integer
+          format: int64
+        BatchNumber:
+          type: integer
+          description: The clearinghouse's batch number for the file (1 to 999).
+        Context:
+          type: string
+          enum:
+          - SendClaims
+          - EditClaim
+          - Predetermination
+        IsResend:
+          type: boolean
+        UserNum:
+          type: integer
+          format: int64
+        UserName:
+          type:
+          - string
+          - 'null'
+        ComputerName:
+          type: string
+        DateTimeBegun:
+          type: string
+          format: date-time
+        DateTimeExpected:
+          type: string
+          format: date-time
+          description: Fifteen minutes later unless the practice set another time (`Workflow.LegacySend.ExpectedMinutes`).
+        HandedOver:
+          type:
+          - string
+          - 'null'
+          enum:
+          - Answered
+          - FileWritten
+          - ProgramStarted
+          - null
+        HasMessageText:
+          type: boolean
+          description: Whether what went out is stored.
+        Claims:
+          type: array
+          description: In the batch's order.
+          items:
+            type: object
+            required:
+            - ClaimNum
+            - State
+            properties:
+              ClaimNum:
+                type: integer
+                format: int64
+              PatNum:
+                type: integer
+                format: int64
+              State:
+                $ref: '#/components/schemas/LegacySendState'
+              EtransNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              SecDateTEdit:
+                type:
+                - string
+                - 'null'
+                format: date-time
+                description: The claim's stamp now, for the window that has it open; null for a claim that is gone.
+              DateTimeSettled:
+                type:
+                - string
+                - 'null'
+                format: date-time
+              SettledBy:
+                type:
+                - string
+                - 'null'
+                enum:
+                - Result
+                - Evidence
+                - Person
+                - Interrupted
+                - null
+              Reason:
+                type:
+                - string
+                - 'null'
+        NextInsuranceClaimNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 'From `finishLegacyClaimSend` and `settleLegacyClaimSend`: the next insurance''s claims set waiting
+            for the answer `Send` or `Print`, which the client now sends or prints. Empty otherwise.'
+        References:
+          type: array
+          description: The claims and their patients, named for the caller as alerts' references are.
+          items:
+            $ref: common.yaml#/components/schemas/RecordReference
+      x-core: true
+    LegacyClaimSendList:
+      type: object
+      required:
+      - Items
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LegacyClaimSend'
+        ServerDateTime:
+          $ref: common.yaml#/components/schemas/ServerDateTime
+      x-core: true
+    LegacyRequest:
+      type: object
+      description: A request of one of the program's own connections, and what was recorded of it. Feature `ClaimsLegacySending`.
+      required:
+      - LegacyRequestNum
+      - Kind
+      - State
+      - DateTimeExpected
+      properties:
+        LegacyRequestNum:
+          type: integer
+          format: int64
+        Kind:
+          $ref: '#/components/schemas/LegacyRequestKind'
+        State:
+          type: string
+          enum:
+          - Waiting
+          - Answered
+          - Failed
+        DateTimeExpected:
+          type: string
+          format: date-time
+        BatchNumber:
+          type:
+          - integer
+          - 'null'
+        EtransNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The request's row, or the answer's where the program keeps only that; null when none is kept.
+        AckEtransNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The answer's row.
+        AckEtype:
+          type:
+          - string
+          - 'null'
+          description: What the answer is, an `etrans` `Etype`.
+        Note:
+          type:
+          - string
+          - 'null'
+          description: The request's note, as recorded.
+        Error:
+          type:
+          - string
+          - 'null'
+          description: What the program shows as the error; null for a good answer.
+      x-core: true
+    LegacyRequestKind:
+      type: string
+      enum:
+      - ClaimValidation
+      - Eligibility270
+      description: The requests of the program's own connections that are not a claim's send. Feature `ClaimsLegacySending`.
+        Those of Canada's network will be added when it is served.
+      x-core: true
+    LegacySendResult:
+      type: string
+      enum:
+      - Sent
+      - NotSent
+      - Unknown
+      description: '`Sent`: the receiver has the claims, as far as the connection can say. `NotSent`: it cannot have them.
+        `Unknown`: nobody knows. Feature `ClaimsLegacySending`.'
+      x-core: true
+    LegacySendState:
+      type: string
+      enum:
+      - Sending
+      - Unknown
+      - Sent
+      - NotSent
+      description: 'Feature `ClaimsLegacySending`. `Sending`: begun, its result awaited until `DateTimeExpected`. `Unknown`:
+        the program could not tell, or no result came by then; a person or evidence settles it. `Sent`, `NotSent`: settled.
+        A send of several claims is `Sending` or `Unknown` while one of its claims is, then `Sent` when one of them went.'
+      x-core: true
     Letter:
       type: object
       description: A simple letter template with its body text, used to write letters to patients.
