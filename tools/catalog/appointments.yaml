@@ -318,8 +318,7 @@ domains:
             description: >-
               `Confirmed` is a definition in the `ApptConfirmed` category. Statuses the practice has tied to arrival,
               seating or dismissal (by preference) also stamp `DateTimeArrived`, `DateTimeSeated` or
-              `DateTimeDismissed`; the arrived one also makes the visit's group note, once, when the practice has automatic notes for
-              its procedures. The status it has already, set again, writes nothing when that time is filled in. Emits
+              `DateTimeDismissed`. The status it has already, set again, writes nothing when that time is filled in. Emits
               `appointment.updated`.
             permission: [ApptConfirmStatusEdit, AppointmentEdit]
             request:
@@ -359,7 +358,7 @@ domains:
             description: >-
               Stamps `DateTimeArrived` (now, unless already set or `DateTime` is sent) and sets `Confirmed` to the
               practice's arrived status (preference) unless the current status is one the practice excludes from
-              check-in, and makes the visit's group note as `confirmAppointment` does. Only for a scheduled or ASAP appointment today (422 `not_today`). Self check-in with its
+              check-in. Only for a scheduled or ASAP appointment today (422 `not_today`). Self check-in with its
               identity checks is the front desk module's (`/frontdesk/checkins`), which calls this.
             permission: [AppointmentEdit, ApptConfirmStatusEdit]
             request:
@@ -397,7 +396,7 @@ domains:
             description: >-
               Saves a new appointment, or an existing one (`AptNum`, with `If-Match`), with everything that goes with it, in one call: the
               procedures attached and detached, their provider, clinic and date, the links to planned appointments, the amounts per
-              visit, what completing, breaking or unscheduling it brings, the group note of an arrival, the recalls, the
+              visit, what completing, breaking or unscheduling it brings, the recalls, the
               history and the security log. Every check and every question comes before the first write.
               Permissions follow what changes: `AppointmentCreate` for a new one, `AppointmentEdit`, or
               `AppointmentCompleteEdit` for one that is complete, `AppointmentMove` to the unscheduled list,
