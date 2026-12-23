@@ -172,6 +172,21 @@ domains:
                 ClinicNum: {type: [integer, 'null'], format: int64}
             response: ScheduleChangeCount
             response_description: How many blocks were deleted.
+          - name: RemoveProviders
+            scope: collection
+            operationId: removeProvidersFromSchedule
+            summary: Take providers off the schedule from tomorrow on.
+            description: >-
+              As the program does before it hides a provider: every block of the providers after today is deleted, with its
+              operatories. Appointments are not touched. The security log says nothing of it, as the program's. Emits one `schedule.changed`.
+            permission: [ProviderEdit]
+            request:
+              type: object
+              required: [ProvNums]
+              properties:
+                ProvNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+            response: ScheduleChangeCount
+            response_description: How many blocks were deleted.
           - name: Copy
             scope: collection
             operationId: copySchedules
@@ -488,7 +503,16 @@ domains:
           description: >-
             As the program's Operatories window saves on closing. An operatory is never deleted: a list that leaves one out is
             refused (`400`, `required`), whatever is said of rows left out below. Hiding one with a future appointment that is not on the unscheduled list is
-            refused (`409` `in_use`).
+            refused (`409` `in_use`). The appointment types of Web Sched an operatory takes (`WebSchedDefNums`) are saved with it, as `setDefLinks` does;
+            they are not in the answer (`listDefLinks`).
+          item_fields:
+            WebSchedDefNums:
+              type: array
+              maxItems: 1000
+              items: {type: integer, format: int64, minimum: 1}
+              description: >-
+                All the Web Sched appointment types linked to it, the new patients' and the existing patients' (definitions in
+                WebSchedNewPatApptTypes and WebSchedExistingApptTypes). Left out, its links stay.
         descriptions:
           create: Last in the list when `ItemOrder` is not sent.
           update: '`409` `in_use` when it is to be hidden and has a future appointment that is not on the unscheduled list.'
@@ -1160,11 +1184,17 @@ domains:
             summary: Copy an appointment view with its items.
             description: >-
               The copy has every field and item of the view and stands directly after it; the clinic's later views move down one.
-              Entered in the security log. Emits `apptview.created`, and `apptview.updated` for each view moved.
+              Entered in the security log. Emits `apptview.created`, and `apptview.updated` for each view moved. A window that shows the
+              copy before it is saved calls this once, at its OK, with `View`: nothing is stored or entered before, and a Cancel calls nothing.
             request:
               type: object
               properties:
                 Description: {type: string, minLength: 1, maxLength: 255, description: 'The copy''s name; the view''s with " (copy)" after it when left out.'}
+                View:
+                  $ref: '#/components/schemas/ApptViewSave'
+                  description: >-
+                    The copy as its window saves it, checked as `saveApptView` checks a new view; without `Description` beside it, without
+                    `ApptViewNum`, and without `ItemOrder`, which is the place after the view copied. Entered under the name it has here.
             etag: true
             response: self
             response_description: The copy.
