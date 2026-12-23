@@ -184,7 +184,7 @@ domains:
               appointment window, planned only; the first visit is dated on `AptDate`, not today, and not at all without it. It is
               put on the appointment when the window is saved, not here. `Screening`, `RepeatingCharge` and `Hl7` do not look at the setting
               to complete from the chart; they, `Dictation` and `Appointment` suggest no code. A completed entry needs `ProcComplCreate`,
-              within its date limit but for a screening's and a message's. `Openpms-Signer` is taken with `Edited` only.
+              within its date limit; a message's (`Hl7`) without the limit. `Openpms-Signer` is taken with `Edited` only.
             signer: 1
             permission: [ChartModule, TPModule, AppointmentsModule, AccountModule]
             billing_write: true
