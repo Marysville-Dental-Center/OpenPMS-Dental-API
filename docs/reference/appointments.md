@@ -203,6 +203,31 @@ Operation: `listAsapAppointments` · since 1.0 · permission: `AppointmentsModul
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
+### `POST /appointments/CancelUnsaved`
+
+**Enter the cancellation of a new appointment that was never saved.**
+
+For a window that saved nothing, and so has no `AptNum` for `cancelNewAppointment`. Only the security log's line is written, the same one. Procedures added in the window stay in the chart, planned and on no appointment, whichever of the two is called and also when the window of an existing appointment is cancelled.
+
+Operation: `cancelUnsavedAppointment` · since 1.0 · permission: `AppointmentCreate` or `AppointmentEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /appointments/ConfirmMany`
 
 **Set the confirmation status of several appointments.**
@@ -432,7 +457,7 @@ Request body (`application/json`): object
 
 **Delete appointments, as the place they are deleted from does.**
 
-Each as `deleteAppointment` does, with the entry of its place. The procedures and lab cases are detached, never deleted, and a planned procedure without a date gets today's. From the `UnscheduledList` it needs `AppointmentEdit`; from the `Pinboard`, which takes only appointments that never had a date, no permission; elsewhere `AppointmentDelete`, or `AppointmentCompleteDelete` for a complete one (`409` `completed_procedures` when the practice protects those). `Chart` takes only planned ones. Everything is checked for all of them first; one already gone is passed over.
+Each as `deleteAppointment` does, with the entry of its place. The procedures and lab cases are detached, never deleted, and a planned procedure without a date gets today's. From the `UnscheduledList` it needs `AppointmentEdit`; from the pinboard no permission; elsewhere `AppointmentDelete`, or `AppointmentCompleteDelete` for a complete one (`409` `completed_procedures` when the practice protects those). `Chart` takes only planned ones. Everything is checked for all of them first; one already gone is passed over. The pinboard's own are deleted only while they have no date, and the others passed over: `PinboardClear`, its Clear button (a planned one stays), enters nothing in the security log; `Pinboard`, those left on it when the program closes (of the unscheduled list only), does.
 
 Operation: `deleteAppointments` · since 1.0 · permission: `AppointmentDelete` or `AppointmentCompleteDelete` or `AppointmentEdit` or `AppointmentsModule` · billing write (see the proposal, section 8)
 
@@ -1692,6 +1717,7 @@ The appointment an HL7 message saved.
 |---|---|---|
 | `Appointment` | [Appointment](#appointment) or null | **required** · As stored; `null` when it was deleted instead. |
 | `Placement` | one of `Kept`, `Shortened`, `Unscheduled`, `Deleted` | **required** · What became of the place asked for. `Unscheduled`: it is on the unscheduled list, because the operation or its place wanted so. |
+| `PlacementReason` | one of `Blockout`, `StartTaken`, `TooLong`, `None`, or null | **required** · Why `FitPlace` changed it. `Blockout`: its start is on a blockout it may not sit on. `StartTaken`: another appointment covers the start of a new one. `TooLong`: it would run over another appointment or a blockout. |
 | `DeletedAptNums` | array of integer (int64) | **required** · Appointments deleted because no procedure was left on them, or because the answer said so. |
 | `ProcNumsCompleted` | array of integer (int64) | **required** · The procedures this call completed, the broken-appointment procedure among them. |
 | `ProcNumsScheduled` | array of integer (int64) | **required** · The procedures newly attached. |

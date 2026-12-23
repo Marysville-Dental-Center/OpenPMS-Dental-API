@@ -93,7 +93,7 @@ domains:
             description: >-
               Takes every definition of the category in order, hidden ones too. When they are no longer the ones sent, `409`
               `list_changed`: read them again. Refused for a category of fixed rows (`not_allowed_for_category`). Each one that
-              moves is entered in the security log.
+              moves is entered in the security log; with `LogEach`, as the program's Alphabetize does, every one sent is.
             permission: [DefEdit]
             request:
               type: object
@@ -101,6 +101,7 @@ domains:
               properties:
                 Category: {$ref: '#/components/schemas/DefCat'}
                 DefNums: {type: array, maxItems: 5000, items: {type: integer, format: int64, minimum: 1}}
+                LogEach: {type: boolean, default: false, description: 'A line in the security log for every definition sent, also one that keeps its place.'}
             response: none
           - name: Merge
             scope: collection
@@ -177,7 +178,7 @@ domains:
                     required: [SettingKey, SettingValue]
                     properties:
                       SettingKey: {type: string, maxLength: 64, description: 'The setting''s name, for example `CrmRefreshSeconds`.'}
-                      SettingValue: {type: string, maxLength: 4000}
+                      SettingValue: {type: string, maxLength: 60000, description: 'At most 4,000 characters; `EhrValueSetRelease`, the record of an import of value sets, 60,000 bytes.'}
                       ValueOld:
                         type: [string, 'null']
                         description: 'The value as last read, `null` when there was none: when the setting has another by now, nothing is written (`409` `changed_elsewhere`). Left out, the last save wins.'
@@ -258,7 +259,8 @@ domains:
             summary: Record that a workstation is running.
             description: >-
               Adds the workstation if it is new and sets its `LastHeartBeat` to now. The Open PMS client calls it
-              at start and every few minutes; with `Stopping`, it clears the heartbeat as the client closes. A new
+              at start and every few minutes, also while nobody is signed in: a registered client that signs its users in may call
+              it with its certificate alone; with `Stopping`, it clears the heartbeat as the client closes. A new
               workstation gets a default printer choice while the preference `EasyHidePrinters` is on.
               `ProgramVersion` says which program runs there (feature `ClaimsLegacySending` on `/claims`, decision 2026-12-23): while
               the setting Legacy Open Dental claims divides the claims area (`getClaimsOwner`), a computer whose `LastHeartBeat` is less
@@ -266,6 +268,7 @@ domains:
               is refused (`409` `older_program_running`). So a program that knows the divided area sends it at its start, before its
               first claims operation, and with each heartbeat.
             permission: []
+            certificate_alone: true
             request:
               type: object
               required: [CompName]

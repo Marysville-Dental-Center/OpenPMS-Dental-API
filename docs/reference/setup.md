@@ -298,7 +298,7 @@ Request body (`application/json`): object
 
 **Record that a workstation is running.**
 
-Adds the workstation if it is new and sets its `LastHeartBeat` to now. The Open PMS client calls it at start and every few minutes; with `Stopping`, it clears the heartbeat as the client closes. A new workstation gets a default printer choice while the preference `EasyHidePrinters` is on. `ProgramVersion` says which program runs there (feature `ClaimsLegacySending` on `/claims`, decision 2026-12-23): while the setting Legacy Open Dental claims divides the claims area (`getClaimsOwner`), a computer whose `LastHeartBeat` is less than 7 minutes old and that sent no version in that time counts as running an older program, and the claims area is refused (`409` `older_program_running`). So a program that knows the divided area sends it at its start, before its first claims operation, and with each heartbeat.
+Adds the workstation if it is new and sets its `LastHeartBeat` to now. The Open PMS client calls it at start and every few minutes, also while nobody is signed in: a registered client that signs its users in may call it with its certificate alone; with `Stopping`, it clears the heartbeat as the client closes. A new workstation gets a default printer choice while the preference `EasyHidePrinters` is on. `ProgramVersion` says which program runs there (feature `ClaimsLegacySending` on `/claims`, decision 2026-12-23): while the setting Legacy Open Dental claims divides the claims area (`getClaimsOwner`), a computer whose `LastHeartBeat` is less than 7 minutes old and that sent no version in that time counts as running an older program, and the claims area is refused (`409` `older_program_running`). So a program that knows the divided area sends it at its start, before its first claims operation, and with each heartbeat.
 
 Operation: `recordComputerHeartbeat` · since 1.0 · permission: any signed-in user
 
@@ -437,7 +437,7 @@ Request body (`application/json`): object
 
 **Put the definitions of a category in order.**
 
-Takes every definition of the category in order, hidden ones too. When they are no longer the ones sent, `409` `list_changed`: read them again. Refused for a category of fixed rows (`not_allowed_for_category`). Each one that moves is entered in the security log.
+Takes every definition of the category in order, hidden ones too. When they are no longer the ones sent, `409` `list_changed`: read them again. Refused for a category of fixed rows (`not_allowed_for_category`). Each one that moves is entered in the security log; with `LogEach`, as the program's Alphabetize does, every one sent is.
 
 Operation: `setDefinitionOrder` · since 1.0 · permission: `DefEdit`
 

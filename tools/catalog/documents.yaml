@@ -392,7 +392,7 @@ domains:
         event: mountdef
         ops: [list, get, delete]
         reorder: ItemOrder
-        permissions: {read: [ImagingModule], update: [Setup], delete: [Setup]}
+        permissions: {read: [ImagingModule], whole: [ImagingModule, Setup], update: [Setup], delete: [Setup]}
         field_descriptions:
           ScaleValue: 'The scale of measurements: pixels per unit, decimals and, when given, the unit, separated by spaces.'
         descriptions:

@@ -172,7 +172,7 @@ Request body (`application/json`): object
 
 ### `POST /programs/MaintenanceCheck`
 
-**Run one of the program's database maintenance checks of program links, auto codes, procedure buttons and message buttons.**
+**Run one of the program's database maintenance checks of program links and other setup lists.**
 
 The checks of the program's Database Maintenance whose fixes write these tables, each the program's own: `Check` counts and writes nothing; `Fix` fixes. The log is the program's text.
 
@@ -199,7 +199,7 @@ Request body (`application/json`): object
 
 **Save a program link with its settings, credentials and buttons.**
 
-What a program link's setup window saves, in one request. `ProgramNum` 0 or left out adds a link of the practice's own; otherwise `If-Match` is the `ETag` of `getProgramWhole`, or of the last save. What is left out stays as it is. `eClinicalWorks` needs `SecurityAdmin` in place of `Setup`; a credential or a high security setting also needs `ManageHighSecurityProgProperties`, and each one changed is entered in the security log, never with its value. The log also gets the line a link's own window wrote: the link switched on or off, a business associate agreement recorded, a client certificate imported, chosen or removed. A client therefore writes none itself. A credential is stored as the program reads it and, for a link whose outside calls the API makes, in the API's key store; one that only the API uses is kept in the key store alone. X-Charge's `AuthKey` is always marked high security. Refused: a discontinued link enabled, a web address that is not a full `https://` one, and Headquarters' `Location ID` of `XDR` from a user restricted to clinics (403 `clinic_not_allowed`). Emits `program.updated`, or `program.created`.
+What a program link's setup window saves, in one request. `ProgramNum` 0 or left out adds a link of the practice's own; otherwise `If-Match` is the `ETag` of `getProgramWhole`, or of the last save. What is left out stays as it is. `eClinicalWorks` needs `SecurityAdmin` in place of `Setup`; a high security setting also needs `ManageHighSecurityProgProperties`, and each one changed is entered in the security log, never with its value. A credential is one of them, unless the link has it unmarked (CallFire, DemandForce, DentalTek, Divvy and Pearl): that one needs `Setup`, stays unmarked and has no line. The SFTP link's password, which Data Paths saves, needs `Setup` alone. The log also gets the line a link's own window wrote: the link switched on or off, a business associate agreement recorded, a client certificate imported, chosen or removed. A client therefore writes none itself. A credential is stored as the program reads it and, for a link whose outside calls the API makes, in the API's key store; one that only the API uses is kept in the key store alone. X-Charge's `AuthKey` is always marked high security. Refused: a discontinued link enabled, a web address that is not a full `https://` one, and Headquarters' `Location ID` of `XDR` from a user restricted to clinics (403 `clinic_not_allowed`). Emits `program.updated`, or `program.created`.
 
 Operation: `saveProgramLink` · since 1.0 · permission: any signed-in user
 
@@ -291,7 +291,7 @@ Operation: `deleteProgram` · since 1.0 · permission: `Setup`
 
 **Store the next refresh token of a program link, if the last one is still the one read.**
 
-A refresh token that its vendor replaces at each use (`Refresh Token` of QuickBooks Online). Written only while the stored one is still `ValueOld`: `409` `changed_elsewhere` when another computer was first, and that one's is then the token to use. Neither value is repeated in an answer, a log or an event.
+A refresh token that its vendor replaces at each use (`Refresh Token` of QuickBooks Online). Written only while the stored one is still `ValueOld`: `409` `changed_elsewhere` when another computer was first, and that one's is then the token to use. Neither value is repeated in an answer, a log or an event. `RefreshTokenExpires` is stored with it, as the link's setting of that name; when only that changed, `ValueNew` is `ValueOld`.
 
 Operation: `rotateProgramLinkSecret` · since 1.0 · permission: any signed-in user
 
