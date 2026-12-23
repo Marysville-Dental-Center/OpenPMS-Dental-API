@@ -4102,7 +4102,7 @@ What was done in one signature box. At most one of `Strokes`, `Digital`, `Topaz`
 | `BoxWidth` | number | Width of the box the strokes were drawn in. |
 | `BoxHeight` | number |  |
 | `Digital` | boolean | An electronic signature of who signs: the server writes who and when. |
-| `DigitalAt` | string (date-time) | With `Digital`, when the button was pressed, as the signature and the client's own copy show it: today, and not ahead of the server's clock. The time of the save when left out. |
+| `DigitalAt` | string (date-time) | With `Digital`, when the button was pressed, as the signature and the client's own copy show it: today or within the last hour (just after midnight), and at most two minutes ahead of the server's clock. The time of the save when left out. |
 | `SignerByDomain` | boolean | The other person of this box's signer header signed in with a domain account; the security log says so. |
 | `Topaz` | object | A signature pad's own encrypted text, which the server cannot open. |
 | `Clear` | boolean |  |

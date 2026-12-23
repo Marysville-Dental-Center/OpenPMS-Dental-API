@@ -598,6 +598,31 @@ Operation: `cancelFeeToolRun` · since 1.0 · permission: `FeeSchedEdit`
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /fees/WindowOpened`
+
+**Record that Edit Fee was opened from Edit Claim Procedure.**
+
+Edit Claim Procedure's Edit Allowed writes to the audit trail that the window was opened there, before anything is changed: an entry of `ProcFeeEdit` with the fee found, and one of `LogFeeEdit`. The fee is the one that applies to the code in `FeeSched` today, as `lookupFee` finds it. Without one nothing is stored: the entry has the amount 0, `FeeNum` is 0, and the client makes the fee with `createFee` when staff save it. (The program stored a fee of 0 first, which stayed when the window did not open for the user.) Everyone signed in may call it: the window's own rights are asked when the fee is saved.
+
+Operation: `logFeeWindowOpened` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [FeeWindowOpened](#feewindowopened)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /fees/{FeeNum}`
 
 **Get one fee.**
@@ -2186,6 +2211,12 @@ The Fee fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `Amount` | number, money | The amount usually charged. If an amount is unknown, then the entire Fee entry is deleted from the database. The absence of a fee is shown in the user interface as a blank entry. For clinic and/or provider fees, amount can be set to -1 which indicates that their fee should be blank and not use the default fee |
+
+### FeeWindowOpened
+
+| Field | Type | Notes |
+|---|---|---|
+| `FeeNum` | integer (int64) | **required** · The fee to open in the window; 0 when there is none yet. |
 
 ### FeesSaved
 
