@@ -197,6 +197,10 @@ domains:
               `Broken`. Questions, one at a time, answered in `Answers`: `frequency`, `specialty`, and, which only choose,
               `prospective` and `not_prospective` (the patient's status follows the operatory), `reset_confirmation` and
               `provider_fee`. A No to `frequency` or `specialty` moves nothing (`409` `cancelled`).
+              With `FitPlace` it is an appointment of the unscheduled list (`409` `appointment_status`) put where the schedule was double
+              clicked: whatever is there does not refuse it, and only `prospective` and `not_prospective` are asked. Once there it is
+              made shorter to fit, or goes back to the unscheduled list when its start is taken or on a blockout it may not sit
+              on (`Placement`, `PlacementReason`); its procedures stay as its window saved them, and a provider left out is the place's.
             permission: [AppointmentMove]
             billing_write: when it is broken first and a procedure is charted for it
             if_match: true
@@ -218,6 +222,7 @@ domains:
                   description: >-
                     `Pinboard`: the confirmation status goes back to the first one without asking, and a new patient's first visit
                     is the day it is put on. The security log entry follows it.
+                FitPlace: {type: boolean, default: false, description: 'A double clicked place. Not with `Source`, `Broken` or `Pattern`.'}
                 Broken: {$ref: '#/components/schemas/AppointmentBroken'}
                 Answers: {$ref: '#/components/schemas/AppointmentAnswers'}
             response: AppointmentPlaced
@@ -506,6 +511,7 @@ domains:
               With the recall's length, procedures (planned, priced and estimated) and hygienist, for the recall named or the one that is due.
               On the unscheduled list, or, with `AptDateTime` and `Op`, scheduled there and checked as `moveAppointment` checks. Refused with `409`:
               `no_recall_due`, `recall_scheduled` (with its date), `patient_restricted`, `patient_status` (archived or deceased).
+              With `FitPlace`, as at a double clicked place, only `specialty` stops it; once there it is fitted as in `moveAppointment`.
             permission: [AppointmentCreate]
             event: appointment.created
             request:
@@ -516,6 +522,7 @@ domains:
                 RecallNum: {type: [integer, 'null'], format: int64}
                 AptDateTime: {type: [string, 'null'], format: date-time}
                 Op: {type: [integer, 'null'], format: int64}
+                FitPlace: {type: boolean, default: false, description: 'With `AptDateTime` and `Op`.'}
                 Answers: {$ref: '#/components/schemas/AppointmentAnswers'}
             response: AppointmentPlaced
           - name: Remove
@@ -592,7 +599,7 @@ domains:
             summary: Change an appointment's length on the schedule.
             description: >-
               From 5 to 390 minutes. A longer one is cut at the next appointment, unless the practice allows overlaps, and at the next
-              blockout it may not sit on; the answer has the pattern saved. A complete one needs `AppointmentCompleteEdit` too.
+              blockout it may not sit on; the answer has the pattern saved.
             permission: [AppointmentResize]
             if_match: true
             event: appointment.updated
@@ -626,8 +633,11 @@ domains:
             method: POST
             operationId: setAppointmentsPriority
             summary: Put appointments on the ASAP list, or take them off.
-            description: One that has the priority already is left alone. Taken off in the ASAP list itself (`AsapList`), it is entered in the security log.
-            permission: [AppointmentEdit]
+            description: >-
+              One that has the priority already is left alone. Taken off in the ASAP list itself (`AsapList`), it is entered in the security log.
+              Needs `AppointmentEdit`, but not with an `AutomationNum`: an automation the practice set up to do this when an appointment is
+              made, on an appointment the caller saved last, and today (`409` `automation_not_due`).
+            permission: []
             event: appointment.updated
             request:
               type: object
@@ -636,6 +646,7 @@ domains:
                 AptNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
                 Priority: {$ref: '#/components/schemas/ApptPriority'}
                 Source: {type: string, enum: [Schedule, AsapList, Automation], default: Schedule}
+                AutomationNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The automation that does it.'}
             response:
               type: object
               required: [AptNums]
@@ -647,13 +658,16 @@ domains:
             summary: Give an appointment a type, with the type's color, length and procedures.
             description: >-
               The procedures of the type that it does not have yet are planned on it, and its description follows. As the program's automation does.
-            permission: [AppointmentEdit]
+              Needs `AppointmentEdit` (`AppointmentCompleteEdit` for a complete one), but not with an `AutomationNum`, as in
+              `setAppointmentsPriority`.
+            permission: []
             event: appointment.updated
             request:
               type: object
               required: [AppointmentTypeNum]
               properties:
                 AppointmentTypeNum: {type: integer, format: int64, minimum: 1}
+                AutomationNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The automation that does it, one of this type.'}
             response: self
           - name: SetField
             scope: item
