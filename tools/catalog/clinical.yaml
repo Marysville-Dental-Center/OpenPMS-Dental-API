@@ -1735,7 +1735,7 @@ domains:
               BoxWidth: {type: number, exclusiveMinimum: 0, description: 'Width of the box the strokes were drawn in.'}
               BoxHeight: {type: number, exclusiveMinimum: 0}
               Digital: {type: boolean, default: false, description: 'An electronic signature of who signs: the server writes who and when.'}
-              DigitalAt: {type: string, format: date-time, description: 'With `Digital`, when the button was pressed, as the signature and the client''s own copy show it: today, and not ahead of the server''s clock. The time of the save when left out.'}
+              DigitalAt: {type: string, format: date-time, description: 'With `Digital`, when the button was pressed, as the signature and the client''s own copy show it: today or within the last hour (just after midnight), and at most two minutes ahead of the server''s clock. The time of the save when left out.'}
               SignerByDomain: {type: boolean, default: false, description: 'The other person of this box''s signer header signed in with a domain account; the security log says so.'}
               Topaz:
                 type: object
