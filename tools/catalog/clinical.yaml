@@ -1842,20 +1842,22 @@ domains:
               `KeepDateStop`, a medication with a stop date of yesterday), `Reactivate` makes it active again, and `SetNote`
               replaces its note. The dates of a problem linked to a vital sign as a pregnancy are not checked, as in the program.
               Emits the events of the rows it writes. Everything is checked before the first write. Needs no permission of its own, as in the program: who may fill or
-              import the form is asked there. With `Source` `AutoImport` each list's changes are one line of the security log,
-              and vital signs added always are one; for the others the import's own line, written by the caller, names what the
-              answer lists.
+              import the form is asked there. What changed is one line of the security log for a sheet or an eForm imported by staff, and one for each list
+              with `EFormAuto`; vital signs added are a line of their own. `Hl7` and `Bridge` enter none, as in the program.
             permission: []
             request:
               type: object
               required: [Source]
               properties:
-                Source: {type: string, enum: [AutoImport, ImportWindow, Hl7, Bridge]}
-                SourceName: {type: string, maxLength: 255, description: 'What it came from, for the security log (`eForm #12 (Medical History)`); required with `AutoImport` and with `Vitals`.'}
+                Source: {type: string, enum: [Sheet, EForm, EFormAuto, Hl7, Bridge], description: '`Sheet` and `EForm`: staff reviewed the form in the import window. `EFormAuto`: the eForm''s fields marked for it, when it was first saved.'}
+                SheetNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The patient''s sheet, with `Sheet`.'}
+                EFormNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The patient''s eForm, with `EForm` and `EFormAuto`.'}
                 Allergies: {type: array, maxItems: 200, items: {$ref: '#/components/schemas/HealthImportAllergy'}}
                 Problems: {type: array, maxItems: 200, items: {$ref: '#/components/schemas/HealthImportProblem'}}
                 Medications: {type: array, maxItems: 200, items: {$ref: '#/components/schemas/HealthImportMedication'}}
-                Vitals: {$ref: '#/components/schemas/HealthImportVitals'}
+                Vitals:
+                  allOf: [{$ref: '#/components/schemas/HealthImportVitals'}]
+                  description: The vital signs of an eForm.
             response: HealthImportResult
             response_description: What was done.
           - name: MaintenanceCheck
@@ -1877,9 +1879,12 @@ domains:
                 Verbose: {type: boolean, default: false, description: 'The program''s verbose log: a line even when nothing is found.'}
             response:
               type: object
-              required: [LogText]
+              required: [Check, Mode, NumberFound, Log]
               properties:
-                LogText: {type: string, description: 'The program''s log text, empty when there is nothing to say.'}
+                Check: {$ref: '#/components/schemas/ClinicalMaintenanceCheckName'}
+                Mode: {type: string}
+                NumberFound: {type: integer}
+                Log: {type: string, description: 'The program''s log text, empty when there is nothing to say.'}
             response_description: What the check found or fixed.
         schemas:
           ClinicalMaintenanceCheckName:
@@ -1961,7 +1966,7 @@ domains:
               Medications: {type: array, items: {$ref: '#/components/schemas/HealthImportDone'}, description: 'One for each item sent, in its order.'}
               VitalsignNum: {type: [integer, 'null'], format: int64, description: The vital signs added.}
               VitalsAlreadyThere: {type: boolean, description: 'The same vital signs were on file already.'}
-              Changes: {type: array, items: {type: string}, description: 'What changed, in the program''s words, for the import''s own log line.'}
+              Changes: {type: array, items: {type: string}, description: 'What changed, in the program''s words.'}
               NotImported: {type: array, items: {type: string}, description: 'What was left out, in the program''s words.'}
           HealthImportDone:
             type: object
@@ -2118,7 +2123,7 @@ domains:
             summary: Bring a patient's active allergies in step with a reconciled list.
             description: >-
               As the program's reconciliation with a received summary of care: every active row of the patient that is not on
-              the list is set inactive, and the new ones are added. A row with the same definition as one on the list, or whose definition is of the same medication, stays too. A new allergy takes the definition of its `MedicationNum`, which is made from `Description` when there is none. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added
+              the list is set inactive, and the new ones are added. A row with the same definition as one on the list, or whose definition is of the same medication, stays too. A new allergy takes the definition of its `MedicationNum`, or without a medication the one of its name; it is made from `Description` when there is none. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added
               or stopped enters the security log. Everything is checked before the first write; a request that stops part-way can
               be sent again, with what is still new.
             permission: [PatAllergyListEdit]
@@ -2239,7 +2244,7 @@ domains:
             summary: Bring a patient's active problems in step with a reconciled list.
             description: >-
               As the program's reconciliation with a received summary of care: every active row of the patient that is not on
-              the list is set inactive, its dates unchanged, and the new ones are added. A row with the same definition as one on the list, or whose definition has the same SNOMED CT code, stays too. A new problem takes the first definition with its `SnomedCode` (as SNOMED CT, ICD-9 or ICD-10 code), which is made from `DiseaseName` when there is none. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added
+              the list is set inactive, its dates unchanged, and the new ones are added. A row with the same definition as one on the list, or whose definition has the same SNOMED CT code, stays too. A new problem takes the first definition with its `SnomedCode` (as SNOMED CT, ICD-9 or ICD-10 code), or without a code the one of its name; it is made from `DiseaseName` when there is none. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added
               or stopped enters the security log. Everything is checked before the first write; a request that stops part-way can
               be sent again, with what is still new.
             permission: [PatProblemListEdit]
