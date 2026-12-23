@@ -645,7 +645,8 @@ domains:
             Refused with 409 if a fee already exists for the same schedule, code, clinic, provider and effective
             date. Clinic and provider overrides are refused on a global schedule. A fee needs `FeeSchedEdit`, and one with a
             provider `ProviderFeeEdit` too. A user restricted to clinics changes only those clinics' fees, and the
-            default fees of a global schedule. An `Amount` of -1 says there is no fee here. Existing procedures keep their fee; treatment-planned procedures are re-priced
+            default fees of a global schedule. An `Amount` of -1 says there is no fee here; one of 0 is
+            stored without an entry in the audit trail. Existing procedures keep their fee; treatment-planned procedures are re-priced
             only when the client updates fees. Where the clinic is in a fee schedule group, the group's other clinics get the same fee.
           update: >-
             Only `Amount` changes: a fee from another day on is a row of its own. The other clinics of a fee schedule group
