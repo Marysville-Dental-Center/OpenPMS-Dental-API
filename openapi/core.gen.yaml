@@ -14307,10 +14307,11 @@ paths:
         in `forksetting`, off by default) says which: off, the API owns the whole claims area (its tables listed in the `ClaimsArea`
         feature) and the program''s windows save through these operations; on, the program keeps its own claims code and its
         own connections, exactly as it had them, and the API''s claims operations answer `409` `claims_owned_by_program`,
-        its `ClaimCreation`, `ClaimSubmission`, `EraPosting` and `ReportImport` jobs do nothing (each pass recorded as skipped,
-        not missed), while its own clearinghouse still serves a program that sends to it. A database whose program has no
-        such preference yet (a release before the move) is the program''s: the API writes no claim until the preference exists
-        and is off. `InFlight` says whether the owner may change now. Read by anyone signed in.'
+        its `ClaimCreation` and `ClaimSubmission` jobs do nothing (each pass recorded as skipped, not missed), while its own
+        clearinghouse still serves a program that sends to it, and `EraPosting` and `ReportImport` still import that clearinghouse''s
+        ERAs and reports: a program leaves them to the API wherever these features are listed (corrected 2026-12-22). A database
+        whose program has no such preference yet (a release before the move) is the program''s: the API writes no claim until
+        the preference exists and is off. `InFlight` says whether the owner may change now. Read by anyone signed in.'
       responses:
         '200':
           description: The result.
@@ -49188,7 +49189,11 @@ paths:
         except a `NonPatient` (a subscriber entered for an insurance plan): that person is not entered twice, and the answer
         is 200 with the existing person, to link as the subscriber, as the program links an existing subscriber. `DuplicateOk`
         `true` adds the patient all the same. An `Email` another chart already holds is refused with 409 `email_taken`, as
-        for an update. Entered in the security log; emits `patient.created`.'
+        for an update. Entered in the security log; emits `patient.created`. For an import: `Source` chooses the security
+        log''s text and source, `WhenEmailTaken` `LeaveOut` creates the patient without an address that is taken (the answer''s
+        `Email` is empty then). With the source `EForm`, a person added to a form''s patient list, `Guarantor` and a `Birthdate`
+        from 1880 until today are required, no duplicate is asked about, the names get a capital, the status is `NonPatient`
+        unless sent, and address, home phone, primary provider and clinic are the guarantor''s unless sent.'
   /patients/AddFamily:
     post:
       operationId: addFamily
@@ -49280,6 +49285,120 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PatientFamily'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /patients/ImportMessage:
+    post:
+      operationId: importHl7Patient
+      summary: Save the patient and guarantor of an inbound HL7 message.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission:
+      - PatientEdit
+      description: 'The sender reads the message and finds the patient and the guarantor; this saves what the message says
+        of them, all of it checked before the first write. `PatNum` is the patient found, whose sent fields are written. Without
+        it the patient is new, with the number `NewPatNum` when the sending system gives its own (409 `pat_num_taken` when
+        another patient has it); names are required then, the primary provider defaults from the practice, and `BillingType`
+        is the practice''s. The same holds for `Guarantor`; left out, the patient''s guarantor stays, and a new patient is
+        their own.
+
+
+        The patient joins the family of the guarantor named: when that person has a guarantor, theirs. A patient who heads
+        a family brings its members. An e-mail address another chart holds is left out and the rest is saved; `EmailsLeftOut`
+        names whose. `CdcrecCodes` replaces the patient''s races. Entered in the security log with the source HL7: the new
+        patients, and a changed birth date, clinic and primary provider. Emits `patient.created` and `patient.updated`.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatientHl7Import'
+      responses:
+        '200':
+          description: Who was saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientHl7Imported'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /patients/MaintenanceCheck:
+    post:
+      operationId: runPatientsMaintenanceCheck
+      summary: Run one of the program's database maintenance checks that write patients, as Database Maintenance runs it.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'The checks of the program''s Database Maintenance (`DatabaseMaintenances`) whose fixes write patients,
+        their fields and their referrals, each the program''s own query and fix: `Check` counts what it finds and writes nothing;
+        `Breakdown` lists it; `Fix` writes the fix and its maintenance log rows (`dbmlog`) under the caller. `Breakdown` is
+        there for `PatFieldsDeleteDuplicates`, `PatientUnDeleteWithBalance` and `ClaimPaymentCheckAmt`, and `ClaimPaymentCheckAmt`
+        has no other mode here (`runClaimsMaintenanceCheck` checks and fixes it): as in the program, its breakdown marks the
+        payments partial and makes a patient who is missing. `PatientMissing` has only `Fix`: it makes a patient for each
+        number that records name and no patient has. A mode a check does not have is refused (400). The answer carries the
+        program''s log text with patient numbers only, never a name. 422 `no_default_provider` or `no_billing_type` when the
+        practice has none to give.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Check
+              - Mode
+              properties:
+                Check:
+                  $ref: '#/components/schemas/PatientsMaintenanceCheckName'
+                Mode:
+                  type: string
+                  enum:
+                  - Check
+                  - Breakdown
+                  - Fix
+                  description: The program's `DbmMode`.
+                Verbose:
+                  type: boolean
+                  default: false
+                  description: 'The program''s verbose log: a line even when nothing is found.'
+      responses:
+        '200':
+          description: What the check found or fixed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientsMaintenanceCheckResult'
         '400':
           $ref: common.yaml#/components/responses/BadRequest
         '401':
@@ -49561,9 +49680,10 @@ paths:
       x-since: '1.0'
       x-permission:
       - SecurityAdmin
-      description: Counts the completed procedures of providers who are people, not hidden and not secondary. Without `Run`
-        it only answers who would be changed; a patient who already has the provider seen most is not among them. Needs `PatPriProvEdit`
-        too. Entered in the security log for each patient; emits `patient.updated` for each.
+      description: Counts the completed procedures of providers who are people, not hidden and not secondary. Of providers
+        seen equally often it is the one the patient has already, who is then left alone, else the one with the lowest `ProvNum`.
+        Without `Run` it only answers who would be changed; a patient who already has the provider seen most is not among
+        them. Needs `PatPriProvEdit` too. Entered in the security log for each patient; emits `patient.updated` for each.
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -50053,7 +50173,9 @@ paths:
         charts (it signs a patient in to the practice''s portal). Entered in the security log; emits `patient.updated`. `SameForFamily`
         chooses instead what is copied, as staff checked the "same for family" boxes of the edit patient screen: every field
         of each group named, as the patient has it after the change, whether the family shared it before or not. An unknown
-        name is refused (400).'
+        name is refused (400). With `Source` `Ins834`, a member of an insurance enrollment file, nothing is copied to the
+        family unless `SameForFamily` names it, and the security log has the import''s line; the permissions asked are the
+        same. `WhenEmailTaken` `LeaveOut` saves the rest without an address that is taken.'
     delete:
       operationId: deletePatient
       summary: Delete a patient.
@@ -50529,6 +50651,123 @@ paths:
           $ref: common.yaml#/components/responses/Forbidden
         '404':
           $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /patients/{PatNum}/ImportForm:
+    post:
+      operationId: importPatientForm
+      summary: Save what a filled sheet or eForm says of the patient.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission: []
+      description: 'The patients'' part of importing a form: the client reads the form and sends the values to take over.
+        `Sheet` and `EForm` are what staff chose in the import window; `EFormAuto` is what an eForm imports by itself when
+        it is first saved. The form must be the patient''s. Everything is checked before the first write; insurance, medical
+        history and the mark on the form are saved with their own operations.
+
+
+        A field sent as it is on the chart is no change. `IsAddressSameForFamily` copies the address and home phone to the
+        family, as the box of the edit patient screen does. A patient field with an empty value is removed. `ReferralNum`
+        is attached as the source the patient was referred from; `EFormAuto` attaches it only to a patient who has none. An
+        `Email` another chart holds is refused with 409 `email_taken` before anything is saved; `EFormAuto` leaves it out
+        and saves the rest (`IsEmailLeftOut`). A deleted patient is refused with 409 `patient_deleted`. Needs no permission
+        of its own, as in the program: who may fill or import the form is asked there. Entered in the security log, a Social
+        Security number only as changed. Emits `patient.updated`, `patientnote.updated`, `refattache.created` and `patfield.created`,
+        `.updated` or `.deleted`.'
+      parameters:
+      - name: PatNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatientFormImport'
+      responses:
+        '200':
+          description: What was changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientFormImported'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /patients/{PatNum}/LogFieldView:
+    post:
+      operationId: logPatientFieldView
+      summary: Record that staff looked at a masked number.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission: []
+      description: The security log's line when staff show a patient's masked Social Security number or birth date. Needs
+        `PatientSSNView` for the one and `PatientDOBView` for the other.
+      parameters:
+      - name: PatNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Field
+              - Place
+              properties:
+                Field:
+                  type: string
+                  enum:
+                  - SSN
+                  - Birthdate
+                Place:
+                  type: string
+                  enum:
+                  - PatientEdit
+                  - FamilyModule
+                  - ChartModule
+                  - PatientSelect
+                  description: The screen it was shown on.
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
   /patients/{PatNum}/Move:
@@ -58760,10 +58999,12 @@ paths:
         practice''s own; otherwise `If-Match` is the `ETag` of `getProgramWhole`, or of the last save. What is left out stays
         as it is. `eClinicalWorks` needs `SecurityAdmin` in place of `Setup`; a credential or a high security setting also
         needs `ManageHighSecurityProgProperties`, and each one changed is entered in the security log, never with its value.
-        A credential is stored as the program reads it and, for a link whose outside calls the API makes, in the API''s key
-        store; one that only the API uses is kept in the key store alone. X-Charge''s `AuthKey` is always marked high security.
-        Refused: a discontinued link enabled, a web address that is not a full `https://` one, and Headquarters'' `Location
-        ID` of `XDR` from a user restricted to clinics (403 `clinic_not_allowed`). Emits `program.updated`, or `program.created`.'
+        The log also gets the line a link''s own window wrote: the link switched on or off, a business associate agreement
+        recorded, a client certificate imported, chosen or removed. A client therefore writes none itself. A credential is
+        stored as the program reads it and, for a link whose outside calls the API makes, in the API''s key store; one that
+        only the API uses is kept in the key store alone. X-Charge''s `AuthKey` is always marked high security. Refused: a
+        discontinued link enabled, a web address that is not a full `https://` one, and Headquarters'' `Location ID` of `XDR`
+        from a user restricted to clinics (403 `clinic_not_allowed`). Emits `program.updated`, or `program.created`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - name: If-Match
@@ -109553,6 +109794,15 @@ components:
             description: 'The groups of `PatientEditBoxes` to copy to the family (`AddressSuperFamily`: to the super family,
               by its head only), and no others. Left out, the shared fields that change are copied as described above. An
               empty list copies nothing.'
+          Source:
+            type: string
+            enum:
+            - Api
+            - Ins834
+            default: Api
+            description: Where the change comes from, for the security log.
+          WhenEmailTaken:
+            $ref: '#/components/schemas/WhenEmailTaken'
       x-core: true
     PatientCloneSync:
       type: object
@@ -109970,6 +110220,101 @@ components:
           items:
             $ref: '#/components/schemas/PatientSimple'
       x-core: true
+    PatientFormImport:
+      type: object
+      description: The values of a filled form to take over.
+      required:
+      - Source
+      properties:
+        Source:
+          type: string
+          enum:
+          - Sheet
+          - EForm
+          - EFormAuto
+        SheetNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: The sheet, for the source `Sheet`.
+        EFormNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: The eForm, for the other sources.
+        Patient:
+          allOf:
+          - $ref: '#/components/schemas/PatientUpdate'
+          description: Only `LName`, `FName`, `MiddleI`, `Preferred`, `Gender`, `Position`, `Birthdate`, `SSN`, `WkPhone`,
+            `WirelessPhone`, `Email`, `PreferContactMethod`, `PreferConfirmMethod`, `PreferRecallMethod`, `StudentStatus`,
+            `Address`, `Address2`, `City`, `State`, `Zip`, `HmPhone`.
+        Note:
+          type: object
+          properties:
+            ICEName:
+              type: string
+              description: The emergency contact.
+            ICEPhone:
+              type: string
+        IsAddressSameForFamily:
+          type: boolean
+          default: false
+        PatFields:
+          type: array
+          maxItems: 500
+          items:
+            type: object
+            required:
+            - FieldName
+            - FieldValue
+            properties:
+              FieldName:
+                type: string
+              FieldValue:
+                type: string
+                description: Empty removes the field.
+        ReferralNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: The source the patient was referred from.
+      x-core: true
+    PatientFormImported:
+      type: object
+      description: What a form changed.
+      required:
+      - PatNum
+      - Changed
+      - IsEmailLeftOut
+      - IsReferralAttached
+      - MembersChanged
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        Changed:
+          type: array
+          items:
+            type: string
+          description: The names of the fields and patient fields that changed. `SSN` and `Birthdate` only for a caller with
+            `PatientSSNView` and `PatientDOBView`.
+        IsEmailLeftOut:
+          type: boolean
+        IsReferralAttached:
+          type: boolean
+        MembersChanged:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The family members who got the address.
+      x-core: true
     PatientGender:
       type: string
       enum:
@@ -110022,6 +110367,110 @@ components:
         Kindergarten: 15
         Other: 16
       description: Grade level used in public health.
+    PatientHl7Guarantor:
+      type: object
+      description: The guarantor an HL7 message names.
+      properties:
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: The person found.
+        NewPatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: The number a new person gets.
+        Patient:
+          allOf:
+          - $ref: '#/components/schemas/PatientUpdate'
+          description: What the message says of the guarantor. Only `LName`, `FName`, `MiddleI`, `Title`, `ChartNumber`, `Birthdate`,
+            `Gender`, `Position`, `SSN`, `Address`, `Address2`, `City`, `State`, `Zip`, `AddrNote`, `HmPhone`, `WkPhone`,
+            `WirelessPhone`, `Email`, `FeeSched`.
+      x-core: true
+    PatientHl7Import:
+      type: object
+      description: The patient of an inbound HL7 message, as the sender read it.
+      properties:
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: The patient found; left out for a new one.
+        NewPatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: The number a new patient gets, from a sending system whose patient numbers are the practice's.
+        Patient:
+          allOf:
+          - $ref: '#/components/schemas/PatientUpdate'
+          description: What the message says of the patient; a field it does not have is left out. Only `LName`, `FName`,
+            `MiddleI`, `Title`, `ChartNumber`, `Birthdate`, `Gender`, `Position`, `SSN`, `Address`, `Address2`, `City`, `State`,
+            `Zip`, `AddrNote`, `HmPhone`, `WkPhone`, `WirelessPhone`, `Email`, `FeeSched`, `PriProv`, `ClinicNum`, `GradeLevel`,
+            `SiteNum`, `Urgency`.
+        CdcrecCodes:
+          type: array
+          items:
+            type: string
+            maxLength: 255
+          description: The races and ethnicity as CDC codes; left out when the message has none.
+        Guarantor:
+          oneOf:
+          - $ref: '#/components/schemas/PatientHl7Guarantor'
+          - type: 'null'
+          description: Left out when the message names none, or the patient.
+        IsEcw:
+          type: boolean
+          default: false
+          description: The message is eClinicalWorks', for the security log.
+        PriProvSegment:
+          type: string
+          enum:
+          - PV1
+          - AIG
+          - AIP
+          default: PV1
+          description: The segment the primary provider was read from, for the security log.
+      x-core: true
+    PatientHl7Imported:
+      type: object
+      description: Who an HL7 message saved.
+      required:
+      - PatNum
+      - IsNew
+      - GuarantorPatNum
+      - IsNewGuarantor
+      - EmailsLeftOut
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        IsNew:
+          type: boolean
+        GuarantorPatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The guarantor the message named; null when it named none.
+        IsNewGuarantor:
+          type: boolean
+        EmailsLeftOut:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The patients whose e-mail address another chart holds.
+      x-core: true
     PatientLink:
       type: object
       description: Records that one patient (`PatNumFrom`) was merged into or cloned as another (`PatNumTo`), with when. Written
@@ -110142,6 +110591,16 @@ components:
             - Clone
             default: Api
             description: Where the patient comes from, for the security log.
+          EFormNum:
+            type:
+            - integer
+            - 'null'
+            format: int64
+            minimum: 1
+            description: 'With the source `EForm`: the saved eForm, for the security log. Left out for an eForm that is not
+              saved yet.'
+          WhenEmailTaken:
+            $ref: '#/components/schemas/WhenEmailTaken'
       x-core: true
     PatientNote:
       type: object
@@ -110629,6 +111088,51 @@ components:
             type: integer
             format: int64
           description: The patients changed; one that was so already is not among them.
+      x-core: true
+    PatientsMaintenanceCheckName:
+      type: string
+      description: The program's check, by its method name.
+      enum:
+      - BillingTypesInvalid
+      - ClaimPaymentCheckAmt
+      - InsSubInvalidSubscriber
+      - PatFieldsDeleteDuplicates
+      - PatientBadGuarantor
+      - PatientBadGuarantorWithAnotherGuarantor
+      - PatientDeletedWithClinicNumSet
+      - PatientInvalidGradeLevel
+      - PatientInvalidSuperFamilyHead
+      - PatientMissing
+      - PatientPriProvMissing
+      - PatientUnDeleteWithBalance
+      - PhoneNumbersWithEmptyDigits
+      - RefAttachDeleteWithInvalidReferral
+      - RefAttachesWithDuplicateOrder
+      x-core: true
+    PatientsMaintenanceCheckResult:
+      type: object
+      description: What a maintenance check found or fixed.
+      required:
+      - Check
+      - Mode
+      - NumberFound
+      - Log
+      properties:
+        Check:
+          $ref: '#/components/schemas/PatientsMaintenanceCheckName'
+        Mode:
+          type: string
+          enum:
+          - Check
+          - Breakdown
+          - Fix
+        NumberFound:
+          type: integer
+          format: int64
+          description: The rows found or fixed.
+        Log:
+          type: string
+          description: The program's log text, with patient numbers only.
       x-core: true
     PayPeriod:
       type: object
@@ -128858,6 +129362,15 @@ components:
         EhrNotPerformedNum: *id3354
         PregDiseaseNum: *id3355
         Pulse: *id3356
+    WhenEmailTaken:
+      type: string
+      enum:
+      - Refuse
+      - LeaveOut
+      default: Refuse
+      description: What happens when another chart holds the `Email` sent. `Refuse` saves nothing (409 `email_taken`); `LeaveOut`
+        saves the rest, for an import with nobody to ask.
+      x-core: true
     WikiHistoryDelete:
       type: object
       required:
