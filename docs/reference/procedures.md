@@ -584,8 +584,8 @@ Request body (`application/json`): [ProcedureCodeCreate](#procedurecodecreate)
 
 **Apply an import of procedure codes from a file.**
 
-The client reads the file, compares it with the practice's codes and sends what to add and what to change; the file itself is not sent. `Source` says which of the program's imports it is. `Cdt` and `Cda`: Procedure Code Tools' import of a licensed code file; `Cdt` takes only codes of `D` and four digits, and `Cda` only adds. `Other`: Other Procedure Codes, for the code system in `OtherCodeSystem`. `Xml`: a procedure code list in the format the program exports; it only adds.
-Every row is checked before anything is written: one that cannot be saved refuses the whole import with 400, and the errors name each such row. A code that is already there is not added again and counts in `CountSkipped`, so an import that broke off can be sent again. A category that is missing is made. Each code added or changed is entered in the security log, and the import. With nothing in `Adds` and `Changes` nothing is written; `Xml` still enters the import. Fees are not touched.
+The client reads the file, compares it with the practice's codes and sends what to add and what to change; the file itself is not sent. `Source` says which of the program's imports it is. `Cdt` and `Cda`: Procedure Code Tools' import of a licensed code file; `Cdt` takes only codes of `D` and four digits, and `Cda` only adds. `Other`: Other Procedure Codes, for the code system in `OtherCodeSystem`. `Xml`: a procedure code list in the format the program exports; it only adds. `NCodes`: Procedure Code Tools' N Codes, a list the program holds, which it sends as a file's; it only adds.
+Every row is checked before anything is written: one that cannot be saved refuses the whole import with 400, and the errors name each such row. A code that is already there is not added again and counts in `CountSkipped`, so an import that broke off can be sent again. A category that is missing is made. Each code added or changed is entered in the security log, and the import. With nothing in `Adds` and `Changes` nothing is written; `Xml` and `NCodes` still enter the import. Fees are not touched.
 Needs `SecurityAdmin` and `ProcCodeEdit`, or for `Xml` `DefEdit` alone.
 
 Operation: `applyProcedureCodeImport` · since 1.0 · permission: `ProcCodeEdit` or `DefEdit`
@@ -2655,7 +2655,7 @@ Fields for a new ProcedureCode.
 
 | Field | Type | Notes |
 |---|---|---|
-| `CategoryName` | string | The procedure code category, by its exact name. Blank: `Imported Codes` with `Cdt` and `Cda`, the first category of the list with `Xml`. Not taken with `Other`, whose code system decides. |
+| `CategoryName` | string | The procedure code category, by its exact name. Blank: `Imported Codes` with `Cdt` and `Cda`, the first category of the list with `Xml` and `NCodes`. Not taken with `Other`, whose code system decides. |
 | `Code` | [ProcedureCode](#procedurecode) | **required** · The new code's fields, as `createProcedureCode` takes them. `ProcCat` and `ProvNumDefault` are not used: the category is `CategoryName`, and an imported code has no provider. Only `ProcCode` is required, and with `Other` the description; there the abbreviation is the code itself when blank. A `Ramq` code ends in `R`. |
 
 ### ProcedureCodeImportChange

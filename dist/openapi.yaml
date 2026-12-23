@@ -6348,10 +6348,13 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-      description: Creates the appointment. A scheduled one needs `AptDateTime` and `Op`, must not overlap another in the
+      description: 'Creates the appointment. A scheduled one needs `AptDateTime` and `Op`, must not overlap another in the
         operatory (409 `slot_taken`, unless the practice allows overlaps), and the patient must not be restricted from scheduling
-        (409 `patient_restricted`). With `AppointmentTypeNum`, the type's procedures are added as treatment-planned and its
-        pattern and color are used unless sent. Records a `Created` history row; emits `appointment.created`.
+        (409 `patient_restricted`). With `AppointmentTypeNum`, the type''s procedures are added as treatment-planned and its
+        pattern and color are used unless sent. `AptStatus` is `Scheduled`, `UnschedList`, `PtNote` or `PtNoteCompleted`.
+        What is not sent is the program''s own for a new appointment: the patient''s providers and clinic, or those the operatory
+        and the schedule give at that time. Also refused with `409`: `blockout`, `provider_term`, `patient_status` (archived
+        or deceased); with `422` `two_days`. Records a `Created` history row; emits `appointment.created`.'
   /appointments/ASAP:
     get:
       operationId: listAsapAppointments
@@ -6413,6 +6416,112 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Problem'
+  /appointments/ConfirmMany:
+    post:
+      operationId: confirmAppointments
+      summary: Set the confirmation status of several appointments.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission:
+      - ApptConfirmStatusEdit
+      description: As `confirmAppointment` for each, of any patients, as the confirmation list does for the rows chosen or
+        the messages sent. An appointment deleted meanwhile is passed over and named in `AptNumsGone`.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - AptNums
+              - Confirmed
+              properties:
+                AptNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                Confirmed:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                  description: The confirmation status (definition in ApptConfirmed).
+                Source:
+                  $ref: '#/components/schemas/ConfirmationSource'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - Items
+                - AptNumsGone
+                properties:
+                  Items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Appointment'
+                  AptNumsGone:
+                    type: array
+                    items:
+                      type: integer
+                      format: int64
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /appointments/LockTimes:
+    post:
+      operationId: lockAllAppointmentTimes
+      summary: Lock the length of every appointment.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: Sets `TimeLocked` on every appointment, as the preference's window offers. No history and no event.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      x-no-body: true
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentsCounted'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /appointments/Planned:
     post:
       operationId: createPlannedAppointment
@@ -6423,9 +6532,12 @@ paths:
       x-permission:
       - AppointmentCreate
       description: A planned appointment records the next visit the patient needs, before it is scheduled. Send `ProcNums`
-        (treatment-planned procedures of the patient, which are attached), or an `AppointmentTypeNum` (whose procedures are
-        added as treatment-planned procedures, priced from the fee schedule), or both. `Pattern` defaults to the procedures'
-        times. The plan's order among the patient's planned appointments (`ItemOrderPlanned`) is set to last. Emits `appointment.created`.
+        (treatment-planned procedures of the patient on no other planned appointment, which are attached), or an `AppointmentTypeNum`
+        (whose procedures are added as treatment-planned procedures, priced from the fee schedule), or both. `Pattern` defaults
+        to the procedures' times. The plan's order among the patient's planned appointments (`ItemOrderPlanned`) is set to
+        last. Without a hygienist, one whose procedures are all hygiene gets the patient's secondary provider. The patient's
+        `PlannedIsDone` is cleared. Refused with `409` `patient_restricted` and `patient_status` (archived or deceased). Emits
+        `appointment.created`.
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -6486,6 +6598,564 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Appointment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /appointments/Planned/Done:
+    post:
+      operationId: setPlannedAppointmentsDone
+      summary: Say that a patient's planned appointments are done.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: With `IsDone`, deletes every planned appointment of the patient as `deleteAppointments` does from the `Chart`
+        (it needs `AppointmentDelete` when there is one), then sets the patient's `PlannedIsDone`; without it, only clears
+        that.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              - IsDone
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                IsDone:
+                  type: boolean
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - AptNums
+                properties:
+                  AptNums:
+                    type: array
+                    items:
+                      type: integer
+                      format: int64
+                    description: The planned appointments deleted.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /appointments/Planned/Reorder:
+    post:
+      operationId: reorderPlannedAppointments
+      summary: Put a patient's planned appointments in order.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: '`AptNums` names every planned appointment of the patient, first to last; `409` `list_changed` when there
+        are others now. `ItemOrderPlanned` becomes 1, 2, 3 and so on.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              - AptNums
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                AptNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /appointments/Recall:
+    post:
+      operationId: createRecallAppointment
+      summary: Make the appointment of a patient's recall.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission:
+      - AppointmentCreate
+      description: 'With the recall''s length, procedures (planned, priced and estimated) and hygienist, for the recall named
+        or the one that is due. On the unscheduled list, or, with `AptDateTime` and `Op`, scheduled there and checked as `moveAppointment`
+        checks. Refused with `409`: `no_recall_due`, `recall_scheduled` (with its date), `patient_restricted`, `patient_status`
+        (archived or deceased).'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                RecallNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                AptDateTime:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
+                Op:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                Answers:
+                  $ref: '#/components/schemas/AppointmentAnswers'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentPlaced'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /appointments/RefreshDescriptions:
+    post:
+      operationId: refreshAppointmentDescriptions
+      summary: Work out appointments' procedure descriptions again.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission:
+      - AppointmentsModule
+      - ChartModule
+      - Setup
+      description: '`ProcDescript` and `ProcsColored` from the attached procedures, for the appointments named, or, with `Setup`,
+        for all from `DateStart` on. Send one of the two.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                AptNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                DateStart:
+                  type: string
+                  format: date
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentsCounted'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /appointments/Remove:
+    post:
+      operationId: deleteAppointments
+      summary: Delete appointments, as the place they are deleted from does.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission:
+      - AppointmentDelete
+      - AppointmentCompleteDelete
+      - AppointmentEdit
+      - AppointmentsModule
+      description: Each as `deleteAppointment` does, with the entry of its place. The procedures and lab cases are detached,
+        never deleted, and a planned procedure without a date gets today's. From the `UnscheduledList` it needs `AppointmentEdit`;
+        from the `Pinboard`, which takes only appointments that never had a date, no permission; elsewhere `AppointmentDelete`,
+        or `AppointmentCompleteDelete` for a complete one (`409` `completed_procedures` when the practice protects those).
+        `Chart` takes only planned ones. Everything is checked for all of them first; one already gone is passed over.
+      x-billing-write: true
+      x-billing-write-when: when they are broken first and a procedure is charted for it
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - AptNums
+              - Source
+              properties:
+                AptNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                Source:
+                  type: string
+                  enum:
+                  - Schedule
+                  - Edit
+                  - UnscheduledList
+                  - Chart
+                  - Pinboard
+                  - PatientDeceased
+                SaveNotesInCommlog:
+                  type: boolean
+                  default: false
+                  description: Keep each appointment's note in a commlog entry of the patient.
+                Broken:
+                  $ref: '#/components/schemas/AppointmentBroken'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - AptNums
+                properties:
+                  AptNums:
+                    type: array
+                    items:
+                      type: integer
+                      format: int64
+                    description: Those deleted.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /appointments/SaveEdit:
+    post:
+      operationId: saveAppointmentEdit
+      summary: Save an appointment as the Edit Appointment window does.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission:
+      - AppointmentCreate
+      - AppointmentEdit
+      - AppointmentCompleteEdit
+      description: 'Saves a new appointment, or an existing one (`AptNum`, with `If-Match`), with everything that goes with
+        it, in one call: the procedures attached and detached, their provider, clinic and date, the links to planned appointments,
+        the amounts per visit, what completing, breaking or unscheduling it brings, the recalls, the history and the security
+        log. Every check and every question comes before the first write. An existing one keeps its patient, time and operatory
+        (`moveAppointment` changes those), a planned one stays planned and a patient note a note; `NextAptNum` follows from
+        the procedures. Permissions follow what changes: `AppointmentCreate` for a new one, `AppointmentEdit`, or `AppointmentCompleteEdit`
+        for one that is complete, `AppointmentMove` to the unscheduled list, `AppointmentResize` for another length, `ApptConfirmStatusEdit`
+        for the confirmation status, and `ProcComplCreate` on its date for one set complete. Refused with `409`: `required_procedures`
+        (the appointment type''s), `no_procedures`, `procedures_completed` (taken from a complete appointment), `patient_restricted`,
+        `specialty_conflict`, `future_appointment`, `future_date`, `hidden_code`, `completed_procedures`, `provider_term`,
+        `broken_required`; with `422` `two_days`. Questions, one at a time, answered in `Answers`: `appointments_deleted`
+        (another appointment is left without procedures; needs `AppointmentDelete`), `procedures_moved`, `specialty`, `recall_unscheduled`,
+        `insurance_plans`, `frequency`, and, which only choose, `prospective` and `not_prospective` (a new one''s operatory),
+        `provider_fee` and `completed_provider`. A No to any of the others saves nothing (`409` `cancelled`).'
+      x-billing-write: true
+      x-billing-write-when: when it is set complete or a broken procedure is charted
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+        description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
+          it has changed since.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Appointment
+              - ProcNums
+              properties:
+                AptNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  description: Left out, `null` or 0 for a new one.
+                Appointment:
+                  $ref: '#/components/schemas/AppointmentUpdate'
+                ProcNums:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  description: All the procedures it is to have; the others are detached.
+                InsPlan1:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  description: The plan staff picked for one that was complete, broken or a patient note. Every other gets
+                    the patient's own of today.
+                InsPlan2:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                Broken:
+                  $ref: '#/components/schemas/AppointmentBroken'
+                Then:
+                  type: string
+                  enum:
+                  - Stay
+                  - Unscheduled
+                  - Pinboard
+                  default: Stay
+                  description: Where one set to `Broken` goes, as in `breakAppointment`.
+                FitPlace:
+                  type: boolean
+                  default: false
+                  description: 'Fit it into its place: made shorter where it would overlap, or sent to the unscheduled list
+                    where its start is covered or its type is not allowed on the blockout. `Placement` says what was done.'
+                IsDraft:
+                  type: boolean
+                  default: false
+                  description: 'The window stays open, or puts it on the pinboard: something needs the appointment''s key.
+                    The entry of the new or changed appointment is not made; `cancelNewAppointment` takes a new one back.'
+                Answers:
+                  $ref: '#/components/schemas/AppointmentAnswers'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentPlaced'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /appointments/SetPriority:
+    post:
+      operationId: setAppointmentsPriority
+      summary: Put appointments on the ASAP list, or take them off.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission:
+      - AppointmentEdit
+      description: One that has the priority already is left alone. Taken off in the ASAP list itself (`AsapList`), it is
+        entered in the security log.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - AptNums
+              - Priority
+              properties:
+                AptNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                Priority:
+                  $ref: '#/components/schemas/ApptPriority'
+                Source:
+                  type: string
+                  enum:
+                  - Schedule
+                  - AsapList
+                  - Automation
+                  default: Schedule
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - AptNums
+                properties:
+                  AptNums:
+                    type: array
+                    items:
+                      type: integer
+                      format: int64
+                    description: Those changed.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /appointments/SyncInsPlans:
+    post:
+      operationId: syncAppointmentInsPlans
+      summary: Give patients' open appointments their insurance plans of today.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission:
+      - InsPlanEdit
+      - FamilyModule
+      - AppointmentsModule
+      description: '`InsPlan1` and `InsPlan2` of each patient''s appointments that are not complete, broken or patient notes
+        become the patient''s primary and secondary dental plans. No history.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNums
+              properties:
+                PatNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentsCounted'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -6666,20 +7336,22 @@ paths:
   /appointments/{AptNum}/Break:
     post:
       operationId: breakAppointment
-      summary: Break a scheduled appointment, as missed or cancelled.
+      summary: Break an appointment, as missed or cancelled.
       tags:
       - Appointments
       x-since: '1.0'
       x-permission:
       - AppointmentEdit
-      description: Sets the appointment `Broken`, or sends it to the unscheduled list when `SendToUnscheduledList` is true,
-        and records a `Missed` or `Cancelled` history row. When the practice charts broken appointments (by preference), a
-        broken-appointment procedure is completed and an adjustment may be posted; that part changes the ledger, so the reference
-        implementation leaves the whole action to the Open PMS client until the billing engine exists. A commlog is added
-        when the practice's preference asks for it. Emits `appointment.updated`. Only scheduled appointments can be broken
-        (422 `not_scheduled`).
+      description: Sets the appointment `Broken`, whatever its status but a patient note's (`409` `patient_note`), and records
+        a `Missed` or `Cancelled` history row when a broken procedure is charted. A complete one needs `AppointmentCompleteEdit`
+        too, and is refused with `409` `completed_procedures` when the practice protects completed appointments. The broken
+        procedure is completed today with what `Broken` says, else at the fee the program works out; the prepayments on the
+        visit's procedures pay it when the practice says so, and what is left of each goes back to unearned income. The adjustment
+        and the commlog entry of a broken appointment are their own operations. `409` `broken_type_required` when the practice
+        charts both kinds and `BreakType` is not sent, `not_set_up` when it makes adjustments for broken appointments and
+        has chosen no adjustment type.
       x-billing-write: true
-      x-billing-write-when: when the practice charts a broken-appointment procedure or adjustment
+      x-billing-write-when: when the practice charts a broken-appointment procedure
       parameters:
       - name: AptNum
         in: path
@@ -6689,6 +7361,116 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                Broken:
+                  $ref: '#/components/schemas/AppointmentBroken'
+                Then:
+                  type: string
+                  enum:
+                  - Stay
+                  - Unscheduled
+                  - Pinboard
+                  default: Stay
+                  description: 'Where the appointment goes: it stays on the schedule as broken, or to the unscheduled list.
+                    `Pinboard`: it stays broken where it is until it is put on the schedule again, with `moveAppointment`.
+                    The last two are checked as `unscheduleAppointment` is, before the break is written.'
+                Note:
+                  type: string
+                  description: Appended to the appointment's note.
+                Answers:
+                  $ref: '#/components/schemas/AppointmentAnswers'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentPlaced'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /appointments/{AptNum}/CancelNew:
+    post:
+      operationId: cancelNewAppointment
+      summary: Take back a new appointment whose window was cancelled.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission:
+      - AppointmentCreate
+      - AppointmentEdit
+      description: Deletes an appointment made with `IsDraft`, or left on the pinboard without ever having a date, as `deleteAppointments`
+        does, and enters the cancellation. Any other is refused with `409` `not_new`.
+      parameters:
+      - name: AptNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      x-no-body: true
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /appointments/{AptNum}/ChangeProvider:
+    post:
+      operationId: changeAppointmentProvider
+      summary: Give an appointment on the pinboard another provider.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission:
+      - AppointmentMove
+      - AppointmentCreate
+      description: 'Its hygienist when it is a hygiene appointment, else its provider. The attached procedures that are not
+        complete follow. A planned one needs `AppointmentCreate` instead. Refused with `409` `provider_term` unless it is
+        on the unscheduled list. Question, answered in `Answers`: `provider_fee`.'
+      parameters:
+      - name: AptNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/IfMatch'
       requestBody:
         required: true
         content:
@@ -6696,23 +7478,19 @@ paths:
             schema:
               type: object
               required:
-              - SendToUnscheduledList
+              - ProvNum
               properties:
-                SendToUnscheduledList:
-                  type: boolean
-                  description: Also take it off the schedule and put it on the unscheduled list.
-                BreakType:
-                  type:
-                  - string
-                  - 'null'
-                  enum:
-                  - Missed
-                  - Cancelled
-                  - null
-                  description: Missed (no-show) or cancelled; decides the history action and the procedure charted.
-                Note:
+                ProvNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                Pattern:
                   type: string
-                  description: Appended to the appointment's note.
+                  pattern: ^[X/]+$
+                  maxLength: 255
+                  description: The length for the new provider; needs `AppointmentResize`.
+                Answers:
+                  $ref: '#/components/schemas/AppointmentAnswers'
       responses:
         '200':
           description: The result.
@@ -6732,6 +7510,8 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
   /appointments/{AptNum}/Complete:
@@ -6815,8 +7595,8 @@ paths:
       - ApptConfirmStatusEdit
       - AppointmentEdit
       description: '`Confirmed` is a definition in the `ApptConfirmed` category. Statuses the practice has tied to arrival,
-        seating or dismissal (by preference) also stamp `DateTimeArrived`, `DateTimeSeated` or `DateTimeDismissed`. Emits
-        `appointment.updated`.'
+        seating or dismissal (by preference) also stamp `DateTimeArrived`, `DateTimeSeated` or `DateTimeDismissed`. The status
+        it has already, set again, writes nothing when that time is filled in. Emits `appointment.updated`.'
       parameters:
       - name: AptNum
         in: path
@@ -6840,6 +7620,8 @@ paths:
                   format: int64
                   minimum: 1
                   description: The confirmation status (definition in ApptConfirmed).
+                Source:
+                  $ref: '#/components/schemas/ConfirmationSource'
       responses:
         '200':
           description: The result.
@@ -6871,7 +7653,8 @@ paths:
       x-permission:
       - AppointmentEdit
       - ApptConfirmStatusEdit
-      description: Stamps `DateTimeDismissed` and sets the practice's dismissed status, if it has one.
+      description: Stamps `DateTimeDismissed` (now, or `DateTime`) and sets the practice's dismissed status, if it has one.
+        Only for an appointment on the schedule (`409` `appointment_status`), at a time on its day (`422` `not_today`).
       parameters:
       - name: AptNum
         in: path
@@ -6917,15 +7700,25 @@ paths:
   /appointments/{AptNum}/Move:
     post:
       operationId: moveAppointment
-      summary: Move an appointment to another time, operatory or provider.
+      summary: Move an appointment to another time, operatory or provider, or put one from the pinboard on the schedule.
       tags:
       - Appointments
       x-since: '1.0'
       x-permission:
       - AppointmentMove
-      description: Checks the operatory is free (409 `slot_taken`), the patient's restrictions and the provider's term date;
-        with `KeepUnscheduled` false (the default) an unscheduled or broken appointment becomes scheduled. The attached procedures'
-        provider and date follow the appointment. Records a `Changed` history row and emits `appointment.updated`.
+      description: 'An unscheduled or broken appointment becomes scheduled. The clinic becomes the operatory''s, else the
+        patient''s, and `IsHygiene` follows the operatory and the providers. The attached procedures that are not complete
+        take the appointment''s provider, clinic and date; an appointment that becomes scheduled has the amounts per visit
+        planned on it. Everything is checked before the first write: a complete appointment needs `AppointmentCompleteEdit`
+        too, and stays on its day (`409` `completed_other_day`); it starts and ends on one day (`422` `two_days`); `409` `patient_restricted`,
+        `provider_term`, `double_booking` (the appointment rules, for the provider it gets, against that provider''s whole
+        day), `slot_taken` (unless the practice allows overlaps), `blockout` and `specialty_conflict` (when the practice blocks
+        it). When the practice wants an appointment moved to another day broken first, `409` `broken_required` asks for `Broken`.
+        Questions, one at a time, answered in `Answers`: `frequency`, `specialty`, and, which only choose, `prospective` and
+        `not_prospective` (the patient''s status follows the operatory), `reset_confirmation` and `provider_fee`. A No to
+        `frequency` or `specialty` moves nothing (`409` `cancelled`).'
+      x-billing-write: true
+      x-billing-write-when: when it is broken first and a procedure is charted for it
       parameters:
       - name: AptNum
         in: path
@@ -6935,6 +7728,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/IfMatch'
       requestBody:
         required: true
         content:
@@ -6957,22 +7751,43 @@ paths:
                   - integer
                   - 'null'
                   format: int64
+                  description: 'Left out: unchanged. What the operatory or the schedule would give is the client''s to offer.'
                 ProvHyg:
                   type:
                   - integer
                   - 'null'
                   format: int64
-                AllowOverlap:
-                  type: boolean
-                  default: false
-                  description: Book over another appointment in the operatory.
+                Pattern:
+                  type: string
+                  pattern: ^[X/]+$
+                  maxLength: 255
+                  description: A new length, as for a new provider; needs `AppointmentResize`.
+                DateTimeAskedToArrive:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
+                  description: 'Left out: unchanged from the schedule; from the pinboard the minutes of the patient''s `AskToArriveEarly`,
+                    else none.'
+                Source:
+                  type: string
+                  enum:
+                  - Schedule
+                  - Pinboard
+                  default: Schedule
+                  description: '`Pinboard`: the confirmation status goes back to the first one without asking, and a new patient''s
+                    first visit is the day it is put on. The security log entry follows it.'
+                Broken:
+                  $ref: '#/components/schemas/AppointmentBroken'
+                Answers:
+                  $ref: '#/components/schemas/AppointmentAnswers'
       responses:
         '200':
           description: The result.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Appointment'
+                $ref: '#/components/schemas/AppointmentPlaced'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -6985,6 +7800,8 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
   /appointments/{AptNum}/Note:
@@ -7040,6 +7857,65 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /appointments/{AptNum}/Resize:
+    post:
+      operationId: resizeAppointment
+      summary: Change an appointment's length on the schedule.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission:
+      - AppointmentResize
+      description: From 5 to 390 minutes. A longer one is cut at the next appointment, unless the practice allows overlaps,
+        and at the next blockout it may not sit on; the answer has the pattern saved. A complete one needs `AppointmentCompleteEdit`
+        too.
+      parameters:
+      - name: AptNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Pattern
+              properties:
+                Pattern:
+                  type: string
+                  pattern: ^[X/]+$
+                  minLength: 1
+                  maxLength: 78
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
   /appointments/{AptNum}/SchedulePlanned:
     post:
       operationId: schedulePlannedAppointment
@@ -7050,9 +7926,10 @@ paths:
       x-permission:
       - AppointmentCreate
       description: Copies the planned appointment into a new scheduled one (its `NextAptNum` pointing at the planned one),
-        with the same procedures, custom fields and lab cases; the planned appointment stays as the record of the plan. Refused
-        with 409 `slot_taken` if the time overlaps another appointment in the operatory, and `patient_restricted` if the patient
-        may not be scheduled. Emits `appointment.created`.
+        with its custom fields; the planned one stays as the record of the plan. Its lab cases, and its procedures that are
+        not on another appointment, are attached to the new one; the procedures left out are in `ProcNumsElsewhere`. The amounts
+        per visit are planned on it as when an appointment is completed. The checks, the questions and the answers are `moveAppointment`'s,
+        but for the confirmation status, which is copied unless `Confirmed` is sent.
       parameters:
       - name: AptNum
         in: path
@@ -7090,6 +7967,15 @@ paths:
                   - integer
                   - 'null'
                   format: int64
+                Pattern:
+                  type: string
+                  pattern: ^[X/]+$
+                  maxLength: 255
+                DateTimeAskedToArrive:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
                 Confirmed:
                   type:
                   - integer
@@ -7099,13 +7985,15 @@ paths:
                 Note:
                   type: string
                   description: Replaces the note copied from the planned appointment.
+                Answers:
+                  $ref: '#/components/schemas/AppointmentAnswers'
       responses:
         '200':
           description: The new scheduled appointment.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Appointment'
+                $ref: '#/components/schemas/AppointmentPlaced'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -7130,7 +8018,8 @@ paths:
       x-permission:
       - AppointmentEdit
       - ApptConfirmStatusEdit
-      description: Stamps `DateTimeSeated` and sets the practice's seated status, if it has one.
+      description: Stamps `DateTimeSeated` (now, or `DateTime`) and sets the practice's seated status, if it has one. Only
+        for an appointment on the schedule (`409` `appointment_status`), at a time on its day (`422` `not_today`).
       parameters:
       - name: AptNum
         in: path
@@ -7173,17 +8062,19 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-  /appointments/{AptNum}/Unschedule:
+  /appointments/{AptNum}/SetField:
     post:
-      operationId: unscheduleAppointment
-      summary: Take an appointment off the schedule and put it on the unscheduled list.
+      operationId: setAppointmentField
+      summary: Set one custom field of an appointment.
       tags:
       - Appointments
       x-since: '1.0'
       x-permission:
-      - AppointmentMove
-      description: Sets `AptStatus` to `UnschedList` and clears `Op`, without breaking it. `UnschedStatus` may be set at the
-        same time. Emits `appointment.updated`.
+      - AppointmentsModule
+      - AppointmentEdit
+      description: '`FieldName` names an appointment field definition (`404` when it is gone); for a pick list the value is
+        one of its items, or the one it has. An empty value deletes the field''s row. Written at once; no history, no security
+        log entry.'
       parameters:
       - name: AptNum
         in: path
@@ -7199,13 +8090,67 @@ paths:
           application/json:
             schema:
               type: object
+              required:
+              - FieldName
+              - FieldValue
               properties:
-                UnschedStatus:
-                  type:
-                  - integer
-                  - 'null'
+                FieldName:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                FieldValue:
+                  type: string
+                  maxLength: 65535
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /appointments/{AptNum}/SetType:
+    post:
+      operationId: setAppointmentType
+      summary: Give an appointment a type, with the type's color, length and procedures.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission:
+      - AppointmentEdit
+      description: The procedures of the type that it does not have yet are planned on it, and its description follows. As
+        the program's automation does.
+      parameters:
+      - name: AptNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - AppointmentTypeNum
+              properties:
+                AppointmentTypeNum:
+                  type: integer
                   format: int64
-                  description: A reason (definition in RecallUnschedStatus).
+                  minimum: 1
       responses:
         '200':
           description: The result.
@@ -7225,6 +8170,77 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /appointments/{AptNum}/Unschedule:
+    post:
+      operationId: unscheduleAppointment
+      summary: Take an appointment off the schedule and put it on the unscheduled list.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission:
+      - AppointmentMove
+      description: 'Sets `AptStatus` to `UnschedList` and clears `Op`; the procedures stay attached. A complete one needs
+        `AppointmentCompleteEdit` too. Refused for a patient note (`409` `patient_note`) and a restricted patient (`patient_restricted`).
+        A recall appointment, when the practice keeps those off the list, is `409` `question` `recall_unscheduled`: Yes deletes
+        it instead, and needs what a delete needs. `409` `broken_required` as in `moveAppointment`.'
+      x-billing-write: true
+      x-billing-write-when: when it is broken first and a procedure is charted for it
+      parameters:
+      - name: AptNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+        description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
+          it has changed since.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                UnschedStatus:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  description: A reason (definition in RecallUnschedStatus).
+                Broken:
+                  $ref: '#/components/schemas/AppointmentBroken'
+                Answers:
+                  $ref: '#/components/schemas/AppointmentAnswers'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentPlaced'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
   /appointmenttypes:
@@ -56585,13 +57601,14 @@ paths:
         the file itself is not sent. `Source` says which of the program''s imports it is. `Cdt` and `Cda`: Procedure Code
         Tools'' import of a licensed code file; `Cdt` takes only codes of `D` and four digits, and `Cda` only adds. `Other`:
         Other Procedure Codes, for the code system in `OtherCodeSystem`. `Xml`: a procedure code list in the format the program
-        exports; it only adds.
+        exports; it only adds. `NCodes`: Procedure Code Tools'' N Codes, a list the program holds, which it sends as a file''s;
+        it only adds.
 
         Every row is checked before anything is written: one that cannot be saved refuses the whole import with 400, and the
         errors name each such row. A code that is already there is not added again and counts in `CountSkipped`, so an import
         that broke off can be sent again. A category that is missing is made. Each code added or changed is entered in the
-        security log, and the import. With nothing in `Adds` and `Changes` nothing is written; `Xml` still enters the import.
-        Fees are not touched.
+        security log, and the import. With nothing in `Adds` and `Changes` nothing is written; `Xml` and `NCodes` still enter
+        the import. Fees are not touched.
 
         Needs `SecurityAdmin` and `ProcCodeEdit`, or for `Xml` `DefEdit` alone.'
       parameters:
@@ -102812,6 +103829,54 @@ components:
       x-key: AptNum
       x-excluded-fields:
       - SecurityHash
+    AppointmentAnswers:
+      type: object
+      description: The answers to an operation's questions, by the question's code.
+      additionalProperties:
+        type: string
+        enum:
+        - 'Yes'
+        - 'No'
+      x-core: true
+    AppointmentBroken:
+      type: object
+      description: 'How an appointment was broken, where the practice charts a broken-appointment procedure: which kind, and
+        the values staff settled for the procedure. A value left out is the program''s own.'
+      properties:
+        BreakType:
+          type:
+          - string
+          - 'null'
+          enum:
+          - Missed
+          - Cancelled
+          - null
+          description: Missed (no-show) or cancelled; decides the history action and the procedure charted.
+        IsProcedureCharted:
+          type: boolean
+          default: true
+          description: 'False when staff cancelled the procedure: the appointment is broken without it.'
+        ProcDate:
+          type: string
+          format: date
+          description: Today if left out.
+        ProcFee:
+          type: number
+          minimum: 0
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        Note:
+          type: string
+          maxLength: 65535
+      x-core: true
     AppointmentCompleted:
       type: object
       required:
@@ -103020,6 +104085,61 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    AppointmentPlaced:
+      type: object
+      required:
+      - Appointment
+      - Placement
+      - DeletedAptNums
+      - ProcNumsCompleted
+      - ProcNumsScheduled
+      - ProcNumsElsewhere
+      - Warnings
+      properties:
+        Appointment:
+          oneOf:
+          - $ref: '#/components/schemas/Appointment'
+          - type: 'null'
+          description: As stored; `null` when it was deleted instead.
+        Placement:
+          type: string
+          enum:
+          - Kept
+          - Shortened
+          - Unscheduled
+          - Deleted
+          description: 'What became of the place asked for. `Unscheduled`: it is on the unscheduled list, because the operation
+            or its place wanted so.'
+        DeletedAptNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: Appointments deleted because no procedure was left on them, or because the answer said so.
+        ProcNumsCompleted:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The procedures this call completed, the broken-appointment procedure among them.
+        ProcNumsScheduled:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The procedures newly attached.
+        ProcNumsElsewhere:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: Procedures of a planned appointment left on the other appointment that has them.
+        Warnings:
+          type: array
+          items:
+            type: string
+          description: What was left undone and why, in words, no patient data.
+      x-core: true
     AppointmentRule:
       type: object
       description: 'A rule that blocks double booking: while it is enabled, a provider cannot have two appointments at the
@@ -103477,6 +104597,16 @@ components:
           type: boolean
           description: 'Added in Open Dental 25.2 (schema) for appointment mirroring: also show a linked copy of this appointment
             in the secondary provider''s operatory. Column only until the mirroring feature is ported'
+    AppointmentsCounted:
+      type: object
+      required:
+      - Count
+      properties:
+        Count:
+          type: integer
+          minimum: 0
+          description: The appointments changed.
+      x-core: true
     ApptField:
       type: object
       description: The value of one custom appointment field on one appointment. `FieldName` names an `apptfielddefs` entry;
@@ -120143,6 +121273,16 @@ components:
         LessThan: 3
         GreaterThanOrEqual: 4
         LessThanOrEqual: 5
+    ConfirmationSource:
+      type: string
+      enum:
+      - Schedule
+      - ConfirmationList
+      - ConfirmationListMessage
+      - ScheduleMessage
+      description: 'Where the status was set, for the words of the security log: on the schedule, in the confirmation list,
+        or by a message sent from either. Left out: through the API.'
+      x-core: true
     Contact:
       type: object
       description: The office's address book of businesses and people it deals with (labs, pharmacies, specialists, suppliers),
@@ -165065,7 +166205,7 @@ components:
           type: string
           maxLength: 255
           description: 'The procedure code category, by its exact name. Blank: `Imported Codes` with `Cdt` and `Cda`, the
-            first category of the list with `Xml`. Not taken with `Other`, whose code system decides.'
+            first category of the list with `Xml` and `NCodes`. Not taken with `Other`, whose code system decides.'
         Code:
           description: 'The new code''s fields, as `createProcedureCode` takes them. `ProcCat` and `ProvNumDefault` are not
             used: the category is `CategoryName`, and an imported code has no provider. Only `ProcCode` is required, and with
@@ -165150,6 +166290,7 @@ components:
       - Cda
       - Other
       - Xml
+      - NCodes
       x-core: true
     ProcedureCodeImportSystem:
       type: string

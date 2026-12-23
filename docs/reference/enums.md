@@ -5074,6 +5074,7 @@ Used for marking procedures on medical claims as 'Emergency' on the 1500 claim f
 | `Cda` |  |
 | `Other` |  |
 | `Xml` |  |
+| `NCodes` |  |
 
 ## ProcedureCodeImportSystem
 

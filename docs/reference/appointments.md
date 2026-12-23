@@ -158,7 +158,7 @@ Operation: `listAppointments` · since 1.0 · permission: `AppointmentsModule`
 
 **Create a appointment.**
 
-Creates the appointment. A scheduled one needs `AptDateTime` and `Op`, must not overlap another in the operatory (409 `slot_taken`, unless the practice allows overlaps), and the patient must not be restricted from scheduling (409 `patient_restricted`). With `AppointmentTypeNum`, the type's procedures are added as treatment-planned and its pattern and color are used unless sent. Records a `Created` history row; emits `appointment.created`.
+Creates the appointment. A scheduled one needs `AptDateTime` and `Op`, must not overlap another in the operatory (409 `slot_taken`, unless the practice allows overlaps), and the patient must not be restricted from scheduling (409 `patient_restricted`). With `AppointmentTypeNum`, the type's procedures are added as treatment-planned and its pattern and color are used unless sent. `AptStatus` is `Scheduled`, `UnschedList`, `PtNote` or `PtNoteCompleted`. What is not sent is the program's own for a new appointment: the patient's providers and clinic, or those the operatory and the schedule give at that time. Also refused with `409`: `blockout`, `provider_term`, `patient_status` (archived or deceased); with `422` `two_days`. Records a `Created` history row; emits `appointment.created`.
 
 Operation: `createAppointment` · since 1.0 · permission: `AppointmentCreate`
 
@@ -203,11 +203,59 @@ Operation: `listAsapAppointments` · since 1.0 · permission: `AppointmentsModul
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
+### `POST /appointments/ConfirmMany`
+
+**Set the confirmation status of several appointments.**
+
+As `confirmAppointment` for each, of any patients, as the confirmation list does for the rows chosen or the messages sent. An appointment deleted meanwhile is passed over and named in `AptNumsGone`.
+
+Operation: `confirmAppointments` · since 1.0 · permission: `ApptConfirmStatusEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /appointments/LockTimes`
+
+**Lock the length of every appointment.**
+
+Sets `TimeLocked` on every appointment, as the preference's window offers. No history and no event.
+
+Operation: `lockAllAppointmentTimes` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [AppointmentsCounted](#appointmentscounted)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /appointments/Planned`
 
 **Create a planned appointment from treatment-planned procedures or an appointment type.**
 
-A planned appointment records the next visit the patient needs, before it is scheduled. Send `ProcNums` (treatment-planned procedures of the patient, which are attached), or an `AppointmentTypeNum` (whose procedures are added as treatment-planned procedures, priced from the fee schedule), or both. `Pattern` defaults to the procedures' times. The plan's order among the patient's planned appointments (`ItemOrderPlanned`) is set to last. Emits `appointment.created`.
+A planned appointment records the next visit the patient needs, before it is scheduled. Send `ProcNums` (treatment-planned procedures of the patient on no other planned appointment, which are attached), or an `AppointmentTypeNum` (whose procedures are added as treatment-planned procedures, priced from the fee schedule), or both. `Pattern` defaults to the procedures' times. The plan's order among the patient's planned appointments (`ItemOrderPlanned`) is set to last. Without a hygienist, one whose procedures are all hygiene gets the patient's secondary provider. The patient's `PlannedIsDone` is cleared. Refused with `409` `patient_restricted` and `patient_status` (archived or deceased). Emits `appointment.created`.
 
 Operation: `createPlannedAppointment` · since 1.0 · permission: `AppointmentCreate`
 
@@ -220,6 +268,208 @@ Request body (`application/json`): object
 | Response | Meaning |
 |---|---|
 | `200` | The planned appointment. (application/json: [Appointment](#appointment)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /appointments/Planned/Done`
+
+**Say that a patient's planned appointments are done.**
+
+With `IsDone`, deletes every planned appointment of the patient as `deleteAppointments` does from the `Chart` (it needs `AppointmentDelete` when there is one), then sets the patient's `PlannedIsDone`; without it, only clears that.
+
+Operation: `setPlannedAppointmentsDone` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /appointments/Planned/Reorder`
+
+**Put a patient's planned appointments in order.**
+
+`AptNums` names every planned appointment of the patient, first to last; `409` `list_changed` when there are others now. `ItemOrderPlanned` becomes 1, 2, 3 and so on.
+
+Operation: `reorderPlannedAppointments` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /appointments/Recall`
+
+**Make the appointment of a patient's recall.**
+
+With the recall's length, procedures (planned, priced and estimated) and hygienist, for the recall named or the one that is due. On the unscheduled list, or, with `AptDateTime` and `Op`, scheduled there and checked as `moveAppointment` checks. Refused with `409`: `no_recall_due`, `recall_scheduled` (with its date), `patient_restricted`, `patient_status` (archived or deceased).
+
+Operation: `createRecallAppointment` · since 1.0 · permission: `AppointmentCreate`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [AppointmentPlaced](#appointmentplaced)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /appointments/RefreshDescriptions`
+
+**Work out appointments' procedure descriptions again.**
+
+`ProcDescript` and `ProcsColored` from the attached procedures, for the appointments named, or, with `Setup`, for all from `DateStart` on. Send one of the two.
+
+Operation: `refreshAppointmentDescriptions` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [AppointmentsCounted](#appointmentscounted)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /appointments/Remove`
+
+**Delete appointments, as the place they are deleted from does.**
+
+Each as `deleteAppointment` does, with the entry of its place. The procedures and lab cases are detached, never deleted, and a planned procedure without a date gets today's. From the `UnscheduledList` it needs `AppointmentEdit`; from the `Pinboard`, which takes only appointments that never had a date, no permission; elsewhere `AppointmentDelete`, or `AppointmentCompleteDelete` for a complete one (`409` `completed_procedures` when the practice protects those). `Chart` takes only planned ones. Everything is checked for all of them first; one already gone is passed over.
+
+Operation: `deleteAppointments` · since 1.0 · permission: `AppointmentDelete` or `AppointmentCompleteDelete` or `AppointmentEdit` or `AppointmentsModule` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /appointments/SaveEdit`
+
+**Save an appointment as the Edit Appointment window does.**
+
+Saves a new appointment, or an existing one (`AptNum`, with `If-Match`), with everything that goes with it, in one call: the procedures attached and detached, their provider, clinic and date, the links to planned appointments, the amounts per visit, what completing, breaking or unscheduling it brings, the recalls, the history and the security log. Every check and every question comes before the first write. An existing one keeps its patient, time and operatory (`moveAppointment` changes those), a planned one stays planned and a patient note a note; `NextAptNum` follows from the procedures. Permissions follow what changes: `AppointmentCreate` for a new one, `AppointmentEdit`, or `AppointmentCompleteEdit` for one that is complete, `AppointmentMove` to the unscheduled list, `AppointmentResize` for another length, `ApptConfirmStatusEdit` for the confirmation status, and `ProcComplCreate` on its date for one set complete. Refused with `409`: `required_procedures` (the appointment type's), `no_procedures`, `procedures_completed` (taken from a complete appointment), `patient_restricted`, `specialty_conflict`, `future_appointment`, `future_date`, `hidden_code`, `completed_procedures`, `provider_term`, `broken_required`; with `422` `two_days`. Questions, one at a time, answered in `Answers`: `appointments_deleted` (another appointment is left without procedures; needs `AppointmentDelete`), `procedures_moved`, `specialty`, `recall_unscheduled`, `insurance_plans`, `frequency`, and, which only choose, `prospective` and `not_prospective` (a new one's operatory), `provider_fee` and `completed_provider`. A No to any of the others saves nothing (`409` `cancelled`).
+
+Operation: `saveAppointmentEdit` · since 1.0 · permission: `AppointmentCreate` or `AppointmentEdit` or `AppointmentCompleteEdit` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [AppointmentPlaced](#appointmentplaced)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /appointments/SetPriority`
+
+**Put appointments on the ASAP list, or take them off.**
+
+One that has the priority already is left alone. Taken off in the ASAP list itself (`AsapList`), it is entered in the security log.
+
+Operation: `setAppointmentsPriority` · since 1.0 · permission: `AppointmentEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /appointments/SyncInsPlans`
+
+**Give patients' open appointments their insurance plans of today.**
+
+`InsPlan1` and `InsPlan2` of each patient's appointments that are not complete, broken or patient notes become the patient's primary and secondary dental plans. No history.
+
+Operation: `syncAppointmentInsPlans` · since 1.0 · permission: `InsPlanEdit` or `FamilyModule` or `AppointmentsModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [AppointmentsCounted](#appointmentscounted)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -323,9 +573,9 @@ Request body (`application/json`): object
 
 ### `POST /appointments/{AptNum}/Break`
 
-**Break a scheduled appointment, as missed or cancelled.**
+**Break an appointment, as missed or cancelled.**
 
-Sets the appointment `Broken`, or sends it to the unscheduled list when `SendToUnscheduledList` is true, and records a `Missed` or `Cancelled` history row. When the practice charts broken appointments (by preference), a broken-appointment procedure is completed and an adjustment may be posted; that part changes the ledger, so the reference implementation leaves the whole action to the Open PMS client until the billing engine exists. A commlog is added when the practice's preference asks for it. Emits `appointment.updated`. Only scheduled appointments can be broken (422 `not_scheduled`).
+Sets the appointment `Broken`, whatever its status but a patient note's (`409` `patient_note`), and records a `Missed` or `Cancelled` history row when a broken procedure is charted. A complete one needs `AppointmentCompleteEdit` too, and is refused with `409` `completed_procedures` when the practice protects completed appointments. The broken procedure is completed today with what `Broken` says, else at the fee the program works out; the prepayments on the visit's procedures pay it when the practice says so, and what is left of each goes back to unearned income. The adjustment and the commlog entry of a broken appointment are their own operations. `409` `broken_type_required` when the practice charts both kinds and `BreakType` is not sent, `not_set_up` when it makes adjustments for broken appointments and has chosen no adjustment type.
 
 Operation: `breakAppointment` · since 1.0 · permission: `AppointmentEdit` · billing write (see the proposal, section 8)
 
@@ -333,6 +583,59 @@ Operation: `breakAppointment` · since 1.0 · permission: `AppointmentEdit` · b
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [AppointmentPlaced](#appointmentplaced)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /appointments/{AptNum}/CancelNew`
+
+**Take back a new appointment whose window was cancelled.**
+
+Deletes an appointment made with `IsDraft`, or left on the pinboard without ever having a date, as `deleteAppointments` does, and enters the cancellation. Any other is refused with `409` `not_new`.
+
+Operation: `cancelNewAppointment` · since 1.0 · permission: `AppointmentCreate` or `AppointmentEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `AptNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /appointments/{AptNum}/ChangeProvider`
+
+**Give an appointment on the pinboard another provider.**
+
+Its hygienist when it is a hygiene appointment, else its provider. The attached procedures that are not complete follow. A planned one needs `AppointmentCreate` instead. Refused with `409` `provider_term` unless it is on the unscheduled list. Question, answered in `Answers`: `provider_fee`.
+
+Operation: `changeAppointmentProvider` · since 1.0 · permission: `AppointmentMove` or `AppointmentCreate`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `AptNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
 
@@ -345,6 +648,7 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `POST /appointments/{AptNum}/Complete`
@@ -379,7 +683,7 @@ Request body (`application/json`): object
 
 **Set an appointment's confirmation status.**
 
-`Confirmed` is a definition in the `ApptConfirmed` category. Statuses the practice has tied to arrival, seating or dismissal (by preference) also stamp `DateTimeArrived`, `DateTimeSeated` or `DateTimeDismissed`. Emits `appointment.updated`.
+`Confirmed` is a definition in the `ApptConfirmed` category. Statuses the practice has tied to arrival, seating or dismissal (by preference) also stamp `DateTimeArrived`, `DateTimeSeated` or `DateTimeDismissed`. The status it has already, set again, writes nothing when that time is filled in. Emits `appointment.updated`.
 
 Operation: `confirmAppointment` · since 1.0 · permission: `ApptConfirmStatusEdit` or `AppointmentEdit`
 
@@ -405,7 +709,7 @@ Request body (`application/json`): object
 
 **Mark the patient dismissed from the chair.**
 
-Stamps `DateTimeDismissed` and sets the practice's dismissed status, if it has one.
+Stamps `DateTimeDismissed` (now, or `DateTime`) and sets the practice's dismissed status, if it has one. Only for an appointment on the schedule (`409` `appointment_status`), at a time on its day (`422` `not_today`).
 
 Operation: `dismissAppointment` · since 1.0 · permission: `AppointmentEdit` or `ApptConfirmStatusEdit`
 
@@ -429,28 +733,30 @@ Request body (`application/json`): object
 
 ### `POST /appointments/{AptNum}/Move`
 
-**Move an appointment to another time, operatory or provider.**
+**Move an appointment to another time, operatory or provider, or put one from the pinboard on the schedule.**
 
-Checks the operatory is free (409 `slot_taken`), the patient's restrictions and the provider's term date; with `KeepUnscheduled` false (the default) an unscheduled or broken appointment becomes scheduled. The attached procedures' provider and date follow the appointment. Records a `Changed` history row and emits `appointment.updated`.
+An unscheduled or broken appointment becomes scheduled. The clinic becomes the operatory's, else the patient's, and `IsHygiene` follows the operatory and the providers. The attached procedures that are not complete take the appointment's provider, clinic and date; an appointment that becomes scheduled has the amounts per visit planned on it. Everything is checked before the first write: a complete appointment needs `AppointmentCompleteEdit` too, and stays on its day (`409` `completed_other_day`); it starts and ends on one day (`422` `two_days`); `409` `patient_restricted`, `provider_term`, `double_booking` (the appointment rules, for the provider it gets, against that provider's whole day), `slot_taken` (unless the practice allows overlaps), `blockout` and `specialty_conflict` (when the practice blocks it). When the practice wants an appointment moved to another day broken first, `409` `broken_required` asks for `Broken`. Questions, one at a time, answered in `Answers`: `frequency`, `specialty`, and, which only choose, `prospective` and `not_prospective` (the patient's status follows the operatory), `reset_confirmation` and `provider_fee`. A No to `frequency` or `specialty` moves nothing (`409` `cancelled`).
 
-Operation: `moveAppointment` · since 1.0 · permission: `AppointmentMove`
+Operation: `moveAppointment` · since 1.0 · permission: `AppointmentMove` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `200` | The result. (application/json: [Appointment](#appointment)) |
+| `200` | The result. (application/json: [AppointmentPlaced](#appointmentplaced)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `POST /appointments/{AptNum}/Note`
@@ -479,11 +785,39 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /appointments/{AptNum}/Resize`
+
+**Change an appointment's length on the schedule.**
+
+From 5 to 390 minutes. A longer one is cut at the next appointment, unless the practice allows overlaps, and at the next blockout it may not sit on; the answer has the pattern saved. A complete one needs `AppointmentCompleteEdit` too.
+
+Operation: `resizeAppointment` · since 1.0 · permission: `AppointmentResize`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `AptNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [Appointment](#appointment)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
 ### `POST /appointments/{AptNum}/SchedulePlanned`
 
 **Schedule a planned appointment at a time and operatory.**
 
-Copies the planned appointment into a new scheduled one (its `NextAptNum` pointing at the planned one), with the same procedures, custom fields and lab cases; the planned appointment stays as the record of the plan. Refused with 409 `slot_taken` if the time overlaps another appointment in the operatory, and `patient_restricted` if the patient may not be scheduled. Emits `appointment.created`.
+Copies the planned appointment into a new scheduled one (its `NextAptNum` pointing at the planned one), with its custom fields; the planned one stays as the record of the plan. Its lab cases, and its procedures that are not on another appointment, are attached to the new one; the procedures left out are in `ProcNumsElsewhere`. The amounts per visit are planned on it as when an appointment is completed. The checks, the questions and the answers are `moveAppointment`'s, but for the confirmation status, which is copied unless `Confirmed` is sent.
 
 Operation: `schedulePlannedAppointment` · since 1.0 · permission: `AppointmentCreate`
 
@@ -496,7 +830,7 @@ Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `200` | The new scheduled appointment. (application/json: [Appointment](#appointment)) |
+| `200` | The new scheduled appointment. (application/json: [AppointmentPlaced](#appointmentplaced)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -509,9 +843,61 @@ Request body (`application/json`): object
 
 **Mark the patient seated in the chair.**
 
-Stamps `DateTimeSeated` and sets the practice's seated status, if it has one.
+Stamps `DateTimeSeated` (now, or `DateTime`) and sets the practice's seated status, if it has one. Only for an appointment on the schedule (`409` `appointment_status`), at a time on its day (`422` `not_today`).
 
 Operation: `seatAppointment` · since 1.0 · permission: `AppointmentEdit` or `ApptConfirmStatusEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `AptNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [Appointment](#appointment)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /appointments/{AptNum}/SetField`
+
+**Set one custom field of an appointment.**
+
+`FieldName` names an appointment field definition (`404` when it is gone); for a pick list the value is one of its items, or the one it has. An empty value deletes the field's row. Written at once; no history, no security log entry.
+
+Operation: `setAppointmentField` · since 1.0 · permission: `AppointmentsModule` or `AppointmentEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `AptNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /appointments/{AptNum}/SetType`
+
+**Give an appointment a type, with the type's color, length and procedures.**
+
+The procedures of the type that it does not have yet are planned on it, and its description follows. As the program's automation does.
+
+Operation: `setAppointmentType` · since 1.0 · permission: `AppointmentEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -535,26 +921,28 @@ Request body (`application/json`): object
 
 **Take an appointment off the schedule and put it on the unscheduled list.**
 
-Sets `AptStatus` to `UnschedList` and clears `Op`, without breaking it. `UnschedStatus` may be set at the same time. Emits `appointment.updated`.
+Sets `AptStatus` to `UnschedList` and clears `Op`; the procedures stay attached. A complete one needs `AppointmentCompleteEdit` too. Refused for a patient note (`409` `patient_note`) and a restricted patient (`patient_restricted`). A recall appointment, when the practice keeps those off the list, is `409` `question` `recall_unscheduled`: Yes deletes it instead, and needs what a delete needs. `409` `broken_required` as in `moveAppointment`.
 
-Operation: `unscheduleAppointment` · since 1.0 · permission: `AppointmentMove`
+Operation: `unscheduleAppointment` · since 1.0 · permission: `AppointmentMove` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `200` | The result. (application/json: [Appointment](#appointment)) |
+| `200` | The result. (application/json: [AppointmentPlaced](#appointmentplaced)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /appointmenttypes`
@@ -1218,6 +1606,18 @@ Fields for a new Appointment.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### AppointmentPlaced
+
+| Field | Type | Notes |
+|---|---|---|
+| `Appointment` | [Appointment](#appointment) or null | **required** · As stored; `null` when it was deleted instead. |
+| `Placement` | one of `Kept`, `Shortened`, `Unscheduled`, `Deleted` | **required** · What became of the place asked for. `Unscheduled`: it is on the unscheduled list, because the operation or its place wanted so. |
+| `DeletedAptNums` | array of integer (int64) | **required** · Appointments deleted because no procedure was left on them, or because the answer said so. |
+| `ProcNumsCompleted` | array of integer (int64) | **required** · The procedures this call completed, the broken-appointment procedure among them. |
+| `ProcNumsScheduled` | array of integer (int64) | **required** · The procedures newly attached. |
+| `ProcNumsElsewhere` | array of integer (int64) | **required** · Procedures of a planned appointment left on the other appointment that has them. |
+| `Warnings` | array of string | **required** · What was left undone and why, in words, no patient data. |
+
 ### AppointmentRule
 
 A rule that blocks double booking: while it is enabled, a provider cannot have two appointments at the same time if either has a procedure in the code range `CodeStart` to `CodeEnd` (409 `double_booking`). Both codes must be valid procedure codes.
@@ -1386,6 +1786,12 @@ The Appointment fields to change; fields left out keep their value.
 | `ProvBarText` | string | Text that is superimposed on the provbar at the left of each appointment. One character per 10 or 15 minute increment, not per 5 min |
 | `PatternSecondary` | string | Time pattern, X for secondary provider time, / for spacing. Stored in 5 minute increments. Converted as needed to 10 or 15 minute representations for display. This could be Dr or Hyg, depending on if the IsHyg box is checked. Does not have any effect on appointment length. Probably same length as Pattern, but no guarantee |
 | `IsMirrored` | boolean | Added in Open Dental 25.2 (schema) for appointment mirroring: also show a linked copy of this appointment in the secondary provider's operatory. Column only until the mirroring feature is ported |
+
+### AppointmentsCounted
+
+| Field | Type | Notes |
+|---|---|---|
+| `Count` | integer | **required** · The appointments changed. |
 
 ### ApptField
 
