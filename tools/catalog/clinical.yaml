@@ -169,12 +169,14 @@ domains:
               `Source` says who enters them and what goes with it. `Dictation`: the chart's entry, each with a line that it was
               entered from dictation. `QuickCharge` and `SalesTax` (needs `AccountProcsQuickAdd`): the account's, one entry with
               `Edited`, with the account's line; the sales tax's fee is worked out here from `SalesTaxProcNums`, its provider is the
-              practice's for sales tax, and `409` `question` `sales_tax_exists` is asked when one of them has a sales tax adjustment.
-              `Screening`: planned or completed as a school screening does, with its line. `RepeatingCharge`: a completed charge of
-              `RepeatChargeNum`, with its fee and note, and no log, recall or first visit. `Hl7`: a procedure of an inbound message
-              (PR1), its completion logged with the source HL7; one with an `ExternalId` taken already is `409` `external_id_taken`.
-              The last three ask no questions and do not look at the setting to complete from the chart. `Openpms-Signer` is taken
-              with `Edited` only.
+              practice's for sales tax, and `409` `question` `sales_tax_exists` is asked when one of them has a sales tax adjustment
+              (`409` `no_sales_tax_code`, `none_taxable` or `no_sales_tax` when there is nothing to add). `Screening`: planned or
+              completed as a school screening does, with its line and no first visit. `RepeatingCharge`: the manual charge of a
+              repeating charge's window, completed, with the charge's code, fee and note unless others are sent, and no log. `Hl7`:
+              a procedure of an inbound message (PR1), its completion logged with the source HL7 and the first visit dated on its
+              own day; one with an `ExternalId` taken already is `409` `external_id_taken`. The last three do not look at the setting
+              to complete from the chart; they and `Dictation` suggest no code. A completed entry needs `ProcComplCreate`,
+              within its date limit but for a screening's and a message's. `Openpms-Signer` is taken with `Edited` only.
             signer: 1
             permission: [ChartModule, TPModule, AppointmentsModule, AccountModule]
             billing_write: true
@@ -225,7 +227,7 @@ domains:
                 ClinicNum: {type: integer, format: int64, minimum: 0}
                 Source: {type: string, enum: [EditAll, EditClaim], default: EditAll}
                 PlaceService: {$ref: '#/components/schemas/PlaceOfService'}
-                Prosthesis: {type: string, enum: ['', I, R], description: 'Initial or replacement; blank: neither.'}
+                Prosthesis: {type: string, enum: [I, R], description: 'Initial or replacement, for those of the procedures whose code is a prosthesis; the others are left as they are.'}
                 DateOriginalProsth: {type: [string, 'null'], format: date}
                 ETags: {$ref: '#/components/schemas/ProcedureETags'}
                 Answers: {$ref: '#/components/schemas/ProcedureAnswers'}
@@ -483,7 +485,8 @@ domains:
               status, or none), with the note as its first procedure note. Left out: `ProcDate` is the latest
               procedure's date (today with none), `ProvNum` the procedures' provider when they share one, then the
               user's, then the practice's, `ClinicNum` theirs when they share one, `Note` the code's default note, or the
-              procedures' notes joined when the practice joins them (then the unsigned procedures' own notes are emptied).
+              procedures' notes joined when the practice joins them (then the unsigned procedures' own notes are emptied; with
+              `Note` sent, those of `ProcNumsJoined`).
               Attached procedures are the patient's, not group notes, not locked and not deleted (`409`
               `not_attachable`). Two signatures (`Signature`, `Signature2`) are two people's (409 `same_signer`): `Openpms-Signer`
               makes the first, `Openpms-Signer2` the second, the signed-in user where the header is left out. Permissions are the group note's own: `ProcCompleteNote` within its date limit when a
@@ -1085,6 +1088,10 @@ domains:
               ProcNums:
                 type: array
                 items: {type: integer, format: int64}
+              ProcNumsJoined:
+                type: array
+                items: {type: integer, format: int64}
+                description: 'With `Note`: the procedures whose notes were copied into it. When the practice joins notes, the unsigned notes of these are emptied, of those still in `ProcNums`; another one attached keeps its note. Left out: all of `ProcNums`.'
               Note: {type: string}
               ProcDate: {type: string, format: date}
               ProvNum: {type: integer, format: int64}
