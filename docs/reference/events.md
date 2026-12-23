@@ -69,6 +69,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `fee.deleted` | `/fees` | A fee was deleted. | any signed-in user |
 | `feesched.created` | `/feescheds` | A fee schedule was created. | any signed-in user |
 | `feesched.updated` | `/feescheds` | A fee schedule was updated. | any signed-in user |
+| `feesched.deleted` | `/feescheds` | A fee schedule was deleted. | any signed-in user |
 | `procedure.created` | `/procedurelogs` | A procedure was created. | `ChartModule`, `TPModule`, `AccountModule` |
 | `procedure.updated` | `/procedurelogs` | A procedure was updated. | `ChartModule`, `TPModule`, `AccountModule` |
 | `procedure.deleted` | `/procedurelogs` | A procedure was deleted. | `ChartModule`, `TPModule`, `AccountModule` |
@@ -249,6 +250,9 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `claimtracking.created` | `/claimtrackings` | A claim tracking entry was created. | `ClaimView` |
 | `claimtracking.updated` | `/claimtrackings` | A claim tracking entry was updated. | `ClaimView` |
 | `claimtracking.deleted` | `/claimtrackings` | A claim tracking entry was deleted. | `ClaimView` |
+| `claimform.created` | `/claimforms` | A claim form was created. | any signed-in user |
+| `claimform.updated` | `/claimforms` | A claim form was updated. | any signed-in user |
+| `claimform.deleted` | `/claimforms` | A claim form was deleted. | any signed-in user |
 | `etrans.updated` | `/etranss` | A electronic transaction record was updated. | `ClaimView` |
 | `etrans.deleted` | `/etranss` | An electronic transaction record was deleted (an ERA, by `deleteEra`). | `ClaimView` |
 | `etrans.created` | `/etranss` | An electronic transaction record was created (an eligibility request and its answer, by `requestEligibility`). | `ClaimView` |
@@ -410,16 +414,13 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `clearinghouse.deleted` | `/clearinghouses` | A clearinghouse was deleted. | any signed-in user |
 | `electid.created` | `/electids` | A payer ID was created. | any signed-in user |
 | `electid.updated` | `/electids` | A payer ID was updated. | any signed-in user |
-| `electid.deleted` | `/electids` | A payer ID was deleted. | any signed-in user |
 | `insfilingcode.created` | `/insfilingcodes` | A insurance filing code was created. | any signed-in user |
 | `insfilingcode.updated` | `/insfilingcodes` | A insurance filing code was updated. | any signed-in user |
 | `insfilingcode.deleted` | `/insfilingcodes` | A insurance filing code was deleted. | any signed-in user |
 | `insfilingcodesubtype.created` | `/insfilingcodesubtypes` | A insurance filing code subtype was created. | any signed-in user |
 | `insfilingcodesubtype.updated` | `/insfilingcodesubtypes` | A insurance filing code subtype was updated. | any signed-in user |
 | `insfilingcodesubtype.deleted` | `/insfilingcodesubtypes` | A insurance filing code subtype was deleted. | any signed-in user |
-| `insbluebookrule.created` | `/insbluebookrules` | A out-of-network estimate rule was created. | any signed-in user |
 | `insbluebookrule.updated` | `/insbluebookrules` | A out-of-network estimate rule was updated. | any signed-in user |
-| `insbluebookrule.deleted` | `/insbluebookrules` | A out-of-network estimate rule was deleted. | any signed-in user |
 | `feeschedgroup.created` | `/feeschedgroups` | A fee schedule group was created. | any signed-in user |
 | `feeschedgroup.updated` | `/feeschedgroups` | A fee schedule group was updated. | any signed-in user |
 | `feeschedgroup.deleted` | `/feeschedgroups` | A fee schedule group was deleted. | any signed-in user |

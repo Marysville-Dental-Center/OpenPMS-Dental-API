@@ -20,20 +20,6 @@ deletePaymentsMethod
 updatePaymentsMethod
 # CreditCardTerminal
 listPaymentsTerminals
-# DiscountPlanAdd
-createDiscountPlan
-# DiscountPlanAddDrop
-createDiscountPlanSub
-deleteDiscountPlanSub
-updateDiscountPlanSub
-# DiscountPlanEdit
-updateDiscountPlan
-# EmployerCreate
-# InsPlanDropPat
-deletePatPlan
-# InsPlanEditSub
-deleteInsSub
-updateInsSub
 # PatFamilyHealthEdit
 createFamilyHealth
 deleteFamilyHealth

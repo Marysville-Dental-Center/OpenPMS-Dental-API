@@ -217,8 +217,9 @@ def table_schemas(cls, t, res, enums, used_enums, warnings):
         pass
     for name in res.get("read_only", []) if isinstance(res.get("read_only"), list) else []:
         if name in props:
-            # A field a create requires but nothing changes later (the patient an allergy is for) is written once.
-            if name in res.get("create_required", []):
+            # A field a create requires but nothing changes later (the patient an allergy is for) is written once, and so is
+            # one it only may give (create_writable: the clinic a fee is for).
+            if name in res.get("create_required", []) or name in res.get("create_writable", []):
                 props[name] = dict(props[name], **{"x-write-once": True})
             else:
                 props[name] = dict(props[name], readOnly=True)
@@ -398,7 +399,8 @@ def build(catalog, tables, enums):
                     item["parameters"] = [kp]
             evname = res.get("event") or res["path"].strip("/").split("/")[0].rstrip("s")
             for verb, needs in (("created", "create"), ("updated", "update"), ("deleted", "delete")):
-                if not composite and (needs in ops or (verb == "updated" and (res.get("actions") or res.get("whole_list"))) or (verb != "deleted" and res.get("tree"))):
+                if not composite and (needs in ops or (verb == "updated" and (res.get("actions") or res.get("whole_list"))) or (verb != "deleted" and res.get("tree"))
+                                      or verb in res.get("also_emits", [])):  # also_emits: a verb only an action does
                     events.append({"Type": f"{evname}.{verb}", "Resource": p, "Description": f"A {res.get('label_one', noun)} was {verb}.",
                                    "Permission": perms.get("read", [])})
             # descriptions: {list|create|get|update|delete: text}; billing_write: [ops] or {op: true | "when ..."}

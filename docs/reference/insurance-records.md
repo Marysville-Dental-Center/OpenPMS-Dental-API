@@ -198,7 +198,7 @@ Operation: `listInsPendings` · since 1.0 · permission: `FamilyModule`
 
 **Create a pending insurance entry.**
 
-Any signed-in user may, as importing a form does. An entry the same as one the patient already has returns 409.
+Any signed-in user may, as importing a form does. An entry the same as one the patient already has returns 409. Texts are trimmed, and dashes and spaces taken out of `SubscriberID`. The patient, the subscriber and the member ID are needed, and `Relationship` is `Self` exactly when the patient is the subscriber.
 
 Operation: `createInsPending` · since 1.0 · permission: any signed-in user
 
@@ -285,7 +285,7 @@ Operation: `deleteInsPending` · since 1.0 · permission: `InsPlanEdit`
 
 **Turn pending insurance into a plan, a subscriber and the patient's coverage.**
 
-Uses the carrier and plan given, or creates them (a `CarrierNum` of 0 creates a carrier from the entry's name and phone; a `PlanNum` of 0 creates a plan with its group, employer and default benefits), reuses the subscriber's subscription to the plan or creates one with the entry's member ID, and covers the patient at `Ordinal`, moving other coverage down. Entries of family members for the same insurance (`AlsoInsPendingNums`) are covered on the same subscription. The entries are then deleted. Needs `InsPlanEdit`, plus `CarrierCreate` to create a carrier. 409 if the entry was already converted; 422 if the entry is not usable (no carrier name for a new carrier, no member ID). Emits `inspending.deleted` and the created and updated events of the records it makes.
+Uses the carrier and plan given, or creates them (a `CarrierNum` of 0 creates a carrier from the entry's name and phone; a `PlanNum` of 0 creates a plan with its group, employer and default benefits), reuses the subscriber's subscription to the plan or creates one with the entry's member ID, and covers the patient at `Ordinal`, moving other coverage down. Entries of family members for the same insurance (`AlsoInsPendingNums`) are covered on the same subscription. The entries are then deleted; one whose patient already has the subscription only goes, with a note. A discount plan a covered patient had is dropped. Needs `InsPlanEdit`, plus `CarrierCreate` to create a carrier. 409 if the entry was already converted; 422 if the entry is not usable (no carrier name for a new carrier, no member ID). Emits `inspending.deleted` and the created and updated events of the records it makes.
 
 Operation: `convertInsPending` · since 1.0 · permission: `InsPlanEdit`
 
