@@ -1517,7 +1517,7 @@ domains:
                 Note: {type: string}
                 TPType: {$ref: '#/components/schemas/TreatPlanType'}
                 MakeActive: {type: boolean, default: false}
-                ProcNums: {type: array, uniqueItems: true, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+                ProcNums: {type: array, uniqueItems: true, maxItems: 10000, items: {type: integer, format: int64, minimum: 1}}
             response: self
           - name: Priorities
             scope: collection
@@ -1546,7 +1546,7 @@ domains:
                     required: [TreatPlanNum, ProcNums]
                     properties:
                       TreatPlanNum: {type: integer, format: int64, minimum: 1}
-                      ProcNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+                      ProcNums: {type: array, minItems: 1, maxItems: 10000, items: {type: integer, format: int64, minimum: 1}}
             response: TreatPlansInStep
           - name: ReplaceNotes
             scope: collection
@@ -1630,11 +1630,12 @@ domains:
                 Rows:
                   type: array
                   minItems: 1
-                  maxItems: 1000
+                  maxItems: 10000
                   items: {$ref: '#/components/schemas/TreatPlanRowShown'}
                   description: The rows as the client shows them, in order; not together with `ProcNums`.
                 ExpectedPatAmt: {type: number, x-money: true, description: 'The patient portion the caller showed, to be checked.'}
                 DocNum: {type: [integer, "null"], format: int64, description: 'An archived copy already stored as a document.'}
+                DateTP: {type: string, format: date, description: 'The day at the computer that saves the plan, at most a day from the server''s. The server''s day when left out.'}
             response: self
             response_description: The new saved plan.
           - name: Sign
@@ -1681,7 +1682,7 @@ domains:
               - {$ref: '#/components/schemas/TreatPlanCreate'}
               - type: object
                 properties:
-                  ProcNums: {type: array, uniqueItems: true, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}, description: 'The planned procedures of the plan.'}
+                  ProcNums: {type: array, uniqueItems: true, maxItems: 10000, items: {type: integer, format: int64, minimum: 1}, description: 'The planned procedures of the plan.'}
                   MakeActive: {type: boolean, default: false}
           TreatPlanChange:
             allOf:
@@ -1738,7 +1739,7 @@ domains:
               BoxWidth: {type: number, exclusiveMinimum: 0, description: 'Width of the box the strokes were drawn in.'}
               BoxHeight: {type: number, exclusiveMinimum: 0}
               Digital: {type: boolean, default: false, description: 'An electronic signature of who signs: the server writes who and when.'}
-              DigitalAt: {type: string, format: date-time, description: 'With `Digital`, when the button was pressed, as the signature and the client''s own copy show it: today or within the last hour (just after midnight), and at most two minutes ahead of the server''s clock. The time of the save when left out.'}
+              DigitalAt: {type: string, format: date-time, description: 'With `Digital`, when the button was pressed, as the signature and the client''s own copy show it: not before the plan''s day, and at most two minutes ahead of the server''s clock. The time of the save when left out.'}
               SignerByDomain: {type: boolean, default: false, description: 'The other person of this box''s signer header signed in with a domain account; the security log says so.'}
               Topaz:
                 type: object
@@ -1774,6 +1775,7 @@ domains:
               ExpectedKeyText: {type: string, description: 'The 16 characters the plan as the client read it is bound to, in base 64: when they are no longer the plan''s, 409 `plan_changed`.'}
               ClinicNum: {type: integer, format: int64, minimum: 0, description: 'The clinic the user works in, whose treatment plan sheet has the boxes'' rules (0 the practice''s); one the user may see. The patient''s when left out. Not with `Signer`.'}
               Pdf: {type: string, format: byte, description: 'The practice''s own copy of the plan as signed, a PDF, stored in place of the server''s in every image category for treatment plans.'}
+              NoCopy: {type: boolean, default: false, description: 'No copy is filed, also when the plan has none or its file is gone: the person did not want one. Not with `Pdf` or `Signer`.'}
           TreatPlanSigned:
             allOf:
               - {$ref: '#/components/schemas/TreatPlan'}

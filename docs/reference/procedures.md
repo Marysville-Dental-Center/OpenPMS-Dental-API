@@ -4120,6 +4120,7 @@ Either `Signer` with its fields, for one box, or `Patient` and `Practice`.
 | `ExpectedKeyText` | string | The 16 characters the plan as the client read it is bound to, in base 64: when they are no longer the plan's, 409 `plan_changed`. |
 | `ClinicNum` | integer (int64) | The clinic the user works in, whose treatment plan sheet has the boxes' rules (0 the practice's); one the user may see. The patient's when left out. Not with `Signer`. |
 | `Pdf` | string (byte) | The practice's own copy of the plan as signed, a PDF, stored in place of the server's in every image category for treatment plans. |
+| `NoCopy` | boolean | No copy is filed, also when the plan has none or its file is gone: the person did not want one. Not with `Pdf` or `Signer`. |
 
 ### TreatPlanSignBox
 
@@ -4132,7 +4133,7 @@ What was done in one signature box. At most one of `Strokes`, `Digital`, `Topaz`
 | `BoxWidth` | number | Width of the box the strokes were drawn in. |
 | `BoxHeight` | number |  |
 | `Digital` | boolean | An electronic signature of who signs: the server writes who and when. |
-| `DigitalAt` | string (date-time) | With `Digital`, when the button was pressed, as the signature and the client's own copy show it: today or within the last hour (just after midnight), and at most two minutes ahead of the server's clock. The time of the save when left out. |
+| `DigitalAt` | string (date-time) | With `Digital`, when the button was pressed, as the signature and the client's own copy show it: not before the plan's day, and at most two minutes ahead of the server's clock. The time of the save when left out. |
 | `SignerByDomain` | boolean | The other person of this box's signer header signed in with a domain account; the security log says so. |
 | `Topaz` | object | A signature pad's own encrypted text, which the server cannot open. |
 | `Clear` | boolean |  |

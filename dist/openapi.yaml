@@ -2426,8 +2426,16 @@ paths:
                   - string
                   - 'null'
                   maxLength: 100
-                  description: 'A label shown in the session list and kept in the log (for example the workstation''s name).
-                    Never identity: workstations may share one client.'
+                  description: 'A label shown in the session list, and the computer the security log names for what is done
+                    in the session (the workstation''s name). Never identity: workstations may share one client.'
+                LogSource:
+                  type: string
+                  enum:
+                  - None
+                  - API
+                  default: API
+                  description: The source the security log gives what is done in the session. `None` is for the Open PMS program's
+                    own workstations, whose work is then logged as the program logs it itself.
                 LogSignIn:
                   type: boolean
                   default: false
@@ -85038,7 +85046,7 @@ paths:
                       ProcNums:
                         type: array
                         minItems: 1
-                        maxItems: 1000
+                        maxItems: 10000
                         items:
                           type: integer
                           format: int64
@@ -85347,7 +85355,7 @@ paths:
                 ProcNums:
                   type: array
                   uniqueItems: true
-                  maxItems: 1000
+                  maxItems: 10000
                   items:
                     type: integer
                     format: int64
@@ -85426,7 +85434,7 @@ paths:
                 Rows:
                   type: array
                   minItems: 1
-                  maxItems: 1000
+                  maxItems: 10000
                   items:
                     $ref: '#/components/schemas/TreatPlanRowShown'
                   description: The rows as the client shows them, in order; not together with `ProcNums`.
@@ -85440,6 +85448,11 @@ paths:
                   - 'null'
                   format: int64
                   description: An archived copy already stored as a document.
+                DateTP:
+                  type: string
+                  format: date
+                  description: The day at the computer that saves the plan, at most a day from the server's. The server's
+                    day when left out.
       responses:
         '200':
           description: The new saved plan.
@@ -197560,7 +197573,7 @@ components:
           ProcNums:
             type: array
             uniqueItems: true
-            maxItems: 1000
+            maxItems: 10000
             items:
               type: integer
               format: int64
@@ -197665,8 +197678,8 @@ components:
           type: string
           format: date-time
           description: 'With `Digital`, when the button was pressed, as the signature and the client''s own copy show it:
-            today or within the last hour (just after midnight), and at most two minutes ahead of the server''s clock. The
-            time of the save when left out.'
+            not before the plan''s day, and at most two minutes ahead of the server''s clock. The time of the save when left
+            out.'
         SignerByDomain:
           type: boolean
           default: false
@@ -197756,6 +197769,11 @@ components:
           format: byte
           description: The practice's own copy of the plan as signed, a PDF, stored in place of the server's in every image
             category for treatment plans.
+        NoCopy:
+          type: boolean
+          default: false
+          description: 'No copy is filed, also when the plan has none or its file is gone: the person did not want one. Not
+            with `Pdf` or `Signer`.'
       x-core: true
     TreatPlanSigned:
       allOf:

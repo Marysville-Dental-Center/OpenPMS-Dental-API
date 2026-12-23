@@ -175,7 +175,8 @@ paths:
                   description: How the client authenticated the user, for the audit log.
                   enum: [Directory, Password, OperatingSystem, Pin, Badge, Other]
                 ClinicNum: {type: [integer, 'null'], format: int64, description: The clinic to work in; the user's default clinic when absent.}
-                SessionName: {type: [string, 'null'], maxLength: 100, description: 'A label shown in the session list and kept in the log (for example the workstation''s name). Never identity: workstations may share one client.'}
+                SessionName: {type: [string, 'null'], maxLength: 100, description: 'A label shown in the session list, and the computer the security log names for what is done in the session (the workstation''s name). Never identity: workstations may share one client.'}
+                LogSource: {type: string, enum: [None, API], default: API, description: 'The source the security log gives what is done in the session. `None` is for the Open PMS program''s own workstations, whose work is then logged as the program logs it itself.'}
                 LogSignIn: {type: boolean, default: false, description: 'The server writes the program''s log-on entry to the security log, as the program writes its own.'}
             example: {Method: Client, UserName: jsmith, AuthMethod: Directory, ClinicNum: 1, SessionName: Front desk 2}
       responses:
