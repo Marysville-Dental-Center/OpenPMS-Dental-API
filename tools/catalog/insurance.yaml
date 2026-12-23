@@ -1956,8 +1956,9 @@ domains:
               claims' ETags change. Emits `claim.updated` for each.
 
               **A repeat** with the same `Idempotency-Key` gives the send it began, as it is now, also after the implementation
-              stopped in between. A begin that failed inside the implementation, or stopped before it was answered, sent nothing:
-              it is closed as `NotSent`, its rows removed, and the same request begins anew.
+              stopped in between: once the send stands as `Sending` it stays, whether or not the answer arrived. A begin that failed
+              or stopped before that cannot have been answered, so nothing went: it is closed as `NotSent` (`Interrupted`), its
+              rows removed, and the same request begins anew.
             permission: [ClaimSend]
             billing_write: true
             request:
@@ -1967,7 +1968,7 @@ domains:
                 ClaimNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64}, description: 'The claims of one batch, in its order.'}
                 ClearinghouseNum: {type: integer, format: int64, minimum: 1, description: 'The practice''s clearinghouse (never a clinic''s own row) the claims go through.'}
                 Context: {type: string, enum: [SendClaims, EditClaim, Predetermination], description: 'Where the send was asked for; it decides the words of refusals and of the security log.'}
-                IsResend: {type: boolean, default: false, description: 'Edit Claim''s Resend: a claim already sent goes again. `DateResent` is written when it went.'}
+                IsResend: {type: boolean, default: false, description: 'Edit Claim''s Resend: a claim already sent goes again. `DateResent` is written when it went, but for a replacement.'}
                 AsReplacement: {type: boolean, default: false, description: 'The claims go as replacements (`CorrectionType` `Replacement`), written before the file is built. false leaves `CorrectionType` as the claim has it.'}
                 ComputerName: {type: string, minLength: 1, maxLength: 255, description: The computer that sends.}
                 Answers: {$ref: '#/components/schemas/ClaimAnswers'}
@@ -2005,7 +2006,7 @@ domains:
 
               - **`Sent`**: the message text, once, and its number on each `etrans`, whose note is emptied; the claim marked as the
                 program marks a claim sent (`Etranss.SetClaimSentOrPrinted`: `S` unless it is `R` or `I`, `DateSent`, `DateSentOrig` the
-                first time), and `DateResent` for a resend, all with the day the send began; the security log `ClaimSend` in the
+                first time), and `DateResent` for a resend that is not a replacement, all with the day the send began; the security log `ClaimSend` in the
                 words of `Context`'s window; the acknowledgment imported; the claim received as no payment where the practice does that
                 (`Claims.ReceiveAsNoPaymentIfNeeded`), and the answer given at `beginLegacyClaimSend` to the next insurance's
                 question carried out. Emits `claim.sent`.
@@ -2017,11 +2018,14 @@ domains:
 
               **Without a finish** the send becomes `Unknown` at `DateTimeExpected`. The implementation never decides from time
               alone that a claim did not go. **Evidence** settles an open or unknown send as `Sent` by itself: an acknowledgment of its
-              batch, a 277 or an ERA for the claim, a payment on it.
+              batch, a 277 or an ERA for the claim, a payment on it. An acknowledgment is the latest send's of the clearinghouse with
+              that batch number, for the numbers come round again after 999. For a resend only the acknowledgment of its batch counts:
+              the rest may answer the send before.
 
               **Again, or late:** the same result for a send so settled answers the send as it is and writes nothing twice, but a
               `MessageText` the send does not have yet is still added. `Sent` after a person said it did not go marks the claim
-              sent all the same, unless it is being sent again, and raises an alert in either case. Any other result for a settled
+              sent all the same, unless it is being sent again, and raises an alert in either case
+              (`claim_legacy_send_late.<LegacySendNum>.<ClaimNum>`). Any other result for a settled
               send is `409` `send_settled`, and nothing is written.
 
               **Large texts:** `MessageText`, `Acknowledgment` and each claim's text take up to 15 MiB of UTF-8 (15,728,640 bytes) each,
