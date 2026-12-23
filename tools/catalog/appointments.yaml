@@ -724,7 +724,7 @@ domains:
               AptNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The appointment''s number in the message. Left out in a `Schedule`, a new one gets the next number; required in a `Request`.'}
               PatNum: {type: integer, format: int64, minimum: 1, description: The patient of the message.}
               AptDateTime: {type: [string, 'null'], format: date-time, description: 'Its start, for a `Schedule`; required for a new one, and left out the appointment keeps its time and length.'}
-              Minutes: {type: [integer, 'null'], format: int32, minimum: 0, maximum: 1440, description: 'Its length, in whole blocks of five minutes, all of it the provider''s time. Left out, or shorter than five: ten minutes. Only with `AptDateTime`.'}
+              Minutes: {type: [integer, 'null'], format: int32, minimum: 0, maximum: 1275, description: 'Its length, in whole blocks of five minutes, all of it the provider''s time. Left out, or shorter than five: ten minutes. Only with `AptDateTime`.'}
               Notes: {type: array, maxItems: 50, items: {type: string, maxLength: 65535}, description: 'The notes of the message, in its order.'}
               IsNoteReplaced: {type: boolean, default: false, description: 'The first of `Notes` takes the place of the note there, as the older eClinicalWorks messages do.'}
               ProvNum: {type: [integer, 'null'], format: int64, minimum: 1, description: The dentist.}

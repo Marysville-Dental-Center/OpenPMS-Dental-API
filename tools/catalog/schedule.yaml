@@ -507,7 +507,7 @@ domains:
               As Combine in the program's Operatories window: the scheduled, complete and broken appointments and the patient notes of
               `OperatoryNums`, of all time, move to `OperatoryNumInto`, and the operatories they leave are hidden. Schedules, blockouts and
               appointment views stay as they are. Where appointments may not overlap (the practice's preference), any that would, in the operatory they
-              come to, refuses the whole with `409` `appointment_conflicts`; `errors` names them by their numbers. Question, answered in `Answers`: `appointments_moved`,
+              come to, refuses the whole with `409` `appointment_conflicts`; `AptNums` names them. Question, answered in `Answers`: `appointments_moved`,
               with how many there are; there is no way back. Entered in the security log. Emits `appointment.updated` and `operatory.updated`.
             permission: [Setup]
             request:
