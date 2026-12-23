@@ -188,7 +188,7 @@ domains:
               required: [PatNum, Entries]
               properties:
                 PatNum: {type: integer, format: int64, minimum: 1}
-                Source: {type: string, enum: [Chart, TreatmentPlan, Dictation, QuickCharge, SalesTax, Screening, RepeatingCharge, Hl7, Appointment], default: Chart, description: 'TreatmentPlan: each procedure is entered in the security log as added from that module.'}
+                Source: {type: string, enum: [Chart, TreatmentPlan, Dictation, QuickCharge, SalesTax, Screening, RepeatingCharge, Hl7, Appointment], default: Chart, description: 'TreatmentPlan: each procedure is entered in the security log as added from that module. Appointment: planned procedures only, taken without a tooth or surface their code needs, and with a hidden code; no other code is suggested.'}
                 AptDate: {type: [string, 'null'], format: date, description: 'With `Appointment`: the appointment''s date; left out for one that has none.'}
                 SalesTaxProcNums: {type: array, minItems: 1, maxItems: 500, items: {type: integer, format: int64, minimum: 1}, description: 'With `SalesTax`: the completed procedures taxed.'}
                 TreatPlanNums: {type: array, items: {type: integer, format: int64, minimum: 1}, description: 'The active or inactive plans planned procedures go on.'}
