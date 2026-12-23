@@ -471,7 +471,7 @@ domains:
                 PatNum: {type: integer, format: int64, minimum: 1}
                 CarrierName: {type: string, minLength: 1, maxLength: 255, description: 'The payer''s name in the file.'}
                 TIN: {type: string, maxLength: 255, description: 'The payer''s tax ID in the file.'}
-                SubscriberID: {type: string, minLength: 1, maxLength: 255}
+                SubscriberID: {type: string, maxLength: 255, description: 'As the file has it. A blank one is matched only with a blank one of the family.'}
                 GroupNum: {type: string, maxLength: 50}
                 Relationship: {$ref: '#/components/schemas/Relat'}
                 ReleaseInfo: {type: boolean, default: false}
@@ -537,7 +537,7 @@ domains:
             description: >-
               As `runClaimsMaintenanceCheck`, for the checks of the program's Database Maintenance whose fixes write these tables:
               `Check` counts what it finds and writes nothing; `Fix` writes the program's fix and its maintenance log rows
-              (`dbmlog`) under the caller. `DatesNoZeros` looks at these tables only.
+              (`dbmlog`) under the caller. `DatesNoZeros` looks at these tables only, the edit logs and the verification history among them.
               `CanadaCarriersCdaMissingInfo` finds nothing outside Canada, as in the program. A fix that changed something emits one
               `<noun>.updated` without a number for what it changed.
             permission: [Setup]

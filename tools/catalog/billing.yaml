@@ -649,7 +649,7 @@ domains:
             only when the client updates fees. Where the clinic is in a fee schedule group, the group's other clinics get the same fee.
           update: >-
             Only `Amount` changes: a fee from another day on is a row of its own. The other clinics of a fee schedule group
-            follow.
+            follow. The amount it has already writes nothing, no log entry either.
           delete: The same fee of the other clinics of a fee schedule group goes with it.
         actions:
           - name: Lookup
@@ -762,8 +762,8 @@ domains:
               so that a run that was stopped can go on: 409 (`question`, `resume`; `Yes` goes on, `No` starts over).
 
               A clinic that is in a fee schedule group is cleared, copied to, increased and imported with its group
-              (`FeeSchedGroupNum`; 409 `in_group`). The rules of `createFee` about providers and restricted users hold for the
-              fees written. The answer is the run, read with `getFeeToolRun` every second or two. One run at a time writes a
+              (`FeeSchedGroupNum`; 409 `in_group`). `FeeSchedEdit` is enough for a provider's fees too, and a user restricted to
+              clinics chooses among those, or any group. The answer is the run, read with `getFeeToolRun` every second or two. One run at a time writes a
               schedule, and one the procedures: 409 (`already_running`, member `RunNum`). At its end it emits `fee.updated`,
               `procedure.updated` or `claimproc.updated` without a number.
             permission: [FeeSchedEdit]
