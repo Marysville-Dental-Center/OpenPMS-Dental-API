@@ -68,7 +68,7 @@ domains:
         permissions:
           read: [FamilyModule, AppointmentsModule, ChartModule, AccountModule, TPModule]
           create: [PatientEdit]
-          update: [PatientEdit, AppointmentsModule, ChartModule, AccountModule]
+          update: [PatientEdit, AppointmentsModule, ChartModule, AccountModule, PatientBillingEdit]
           delete: [PatientEdit]
         descriptions:
           create: >-
@@ -92,7 +92,9 @@ domains:
             across the family (by preference) are copied to the other members, never the `Email`; `Save` copies only what staff
             checked. `ApptModNote` and `PlannedIsDone` need `AppointmentsModule` or `ChartModule`; `FamFinUrgNote` and
             `BillingCycleDay` `AccountModule`; `SmokingSnoMed`, `Premed`, `MedUrgNote` and `PreferContactConfidential` `ChartModule`;
-            `PatientEdit` covers these, and every other field needs it. A birth date the chart already has is changed only with
+            `PatientEdit` covers these, and every other field needs it. `PatientBillingEdit` alone is enough for one change: `BillingType`, sent by itself,
+            as the plan of the patient's primary coverage added in the last day names it, where the practice wants that
+            (`PatInitBillingTypeFromPriInsPlan`). A birth date the chart already has is changed only with
             `PatientDOBView`; a first one needs no more than the change. An archived patient's change needs `ArchivedPatientEdit`, but
             not for the fields above, `BillingType`, `TxtMsgOk`, `TrophyFolder` and the status `Prospective`, sent without `SameForFamily`: they are
             changed outside the edit patient screen, which alone asks for it. When the patient is also a referral source, its name, address,
@@ -751,8 +753,12 @@ domains:
             description: >-
               The patients' part of importing a form: the client reads the form and sends the values to take over. `Sheet` and `EForm` are what
               staff chose in the import window; `EFormAuto` is what an eForm imports by itself when it is first saved. The form must be the
-              patient's. Everything is checked before the first write; insurance, medical history and the mark on the form are saved
-              with their own operations.
+              patient's. Everything is checked before the first write; insurance and the mark on the form are saved with their own
+              operations.
+
+
+              The import window has one line in the security log for all it imports. So the medical history can come with the patient (`Health`, saved
+              last, as `importHealthHistory` saves it), and what the client saves itself is named in `OtherChanges`, to be in the same line.
 
 
               A field sent as it is on the chart is no change. `IsAddressSameForFamily` copies the address and home phone to the family, as the box
@@ -777,6 +783,22 @@ domains:
             permission: []
             response: PatientImageFolder
             response_description: The folder's name.
+          - name: TrophyFolder
+            scope: item
+            operationId: setPatientTrophyFolder
+            summary: Give the patient the folder of an enhanced Trophy bridge when the chart has none.
+            description: >-
+              The bridge finds or makes the patient's folder the first time it is opened, and keeps its name on the chart. Any signed-in user may, as
+              the bridge asks nothing. A chart that has a folder keeps it, and the answer names the one to open; `updatePatient` changes it. Emits
+              `patient.updated` when it was given.
+            permission: []
+            request:
+              type: object
+              required: [TrophyFolder]
+              properties:
+                TrophyFolder: {type: string, minLength: 1, maxLength: 255, description: The folder under the bridge's storage path.}
+            response: PatientTrophyFolder
+            response_description: The folder the chart has.
           - name: LogFieldView
             scope: item
             operationId: logPatientFieldView
@@ -874,12 +896,39 @@ domains:
                     FieldName: {type: string}
                     FieldValue: {type: string, description: Empty removes the field.}
               ReferralNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The source the patient was referred from.'}
+              OtherChanges:
+                type: array
+                maxItems: 200
+                description: 'Not with `EFormAuto`: the rows of the import window that the client saves with other operations, for the security log''s line. They follow the patient''s own.'
+                items:
+                  type: object
+                  required: [Field, From, To]
+                  properties:
+                    Field: {type: string, minLength: 1, maxLength: 255, description: 'The row''s name in the window. Of `SSN` only the name is logged.'}
+                    From: {type: string, maxLength: 4000}
+                    To: {type: string, maxLength: 4000}
+              Health:
+                type: object
+                description: 'Not with `EFormAuto`: the medical history, as in `importHealthHistory` with the same form.'
+                properties:
+                  Allergies: {type: array, maxItems: 200, items: {$ref: '#/components/schemas/HealthImportAllergy'}}
+                  Problems: {type: array, maxItems: 200, items: {$ref: '#/components/schemas/HealthImportProblem'}}
+                  Medications: {type: array, maxItems: 200, items: {$ref: '#/components/schemas/HealthImportMedication'}}
+                  Vitals:
+                    allOf: [{$ref: '#/components/schemas/HealthImportVitals'}]
+                    description: The vital signs of an eForm.
           PatientImageFolder:
             type: object
             required: [PatNum, ImageFolder]
             properties:
               PatNum: {type: integer, format: int64}
               ImageFolder: {type: string, description: 'The folder''s name, without the folder of its first letter it is in.'}
+          PatientTrophyFolder:
+            type: object
+            required: [PatNum, TrophyFolder]
+            properties:
+              PatNum: {type: integer, format: int64}
+              TrophyFolder: {type: string}
           PatientFormImported:
             type: object
             description: What a form changed.
@@ -890,6 +939,7 @@ domains:
               IsEmailLeftOut: {type: boolean}
               IsReferralAttached: {type: boolean}
               MembersChanged: {type: array, items: {type: integer, format: int64}, description: The family members who got the address.}
+              Health: {allOf: [{$ref: '#/components/schemas/HealthImportResult'}], description: 'Only when `Health` was sent.'}
           PatientsMaintenanceCheckName:
             type: string
             description: The program's check, by its method name.
@@ -1260,8 +1310,10 @@ domains:
             summary: Take, hand over or free the patient's orthodontic chart.
             description: >-
               `User` takes it for the signed-in user, `Free` lets it go, `SameUserTakeover` tells the same user's other computer
-              that it is taken over, and `LocalSwitch` holds it while another user signs on the same computer. The last one asked wins.
+              that it is taken over, and `LocalSwitch` holds it while another user signs on the same computer. The last one asked wins. After a
+              change of user in the chart's window, `User` with `Openpms-Signer` takes it for the person changed to.
             permission: [ChartModule]
+            signer: 1
             request:
               type: object
               required: [Holder]
