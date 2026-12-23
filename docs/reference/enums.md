@@ -3775,6 +3775,19 @@ Payment plan debit charge types. Used to keep track of payment splits made towar
 | `Refunded` |  |
 | `PartiallyRefunded` |  |
 
+## PerioReadingKind
+
+
+
+| Value | Stored as |
+|---|---|
+| `Mobility` |  |
+| `Furcation` |  |
+| `GingMargin` |  |
+| `MGJ` |  |
+| `Probing` |  |
+| `BleedSupPlaqCalc` |  |
+
 ## PerioSequenceType
 
 In perio, the type of measurements for a given row.

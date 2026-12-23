@@ -8,6 +8,31 @@ Procedures (planned, completed, existing, referred, conditions), procedure codes
 
 ## Operations
 
+### `POST /chartmodules/MaintenanceCheck`
+
+**Run one of the program's database maintenance checks of the chart and clinical records, as Database Maintenance runs it.**
+
+The checks of the program's Database Maintenance whose fixes write the tables of the chart and the clinical records, each the program's own query and fix: `Check` counts what it finds and writes nothing; `Fix` writes the fix. `Breakdown` is there for `PerioMeasureDuplicateMissingTeeth`, where it is the same as `Check`, as in the program. A mode a check does not have is refused (400). The answer carries the program's log text.
+
+Operation: `runClinicalMaintenanceCheck` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What the check found or fixed. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /chartmodules/{PatNum}/HealthHistory`
 
 **Get the patient's allergies, problems and medications together.**
@@ -28,6 +53,58 @@ Operation: `getChartHealthHistory` · since 1.0 · permission: `ChartModule` or 
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /chartmodules/{PatNum}/HealthHistory/Import`
+
+**Take over what a filled form or an outside system says of a patient's health history.**
+
+The health history part of the program's imports (sheets, eForms, HL7 messages, file bridges), in one request. Each item says what to do with one allergy, problem or medication. `Add` finds the definition by its number, code or name (any case; hidden allergy definitions and medications left out, and with `Sheet` hidden problem definitions too) and adds a row unless the patient has an active one of it; a name that is not in the list goes by `Unlisted`. `Stop` sets the row inactive (a problem with a stop date of yesterday unless `KeepDateStop`, a medication with a stop date of yesterday), `Reactivate` makes it active again, and `SetNote` replaces its note. The dates of a problem linked to a vital sign as a pregnancy are not checked, as in the program. Emits the events of the rows it writes. Everything is checked before the first write. Needs no permission of its own, as in the program: who may fill or import the form is asked there. What changed is one line of the security log for a sheet or an eForm imported by staff, and one for each list with `EFormAuto`; vital signs added are a line of their own. `Hl7` and `Bridge` enter none, as in the program.
+
+Operation: `importHealthHistory` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What was done. (application/json: [HealthImportResult](#healthimportresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /chartmodules/{PatNum}/MedicalHistory`
+
+**Save the medical window's own fields.**
+
+What the program's Medical window saves beside its lists: the smoking status, the premedication flag, the urgent medical note, the medical notes, and whether current medications were documented today. A field left out does not change. `MedsDocumented` true records today's measure event unless there is one; its code comes from the practice's value sets, and without them nothing is recorded and the answer says so (`MedsNotRecorded`). False deletes today's event when the reason it was not done is on file (`ehrnotperformeds`); without one the event stays. Changes to the patient's own fields enter the security log as `updatePatient` does.
+
+Operation: `saveMedicalHistory` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | Saved. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /chartmodules/{PatNum}/PatientInfo`
@@ -306,7 +383,7 @@ Operation: `listPerioExams` · since 1.0 · permission: `ChartModule`
 
 **Create a perio exam.**
 
-`ExamDate` defaults to today and `ProvNum` to the patient's primary provider. Skipped teeth are copied from the patient's last exam, or on a first exam taken from the missing teeth when the practice skips them.
+As the program's Add, Default and Copy Previous, by `Kind`. `ExamDate` defaults to today, and `ProvNum` to the caller's own provider, else the patient's secondary provider, else the primary one. The skipped teeth, unless `SkippedTeeth` is sent, are those of the patient's last exam; on a first exam, or when the practice skips missing teeth, also the permanent teeth charted missing or hidden, without the implants the practice shows. `Default` adds the practice's default probing depths for the teeth not skipped (422 `no_default_exam` when none is set up); `Copy` adds the measurements of an earlier exam, one row for each kind and tooth, without its note. `Measures` are readings to store with it, as when another user changed the exam being charted and its readings are saved as a new one. `PerioEdit` is asked with today's date and its date limit. The answer is the exam with its measurements.
 
 Operation: `createPerioExam` · since 1.0 · permission: `PerioEdit`
 
@@ -314,7 +391,7 @@ Operation: `createPerioExam` · since 1.0 · permission: `PerioEdit`
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): [PerioExamCreate](#perioexamcreate)
+Request body (`application/json`): [PerioExamNew](#perioexamnew)
 
 | Response | Meaning |
 |---|---|
@@ -348,6 +425,8 @@ Operation: `getPerioExam` · since 1.0 · permission: `ChartModule`
 
 **Update a perio exam: only the fields sent change.**
 
+The exam's date, provider and note; a measurement is saved with `savePerioExam`. `PerioEdit` is asked with the exam's stored date and its date limit, and with the new one when it changes.
+
 Operation: `updatePerioExam` · since 1.0 · permission: `PerioEdit`
 
 | Parameter | In | Type | Notes |
@@ -372,7 +451,7 @@ Request body (`application/json`): [PerioExamUpdate](#perioexamupdate)
 
 **Delete a perio exam.**
 
-Deletes the exam's measurements too.
+Deletes the exam's measurements first, then the exam. `PerioEdit` is asked with the exam's date and its date limit.
 
 Operation: `deletePerioExam` · since 1.0 · permission: `PerioEdit`
 
@@ -391,30 +470,81 @@ Operation: `deletePerioExam` · since 1.0 · permission: `PerioEdit`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
-### `POST /perioexams/{PerioExamNum}/Copy`
+### `PUT /perioexams/{PerioExamNum}/Measures`
 
-**Start a new exam from this one's measurements.**
+**Save the readings of a perio exam.**
 
-A new exam today (or on the date given) with every measurement of this exam copied, to be updated where it changed.
+Stores each measurement sent in the place of the exam's one of that kind and tooth, and leaves the others as they are: send the ones that changed. A `Mobility` of -1 deletes its row. `CAL` and `AttGing` are worked out from the others and never stored, and the skipped teeth have their own operation (400). Everything is checked before the first write. `PerioEdit` is asked with the exam's date and its date limit. `DateTMeasureEdit` moves on, so a computer that charts from the state before gets 412: it saves its readings as a new exam (`createPerioExam`). Should a save stop part-way, the same readings can be sent again with the exam's new `ETag`.
 
-Operation: `copyPerioExam` · since 1.0 · permission: `PerioEdit` or `PerioEditCopy`
+Operation: `savePerioExam` · since 1.0 · permission: `PerioEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PerioExamNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `200` | The new exam. (application/json: [PerioExam](#perioexam)) |
+| `200` | The exam as stored. (application/json: [PerioExamWhole](#perioexamwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `PUT /perioexams/{PerioExamNum}/SkippedTeeth`
+
+**Set the skipped teeth of a perio exam.**
+
+The teeth that are skipped when charting this exam: those sent, and no others. Readings already stored for a tooth stay. `PerioEdit` is asked with the exam's date and its date limit.
+
+Operation: `setPerioExamSkippedTeeth` · since 1.0 · permission: `PerioEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PerioExamNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The exam as stored. (application/json: [PerioExamWhole](#perioexamwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /perioexams/{PerioExamNum}/Whole`
+
+**Get one perio exam with its measurements.**
+
+The exam and all its measurements, skipped teeth too; its `ETag` is what `savePerioExam` takes.
+
+Operation: `getPerioExamWhole` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PerioExamNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The exam. (application/json: [PerioExamWhole](#perioexamwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /periomeasures`
@@ -2280,6 +2410,25 @@ One of the procedure code groups in `replaceCodeGroups`: every field it writes, 
 | `HistProcCode` | string | **required** · Added in Open Dental 26.1: the single procedure code used when insurance history is entered for this code group (ProcCodes may list several) |
 | `IsPerioFourQuads` | boolean | **required** · Added in Open Dental 26.1: whether this code group shows four times in the Insurance History window, once per quadrant (perio codes) |
 
+### HealthImportResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `Allergies` | array of [HealthImportDone](#healthimportdone) | **required** · One for each item sent, in its order. |
+| `Problems` | array of [HealthImportDone](#healthimportdone) | **required** · One for each item sent, in its order. |
+| `Medications` | array of [HealthImportDone](#healthimportdone) | **required** · One for each item sent, in its order. |
+| `VitalsignNum` | integer (int64), or null | The vital signs added. |
+| `VitalsAlreadyThere` | boolean | **required** · The same vital signs were on file already. |
+| `Changes` | array of string | **required** · What changed, in the program's words. |
+| `NotImported` | array of string | **required** · What was left out, in the program's words. |
+
+### HealthImportDone
+
+| Field | Type | Notes |
+|---|---|---|
+| `Result` | one of `Added`, `Stopped`, `Reactivated`, `NoteSet`, `Updated`, `AlreadyThere`, `LeftOut` | **required** |
+| `Key` | integer (int64), or null | The patient's row. |
+
 ### NextLink
 
 The URL of the next page, or null on the last page.
@@ -2291,21 +2440,10 @@ One perio exam for one patient on one date. Has lots of periomeasures attached t
 | Field | Type | Notes |
 |---|---|---|
 | `PerioExamNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `ExamDate` | string (date), or null |  |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `DateTMeasureEdit` | string (date-time), or null | read-only · Date and time PerioExam was created or modified, including the associated PerioMeasure rows |
-| `Note` | string | Note box for exam based notes |
-
-### PerioExamCreate
-
-Fields for a new PerioExam.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
-| `ExamDate` | string (date), or null |  |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `Note` | string | Note box for exam based notes |
 
 ### PerioExamList
@@ -2316,16 +2454,46 @@ Fields for a new PerioExam.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### PerioExamNew
+
+All of: [PerioExamCreate](#perioexamcreate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Kind` | one of `New`, `Default`, `Copy` |  |
+| `CopyFrom` | integer (int64), or null | With `Kind` `Copy`, the exam to copy, one of the same patient; left out, the patient's last one. |
+| `SkippedTeeth` | array of integer, or null | The skipped teeth, in place of those the program works out. |
+| `Measures` | array of [PerioReading](#perioreading) | Readings to store; only with `Kind` `New`. |
+
+### PerioExamCreate
+
+Fields for a new PerioExam.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `ExamDate` | string (date), or null |  |
+| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
+| `Note` | string | Note box for exam based notes |
+
 ### PerioExamUpdate
 
 The PerioExam fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `ExamDate` | string (date), or null |  |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `Note` | string | Note box for exam based notes |
+
+### PerioExamWhole
+
+All of: [PerioExam](#perioexam), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Measures` | array of [PerioReading](#perioreading) | **required** · Its readings, by kind and tooth. |
+| `SkippedTeeth` | array of integer | **required** · The teeth skipped, in order. |
 
 ### PerioMeasure
 
@@ -2385,6 +2553,22 @@ The PerioMeasure fields to change; fields left out keep their value.
 | `MLvalue` | integer (int32) |  |
 | `Lvalue` | integer (int32) |  |
 | `DLvalue` | integer (int32) |  |
+
+### PerioReading
+
+One kind of measurement of one tooth, in the numbers the program stores: -1 is not measured; a gingival margin above the enamel (hyperplasia) is 100 plus the millimetres (104 is -4); `BleedSupPlaqCalc` adds 1 for bleeding, 2 for suppuration, 4 for plaque and 8 for calculus. `Mobility` uses `ToothValue`, the others the six sites. A value left out is -1.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SequenceType` | [PerioReadingKind](enums.md#perioreadingkind) | **required** |
+| `IntTooth` | integer | **required** |
+| `ToothValue` | integer |  |
+| `MBvalue` | integer | Mesial buccal. |
+| `Bvalue` | integer | Buccal. |
+| `DBvalue` | integer | Distal buccal. |
+| `MLvalue` | integer | Mesial lingual. |
+| `Lvalue` | integer | Lingual. |
+| `DLvalue` | integer | Distal lingual. |
 
 ### ProcNote
 
