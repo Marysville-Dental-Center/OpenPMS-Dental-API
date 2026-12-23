@@ -126,7 +126,9 @@ domains:
               `ProcTPEditFee`; a discount `AdjustmentCreate` and the treatment plan discount's adjustment type; the code, date, provider, fee or status of one on a sent claim `ClaimSentEdit` or
               `PreAuthSentEdit`.
               Another person signs with `Openpms-Signer` (Change User): the note is theirs and signed as theirs, and a
-              signer who enters orders in the computer marks the procedure (`IsCpoe`). `IsLocked` locks it with the save (Lock).
+              signer who enters orders in the computer marks the procedure (`IsCpoe`). `IsLocked` locks it with the save (Lock);
+              with a signature a device encrypts by itself, the lock goes with `signProcedureNotes` instead. The procedure's
+              labs (Canada) follow its status, and as it is completed its date, clinic, place, site and appointment.
             signer: 1
             permission: [ChartModule, TPModule, AppointmentsModule, AccountModule]
             billing_write: true
@@ -145,6 +147,8 @@ domains:
                 Signature: {$ref: '#/components/schemas/ProcNoteSignature'}
                 IsLocked: {type: boolean, description: 'true: lock it with this save. Only a completed one, when the practice locks notes (409 `locking_off`, `not_complete`). It is never unlocked.'}
                 NoBillIns: {type: boolean, description: 'The Do Not Bill to Ins box, only when the person clicked it: the estimates and the procedure take it, also when the box stood as it did by the code''s or the plan''s default. Needs `InsWriteOffEdit` at the day the procedure was entered.'}
+                IsNoBillInsOwnOnly: {type: boolean, default: false, description: 'true, with `NoBillIns` false and nothing else: only the procedure''s own mark is cleared, as after Edit Claim Procedure bills one of its estimates again. The other estimates keep theirs, nothing is computed again, and `InsWriteOffEdit` is not asked. `409` `not_billed` when none of its estimates is billed.'}
+                LabFees: {type: array, minItems: 1, maxItems: 2, items: {type: number, minimum: -100000000, maximum: 100000000, x-money: true}, description: 'The lab fee boxes (Canada) as the window shows them, in the order of the procedure''s labs (`ProcNum`); a box left out, or that shows the fee the lab has, changes nothing. A lab''s fee, a lab procedure (`99111`) made and attached when there is none, and 0 to take the lab away (one that cannot be deleted keeps a fee of 0). With `ProcCompleteEdit` on a completed procedure; `409` `lab_completed` for the fee of a completed lab, `on_claim` for a procedure on a claim, `not_regular` for a lab.'}
                 IsQuickAdd: {type: boolean, default: false, description: 'A quick charge of the account: no completion permission of its own, and no sales tax.'}
                 IsFeeTyped: {type: boolean, default: false, description: 'A person typed the fee (rather than the provider or the code changing it).'}
                 ClaimNumsSeen: {type: array, items: {type: integer, format: int64}, description: 'The claims the procedure was on when the window opened. Its estimates are left alone when they are others now.'}
@@ -168,7 +172,9 @@ domains:
               (`CodeNum`), answered with the entry's `AutoCode` (with `Edited`, in its `Answers`).
               `Source` says who enters them and what goes with it. `Dictation`: the chart's entry, each with a line that it was
               entered from dictation. `QuickCharge` and `SalesTax` (needs `AccountProcsQuickAdd`): the account's, one entry with
-              `Edited`, with the account's line; the sales tax's fee is worked out here from `SalesTaxProcNums`, its provider is the
+              `Edited`, with the account's line; a quick charge of several codes sends them in one call, with
+              `EditedEntries`, and is one line that names them all, in order: each is checked as with `Edited`, a refusal or
+              question names its `Entry`, and nothing is written until none is left; the sales tax's fee is worked out here from `SalesTaxProcNums`, its provider is the
               practice's for sales tax, and `409` `question` `sales_tax_exists` is asked when one of them has a sales tax adjustment
               (`409` `no_sales_tax_code`, `none_taxable` or `no_sales_tax` when there is nothing to add). `Screening`: planned or
               completed as a school screening does, with its line and no first visit. `RepeatingCharge`: the manual charge of a
@@ -202,6 +208,7 @@ domains:
                   maxItems: 200
                   items: {$ref: '#/components/schemas/ProcedureEntry'}
                 Edited: {$ref: '#/components/schemas/ProcedureEntryEdited'}
+                EditedEntries: {type: array, minItems: 1, maxItems: 200, items: {$ref: '#/components/schemas/ProcedureEntryEdited'}, description: 'With `QuickCharge`, in place of `Edited`: one for each of `Entries`, in their order.'}
             response: ProceduresWritten
           - name: EditAll
             scope: collection
@@ -332,6 +339,7 @@ domains:
               properties:
                 ProcNums: {type: array, minItems: 1, maxItems: 500, items: {type: integer, format: int64, minimum: 1}}
                 Percent: {type: number}
+                ETags: {$ref: '#/components/schemas/ProcedureETags'}
                 Answers: {$ref: '#/components/schemas/ProcedureAnswers'}
             response: ProceduresWritten
           - name: Remove
@@ -581,6 +589,10 @@ domains:
               the same text. Another person signs with `Openpms-Signer`. `Signature` is drawn once for all; a device
               that encrypts by itself sends one text per procedure (`Signatures`), made with the key text of
               `getProcedureNoteSignatureKey`. A note that may not be signed is skipped with its reason.
+              `IsLocked` is Lock with a signature a device encrypts by itself, sent after `saveProcedure`: each procedure is
+              locked as it is signed, and one skipped is not. Refused as in `saveProcedure` before anything is signed: `409`
+              `locking_off`, and `not_complete`, `on_group_note` or `locked` with the `ProcNum`; it needs `ProcCompleteEditMisc`
+              within its date limit.
             signer: 1
             permission: [ProcedureNoteFull, ProcedureNoteUser]
             event: procnote.created
@@ -590,6 +602,7 @@ domains:
               properties:
                 ProcNums: {type: array, minItems: 1, maxItems: 200, items: {type: integer, format: int64, minimum: 1}}
                 Box: {type: integer, enum: [1, 2], default: 1, description: '2: the second signature of a group note, by another user than the first.'}
+                IsLocked: {type: boolean, default: false, description: 'true: lock each procedure with its signature. Completed procedures only; never a group note.'}
                 Signature: {$ref: '#/components/schemas/ProcNoteSignature'}
                 Signatures:
                   type: array
@@ -651,7 +664,9 @@ domains:
               For each insurance-history category (bitewings, panoramic or full series, exams, prophylaxis, each
               perio quadrant, perio maintenance, debridement): the date of the latest such procedure, done here or
               recorded as history, that counts for the subscriber's plan. Used to tell a payer, or to check
-              frequency limits, before treatment.
+              frequency limits, before treatment. A category's codes are those of the code groups marked Show In History
+              that belong to it (a quadrant's by the procedure's quadrant), as the Insurance History window shows them;
+              `InsSubNum` is a coverage of the patient.
             permission: [ChartModule, TPModule, ClaimView]
             query:
               - {name: PatNum, required: true, description: 'The patient.', schema: {type: integer, format: int64, minimum: 1}}
@@ -666,7 +681,9 @@ domains:
               Records that a frequency-limited service in a category was done on a date (at another office, or
               before the practice's records): an existing-other procedure with the category's first code and a
               history row for the coverage, so estimates honour the limit. It posts nothing to the ledger and is
-              not a billing write.
+              not a billing write. The code is the History Proc Code of the category's first code group (a quadrant's
+              row, with that quadrant); `422` `no_history_code` when there is none, and `422` `same_dates` when the
+              window shows that date for it already. The recalls follow.
             permission: [ProcExistingEdit, InsPlanEdit]
             event: procedure.created
             event_description: A procedure was created (including group notes).
@@ -890,6 +907,7 @@ domains:
               Signature: {$ref: '#/components/schemas/ProcNoteSignature'}
               IsLocked: {type: boolean, description: 'As in `saveProcedure`.'}
               NoBillIns: {type: boolean, description: 'As in `saveProcedure`.'}
+              LabFees: {type: array, minItems: 1, maxItems: 2, items: {type: number, minimum: -100000000, maximum: 100000000, x-money: true}, description: 'As in `saveProcedure`.'}
               IsQuickAdd: {type: boolean, default: false, description: 'A quick charge of the account: no completion permission of its own, and no sales tax.'}
               Answers: {$ref: '#/components/schemas/ProcedureAnswers'}
           ProcedureETags:
@@ -1170,7 +1188,7 @@ domains:
                   required: [Category, HasCodes]
                   properties:
                     Category: {$ref: '#/components/schemas/ProcedureInsHistCategory'}
-                    HasCodes: {type: boolean, description: 'False when the practice has not set codes for the category.'}
+                    HasCodes: {type: boolean, description: 'False when the practice has not set codes for the category: no code group for it is marked Show In History.'}
                     ProcDate: {type: [string, "null"], format: date, description: 'The latest date; null when there is no history.'}
                     ProcNum: {type: [integer, "null"], format: int64}
           ProcedureNotBilled:
