@@ -1070,7 +1070,7 @@ Request body (`application/json`): [AppointmentTypeWholeListUpdate](#appointment
 
 **All appointment types at once, with one ETag.**
 
-Every one of the appointment types, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is what `replaceAppointmentTypes` takes. `409` `list_too_large` above 1,000.
+Every one of the appointment types, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is what `replaceAppointmentTypes` takes.
 
 Operation: `getAllAppointmentTypes` · since 1.0 · permission: any signed-in user
 
@@ -1079,7 +1079,6 @@ Operation: `getAllAppointmentTypes` · since 1.0 · permission: any signed-in us
 | `200` | The whole list. (application/json: [AppointmentTypeWholeList](#appointmenttypewholelist)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
 
 ### `GET /appointmenttypes/{AppointmentTypeNum}`
@@ -1217,7 +1216,7 @@ Request body (`application/json`): [ApptFieldDefWholeListUpdate](#apptfielddefwh
 
 **All appointment field definitions at once, with one ETag.**
 
-Every one of the appointment field definitions, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is what `replaceApptFieldDefs` takes. `409` `list_too_large` above 1,000.
+Every one of the appointment field definitions, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is what `replaceApptFieldDefs` takes.
 
 Operation: `getAllApptFieldDefs` · since 1.0 · permission: any signed-in user
 
@@ -1226,7 +1225,6 @@ Operation: `getAllApptFieldDefs` · since 1.0 · permission: any signed-in user
 | `200` | The whole list. (application/json: [ApptFieldDefWholeList](#apptfielddefwholelist)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
 
 ### `POST /apptfielddefs/Reorder`

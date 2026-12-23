@@ -266,7 +266,7 @@ Request body (`application/json`): [OrthoChartRowUpdate](#orthochartrowupdate)
 
 **Delete a ortho chart row.**
 
-Deletes the row with its cells.
+Deletes the row with its cells. `OrthoChartEditFull` with its date limit, by the row's date. Enters the security log.
 
 Operation: `deleteOrthoChartRow` · since 1.0 · permission: `OrthoChartEditFull`
 
@@ -331,6 +331,56 @@ Request body (`application/json`): [OrthoChartCreate](#orthochartcreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /orthocharts/Save`
+
+**Save the changes of a patient's orthodontic chart.**
+
+By the user who holds the chart (`setOrthoChartLock`; 409 `not_locked_by_you`), or, with `TakenOver`, by the one it was just taken from. Rows and cells that are not sent stay as they are. A cell sent empty is removed; a row left without any value is deleted, with the empty rows of an earlier save; a new row without a value is not kept. Only cells of columns that exist now (`displayfields`) are written. Each row that changes needs `OrthoChartEditFull`, or `OrthoChartEditUser` for one the user entered or nobody signed, with the date limit by the row's date. Changed, added and removed cells, deleted rows and signatures enter the security log. Everything is checked before the first write, and the chart is freed last; a save that stopped part-way can be sent again.
+
+Operation: `saveOrthoChart` · since 1.0 · permission: `OrthoChartEditFull` or `OrthoChartEditUser`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [OrthoChartWhole](#orthochartwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /orthocharts/StartDay`
+
+**Open or close a patient's orthodontic chart for the day.**
+
+`Open`, by the user who holds the chart (`setOrthoChartLock`; 409 `not_locked_by_you`): today's row is made, with the patient's primary provider, unless one has a cell in the columns shown (`FieldNames`). `Close`, by the same user, deletes today's rows that have no value, and frees the chart with `ReleaseLock`. The answer is the chart.
+
+Operation: `startOrthoChartDay` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [OrthoChartWhole](#orthochartwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /orthocharts/{OrthoChartNum}`
 
 **Get one ortho chart cell.**
@@ -353,7 +403,7 @@ Operation: `getOrthoChart` · since 1.0 · permission: `ChartModule`
 
 **Update a ortho chart cell: only the fields sent change.**
 
-`OrthoChartEditUser` allows only the cells of rows the user entered; `OrthoChartEditFull` allows any. Entered in the security log.
+`OrthoChartEditUser` allows only the cells of rows the user entered, or that nobody signed; `OrthoChartEditFull` allows any. Both have their date limits, by the row's date. Entered in the security log. The program saves a chart with `saveOrthoChart`.
 
 Operation: `updateOrthoChart` · since 1.0 · permission: `OrthoChartEditFull` or `OrthoChartEditUser`
 
@@ -544,6 +594,56 @@ Request body (`application/json`): [OrthoChartTabCreate](#orthocharttabcreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /orthocharttabs/Replace`
+
+**Save the tabs of the orthodontic chart as a whole.**
+
+The tabs become those sent, in order: one with a key is changed, one without is added, one left out is deleted. At least one must not be hidden (422 `no_visible_tab`). `Known` are the tabs the client read: when the list has another, 409 `list_changed`.
+
+Operation: `replaceOrthoChartTabs` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [OrthoChartTabList](#orthocharttablist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /orthocharttabs/SaveColumns`
+
+**Save the columns of the orthodontic chart and the tabs they show in.**
+
+As the program's display fields of the orthodontic chart. `Fields` are all columns that some tab shows: one with a key is changed, one without is added, and `DeletedFields` are deleted, but for one that a tab not sent still shows; what patients have in them stays. A new one with the description of a stored column that is not sent is that column. A value left out keeps what a stored column or link has. `Tabs` gives each tab its columns in order, by their `Description`; the links of a tab that is not sent stay. At most one column is the signature (422 `two_signature_fields`), and no two have the same description (400).
+
+Operation: `saveOrthoChartColumns` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The columns and their links as stored. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /orthocharttabs/{OrthoChartTabNum}`
 
 **Get one ortho chart tab.**
@@ -589,6 +689,8 @@ Request body (`application/json`): [OrthoChartTabUpdate](#orthocharttabupdate)
 ### `DELETE /orthocharttabs/{OrthoChartTabNum}`
 
 **Delete a ortho chart tab.**
+
+409 `last_visible_tab` for the only tab that is not hidden. Its links go with it; the columns stay.
 
 Operation: `deleteOrthoChartTab` · since 1.0 · permission: `Setup`
 
@@ -636,7 +738,7 @@ Operation: `listOrthoHardwares` · since 1.0 · permission: `ChartModule`
 
 **Create a ortho hardware item.**
 
-`ToothRange` is a tooth for a bracket, two teeth joined by a dash for a wire or an elastic.
+`ToothRange` is a tooth for a bracket, two teeth joined by a dash for a wire (`3-14`), and teeth joined by commas for an elastic (`6,27,28`). The kind (`OrthoHardwareSpecNum`) is one of the same type.
 
 Operation: `createOrthoHardware` · since 1.0 · permission: `ChartModule`
 
@@ -652,6 +754,79 @@ Request body (`application/json`): [OrthoHardwareCreate](#orthohardwarecreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /orthohardwares/Add`
+
+**Chart orthodontic hardware for today.**
+
+Exactly one of three. `Teeth` with `OrthoHardwareSpecNums`: each kind on those teeth, a bracket on each, a wire for the upper and one for the lower teeth from the first to the last sent (none for a single tooth), an elastic over all of them. `OrthoRxNums`: what these prescriptions name, on their own teeth. `CopyFrom`: these items of the patient again, with today's date.
+
+Operation: `addOrthoHardwares` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The items added. (application/json: [OrthoHardwareList](#orthohardwarelist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /orthohardwares/Delete`
+
+**Delete charted orthodontic hardware.**
+
+Each item enters the security log. One that is gone already is passed over.
+
+Operation: `deleteOrthoHardwares` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /orthohardwares/SetHidden`
+
+**Hide or show charted orthodontic hardware.**
+
+Operation: `setOrthoHardwaresHidden` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The items as they are now. (application/json: [OrthoHardwareList](#orthohardwarelist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -701,6 +876,8 @@ Request body (`application/json`): [OrthoHardwareUpdate](#orthohardwareupdate)
 ### `DELETE /orthohardwares/{OrthoHardwareNum}`
 
 **Delete a ortho hardware item.**
+
+Enters the security log.
 
 Operation: `deleteOrthoHardware` · since 1.0 · permission: `ChartModule`
 
@@ -758,6 +935,31 @@ Request body (`application/json`): [OrthoHardwareSpecCreate](#orthohardwarespecc
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /orthohardwarespecs/Reorder`
+
+**Put the hardware kinds of one type in order.**
+
+`OrthoHardwareSpecNums` are all kinds of one type, in the order they are to have; 409 `list_changed` when they are not the ones stored.
+
+Operation: `reorderOrthoHardwareSpecs` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -1062,6 +1264,31 @@ Request body (`application/json`): [OrthoRxCreate](#orthorxcreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /orthorxs/Reorder`
+
+**Put the ortho hardware prescriptions in order.**
+
+`OrthoRxNums` are all of them, in the order they are to have; 409 `list_changed` when they are not the ones stored.
+
+Operation: `reorderOrthoRxs` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -1423,9 +1650,7 @@ The OrthoChartTabLink fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Items` | array of [OrthoChartTab](#orthocharttab) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+| `Items` | array of [OrthoChartTab](#orthocharttab) | **required** · In their order. |
 
 ### OrthoChartTabUpdate
 
@@ -1448,6 +1673,21 @@ The OrthoChart fields to change; fields left out keep their value.
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · Deprecated, use orthochartrow table instead. FK to userod.UserNum. The user that created or last edited an ortho chart field |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · Deprecated, use orthochartrow table instead. FK to provider.ProvNum. Can be 0 |
 
+### OrthoChartWhole
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `Rows` | array of [OrthoChartRowWhole](#orthochartrowwhole) | **required** · In the order of their dates. |
+
+### OrthoChartRowWhole
+
+All of: [OrthoChartRow](#orthochartrow), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Cells` | array of [OrthoChart](#orthochart) | **required** |
+
 ### OrthoHardware
 
 One bracket, wire or elastic charted for a patient on an exam date, on a tooth or a range of teeth, of a kind from `orthohardwarespecs`. Hidden rather than deleted once removed from the mouth.
@@ -1457,7 +1697,7 @@ One bracket, wire or elastic charted for a patient on an exam date, on a tooth o
 | `OrthoHardwareNum` | integer (int64) | read-only · Primary key |
 | `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `DateExam` | string (date), or null | Every hardware entry is tied to a single date. At each exam, a copy can be made of the hardware from the previous exam, and then it can be edited. It normally shows the most recent exam, and the hardware items showing in the ortho grid only include the most recent exam. Not sure yet how we will show hardware for previous exams/dates |
-| `OrthoHardwareType` | [EnumOrthoHardwareType](enums.md#enumorthohardwaretype) | Bracket, Wire, or Elastic |
+| `OrthoHardwareType` | [EnumOrthoHardwareType](enums.md#enumorthohardwaretype) | set on create only · Bracket, Wire, or Elastic |
 | `OrthoHardwareSpecNum` | integer (int64), or null | refers to `orthohardwarespec.OrthoHardwareSpecNum` · FK to orthohardwarespec.OrthoHardwareSpecNum. This is where the description and color come from |
 | `ToothRange` | string | Tooth numbers stored here are always stored in Universal (1-32) notation. They are displayed to the user as Palmer notation. For brackets, always use single tooth numbers, like 8. For wires, must use a range like 2-15. For elastics, typically use 2 teeth separated with commas, but more are allowed |
 | `Note` | string |  |
@@ -1471,7 +1711,7 @@ Fields for a new OrthoHardware.
 |---|---|---|
 | `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `DateExam` | string (date), or null | **required** · Every hardware entry is tied to a single date. At each exam, a copy can be made of the hardware from the previous exam, and then it can be edited. It normally shows the most recent exam, and the hardware items showing in the ortho grid only include the most recent exam. Not sure yet how we will show hardware for previous exams/dates |
-| `OrthoHardwareType` | [EnumOrthoHardwareType](enums.md#enumorthohardwaretype) | **required** · Bracket, Wire, or Elastic |
+| `OrthoHardwareType` | [EnumOrthoHardwareType](enums.md#enumorthohardwaretype) | **required** · set on create only · Bracket, Wire, or Elastic |
 | `OrthoHardwareSpecNum` | integer (int64), or null | **required** · refers to `orthohardwarespec.OrthoHardwareSpecNum` · FK to orthohardwarespec.OrthoHardwareSpecNum. This is where the description and color come from |
 | `ToothRange` | string | **required** · Tooth numbers stored here are always stored in Universal (1-32) notation. They are displayed to the user as Palmer notation. For brackets, always use single tooth numbers, like 8. For wires, must use a range like 2-15. For elastics, typically use 2 teeth separated with commas, but more are allowed |
 | `Note` | string |  |
@@ -1482,8 +1722,6 @@ Fields for a new OrthoHardware.
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [OrthoHardware](#orthohardware) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### OrthoHardwareSpec
 
@@ -1492,7 +1730,7 @@ The practice's list of bracket, wire and elastic kinds, each with a description 
 | Field | Type | Notes |
 |---|---|---|
 | `OrthoHardwareSpecNum` | integer (int64) | read-only · Primary key |
-| `OrthoHardwareType` | [EnumOrthoHardwareType](enums.md#enumorthohardwaretype) | Bracket, Wire, or Elastic |
+| `OrthoHardwareType` | [EnumOrthoHardwareType](enums.md#enumorthohardwaretype) | set on create only · Bracket, Wire, or Elastic |
 | `Description` | string | Example NITI 16x25 |
 | `ItemColor` | integer (int32) |  |
 | `IsHidden` | boolean |  |
@@ -1504,7 +1742,7 @@ Fields for a new OrthoHardwareSpec.
 
 | Field | Type | Notes |
 |---|---|---|
-| `OrthoHardwareType` | [EnumOrthoHardwareType](enums.md#enumorthohardwaretype) | **required** · Bracket, Wire, or Elastic |
+| `OrthoHardwareType` | [EnumOrthoHardwareType](enums.md#enumorthohardwaretype) | **required** · set on create only · Bracket, Wire, or Elastic |
 | `Description` | string | **required** · Example NITI 16x25 |
 | `ItemColor` | integer (int32) |  |
 | `IsHidden` | boolean |  |
@@ -1524,7 +1762,6 @@ The OrthoHardwareSpec fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `OrthoHardwareType` | [EnumOrthoHardwareType](enums.md#enumorthohardwaretype) | Bracket, Wire, or Elastic |
 | `Description` | string | Example NITI 16x25 |
 | `ItemColor` | integer (int32) |  |
 | `IsHidden` | boolean |  |
@@ -1537,7 +1774,6 @@ The OrthoHardware fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `DateExam` | string (date), or null | Every hardware entry is tied to a single date. At each exam, a copy can be made of the hardware from the previous exam, and then it can be edited. It normally shows the most recent exam, and the hardware items showing in the ortho grid only include the most recent exam. Not sure yet how we will show hardware for previous exams/dates |
-| `OrthoHardwareType` | [EnumOrthoHardwareType](enums.md#enumorthohardwaretype) | Bracket, Wire, or Elastic |
 | `OrthoHardwareSpecNum` | integer (int64), or null | refers to `orthohardwarespec.OrthoHardwareSpecNum` · FK to orthohardwarespec.OrthoHardwareSpecNum. This is where the description and color come from |
 | `ToothRange` | string | Tooth numbers stored here are always stored in Universal (1-32) notation. They are displayed to the user as Palmer notation. For brackets, always use single tooth numbers, like 8. For wires, must use a range like 2-15. For elastics, typically use 2 teeth separated with commas, but more are allowed |
 | `Note` | string |  |
@@ -1635,7 +1871,7 @@ Fields for a new OrthoRx.
 |---|---|---|
 | `OrthoHardwareSpecNum` | integer (int64), or null | **required** · refers to `orthohardwarespec.OrthoHardwareSpecNum` · FK to orthohardwarespec.OrthoHardwareSpecNum. Description comes from here |
 | `Description` | string | **required** · The description used for picking the prescription from a list |
-| `ToothRange` | string | **required** · Tooth numbers stored here are always stored in Universal (1-32) notation. They are displayed to the user as Palmer notation. For brackets and elastics, always use tooth numbers separated by commas, like 2,3,4,5,6. For wires, must use a range like 2-15 |
+| `ToothRange` | string | Tooth numbers stored here are always stored in Universal (1-32) notation. They are displayed to the user as Palmer notation. For brackets and elastics, always use tooth numbers separated by commas, like 2,3,4,5,6. For wires, must use a range like 2-15 |
 | `ItemOrder` | integer (int32) | 0 indexed. User controls it with arrows |
 
 ### OrthoRxList

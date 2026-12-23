@@ -498,7 +498,6 @@ domains:
             properties:
               Items:
                 type: array
-                maxItems: 1000
                 items:
                   allOf:
                     - $ref: '#/components/schemas/QuickPasteCat'
@@ -513,7 +512,6 @@ domains:
             properties:
               Items:
                 type: array
-                maxItems: 1000
                 items:
                   type: object
                   required: [Description, DefaultForTypes, Notes]
@@ -523,7 +521,6 @@ domains:
                     DefaultForTypes: {type: string, description: 'The kinds of text box it is the default for, as the table keeps them.'}
                     Notes:
                       type: array
-                      maxItems: 5000
                       items:
                         type: object
                         required: [Note, Abbreviation]

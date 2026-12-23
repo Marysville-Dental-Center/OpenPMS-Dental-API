@@ -1020,7 +1020,7 @@ Request body (`application/json`): [FieldDefLinkWholeListUpdate](#fielddeflinkwh
 
 **All field hiding rules at once, with one ETag.**
 
-Every one of the field hiding rules, hidden ones too, by key, unpaged; its `ETag` is what `replaceFieldDefLinks` takes. `409` `list_too_large` above 1,000.
+Every one of the field hiding rules, hidden ones too, by key, unpaged; its `ETag` is what `replaceFieldDefLinks` takes.
 
 Operation: `getAllFieldDefLinks` · since 1.0 · permission: any signed-in user
 
@@ -1029,7 +1029,6 @@ Operation: `getAllFieldDefLinks` · since 1.0 · permission: any signed-in user
 | `200` | The whole list. (application/json: [FieldDefLinkWholeList](#fielddeflinkwholelist)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
 
 ### `GET /fielddeflinks/{FieldDefLinkNum}`

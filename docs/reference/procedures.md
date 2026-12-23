@@ -254,7 +254,7 @@ Request body (`application/json`): [CodeGroupWholeListUpdate](#codegroupwholelis
 
 **All procedure code groups at once, with one ETag.**
 
-Every one of the procedure code groups, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is what `replaceCodeGroups` takes. `409` `list_too_large` above 1,000.
+Every one of the procedure code groups, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is what `replaceCodeGroups` takes.
 
 Operation: `getAllCodeGroups` · since 1.0 · permission: any signed-in user
 
@@ -263,7 +263,6 @@ Operation: `getAllCodeGroups` · since 1.0 · permission: any signed-in user
 | `200` | The whole list. (application/json: [CodeGroupWholeList](#codegroupwholelist)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
 
 ### `POST /codegroups/Reset`
@@ -1897,7 +1896,7 @@ Operation: `listToothInitials` · since 1.0 · permission: `ChartModule`
 
 **Create a tooth chart mark.**
 
-`ToothNum` is one tooth (1 to 32, or A to T). Setting a type already set for the tooth replaces it. Movements need `Movement` (millimetres or degrees).
+`ToothNum` is one tooth (1 to 32, or A to T). Setting a type already set for the tooth replaces it. Movements need `Movement` (millimetres or degrees). A drawing or a text belongs to no tooth: there may be any number. Tooth marks enter no security log.
 
 Operation: `createToothInitial` · since 1.0 · permission: `ChartModule`
 
@@ -1932,6 +1931,31 @@ Request body (`application/json`): object or object
 | Response | Meaning |
 |---|---|
 | `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /toothinitials/SetMarks`
+
+**Set, move and clear the marks of a patient's teeth in one call.**
+
+What one button of the tooth chart does. `ClearTypes` first removes every mark of those types from the whole mouth; then the changes are made in their order. `Set` replaces the tooth's mark of that type (a movement of 0 removes it), `Add` adds to the movement stored now (a sum of 0 removes it), `Clear` removes the mark. Drawings and texts have their own operations. Everything is checked before the first write.
+
+Operation: `setToothMarks` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The patient's tooth chart marks as they are now. (application/json: [ToothMarks](#toothmarks)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -2119,7 +2143,7 @@ Operation: `deleteTreatPlanAttach` · since 1.0 · permission: `TreatPlanEdit`
 
 A patient has one active plan (its planned procedures, through `treatplanattaches`), any number of inactive ones, and saved plans: frozen copies (`proctps`) that can be signed.
 
-Operation: `listTreatPlans` · since 1.0 · permission: `TPModule`
+Operation: `listTreatPlans` · since 1.0 · permission: `TPModule` or `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2267,7 +2291,7 @@ Request body (`application/json`): object
 
 **Get one treatment plan.**
 
-Operation: `getTreatPlan` · since 1.0 · permission: `TPModule`
+Operation: `getTreatPlan` · since 1.0 · permission: `TPModule` or `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2363,7 +2387,7 @@ Request body (`application/json`): object
 
 **Save a frozen copy of an active or inactive plan.**
 
-Creates a saved plan with one row per procedure (all of the plan's, or those in `ProcNums`) in priority order, copying the code, tooth, description and the amounts as currently estimated (fee, allowed fee, primary and secondary insurance, discount, tax, patient portion). If `ExpectedPatAmt` is given and the total patient portion differs, nothing is saved (409 `plan_changed`), so a patient never signs amounts other than those shown. A client that works the amounts out itself sends the rows it shows (`Rows`), and they are saved in that order: the description, amounts and names as sent, the tooth, surface and code from the procedure as it is now, and the priority from the plan (none for a procedure no longer on it). Such a row may be of a procedure completed meanwhile, but only of this patient.
+Creates a saved plan with one row per procedure (all of the plan's, or those in `ProcNums`) in priority order, copying the code, tooth, description and the amounts as currently estimated (fee, allowed fee, primary and secondary insurance, discount, tax, patient portion). If `ExpectedPatAmt` is given and the total patient portion differs, nothing is saved (409 `plan_changed`), so a patient never signs amounts other than those shown. A client that works the amounts out itself sends the rows it shows (`Rows`), and they are saved in that order: the description, amounts and names as sent, the tooth, surface and code from the procedure as it is now, and the priority from the plan (none for a procedure no longer on it). Such a row may be of a procedure completed or deleted meanwhile, but only of this patient.
 
 Operation: `saveTreatPlan` · since 1.0 · permission: `TPModule` or `TreatPlanEdit`
 
@@ -2390,7 +2414,7 @@ Request body (`application/json`): object
 **Sign a saved plan, for the patient or for the practice.**
 
 The server stores the signature the way the client verifies it: scaled to the client's signature box and bound to the plan's contents (note, date, signature texts and each row's description and patient amount), so the client shows it valid only while the plan is unchanged. With `ExpectedPatAmt` the total is checked first (409 `plan_changed`). The signature is stored only over the plan as it was read: when a signature, a signature text or the note changed meanwhile (another signer at the same time), 409 `signature_changed`, and the plan is read and signed again. The practice's signature needs a practice signature box on its treatment plan sheet. Sending no `Strokes` clears that signature. When the practice keeps signed plans as PDFs, one is archived to the patient's documents. A patient signs a saved plan with `patient/me/treatmentplans/{TreatPlanNum}/Sign`, which uses this. A plan the patient declined is not signed (409 `declined`). A patient's new signature chooses the plan, wherever it is made: the patient's other open saved plans are declined for it, and the plan it was saved from becomes the active one.
-A client with a signature window sends the boxes it saves, `Patient`, `Practice` or both, in place of `Signer` and its fields: a box left out is not touched. When a typed name changes, a signature not made again is stored again so that it stays valid; one from a signature pad cannot be (409 `other_signature_topaz`). A box that the practice's sheet restricts to providers needs a user who is one, and an electronic signature a box that allows it. Another person signs with their own session. `ExpectedKeyText` and an `If-Match` make sure that the plan is as the window read it. A copy that cannot be stored never undoes the signature; the answer's `ArchiveProblem` says so. Nor does a choice that cannot be completed: the answer is still 200, with what was done, and `ChoiceProblem` says what is left. When only the plan it was saved from is not active, make that one active (`saveTreatPlanEdit` with `MakeActive`). When other open plans are not declined, clear the signature (`updateTreatPlan` with `ClearSignatures`) and have the patient sign again: the new signature does what is left. No other operation declines a plan.
+A client with a signature window sends the boxes it saves, `Patient`, `Practice` or both, in place of `Signer` and its fields: a box left out is not touched. When a typed name changes, a signature not made again is stored again so that it stays valid; one from a signature pad the client sends again (`Topaz` with `StoredAgain`), else 409 `other_signature_topaz`. A box that the practice's sheet (that of `ClinicNum`) restricts to providers needs a signer who is one, and an electronic signature a box that allows it. Another person than the signed-in user signs with their own session: `Openpms-Signer` for the patient's box, `Openpms-Signer2` for the practice's. The permission and the security log's user stay the signed-in user's, and the log names who signed. Neither header goes with `Signer`. A box signed, cleared or given another name whose signature is then there gives a new archived copy. `ExpectedKeyText` and an `If-Match` make sure that the plan is as the window read it. A copy that cannot be stored never undoes the signature; the answer's `ArchiveProblem` says so. Nor does a choice that cannot be completed: the answer is still 200, with what was done, and `ChoiceProblem` says what is left. When only the plan it was saved from is not active, make that one active (`saveTreatPlanEdit` with `MakeActive`). When other open plans are not declined, clear the signature (`updateTreatPlan` with `ClearSignatures`) and have the patient sign again: the new signature does what is left. No other operation declines a plan.
 
 Operation: `signTreatPlan` · since 1.0 · permission: `TreatPlanSign`
 
@@ -2398,6 +2422,8 @@ Operation: `signTreatPlan` · since 1.0 · permission: `TreatPlanSign`
 |---|---|---|---|
 | `TreatPlanNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Signer` | header | string | `Bearer <access token>` of the person who signs, when it is not the signed-in user: they signed in on this client (`/auth`) and their session is good only for this. Same client, a staff user's session. The signature, the note's user and what follows from who signed are that person's; everything else, permissions on the note included, is the signed-in user's. A token that is not accepted refuses the request with 403 `signer_session` and nothing is saved. An operation that does not take it answers 400 `signer_not_taken`. The token is never logged or stored, and a retry with another signer is a different request. |
+| `Openpms-Signer2` | header | string | The person who makes the second signature, as `Openpms-Signer`. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
 Request body (`application/json`): [TreatPlanSignature](#treatplansignature)
@@ -3963,6 +3989,12 @@ The ToothInitial fields to change; fields left out keep their value.
 | `ColorDraw` | integer (int32) |  |
 | `DrawText` | string | For text not associated with any tooth. The location of the text within 410,307 is incorporated into this string. Example: 25.3,123.8;This shows. Carriage returns etc are not supported. ColorDraw is used |
 
+### ToothMarks
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ToothInitial](#toothinitial) | **required** |
+
 ### TreatPlan
 
 Stores all treatment plans, including Active, Inactive, and Saved treatment plans. Active and Inactive treatment plans use treatplanattaches to reference attached procedures. As procedures are set complete, they get removed from active and inactive treatment plans. Saved treatment plans use proctps, which are copies of the procedure, and will not change after being saved.
@@ -4086,6 +4118,7 @@ Either `Signer` with its fields, for one box, or `Patient` and `Practice`.
 | `ResponsParty` | integer (int64), or null | Who signed when not the patient (a guarantor for a minor). |
 | `ExpectedPatAmt` | number, money |  |
 | `ExpectedKeyText` | string | The 16 characters the plan as the client read it is bound to, in base 64: when they are no longer the plan's, 409 `plan_changed`. |
+| `ClinicNum` | integer (int64) | The clinic the user works in, whose treatment plan sheet has the boxes' rules (0 the practice's); one the user may see. The patient's when left out. Not with `Signer`. |
 | `Pdf` | string (byte) | The practice's own copy of the plan as signed, a PDF, stored in place of the server's in every image category for treatment plans. |
 
 ### TreatPlanSignBox
@@ -4098,7 +4131,9 @@ What was done in one signature box. At most one of `Strokes`, `Digital`, `Topaz`
 | `Strokes` | [TreatPlanStrokes](#treatplanstrokes) |  |
 | `BoxWidth` | number | Width of the box the strokes were drawn in. |
 | `BoxHeight` | number |  |
-| `Digital` | boolean | An electronic signature of the signed-in user: the server writes who and when. |
+| `Digital` | boolean | An electronic signature of who signs: the server writes who and when. |
+| `DigitalAt` | string (date-time) | With `Digital`, when the button was pressed, as the signature and the client's own copy show it: today or within the last hour (just after midnight), and at most two minutes ahead of the server's clock. The time of the save when left out. |
+| `SignerByDomain` | boolean | The other person of this box's signer header signed in with a domain account; the security log says so. |
 | `Topaz` | object | A signature pad's own encrypted text, which the server cannot open. |
 | `Clear` | boolean |  |
 

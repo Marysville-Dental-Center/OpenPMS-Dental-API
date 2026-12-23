@@ -426,7 +426,7 @@ Request body (`application/json`): [OperatoryWholeListUpdate](#operatorywholelis
 
 **All operatories at once, with one ETag.**
 
-Every one of the operatories, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is what `replaceOperatorys` takes. `409` `list_too_large` above 1,000.
+Every one of the operatories, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is what `replaceOperatorys` takes.
 
 Operation: `getAllOperatorys` · since 1.0 · permission: any signed-in user
 
@@ -435,7 +435,6 @@ Operation: `getAllOperatorys` · since 1.0 · permission: any signed-in user
 | `200` | The whole list. (application/json: [OperatoryWholeList](#operatorywholelist)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
 
 ### `POST /operatories/Merge`
