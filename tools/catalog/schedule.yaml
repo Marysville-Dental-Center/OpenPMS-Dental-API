@@ -497,6 +497,62 @@ domains:
           read: []
           create: [Setup]
           update: [Setup]
+        actions:
+          - name: Merge
+            scope: collection
+            method: POST
+            operationId: mergeOperatories
+            summary: Combine operatories into one, with their appointments.
+            description: >-
+              As Combine in the program's Operatories window: the scheduled, complete and broken appointments and the patient notes of
+              `OperatoryNums`, of all time, move to `OperatoryNumInto`, and the operatories they leave are hidden. Schedules, blockouts and
+              appointment views stay as they are. Where appointments may not overlap (the practice's preference), any that would, in the operatory they
+              come to, refuses the whole with `409` `appointment_conflicts`; `errors` names them by their numbers. Question, answered in `Answers`: `appointments_moved`,
+              with how many there are; there is no way back. Entered in the security log. Emits `appointment.updated` and `operatory.updated`.
+            permission: [Setup]
+            request:
+              type: object
+              required: [OperatoryNumInto, OperatoryNums]
+              properties:
+                OperatoryNumInto: {type: integer, format: int64, minimum: 1, description: The operatory to keep.}
+                OperatoryNums: {type: array, minItems: 1, maxItems: 500, items: {type: integer, format: int64, minimum: 1}, description: 'The operatories to combine into it, itself not among them.'}
+                Answers: {$ref: '#/components/schemas/AppointmentAnswers'}
+            response: OperatoriesMerged
+            response_description: What was combined.
+          - name: UpdateProviders
+            scope: item
+            method: POST
+            operationId: updateOperatoryAppointmentProviders
+            summary: Give the operatory's appointments from today on the providers of its schedule.
+            description: >-
+              As Update Provs on Future Appts in the program's Edit Operatory window. Every appointment of the operatory from the start of
+              today, those on the unscheduled list left out, takes the dentist and the hygienist its schedule has there at that time, or the operatory's own,
+              with the hygiene mark, the clinic, and the provider and clinic of its procedures. A place without a dentist leaves the
+              appointment its own. Lengths stay, and overlaps, double booking, frequencies and specialties are not asked. Refused with
+              `409` `provider_term` before anything is written when a provider of the operatory or its schedule ends before its last
+              appointment. An appointment whose provider ends before it is left as it is and answered in `AptNumsSkipped`. Question, answered in
+              `Answers`: `update_providers`. Needs `AppointmentEdit` beside `Setup`. Entered in the security log, for the run and for each appointment changed. Emits
+              `appointment.updated`.
+            permission: [Setup]
+            request:
+              type: object
+              properties:
+                Answers: {$ref: '#/components/schemas/AppointmentAnswers'}
+            response: OperatoryProvidersUpdated
+            response_description: What was changed.
+        schemas:
+          OperatoriesMerged:
+            type: object
+            required: [OperatoryNum, AptNumsMoved]
+            properties:
+              OperatoryNum: {type: integer, format: int64, description: The operatory kept.}
+              AptNumsMoved: {type: array, items: {type: integer, format: int64}}
+          OperatoryProvidersUpdated:
+            type: object
+            required: [AptNumsChanged, AptNumsSkipped]
+            properties:
+              AptNumsChanged: {type: array, items: {type: integer, format: int64}, description: The appointments that got another provider.}
+              AptNumsSkipped: {type: array, items: {type: integer, format: int64}, description: 'Left as they were: their provider or hygienist ends before the appointment.'}
 
       - path: providers
         table: Provider
