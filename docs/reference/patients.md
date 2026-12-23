@@ -468,7 +468,7 @@ Operation: `getPatFieldDef` · since 1.0 · permission: any signed-in user
 
 **Delete a patient field definition.**
 
-Deletes the definition with its picklist items and where it is hidden. Refused with 409 while a patient has a value, and for the last definition of a CareCredit type.
+Deletes the definition with its picklist items and where it is hidden. Refused with 409 while a patient has a value, and for the last definition of a CareCredit type. Its rows go with it. `If-Match` is the `ETag` of `getPatFieldDefWhole` or of the patient field definition alone.
 
 Operation: `deletePatFieldDef` · since 1.0 · permission: `Setup`
 

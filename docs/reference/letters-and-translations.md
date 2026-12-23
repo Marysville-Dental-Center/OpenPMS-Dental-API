@@ -474,7 +474,7 @@ Operation: `getLetterMerge` · since 1.0 · permission: any signed-in user
 
 **Delete a letter merge template.**
 
-Deletes the letter merge with its fields.
+Deletes the letter merge with its fields. Its rows go with it. `If-Match` is the `ETag` of `getLetterMergeWhole` or of the letter merge template alone.
 
 Operation: `deleteLetterMerge` · since 1.0 · permission: any signed-in user
 

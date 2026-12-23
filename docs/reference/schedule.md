@@ -172,7 +172,7 @@ Request body (`application/json`): [ApptViewUpdate](#apptviewupdate)
 
 **Delete a appointment view.**
 
-Its items go with it. A user or workstation that opened with it opens with no view.
+Its items go with it. A user or workstation that opened with it opens with no view. Its rows go with it. `If-Match` is the `ETag` of `getApptViewWhole` or of the appointment view alone.
 
 Operation: `deleteApptView` · since 1.0 · permission: `Setup`
 

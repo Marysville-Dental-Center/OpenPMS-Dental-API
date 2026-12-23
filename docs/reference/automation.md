@@ -179,7 +179,7 @@ Operation: `getAutoCode` · since 1.0 · permission: any signed-in user
 
 **Delete a auto code.**
 
-Deletes the auto code with its items and their conditions. Refused with 409 while a procedure button uses it.
+Deletes the auto code with its items and their conditions. Refused with 409 while a procedure button uses it. Its rows go with it. `If-Match` is the `ETag` of `getAutoCodeWhole` or of the auto code alone.
 
 Operation: `deleteAutoCode` · since 1.0 · permission: `Setup`
 
@@ -326,7 +326,7 @@ Operation: `getAutomation` · since 1.0 · permission: any signed-in user
 
 **Delete a automation.**
 
-Deletes the automation and its conditions.
+Deletes the automation and its conditions. Its rows go with it. `If-Match` is the `ETag` of `getAutomationWhole` or of the automation alone.
 
 Operation: `deleteAutomation` · since 1.0 · permission: `Setup`
 

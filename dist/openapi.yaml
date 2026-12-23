@@ -8273,7 +8273,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Its items go with it. A user or workstation that opened with it opens with no view.
+      description: Its items go with it. A user or workstation that opened with it opens with no view. Its rows go with it.
+        `If-Match` is the `ETag` of `getApptViewWhole` or of the appointment view alone.
     parameters:
     - name: ApptViewNum
       in: path
@@ -8876,7 +8877,7 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: Deletes the auto code with its items and their conditions. Refused with 409 while a procedure button uses
-        it.
+        it. Its rows go with it. `If-Match` is the `ETag` of `getAutoCodeWhole` or of the auto code alone.
     parameters:
     - name: AutoCodeNum
       in: path
@@ -9130,7 +9131,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Deletes the automation and its conditions.
+      description: Deletes the automation and its conditions. Its rows go with it. `If-Match` is the `ETag` of `getAutomationWhole`
+        or of the automation alone.
     parameters:
     - name: AutomationNum
       in: path
@@ -11092,7 +11094,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Deletes the view with its columns. Entered in the security log.
+      description: Deletes the view with its columns. Entered in the security log. Its rows go with it. `If-Match` is the
+        `ETag` of `getChartViewWhole` or of the chart view alone.
     parameters:
     - name: ChartViewNum
       in: path
@@ -36254,7 +36257,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Deletes the definition with its messages, segments and fields.
+      description: Deletes the definition with its messages, segments and fields. Its rows go with it. `If-Match` is the `ETag`
+        of `getHL7DefWhole` or of the HL7 definition alone.
     parameters:
     - name: HL7DefNum
       in: path
@@ -40868,7 +40872,7 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: Its products go with it. `409` `in_use` while a lab slip refers to the case, or when it was sent to the
-        laboratory electronically.
+        laboratory electronically. Its rows go with it. `If-Match` is the `ETag` of `getLabCaseWhole` or of the lab case alone.
     parameters:
     - name: LabCaseNum
       in: path
@@ -41134,7 +41138,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Its turnaround times go with it. `409` `in_use` while any lab case uses it; hide it instead.
+      description: Its turnaround times go with it. `409` `in_use` while any lab case uses it; hide it instead. Its rows go
+        with it. `If-Match` is the `ETag` of `getLaboratoryWhole` or of the laboratory alone.
     parameters:
     - name: LaboratoryNum
       in: path
@@ -42605,7 +42610,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Deletes the letter merge with its fields.
+      description: Deletes the letter merge with its fields. Its rows go with it. `If-Match` is the `ETag` of `getLetterMergeWhole`
+        or of the letter merge template alone.
     parameters:
     - name: LetterMergeNum
       in: path
@@ -45219,7 +45225,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Deletes the layout with its slots and their guides. Mounts made from it stay.
+      description: Deletes the layout with its slots and their guides. Mounts made from it stay. Its rows go with it. `If-Match`
+        is the `ETag` of `getMountDefWhole` or of the mount layout alone.
     parameters:
     - name: MountDefNum
       in: path
@@ -48574,7 +48581,8 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: Deletes the definition with its picklist items and where it is hidden. Refused with 409 while a patient
-        has a value, and for the last definition of a CareCredit type.
+        has a value, and for the last definition of a CareCredit type. Its rows go with it. `If-Match` is the `ETag` of `getPatFieldDefWhole`
+        or of the patient field definition alone.
     parameters:
     - name: PatFieldDefNum
       in: path
@@ -54338,7 +54346,7 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: Deletes the pharmacy with its links to clinics. Prescriptions that named it keep its number; it is then
-        shown as unknown.
+        shown as unknown. Its rows go with it. `If-Match` is the `ETag` of `getPharmacyWhole` or of the pharmacy alone.
     parameters:
     - name: PharmacyNum
       in: path
@@ -55992,7 +56000,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Deletes the button with its items and their visits.
+      description: Deletes the button with its items and their visits. Its rows go with it. `If-Match` is the `ETag` of `getProcButtonWhole`
+        or of the procedure button alone.
     parameters:
     - name: ProcButtonNum
       in: path
@@ -65395,7 +65404,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Deletes the template with its alerts.
+      description: Deletes the template with its alerts. Its rows go with it. `If-Match` is the `ETag` of `getRxDefWhole`
+        or of the prescription template alone.
     parameters:
     - name: RxDefNum
       in: path
@@ -162077,6 +162087,11 @@ components:
           description: 'For `409` with `code` `in_use` (a record that cannot be deleted because others use it): how many records
             use it. `detail` and `references` name the first of them, as many as the Open PMS program lists. Added 2026-12-22
             within `v1`.'
+        Reason:
+          type: string
+          description: 'For `409` with `code` `confirm_required`: which question `detail` asks, for example `definition_in_use`.
+            The client asks the user and, on yes, sends the same request again with it in `Confirm`. Nothing was written.
+            An operation that asks this way names its reasons at `Confirm`. Added 2026-12-22 within `v1`.'
         question:
           type: object
           description: 'For `409` with `code` `question`: something the operation needs a person to answer before it goes

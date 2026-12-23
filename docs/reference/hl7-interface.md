@@ -156,7 +156,7 @@ Operation: `getHL7Def` · since 1.0 · permission: any signed-in user
 
 **Delete a HL7 definition.**
 
-Deletes the definition with its messages, segments and fields.
+Deletes the definition with its messages, segments and fields. Its rows go with it. `If-Match` is the `ETag` of `getHL7DefWhole` or of the HL7 definition alone.
 
 Operation: `deleteHL7Def` · since 1.0 · permission: `Setup`
 

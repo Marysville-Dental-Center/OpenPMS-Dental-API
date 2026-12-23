@@ -609,7 +609,7 @@ Request body (`application/json`): [LabCaseUpdate](#labcaseupdate)
 
 **Delete a lab case.**
 
-Its products go with it. `409` `in_use` while a lab slip refers to the case, or when it was sent to the laboratory electronically.
+Its products go with it. `409` `in_use` while a lab slip refers to the case, or when it was sent to the laboratory electronically. Its rows go with it. `If-Match` is the `ETag` of `getLabCaseWhole` or of the lab case alone.
 
 Operation: `deleteLabCase` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule`
 
@@ -766,7 +766,7 @@ Request body (`application/json`): [LaboratoryUpdate](#laboratoryupdate)
 
 **Delete a laboratory.**
 
-Its turnaround times go with it. `409` `in_use` while any lab case uses it; hide it instead.
+Its turnaround times go with it. `409` `in_use` while any lab case uses it; hide it instead. Its rows go with it. `If-Match` is the `ETag` of `getLaboratoryWhole` or of the laboratory alone.
 
 Operation: `deleteLaboratory` · since 1.0 · permission: `Setup`
 
@@ -1278,7 +1278,7 @@ Request body (`application/json`): [PharmacyUpdate](#pharmacyupdate)
 
 **Delete a pharmacy.**
 
-Deletes the pharmacy with its links to clinics. Prescriptions that named it keep its number; it is then shown as unknown.
+Deletes the pharmacy with its links to clinics. Prescriptions that named it keep its number; it is then shown as unknown. Its rows go with it. `If-Match` is the `ETag` of `getPharmacyWhole` or of the pharmacy alone.
 
 Operation: `deletePharmacy` · since 1.0 · permission: any signed-in user
 

@@ -101,7 +101,7 @@ Operation: `getChartView` · since 1.0 · permission: any signed-in user
 
 **Delete a chart view.**
 
-Deletes the view with its columns. Entered in the security log.
+Deletes the view with its columns. Entered in the security log. Its rows go with it. `If-Match` is the `ETag` of `getChartViewWhole` or of the chart view alone.
 
 Operation: `deleteChartView` · since 1.0 · permission: `ChartViewsEdit`
 

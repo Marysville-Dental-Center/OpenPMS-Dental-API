@@ -928,7 +928,7 @@ Operation: `getMountDef` · since 1.0 · permission: `ImagingModule`
 
 **Delete a mount layout.**
 
-Deletes the layout with its slots and their guides. Mounts made from it stay.
+Deletes the layout with its slots and their guides. Mounts made from it stay. Its rows go with it. `If-Match` is the `ETag` of `getMountDefWhole` or of the mount layout alone.
 
 Operation: `deleteMountDef` · since 1.0 · permission: `Setup`
 

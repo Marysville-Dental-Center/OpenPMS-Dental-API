@@ -375,7 +375,7 @@ Operation: `getProcButton` · since 1.0 · permission: any signed-in user
 
 **Delete a procedure button.**
 
-Deletes the button with its items and their visits.
+Deletes the button with its items and their visits. Its rows go with it. `If-Match` is the `ETag` of `getProcButtonWhole` or of the procedure button alone.
 
 Operation: `deleteProcButton` · since 1.0 · permission: `Setup`
 
@@ -786,7 +786,7 @@ Operation: `getRxDef` · since 1.0 · permission: any signed-in user
 
 **Delete a prescription template.**
 
-Deletes the template with its alerts.
+Deletes the template with its alerts. Its rows go with it. `If-Match` is the `ETag` of `getRxDefWhole` or of the prescription template alone.
 
 Operation: `deleteRxDef` · since 1.0 · permission: `Setup`
 
