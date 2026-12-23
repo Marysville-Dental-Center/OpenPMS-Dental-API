@@ -649,7 +649,7 @@ domains:
           delete: [RefAttachDelete]
         descriptions:
           update: Only a referral out (`RefTo`) keeps a `ProvNum`. The change is entered in the security log. Emits `refattache.updated`.
-          delete: Needs `RefAttachAdd` too, as every change of a patient's referrals does. Those after it on the patient's list move up one. Emits `refattache.deleted`.
+          delete: Those after it on the patient's list move up one. Emits `refattache.deleted`.
         actions:
           - name: Move
             scope: item

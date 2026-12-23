@@ -100,7 +100,7 @@ domains:
             number, clinic and fee schedule; the record is kept. Pending insurance is deleted, and family pop-ups stay with the
             family. Refused with 409 `in_use` while the patient has anything the program asks to delete first (procedures,
             appointments, claims, payments, insurance, images, eForms and the rest), all of it in `Kinds` (each with `Kind` and
-            `Count`), and with 409 `guarantor_has_family` for a guarantor with other members. Entered in the security log.
+            `Count`; a mount is one image), and with 409 `guarantor_has_family` for a guarantor with other members. Entered in the security log.
         actions:
           - name: Start
             scope: collection
