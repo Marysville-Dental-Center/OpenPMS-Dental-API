@@ -20,6 +20,9 @@ Failures that need a person: a job that failed or keeps failing, an outside part
   when the claim is received or its task is done;
 - a procedure whose attachments wait for its provider (`attachments_needed.<ProcNum>`, `CompleteAttachments`,
   `For` the procedure's provider); resolved when the provider completes them (`completeProcedureAttachments`);
+- claims the program may have sent (`claim_legacy_send_unknown.<LegacySendNum>`, `OpenClaim` with the send's first claim,
+  its others in `References`; feature `ClaimsLegacySending` on `/claims`): a person looks with the payer or the
+  clearinghouse and settles it (`settleLegacyClaimSend`); resolved when it is settled, by a person or by evidence;
 - an intervention a payer's site asks for (`OpenIntervention`) and a payer's setup to fix (`OpenPayer`), whose
   `Resource` names the intervention or the payer.
 

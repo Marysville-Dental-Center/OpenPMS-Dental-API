@@ -516,6 +516,8 @@ def build(catalog, tables, enums):
                 if a.get("if_match") == "optional":  # one that also makes a new record, which has no ETag yet
                     params.append({"name": "If-Match", "in": "header", "required": False, "schema": {"type": "string"},
                                    "description": "The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since."})
+                elif isinstance(a.get("if_match"), str):  # one that may be sent without: the header's description
+                    params.append({"name": "If-Match", "in": "header", "required": False, "schema": {"type": "string"}, "description": a["if_match"]})
                 elif a.get("if_match"):  # an action that changes something read first: If-Match of the ETag it was read with (412 when it moved)
                     params.append({"$ref": f"{COMMON}/parameters/IfMatch"})
                 if params: op["parameters"] = params

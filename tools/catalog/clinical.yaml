@@ -1426,20 +1426,178 @@ domains:
           - {name: SecDateTEdit, description: 'Only plans changed at or after this time.', schema: {type: string, format: date-time}}
           - {name: SignedFrom, description: 'Only plans signed on or after this time.', schema: {type: string, format: date-time}}
         create_required: [PatNum]
-        read_only: [TPStatus, Signature, SigIsTopaz, SignaturePractice, DateTSigned, DateTPracticeSigned, MobileAppDeviceNum]
-        permissions: {read: [TPModule], create: [TreatPlanEdit], update: [TreatPlanEdit], delete: [TreatPlanEdit]}
+        read_only: [PatNum, TPStatus, Signature, SigIsTopaz, SignaturePractice, SignatureText, SignaturePracticeText, DateTSigned, DateTPracticeSigned, MobileAppDeviceNum]
+        create_request: TreatPlanNew
+        update_request: TreatPlanChange
+        computed:
+          DateTDeclined:
+            type: [string, 'null']
+            format: date-time
+            description: When the patient declined this saved plan by signing another; null for a plan not declined.
+          TreatPlanNumChosen:
+            type: [integer, 'null']
+            format: int64
+            description: The plan the patient signed instead of this declined one. That plan may be deleted since.
+        permissions:
+          read: [TPModule]
+          create: [TPModule, ChartModule]
+          update: [TPModule, ChartModule, TreatPlanEdit, TreatPlanSign]
+          delete: [TPModule, ChartModule, TreatPlanEdit]
         descriptions:
           list: >-
             A patient has one active plan (its planned procedures, through `treatplanattaches`), any number of
             inactive ones, and saved plans: frozen copies (`proctps`) that can be signed.
           create: >-
-            Creates an inactive plan for grouping alternative treatment. `Note` defaults to the practice's
-            treatment plan note and `TPType` to discount when the patient has a discount plan, insurance otherwise.
+            Creates an inactive plan, or with `MakeActive` the active one, with the procedures of `ProcNums`. `Heading`
+            defaults to "Inactive Treatment Plan" ("Active Treatment Plan" with `MakeActive`), `Note` to the practice's
+            treatment plan note and `TPType` to discount when the patient has a discount plan, insurance otherwise. The other
+            fields are a saved plan's and are refused here; `Save` makes a saved plan. The rules are those of
+            `saveTreatPlanEdit`. Entered in the security log.
           update: >-
-            `DateTP` changes only on saved plans. A signed saved plan's contents cannot change; changing what the
-            signature covers (the note, the date, the signature texts) clears the signature.
-          delete: Deleting a saved plan deletes its rows; an active plan's procedures stay.
+            Changes only the fields sent. Of an active or inactive plan: `Heading`, `Note` and `TPType` (its procedures with
+            `saveTreatPlanEdit`); the heading of the plan of unassigned procedures cannot change (409 `unassigned_plan`). Of a
+            saved plan `DateTP`, `Heading`, `Note`, `ResponsParty`, `DocNum` and `UserNumPresenter`, as its edit window:
+            `TreatPlanEdit` within its date limit at the plan's `DateTP`; for the
+            heading alone `TreatPlanSign` is enough, and a new `UserNumPresenter` (0: none) needs `TreatPlanPresenterEdit`.
+            `DocNum` 0 detaches the stored copy. A saved plan that the patient or the practice signed does not change (409
+            `plan_signed`); `ClearSignatures` empties both signatures, typed names and dates first, in the same save. The plan as
+            read is compared (`If-Match`), so a signature stored meanwhile refuses the save. Entered in the security log.
+          delete: >-
+            A saved plan goes with its rows, needs `TreatPlanEdit` within its date limit at the plan's `DateTP`, and is refused
+            while the patient or the practice has signed it (409 `plan_signed`: clear the signature first). An inactive plan goes
+            with its links to procedures, which stay planned; one left on no plan goes to the plan of unassigned procedures.
+            Refused for the active plan (409 `active_plan`) and the plan of unassigned procedures (409 `unassigned_plan`).
+            Entered in the security log.
         actions:
+          - name: Synchronize
+            scope: collection
+            method: POST
+            operationId: synchronizeTreatPlans
+            summary: Bring a patient's treatment plans in step with their procedures.
+            description: >-
+              What the program does each time the Treatment Plan or Chart module is read: one active plan (the first; others
+              become inactive), made when planned procedures need it; every planned procedure on it, and those on an appointment
+              or a planned appointment; the plan of unassigned procedures made and removed as needed; completed and deleted
+              procedures taken off the plans; each procedure's priority from the active plan, and its discount plan amount in the
+              plan's order. When all is in step it only reads (`Changed` false). It sends no refresh signal, and is not entered in
+              the security log. The other operations here that change a plan or its procedures end with the same.
+            permission: [TPModule, ChartModule]
+            event: treatplan.updated
+            request:
+              type: object
+              required: [PatNum]
+              properties:
+                PatNum: {type: integer, format: int64, minimum: 1}
+            response: TreatPlansInStep
+          - name: Edit
+            scope: item
+            method: POST
+            operationId: saveTreatPlanEdit
+            summary: Save an active or inactive plan with its procedures, and make it active.
+            description: >-
+              As the plan's edit window saves: the heading, note and type, and `ProcNums`, all the procedures of the plan. A
+              procedure that stays keeps its priority; a new one has none; one left out comes off this plan. `MakeActive` makes the
+              plan active and the active one inactive ("Active Treatment Plan" is renamed "Inactive Treatment Plan"). On the
+              active plan its procedures become planned (`TP`) and the patient's others inactive-planned (`TPi`). Everything is
+              checked before the first write. 422 `not_planned` for a procedure that is not a planned one of the patient, and 422
+              `on_appointment` when the active plan would lack a procedure that is on an appointment or a planned one. 409
+              `plan_saved` for a saved plan; the plan of unassigned procedures is saved only with `MakeActive` (409
+              `unassigned_plan`). Entered in the security log.
+            permission: [TPModule, ChartModule]
+            if_match: true
+            event: treatplan.updated
+            request:
+              type: object
+              required: [ProcNums]
+              properties:
+                Heading: {type: string, maxLength: 255, description: 'Not blank. Left out, it stays, but with `MakeActive` a plan the program named itself is named "Active Treatment Plan".'}
+                Note: {type: string}
+                TPType: {$ref: '#/components/schemas/TreatPlanType'}
+                MakeActive: {type: boolean, default: false}
+                ProcNums: {type: array, uniqueItems: true, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+            response: self
+          - name: Priorities
+            scope: collection
+            method: POST
+            operationId: setTreatPlanPriorities
+            summary: Set the priority of procedures on one or more plans of a patient.
+            description: >-
+              As a click in the priority list of the Treatment Plan or Chart module. Each plan with its own procedures; one that is
+              not on the plan any more is left out. On a saved plan the rows change, with `TreatPlanEdit` within its date limit at
+              the plan's `DateTP`, and not once it is signed (409 `plan_signed`). Every plan is checked before the first write. The
+              procedures follow the active plan.
+            permission: [TPModule, ChartModule]
+            event: treatplan.updated
+            request:
+              type: object
+              required: [PatNum, Plans]
+              properties:
+                PatNum: {type: integer, format: int64, minimum: 1}
+                Priority: {type: [integer, 'null'], format: int64, minimum: 0, description: 'A treatment priority definition; null or 0 for none.'}
+                Plans:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: object
+                    required: [TreatPlanNum, ProcNums]
+                    properties:
+                      TreatPlanNum: {type: integer, format: int64, minimum: 1}
+                      ProcNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+            response: TreatPlansInStep
+          - name: ReplaceNotes
+            scope: collection
+            method: POST
+            operationId: replaceTreatPlanNotes
+            summary: Put a new default note on the plans that have the old one.
+            description: >-
+              For a changed practice default (`TreatmentPlanNote`): the note of every active and inactive plan, of all patients,
+              that equals `NoteOld` whatever its line ends. Saved plans keep theirs. `CountOnly` answers how many and writes
+              nothing. Entered in the security log once, with the number.
+            permission: [Setup]
+            event: treatplan.updated
+            request:
+              type: object
+              required: [NoteOld]
+              properties:
+                NoteOld: {type: string}
+                NoteNew: {type: string, description: 'Required without `CountOnly`.'}
+                CountOnly: {type: boolean, default: false}
+            response:
+              type: object
+              required: [Count]
+              properties:
+                Count: {type: integer, description: The plans found; without `CountOnly` changed.}
+          - name: MaintenanceCheck
+            scope: collection
+            method: POST
+            operationId: runTreatPlansMaintenanceCheck
+            summary: Run one of the program's database maintenance checks of treatment plans, as Database Maintenance runs it.
+            description: >-
+              `Check` counts what it finds and writes nothing; `Fix` writes the fix. `TreatPlansInvalid`: patients with two active
+              plans, or a plan with another patient's procedure, are synchronized (`synchronizeTreatPlans`) and links to missing
+              plans and procedures no longer planned are deleted. `TreatPlanAttachDuplicateProc`: a procedure linked twice to a plan
+              is linked once. `TreatPlanOrphanedProcTps`: rows of a missing saved plan get a plan "MISSING TREATMENT PLAN" again.
+              `CreateMissingActiveTPs`: patients with planned procedures and no active plan get one. The answer carries the program's
+              log text.
+            permission: [Setup]
+            event: treatplan.updated
+            request:
+              type: object
+              required: [Check, Mode]
+              properties:
+                Check: {type: string, enum: [TreatPlansInvalid, TreatPlanAttachDuplicateProc, TreatPlanOrphanedProcTps, CreateMissingActiveTPs]}
+                Mode: {type: string, enum: [Check, Fix], description: 'The program''s `DbmMode`.'}
+                Verbose: {type: boolean, default: false, description: 'The program''s verbose log: a line even when nothing is found.'}
+            response:
+              type: object
+              required: [Check, Mode, NumberFound, Log]
+              properties:
+                Check: {type: string}
+                Mode: {type: string}
+                NumberFound: {type: integer}
+                Log: {type: string}
+            response_description: What the check found or fixed.
           - name: Save
             scope: item
             method: POST
@@ -1450,8 +1608,11 @@ domains:
               priority order, copying the code, tooth, description and the amounts as currently estimated (fee,
               allowed fee, primary and secondary insurance, discount, tax, patient portion). If
               `ExpectedPatAmt` is given and the total patient portion differs, nothing is saved (409
-              `plan_changed`), so a patient never signs amounts other than those shown.
-            permission: [TreatPlanEdit]
+              `plan_changed`), so a patient never signs amounts other than those shown. A client that works the amounts out
+              itself sends the rows it shows (`Rows`), and they are saved in that order: the description, amounts and names as
+              sent, the tooth, surface and code from the procedure as it is now, and the priority from the plan (none for a
+              procedure no longer on it). Such a row may be of a procedure completed meanwhile, but only of this patient.
+            permission: [TPModule, TreatPlanEdit]
             event: treatplan.created
             event_description: A treatment plan was created (including saved copies).
             request:
@@ -1463,6 +1624,12 @@ domains:
                   type: array
                   items: {type: integer, format: int64}
                   description: Only these procedures of the plan.
+                Rows:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items: {$ref: '#/components/schemas/TreatPlanRowShown'}
+                  description: The rows as the client shows them, in order; not together with `ProcNums`.
                 ExpectedPatAmt: {type: number, x-money: true, description: 'The patient portion the caller showed, to be checked.'}
                 DocNum: {type: [integer, "null"], format: int64, description: 'An archived copy already stored as a document.'}
             response: self
@@ -1481,18 +1648,102 @@ domains:
               time), 409 `signature_changed`, and the plan is read and signed again. The practice's signature needs a practice signature box
               on its treatment plan sheet. Sending no `Strokes` clears that signature. When the practice keeps
               signed plans as PDFs, one is archived to the patient's documents. A patient signs a saved plan with
-              `patient/me/treatmentplans/{TreatPlanNum}/Sign`, which uses this.
+              `patient/me/treatmentplans/{TreatPlanNum}/Sign`, which uses this. A plan the patient declined is not signed (409
+              `declined`). A patient's new signature chooses the plan, wherever it is made: the patient's other open saved plans
+              are declined for it, and the plan it was saved from becomes the active one.
+
+              A client with a signature window sends the boxes it saves, `Patient`, `Practice` or both, in place of `Signer` and
+              its fields: a box left out is not touched. When a typed name changes, a signature not made again is stored again so
+              that it stays valid; one from a signature pad cannot be (409 `other_signature_topaz`). A box that the practice's sheet
+              restricts to providers needs a user who is one, and an electronic signature a box that allows it. Another person
+              signs with their own session. `ExpectedKeyText` and an `If-Match` make sure that the plan is as the window read it.
+              A copy that cannot be stored never undoes the signature; the answer's `ArchiveProblem` says so. Nor does a choice
+              that cannot be completed: the answer is still 200, with what was done, and `ChoiceProblem` says what is left. When
+              only the plan it was saved from is not active, make that one active (`saveTreatPlanEdit` with `MakeActive`). When
+              other open plans are not declined, clear the signature (`updateTreatPlan` with `ClearSignatures`) and have the
+              patient sign again: the new signature does what is left. No other operation declines a plan.
             permission: [TreatPlanSign]
+            if_match: optional
             event: treatplan.signed
             event_description: A saved treatment plan was signed or its signature cleared.
             request: TreatPlanSignature
-            response: self
+            response: TreatPlanSigned
         schemas:
+          TreatPlanNew:
+            allOf:
+              - {$ref: '#/components/schemas/TreatPlanCreate'}
+              - type: object
+                properties:
+                  ProcNums: {type: array, uniqueItems: true, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}, description: 'The planned procedures of the plan.'}
+                  MakeActive: {type: boolean, default: false}
+          TreatPlanChange:
+            allOf:
+              - {$ref: '#/components/schemas/TreatPlanUpdate'}
+              - type: object
+                properties:
+                  ClearSignatures: {type: boolean, default: false, description: 'Of a saved plan: empties both signatures with their typed names and dates before the other changes.'}
+          TreatPlansInStep:
+            type: object
+            required: [Changed, ActiveTreatPlanNum, UnassignedTreatPlanNum]
+            properties:
+              Changed: {type: boolean, description: Whether anything was written.}
+              ActiveTreatPlanNum: {type: [integer, 'null'], format: int64, description: The patient's active plan.}
+              UnassignedTreatPlanNum: {type: [integer, 'null'], format: int64, description: The plan of planned procedures on no other plan.}
+          TreatPlanRowShown:
+            type: object
+            description: A row of a plan as the client shows it. Amounts are stored to the cent.
+            required: [ProcNum, Descript, FeeAmt, PatAmt]
+            properties:
+              ProcNum: {type: integer, format: int64, minimum: 1}
+              Descript: {type: string}
+              FeeAmt: {type: number, x-money: true}
+              PriInsAmt: {type: number, x-money: true, default: 0}
+              SecInsAmt: {type: number, x-money: true, default: 0}
+              Discount: {type: number, x-money: true, default: 0}
+              PatAmt: {type: number, x-money: true}
+              Prognosis: {type: string, default: ''}
+              Dx: {type: string, default: ''}
+              ProcAbbr: {type: string, default: '', maxLength: 50}
+              FeeAllowed: {type: number, x-money: true, default: -1, description: '-1: none.'}
+              TaxAmt: {type: number, x-money: true, default: 0}
+              ProvNum: {type: integer, format: int64, minimum: 0, description: 'The procedure''s when left out, as the next two.'}
+              DateTP: {type: string, format: date}
+              ClinicNum: {type: integer, format: int64, minimum: 0}
+              CatPercUCR: {type: number, x-money: true, default: 0}
+          TreatPlanStrokes:
+            type: array
+            description: The pen strokes, each a list of points in the box given.
+            items:
+              type: array
+              items:
+                type: array
+                minItems: 2
+                maxItems: 2
+                items: {type: number}
+          TreatPlanSignBox:
+            type: object
+            description: >-
+              What was done in one signature box. At most one of `Strokes`, `Digital`, `Topaz` and `Clear`; none leaves the
+              signature and changes the typed name alone.
+            properties:
+              SignatureText: {type: string, maxLength: 255, description: 'The typed name; left out, it stays.'}
+              Strokes: {$ref: '#/components/schemas/TreatPlanStrokes'}
+              BoxWidth: {type: number, exclusiveMinimum: 0, description: 'Width of the box the strokes were drawn in.'}
+              BoxHeight: {type: number, exclusiveMinimum: 0}
+              Digital: {type: boolean, default: false, description: 'An electronic signature of the signed-in user: the server writes who and when.'}
+              Topaz:
+                type: object
+                description: A signature pad's own encrypted text, which the server cannot open.
+                required: [Signature, KeyText]
+                properties:
+                  Signature: {type: string, minLength: 1, maxLength: 65535, pattern: '^[0-9A-Fa-f\\s]+$'}
+                  KeyText: {type: string, description: 'The 16 characters the pad encrypted with, in base 64. They must be those of the plan as this call leaves it (409 `plan_changed`).'}
+              Clear: {type: boolean, default: false}
           TreatPlanSignature:
             type: object
-            required: [Signer]
+            description: Either `Signer` with its fields, for one box, or `Patient` and `Practice`.
             properties:
-              Signer: {type: string, enum: [Patient, Practice], description: 'Whose signature box.'}
+              Signer: {type: string, enum: [Patient, Practice], description: 'Whose signature box. Required without `Patient` or `Practice`.'}
               Strokes:
                 type: array
                 description: The pen strokes, each a list of points in the box given; none clears the signature.
@@ -1506,8 +1757,23 @@ domains:
               BoxWidth: {type: number, exclusiveMinimum: 0, description: 'Width of the box the strokes were drawn in.'}
               BoxHeight: {type: number, exclusiveMinimum: 0}
               SignatureText: {type: string, description: 'The signer''s typed name.'}
+              Patient: {$ref: '#/components/schemas/TreatPlanSignBox'}
+              Practice: {$ref: '#/components/schemas/TreatPlanSignBox'}
               ResponsParty: {type: [integer, "null"], format: int64, description: 'Who signed when not the patient (a guarantor for a minor).'}
               ExpectedPatAmt: {type: number, x-money: true}
+              ExpectedKeyText: {type: string, description: 'The 16 characters the plan as the client read it is bound to, in base 64: when they are no longer the plan''s, 409 `plan_changed`.'}
+              Pdf: {type: string, format: byte, description: 'The practice''s own copy of the plan as signed, a PDF, stored in place of the server''s in every image category for treatment plans.'}
+          TreatPlanSigned:
+            allOf:
+              - {$ref: '#/components/schemas/TreatPlan'}
+              - type: object
+                description: The plan (the `ETag` is the plan's), with what the signature did.
+                properties:
+                  ArchiveProblem: {type: [string, 'null'], description: 'Why no copy was stored, for staff; the plan is signed all the same.'}
+                  ChoiceProblem: {type: [string, 'null'], description: 'What of the patient''s choice was not completed and how to finish it, for staff; it names no patient. The plan is signed all the same.'}
+                  DeclinedTreatPlanNums: {type: array, items: {type: integer, format: int64}, description: 'The other open plans this signature declined, also when not all could be.'}
+                  ChangedTreatPlanNums: {type: array, items: {type: integer, format: int64}, description: 'Plans signed earlier that the patient changed for this one.'}
+                  ActiveTreatPlanNum: {type: [integer, 'null'], format: int64, description: 'The plan it was saved from, now active; null when the patient did not sign, when no single plan has its procedures, or with a `ChoiceProblem` about it.'}
 
       - path: proctps
         table: ProcTP
@@ -1519,13 +1785,18 @@ domains:
         ops: [list, get, create, update, delete]
         filters: [TreatPlanNum, ProcNumOrig]
         create_required: [TreatPlanNum, PatNum]
-        read_only: [TreatPlanNum, PatNum, ProcNumOrig]
-        permissions: {read: [TPModule], create: [TreatPlanEdit], update: [TreatPlanEdit, ProcTPEditFee], delete: [TreatPlanEdit]}
+        read_only: [TreatPlanNum, PatNum, ProcNumOrig, ItemOrder, TaxAmt, ProvNum, DateTP, ClinicNum, CatPercUCR]
+        permissions: {read: [TPModule], create: [TreatPlanEdit], update: [TreatPlanEdit], delete: [TreatPlanEdit]}
         descriptions:
           list: A saved plan's rows in `ItemOrder`. They are text and amounts copied when the plan was saved, not links.
           create: Adds a row to a saved plan that is not signed; `treatplans/{TreatPlanNum}/Save` makes them all at once.
-          update: Only while the plan is not signed. Changing amounts needs `ProcTPEditFee`.
-          delete: Only while the plan is not signed.
+          update: >-
+            Changes only the fields sent, within the date limit of `TreatPlanEdit` at the plan's `DateTP`, and only while neither
+            the patient nor the practice has signed the plan (409 `plan_signed`). A new `FeeAmt` needs `ProcTPEditFee` too. No
+            other amount follows one that changes. `FeeAllowed` -1 is none. Entered in the security log.
+          delete: >-
+            Within the date limit of `TreatPlanEdit` at the plan's `DateTP`, and only while the plan is not signed (409
+            `plan_signed`). Entered in the security log.
 
       - path: treatplanattaches
         table: TreatPlanAttach
@@ -1543,8 +1814,9 @@ domains:
         descriptions:
           create: >-
             Puts a planned procedure on an active or inactive plan, with its priority (a treatment-priority
-            definition). A procedure on only inactive plans becomes inactive-planned (`TPi`).
-          update: Changes the priority only.
+            definition). A procedure on only inactive plans becomes inactive-planned (`TPi`). The program saves a plan's procedures
+            together (`saveTreatPlanEdit`).
+          update: Changes the priority only (several at once with `setTreatPlanPriorities`).
 
       - path: toothinitials
         table: ToothInitial

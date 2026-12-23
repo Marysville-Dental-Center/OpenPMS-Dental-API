@@ -223,7 +223,7 @@ Operation: `getClearinghouse` · since 1.0 · permission: any signed-in user
 
 **Delete a clearinghouse.**
 
-The clinics' rows go with the practice's. Nothing asks whether it is in use, as in the program: where the practice's settings name it for dental or medical claims or for eligibility, they name none afterwards.
+The clinics' rows go with the practice's. Nothing asks whether it is in use, as in the program: where the practice's settings name it for dental or medical claims or for eligibility, they name none afterwards. `409` `claim_being_sent` while the program sends claims through it, or it is not known whether they went (feature `ClaimsLegacySending` on `/claims`).
 
 Operation: `deleteClearinghouse` · since 1.0 · permission: `Setup`
 

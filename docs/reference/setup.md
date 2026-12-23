@@ -298,7 +298,7 @@ Request body (`application/json`): object
 
 **Record that a workstation is running.**
 
-Adds the workstation if it is new and sets its `LastHeartBeat` to now. The Open PMS client calls it at start and every few minutes; with `Stopping`, it clears the heartbeat as the client closes. A new workstation gets a default printer choice while the preference `EasyHidePrinters` is on.
+Adds the workstation if it is new and sets its `LastHeartBeat` to now. The Open PMS client calls it at start and every few minutes; with `Stopping`, it clears the heartbeat as the client closes. A new workstation gets a default printer choice while the preference `EasyHidePrinters` is on. `ProgramVersion` says which program runs there (feature `ClaimsLegacySending` on `/claims`, decision 2026-12-23): while the setting Legacy Open Dental claims divides the claims area (`getClaimsOwner`), a computer whose `LastHeartBeat` is less than 7 minutes old and that sent no version in that time counts as running an older program, and the claims area is refused (`409` `older_program_running`). So a program that knows the divided area sends it at its start, before its first claims operation, and with each heartbeat.
 
 Operation: `recordComputerHeartbeat` · since 1.0 · permission: any signed-in user
 
