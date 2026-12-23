@@ -591,8 +591,8 @@ domains:
               `getProcedureNoteSignatureKey`. A note that may not be signed is skipped with its reason.
               `IsLocked` is Lock with a signature a device encrypts by itself, sent after `saveProcedure`: each procedure is
               locked as it is signed, and one skipped is not. Refused as in `saveProcedure` before anything is signed: `409`
-              `locking_off`, and `not_complete`, `on_group_note` or `locked` with the `ProcNum`; it needs `ProcCompleteEditMisc`
-              within its date limit.
+              `locking_off`, or `not_complete` with the `ProcNum` (a group note is not locked here); it needs
+              `ProcCompleteEditMisc` within its date limit.
             signer: 1
             permission: [ProcedureNoteFull, ProcedureNoteUser]
             event: procnote.created
