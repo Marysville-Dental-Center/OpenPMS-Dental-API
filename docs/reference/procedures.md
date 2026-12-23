@@ -8,6 +8,31 @@ Procedures (planned, completed, existing, referred, conditions), procedure codes
 
 ## Operations
 
+### `POST /chartmodules/MaintenanceCheck`
+
+**Run one of the program's database maintenance checks of the chart and clinical records, as Database Maintenance runs it.**
+
+The checks of the program's Database Maintenance whose fixes write the tables of the chart and the clinical records, each the program's own query and fix: `Check` counts what it finds and writes nothing; `Fix` writes the fix. `Breakdown` is there for `PerioMeasureDuplicateMissingTeeth`, where it is the same as `Check`, as in the program. A mode a check does not have is refused (400). The answer carries the program's log text.
+
+Operation: `runClinicalMaintenanceCheck` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What the check found or fixed. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /chartmodules/{PatNum}/HealthHistory`
 
 **Get the patient's allergies, problems and medications together.**
@@ -28,6 +53,58 @@ Operation: `getChartHealthHistory` · since 1.0 · permission: `ChartModule` or 
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /chartmodules/{PatNum}/HealthHistory/Import`
+
+**Take over what a filled form or an outside system says of a patient's health history.**
+
+The health history part of the program's imports (sheets, eForms, HL7 messages, file bridges), in one request. Each item says what to do with one allergy, problem or medication. `Add` finds the definition by its number, code or name (any case; hidden allergy definitions and medications left out, and with `Sheet` hidden problem definitions too) and adds a row unless the patient has an active one of it; a name that is not in the list goes by `Unlisted`. `Stop` sets the row inactive (a problem with a stop date of yesterday unless `KeepDateStop`, a medication with a stop date of yesterday), `Reactivate` makes it active again, and `SetNote` replaces its note. The dates of a problem linked to a vital sign as a pregnancy are not checked, as in the program. Emits the events of the rows it writes. Everything is checked before the first write. Needs no permission of its own, as in the program: who may fill or import the form is asked there. What changed is one line of the security log for a sheet or an eForm imported by staff, and one for each list with `EFormAuto`; vital signs added are a line of their own. `Hl7` and `Bridge` enter none, as in the program.
+
+Operation: `importHealthHistory` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What was done. (application/json: [HealthImportResult](#healthimportresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /chartmodules/{PatNum}/MedicalHistory`
+
+**Save the medical window's own fields.**
+
+What the program's Medical window saves beside its lists: the smoking status, the premedication flag, the urgent medical note, the medical notes, and whether current medications were documented today. A field left out does not change. `MedsDocumented` true records today's measure event unless there is one; its code comes from the practice's value sets, and without them nothing is recorded and the answer says so (`MedsNotRecorded`). False deletes today's event when the reason it was not done is on file (`ehrnotperformeds`); without one the event stays. Changes to the patient's own fields enter the security log as `updatePatient` does.
+
+Operation: `saveMedicalHistory` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | Saved. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /chartmodules/{PatNum}/PatientInfo`
@@ -306,7 +383,7 @@ Operation: `listPerioExams` · since 1.0 · permission: `ChartModule`
 
 **Create a perio exam.**
 
-`ExamDate` defaults to today and `ProvNum` to the patient's primary provider. Skipped teeth are copied from the patient's last exam, or on a first exam taken from the missing teeth when the practice skips them.
+As the program's Add, Default and Copy Previous, by `Kind`. `ExamDate` defaults to today, and `ProvNum` to the caller's own provider, else the patient's secondary provider, else the primary one. The skipped teeth, unless `SkippedTeeth` is sent, are those of the patient's last exam; on a first exam, or when the practice skips missing teeth, also the permanent teeth charted missing or hidden, without the implants the practice shows. `Default` adds the practice's default probing depths for the teeth not skipped (422 `no_default_exam` when none is set up); `Copy` adds the measurements of an earlier exam, one row for each kind and tooth, without its note. `Measures` are readings to store with it, as when another user changed the exam being charted and its readings are saved as a new one. `PerioEdit` is asked with today's date and its date limit. The answer is the exam with its measurements.
 
 Operation: `createPerioExam` · since 1.0 · permission: `PerioEdit`
 
@@ -314,7 +391,7 @@ Operation: `createPerioExam` · since 1.0 · permission: `PerioEdit`
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): [PerioExamCreate](#perioexamcreate)
+Request body (`application/json`): [PerioExamNew](#perioexamnew)
 
 | Response | Meaning |
 |---|---|
@@ -348,6 +425,8 @@ Operation: `getPerioExam` · since 1.0 · permission: `ChartModule`
 
 **Update a perio exam: only the fields sent change.**
 
+The exam's date, provider and note; a measurement is saved with `savePerioExam`. `PerioEdit` is asked with the exam's stored date and its date limit, and with the new one when it changes.
+
 Operation: `updatePerioExam` · since 1.0 · permission: `PerioEdit`
 
 | Parameter | In | Type | Notes |
@@ -372,7 +451,7 @@ Request body (`application/json`): [PerioExamUpdate](#perioexamupdate)
 
 **Delete a perio exam.**
 
-Deletes the exam's measurements too.
+Deletes the exam's measurements first, then the exam. `PerioEdit` is asked with the exam's date and its date limit.
 
 Operation: `deletePerioExam` · since 1.0 · permission: `PerioEdit`
 
@@ -391,30 +470,81 @@ Operation: `deletePerioExam` · since 1.0 · permission: `PerioEdit`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
-### `POST /perioexams/{PerioExamNum}/Copy`
+### `PUT /perioexams/{PerioExamNum}/Measures`
 
-**Start a new exam from this one's measurements.**
+**Save the readings of a perio exam.**
 
-A new exam today (or on the date given) with every measurement of this exam copied, to be updated where it changed.
+Stores each measurement sent in the place of the exam's one of that kind and tooth, and leaves the others as they are: send the ones that changed. A `Mobility` of -1 deletes its row. `CAL` and `AttGing` are worked out from the others and never stored, and the skipped teeth have their own operation (400). Everything is checked before the first write. `PerioEdit` is asked with the exam's date and its date limit. `DateTMeasureEdit` moves on, so a computer that charts from the state before gets 412: it saves its readings as a new exam (`createPerioExam`). Should a save stop part-way, the same readings can be sent again with the exam's new `ETag`.
 
-Operation: `copyPerioExam` · since 1.0 · permission: `PerioEdit` or `PerioEditCopy`
+Operation: `savePerioExam` · since 1.0 · permission: `PerioEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PerioExamNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `200` | The new exam. (application/json: [PerioExam](#perioexam)) |
+| `200` | The exam as stored. (application/json: [PerioExamWhole](#perioexamwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `PUT /perioexams/{PerioExamNum}/SkippedTeeth`
+
+**Set the skipped teeth of a perio exam.**
+
+The teeth that are skipped when charting this exam: those sent, and no others. Readings already stored for a tooth stay. `PerioEdit` is asked with the exam's date and its date limit.
+
+Operation: `setPerioExamSkippedTeeth` · since 1.0 · permission: `PerioEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PerioExamNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The exam as stored. (application/json: [PerioExamWhole](#perioexamwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /perioexams/{PerioExamNum}/Whole`
+
+**Get one perio exam with its measurements.**
+
+The exam and all its measurements, skipped teeth too; its `ETag` is what `savePerioExam` takes.
+
+Operation: `getPerioExamWhole` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PerioExamNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The exam. (application/json: [PerioExamWhole](#perioexamwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /periomeasures`
@@ -767,13 +897,14 @@ Operation: `getProcedureAmounts` · since 1.0 · permission: `TPModule` or `Char
 
 **Add procedures to a patient as the chart or the treatment plan does.**
 
-One call for one entry of the chart: each procedure with its code, tooth and area, in order. Every entry is checked before any is written. An entry's defaults are those of `createProcedure`; a completed one also gets its discount, sales tax and group note, and is linked to the patient's active ortho case; a planned one goes on `TreatPlanNums`, else on the active plan, which is made when there is none. This is the chart's quick entry: whatever the status, the first visit is dated today when the patient has none and no completed procedure (never by `D9986` or `D9987`). A new procedure that went through the Edit Procedure window is sent once, at its Save, as the one entry with `Edited`: it is then checked, asked about, dated and logged as `saveProcedure` does, and nothing is written before; cancelling the window sends nothing. When a practice's auto code suggests another code, `409` `question` `auto_code` names the entry (`Entry`) and the code (`CodeNum`), answered with the entry's `AutoCode` (with `Edited`, in its `Answers`).
+One call for one entry of the chart: each procedure with its code, tooth and area, in order. Every entry is checked before any is written. An entry's defaults are those of `createProcedure`; a completed one also gets its discount, sales tax and group note, and is linked to the patient's active ortho case; a planned one goes on `TreatPlanNums`, else on the active plan, which is made when there is none. This is the chart's quick entry: whatever the status, the first visit is dated today when the patient has none and no completed procedure (never by `D9986` or `D9987`). A new procedure that went through the Edit Procedure window is sent once, at its Save, as the one entry with `Edited`: it is then checked, asked about, dated and logged as `saveProcedure` does, and nothing is written before; cancelling the window sends nothing. When a practice's auto code suggests another code, `409` `question` `auto_code` names the entry (`Entry`) and the code (`CodeNum`), answered with the entry's `AutoCode` (with `Edited`, in its `Answers`). `Source` says who enters them and what goes with it. `Dictation`: the chart's entry, each with a line that it was entered from dictation. `QuickCharge` and `SalesTax` (needs `AccountProcsQuickAdd`): the account's, one entry with `Edited`, with the account's line; the sales tax's fee is worked out here from `SalesTaxProcNums`, its provider is the practice's for sales tax, and `409` `question` `sales_tax_exists` is asked when one of them has a sales tax adjustment (`409` `no_sales_tax_code`, `none_taxable` or `no_sales_tax` when there is nothing to add). `Screening`: planned or completed as a school screening does, with its line and no first visit. `RepeatingCharge`: the manual charge of a repeating charge's window, completed, with the charge's code, fee and note unless others are sent, and no log. `Hl7`: a procedure of an inbound message (PR1), its completion logged with the source HL7 and the first visit dated on its own day; one with an `ExternalId` taken already is `409` `external_id_taken`. The last three do not look at the setting to complete from the chart; they and `Dictation` suggest no code. A completed entry needs `ProcComplCreate`, within its date limit but for a screening's and a message's. `Openpms-Signer` is taken with `Edited` only.
 
 Operation: `createProcedures` · since 1.0 · permission: `ChartModule` or `TPModule` or `AppointmentsModule` or `AccountModule` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Signer` | header | string | `Bearer <access token>` of the person who signs, when it is not the signed-in user: they signed in on this client (`/auth`) and their session is good only for this. Same client, a staff user's session. The signature, the note's user and what follows from who signed are that person's; everything else, permissions on the note included, is the signed-in user's. A token that is not accepted refuses the request with 403 `signer_session` and nothing is saved. An operation that does not take it answers 400 `signer_not_taken`. The token is never logged or stored, and a retry with another signer is a different request. |
 
 Request body (`application/json`): object
 
@@ -817,13 +948,14 @@ Request body (`application/json`): object
 
 **Approve radiology orders.**
 
-Marks procedures as entered by a provider (`IsCpoe`), never the other way. Only a provider who enters orders in the computer may (403 `not_cpoe`).
+Marks procedures as entered by a provider (`IsCpoe`), never the other way. Only a provider who enters orders in the computer may (403 `not_cpoe`). With `Openpms-Signer` it is that person, as a cancelled Edit Procedure window keeps the mark of the user it was changed to.
 
 Operation: `setProceduresCpoe` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Signer` | header | string | `Bearer <access token>` of the person who signs, when it is not the signed-in user: they signed in on this client (`/auth`) and their session is good only for this. Same client, a staff user's session. The signature, the note's user and what follows from who signed are that person's; everything else, permissions on the note included, is the signed-in user's. A token that is not accepted refuses the request with 403 `signer_session` and nothing is saved. An operation that does not take it answers 400 `signer_not_taken`. The token is never logged or stored, and a retry with another signer is a different request. |
 
 Request body (`application/json`): object
 
@@ -867,9 +999,9 @@ Request body (`application/json`): object
 
 **Change the date, provider or clinic of several procedures of a patient.**
 
-As the Edit All Procedures window: the claim procedures follow, the estimates are computed again where the date changed, and the changes are entered in the security log. The attached payment splits and adjustments keep their provider. Questions, answered in `Answers`: `appointment_date` when a date is not its appointment's, and `provider_fee`. Fees of planned procedures change only with `ProcTPEditFee`; without it they are left and `Warnings` says so. The claim procedures of a claim keep their date.
+As the Edit All Procedures window: the claim procedures follow, the estimates are computed again where the date changed, and the changes are entered in the security log. The attached payment splits and adjustments keep their provider. Questions, answered in `Answers`: `appointment_date` when a date is not its appointment's, and `provider_fee`. Fees of planned procedures change only with `ProcTPEditFee`; without it they are left and `Warnings` says so. The claim procedures of a claim keep their date. `Source` `EditClaim` is Edit Claim's save, for procedures on a claim (409 `not_on_claim`): `PlaceService`, and the prosthesis (`Prosthesis`, `DateOriginalProsth`) with a line for each procedure. It needs `ClaimEdit` and nothing else, and takes no other field; without it, those fields are refused.
 
-Operation: `updateProcedures` · since 1.0 · permission: `ChartModule` or `TPModule` or `AppointmentsModule` or `AccountModule` · billing write (see the proposal, section 8)
+Operation: `updateProcedures` · since 1.0 · permission: `ChartModule` or `TPModule` or `AppointmentsModule` or `AccountModule` or `ClaimEdit` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -892,13 +1024,15 @@ Request body (`application/json`): object
 
 **Write one note for several procedures.**
 
-Creates a group note: a procedure of the code `~GRP~`, status `EC`, linked to the procedures given (of any status, or none), with the note as its first procedure note. Left out: `ProcDate` is the latest procedure's date (today with none), `ProvNum` the procedures' provider when they share one, then the user's, then the practice's, `ClinicNum` theirs when they share one, `Note` the code's default note, or the procedures' notes joined when the practice joins them (then the unsigned procedures' own notes are emptied). Attached procedures are the patient's, not group notes, not locked and not deleted (`409` `not_attachable`). Permissions are the group note's own: `ProcCompleteNote` within its date limit when a completed procedure (or none) is attached, else `ProcDelete`.
+Creates a group note: a procedure of the code `~GRP~`, status `EC`, linked to the procedures given (of any status, or none), with the note as its first procedure note. Left out: `ProcDate` is the latest procedure's date (today with none), `ProvNum` the procedures' provider when they share one, then the user's, then the practice's, `ClinicNum` theirs when they share one, `Note` the code's default note, or the procedures' notes joined when the practice joins them (then the unsigned procedures' own notes are emptied; with `Note` sent, those of `ProcNumsJoined`). Attached procedures are the patient's, not group notes, not locked and not deleted (`409` `not_attachable`). Two signatures (`Signature`, `Signature2`) are two people's (409 `same_signer`): `Openpms-Signer` makes the first, `Openpms-Signer2` the second, the signed-in user where the header is left out. Permissions are the group note's own: `ProcCompleteNote` within its date limit when a completed procedure (or none) is attached, else `ProcDelete`.
 
 Operation: `createProcedureGroupNote` · since 1.0 · permission: `ProcCompleteNote` or `ProcDelete`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Signer` | header | string | `Bearer <access token>` of the person who signs, when it is not the signed-in user: they signed in on this client (`/auth`) and their session is good only for this. Same client, a staff user's session. The signature, the note's user and what follows from who signed are that person's; everything else, permissions on the note included, is the signed-in user's. A token that is not accepted refuses the request with 403 `signer_session` and nothing is saved. An operation that does not take it answers 400 `signer_not_taken`. The token is never logged or stored, and a retry with another signer is a different request. |
+| `Openpms-Signer2` | header | string | The person who makes the second signature, as `Openpms-Signer`. |
 
 Request body (`application/json`): [ProcedureGroupNoteNew](#proceduregroupnotenew)
 
@@ -979,6 +1113,31 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /procedurelogs/InsuranceHistory/Save`
+
+**Save the Insurance History window's dates.**
+
+The dates staff entered, changed or removed for a coverage, by the rows of the code groups marked Show In History. An `Item` without `ProcNum` is a new date: an existing-other procedure of the row's History Proc Code with an insurance history row. One with `ProcNum` moves that existing-other procedure and its insurance history rows to `ProcDate` (`ProcExistingEdit`), or, with `ProcDate` null, deletes it (`ProcDelete`), each within its date limit; `409` `question` `dates_removed` first. Two dates of a row may not be the same (422). Everything is checked before the first write; a procedure that cannot be deleted (`Procedures.Delete`'s reasons) refuses the save. The recalls follow once. Completed procedures are never changed here.
+
+Operation: `saveProcedureInsuranceHistory` · since 1.0 · permission: `InsPlanEdit` or `FamilyModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /procedurelogs/Lock`
 
 **Lock the completed procedures and group notes of some dates.**
@@ -996,6 +1155,31 @@ Request body (`application/json`): object
 | Response | Meaning |
 |---|---|
 | `200` | The result. (application/json: [ProceduresLocked](#procedureslocked)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /procedurelogs/MaintenanceCheck`
+
+**Run one of the program's database maintenance checks that write procedures or procedure codes, as Database Maintenance runs it.**
+
+The checks of the program's Database Maintenance (`DatabaseMaintenances`) whose fixes write procedures, group notes or procedure codes, each the program's own query and fix: `Check` counts what it finds and writes nothing; `Fix` writes the fix and a maintenance log row (`dbmlog`) for each procedure or code, as the program does, under the caller. `Breakdown` lists what is found, for `ProcedurelogLabAttachedToDeletedProc` only; a mode a check does not have is refused (400). `ProcedurelogCodeNumInvalid` and `ProcedurelogFixInvalidToothranges` take `PatNum`, as Database Maintenance's patient mode does; the others refuse it (400). The checks that only report (the program's "Manual fix needed") stay the program's: they read. The answer carries the program's log text with numbers only, never a name. 422 `no_default_provider` when `ProcedurelogWithInvalidProvNum` needs the practice's default provider and there is none.
+
+Operation: `runProceduresMaintenanceCheck` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What the check found or fixed. (application/json: [ProceduresMaintenanceCheckResult](#proceduresmaintenancecheckresult)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -1057,13 +1241,14 @@ Request body (`application/json`): object
 
 **Sign procedures' notes as they are.**
 
-The signed-in user signs the newest note of each procedure (a group note included), in a new note row with the same text. Another person signs with their own session. `Signature` is drawn once for all; a device that encrypts by itself sends one text per procedure (`Signatures`), made with the key text of `getProcedureNoteSignatureKey`. A note that may not be signed is skipped with its reason.
+The signed-in user signs the newest note of each procedure (a group note included), in a new note row with the same text. Another person signs with `Openpms-Signer`. `Signature` is drawn once for all; a device that encrypts by itself sends one text per procedure (`Signatures`), made with the key text of `getProcedureNoteSignatureKey`. A note that may not be signed is skipped with its reason.
 
 Operation: `signProcedureNotes` · since 1.0 · permission: `ProcedureNoteFull` or `ProcedureNoteUser`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Signer` | header | string | `Bearer <access token>` of the person who signs, when it is not the signed-in user: they signed in on this client (`/auth`) and their session is good only for this. Same client, a staff user's session. The signature, the note's user and what follows from who signed are that person's; everything else, permissions on the note included, is the signed-in user's. A token that is not accepted refuses the request with 403 `signer_session` and nothing is saved. An operation that does not take it answers 400 `signer_not_taken`. The token is never logged or stored, and a retry with another signer is a different request. |
 
 Request body (`application/json`): object
 
@@ -1170,6 +1355,58 @@ Operation: `deleteProcedure` · since 1.0 · permission: `ProcDelete` or `ProcCo
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `POST /procedurelogs/{ProcNum}/AppendSignatureKey`
+
+**Get the text a device encrypts the signature of an added note with.**
+
+Before `saveProcedureNote` with `AppendNote` and `DeviceSignature`: the locked note with the text added as it will be stored, and the text its signature is bound to. Nothing is written. When the note changed since (`ProcNoteNum`), the save asks for a new signature (409 `signature_stale`).
+
+Operation: `getAppendedNoteSignatureKey` · since 1.0 · permission: `ProcedureNoteFull` or `ProcedureNoteUser`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ProcNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /procedurelogs/{ProcNum}/AttachLab`
+
+**Attach one or two lab procedures to a procedure (Canada).**
+
+As the chart's Attach Lab Fee: each lab procedure (`IsCanadianLab` on its code) gets this procedure as its `ProcNumLab`, also when it was another's, and this procedure's estimates are computed again. A lab on a claim is left as it is, and `Warnings` says so. `409` `on_claim` when this procedure is on a claim already; `409` `not_regular` when it is a lab itself; `409` `not_lab` when one of `ProcNums` is not; `409` `too_many_labs` when it would have more than two.
+
+Operation: `attachProcedureLab` · since 1.0 · permission: `ChartModule` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ProcNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The lab procedures that were attached. (application/json: [ProceduresWritten](#procedureswritten)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /procedurelogs/{ProcNum}/Attachments`
 
 **Say what attachments and narrative the payers need for a procedure, and what is chosen.**
@@ -1270,11 +1507,56 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /procedurelogs/{ProcNum}/DetachLab`
+
+**Detach a lab procedure from its procedure (Canada).**
+
+As the chart's Detach Lab Fee, for the lab procedure: its `ProcNumLab` becomes 0, and the estimates of the procedure it was on are computed again, unless that one is on a claim. `409` `not_attached` when it is on none; `409` `on_claim` when the lab is on a claim already.
+
+Operation: `detachProcedureLab` · since 1.0 · permission: `ChartModule` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ProcNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [Procedure](#procedure)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /procedurelogs/{ProcNum}/EditData`
+
+**Get what Edit Procedure shows beside the procedure, in one read.**
+
+The rows Edit Procedure loads when it opens: the patient's coverage with the family's subscriptions, the procedure's insurance estimates and the claims they are on, its payments, adjustments and referrals, and its ortho case link. The procedure itself is `getProcedure`, its group notes `listProcedureGroupNotes`, and its estimates for values not saved yet `previewClaimEstimates`. It reads only: a patient plan whose subscription is missing is answered as stored.
+
+Operation: `getProcedureEditData` · since 1.0 · permission: `ChartModule` or `TPModule` or `AccountModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ProcNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ProcedureEditData](#procedureeditdata)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /procedurelogs/{ProcNum}/GroupNote`
 
 **Save a group note's text, members, date, provider and signatures, or lock it.**
 
-Only the fields sent change; what the user did not touch is left out. A changed text or signature adds a note row (notes are never overwritten), and a changed text, date or set of procedures clears the signatures not made again here. The note needs `ProcCompleteNote` (a completed procedure, or none, attached) or `ProcDelete`; the date, the provider and the procedures `ProcCompleteEdit` or `ProcDelete`, for the group note as it was and as it will be; a note another user signed `GroupNoteEditSigned`. `409` `question` `note_merge` when a newer note was written than `ProcNoteNumSeen`, and `signature_cleared` when someone else's signature goes. A locked group note is only added to (`saveProcedureNote` with `AppendNote`) or invalidated.
+Only the fields sent change; what the user did not touch is left out. A changed text or signature adds a note row (notes are never overwritten), and a changed text, date or set of procedures clears the signatures not made again here. The note needs `ProcCompleteNote` (a completed procedure, or none, attached) or `ProcDelete`; the date, the provider and the procedures `ProcCompleteEdit` or `ProcDelete`, for the group note as it was and as it will be; a note another user signed `GroupNoteEditSigned`. `Openpms-Signer` makes the first signature and `Openpms-Signer2` the second, the signed-in user where the header is left out; two people's (409 `same_signer`). `409` `question` `note_merge` when a newer note was written than `ProcNoteNumSeen`, and `signature_cleared` when someone else's signature goes. A locked group note is only added to (`saveProcedureNote` with `AppendNote`) or invalidated.
 
 Operation: `updateProcedureGroupNote` · since 1.0 · permission: `ProcCompleteNote` or `ProcDelete` or `ProcCompleteEdit`
 
@@ -1282,6 +1564,8 @@ Operation: `updateProcedureGroupNote` · since 1.0 · permission: `ProcCompleteN
 |---|---|---|---|
 | `ProcNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Signer` | header | string | `Bearer <access token>` of the person who signs, when it is not the signed-in user: they signed in on this client (`/auth`) and their session is good only for this. Same client, a staff user's session. The signature, the note's user and what follows from who signed are that person's; everything else, permissions on the note included, is the signed-in user's. A token that is not accepted refuses the request with 403 `signer_session` and nothing is saved. An operation that does not take it answers 400 `signer_not_taken`. The token is never logged or stored, and a retry with another signer is a different request. |
+| `Openpms-Signer2` | header | string | The person who makes the second signature, as `Openpms-Signer`. |
 
 Request body (`application/json`): [ProcedureGroupNoteSave](#proceduregroupnotesave)
 
@@ -1350,7 +1634,7 @@ Operation: `invalidateProcedure` · since 1.0 · permission: `ProcCompleteStatus
 
 **Save a procedure's note, or add to a locked one.**
 
-Writes the text as a new note row by the user; earlier rows are the history. The text as it is already saves nothing (`Saved` false). Both signatures are cleared by a changed text; `409` `question` `signature_cleared` when one is another user's, answered with `ConfirmSignaturesCleared`. When a newer note was written than `ProcNoteNumSeen`, `409` `question` `note_merge` names it (`ProcNoteNum`), answered with `MergeChoice` and `ProcNoteNumMerged`; a practice that joins such notes by itself is not asked. A locked note takes only `AppendNote`: the text is added under a line with the time and the user's name. Besides a note permission (editing another user's signed note needs `ProcedureNoteFull`), a completed procedure's note needs `ProcCompleteNote` and existing work's `ProcExistingEdit`, each within its date limit; a group note's its own permissions (`createProcedureGroupNote`).
+Writes the text as a new note row by the user; earlier rows are the history. The text as it is already saves nothing (`Saved` false). Both signatures are cleared by a changed text; `409` `question` `signature_cleared` when one is another user's, answered with `ConfirmSignaturesCleared`. When a newer note was written than `ProcNoteNumSeen`, `409` `question` `note_merge` names it (`ProcNoteNum`), answered with `MergeChoice` and `ProcNoteNumMerged`; a practice that joins such notes by itself is not asked. A locked note takes only `AppendNote`: the text is added under a line with the time and the user's name. Text added is signed as it is saved: drawn (`Signature`), or by a device or the practice's digital signature (`DeviceSignature`), made with the key text of `getAppendedNoteSignatureKey` and sent with its `AppendedAt` and `ProcNoteNumSeen`. The person signed in adds it: `Openpms-Signer` with `AppendNote` is 400. Besides a note permission (editing another user's signed note needs `ProcedureNoteFull`), a completed procedure's note needs `ProcCompleteNote` and existing work's `ProcExistingEdit`, each within its date limit; a group note's its own permissions (`createProcedureGroupNote`).
 
 Operation: `saveProcedureNote` · since 1.0 · permission: `ProcedureNoteFull` or `ProcedureNoteUser`
 
@@ -1358,6 +1642,7 @@ Operation: `saveProcedureNote` · since 1.0 · permission: `ProcedureNoteFull` o
 |---|---|---|---|
 | `ProcNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Signer` | header | string | `Bearer <access token>` of the person who signs, when it is not the signed-in user: they signed in on this client (`/auth`) and their session is good only for this. Same client, a staff user's session. The signature, the note's user and what follows from who signed are that person's; everything else, permissions on the note included, is the signed-in user's. A token that is not accepted refuses the request with 403 `signer_session` and nothing is saved. An operation that does not take it answers 400 `signer_not_taken`. The token is never logged or stored, and a retry with another signer is a different request. |
 
 Request body (`application/json`): object
 
@@ -1376,7 +1661,7 @@ Request body (`application/json`): object
 
 **Save a procedure as the Edit Procedure window does.**
 
-Changes the fields sent in `Procedure`, with everything that goes with them, in one call: the claim procedures' provider, clinic and date, the payment splits' and adjustments' provider, the ortho case, the discount, sales tax and payment plan credits of a completion, the visit's group note, the tooth of an extraction, the first visit, the note with its signature, the insurance estimates, the recalls, the appointments' descriptions and the security log. Every check comes before the first write. What the window asks is asked with `409` `question`, one at a time, and answered in `Answers`: `drug_quantity`, `prosthesis_date`, `split_provider`, `adjustment_provider`, `adjustments_deleted`, `provider_fee` and `auto_code` (with `CodeNum`, the code suggested; with the practice's setting to require it, No is refused). A No to any but `provider_fee` and `auto_code` saves nothing (`409` `cancelled`). `note_merge` and `signature_cleared` are answered as in `saveProcedureNote`. A procedure completed here, or entered as completed in this window (`createProcedures` with `Edited`), dates the patient's first visit on its own `ProcDate`, unless the patient has another completed procedure or a first visit more than a week ago; `D9986` and `D9987` never do. An entry of the chart (`createProcedures`, `createProcedure`) dates it today. Permissions follow the fields changed: a completed procedure needs `ProcCompleteEdit`, `ProcCompleteStatusEdit`, `ProcCompleteNote` or `ProcCompleteEditMisc`, existing work `ProcExistingEdit`, each within its date limit; a completion `ProcComplCreate`; a fee typed on a planned procedure `ProcTPEditFee`; a discount `AdjustmentCreate` and the treatment plan discount's adjustment type; the code, date, provider, fee or status of one on a sent claim `ClaimSentEdit` or `PreAuthSentEdit`.
+Changes the fields sent in `Procedure`, with everything that goes with them, in one call: the claim procedures' provider, clinic and date, the payment splits' and adjustments' provider, the ortho case, the discount, sales tax and payment plan credits of a completion, the visit's group note, the tooth of an extraction, the first visit, the note with its signature, the insurance estimates, the recalls, the appointments' descriptions and the security log. Every check comes before the first write. What the window asks is asked with `409` `question`, one at a time, and answered in `Answers`: `drug_quantity`, `prosthesis_date`, `split_provider`, `adjustment_provider`, `adjustments_deleted`, `provider_fee` and `auto_code` (with `CodeNum`, the code suggested; with the practice's setting to require it, No is refused). A No to any but `provider_fee` and `auto_code` saves nothing (`409` `cancelled`). `note_merge` and `signature_cleared` are answered as in `saveProcedureNote`. A procedure completed here, or entered as completed in this window (`createProcedures` with `Edited`), dates the patient's first visit on its own `ProcDate`, unless the patient has another completed procedure or a first visit more than a week ago; `D9986` and `D9987` never do. An entry of the chart (`createProcedures`, `createProcedure`) dates it today. Permissions follow the fields changed: a completed procedure needs `ProcCompleteEdit`, `ProcCompleteStatusEdit`, `ProcCompleteNote` or `ProcCompleteEditMisc`, existing work `ProcExistingEdit`, each within its date limit; a completion `ProcComplCreate`; a fee typed on a planned procedure `ProcTPEditFee`; a discount `AdjustmentCreate` and the treatment plan discount's adjustment type; the code, date, provider, fee or status of one on a sent claim `ClaimSentEdit` or `PreAuthSentEdit`. Another person signs with `Openpms-Signer` (Change User): the note is theirs and signed as theirs, and a signer who enters orders in the computer marks the procedure (`IsCpoe`). `IsLocked` locks it with the save (Lock).
 
 Operation: `saveProcedure` · since 1.0 · permission: `ChartModule` or `TPModule` or `AppointmentsModule` or `AccountModule` · billing write (see the proposal, section 8)
 
@@ -1384,6 +1669,7 @@ Operation: `saveProcedure` · since 1.0 · permission: `ChartModule` or `TPModul
 |---|---|---|---|
 | `ProcNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Signer` | header | string | `Bearer <access token>` of the person who signs, when it is not the signed-in user: they signed in on this client (`/auth`) and their session is good only for this. Same client, a staff user's session. The signature, the note's user and what follows from who signed are that person's; everything else, permissions on the note included, is the signed-in user's. A token that is not accepted refuses the request with 403 `signer_session` and nothing is saved. An operation that does not take it answers 400 `signer_not_taken`. The token is never logged or stored, and a retry with another signer is a different request. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -1404,7 +1690,7 @@ Request body (`application/json`): object
 
 **Get the text a device encrypts a note's signature with.**
 
-For a signature device that encrypts by itself: the text the signature of the procedure's newest note is bound to, for the signed-in user. A signature drawn in a client needs no key (`signProcedureNotes`).
+For a signature device that encrypts by itself: the text the signature of the procedure's newest note is bound to, for the signed-in user or the `Openpms-Signer`. A signature drawn in a client needs no key (`signProcedureNotes`).
 
 Operation: `getProcedureNoteSignatureKey` · since 1.0 · permission: `ProcedureNoteFull` or `ProcedureNoteUser`
 
@@ -1412,6 +1698,7 @@ Operation: `getProcedureNoteSignatureKey` · since 1.0 · permission: `Procedure
 |---|---|---|---|
 | `ProcNum` | path | integer (int64) | **required** ·  |
 | `Box` | query | integer | 2: the second signature of a group note. |
+| `Openpms-Signer` | header | string | `Bearer <access token>` of the person who signs, when it is not the signed-in user: they signed in on this client (`/auth`) and their session is good only for this. Same client, a staff user's session. The signature, the note's user and what follows from who signed are that person's; everything else, permissions on the note included, is the signed-in user's. A token that is not accepted refuses the request with 403 `signer_session` and nothing is saved. An operation that does not take it answers 400 `signer_not_taken`. The token is never logged or stored, and a retry with another signer is a different request. |
 
 | Response | Meaning |
 |---|---|
@@ -2280,6 +2567,25 @@ One of the procedure code groups in `replaceCodeGroups`: every field it writes, 
 | `HistProcCode` | string | **required** · Added in Open Dental 26.1: the single procedure code used when insurance history is entered for this code group (ProcCodes may list several) |
 | `IsPerioFourQuads` | boolean | **required** · Added in Open Dental 26.1: whether this code group shows four times in the Insurance History window, once per quadrant (perio codes) |
 
+### HealthImportResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `Allergies` | array of [HealthImportDone](#healthimportdone) | **required** · One for each item sent, in its order. |
+| `Problems` | array of [HealthImportDone](#healthimportdone) | **required** · One for each item sent, in its order. |
+| `Medications` | array of [HealthImportDone](#healthimportdone) | **required** · One for each item sent, in its order. |
+| `VitalsignNum` | integer (int64), or null | The vital signs added. |
+| `VitalsAlreadyThere` | boolean | **required** · The same vital signs were on file already. |
+| `Changes` | array of string | **required** · What changed, in the program's words. |
+| `NotImported` | array of string | **required** · What was left out, in the program's words. |
+
+### HealthImportDone
+
+| Field | Type | Notes |
+|---|---|---|
+| `Result` | one of `Added`, `Stopped`, `Reactivated`, `NoteSet`, `Updated`, `AlreadyThere`, `LeftOut` | **required** |
+| `Key` | integer (int64), or null | The patient's row. |
+
 ### NextLink
 
 The URL of the next page, or null on the last page.
@@ -2291,21 +2597,10 @@ One perio exam for one patient on one date. Has lots of periomeasures attached t
 | Field | Type | Notes |
 |---|---|---|
 | `PerioExamNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `ExamDate` | string (date), or null |  |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `DateTMeasureEdit` | string (date-time), or null | read-only · Date and time PerioExam was created or modified, including the associated PerioMeasure rows |
-| `Note` | string | Note box for exam based notes |
-
-### PerioExamCreate
-
-Fields for a new PerioExam.
-
-| Field | Type | Notes |
-|---|---|---|
-| `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
-| `ExamDate` | string (date), or null |  |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `Note` | string | Note box for exam based notes |
 
 ### PerioExamList
@@ -2316,16 +2611,46 @@ Fields for a new PerioExam.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### PerioExamNew
+
+All of: [PerioExamCreate](#perioexamcreate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Kind` | one of `New`, `Default`, `Copy` |  |
+| `CopyFrom` | integer (int64), or null | With `Kind` `Copy`, the exam to copy, one of the same patient; left out, the patient's last one. |
+| `SkippedTeeth` | array of integer, or null | The skipped teeth, in place of those the program works out. |
+| `Measures` | array of [PerioReading](#perioreading) | Readings to store; only with `Kind` `New`. |
+
+### PerioExamCreate
+
+Fields for a new PerioExam.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `ExamDate` | string (date), or null |  |
+| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
+| `Note` | string | Note box for exam based notes |
+
 ### PerioExamUpdate
 
 The PerioExam fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `ExamDate` | string (date), or null |  |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `Note` | string | Note box for exam based notes |
+
+### PerioExamWhole
+
+All of: [PerioExam](#perioexam), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Measures` | array of [PerioReading](#perioreading) | **required** · Its readings, by kind and tooth. |
+| `SkippedTeeth` | array of integer | **required** · The teeth skipped, in order. |
 
 ### PerioMeasure
 
@@ -2385,6 +2710,22 @@ The PerioMeasure fields to change; fields left out keep their value.
 | `MLvalue` | integer (int32) |  |
 | `Lvalue` | integer (int32) |  |
 | `DLvalue` | integer (int32) |  |
+
+### PerioReading
+
+One kind of measurement of one tooth, in the numbers the program stores: -1 is not measured; a gingival margin above the enamel (hyperplasia) is 100 plus the millimetres (104 is -4); `BleedSupPlaqCalc` adds 1 for bleeding, 2 for suppuration, 4 for plaque and 8 for calculus. `Mobility` uses `ToothValue`, the others the six sites. A value left out is -1.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SequenceType` | [PerioReadingKind](enums.md#perioreadingkind) | **required** |
+| `IntTooth` | integer | **required** |
+| `ToothValue` | integer |  |
+| `MBvalue` | integer | Mesial buccal. |
+| `Bvalue` | integer | Buccal. |
+| `DBvalue` | integer | Distal buccal. |
+| `MLvalue` | integer | Mesial lingual. |
+| `Lvalue` | integer | Lingual. |
+| `DLvalue` | integer | Distal lingual. |
 
 ### ProcNote
 
@@ -2852,6 +3193,429 @@ The ProcedureCode fields to change; fields left out keep their value.
 | `AreaAlsoToothRange` | boolean | This is an adjunct to TreatArea. If Quad or Arch, then this allows users to also specify a tooth or tooth range. Required by some insurance |
 | `DiagnosticCodes` | string | Text to store up to 4 ICD-10 codes. Codes are comma-separated with no whitespace. Used to set the default DiagnosticCode, DiagnosticCode2, DiagnosticCode3, and DiagnosticCode4 fields for new procedures linked to the procedure code. When this field is not empty or null, it will override the ICD9DefaultForNewProcs preference. Example: M26.31,K08.401,K02.51 |
 
+### ProcedureEditData
+
+The rows Edit Procedure shows beside the procedure.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProcNum` | integer (int64) | **required** |
+| `PatNum` | integer (int64) | **required** |
+| `PatPlans` | array of [PatPlan](#patplan) | **required** · The patient's plans, by `Ordinal`. |
+| `InsSubs` | array of [InsSub](#inssub) | **required** · Every subscription a member of the family holds or is covered by, by effective date. |
+| `InsPlans` | array of [InsPlan](#insplan) | **required** · The plans of those subscriptions. |
+| `Benefits` | array of [Benefit](#benefit) | **required** · The benefits of the patient's plans. |
+| `ClaimProcs` | array of [ClaimProc](#claimproc) | **required** · The procedure's estimates and claim rows. |
+| `Claims` | array of [Claim](#claim) | **required** · The claims and pre-authorizations the procedure is on, by date of service. |
+| `PaySplits` | array of [PaySplit](#paysplit) | **required** · The patient payments' splits on the procedure. |
+| `Payments` | array of [Payment](#payment) | **required** · The payments of those splits. |
+| `Adjustments` | array of [Adjustment](#adjustment) | **required** · The procedure's adjustments, by date. |
+| `RefAttaches` | array of [RefAttach](#refattach) | **required** · The referrals attached to the procedure, in their order. |
+| `OrthoProcLink` | [OrthoProcLink](#orthoproclink) or null | **required** · The procedure's link to an ortho case, or null. |
+
+### Adjustment
+
+An adjustment in the patient account. Usually, adjustments are very simple, just being assigned to one patient and provider. But they can also be attached to a procedure to represent a discount on that procedure. Attaching adjustments to procedures is not automated, so it is not very common.
+
+| Field | Type | Notes |
+|---|---|---|
+| `AdjNum` | integer (int64) | read-only · Primary key |
+| `AdjDate` | string (date), or null | The date that the adjustment shows in the patient account |
+| `AdjAmt` | number, money | Amount of adjustment. Can be pos or neg |
+| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
+| `AdjType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
+| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
+| `AdjNote` | string | Note for this adjustment |
+| `ProcDate` | string (date), or null | Procedure date. Not when the adjustment was entered |
+| `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum. Only used if attached to a procedure. Otherwise, 0 |
+| `DateEntry` | string (date), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
+| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
+| `StatementNum` | integer (int64), or null | refers to `statement.StatementNum` · FK to statement.StatementNum. Only used when the statement in an invoice |
+| `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. Set to the user logged in when the row was inserted at SecDateEntry date and time |
+| `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
+| `TaxTransID` | integer (int64) | (Deprecated) Holds the Avalara transaction ID associated with this adjustment so that we can track reported adjustments. Not editable in the UI |
+
+### Benefit
+
+Corresponds to the benefit table in the database which replaces the old covpat table. A benefit is usually a percentage, deductible, limitation, max, or similar. Each row represents a single benefit. A benefit can have a value in EITHER PlanNum OR PatPlanNum. If it is for a PlanNum, the most common, then the benefit is attached to an insurance plan. If it is for a PatPlanNum, then it overrides the plan benefit, usually a percentage, for a single patient. Benefits we can't handle yet include posterior composites, COB duplication, amounts used, in/out of plan network, authorization required, missing tooth exclusion, and any date related limitations like waiting periods. Here are examples of typical usage which parallel X12 usage. Example fields shown in this order: CovCat, ProcCode(- indicates blank), BenefitType, Percent, MonetaryAmt, TimePeriod, QuantityQualifier, Quantity, CoverageLevel Annual Max Indiv $1000: None/General,-,Limitations,-1,1000,CalendarYear,None,0,Individual Restorative 80%: Restorative,-,CoInsurance,80,-1,CalendarYear,None,0,None $50 deductible: None/General,-,Deductible,-1,50,CalendarYear,None,0,Individual Deductible waived on preventive: Preventive,-,Deductible,-1,0,CalendarYear,None,0,Individual 1 pano every 5 years: None,D0330,Limitations,-1,-1,Years?,Years,5,None 2 exams per year: Preventive(or Diagnostic),-,Limitations,-1,-1,BenefitYear,NumberOfServices,2,None Fluoride limit 18yo: None, D1204, Limitations, -1, -1, CalendarYear/None, AgeLimit, 18,None (might require a second identical entry for D1205) 4BW every 6 months: None, D0274, Limitations, -1, -1, None, Months, 6,None. The text above might be difficult to read. We are trying to improve the white spacing.
+
+| Field | Type | Notes |
+|---|---|---|
+| `BenefitNum` | integer (int64) | read-only · Primary key |
+| `PlanNum` | integer (int64), or null | set on create only · refers to `insplan.PlanNum` · FK to insplan.PlanNum. Most benefits should be attached using PlanNum. The exception would be if each patient has a different percentage. If PlanNum is used, then PatPlanNum should be 0 |
+| `PatPlanNum` | integer (int64), or null | set on create only · refers to `patplan.PatPlanNum` · FK to patplan.PatPlanNum. It is rare to attach benefits this way. Usually only used to override percentages for patients. In this case, PlanNum should be 0 |
+| `CovCatNum` | integer (int64), or null | refers to `covcat.CovCatNum` · FK to covcat.CovCatNum. Corresponds to X12 EB03- Service Type code. Situational, so it can be 0. Will probably be 0 for general deductible and annual max. There are very specific categories covered by X12. Users should set their InsCovCats to the defaults we provide |
+| `BenefitType` | [InsBenefitType](enums.md#insbenefittype) | Corresponds to X12 EB01. Examples: 0=ActiveCoverage, 1=CoInsurance, 2=Deductible, 3=CoPayment, 4=Exclusions, 5=Limitations. ActiveCoverage doesn't really provide meaningful information |
+| `Percent` | integer (int32) | Only used if BenefitType=CoInsurance. Valid values are 0 to 100. -1 indicates empty, which is almost always true if not CoInsurance. The percentage that insurance will pay on the procedure. Note that benefits coming from carriers are usually backwards, indicating the percentage that the patient is responsible for |
+| `MonetaryAmt` | number, money | Used for CoPayment, Limitations, and Deductible. -1 indicates empty |
+| `TimePeriod` | [BenefitTimePeriod](enums.md#benefittimeperiod) | Corresponds to X12 EB06, Time Period Qualifier. Examples: 0=None,1=ServiceYear,2=CalendarYear,3=Lifetime,4=Years. Might add Visit and Remaining |
+| `QuantityQualifier` | [BenefitQuantity](enums.md#benefitquantity) | Corresponds to X12 EB09. Not used very much. Examples: 0=None,1=NumberOfServices,2=AgeLimit,3=Visits,4=Years,5=Months |
+| `Quantity` | integer (int32) | Corresponds to X12 EB10. Qualify the quantity using QuantityQualifier |
+| `CodeNum` | integer (int64), or null | refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum. Typical uses include fluoride, sealants, etc. If a specific code is used here, then the CovCat should be None |
+| `CoverageLevel` | [BenefitCoverageLevel](enums.md#benefitcoveragelevel) | Corresponds to X12 EB02. None, Individual, or Family. Individual and Family are commonly used for deductibles and maximums. None is commonly used for percentages and copays |
+| `SecDateTEntry` | string (date-time), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
+| `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed |
+| `CodeGroupNum` | integer (int64), or null | refers to `codegroup.CodeGroupNum` · FK to codegroup.CodeGroupNum The group of procedure codes that apply to this frequency limitation benefit |
+| `TreatArea` | [TreatmentArea](enums.md#treatmentarea) | Only for frequency limitations, ignored for all other benefits. Enforced by the UI. Example 3 fillings per year [mouth]. Tests: 140 through 147. 0 means default |
+| `ToothRange` | string | Added in Open Dental 25.3: comma-separated tooth numbers this benefit row is limited to. Empty for benefits that apply to every tooth. The column is nullable (varchar(255) DEFAULT NULL), which loads as an empty string |
+
+### Claim
+
+The claim table holds information about individual claims. Each row represents one claim.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClaimNum` | integer (int64) | read-only · Primary key |
+| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. Must always match claimProc.PatNum |
+| `DateService` | string (date), or null | Usually the same date as the procedures, but it can be changed if you wish |
+| `DateSent` | string (date), or null | Usually the date it was created. It might be sent a few days later if you don't send your e-claims every day |
+| `ClaimStatus` | string | Single char: U,H,W,P,S,R, or I. U=Unsent, H=Hold until pri received, W=Waiting in queue, S=Sent, R=Received, I=Hold for In Process. A(adj) is no longer used. P(prob sent) is no longer used |
+| `DateReceived` | string (date), or null | Date the claim was received |
+| `PlanNum` | integer (int64), or null | refers to `insplan.PlanNum` · FK to insplan.PlanNum. Every claim is attached to one plan |
+| `ProvTreat` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Treating provider for dental claims. For institutional claims, this is called the attending provider |
+| `ClaimFee` | number, money | read-only · Total fee of claim |
+| `InsPayEst` | number, money | read-only · Amount insurance is estimated to pay on this claim |
+| `InsPayAmt` | number, money | read-only · Amount insurance actually paid |
+| `DedApplied` | number | read-only · Deductible applied to this claim |
+| `PreAuthString` | string | The predetermination of benefits number received from ins. In X12, REF G3 |
+| `IsProsthesis` | string | Single char for No, Initial, or Replacement |
+| `PriorDate` | string (date), or null | Date prior prosthesis was placed. Note that this is only for paper claims. E-claims have a date field on each individual procedure |
+| `ReasonUnderPaid` | string | Note for patient for why insurance didn't pay as expected |
+| `ClaimNote` | string | Note to be sent to insurance. Max 400 char. E-claims also have notes on each procedure |
+| `ClaimType` | string | "P"=primary, "S"=secondary, "PreAuth"=preauth, "Other"=other, "Cap"=capitation. Not allowed to be blank. Might need to add "Med"=medical claim |
+| `ProvBill` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Billing provider. Assignment can be automated from the setup section |
+| `ReferringProv` | integer (int64), or null | refers to `referral.ReferralNum` · FK to referral.ReferralNum |
+| `RefNumString` | string | Referral number for this claim |
+| `PlaceService` | [PlaceOfService](enums.md#placeofservice) |  |
+| `AccidentRelated` | string | blank or A=Auto, E=Employment, O=Other |
+| `AccidentDate` | string (date), or null | Date of accident, if applicable. Canada only |
+| `AccidentST` | string | Accident state |
+| `EmployRelated` | [YN](enums.md#yn) |  |
+| `IsOrtho` | boolean | True if is ortho |
+| `OrthoRemainM` | integer (int32) | Remaining months of ortho. Valid values are 1-36, although we allow greater than or equal to 0 |
+| `OrthoDate` | string (date), or null | Date ortho appliance placed |
+| `PatRelat` | [Relat](enums.md#relat) | Relationship to subscriber. The relationship is copied from InsPlan when the claim is created. It might need to be changed in both places |
+| `PlanNum2` | integer (int64), or null | refers to `insplan.PlanNum` · FK to insplan.PlanNum. Other coverage plan number. 0 if none. This provides the user with total control over what other coverage shows. This obviously limits the coverage on a single claim to two insurance companies |
+| `PatRelat2` | [Relat](enums.md#relat) | The relationship to the subscriber for other coverage on this claim |
+| `WriteOff` | number, money | read-only · Sum of ClaimProc.Writeoff for this claim |
+| `Radiographs` | integer (int32) | The number of x-rays enclosed |
+| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0 if no clinic. Since one claim cannot have procs from multiple clinics, the clinicNum is set when creating the claim and then cannot be changed. The claim would have to be deleted and recreated. Otherwise, if changing at the claim level, a feature would have to be added that synched all procs, claimprocs, and probably some other tables |
+| `ClaimForm` | integer (int64), or null | refers to `claimform.ClaimFormNum` · FK to claimform.ClaimFormNum. 0 if not assigned to use the claimform for the insplan |
+| `AttachedFlags` | string | A comma-delimited set of flag keywords. Can have one or more of the following: EoB,Note,Perio,Misc,Unsup. Must also contain one of these: Mail or Elect |
+| `AttachmentID` | string | Example: NEA#1234567 or dxc123456789. If present, and if the claim note does not already start with this Id, then it will be prepended to the claim note for both e-claims and mail. If using e-claims, this same ID will be used for all PWK segements |
+| `CanadianMaterialsForwarded` | string | A08. Any combination of E(email), C(correspondence), M(models), X(x-rays), and I(images). So up to 5 char. Gets converted to a single char A-Z for e-claims |
+| `CanadianReferralProviderNum` | string | B05. Optional. The 9-digit CDA number of the referring provider, or identifier of referring party up to 10 characters in length |
+| `CanadianReferralReason` | integer (int32) | B06. A number 0(none) through 13 |
+| `CanadianIsInitialLower` | string | F18. Y, N, or X(not a lower denture, crown, or bridge) |
+| `CanadianDateInitialLower` | string (date), or null | F19. Mandatory if F18 is N |
+| `CanadianMandProsthMaterial` | integer (int32) | F21. If crown, not required. If denture or bridge, required if F18 is N. Single digit number code, 0-6. We added type 7, which is crown |
+| `CanadianIsInitialUpper` | string | F15. Y, N, or X(not an upper denture, crown, or bridge) |
+| `CanadianDateInitialUpper` | string (date), or null | F04. Mandatory if F15 is N |
+| `CanadianMaxProsthMaterial` | integer (int32) | F20. If crown, not required. If denture or bridge, required if F15 is N. 0 indicates empty response. Single digit number code, 1-6. We added type 7, which is crown |
+| `InsSubNum` | integer (int64), or null | refers to `inssub.InsSubNum` · FK to inssub.InsSubNum |
+| `InsSubNum2` | integer (int64), or null | refers to `inssub.InsSubNum` · FK to inssub.InsSubNum. The fk to the 'Other' insurance subscriber. For a primary claim, this will be the secondary insurance subscriber. For a secondary claim, this will be primary insurance subscriber |
+| `CanadaTransRefNum` | string | G01 assigned by carrier/network and returned in acks. Used for claim reversal. For Claim Acknowledgements, this can sometimes be a series of spaces, which means the number is effectively empty. This happens when the Claim Acknowledgement is forwarded to the carrier as part of a batch |
+| `CanadaEstTreatStartDate` | string (date), or null | F37 Used for predeterminations |
+| `CanadaInitialPayment` | number, money | F28 Used for predeterminations |
+| `CanadaPaymentMode` | integer (int32) | F29 Used for predeterminations |
+| `CanadaTreatDuration` | integer (int32) | F30 Used for predeterminations |
+| `CanadaNumAnticipatedPayments` | integer (int32) | F31 Used for predeterminations |
+| `CanadaAnticipatedPayAmount` | number, money | F32 Used for predeterminations |
+| `PriorAuthorizationNumber` | string | This is NOT the predetermination of benefits number. In X12, this is REF G1 |
+| `SpecialProgramCode` | [EnumClaimSpecialProgram](enums.md#enumclaimspecialprogram) | This is used to track EPSDT |
+| `UniformBillType` | string | A three digit number used on 837I. Aka Bill Code. UBO4 4. Examples: 321,823,131,652. The third digit is claim frequency code. If this is used, then our CorrectionType should be 0=original |
+| `MedType` | [EnumClaimMedType](enums.md#enumclaimmedtype) | 0=Dental, 1=Medical, 2=Institutional |
+| `AdmissionTypeCode` | string | Used for inst claims. Single digit. X12 2300 CL101. UB04 14. Should only be required for IP, but X12 clearly states required for all |
+| `AdmissionSourceCode` | string | Used for inst claims. Single char. X12 2300 CL102. UB04 15. Should only be required for IP, but X12 clearly states required for all |
+| `PatientStatusCode` | string | Used for inst claims. Two digit. X12 2300 CL103. UB04 17. Should only be required for IP, but X12 clearly states required for all |
+| `CustomTracking` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Most users will leave this blank. Some offices may set up tracking statuses such as 'review', 'hold', 'riskmanage', etc |
+| `DateResent` | string (date), or null | Used for historical purposes only, not sent electronically. Automatically set when CorrectionType is original and the claim is resent |
+| `CorrectionType` | [ClaimCorrectionType](enums.md#claimcorrectiontype) | read-only · X12 CLM05-3. Usually set to original, but can be used to resubmit claims. Also used in 1500 Medical Claim Form field 22 |
+| `ClaimIdentifier` | string | read-only · X12 CLM01. Semi-unique identifier for the claim within the current database. Defaults to PatNum/ClaimNum, but can be edited by user, and is often modified by the clearinghouse to ensure uniqueness on their end. This also set for PreAuth claims. The ClaimIdentifier for a PreAuth will probably not match the ClaimIdentifier for a regular claim, which makes ERA claim matching more straight forward for both PreAuths and regular claims |
+| `OrigRefNum` | string | read-only · X12 2300 REF (F8). Used when resending claims to refer to the original claim. The user must type this value in after reading it from the original claim response report |
+| `ProvOrderOverride` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Ordering provider override. Goes hand-in-hand with OrderingReferralNum. Medical eclaims only. Defaults to zero |
+| `OrthoTotalM` | integer (int32) | Total estimated months of ortho. Valid values are 1-36, although we allow greater than or equal to 0 |
+| `ShareOfCost` | number, money | Sum of all amounts paid specifically to this claim by the patient or family. Goes out in X12 4010/5010 loop 2300 AMT segment if greater than zero. Default value is 0, thus will not go out by default unless the user enters a value. This field was added for Denti-Cal certification, but can go out for any clearinghouse |
+| `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. Set to the user logged in when the row was inserted at SecDateEntry date and time |
+| `SecDateEntry` | string (date), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
+| `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
+| `OrderingReferralNum` | integer (int64), or null | refers to `referral.ReferralNum` · FK to referral.ReferralNum. Goes hand-in-hand with ProvOrderOverride. Medical eclaims only. Defaults to zero. If set, and the ProvOrderOverride is not set, then this referral will go out at the ordering provider on medical e-claims |
+| `DateSentOrig` | string (date), or null | The original date the claim was sent |
+| `DateIllnessInjuryPreg` | string (date), or null | Date of Current Illness, Injury, or Pregnancy (LMP). (LMP = Last Menstrual Period) For use in 1500 Medical Claim Form box 14. Identifies the first date of onset of illness, the actual date of injury, or the LMP for pregnancy |
+| `DateIllnessInjuryPregQualifier` | [DateIllnessInjuryPregQualifier](enums.md#dateillnessinjurypregqualifier) | 3 digit code used in 1500 Medical Claim Form, 'Qual' box of field 14. Valid values are 431 or 484 |
+| `DateOther` | string (date), or null | Another date related to the patient's condition or treatment. For use in 1500 Medical Claim Form box 15 |
+| `DateOtherQualifier` | [DateOtherQualifier](enums.md#dateotherqualifier) | 3 digit code used in 1500 Medical Claim Form, 'Qual' box of field 15. Valid values are 090, 091, 304, 439, 444, 453,454, 455, and 471 |
+| `IsOutsideLab` | boolean | Used in 1500 Medical Claim Form field 20. Place an 'X' the 'Yes' if true and the 'No' if false |
+| `Narrative` | string | A note that pertains to all attachments on the claim. Currently only applies to DentalXChange, but could be expanded. 2000 character limit put in place by DentalXChange |
+| `SeatHold` | [ClaimSeatHold](#claimseathold) or null | read-only · Feature `ClaimSeatDate` (decision 2026-12-19, "Claims dated on the seat"). The seat hold of the claim's procedures: present while the claim waits for its procedures' seat (`State` `Waiting`), and after it was released, so a reader sees why the claim's dates differ from the chart's; null for a claim whose procedures were never held. Not a column: the implementation keeps holds in its own records. |
+| `LegacySend` | [ClaimLegacySend](#claimlegacysend) or null | read-only · Feature `ClaimsLegacySending` (decision 2026-12-23). The claim's latest send by the Open PMS program through its own connections (`beginLegacyClaimSend`), whatever became of it; null for a claim never sent that way. While its `State` is `Sending` or `Unknown` the claim is not sent, changed or deleted (`409` `claim_being_sent`), and `ClaimStatus` is what it was before. Not a column: the implementation keeps the sends in its own records. |
+
+Never returned: `AttachedImages`, `AttachedModels`, `SecurityHash`.
+
+### ClaimLegacySend
+
+A claim's latest send by the program. Feature `ClaimsLegacySending` (decision 2026-12-23).
+
+| Field | Type | Notes |
+|---|---|---|
+| `LegacySendNum` | integer (int64) | **required** |
+| `State` | [LegacySendState](enums.md#legacysendstate) | **required** |
+| `DateTimeBegun` | string (date-time) | **required** |
+| `DateTimeExpected` | string (date-time) | **required** · Until then a result is awaited; after it the send is `Unknown`. |
+| `DateTimeSettled` | string (date-time), or null |  |
+| `SettledBy` | one of `Result`, `Evidence`, `Person`, `Interrupted`, `None`, or null | How it was settled: the program's result; an acknowledgment, 277, ERA or payment; a person; or `Interrupted`, a begin that was never answered, so that nothing went. |
+| `UserNum` | integer (int64) | **required** · Who began it. |
+| `UserName` | string, or null |  |
+| `ComputerName` | string | **required** |
+| `ClearinghouseNum` | integer (int64) |  |
+| `BatchNumber` | integer |  |
+| `EtransNum` | integer (int64), or null | The claim's transaction; null once it was removed (`NotSent`). |
+| `IsResend` | boolean | **required** |
+| `Reason` | string, or null | Why it did not go, or is not known. |
+
+### ClaimProc
+
+Links procedures to claims. Also links ins payments to procedures or claims. Also used for estimating procedures even if no claim yet. Warning: One proc might be linked twice to a given claim if insurance made two payments. Many of the important fields are actually optional. For instance, ProcNum is only required if itemizing ins payment, and ClaimNum is blank if Status=adjustment,cap,or estimate.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClaimProcNum` | integer (int64) | read-only · Primary key |
+| `ProcNum` | integer (int64), or null | read-only · refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum. Is 0 for payments by total or for Canadian Carrier Issued Procedures |
+| `ClaimNum` | integer (int64), or null | read-only · refers to `claim.ClaimNum` · FK to claim.ClaimNum. Is 0 for estimates, adjustments and capitation (CapClaim and CapComplete) |
+| `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum. Must always match claim.PatNum |
+| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
+| `FeeBilled` | number, money | Fee billed to insurance. Might not be the same as the actual fee. The fee billed can be different than the actual procedure. For instance, if you have set the insurance plan to bill insurance using UCR fees, then this field will contain the UCR fee instead of the fee that the patient was charged |
+| `InsPayEst` | number, money | Actual amount this carrier is expected to pay, after taking everything else into account. Considers annual max, override, percentAmt, copayAmt, deductible, etc. This estimate is computed automatically when sent to ins |
+| `DedApplied` | number | 0 if blank. Deductible applied to this procedure only. Only for procedures attached to claims. Otherwise, the DedEst and DedEstOverride are used |
+| `Status` | [ClaimProcStatus](enums.md#claimprocstatus) | When setting recieved\supplemental must set DateEntry |
+| `InsPayAmt` | number, money | Amount insurance actually paid |
+| `Remarks` | string | The remarks that insurance sends in the EOB about procedures |
+| `ClaimPaymentNum` | integer (int64), or null | refers to `claimpayment.ClaimPaymentNum` · FK to claimpayment.ClaimPaymentNum(the insurance check) |
+| `PlanNum` | integer (int64), or null | read-only · refers to `insplan.PlanNum` · FK to insplan.PlanNum |
+| `DateCP` | string (date), or null | This is the date that is used for payment reports and tracks the payment date. Once a payment has been attached, the DateCP will exactly match the date of the ClaimPayment it's attached to. See the note under Ledgers.ComputePayments. This will eventually not be used for aging. The ProcDate will instead be used. See ProcDate |
+| `WriteOff` | number, money | Amount not covered by ins which is written off. The writeoff estimate goes in a different column. This is filled with the WriteOffEst value when a claim is created |
+| `CodeSent` | string | The procedure code that was sent to insurance. This is not necessarily the usual procedure code. It will already have been trimmed to 5 char if it started with "D", or it could be the alternate code. Not allowed to be blank if it is procedure |
+| `AllowedOverride` | number, money | The allowed fee (not the override) is a complex calculation which is performed on the fly in Procedure.ComputeEstimates/ClaimProc.ComputeBaseEst. It is the amount that the percentage is based on. If this carrier has a lower UCR than the office, then the allowed fee is where that is handled. It can be pulled from an allowed fee schedule. It is also where substitutions for posterior composites are handled. The AllowedOverride allows the user to override the calculation. -1 indicates blank. A new use of this field is for when entering insurance payments. On the eob, it will tell you what the allowed/UCR fee is. The user will now be able to enter this information into the AllowedOverride field. They will simultaneously pass the info to the allowed fee schedule. AllowedOverride is never changed automatically by the program except to sometimes set it to -1 if NoBillIns |
+| `Percentage` | integer (int32) | -1 if blank. Otherwise a number between 0 and 100. The percentage that insurance pays on this procedure, as determined from insurance categories. Not user editable |
+| `PercentOverride` | integer (int32) | -1 if blank. Otherwise a number between 0 and 100. Can only be changed by user |
+| `CopayAmt` | number, money | -1 if blank. Calculated automatically. User cannot edit but can use CopayOverride instead. Opposite of InsEst, because this is the patient portion estimate. Two different uses: 1. For capitation, this automates calculation of writeoff. 2. For any other insurance, it gets deducted during calculation as shown in the edit window. Neither use directly affects patient balance |
+| `NoBillIns` | boolean | Set to true to not bill to this insurance plan |
+| `PaidOtherIns` | number, money | -1 if blank. The amount paid or estimated to be paid by another insurance. This amount is then subtracted from what the current insurance would pay. When running the calculation and considering other claimprocs, it will ignore any patPlan with a higher ordinal. So, always blank for primary claims. User cannot edit, but can use PaidOtherInsOverride |
+| `BaseEst` | number, money | Always has a value. Used in TP, etc. The base estimate is the ((fee or allowedOverride)-Copay) x (percentage or percentOverride). Does not include all the extras like ded, annualMax,and paidOtherIns that InsEstTotal holds. BaseEst cannot be overridden by the user. Instead, the following fields can be manipulated: allowedOverride, CopayOverride, PercentOverride |
+| `CopayOverride` | number, money | -1 if blank. See description of CopayAmt. This lets the user set a copay that will never be overwritten by automatic calculations |
+| `ProcDate` | string (date), or null | Date of the procedure. Displayed in Edit Claim window procedures grid. Currently only used for tracking annual insurance benefits remaining. Important in Adjustments to benefits. For total claim payments, MUST be the date of the procedures to correctly figure benefits. Will eventually transition to use this field to actually calculate aging. See the note under Ledgers.ComputePayments |
+| `DateEntry` | string (date), or null | read-only · Date that it was changed to status received or supplemental. It is usually attached to a claimPayment at that point, but not if user forgets. This is still the date that it becomes important financial data. Only applies if Received or Supplemental. Otherwise, the date is disregarded. User may never edit. Important in audit trail |
+| `LineNumber` | integer (int32) | Assigned when claim is created as a way to order the procs showing on a claim. Indireclty goes out in X12 loop 2400. Used in Canadian eclaims (field F07). One based index. Is zero for total payments |
+| `DedEst` | number, money | -1 if blank. Not sure why we need to allow -1. Calculated automatically. User cannot edit, but can use DedEstOverride instead |
+| `DedEstOverride` | number | -1 if blank. Overrides the DedEst value |
+| `InsEstTotal` | number, money | Always has a value. BaseEst-(DedEst or DedEstOverride)-PaidOtherIns-OverAnnualMax. User cannot edit, but can instead use InsEstTotalOverride. Recalculated each time TP is viewed, is saved as the value calculated for the last viewed TP. This variable should probably just be moved to memory and removed as a DB field |
+| `InsEstTotalOverride` | number, money | -1 if blank. Overrides the InsEstTotal value |
+| `PaidOtherInsOverride` | number, money | -1 if blank. Overrides the PaidOtherIns value |
+| `EstimateNote` | string | An automatically generated note that displays information about over max, exclusions, and other limitations for which there are no fields. Only applies to estimate. Once it's attached to a claim, similar information can go in the remarks field |
+| `WriteOffEst` | number, money | -1 if blank. The estimated writeoff as calculated by OD. Usually only used for PPOs |
+| `WriteOffEstOverride` | number, money | -1 if blank. Overrides WriteOffEst. Usually only used for PPOs |
+| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Can be zero. No user interface for editing. Forced to always be the same as the procedure, or if no procedure, then the claim |
+| `InsSubNum` | integer (int64), or null | read-only · refers to `inssub.InsSubNum` · FK to inssub.InsSubNum |
+| `PaymentRow` | integer (int32) | 1-indexed. Allows user to sort the order of payments on an EOB. All claimprocs for a payment will have the same PaymentRow value |
+| `PayPlanNum` | integer (int64), or null | refers to `payplan.PayPlanNum` · FK to payplan.PayPlanNum. 0 if not attached to a payplan |
+| `ClaimPaymentTracking` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Connected to the ClaimPaymentTracking DefCat |
+| `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. Set to the user logged in when the row was inserted at SecDateEntry date and time |
+| `SecDateEntry` | string (date), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
+| `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
+| `DateSuppReceived` | string (date), or null | The date the claim proc was first set to received or supplemental. If status is set to something other than received/supplemental, this field will be set to DateTime.MinValue if DateSuppReceived is today. If DateSuppReceived is set to a day in the past and the status is changed from received/supplemental to something else, the field will not be cleared or updated. Db only field used by one customer and this is how they requested it. PatNum #19191 |
+| `DateInsFinalized` | string (date), or null | Date of the first claimPayment for this claim |
+| `IsTransfer` | boolean | read-only · Bool, defaults to false. When true, indicates that a claimproc is part of a transfer from a claim |
+| `ClaimAdjReasonCodes` | string | Holds a comma delimited list of Claim Adjustment Reason Codes from an ERA. https://x12.org/codes/claim-adjustment-reason-codes |
+| `IsOverpay` | boolean | Bool, defaults to false. When true, Status is NotReceived and indicates that the claimproc represents an insurance overpayment OR underpayment |
+| `Etrans835AttachNum` | integer (int64), or null | refers to `etrans835attach.Etrans835AttachNum` · Added in Open Dental 26.1. FK to etrans835attach.Etrans835AttachNum: for a claimproc paid from an ERA (X12 835), the ERA claim it was paid from. 0 otherwise |
+
+Never returned: `SecurityHash`.
+
+### ClaimSeatHold
+
+Feature `ClaimSeatDate` (decision 2026-12-19). Procedures prepared on one day whose claim waits for their seat (delivery), and how it ended. The hold is on the procedures: every claim of them, of any coverage, follows it, but the claims of the plans whose claims of the procedures were made before the hold and not held (another carrier's primary before a held secondary): those keep the preparation date, are sent as any claim, and carry no `SeatHold`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `HoldNum` | integer (int64) | **required** |
+| `State` | one of `Waiting`, `Released` | **required** · `Waiting` until every procedure of the hold is released. |
+| `Group` | string, or null | The name of the code group that held them (`Workflow.SeatDate.CodeGroups`), as it was then. |
+| `PrepDate` | string (date) | **required** · The procedures' date (the preparation), which the chart and the ledger keep. |
+| `ProcNums` | array of integer (int64) | **required** · The procedures held (still waiting while `State` is `Waiting`; all of them once released). |
+| `SeatCodes` | array of string | **required** · The procedure codes whose completion releases them, from the code group. |
+| `WaitFrom` | string (date), or null | The day the count toward the not-booked alert starts: `PrepDate`, or the day a person chose to keep waiting (`waitClaimSeatHold`). |
+| `SeatBooked` | object, or null | The scheduled appointment holding a seat code for these procedures, the earliest; null when none is booked. |
+| `AlertDate` | string (date), or null | While no seat is booked: the day the not-booked alert is raised (`WaitFrom` plus `Workflow.SeatDate.NotBookedDays`); null while one is booked or after release. |
+| `DateTimeCreated` | string (date-time) | **required** · When the hold was made (UTC). |
+| `Released` | array of object | Each release, in order; a hold whose units are seated on different days has one per day. |
+
+### InsPlan
+
+Subscribers can share insplans by using the InsSub table. The patplan table determines coverage for individual patients. InsPlans can also exist without any subscriber.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PlanNum` | integer (int64) | read-only · Primary key |
+| `GroupName` | string | Optional |
+| `GroupNum` | string | Optional. In Canada, this is called the Plan Number. Up to 50 characters (widened from 25 in Open Dental 25.2) |
+| `PlanNote` | string | Note for this plan. Same for all subscribers |
+| `FeeSched` | integer (int64), or null | refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum |
+| `PlanType` | string | ""=percentage(the default),"p"=ppo_percentage,"f"=flatCopay,"c"=capitation |
+| `ClaimFormNum` | integer (int64), or null | refers to `claimform.ClaimFormNum` · FK to claimform.ClaimFormNum. eg. "1" for ADA2002. For ADA2006, it varies by office |
+| `UseAltCode` | boolean | 0=no,1=yes. could later be extended if more alternates required |
+| `ClaimsUseUCR` | boolean | Fee billed on claim should be the standard provider fee (called the UCR fee before 25.4) for the patient's provider |
+| `CopayFeeSched` | integer (int64), or null | refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum. Not usually used. This fee schedule holds only co-pays(patient portions). Only used for Capitation or for fixed copay plans |
+| `EmployerNum` | integer (int64), or null | refers to `employer.EmployerNum` · FK to employer.EmployerNum |
+| `CarrierNum` | integer (int64), or null | refers to `carrier.CarrierNum` · FK to carrier.CarrierNum |
+| `AllowedFeeSched` | integer (int64), or null | refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum. Not usually used. This fee schedule holds amounts allowed by carriers. Always represents a feesched of type OutOfNetwork |
+| `TrojanID` | string |  |
+| `DivisionNo` | string | Only used in Canada. It's a suffix to the plan number (group number) |
+| `IsMedical` | boolean | True if this is medical insurance rather than dental insurance. When creating a claim, this, along with pref |
+| `FilingCode` | integer (int64), or null | refers to `insfilingcode.InsFilingCodeNum` · FK to insfilingcode.InsFilingCodeNum. Used for e-claims. Also used for some complex reports in public health. The e-claim usage might become obsolete when PlanID implemented by HIPAA. Can be 0 to indicate none. Then 'CI' will go out on claims |
+| `DentaideCardSequence` | integer (int32) | Canadian e-claim field. D11 and E07. Zero indicates empty. Mandatory value for Dentaide. Not used for all others. 2 digit. DEPRECATED - See CDAnet Message Formats+Standards 4.2_2021 |
+| `ShowBaseUnits` | boolean | If checked, the units Qty will show the base units assigned to a procedure on the claim form |
+| `CodeSubstNone` | boolean | Set to true to not allow procedure code downgrade substitution on this insurance plan |
+| `IsHidden` | boolean | Set to true to hide it from the pick list and from the main list |
+| `MonthRenew` | integer (int32) | The month, 1 through 12 when the insurance plan renews. It will renew on the first of the month. To indicate calendar year, set renew month to 0 |
+| `FilingCodeSubtype` | integer (int64), or null | refers to `insfilingcodesubtype.InsFilingCodeSubtypeNum` · FK to insfilingcodesubtype.InsFilingCodeSubtypeNum |
+| `CanadianPlanFlag` | string | Canadian C12. Single char, usually blank. If non-blank, then it's one of three kinds of Provincial Medical Plans. A=Newfoundland MCP Plan. V=Veteran's Affairs Plan. N=NIHB. N and V are not yet in use, so they will result in blank being sent instead. See Elig5 |
+| `CanadianDiagnosticCode` | string | Canadian C39. Required when CanadianPlanFlag is 'A' |
+| `CanadianInstitutionCode` | string | Canadian C40. Required when CanadianPlanFlag is 'A' |
+| `RxBIN` | string | BIN location number. Only used with EHR |
+| `CobRule` | [EnumCobRule](enums.md#enumcobrule) | 0=Basic, 1=Standard, 2=CarveOut |
+| `SopCode` | string | FK to sop.SopCode. Examples: 121, 3115, etc. Acts as default for all patients using this insurance. When code is changed for an insplan, it should change automatically for patients having that primary insurance |
+| `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. Set to the user logged in when the row was inserted at SecDateEntry date and time |
+| `SecDateEntry` | string (date), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
+| `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
+| `HideFromVerifyList` | boolean | Is false if this plan needs to be verified |
+| `OrthoType` | [OrthoClaimType](enums.md#orthoclaimtype) | 0=InitialClaimOnly, 1=InitialPlusVisit, 2=InitialPlusPeriodic. If this is an ortho claim, dictates what type of Ortho claim it is |
+| `OrthoAutoProcFreq` | [OrthoAutoProcFrequency](enums.md#orthoautoprocfrequency) | The frequency that the automatic procedures and claims are created for insplans with an InitialPlusPeriodic OrthoType |
+| `OrthoAutoProcCodeNumOverride` | integer (int64) | If 0, this insplan uses the OrthoAutoProc preference. Otherwise, this overrides that value |
+| `OrthoAutoFeeBilled` | number, money | The amount that the ortho auto procedure will bill to insurance by default. Overridden by patplan.OrthoAutoFeeBilledOverride |
+| `OrthoAutoClaimDaysWait` | integer (int32) | Usually 0 or 30. Number of days that should pass after the initial banding that an automatic Ortho claim/procedure are generated |
+| `BillingType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
+| `HasPpoSubstWriteoffs` | boolean | True by default. When a plan allows downgrading procedures and this field is false, the writeoff will be $0 and the difference between the proc fee and the insurance estimate will be the patient portion |
+| `ExclusionFeeRule` | [ExclusionRule](enums.md#exclusionrule) | The exclusion rule for this insurance plan. PracticeDefault by default. It determines how insurance plans should behave with Exclusions |
+| `ManualFeeSchedNum` | integer (int64), or null | FK to feesched that has a FeeSchedType of 4-ManualBlueBook. Optional, can be 0 |
+| `IsBlueBookEnabled` | boolean | determines if the plan is going to have BlueBook Enabled or not |
+| `InsPlansZeroWriteOffsOnAnnualMaxOverride` | [YN](enums.md#yn) | Overrides the InsPlansZeroWriteOffsOnAnnualMax preference. 0=use default, 1=true, 2=false |
+| `InsPlansZeroWriteOffsOnFreqOrAgingOverride` | [YN](enums.md#yn) | Overrides the InsPlansZeroWriteOffsOnFreqOrAging preference. 0=use default, 1=true, 2=false |
+| `PerVisitPatAmount` | number, money | The per visit patient copay amount. 0 by default. When an appt is scheduled or set complete, a new proc gets created with code specified in pref.PerVisitPatAmountProcCode |
+| `PerVisitInsAmount` | number, money | The per visit amount to bill insurance. 0 by default. When an appt is scheduled or set complete, a new proc gets created with code specified in pref.PerVisitInsAmountProcCode |
+
+### InsSub
+
+Multiple subscribers can have the same insurance plan. But the patplan table is still what determines coverage for individual patients.
+
+| Field | Type | Notes |
+|---|---|---|
+| `InsSubNum` | integer (int64) | read-only · Primary key |
+| `PlanNum` | integer (int64), or null | set on create only · refers to `insplan.PlanNum` · FK to insplan.PlanNum |
+| `Subscriber` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
+| `DateEffective` | string (date), or null | Date plan became effective. Is 0001-01-01 if not set |
+| `DateTerm` | string (date), or null | Date plan was terminated. Is 0001-01-01 if not set |
+| `ReleaseInfo` | boolean | Release of information signature is on file |
+| `AssignBen` | boolean | Assignment of benefits signature is on file. For Canada, this handles Payee Code, F01. Option to pay other third party is not included |
+| `SubscriberID` | string | Number assigned by insurance company. No dashes. Not allowed to be blank |
+| `BenefitNotes` | string |  |
+| `SubscNote` | string | Use to store any other info that affects coverage |
+| `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. Set to the user logged in when the row was inserted at SecDateEntry date and time |
+| `SecDateEntry` | string (date), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
+| `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
+
+Never returned: `SecurityHash`.
+
+### OrthoProcLink
+
+A procedure attached to an ortho case, as its banding, a visit or the debond (`ProcLinkType`). The procedure's fee and insurance estimate then come from the case.
+
+| Field | Type | Notes |
+|---|---|---|
+| `OrthoProcLinkNum` | integer (int64) | read-only · Primary key |
+| `OrthoCaseNum` | integer (int64), or null | refers to `orthocase.OrthoCaseNum` · FK to orthocase.OrthoCaseNum |
+| `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum |
+| `SecDateTEntry` | string (date-time), or null | read-only · DateTime proclink was added. Not editable by user |
+| `SecUserNumEntry` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum. User that added the proc link |
+| `ProcLinkType` | [OrthoProcType](enums.md#orthoproctype) | Indicates what type of procedure is being associated to Ortho Case in link |
+
+### PatPlan
+
+Each row represents the linking of one insplan to one patient for current coverage. Dropping a plan will delete the entry in this table. Deleting a plan will delete the actual insplan (if no dependencies).
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatPlanNum` | integer (int64) | read-only · Primary key |
+| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. The patient who currently has the insurance. Not the same as the subscriber |
+| `Ordinal` | integer (int32) | Number like 1, 2, 3, etc. Represents primary ins, secondary ins, tertiary ins, etc. 0 is not used |
+| `IsPending` | boolean | For informational purposes only. For now, we lose the previous feature which let us set isPending without entering a plan. Now, you have to enter the plan in order to check this box |
+| `Relationship` | [Relat](enums.md#relat) | Remember that this may need to be changed in the Claim also, if already created |
+| `PatID` | string | An optional patient ID which will override the insplan.SubscriberID on eclaims. For Canada, this holds the Dependent Code, C17 and E17, and in that use it doesn't override subscriber id, but instead supplements it |
+| `InsSubNum` | integer (int64), or null | refers to `inssub.InsSubNum` · FK to inssub.InsSubNum. Gives info about the subscriber |
+| `OrthoAutoFeeBilledOverride` | number, money | Only for Ortho practices. The fee that will be charged out by the auto procedureto insurance each period. Overrides insplan.OrthoAutoFeeBilled. -1 to use insplan default. Instantiated to -1 in the program so that it defaults to the insplan default |
+| `OrthoAutoNextClaimDate` | string (date), or null | Only for Ortho practices. The date before which the next automatic ortho procedure/claim cannot be automatically generated. If blank, this patient's ortho treatment has been stopped |
+| `SecDateTEntry` | string (date-time), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
+| `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
+| `Warnings` | array of string | read-only · Only in the answer of `createPatPlan`, and only when the coverage was added but something after it failed: what was left undone, in words to show (the estimates not worked out again, a discount plan not dropped). |
+
+### PaySplit
+
+Always attached to a payment. Always affects exactly one patient account and one provider.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SplitNum` | integer (int64) | read-only · Primary key |
+| `SplitAmt` | number, money | read-only · Amount of split |
+| `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum. Can be the PatNum of the guarantor if this is a split for a payment plan and the guarantor is in another family |
+| `ProcDate` | string (date), or null | DEPRECATED. No longer used. In older versions (before 7.0), this was the date that showed on the account. Frequently the same as the date of the payment, but not necessarily. Not when the payment was made |
+| `PayNum` | integer (int64), or null | read-only · refers to `payment.PayNum` · FK to payment.PayNum. Every paysplit must be linked to a payment |
+| `IsDiscount` | boolean | No longer used |
+| `DiscountType` | integer (int32) | No longer used |
+| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
+| `PayPlanNum` | integer (int64), or null | refers to `payplan.PayPlanNum` · FK to payplan.PayPlanNum. 0 if not attached to a payplan |
+| `DatePay` | string (date), or null | read-only · Date always in perfect synch with Payment date |
+| `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum. 0 if not attached to a procedure |
+| `DateEntry` | string (date), or null | read-only · Date this paysplit was created. User not allowed to edit |
+| `UnearnedType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Usually 0 unless this is an Unearned / Prepayment split. If there is no procedure attached to the paysplit, defaults to the type set in Pref PrepaymentUnearnedType. In the paysplit UI, 0=None. When this is set, it defaults to the first one in the list of defs which is typically Prepayment |
+| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Can be 0. Need not match the ClinicNum of the Payment, because a payment can be split between clinics |
+| `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. Set to the user logged in when the row was inserted at SecDateEntry date and time |
+| `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
+| `FSplitNum` | integer (int64) | No longer used |
+| `AdjNum` | integer (int64), or null | refers to `adjustment.AdjNum` · FK to adjustment.AdjNum. Can be 0. Indicates that this paysplit is meant to counteract an Adjustment |
+| `PayPlanChargeNum` | integer (int64), or null | refers to `payplancharge.PayPlanChargeNum` · FK to payplancharge.PayPlanChargeNum. Can be 0. Indicates that this paysplit is meant to counteract a PayPlanCharge |
+| `PayPlanDebitType` | [PayPlanDebitTypes](enums.md#payplandebittypes) | Explicitly specifies what this paysplit should be applied towards in regards to principal or interest |
+
+Never returned: `SecurityHash`.
+
+### Payment
+
+A patient payment. Always has at least one split.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PayNum` | integer (int64) | read-only · Primary key |
+| `PayType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. This will be 0 if this is an income transfer to another provider |
+| `PayDate` | string (date), or null | The date that the payment displays on the patient account |
+| `PayAmt` | number, money | Amount of the payment. Must equal the sum of the splits |
+| `CheckNum` | string | Check number is optional |
+| `BankBranch` | string | Bank-branch code for checks. Example 19-7076 |
+| `PayNote` | string | Any admin note. Not for patient to see. Length 4000 |
+| `IsSplit` | boolean | read-only · No longer used. Set to true to indicate that a payment has more than one paysplit |
+| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. The patient where the payment entry will show. But only the splits affect account balances. This has a value even if the 'payment' is actually an income transfer to another provider |
+| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Can be 0 to indicate no clinic (unassigned). Copied from patient.ClinicNum when creating payment, but user can override. Not used in provider income transfers. Cannot be used in financial reporting when grouping by clinic, because payments may be split between clinics |
+| `DateEntry` | string (date), or null | read-only · The date that this payment was entered. Not user editable |
+| `DepositNum` | integer (int64), or null | read-only · set on create only · refers to `deposit.DepositNum` · FK to deposit.DepositNum. 0 if not attached to any deposits. Cash does not usually get attached to a deposit; only checks |
+| `Receipt` | string | Text of printed receipt if the payment was done electronically. Allows reprinting if needed |
+| `IsRecurringCC` | boolean | True if this was an automatically added recurring CC charge rather then one entered by the user. This was set to true for all historical entries before version 11.1, but will be accurate after that |
+| `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. Set to the user logged in when the row was inserted at SecDateEntry date and time |
+| `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
+| `PaymentSource` | [CreditCardSource](enums.md#creditcardsource) | Indicates the origin of the payment if the payment came from a credit card or from an external API. Will be 'None' if this payment did not use a credit card or API |
+| `ProcessStatus` | [ProcessStat](enums.md#processstat) | Flags whether a payment came from online and needs to be processed |
+| `RecurringChargeDate` | string (date), or null | The date of the recurring charge that this payment applies to |
+| `ExternalId` | string | External Id |
+| `PaymentStatus` | [PaymentStatus](enums.md#paymentstatus) |  |
+| `IsCcCompleted` | boolean | A credit card transaction has been completed. This disables the CC buttons at the top of payment edit window to prevent duplicates |
+| `MerchantFee` | number, money | Stores any additional fees charged to the customer during a transaction. For display purposes only |
+
 ### ProcedureGroupNote
 
 | Field | Type | Notes |
@@ -2883,12 +3647,14 @@ The ProcedureCode fields to change; fields left out keep their value.
 |---|---|---|
 | `PatNum` | integer (int64) | **required** |
 | `ProcNums` | array of integer (int64) |  |
+| `ProcNumsJoined` | array of integer (int64) | With `Note`: the procedures whose notes were copied into it. When the practice joins notes, the unsigned notes of these are emptied, of those still in `ProcNums`; another one attached keeps its note. Left out: all of `ProcNums`. |
 | `Note` | string |  |
 | `ProcDate` | string (date) |  |
 | `ProvNum` | integer (int64) |  |
 | `ClinicNum` | integer (int64) |  |
 | `IsLocked` | boolean | Lock it (when the practice locks notes). |
 | `Signature` | [ProcNoteSignature](#procnotesignature) |  |
+| `Signature2` | [ProcNoteSignature](#procnotesignature) | The second signature, by another user than the first. |
 
 ### ProcNoteSignature
 
@@ -2897,7 +3663,7 @@ The signed-in user's signature, stored the way the client verifies it, bound to 
 | Field | Type | Notes |
 |---|---|---|
 | `Strokes` | array of array of array of number | **required** · The pen strokes, each a list of points in the box given; none clears the signature. |
-| `BoxWidth` | number | Width of the box the strokes were drawn in. |
+| `BoxWidth` | number | Width of the box the strokes were drawn in. They are stored for the program's own box of that note (362 by 79 for a procedure's), at the same size when it is that one. |
 | `BoxHeight` | number |  |
 
 ### ProcedureGroupNoteSave
@@ -2913,10 +3679,15 @@ The signed-in user's signature, stored the way the client verifies it, bound to 
 | `Signature` | [ProcNoteSignature](#procnotesignature) |  |
 | `Signature2` | [ProcNoteSignature](#procnotesignature) | The second signature, by another user than the first. |
 | `ProcNoteNumSeen` | integer (int64) | The newest note row when the group note was opened. Left out: not checked. |
+| `ETags` | [ProcedureETags](#procedureetags) |  |
 | `MergeChoice` | [ProcNoteMergeChoice](enums.md#procnotemergechoice) |  |
 | `ProcNoteNumMerged` | integer (int64) |  |
 | `NoteMerged` | string |  |
 | `ConfirmSignaturesCleared` | boolean |  |
+
+### ProcedureETags
+
+The `ETag` each procedure was read with, by its `ProcNum`. When one of them was changed by someone else since, nothing is written: `412` `changed`, with `ProcNums`. Left out, or a procedure left out: not checked.
 
 ### ProcedureInsuranceHistory
 
@@ -3097,12 +3868,43 @@ The Procedure fields to change; fields left out keep their value.
 |---|---|---|
 | `Locked` | integer | **required** · How many became locked. |
 
+### ProceduresMaintenanceCheckResult
+
+What a maintenance check found or fixed.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Check` | [ProceduresMaintenanceCheckName](enums.md#proceduresmaintenancecheckname) | **required** |
+| `Mode` | one of `Check`, `Breakdown`, `Fix` | **required** |
+| `NumberFound` | integer (int64) | **required** · The rows found or fixed. |
+| `Log` | string | **required** · The program's log text, with numbers only. |
+
 ### ProceduresWritten
 
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [Procedure](#procedure) | **required** · The procedures as stored, in the order sent. |
 | `Warnings` | array of string | **required** · What was left undone and why, in words, no patient data. |
+
+### RefAttach
+
+A referral of a patient, from a source (`RefType` RefFrom) or out to one (RefTo, with the provider who referred and how it went, `RefToStatus`), optionally for a procedure. `ItemOrder` is the order on the patient's list; a new one goes last, and deleting renumbers the rest.
+
+| Field | Type | Notes |
+|---|---|---|
+| `RefAttachNum` | integer (int64) | read-only · Primary key |
+| `ReferralNum` | integer (int64), or null | refers to `referral.ReferralNum` · FK to referral.ReferralNum |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `ItemOrder` | integer (int32) | read-only · Order to display in patient info. One-based. Will be automated more in future |
+| `RefDate` | string (date), or null | Date of referral |
+| `RefType` | [ReferralType](enums.md#referraltype) | 0=RefTo,1=RefFrom,2=RefCustom |
+| `RefToStatus` | [ReferralToStatus](enums.md#referraltostatus) | 0=None,1=Declined,2=Scheduled,3=Consulted,4=InTreatment,5=Complete |
+| `Note` | string | Why the patient was referred out, or less commonly, the circumstances of the referral source. Also used when importing from forms. A referral is created with LName=Other. It gets attached to the patient with a note here |
+| `IsTransitionOfCare` | boolean | Used to track ehr events. All outgoing referrals default to true. The incoming ones get a popup asking if it's a transition of care |
+| `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum |
+| `DateProcComplete` | string (date), or null |  |
+| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Used when referring out a patient to track the referring provider for EHR meaningful use. Will be -1 when RefType is not set to RefTo |
+| `DateTStamp` | string (date-time), or null | read-only · The datetime this referral attachment was last edited |
 
 ### ServerDateTime
 

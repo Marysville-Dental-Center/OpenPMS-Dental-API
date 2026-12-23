@@ -534,6 +534,32 @@ Operation: `listSecurityLogs` · since 1.0 · permission: `AuditTrail`
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
+### `POST /securitylogs/LogSignerChange`
+
+**Log that another person signs than the one signed in.**
+
+Change User on a signature box, after the domain checked that person's password: the program calls it only then, and the entry says so. The names are the API's, from `FromUserNum` (who the box had) and the `Openpms-Signer`. The entry is the signed-in user's, for the patient, under `ProcedureNoteUser` (`ProcedureNote`), `GroupNoteEditSigned` (`GroupNote`, `GroupNoteSignature2`) or `OrthoChartEditUser` (`OrthoChart`). Any staff user may call it.
+
+Operation: `logSignerChange` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Signer` | header | string | **required** · `Bearer <access token>` of the person who signs, as in the shared header of that name. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /securitylogs/{SecurityLogNum}`
 
 **Get one security log entry.**
