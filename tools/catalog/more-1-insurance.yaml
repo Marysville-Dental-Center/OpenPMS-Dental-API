@@ -173,12 +173,11 @@ domains:
           A connection the client sends electronic claims and eligibility requests through: the claim format,
           the export and report folders, the X12 envelope identifiers (ISA and GS fields), the payer IDs it
           handles, and whether it downloads remittances and sends attachments. A practice-wide row may be
-          overridden per clinic by a row with the same `HqClearinghouseNum` and a `ClinicNum`. Sign-in names and
-          passwords stay with the client and the implementation and are never returned.
-        ops: [list, get, create, update, delete]
+          overridden per clinic by a row with the same `HqClearinghouseNum` and a `ClinicNum`. The sign-in name and the
+          settings of the connection are answered by `getClearinghouseEdit` alone, and the password never.
+        ops: [list, get, delete]
+        also_emits: [created, updated]
         filters: [HqClearinghouseNum, Eformat]
-        create_required: [Description, Eformat]
-        read_only: [HqClearinghouseNum]
         exclude: [LoginID, CommBridge, ClientProgram, EnableXConnect, ModemPort]
         field_descriptions:
           ISA08: Receiver ID, also used in GS03, as the clearinghouse gives it.
@@ -193,12 +192,156 @@ domains:
           HqClearinghouseNum: The practice-wide row this row belongs to; equal to `ClearinghouseNum` on the practice-wide row itself.
           LocationID: An identifier the clearinghouse gave the practice, if it uses one.
           Payors: The payer IDs sent through this clearinghouse, separated by commas.
-        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        permissions: {read: [], delete: [Setup]}
         descriptions:
-          update: >-
-            On a practice-wide row, changes apply to the clinic rows' fields that are not overridden. `LastBatchNumber`
-            is advanced by the client as it sends batches.
-          delete: Deleting a practice-wide row deletes its clinic rows. Refused with 409 while a carrier or the practice's default uses it.
+          delete: >-
+            The clinics' rows go with the practice's. Nothing asks whether it is in use, as in the program: where the practice's
+            settings name it for dental or medical claims or for eligibility, they name none afterwards.
+        actions:
+          - name: Edit
+            scope: item
+            method: GET
+            operationId: getClearinghouseEdit
+            summary: Get a clearinghouse as its window edits it.
+            description: >-
+              The practice's row with the rows of its clinics, the sign-in name included. The password is never answered:
+              `HasPassword` says whether there is one. A clinic's row is blank where it uses the practice's value.
+            permission: [Setup]
+            etag: true
+            response: ClearinghouseEdit
+          - name: Save
+            scope: collection
+            operationId: saveClearinghouse
+            summary: Save a clearinghouse with its clinics' rows.
+            description: >-
+              `ClearinghouseNum` `null` makes a new one. `Clinics` is every clinic with values of its own: a clinic sent without
+              a row gets one, and a clinic with a row that is left out keeps it. A clinic's value equal to the practice's is
+              stored blank, so that it follows the practice's later.
+              `Password` is only written: left out it stays, `""` clears it, a value replaces it. No answer, event, log or error
+              has it. `LastBatchNumber` is not part of a save, nor of `ClearinghouseEdit`: a claim batch does not change the ETag. The checks are the program's, in its order, with its words. Turning
+              XConnect on or off makes an entry in the audit trail. Emits `clearinghouse.created` or `clearinghouse.updated`.
+            permission: [Setup]
+            if_match: optional
+            etag: true
+            request: ClearinghouseSave
+            response: ClearinghouseEdit
+        schemas:
+          ClearinghouseEdit:
+            type: object
+            required: [ClearinghouseNum, HasPassword, Clinics]
+            description: The fields of `ClearinghouseSave` as stored, without the passwords.
+            properties:
+              ClearinghouseNum: {type: integer, format: int64}
+              HasPassword: {type: boolean}
+              Description: {type: string, maxLength: 255}
+              Eformat: {$ref: '#/components/schemas/ElectronicClaimFormat'}
+              Payors: {type: string, maxLength: 65535, description: 'The payer IDs sent through it, separated by commas.'}
+              ISA02: {type: string, maxLength: 10}
+              ISA04: {type: string, maxLength: 10}
+              ISA05: {type: string, maxLength: 255}
+              SenderTIN: {type: string, maxLength: 255, description: 'Blank: the sender is Open PMS, and the other two sender fields are not needed.'}
+              SenderName: {type: string, maxLength: 255}
+              SenderTelephone: {type: string, maxLength: 255}
+              ISA07: {type: string, maxLength: 255}
+              ISA08: {type: string, maxLength: 255}
+              ISA15: {type: string, maxLength: 255, description: '`T` test or `P` production.'}
+              GS03: {type: string, maxLength: 255}
+              SeparatorData: {type: string, maxLength: 2}
+              ISA16: {type: string, maxLength: 2}
+              SeparatorSegment: {type: string, maxLength: 2}
+              LoginID: {type: string, maxLength: 255}
+              ExportPath: {type: string, maxLength: 65535}
+              ResponsePath: {type: string, maxLength: 255}
+              CommBridge: {$ref: '#/components/schemas/ClearinghouseBridge'}
+              ModemPort: {type: integer, minimum: 0, maximum: 255}
+              ClientProgram: {type: string, maxLength: 255}
+              LocationID: {type: string, maxLength: 255}
+              IsClaimExportAllowed: {type: boolean}
+              IsEraDownloadAllowed: {$ref: '#/components/schemas/EraBehaviors'}
+              IsAttachmentSendAllowed: {type: boolean}
+              EnableXConnect: {type: boolean}
+              Clinics:
+                type: array
+                items:
+                  type: object
+                  required: [ClinicNum, HasPassword]
+                  properties:
+                    ClinicNum: {type: integer, format: int64}
+                    HasPassword: {type: boolean}
+                    LoginID: {type: string, maxLength: 255}
+                    ExportPath: {type: string, maxLength: 65535}
+                    ResponsePath: {type: string, maxLength: 255}
+                    ClientProgram: {type: string, maxLength: 255}
+                    LocationID: {type: string, maxLength: 255}
+                    SenderTIN: {type: string, maxLength: 255}
+                    SenderName: {type: string, maxLength: 255}
+                    SenderTelephone: {type: string, maxLength: 255}
+                    IsClaimExportAllowed: {type: boolean}
+                    IsEraDownloadAllowed: {$ref: '#/components/schemas/EraBehaviors'}
+                    IsAttachmentSendAllowed: {type: boolean}
+                    EnableXConnect: {type: boolean}
+          ClearinghouseBridge:
+            type: string
+            enum: [None, WebMD, BCBSGA, Renaissance, ClaimConnect, RECS, Inmediata, AOS, PostnTrack, ITRANS, Tesia, MercuryDE, ClaimX, DentiCal, EmdeonMedical, Claimstream, NHS, EDS, Ramq, EdsMedical, Lantek, ITRANS2, VyneDental, OpenPmsApi]
+            x-enum-values: {None: 0, WebMD: 1, BCBSGA: 2, Renaissance: 3, ClaimConnect: 4, RECS: 5, Inmediata: 6, AOS: 7, PostnTrack: 8, ITRANS: 9, Tesia: 10, MercuryDE: 11, ClaimX: 12, DentiCal: 13, EmdeonMedical: 14, Claimstream: 15, NHS: 16, EDS: 17, Ramq: 18, EdsMedical: 19, Lantek: 20, ITRANS2: 21, VyneDental: 22, OpenPmsApi: 111}
+            description: >-
+              How the claims reach the clearinghouse; `None` leaves the files in `ExportPath`. `OpenPmsApi` takes 5010 claims only, and
+              its row is saved without a sign-in name, password, folders, program or location.
+          ClearinghouseSave:
+            type: object
+            required: [Description, Eformat]
+            description: The practice's row and the clinics'. A field left out keeps its value, or is empty in a new one.
+            properties:
+              ClearinghouseNum: {type: [integer, "null"], format: int64, minimum: 1, description: '`null` or left out for a new one.'}
+              Password: {type: string, maxLength: 100, writeOnly: true, description: 'Left out: unchanged; empty: none.'}
+              Description: {type: string, maxLength: 255}
+              Eformat: {$ref: '#/components/schemas/ElectronicClaimFormat'}
+              Payors: {type: string, maxLength: 65535, description: 'The payer IDs sent through it, separated by commas.'}
+              ISA02: {type: string, maxLength: 10}
+              ISA04: {type: string, maxLength: 10}
+              ISA05: {type: string, maxLength: 255}
+              SenderTIN: {type: string, maxLength: 255, description: 'Blank: the sender is Open PMS, and the other two sender fields are not needed.'}
+              SenderName: {type: string, maxLength: 255}
+              SenderTelephone: {type: string, maxLength: 255}
+              ISA07: {type: string, maxLength: 255}
+              ISA08: {type: string, maxLength: 255}
+              ISA15: {type: string, maxLength: 255, description: '`T` test or `P` production.'}
+              GS03: {type: string, maxLength: 255}
+              SeparatorData: {type: string, maxLength: 2}
+              ISA16: {type: string, maxLength: 2}
+              SeparatorSegment: {type: string, maxLength: 2}
+              LoginID: {type: string, maxLength: 255}
+              ExportPath: {type: string, maxLength: 65535}
+              ResponsePath: {type: string, maxLength: 255}
+              CommBridge: {$ref: '#/components/schemas/ClearinghouseBridge'}
+              ModemPort: {type: integer, minimum: 0, maximum: 255}
+              ClientProgram: {type: string, maxLength: 255}
+              LocationID: {type: string, maxLength: 255}
+              IsClaimExportAllowed: {type: boolean}
+              IsEraDownloadAllowed: {$ref: '#/components/schemas/EraBehaviors'}
+              IsAttachmentSendAllowed: {type: boolean}
+              EnableXConnect: {type: boolean}
+              Clinics:
+                type: array
+                maxItems: 1000
+                items:
+                  type: object
+                  required: [ClinicNum]
+                  properties:
+                    ClinicNum: {type: integer, format: int64, minimum: 1}
+                    Password: {type: string, maxLength: 100, writeOnly: true}
+                    LoginID: {type: string, maxLength: 255}
+                    ExportPath: {type: string, maxLength: 65535}
+                    ResponsePath: {type: string, maxLength: 255}
+                    ClientProgram: {type: string, maxLength: 255}
+                    LocationID: {type: string, maxLength: 255}
+                    SenderTIN: {type: string, maxLength: 255}
+                    SenderName: {type: string, maxLength: 255}
+                    SenderTelephone: {type: string, maxLength: 255}
+                    IsClaimExportAllowed: {type: boolean}
+                    IsEraDownloadAllowed: {$ref: '#/components/schemas/EraBehaviors'}
+                    IsAttachmentSendAllowed: {type: boolean}
+                    EnableXConnect: {type: boolean}
 
       - path: canadiannetworks
         table: CanadianNetwork
