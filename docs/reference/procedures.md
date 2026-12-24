@@ -924,7 +924,7 @@ Request body (`application/json`): object
 
 **Set several procedures of a patient complete, or as existing work.**
 
-As the chart's Set Complete, Set EO and Set EC. Every procedure is checked first; one that cannot change stops all. A procedure on an appointment takes its date, clinic and place, another one `ProcDate`. A completed procedure that becomes existing work loses its adjustments: `409` `question` `adjustments_deleted`, answered in `Answers`. Setting complete needs the practice's setting to allow it from the chart, and `ProcComplCreate` within its date limit. Labs (Canada) and their procedure change together, as in `saveProcedure`.
+As the chart's Set Complete, Set EO and Set EC. Every procedure is checked first; one that cannot change stops all. A procedure on an appointment takes its date, clinic and place, another one `ProcDate`. A completed procedure that becomes existing work loses its adjustments: `409` `question` `adjustments_deleted`, answered in `Answers`. Setting complete needs the practice's setting to allow it from the chart, and `ProcComplCreate` within its date limit. A code of a hidden category is refused for `C` only (`409` `hidden_code`). Labs (Canada) and their procedure change together, as in `saveProcedure`.
 
 Operation: `changeProcedureStatuses` · since 1.0 · permission: `ChartModule` or `AppointmentsModule` · billing write (see the proposal, section 8)
 
@@ -1311,7 +1311,7 @@ Operation: `getProcedure` · since 1.0 · permission: `ChartModule` or `TPModule
 
 **Update a procedure: only the fields sent change.**
 
-Only the fields sent change. Moving a planned procedure to an appointment (`AptNum`, `PlannedAptNum`) or back, and its `Priority`, are sent by themselves and are not a billing write. Any other field is saved as `saveProcedure` saves it, with its checks and permissions; what that would ask is answered `409` `question` here too, and the change is then made with `saveProcedure` and the answer. To complete a procedure use `Complete`; setting `ProcStatus` to `C` here does the same.
+Only the fields sent change. Moving a planned procedure to an appointment (`AptNum`, `PlannedAptNum`) or back, and its `Priority`, are sent by themselves and are not a billing write. Any other field is saved as `saveProcedure` saves it, with its checks and permissions; what that would ask is answered `409` `question` here too, and the change is then made with `saveProcedure` and the answer. To complete a procedure use `Complete`; setting `ProcStatus` to `C` here does the same. An appointment whose description the change alters gets a row in its history.
 
 Operation: `updateProcedure` · since 1.0 · permission: `ProcEdit` or `ProcCompleteEdit` or `ProcCompleteStatusEdit` or `ProcExistingEdit` or `TreatPlanEdit` · billing write (see the proposal, section 8)
 
