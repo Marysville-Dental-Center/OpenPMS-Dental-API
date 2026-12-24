@@ -342,7 +342,7 @@ Operation: `saveOrthoChart` · since 1.0 · permission: `OrthoChartEditFull` or 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-| `Openpms-Signer` | header | string | As the shared header of that name, for one person or more: `Bearer <access token>` of each, at most 10, separated by commas. Rows that name nobody are the first one's; the signed-in user needs no place here. |
+| `Openpms-Signer` | header | string | As the shared header of that name, for one person or more: `Bearer <access token>` of each, at most 10, separated by commas. Rows that name nobody are the first one's, unless the operation says otherwise; the signed-in user needs no place here. |
 
 Request body (`application/json`): object
 

@@ -60292,7 +60292,8 @@ paths:
         schema:
           type: string
         description: 'As the shared header of that name, for one person or more: `Bearer <access token>` of each, at most
-          10, separated by commas. Rows that name nobody are the first one''s; the signed-in user needs no place here.'
+          10, separated by commas. Rows that name nobody are the first one''s, unless the operation says otherwise; the signed-in
+          user needs no place here.'
       requestBody:
         required: true
         content:
@@ -73329,7 +73330,10 @@ paths:
         needs `ProcComplCreate`, within its date limit; a message''s (`Hl7`) without the limit. `Openpms-Signer` is taken
         with `Edited` or `EditedEntries` only. When the user was changed in some of the windows of a quick charge, or to different
         persons, the header has each of them, and an entry says whose it is with `SignerUserNum`: whoever signs, it is one
-        request and one line.'
+        request and one line. Nobody''s signature is guessed: as soon as the header has more than one person, or any entry
+        names its signer, every entry with a `Signature` names its own (400 `signer_required` at the entry''s field), one
+        without either is the signed-in user''s, and a person of the header whom no entry names is refused (400 `signer_not_named`).
+        Nothing is stored then.'
       x-billing-write: true
       x-signer: many
       parameters:
@@ -73340,7 +73344,8 @@ paths:
         schema:
           type: string
         description: 'As the shared header of that name, for one person or more: `Bearer <access token>` of each, at most
-          10, separated by commas. Rows that name nobody are the first one''s; the signed-in user needs no place here.'
+          10, separated by commas. Rows that name nobody are the first one''s, unless the operation says otherwise; the signed-in
+          user needs no place here.'
       requestBody:
         required: true
         content:
@@ -87792,7 +87797,8 @@ paths:
         schema:
           type: string
         description: 'As the shared header of that name, for one person or more: `Bearer <access token>` of each, at most
-          10, separated by commas. Rows that name nobody are the first one''s; the signed-in user needs no place here.'
+          10, separated by commas. Rows that name nobody are the first one''s, unless the operation says otherwise; the signed-in
+          user needs no place here.'
       - name: If-Match
         in: header
         required: false
@@ -147730,8 +147736,9 @@ components:
           format: int64
           minimum: 1
           description: 'Who signs this entry: a person of `Openpms-Signer`, or the signed-in user where the user was not changed
-            in its window (400 `not_a_signer` for anyone else). Left out: the first person of the header, and without the
-            header the signed-in user.'
+            in its window (400 `not_a_signer` for anyone else). It may be left out of every entry when the header has one
+            person at most, whose they all are then, or without the header the signed-in user''s; else an entry with a `Signature`
+            needs it (400 `signer_required`).'
         Answers:
           $ref: '#/components/schemas/ProcedureAnswers'
       x-core: true
