@@ -107,8 +107,9 @@ serves the same list.
   save does not take (`exclude`, such as a place counted by the server); lists may have lists below them. `whole:` and `save:` add
   what is not a column. Such a resource has no create or update of its own, and its rows are only read.
 - **Ledger saves** (2026-12-24): a save that changes the ledger writes several tables that roll nothing back. So the server keeps each one in a
-  table of its own: the operation, the user, the steps done, and the numbers of what they wrote, never an amount, a note, a name, card data or a
-  token. `Idempotency-Key` is required (400 without it), and the key is the save's name for as long as it is kept, not for 24 hours. The same
+  table of its own: the operation, the user, the steps done, and the numbers of what they wrote, never a note, a name, card data or a
+  token. An amount is in it only as part of a security log entry that is still to be written and says what a value was before; that text is
+  removed when the entry is written. `Idempotency-Key` is required (400 without it), and the key is the save's name for as long as it is kept, not for 24 hours. The same
   request sent again finishes a save that stopped, from the step it reached, and writes nothing twice; the same key with another request is 422. A step whose
   outcome is not known is looked up before it is done again. The checks come first and write nothing; then come the steps, in the
   order the operation's description gives. The problem on a stop is `save_stopped` (500, or 503 with the database away) with `stopped`: `LedgerSaveNum`, `StepsDone` and
