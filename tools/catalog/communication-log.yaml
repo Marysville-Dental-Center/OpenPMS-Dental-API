@@ -515,8 +515,9 @@ domains:
               The checks of the program's Database Maintenance whose fixes write these tables, each the program's own: `Check`
               counts and writes nothing; `Fix` fixes. The log is the program's text. `DatesNoZeros`, `TablesWithClinicNumNegative` and
               `SpecialCharactersInNotes`, which the program runs over every table, look here at the tables of tasks, commlogs, alerts,
-              staff messages, signals and text messages; the `Fix` of the last is the window's Spec Char button and says nothing. It takes the
-              character 0 out of commlog notes, and leaves a signed entry as it is, because the signature is made over the text.
+              staff messages, signals and text messages; the `Fix` of the last is the window's Spec Char button. It takes the
+              character 0 out of commlog notes. A signed entry stays as it is, because the signature is made over the text: `Log` says how
+              many there are, and `NumberFound` does not count them.
             permission: [Setup]
             request:
               type: object
