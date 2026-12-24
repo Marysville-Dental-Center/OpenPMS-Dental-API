@@ -433,6 +433,11 @@ def build(catalog, tables, enums):
                 if op and verb in (res.get("signal_header") or []):
                     ok = op["responses"][{"create": "201", "update": "200", "delete": "204"}[verb]]
                     ok.setdefault("headers", {})["Openpms-Signal-Nums"] = {"$ref": f"{COMMON}/headers/SignalNums"}
+            # answer_headers: {create|update|delete: {header: name in common.yaml's headers}}: what the answer says beside its body, or without one.
+            for verb, op in (("create", coll.get("post")), ("update", item.get("put")), ("delete", item.get("delete"))):
+                for header, shared in ((res.get("answer_headers") or {}).get(verb) or {}).items() if op else []:
+                    ok = op["responses"][{"create": "201", "update": "200", "delete": "204"}[verb]]
+                    ok.setdefault("headers", {})[header] = {"$ref": f"{COMMON}/headers/{shared}"}
             # op_query: {update|delete: [filter specs]}: optional query parameters of a generated operation (a caller's case, e.g. `Context`).
             for verb, op in (("update", item.get("put")), ("delete", item.get("delete"))):
                 for q in ((res.get("op_query") or {}).get(verb) or []) if op else []:
