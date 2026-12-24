@@ -74,7 +74,7 @@ serves the same list.
   `Openpms-Signer`, `2` that and `Openpms-Signer2`, `required` always has the first, `many` takes several
   persons in the first. Every other operation refuses the headers with 400.
 - `Openpms-Signal-Nums` on an answer (catalog `signal_header`): the refresh signals the operation wrote, where the body does not
-  give them (`SignalNums`), such as a 204.
+  give them (`SignalNums`), such as a 204. Another fact a 204 has to tell goes the same way, in a header of its own (catalog `answer_headers`).
 - `x-billing-write: true` on a write that changes the ledger or insurance (proposal section 8), and
   `x-billing-write-when` with the condition when only some calls are (for example "when the broken
   appointment is charged").

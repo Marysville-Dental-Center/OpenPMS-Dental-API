@@ -32,7 +32,7 @@ Operation: `listInstallmentPlans` · since 1.0 · permission: `AccountModule`
 
 **Create a installment plan.**
 
-`PatNum` must be a guarantor; a family has at most one installment plan (409 otherwise, checked under the family's lock, so two workstations never make two). `DateAgreement` and `DateFirstPayment` default to today, `APR` to 0. The payment and the rate may be any number from -100,000,000 to 100,000,000. The plan is written, then its security log entry (`PayPlanEdit`: the amount, dates and rate, never the note). A stop between the two leaves a plan without its entry; the request sent again is then refused as a second plan.
+`PatNum` must be a guarantor; a family has at most one installment plan (409 otherwise, checked under the family's lock, so two workstations never make two). `DateAgreement` and `DateFirstPayment` default to today, `APR` to 0. The payment and the rate may be any number from -100,000,000 to 100,000,000. **Written, in this order:** the plan, then its security log entry (`PayPlanEdit`: the amount, dates and rate, never the note). This is a ledger save (docs/style.md): `Idempotency-Key` is required. A stop between the two leaves a plan without its entry; the same request sent again adds the entry and answers with the plan, and is not refused as a second one.
 
 Operation: `createInstallmentPlan` · since 1.0 · permission: `AccountModule`
 
@@ -74,7 +74,7 @@ Operation: `getInstallmentPlan` · since 1.0 · permission: `AccountModule`
 
 **Update a installment plan: only the fields sent change.**
 
-The security log entry says what changed, from what to what, and of the note only that it was edited; nothing changed writes nothing.
+The security log entry says what changed, from what to what, and of the note only that it was edited; nothing changed writes nothing. **Written, in this order:** the plan, then the entry. This is a ledger save: `Idempotency-Key` is required. A stop between the two leaves the change without its entry; the same request sent again adds it, with the values from before the change, and is not answered with 412.
 
 Operation: `updateInstallmentPlan` · since 1.0 · permission: `AccountModule`
 
@@ -82,6 +82,7 @@ Operation: `updateInstallmentPlan` · since 1.0 · permission: `AccountModule`
 |---|---|---|---|
 | `InstallmentPlanNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [InstallmentPlanUpdate](#installmentplanupdate)
 
@@ -100,7 +101,7 @@ Request body (`application/json`): [InstallmentPlanUpdate](#installmentplanupdat
 
 **Delete a installment plan.**
 
-The plan goes and the security log keeps its amount, dates and rate. The account's balance does not change.
+The plan goes and the security log keeps its amount, dates and rate. The account's balance does not change. **Written, in this order:** the security log entry, then the plan goes. This is a ledger save, known by the plan and the `ETag` instead of a key. A stop between the two leaves the plan, with an entry that says it was deleted; the same request with the same `If-Match` finishes it and answers 204, also when the plan itself is gone already.
 
 Operation: `deleteInstallmentPlan` · since 1.0 · permission: `AccountModule`
 

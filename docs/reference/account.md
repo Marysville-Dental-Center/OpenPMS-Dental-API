@@ -257,7 +257,7 @@ Request body (`application/json`): [AdjustmentToCreate](#adjustmenttocreate)
 
 The Save of the program's Add Multiple Adjustments window: a list of new adjustments of one patient, checked whole and refused whole. An error names its item by place (`Items[3].AdjAmt`). Each item is checked as in `createAdjustment`: type, date, provider, clinic, procedure.
 
-**Permission.** `AdjustmentCreate` on the date of every item. A list of nothing but amounts of 0 needs `AdjustmentCreate` or `AdjustmentEditZero`, whatever the dates.
+**Permission.** `AdjustmentCreate` on the date of every item. A list of nothing but amounts of 0 needs `AdjustmentCreate` or `AdjustmentEditZero`, whatever the dates; the global lock holds for the dates of a list of either kind.
 
 **What is left of a procedure** is worked out once with all items on it. `CountCredits` says which credits count: `Allocated`, those attached to the procedure, or `All`, also those attached to nothing, in the order the program allocates them. Question `overpaid_procedures`, or a refusal with 422, by the same setting as `overpaid_procedure`; the text has the number of procedures. `collections_excluded` and `collections_synched` are asked once each, when an item has such a type.
 

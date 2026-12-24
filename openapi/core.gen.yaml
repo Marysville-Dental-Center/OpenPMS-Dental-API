@@ -4586,7 +4586,7 @@ paths:
 
 
         **Permission.** `AdjustmentCreate` on the date of every item. A list of nothing but amounts of 0 needs `AdjustmentCreate`
-        or `AdjustmentEditZero`, whatever the dates.
+        or `AdjustmentEditZero`, whatever the dates; the global lock holds for the dates of a list of either kind.
 
 
         **What is left of a procedure** is worked out once with all items on it. `CountCredits` says which credits count:
@@ -14439,8 +14439,9 @@ paths:
         out due to the Preference ''Show $0 claim payments in batch ins for number days''.", and for `Source` `UnfinalizedInsPay`
         Create Check''s: "... due to the Preference ''Show claims received after days (blank to disable)''."). `CheckAmt`
         is the attached rows'' paid total, in the answer. No deposit and no security log here: the windows after it are `updateClaimPayment`
-        (Edit Insurance Payment, logging `InsPayCreate`, and the batch window''s close), `deleteClaimPayment` on a Cancel,
-        and after both OKs `finalizeClaimPaymentDates` (with `OnlyClaimNum` for This Claim Only).'
+        (Edit Insurance Payment, logging `InsPayCreate`, and the batch window''s close), `deleteClaimPayment` on a Cancel
+        (with `DeleteEobs` in the batch window), and after both OKs `finalizeClaimPaymentDates` (with `OnlyClaimNum` for This
+        Claim Only).'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -14680,9 +14681,19 @@ paths:
       - InsPayEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - name: DeleteEobs
+        in: query
+        description: 'true: a new payment is not kept, and its EOBs go with it. For any other payment it changes nothing:
+          the EOBs attached refuse the delete.'
+        schema:
+          type: boolean
+          default: false
       responses:
         '204':
           description: Deleted.
+          headers:
+            Openpms-Deleted-Eobs:
+              $ref: common.yaml#/components/headers/DeletedEobs
         '401':
           $ref: common.yaml#/components/responses/Unauthorized
         '403':
@@ -14695,12 +14706,27 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Refused with 409 while an EOB is attached or the payment is on a deposit, except the payment's own automatic
-        deposit (`ClaimPayments.HasAutoDeposit`, as `ClaimPayments.Delete` exempts it; decision 2026-12-17, S9); its claim
-        procedures are detached first. A partial payment (`IsPartial`) needs no permission, as the batch window's and Unfinalized
-        Insurance Payments' delete check none (S8); any other needs `InsPayEdit`, as published. With the feature `ClaimsArea`
-        on `/claims`, the payment's create, update and delete are the program's insurance payment window's (`ClaimPayments`),
-        step for step, with its security log (decision 2026-12-16).
+      description: "Refused with 409 while an EOB is attached or the payment is on a deposit, except the payment's own automatic\n\
+        deposit (`ClaimPayments.HasAutoDeposit`, as `ClaimPayments.Delete` exempts it; decision 2026-12-17, S9); its\nclaim\
+        \ procedures are detached first. A partial payment (`IsPartial`) needs no permission, as the batch window's\nand Unfinalized\
+        \ Insurance Payments' delete check none (S8); any other needs `InsPayEdit`, as published. With the feature `ClaimsArea`\
+        \ on `/claims`, the payment's create, update and delete are the program's\ninsurance payment window's (`ClaimPayments`),\
+        \ step for step, with its security log (decision 2026-12-16).\n\n**A new payment that is not kept** (`DeleteEobs`,\
+        \ decision 2026-12-24): the batch window that follows Finalize Payment, Create Check or the\nERA window's Batch is\
+        \ closed without OK, and the user has said yes to deleting the payment. Its EOBs are then deleted with it, in one\n\
+        act and with no permission beyond the delete's own: such a payment is partial, so none. A payment is new when all\
+        \ of this holds, by the server's own\nrecord and not by the client's word:\n- `createClaimPaymentBatch` with `FinalizeClaimNum`,\
+        \ or `finalizeEraPayment` with `Partial`, made it for the same user, not longer\n  ago than the server allows (24\
+        \ hours unless set otherwise);\n- it is partial and has been since: once finished (`IsPartial` false) or given its\
+        \ dates (`finalizeClaimPaymentDates`) it is\n  kept, also when it becomes partial again.\n\nA payment made with `createClaimPayment`,\
+        \ or with `createClaimPaymentBatch` from a list of claims, is kept from the start. A kept payment\nwith EOBs is refused\
+        \ with the same 409 as without the parameter: its EOBs are deleted first, each with `deleteEobAttach`.\n\nEverything\
+        \ is checked before anything is deleted: the permission, `If-Match`, the deposit, and that each EOB's file can be\
+        \ deleted (409 `file_in_use`; 503\n`store_unavailable` when the store does not answer). Then go each EOB's file and\
+        \ its record, one EOB after the other, and the payment last. A\ndelete that was interrupted leaves the payment with\
+        \ the EOBs not yet deleted; the same request, with the same `If-Match`, finishes it. The\npayment's entry in the security\
+        \ log says how many EOBs went with it, when there was one, and `Openpms-Deleted-Eobs` gives the number to the\nclient;\
+        \ both count those an interrupted request had deleted already.\n"
       x-billing-write: true
     parameters:
     - name: ClaimPaymentNum
@@ -27545,17 +27571,17 @@ paths:
       x-since: '1.0'
       x-permission:
       - ImageCreate
-      description: 'Either `DocNum` or `MountNum`, into a category of the same or another patient. The API copies the file.
-        A copy has everything of its original (description, date, type, teeth, provider, note, heading, crop, rotation, brightness
-        and contrast, filters, trim) but the signature. **An X-ray brings its 16-bit original**, to another patient too: when
-        the image named, or one in the mount, is the display image of a pair, its original is copied as well, into the original''s
-        own category, as a single image, and the two copies are linked as the first two are. Of an original that is named
-        itself, or is in the mount, only that is copied, linked to nothing. The measuring scale is always copied, the other
-        drawings with `WithDrawings`. `MountItemNum` puts a single image into an empty slot (409 `slot_taken`), whose teeth
-        it takes when it has none; a mount''s copy has its slots with their teeth, texts and camera guides. All or none: when
-        one file cannot be copied (409 `file_missing`, 503 `store_unavailable`) nothing is left behind, and that holds for
-        an original too. Each new document is entered in the security log (`ImageCreate`). Emits `document.created` for each,
-        and `mount.created`.'
+      description: 'Either `DocNum` or `MountNum`, into a category of the same or another patient, but no chart letter (409
+        `chart_letter`). The API copies the file. A copy has everything of its original (description, date, type, teeth, provider,
+        note, heading, crop, rotation, brightness and contrast, filters, trim) but the signature. **An X-ray brings its 16-bit
+        original**, to another patient too: when the image named, or one in the mount, is the display image of a pair, its
+        original is copied as well, into the original''s own category, as a single image, and the two copies are linked as
+        the first two are. Of an original that is named itself, or is in the mount, only that is copied, linked to nothing.
+        The measuring scale is always copied, the other drawings with `WithDrawings`. `MountItemNum` puts a single image into
+        an empty slot (409 `slot_taken`), whose teeth it takes when it has none; a mount''s copy has its slots with their
+        teeth, texts and camera guides. All or none: when one file cannot be copied (409 `file_missing`, 503 `store_unavailable`)
+        nothing is left behind, and that holds for an original too. Each new document is entered in the security log (`ImageCreate`).
+        Emits `document.created` for each, and `mount.created`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -27848,15 +27874,16 @@ paths:
       x-since: '1.0'
       x-permission:
       - ImageDelete
-      description: 'Either `Documents` or `Mount`. Every record keeps its number and all that is on it: category, date, teeth,
-        provider, type, note, signature, filters, drawings, the other image of a pair, which goes along, whether the two are
-        single, unmounted or in a slot. A pair''s other image that is in a mount which stays leaves that mount first, as `takeImageOutOfMount`
-        does. All checks for all of them come first: `ImageDelete` with its date limit for each image (a mount''s own date
-        for the mount), and `SignedImageEdit` where one is signed; 409 `on_a_task`, `on_a_lab_order`, `on_a_sheet`, `on_a_statement`
-        and `saved_treatment_plan`, with `DocNum` of the first refused; 409 `same_patient`; 412 when one has changed since
-        it was read. Then every file is copied into the other patient''s folder and compared, then the records change, all
-        or none, then the old files go: a stop leaves a file too many, never an image less. Entered in the security log of
-        both patients. Emits `document.updated` for each, and `mount.updated`.'
+      description: 'A chart letter stays in its chart (409 `chart_letter`). Either `Documents` or `Mount`. Every record keeps
+        its number and all that is on it: category, date, teeth, provider, type, note, signature, filters, drawings, the other
+        image of a pair, which goes along, whether the two are single, unmounted or in a slot. A pair''s other image that
+        is in a mount which stays leaves that mount first, as `takeImageOutOfMount` does. All checks for all of them come
+        first: `ImageDelete` with its date limit for each image (a mount''s own date for the mount), and `SignedImageEdit`
+        where one is signed; 409 `on_a_task`, `on_a_lab_order`, `on_a_sheet`, `on_a_statement` and `saved_treatment_plan`,
+        with `DocNum` of the first refused; 409 `same_patient`; 412 when one has changed since it was read. Then every file
+        is copied into the other patient''s folder and compared, then the records change, all or none, then the old files
+        go: a stop leaves a file too many, never an image less. Entered in the security log of both patients. Emits `document.updated`
+        for each, and `mount.updated`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -28035,13 +28062,14 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: 'All checks come first, for the other image of a pair too; then the file goes, then the record. The same
-        call finishes a delete that was interrupted. Removes the record and the file and its thumbnail from the store, with
-        the other image of a pair (a 16-bit original and its display image) and what the program keeps for each (adjustments,
-        drawings, analysis requests). Refused with 409 while a sheet shows the document (`on_a_sheet`), a task has it attached
-        (`on_a_task`) or a lab order has it (`on_a_lab_order`); a statement that refers to it lets go of it, as in the program.
-        The PDF of a saved treatment plan may be deleted: the plan keeps its `DocNum`. A file that cannot be removed is 409
-        `file_in_use`. `ImageDelete` keeps its date limit against `DateCreated`; a signed document also needs `SignedImageEdit`.
-        Always entered in the security log, also when the file was gone already.'
+        call finishes a delete that was interrupted. A chart letter is never deleted here (409 `chart_letter`): `deleteChartLetter`
+        keeps it for the audit trail. Removes the record and the file and its thumbnail from the store, with the other image
+        of a pair (a 16-bit original and its display image) and what the program keeps for each (adjustments, drawings, analysis
+        requests). Refused with 409 while a sheet shows the document (`on_a_sheet`), a task has it attached (`on_a_task`)
+        or a lab order has it (`on_a_lab_order`); a statement that refers to it lets go of it, as in the program. The PDF
+        of a saved treatment plan may be deleted: the plan keeps its `DocNum`. A file that cannot be removed is 409 `file_in_use`.
+        `ImageDelete` keeps its date limit against `DateCreated`; a signed document also needs `SignedImageEdit`. Always entered
+        in the security log, also when the file was gone already.'
     parameters:
     - name: DocNum
       in: path
@@ -28769,7 +28797,8 @@ paths:
         renames the file in the patient''s folder and the record together, keeping the extension, and removes the stale thumbnail.
         Refused with 409 `name_taken` if another file or record has the new name (compared without case, as the practice''s
         file server does), `file_missing` if the file is not in the folder, and `file_in_use` if it cannot be renamed. `ImageEdit`
-        keeps its date limit, and a signed document needs `SignedImageEdit` as well. The `DocNum` stays.'
+        keeps its date limit, and a signed document needs `SignedImageEdit` as well. The `DocNum` stays. A chart letter keeps
+        its name (409 `chart_letter`).'
       parameters:
       - name: DocNum
         in: path
@@ -38178,8 +38207,6 @@ paths:
         for another content or owner). A pre-authorization''s is entered in the security log (`ImageCreate`), a payment''s
         is not.
 
-        A payment''s needs `InsPayCreate` or `InsPayEdit`, a pre-authorization''s any of the three.
-
         '
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -38280,9 +38307,10 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: Removes the file, then the record. A file that cannot be removed is 409 `file_in_use`; one that is gone
-        already is no error, and the same call finishes a delete that was interrupted. A pre-authorization's is entered in
-        the security log (`ImageDelete`), a payment's is not. The EOBs of a payment that is not kept are deleted here first,
-        then the payment. A payment's needs `InsPayCreate` or `InsPayEdit`, a pre-authorization's any of the three.
+        already is no error, and the same call finishes a delete that was interrupted. A payment's needs `InsPayEdit` for
+        the payment's `CheckDate`, as changing the payment does, and is entered in the security log under `InsPayEdit`. The
+        EOBs of a new payment that is not kept go with it instead (`deleteClaimPayment`, `DeleteEobs`). A pre-authorization's
+        needs any one of the three and is entered in the security log under `ImageDelete`.
     parameters:
     - name: EobAttachNum
       in: path
@@ -39933,8 +39961,8 @@ paths:
         with the ERA''s), and those claim procedures, transfers excepted, attached to it; no deposit and no security log,
         which Edit Insurance Payment''s save writes. `PayType` and `Note` are not used. The program''s windows after it are
         the claim payment operations: Edit Insurance Payment''s save (`updateClaimPayment`, which finishes the payment), the
-        batch window''s, a Cancel in either (`deleteClaimPayment`, the payment''s EOB attachments first), and after both OKs
-        the claim procedures'' date finalized (`finalizeClaimPaymentDates`). Emits `claimpayment.created`. Feature `ClaimsArea`
+        batch window''s, a Cancel in either (`deleteClaimPayment`, in the batch window with `DeleteEobs`), and after both
+        OKs the claim procedures'' date finalized (`finalizeClaimPaymentDates`). Emits `claimpayment.created`. Feature `ClaimsArea`
         on `/claims`; `409` `claims_owned_by_program` while the program owns the area.'
       x-billing-write: true
       parameters:
@@ -48937,9 +48965,10 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       description: '`PatNum` must be a guarantor; a family has at most one installment plan (409 otherwise, checked under
         the family''s lock, so two workstations never make two). `DateAgreement` and `DateFirstPayment` default to today,
-        `APR` to 0. The payment and the rate may be any number from -100,000,000 to 100,000,000. The plan is written, then
-        its security log entry (`PayPlanEdit`: the amount, dates and rate, never the note). A stop between the two leaves
-        a plan without its entry; the request sent again is then refused as a second plan.'
+        `APR` to 0. The payment and the rate may be any number from -100,000,000 to 100,000,000. **Written, in this order:**
+        the plan, then its security log entry (`PayPlanEdit`: the amount, dates and rate, never the note). This is a ledger
+        save (docs/style.md): `Idempotency-Key` is required. A stop between the two leaves a plan without its entry; the same
+        request sent again adds the entry and answers with the plan, and is not refused as a second one.'
   /installmentplans/{InstallmentPlanNum}:
     get:
       operationId: getInstallmentPlan
@@ -48976,6 +49005,7 @@ paths:
       - AccountModule
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
         required: true
         content:
@@ -49006,8 +49036,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: The security log entry says what changed, from what to what, and of the note only that it was edited; nothing
-        changed writes nothing.
+      description: 'The security log entry says what changed, from what to what, and of the note only that it was edited;
+        nothing changed writes nothing. **Written, in this order:** the plan, then the entry. This is a ledger save: `Idempotency-Key`
+        is required. A stop between the two leaves the change without its entry; the same request sent again adds it, with
+        the values from before the change, and is not answered with 412.'
     delete:
       operationId: deleteInstallmentPlan
       summary: Delete a installment plan.
@@ -49034,6 +49066,9 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: The plan goes and the security log keeps its amount, dates and rate. The account's balance does not change.
+        **Written, in this order:** the security log entry, then the plan goes. This is a ledger save, known by the plan and
+        the `ETag` instead of a key. A stop between the two leaves the plan, with an entry that says it was deleted; the same
+        request with the same `If-Match` finishes it and answers 204, also when the plan itself is gone already.
     parameters:
     - name: InstallmentPlanNum
       in: path
@@ -82373,7 +82408,8 @@ paths:
 
 
         **The revision** (`RevID`) goes up by one when a field was added or taken away, in any language, or the text of a
-        `StaticText` changed; not when fields only move or change otherwise. Sheets made from an older one are told apart
+        `StaticText` changed; a field is told by its number, not by how many there are, so one added and one taken away in
+        the same save counts; not when fields only move or change otherwise. Sheets made from an older one are told apart
         by it. `DateTCreated` is the server''s time for a new layout.
 
 
@@ -125941,15 +125977,16 @@ components:
       type: string
       enum:
       - Adjustments
+      - InstallmentPlan
       - Splits
       - Collections
       - LateCharges
       - Delete
       - Logs
       - Aging
-      description: 'A step of a ledger save: the adjustments, the payment splits'' provider, the records for the collection
-        agency, the late charges of statements, the delete, the security log, the aging. More are added with the operations
-        that need them.'
+      description: 'A step of a ledger save: the adjustments, the installment plan, the payment splits'' provider, the records
+        for the collection agency, the late charges of statements, the delete, the security log, the aging. More are added
+        with the operations that need them.'
       x-core: true
     LegacyClaimSend:
       type: object

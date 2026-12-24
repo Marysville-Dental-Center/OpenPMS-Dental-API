@@ -3330,11 +3330,12 @@ Value sets for interventions. This will limit the codes in FormInterventionEdit 
 
 ## LedgerSaveStep
 
-A step of a ledger save: the adjustments, the payment splits' provider, the records for the collection agency, the late charges of statements, the delete, the security log, the aging. More are added with the operations that need them.
+A step of a ledger save: the adjustments, the installment plan, the payment splits' provider, the records for the collection agency, the late charges of statements, the delete, the security log, the aging. More are added with the operations that need them.
 
 | Value | Stored as |
 |---|---|
 | `Adjustments` |  |
+| `InstallmentPlan` |  |
 | `Splits` |  |
 | `Collections` |  |
 | `LateCharges` |  |
