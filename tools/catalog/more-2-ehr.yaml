@@ -271,8 +271,8 @@ domains:
           - SpecimenID
           - ResultStatus
           - {name: Unmatched, description: 'true: only orders not yet attached to a patient.', schema: {type: boolean}}
-          - {name: DateReportedFrom, description: 'Only orders reported on or after this date.', schema: {type: string, format: date}}
-          - {name: DateReportedTo, description: 'Only orders reported on or before this date.', schema: {type: string, format: date}}
+          - {name: DateReportedFrom, description: 'Only orders reported on or after this date, and those without a reported date.', schema: {type: string, format: date}}
+          - {name: DateReportedTo, description: 'Only orders reported on or before this date, and those without a reported date.', schema: {type: string, format: date}}
         field_descriptions:
           SendingApp: The application that sent the results, as named in the HL7 message.
           SendingFacility: The lab facility that sent the results, as named in the HL7 message.
@@ -365,7 +365,8 @@ domains:
 
 
               **The patient** is the one whose number the message has (PID.2); else the one the alternate number (PID.4) is known for, when the
-              name and the birth date fit; else the only patient with that name and birth date: of two, neither. With none the orders are stored without a patient
+              name and the birth date fit; else the only patient with that name and birth date: of two, neither, but a clone and
+              its original, or two clones of one original, are one patient, and the original gets the orders. With none the orders are stored without a patient
               (`Unmatched`), and `moveMedLabsToPatient` gives them one. The alternate number of a patient found by the first way is kept
               (`oidexternals`). **The provider** is found by the national provider ID, the Medicaid ID or the name. A facility the practice does not
               have yet is added. A patient found by the message's number gets the orders also when the name differs. The number of a patient
@@ -376,16 +377,23 @@ domains:
               **Embedded files** (PDF, told by their content) become documents of the patient, in the image category the interface names, else the
               first one, under a name the service makes. A file that is damaged, of another kind or cannot be stored leaves its result without
               one and is counted. A file or a note of an order without a result stays with that order: the note is in the order's `NoteLab`; the
-              file has a result of its own with nothing but `DocNum` (`ResultStatus` `F`, no value and no note), which no report shows.
+              file has a result of its own with nothing but `DocNum` (`ResultStatus` `F`, no value, no note and no facility), which no report shows and
+              which a report's list of facilities leaves out. The second file of a result has one too. Where images are kept in the database there
+              is no copy of the message, so a file that is damaged or of another kind is stored as it came, and the security log says so.
+
+
+              **Each `OBR` segment is an order**, also the second one below one `ORC`, which has the specimen's numbers and the provider of that
+              `ORC`. An impossible date is left out, an impossible hour is 00:00 and an impossible minute the full hour; an order without a status
+              is final (`F`).
 
 
               **The message** is archived in the practice's file store under a name made from its text, which is the orders' `FileName`. So a message
               is taken once: the same text again answers the orders it made before, and changes nothing. One that stopped on its way is finished
-              by the same request. Where images are kept in the database no copy is kept, and the name alone tells it.
+              by the same request. Of two that come at the same time the second waits; when that takes too long it is refused (`409` `record_busy`). Where images are kept in the database no copy is kept, and the name alone tells it.
 
 
-              Refused before anything is written: no lab interface enabled (`409` `no_lab_interface`); a text that is no such message, or whose segments are
-              not in the interface's order (`400`, with the segment and its place, never its content); a file store that cannot be reached (`503` `store_unavailable`). An order without
+              Refused before anything is written: no lab interface enabled (`409` `no_lab_interface`); a text that is no such message, whose segments are
+              not in the interface's order, that has no `ORC` segment or a second `MSH` or `PID` (`400`, with the segment and its place, never its content); a file store that cannot be reached (`503` `store_unavailable`). An order without
               results is taken. Enters the security log.
             permission: [Setup]
             request:
@@ -401,7 +409,7 @@ domains:
                 PatNum: {type: [integer, 'null'], format: int64, description: 'The patient of the orders; `null` when none was found.'}
                 MedLabNums: {type: array, items: {type: integer, format: int64}, description: 'The orders, in the order of the message.'}
                 DocNums: {type: array, items: {type: integer, format: int64}, description: The documents made from its embedded files.}
-                FilesNotStored: {type: integer, minimum: 0, description: 'The embedded files that are damaged or incomplete, or could not be stored; 0 for a message taken before.'}
+                FilesNotStored: {type: integer, minimum: 0, description: 'The embedded files that were not stored: damaged, incomplete, of another kind, or refused by the store; 0 for a message taken before.'}
             response_description: What the message became.
           - name: Reconcile
             scope: collection
@@ -413,9 +421,11 @@ domains:
               runs only while the preference `MedLabReconcileDone` is off and images are kept in the file store; otherwise it answers zeros.
 
 
-              Each message is read and checked before the first write. One that cannot be read, or has no order in it, is counted, and its
-              orders stay as they are. A message whose segments are not in the interface's order (`400`), or no lab interface enabled (`409`
-              `no_lab_interface`), stops the work with nothing changed.
+              Each message is read and checked before the first write. One that is refused, that cannot be read or that has no order in it does not hold up
+              the others: it is counted, the security log names it by the `MedLabNum` of its first order, and its orders, results and files stay as they
+              are. No lab interface enabled (`409` `no_lab_interface`) or a file store that cannot be reached (`503` `store_unavailable`) stops the work
+              with nothing changed, and the preference stays off. A second reading at the same time waits, and answers zeros once the first is done, or is
+              refused (`409` `record_busy`).
 
 
               Then the orders are made anew, with the same `FileName`, but for those a patient has already. Last, the old orders of the
@@ -432,7 +442,7 @@ domains:
               properties:
                 OrdersRead: {type: integer, minimum: 0, description: The orders without a patient whose messages were looked for.}
                 OrdersMade: {type: integer, minimum: 0, description: 'The orders made from the messages, with a patient or without.'}
-                MessagesFailed: {type: integer, minimum: 0, description: 'The messages that could not be read, or had no order in them.'}
+                MessagesFailed: {type: integer, minimum: 0, description: 'The messages that were refused, could not be read, or had no order in them.'}
                 FilesNotDeleted: {type: integer, minimum: 0, description: 'The files of deleted orders that could not be deleted.'}
             response_description: What was done.
 
