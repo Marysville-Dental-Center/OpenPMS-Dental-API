@@ -1474,7 +1474,7 @@ Request body (`application/json`): [TaskNew](#tasknew)
 
 **Run one of the program's database maintenance checks of tasks, messages and signals.**
 
-The checks of the program's Database Maintenance whose fixes write these tables, each the program's own: `Check` counts and writes nothing; `Fix` fixes. The log is the program's text. `DatesNoZeros`, `TablesWithClinicNumNegative` and `SpecialCharactersInNotes`, which the program runs over every table, look here at the tables of tasks, commlogs, alerts, staff messages, signals and text messages; the `Fix` of the last is the window's Spec Char button. It takes the character 0 out of commlog notes. A signed entry keeps its text and its date, because the signature is made over them: `Log` says how many there are, for `DatesNoZeros` with their keys, and `NumberFound` does not count them.
+The checks of the program's Database Maintenance whose fixes write these tables, each the program's own: `Check` counts and writes nothing; `Fix` fixes. The log is the program's text. `DatesNoZeros`, `TablesWithClinicNumNegative` and `SpecialCharactersInNotes`, which the program runs over every table, look here at the tables of tasks, commlogs, alerts, staff messages, signals and text messages; the `Fix` of the last is the window's Spec Char button. It takes the character 0 out of commlog notes. A signed entry keeps its text and its date, because the signature is made over them: `Log` names its key, in a line for each column, and `NumberFound` does not count it.
 
 Operation: `runTasksMaintenanceCheck` · since 1.0 · permission: `Setup`
 

@@ -24111,15 +24111,16 @@ paths:
         back.
 
 
-        A signed value is never changed, in either mode only counted (`CountRowsSigned`): a procedure note with either of
-        its signatures, a signed commlog entry, every field of a sheet with a signature, and a sheet''s signature itself.
-        The rows are read in steps by their key, and a value that someone changed or signed after it was read is left as it
-        is (`CountRowsChanged`); the next run takes it.
+        A signed value is never changed, in either mode only counted (`CountRowsSigned`), and named in the `Log` of a `Fix`:
+        a procedure note with either of its signatures, a signed commlog entry, every field of a sheet with a signature, and
+        a sheet''s signature itself. The rows are read in steps by their key, and a value that someone changed or signed after
+        it was read is left as it is (`CountRowsChanged`); the next run takes it.
 
 
         `Previews` holds text of patients'' records: it is for the user''s window and is not kept. A `Fix` enters one line
-        in the security log (`Setup`), the text of `Log`, which has the columns and the numbers and no value. When a definition
-        was changed, the computers are told to read the definitions again. It emits no event.
+        in the security log (`Setup`), the text of `Log` without its lines for signed rows, which has the columns and the
+        numbers and no value. When a definition was changed, the computers are told to read the definitions again. It emits
+        no event.
 
 
         A client may name the columns a few at a time. A column whose table the API does not write yet, `sheetfield.FieldValue`
@@ -24193,15 +24194,15 @@ paths:
         is trimmed cannot be brought back.
 
 
-        A signed note is never changed, in any mode only counted (`RowsSigned`): a procedure note with either of its signatures
-        and a signed commlog entry, because the signature is made over the text. The rows are read in steps by their key,
-        and a value that someone changed or signed after it was read is left as it is (`RowsChanged`); the next run takes
-        it.
+        A signed note is never changed, in any mode only counted (`RowsSigned`) and named in `Log`: a procedure note with
+        either of its signatures and a signed commlog entry, because the signature is made over the text. The rows are read
+        in steps by their key, and a value that someone changed or signed after it was read is left as it is (`RowsChanged`);
+        the next run takes it.
 
 
         A client may name the columns a few at a time, and adds the answers up. Columns whose table the API does not write
-        yet are refused as in `cleanInvalidCharacters`. The answer has numbers only. As in the program, the tool writes no
-        line in the security log and no refresh signal; it emits no event.'
+        yet are refused as in `cleanInvalidCharacters`. The answer has numbers and keys only. As in the program, the tool
+        writes no line in the security log and no refresh signal; it emits no event.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -72763,8 +72764,8 @@ paths:
         every table, look here at procedures, their notes and codes, and ortho cases. The last looks at procedure notes for
         the character 0; its `Fix`, the window''s Spec Char button, takes it out, and also takes what is not plain text out
         of the procedures'' surfaces, which the program''s check does not count. A signed note stays as it is, because the
-        signature is made over the text: `Log` says how many there are, and `NumberFound` does not count them. So does `DatesNoZeros`
-        with the dates of a group note''s procedure once a note of it is signed, whose keys `Log` names.'
+        signature is made over the text: `Log` names its key, in a line for each column, and `NumberFound` does not count
+        it. So does `DatesNoZeros` with the dates of a group note''s procedure once a note of it is signed.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -92153,7 +92154,7 @@ paths:
         and `SpecialCharactersInNotes`, which the program runs over every table, look here at the tables of tasks, commlogs,
         alerts, staff messages, signals and text messages; the `Fix` of the last is the window''s Spec Char button. It takes
         the character 0 out of commlog notes. A signed entry keeps its text and its date, because the signature is made over
-        them: `Log` says how many there are, for `DatesNoZeros` with their keys, and `NumberFound` does not count them.'
+        them: `Log` names its key, in a line for each column, and `NumberFound` does not count it.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -128575,7 +128576,8 @@ components:
                   as `[U+XXXX]`, line ends and tabs as spaces, and `...` where the value goes on.
         Log:
           type: string
-          description: For `Fix`, the program's text, as in the security log; empty after a `Scan`.
+          description: For `Fix`, the program's text, as in the security log, then a line for each column with signed values,
+            as in `cleanNotesWhiteSpace`. Empty after a `Scan`.
       x-core: true
     JournalEntry:
       type: object
@@ -157852,8 +157854,9 @@ components:
                 description: 'For `Fix`: values left as they are because someone changed or signed them meanwhile.'
         Log:
           type: string
-          description: The program's log text, with a line for the signed notes when there are any; empty when there is nothing
-            to say.
+          description: 'The program''s log text, then a line for each column with signed notes: `<table>.<column>: <count>
+            signed, left as they are: <key column> <keys>`, the keys by number, at most 200 and then `...`. Empty when there
+            is nothing to say.'
       x-core: true
     WikiHistoryDelete:
       type: object

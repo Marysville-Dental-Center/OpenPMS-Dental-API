@@ -14,9 +14,9 @@ The tools of the program's Database Maintenance window that go over the text of 
 
 The characters are the control characters other than tab, line feed and carriage return (U+0000 to U+0008, U+000B, U+000C and U+000E to U+001F), and U+FFFE and U+FFFF. `Scan` counts them in the columns named, shows the first values that have one, and writes nothing. `Fix` removes them and shows no value; what is removed cannot be brought back.
 
-A signed value is never changed, in either mode only counted (`CountRowsSigned`): a procedure note with either of its signatures, a signed commlog entry, every field of a sheet with a signature, and a sheet's signature itself. The rows are read in steps by their key, and a value that someone changed or signed after it was read is left as it is (`CountRowsChanged`); the next run takes it.
+A signed value is never changed, in either mode only counted (`CountRowsSigned`), and named in the `Log` of a `Fix`: a procedure note with either of its signatures, a signed commlog entry, every field of a sheet with a signature, and a sheet's signature itself. The rows are read in steps by their key, and a value that someone changed or signed after it was read is left as it is (`CountRowsChanged`); the next run takes it.
 
-`Previews` holds text of patients' records: it is for the user's window and is not kept. A `Fix` enters one line in the security log (`Setup`), the text of `Log`, which has the columns and the numbers and no value. When a definition was changed, the computers are told to read the definitions again. It emits no event.
+`Previews` holds text of patients' records: it is for the user's window and is not kept. A `Fix` enters one line in the security log (`Setup`), the text of `Log` without its lines for signed rows, which has the columns and the numbers and no value. When a definition was changed, the computers are told to read the definitions again. It emits no event.
 
 A client may name the columns a few at a time. A column whose table the API does not write yet, `sheetfield.FieldValue` and `wikipage.PageContent` now, is refused (422 `not_served`, with its place in `Columns`) before anything is read or written.
 
@@ -45,9 +45,9 @@ Request body (`application/json`): object
 
 The program's four rules, in its order, on each value of the columns named: 30 or more tabs in a row are taken out; 30 or more line ends in a row (CR LF, or LF alone) become one; 300 or more spaces in a row are taken out; 150 or more white space characters of any kind in a row become one space. `Check` and `Breakdown` count and write nothing, each rule on the value as it is stored; `Fix` writes, each rule on what the one before it left, and what is trimmed cannot be brought back.
 
-A signed note is never changed, in any mode only counted (`RowsSigned`): a procedure note with either of its signatures and a signed commlog entry, because the signature is made over the text. The rows are read in steps by their key, and a value that someone changed or signed after it was read is left as it is (`RowsChanged`); the next run takes it.
+A signed note is never changed, in any mode only counted (`RowsSigned`) and named in `Log`: a procedure note with either of its signatures and a signed commlog entry, because the signature is made over the text. The rows are read in steps by their key, and a value that someone changed or signed after it was read is left as it is (`RowsChanged`); the next run takes it.
 
-A client may name the columns a few at a time, and adds the answers up. Columns whose table the API does not write yet are refused as in `cleanInvalidCharacters`. The answer has numbers only. As in the program, the tool writes no line in the security log and no refresh signal; it emits no event.
+A client may name the columns a few at a time, and adds the answers up. Columns whose table the API does not write yet are refused as in `cleanInvalidCharacters`. The answer has numbers and keys only. As in the program, the tool writes no line in the security log and no refresh signal; it emits no event.
 
 Operation: `cleanNotesWhiteSpace` · since 1.0 · permission: `Setup`
 
@@ -77,7 +77,7 @@ Request body (`application/json`): object
 | `Mode` | one of `Scan`, `Fix` | **required** |
 | `Columns` | array of object | **required** · One entry for each column named, in the program's order. |
 | `Previews` | array of object | **required** · For `Scan`, the first values that have such a character, in the order of the columns and their keys; empty after a `Fix`. |
-| `Log` | string | **required** · For `Fix`, the program's text, as in the security log; empty after a `Scan`. |
+| `Log` | string | **required** · For `Fix`, the program's text, as in the security log, then a line for each column with signed values, as in `cleanNotesWhiteSpace`. Empty after a `Scan`. |
 
 ### WhiteSpaceResult
 
@@ -86,4 +86,4 @@ Request body (`application/json`): object
 | `Mode` | one of `Check`, `Breakdown`, `Fix` | **required** |
 | `NumberFound` | integer | **required** · The four rules' counts of all the columns together, as the program counts: a value that two rules apply to counts twice. After a `Fix`, what was trimmed. |
 | `Columns` | array of object | **required** · One entry for each column named, in the program's order. |
-| `Log` | string | **required** · The program's log text, with a line for the signed notes when there are any; empty when there is nothing to say. |
+| `Log` | string | **required** · The program's log text, then a line for each column with signed notes: `<table>.<column>: <count> signed, left as they are: <key column> <keys>`, the keys by number, at most 200 and then `...`. Empty when there is nothing to say. |

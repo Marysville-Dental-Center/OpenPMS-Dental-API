@@ -480,8 +480,8 @@ domains:
               runs over every table, look here at procedures, their notes and codes, and ortho cases. The last looks at
               procedure notes for the character 0; its `Fix`, the window's Spec Char button, takes it out, and also takes what is not
               plain text out of the procedures' surfaces, which the program's check does not count. A signed note stays as it is, because
-              the signature is made over the text: `Log` says how many there are, and `NumberFound` does not count them. So does `DatesNoZeros`
-              with the dates of a group note's procedure once a note of it is signed, whose keys `Log` names.
+              the signature is made over the text: `Log` names its key, in a line for each column, and `NumberFound` does not count it. So does
+              `DatesNoZeros` with the dates of a group note's procedure once a note of it is signed.
             permission: [Setup]
             request:
               type: object
