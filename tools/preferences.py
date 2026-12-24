@@ -17,7 +17,8 @@ COLUMNS = ["PrefName", "OwnerArea", "Kind", "Permission", "Type", "Allowed", "De
            "Reversed"]
 TYPES = {"bool", "int", "long", "double", "enum", "date", "time", "string", "list", "secret"}
 KINDS = {"window", "other", "program"}
-OPEN = {"today"}
+# What the Notes say of a value that any signed-in member of staff may save without the key's permission.
+OPEN = {"any for today's date alone, by itself in a save": "today"}
 ESCAPES = {"\\n": "\n", "\\t": "\t", "\\\\": "\\"}
 
 
@@ -60,7 +61,7 @@ def owner(row, rules):
 
 def read(source=SOURCE):
     """Every row with `Default` unescaped (None for no row in a new database), and with Goes (`save` | `program` | `stays` |
-    an operation), Who and Permissions, StaffOnly, OpenToStaff, LogPermission, Reversed (whether the box is ticked at `0`), Remark."""
+    an operation), Who and Permissions, StaffOnly, OpenToStaff (its value in a save of that key alone), LogPermission (None: the key's own), Reversed (whether the box is ticked at `0`), Remark."""
     with open(os.path.join(DIR, "rules.yaml")) as fh:
         rules = yaml.safe_load(fh)
     known = grantable()
@@ -85,16 +86,16 @@ def read(source=SOURCE):
             elif op := owner(row, rules):
                 row["Goes"] = op
             row["Who"], row["Permissions"] = permission(row, known)
-            if name in rules["allowed"]:
-                if rules["allowed"][name] == row["Allowed"]:
-                    raise ValueError(f"{name}: the list says by now what rules.yaml has under `allowed`: take it out there")
-                row["Allowed"] = rules["allowed"][name]
             row["StaffOnly"] = name in rules["staff_only"]
-            row["OpenToStaff"] = rules["open_to_staff"].get(name)
-            if row["OpenToStaff"] not in OPEN | {None}:
-                raise ValueError(f"{name}: open_to_staff {row['OpenToStaff']!r} is not understood")
-            m = re.search(r"logged \((\w+)\)", row["Allowed"] + "; " + row["Notes"])
-            row["LogPermission"] = m[1] if m else rules["logged_under"].get(name)
+            row["OpenToStaff"] = next((v for says, v in OPEN.items() if says in row["Notes"]), None)
+            if row["OpenToStaff"] is None and re.search(r"\bany (for|while)\b", row["Notes"]):
+                raise ValueError(f"{name}: what its Notes open to any user is not understood")
+            m = re.search(r"logged \((\w+)\)|log line under (\w+)", "; ".join((row["Allowed"], row["ThenAtOnce"], row["Notes"])))
+            row["LogPermission"] = (m[1] or m[2]) if m else rules["logged_under"].get(name)
+            if m and name in rules["logged_under"]:
+                raise ValueError(f"{name}: the list says itself what its log line is under: take it out of rules.yaml")
+            if row["Permissions"] == [row["LogPermission"]]:
+                row["LogPermission"] = None
             if row["Reversed"] not in ("", "1") or (row["Reversed"] == "1") != ("the other way round" in row["Notes"]):
                 raise ValueError(f"{name}: Reversed is {row['Reversed']!r}, and its Notes say otherwise")
             row["Reversed"] = row["Reversed"] == "1"
@@ -109,7 +110,7 @@ def read(source=SOURCE):
             called[row["Words"]] = name
             row["Remark"] = rules["notes"].get(name, "")
             rows.append(row)
-    named = [*rules["notes"], *rules["without_words"], *rules["staff_only"], *rules["open_to_staff"], *rules["logged_under"], *rules["allowed"], *(n for ns in rules["operations"].values() for n in ns)]
+    named = [*rules["notes"], *rules["without_words"], *rules["staff_only"], *rules["logged_under"], *(n for ns in rules["operations"].values() for n in ns)]
     named += [s for s in rules["stays_with_the_program"] if not s.endswith("*")]
     if missing := [n for n in named if n not in seen]:
         raise ValueError(f"rules.yaml names keys the list does not have: {missing}")

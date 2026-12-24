@@ -161,7 +161,7 @@ domains:
 
               **Permission**: each key has its own; one the caller may not change refuses the whole save (`403` `not_granted`, where
               `errors` names every such key and the permission it needs). A few are never saved by a service, whatever it is granted,
-              and the day of the backup reminder may be set to today by any member of staff: the table says which.
+              and the day of the backup reminder may be set to today by any member of staff, in a save of its own: the table says which.
 
 
               **Refused as a whole**, with the place and the name of each key at fault in `errors`: a name the API does not know, or

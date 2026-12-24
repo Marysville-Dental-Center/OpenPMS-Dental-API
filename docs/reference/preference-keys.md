@@ -395,7 +395,7 @@ of its row here. A new release may add keys and limits.
 | `UnschedDaysPast` | int | 0 to 10,000 days; blank = -1 | `365` | any signed-in user | "Unscheduled List: Days Past". |
 | `UnschedDaysFuture` | int | 0 to 10,000 days; blank = -1 | `-1` | any signed-in user | "Unscheduled List: Days Future". |
 | `ItransImportFields` | int | 1 Phone, 2 Address, 4 Name, 8 AddMissing | `0` | any signed-in user | "Itrans Web Import: what is imported". |
-| `DefaultClaimForm` | long | claimform, one of the practice's own, hidden ones too | `1` | `Setup` | "Claim Forms: Default claim form". |
+| `DefaultClaimForm` | long | claimform, hidden ones too, one of the practice's own | `1` | `Setup` | "Claim Forms: Default claim form". |
 | `SaveDXCSOAPAsXML` | bool | 0, 1 | `0` | `Setup` | "DentalXChange: Save DXC Transmissions (Troubleshooting Only)". |
 | `SaveDXCAttachments` | bool | 0, 1 | `1` | `Setup` | "DentalXChange: Save Attachments to Imaging Module". |
 | `SaveEDSAttachments` | bool | 0, 1 | `1` | `Setup` | "EDS: Save Attachments to Imaging Module". |
@@ -550,7 +550,7 @@ of its row here. A new release may add keys and limits.
 | `DefaultUserGroup` | long | usergroup; 0 = none; logged by the group's name | `0` | `SecurityAdmin` | "Default User Group". |
 | `SecurityLogOffAllowUserOverride` | bool | 0, 1 | `0` | `SecurityAdmin` | "Allow user override for automatic logoff". |
 | `PatientMaintainedOnUserChange` | bool | 0, 1 | `0` | `SecurityAdmin` | "Maintain selected patient when changing users". |
-| `BackupReminderLastDateRun` | date | 9999-11-30 = no reminder; at start the program sets the day it reminded; logged | `2011-04-27` | `SecurityAdmin` | "Monthly backup reminder: date of the last one". Any signed-in member of staff may set today, as the program does at its start: the practice's day, or the one before or after it, for a computer of another time zone. Every other date needs the permission. Never by a service. |
+| `BackupReminderLastDateRun` | date | 9999-11-30 = no reminder; at start the program sets the day it reminded; logged | `2011-04-27` | `SecurityAdmin` | "Monthly backup reminder: date of the last one". Any signed-in member of staff may set today, as the program does at its start: the practice's day, or the one before or after it, for a computer of another time zone, in a save of this key alone. Every other date, and a save with other keys, needs the permission. Never by a service. |
 | `LanguageAndRegion` | string | a culture's name; asks to restart | `en-US` | `Setup` | "Language and Region". |
 | `SupplementalBackupEnabled` | bool | only 0 | `1` | any signed-in member of staff | It is only turned off; nobody turns it on. Never by a service. |
 | `PracticeIsMedicalOnly` | bool | 0, 1 | `0` | `Setup` | "Practice is Medical". |
@@ -581,7 +581,7 @@ of its row here. A new release may add keys and limits.
 | `PracticeDefaultProv` | long | provider, needed, with a fee schedule | `1` | `Setup` or `SetupWizard` | "Practice: Default Provider". |
 | `PracticeDefaultBillType` | long | definition BillingTypes, needed | `40` | `Setup` | "Practice: Default Billing Type". |
 | `InsBillingProv` | long | 0 the practice's, -1 the treating provider, else provider | `0` | `Setup` | "Default Insurance Billing Provider". |
-| `PayPlansIncludeInGlobalLock` | bool | 0, 1 | no row | `SecurityAdmin` | "Payment plans are not affected by the global lock". |
+| `PayPlansIncludeInGlobalLock` | bool | 0, 1 | no row | `SecurityAdmin` | "Payment plans are not affected by the global lock". The box is ticked at `0`. |
 | `EasyNoClinics` | bool | 0, 1 | `1` | `ShowFeatures` or `SetupWizard` | "Show Features: Clinics (multiple office locations)". The box is ticked at `0`. |
 | `EasyHideCapitation` | bool | 0, 1 | `1` | `ShowFeatures` or `SetupWizard` | "Show Features: Capitation". The box is ticked at `0`. |
 | `EasyHideMedicaid` | bool | 0, 1 | `1` | `ShowFeatures` or `SetupWizard` | "Show Features: Medicaid". The box is ticked at `0`. |

@@ -211,7 +211,7 @@ DiscountPlanPACodes	M-F	window	Setup	list	codes of procedurecode with commas and
 AutoResetTPEntryStatus	M-G	window	Setup	bool	0, 1	1				page Chart - General	Chart: Reset entry status to 'TreatPlan' when switching patients	
 ProblemsIndicateNone	M-G	window	Setup	long	diseasedef; blank or 0 = none		mergeDiseaseDefs moves it		DI/DatabaseMaintenances.cs:8364; DI/DiseaseDefs.cs:602	page Chart - General	Indicator patient has no problems	
 MedicationsIndicateNone	M-G	window	Setup	long	medication; blank or 0 = none		mergeMedications moves it		DI/DatabaseMaintenances.cs:8327	page Chart - General	Indicator patient has no medications	
-AllergiesIndicateNone	M-G	window	Setup	long	allergydef; blank or 0 = none		mergeAllergyDefs moves it		DI/DatabaseMaintenances.cs:8230	page Chart - General	Indicator patient has no allergies	
+AllergiesIndicateNone	M-G	window	Setup	long	allergydef, hidden ones too; blank or 0 = none		mergeAllergyDefs moves it		DI/DatabaseMaintenances.cs:8230	page Chart - General	Indicator patient has no allergies	
 UseInternationalToothNumbers	M-G	window	Setup	enum	ToothNumberingNomenclature: 0 Universal, 1 FDI, 2 Haderup, 3 Palmer	0				page Chart - General	Tooth Nomenclature	
 MedicalFeeUsedForNewProcs	M-B	window	Setup	bool	0, 1	0				page Chart - General	Use medical fee for new procedures	
 DxIcdVersion	M-B	window	Setup	int	9 or 10	9				page Chart - General; byte	Use ICD-10 Diagnosis Codes	
@@ -242,8 +242,8 @@ ProcNoteSigsBlockedAutoNoteIncomplete	M-B	window	Setup	bool	0, 1	0				page Chart
 DefaultImageImportFolder	M-H	window	Setup	string	a folder; not checked					page Imaging - General	Images: Default import folder	
 AutoImportFolder	M-H	window	Setup	string	a folder; not checked				MM/ControlImages.cs:873	page Imaging - General	Images: Default folder for automatic import	
 PdfLaunchWindow	M-H	window	Setup	bool	0, 1	0				page Imaging - General	PDF files always launch in a separate window	
-ImageCategoryDefault	M-H	window	Setup	long	definition ImageCats; 0 = the first	0	mergeDefinitions moves it		DI/Defs.cs:827	page Imaging - General	Default Image Category	
-VideoImageCategoryDefault	M-H	window	Setup	long	definition ImageCats; 0 = none	0	mergeDefinitions moves it		ImagingCapture/VideoCategoryPref.cs:40; UC/ControlCameraSession.cs:734; DI/Defs.cs:827	page Imaging - General	Camera photo category	
+ImageCategoryDefault	M-H	window	Setup	long	definition ImageCats, hidden ones too; 0 = the first	0	mergeDefinitions moves it		DI/Defs.cs:827	page Imaging - General	Default Image Category	
+VideoImageCategoryDefault	M-H	window	Setup	long	definition ImageCats, hidden ones too; 0 = none	0	mergeDefinitions moves it		ImagingCapture/VideoCategoryPref.cs:40; UC/ControlCameraSession.cs:734; DI/Defs.cs:827	page Imaging - General	Camera photo category	
 ImagingDefaultScaleValue	M-H	window	Setup	string	scale decimals units: scale -100,000,000 to 100,000,000, decimals 0 to 20; blank = none					page Imaging - General	Images: Default Measurement Scale	
 ImagingOrderDescending	M-H	window	Setup	bool	0, 1	0				page Imaging - General	Images: Sort images by date descending	
 ImagingAllowPdfJavascript	M-H	window	Setup	bool	0, 1	0				page Imaging - General	Allow JavaScript when viewing PDFs	
@@ -297,7 +297,7 @@ OrthoChartLoggingOn	M-G	window	Setup	bool	0, 1	0				page Ortho	Ortho Chart: Turn
 PasswordsMustBeStrong	M-K	window	SecurityAdmin	bool	0, 1	0		turned off: the users' strong password marks are taken off (userod); log line under SecurityAdmin	F/FormGlobalSecurity.cs:228	page Enterprise - General	Passwords must be strong	
 PasswordsStrongIncludeSpecial	M-K	window	SecurityAdmin	bool	0, 1	0		log line under SecurityAdmin	F/FormGlobalSecurity.cs:205	page Enterprise - General	Strong passwords require special character	
 PasswordsWeakChangeToStrong	M-K	window	SecurityAdmin	bool	0, 1	0		log line under SecurityAdmin	F/FormGlobalSecurity.cs:206	page Enterprise - General	Force password change if not strong	
-SecurityLockIncludesAdmin	M-K	window	SecurityAdmin	bool	0, 1	0		log line under SecurityAdmin	CM/CentralSyncHelper.cs:253, 391; CM/FormCentralSecurity.cs:102; F/FormSecurityLock.cs:100	page Enterprise - General	Global Lock: Lock includes administrators	
+SecurityLockIncludesAdmin	M-K	window	SecurityAdmin	bool	0, 1	0		log line under SecurityGlobal	CM/CentralSyncHelper.cs:253, 391; CM/FormCentralSecurity.cs:102; F/FormSecurityLock.cs:100	page Enterprise - General	Global Lock: Lock includes administrators	
 SecurityLogOffAfterMinutes	M-K	window	SecurityAdmin	int	0 or more minutes; blank = 0 = never	0		log line under SecurityAdmin	F/FormGlobalSecurity.cs:207	page Enterprise - General	Automatic logoff time in minutes (0 to disable)	
 UserNameManualEntry	M-K	window	SecurityAdmin	bool	0, 1	0		log line under SecurityAdmin	F/FormGlobalSecurity.cs:203	page Enterprise - General	Manually enter log on credentials	
 PatientSelectSearchMinChars	M-C	window	Setup	int	1 to 10	1				page Enterprise - General	Select Patient: The number of characters entered into the search fields before filling the grid	
@@ -395,7 +395,7 @@ PlannedApptDaysFuture	M-D	other	any	int	0 to 10,000 days; blank = -1	0			F/FormT
 UnschedDaysPast	M-D	other	any	int	0 to 10,000 days; blank = -1	365			F/FormUnschedListSetup.cs:43		Unscheduled List: Days Past	
 UnschedDaysFuture	M-D	other	any	int	0 to 10,000 days; blank = -1	-1			F/FormUnschedListSetup.cs:44		Unscheduled List: Days Future	
 ItransImportFields	M-F	other	any	int	1 Phone, 2 Address, 4 Name, 8 AddMissing	0			F/FormCarriers.cs:304	flags added	Itrans Web Import: what is imported	
-DefaultClaimForm	M-F	other	Setup	long	claimform, one of the practice's own	1			F/FormClaimForms.cs:253		Claim Forms: Default claim form	
+DefaultClaimForm	M-F	other	Setup	long	claimform, hidden ones too, one of the practice's own	1			F/FormClaimForms.cs:253		Claim Forms: Default claim form	
 SaveDXCSOAPAsXML	M-F	other	Setup	bool	0, 1	0			F/FormClearinghouseEdit.cs:799		DentalXChange: Save DXC Transmissions (Troubleshooting Only)	
 SaveDXCAttachments	M-F	other	Setup	bool	0, 1	1			F/FormClearinghouseEdit.cs:805		DentalXChange: Save Attachments to Imaging Module	
 SaveEDSAttachments	M-F	other	Setup	bool	0, 1	1			F/FormClearinghouseEdit.cs:808		EDS: Save Attachments to Imaging Module	
@@ -479,7 +479,7 @@ EformsSpaceToRightEachField	M-H	other	Setup	int	0 to 100	10			Frm/FrmEFormSetup.
 EFormImportAllergiesAsOther	M-H	other	Setup	bool	0, 1			log line	Frm/FrmEFormSetup.xaml.cs:49	no row = 1; logged; no row in a new database	Import a typed allergy that matches no allergy in the list as Other	
 EFormImportProblemsAsOther	M-H	other	Setup	bool	0, 1			log line	Frm/FrmEFormSetup.xaml.cs:56	no row = 1; logged; no row in a new database	Import a typed problem that matches no problem in the list as Other	
 PatientFormsShowConsent	M-H	other	Setup	bool	0, 1	0			Frm/FrmSheetSetup.xaml.cs:37		Patient Forms window show consent forms	
-TaskAttachmentCategory	M-I	other	Setup	long	definition ImageCats; 0 = none	0	updateSettingValues (designed); updateDefinition clears it		F/FormDefEditImages.cs:243; F/FormTaskPreferences.cs:140	the operation is designed, not specified; DefEdit when an edit of the definition clears or moves it (updateDefinition)	Tasks: Image category folder for attachments	
+TaskAttachmentCategory	M-I	other	Setup	long	definition ImageCats, hidden ones too; 0 = none	0	updateSettingValues (designed); updateDefinition clears it		F/FormDefEditImages.cs:243; F/FormTaskPreferences.cs:140	the operation is designed, not specified; DefEdit when an edit of the definition clears or moves it (updateDefinition)	Tasks: Image category folder for attachments	
 TaskListAlwaysShowsAtBottom	M-I	other	Setup	bool	0, 1	0	updateSettingValues (designed)		F/FormTaskPreferences.cs:131	the operation is designed, not specified	Tasks: Always show task list	
 TasksUseRepeating	M-I	other	Setup	bool	0, 1	0	updateSettingValues (designed)		F/FormTaskPreferences.cs:132	the operation is designed, not specified	Tasks: Show legacy repeating tasks	
 TasksNewTrackedByUser	M-I	other	Setup	bool	0, 1	0	updateSettingValues (designed)		F/FormTaskPreferences.cs:133	the operation is designed, not specified	Tasks: New/Viewed status tracked by individual user	
@@ -563,7 +563,7 @@ CentralManagerUseDynamicMode	M-K	other	Setup	bool	0, 1	0			CM/FormCentralConnect
 CentralManagerPassHash	M-K	other		secret	see 4.1				CM/FormCentralPasswordChange.cs:27	asks for the old password; no window opens the code that writes it		
 DomainLoginPath	M-K	other	SecurityAdmin	string	an LDAP address; logged			log line	CM/FormCentralSecurity.cs:224; F/FormGlobalSecurity.cs:208	Central Manager writes it too, with its own SecurityAdmin	Domain Login: Domain Path	
 DomainLoginEnabled	M-K	other	SecurityAdmin	bool	0, 1	0		log line	CM/FormCentralSecurity.cs:225; F/FormGlobalSecurity.cs:209	logged; Central Manager writes it too, with its own SecurityAdmin	Domain Login Enabled	
-DomainObjectGuid	M-K	other	SecurityAdmin	string	read from the directory				CM/FormCentralSecurity.cs:227; F/FormGlobalSecurity.cs:210; F/FormLogOn.cs:153; MM/FormOpenDental.cs:6903; DI/Userods.cs:137	any while it is blank: a sign-in stores it; Central Manager writes it too, with its own SecurityAdmin	Domain Login: Identifier of the domain	
+DomainObjectGuid	M-K	other	SecurityAdmin	string	read from the directory				CM/FormCentralSecurity.cs:227; F/FormGlobalSecurity.cs:210; B/DomainGuid.cs:57	also while it is blank: a domain sign-in finds it, every computer uses what it found, and it is stored once a user with SecurityAdmin is signed in; Central Manager writes it too, with its own SecurityAdmin	Domain Login: Identifier of the domain	
 ClinicListIsAlphabetical	M-K	other	ClinicEdit	bool	0, 1	0			F/FormClinics.cs:436		Clinics: Order Alphabetical	
 UpdateInProgressOnComputerName	M-K	other	Setup	string	a computer's name; blank = none				F/FormDatabaseMaintenance.cs:378; F/FormUpdateInProgress.cs:70; O/PrefL.cs:185, 208, 385, 413; O/ClassConvertDatabase.cs:322; B/MiscData.cs:646, 662	any at the start of the program; the program keeps it while it updates		
 TimecardSecurityEnabled	M-K	other	SecurityAdmin	bool	0, 1	0		log line	F/FormGlobalSecurity.cs:198	logged	Time card security enabled	
@@ -575,9 +575,9 @@ DomainLoginForSigBoxes	M-K	other	SecurityAdmin	bool	0, 1			log line	F/FormGlobal
 DefaultUserGroup	M-K	other	SecurityAdmin	long	usergroup; 0 = none; logged by the group's name	0		log line	F/FormGlobalSecurity.cs:218, 221		Default User Group	
 SecurityLogOffAllowUserOverride	M-K	other	SecurityAdmin	bool	0, 1	0		log line	F/FormGlobalSecurity.cs:223	logged	Allow user override for automatic logoff	
 PatientMaintainedOnUserChange	M-K	other	SecurityAdmin	bool	0, 1	0		log line	F/FormGlobalSecurity.cs:224	logged	Maintain selected patient when changing users	
-BackupReminderLastDateRun	M-K	other	SecurityAdmin	date	9999-11-30 = no reminder; at start the program sets the day it reminded; logged	2011-04-27		log line	F/FormGlobalSecurity.cs:234; MM/FormOpenDental.cs:773	any for today: the start stores the day it reminded	Monthly backup reminder: date of the last one	
+BackupReminderLastDateRun	M-K	other	SecurityAdmin	date	9999-11-30 = no reminder; at start the program sets the day it reminded; logged	2011-04-27		log line	F/FormGlobalSecurity.cs:234; MM/FormOpenDental.cs:773	any for today's date alone, by itself in a save: the start stores the day it reminded; another date needs SecurityAdmin	Monthly backup reminder: date of the last one	
 LanguageAndRegion	M-K	other	Setup	string	a culture's name; asks to restart	en-US		restart message	F/FormLanguageAndRegion.cs:52		Language and Region	
-SupplementalBackupEnabled	M-K	other	any	bool	0, 1	1			MM/FormOpenDental.cs:6613	only ever turned off, at start		
+SupplementalBackupEnabled	M-K	other	any	bool	only 0	1			MM/FormOpenDental.cs:6613	the program turns it off at its start and nothing turns it on		
 PracticeIsMedicalOnly	M-K	other	Setup	bool	0, 1	0			F/FormPractice.cs:130		Practice is Medical	
 PracticeTitle	M-K	other	Setup|SetupWizard	string	any				F/FormPractice.cs:131; UC/UserControlSetupWizPractice.cs:111		Provider Name or Practice Title	
 PracticeAddress	M-K	other	Setup|SetupWizard	string	any				F/FormPractice.cs:132; UC/UserControlSetupWizPractice.cs:112		Practice: Physical Treating Address	
@@ -608,7 +608,7 @@ PracticeDefaultBillType	M-K	other	Setup	long	definition BillingTypes, needed	40	
 InsBillingProv	M-K	other	Setup	long	0 the practice's, -1 the treating provider, else provider	0			F/FormPractice.cs:163, 166, 169; DI/DatabaseMaintenances.cs:8296		Default Insurance Billing Provider	
 ReplicationUserQueryServer	M-K	other	ReplicationSetup	long	replicationserver; 0 = none	0			F/FormReplicationEdit.cs:59, 128, 133		Replication: Temp Tables Allowed Server	
 ReplicationFailureAtServer_id	M-K	other	ReplicationSetup	int	only ever set to 0				F/FormReplicationSetup.cs:253		Replication Failure at Server_id	
-PayPlansIncludeInGlobalLock	M-K	other	SecurityAdmin	bool	0, 1			log line	F/FormSecurityLock.cs:101	no row = 1; logged (SecurityGlobal); no row in a new database; the box ticked = 0	Payment plans are not affected by the global lock	
+PayPlansIncludeInGlobalLock	M-K	other	SecurityAdmin	bool	0, 1			log line	F/FormSecurityLock.cs:101	no row = 1; logged (SecurityGlobal); no row in a new database; the box is stored the other way round	Payment plans are not affected by the global lock	1
 EasyNoClinics	M-K	other	ShowFeatures|SetupWizard	bool	0, 1	1		restart message	F/FormShowFeatures.cs:143; UC/UserControlSetupWizFeatures.cs:70	the box is stored the other way round; a click asks for a password; saved and signalled before the others; asks to restart	Show Features: Clinics (multiple office locations)	1
 EasyHideCapitation	M-K	other	ShowFeatures|SetupWizard	bool	0, 1	1		restart message	F/FormShowFeatures.cs:160; UC/UserControlSetupWizFeatures.cs:66	the box is stored the other way round; asks to restart	Show Features: Capitation	1
 EasyHideMedicaid	M-K	other	ShowFeatures|SetupWizard	bool	0, 1	1		restart message	F/FormShowFeatures.cs:161; UC/UserControlSetupWizFeatures.cs:67	the box is stored the other way round; asks to restart	Show Features: Medicaid	1
@@ -746,8 +746,8 @@ ConfirmEmailMessage	communication	other	Setup	string	any, with tags; saved at on
 ConfirmEmailFamMessage	communication	other	Setup	string	any, with tags; saved at once	We would like to confirm your appointments. [FamilyApptList].			F/FormConfirmationsSetup.cs:116		Confirmation e-mail: Message for multiple patients in one family	
 ConfirmTextMessage	communication	other	Setup	string	any, with tags; saved at once	[NameF], we would like to confirm your dental appointment on [date] at [time].			F/FormConfirmationsSetup.cs:116		Confirmation text: Message	
 ConfirmTextFamMessage	communication	other	Setup	string	any, with tags; saved at once	We would like to confirm your appointments. [FamilyApptList].			F/FormConfirmationsSetup.cs:116		Confirmation text: Message for multiple patients in one family	
-ConfirmStatusEmailed	communication	other	Setup	long	definition ApptConfirmed; 0 = none	252			F/FormConfirmationsSetup.cs:126		Status for e-mailed confirmation	
-ConfirmStatusTextMessaged	communication	other	Setup	long	definition ApptConfirmed; 0 = none	255			F/FormConfirmationsSetup.cs:127		Status for text messaged confirmation	
+ConfirmStatusEmailed	communication	other	Setup	long	definition ApptConfirmed, hidden ones too; 0 = none	252			F/FormConfirmationsSetup.cs:126		Status for e-mailed confirmation	
+ConfirmStatusTextMessaged	communication	other	Setup	long	definition ApptConfirmed, hidden ones too; 0 = none	255			F/FormConfirmationsSetup.cs:127		Status for text messaged confirmation	
 ConfirmGroupByFamily	communication	other	Setup	bool	0, 1	0			F/FormConfirmationsSetup.cs:128		Confirmation List: Group Families	
 EmailDefaultAddressNum	communication	other	Setup	long	emailaddress, not a user's own				F/FormEmailAddresses.cs:119		Email Addresses: Default address	
 EmailNotifyAddressNum	communication	other	Setup	long	emailaddress, not a user's own	0			F/FormEmailAddresses.cs:135		Email Addresses: WebMail Notify address	
