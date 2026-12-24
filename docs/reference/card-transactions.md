@@ -238,12 +238,16 @@ Request body (`application/json`): [CardTransactionResult](#cardtransactionresul
 
 `Prepared` becomes `Sent`, once; 409 `card_transaction_state` otherwise. A client sends nothing to the processor before it has this answer. The same request sent again, by its `Idempotency-Key`, is answered as before.
 
+Where the processor is given another number than the `Reference` as its order or invoice number, `ProcessorReference` has it: staff find the charge at the processor by it, and the list and the alerts show it beside the `Reference`. It makes nothing the same, and nothing is looked up by it. Nothing in it may be a card number (422 `card_number`): any 12 to 19 digits in a row, spaces and dashes aside, that pass the check digit, at any place of the text and of a longer row of digits, letters beside them or not. Then nothing is stored or logged of it, the transaction stays `Prepared`, and nothing was sent. The client makes the number itself, so it checks it by the same rule before it sends it, and takes another by itself: staff never see this.
+
 Operation: `sendCardTransaction` · since 1.0 · permission: `PaymentCreate` or `PaymentEdit` or `InsPayCreate` or `InsPayEdit` or `AccountModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CardTransactionNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
@@ -262,7 +266,7 @@ Operation: `sendCardTransaction` · since 1.0 · permission: `PaymentCreate` or 
 
 A person's answer after looking at the processor's own site or report. In the security log with who gave it.
 
-**For one `InDoubt`:** `Charged`, with the processor's number and the amount, makes it `Approved` and writes what an approval writes. If there is a payment that may be this one already (as for a late approval), the question `payment_exists` is asked, unless `PayNum` names the payment, which is then linked. `NotCharged` ends it and writes nothing to the ledger; an approval that comes later still wins.
+**For one `InDoubt`:** `Charged`, with the processor's number and the amount, makes it `Approved` and writes what an approval writes. If there is a payment that may be this one already (as for a late approval), the question `payment_exists` is asked, unless `PayNum` names the payment, which is then linked. `NotCharged` ends it and writes nothing to the ledger; an approval that comes later still wins. For one that was to pay a recurring charge the answer's `DateNextDue` says when the card is due again.
 
 **For one that `NeedsPerson`:** `Link` with the `PayNum` of the payment staff entered: nothing is written to the payment, and a later void finds the processor's number here. The payment must be the patient's, of that amount, and of no other card transaction (422). `Write` writes the payment.
 
@@ -508,6 +512,7 @@ One try to charge, refund, void or save a card at the desk. No token and no card
 |---|---|---|
 | `CardTransactionNum` | integer (int64) | **required** |
 | `Reference` | string | **required** · What the client gives the processor as its order, invoice or reference number, never used twice. |
+| `ProcessorReference` | string | Another number the processor was given for it, as `sendCardTransaction` brought it. Only to search by at the processor. |
 | `Kind` | [CardTransactionKind](enums.md#cardtransactionkind) | **required** |
 | `Source` | [CardTransactionSource](enums.md#cardtransactionsource) | **required** |
 | `State` | [CardTransactionState](enums.md#cardtransactionstate) | **required** |
@@ -543,6 +548,7 @@ One try to charge, refund, void or save a card at the desk. No token and no card
 | `DepositAmountKept` | boolean | The payment is on a deposit and kept its amount, though another was approved. |
 | `NoteText` | string | The processor's answer in the words of the program's payment note. |
 | `LedgerSaveNum` | integer (int64), or null | The ledger save that writes it. |
+| `DateNextDue` | string (date), or null | Only in the answer to `NotCharged` for a recurring charge: as in `resolveRecurringChargeInDoubt`. |
 
 ### CardTransactionList
 

@@ -3084,7 +3084,7 @@ paths:
         After a person checked the processor (its portal) for the attempt's reference: `Charged` posts the payment as an
         approved charge is posted, with the processor's `TransactionId`, and the row becomes `ChargeSuccessful`;
         `NotCharged` leaves the row `ChargeFailed` and the card due again at the next run (the program's question for
-        Global Payments V2's charges in doubt, answered Yes). The alert `recurring_charge_in_doubt.<RecurringChargeNum>`
+        Global Payments V2's charges in doubt, answered Yes); `DateNextDue` says on which day that is, by the rule the run itself goes by. The alert `recurring_charge_in_doubt.<RecurringChargeNum>`
         is resolved. `409` `not_in_doubt` for a row that is not in doubt. `409` `no_payment_type` for `Charged` while the
         practice has no payment type defined: nothing is posted, the row stays in doubt and its alert stays raised, and the
         practice's alert `recurring_charges_no_payment_type` is raised (one per practice, the one a run raises; a later
@@ -4995,6 +4995,13 @@ components:
         PayNum: {type: integer, format: int64, description: The payment; 0 for none.}
         ChargeAmt: {type: number, x-money: true}
         DateTimeCharge: {type: string, format: date-time}
+        DateNextDue:
+          type: [string, 'null']
+          format: date
+          description: >-
+            Only in the answer to `NotCharged`: the first day, today included, on which a `RecurringCharges` run, automatic or not, would charge the card, worked out as the run itself finds the
+            cards due, with the dates of the recurring charge, the last payment and what is owed as they are now. Today: the next run charges it, also one later today. `null`: none
+            does, as things are: the recurring charge has stopped or is not active, or nothing is owed and the card is not charged without a balance.
     WorkflowFamilyBalancerRequest:
       type: object
       required: [Tool]

@@ -12482,7 +12482,16 @@ paths:
       - InsPayEdit
       - AccountModule
       description: '`Prepared` becomes `Sent`, once; 409 `card_transaction_state` otherwise. A client sends nothing to the
-        processor before it has this answer. The same request sent again, by its `Idempotency-Key`, is answered as before.'
+        processor before it has this answer. The same request sent again, by its `Idempotency-Key`, is answered as before.
+
+
+        Where the processor is given another number than the `Reference` as its order or invoice number, `ProcessorReference`
+        has it: staff find the charge at the processor by it, and the list and the alerts show it beside the `Reference`.
+        It makes nothing the same, and nothing is looked up by it. Nothing in it may be a card number (422 `card_number`):
+        any 12 to 19 digits in a row, spaces and dashes aside, that pass the check digit, at any place of the text and of
+        a longer row of digits, letters beside them or not. Then nothing is stored or logged of it, the transaction stays
+        `Prepared`, and nothing was sent. The client makes the number itself, so it checks it by the same rule before it sends
+        it, and takes another by itself: staff never see this.'
       parameters:
       - name: CardTransactionNum
         in: path
@@ -12492,7 +12501,17 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
-      x-no-body: true
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ProcessorReference:
+                  type: string
+                  maxLength: 100
+                  description: The number the processor is given for this request, where it is not the `Reference`.
       responses:
         '200':
           description: The result.
@@ -12530,7 +12549,8 @@ paths:
         **For one `InDoubt`:** `Charged`, with the processor''s number and the amount, makes it `Approved` and writes what
         an approval writes. If there is a payment that may be this one already (as for a late approval), the question `payment_exists`
         is asked, unless `PayNum` names the payment, which is then linked. `NotCharged` ends it and writes nothing to the
-        ledger; an approval that comes later still wins.
+        ledger; an approval that comes later still wins. For one that was to pay a recurring charge the answer''s `DateNextDue`
+        says when the card is due again.
 
 
         **For one that `NeedsPerson`:** `Link` with the `PayNum` of the payment staff entered: nothing is written to the payment,
@@ -106274,6 +106294,10 @@ components:
           type: string
           maxLength: 20
           description: What the client gives the processor as its order, invoice or reference number, never used twice.
+        ProcessorReference:
+          type: string
+          description: Another number the processor was given for it, as `sendCardTransaction` brought it. Only to search
+            by at the processor.
         Kind:
           $ref: '#/components/schemas/CardTransactionKind'
         Source:
@@ -106411,6 +106435,12 @@ components:
           - 'null'
           format: int64
           description: The ledger save that writes it.
+        DateNextDue:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: 'Only in the answer to `NotCharged` for a recurring charge: as in `resolveRecurringChargeInDoubt`.'
       x-core: true
     CardTransactionAccountState:
       type: string

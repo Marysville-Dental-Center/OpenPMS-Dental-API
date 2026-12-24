@@ -12659,7 +12659,16 @@ paths:
       - InsPayEdit
       - AccountModule
       description: '`Prepared` becomes `Sent`, once; 409 `card_transaction_state` otherwise. A client sends nothing to the
-        processor before it has this answer. The same request sent again, by its `Idempotency-Key`, is answered as before.'
+        processor before it has this answer. The same request sent again, by its `Idempotency-Key`, is answered as before.
+
+
+        Where the processor is given another number than the `Reference` as its order or invoice number, `ProcessorReference`
+        has it: staff find the charge at the processor by it, and the list and the alerts show it beside the `Reference`.
+        It makes nothing the same, and nothing is looked up by it. Nothing in it may be a card number (422 `card_number`):
+        any 12 to 19 digits in a row, spaces and dashes aside, that pass the check digit, at any place of the text and of
+        a longer row of digits, letters beside them or not. Then nothing is stored or logged of it, the transaction stays
+        `Prepared`, and nothing was sent. The client makes the number itself, so it checks it by the same rule before it sends
+        it, and takes another by itself: staff never see this.'
       parameters:
       - name: CardTransactionNum
         in: path
@@ -12669,7 +12678,17 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
-      x-no-body: true
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ProcessorReference:
+                  type: string
+                  maxLength: 100
+                  description: The number the processor is given for this request, where it is not the `Reference`.
       responses:
         '200':
           description: The result.
@@ -12707,7 +12726,8 @@ paths:
         **For one `InDoubt`:** `Charged`, with the processor''s number and the amount, makes it `Approved` and writes what
         an approval writes. If there is a payment that may be this one already (as for a late approval), the question `payment_exists`
         is asked, unless `PayNum` names the payment, which is then linked. `NotCharged` ends it and writes nothing to the
-        ledger; an approval that comes later still wins.
+        ledger; an approval that comes later still wins. For one that was to pay a recurring charge the answer''s `DateNextDue`
+        says when the card is due again.
 
 
         **For one that `NeedsPerson`:** `Link` with the `PayNum` of the payment staff entered: nothing is written to the payment,
@@ -118401,14 +118421,15 @@ paths:
       description: 'After a person checked the processor (its portal) for the attempt''s reference: `Charged` posts the payment
         as an approved charge is posted, with the processor''s `TransactionId`, and the row becomes `ChargeSuccessful`; `NotCharged`
         leaves the row `ChargeFailed` and the card due again at the next run (the program''s question for Global Payments
-        V2''s charges in doubt, answered Yes). The alert `recurring_charge_in_doubt.<RecurringChargeNum>` is resolved. `409`
-        `not_in_doubt` for a row that is not in doubt. `409` `no_payment_type` for `Charged` while the practice has no payment
-        type defined: nothing is posted, the row stays in doubt and its alert stays raised, and the practice''s alert `recurring_charges_no_payment_type`
-        is raised (one per practice, the one a run raises; a later settlement that succeeds does not resolve it, the next
-        `RecurringCharges` run that finds a payment type does); the problem''s title is "No payment type is defined. Add one
-        in Setup, Definitions, Payment Types, then resolve this charge again." `409` `card_busy` while a run in progress holds
-        the card: try again after the run (decision 2026-12-13). Entered in the security log (`PaymentCreate`, "Recurring
-        charge in doubt settled as <outcome>, reference <reference>."). Feature `RecurringCharges` on `/workflow/jobs`.'
+        V2''s charges in doubt, answered Yes); `DateNextDue` says on which day that is, by the rule the run itself goes by.
+        The alert `recurring_charge_in_doubt.<RecurringChargeNum>` is resolved. `409` `not_in_doubt` for a row that is not
+        in doubt. `409` `no_payment_type` for `Charged` while the practice has no payment type defined: nothing is posted,
+        the row stays in doubt and its alert stays raised, and the practice''s alert `recurring_charges_no_payment_type` is
+        raised (one per practice, the one a run raises; a later settlement that succeeds does not resolve it, the next `RecurringCharges`
+        run that finds a payment type does); the problem''s title is "No payment type is defined. Add one in Setup, Definitions,
+        Payment Types, then resolve this charge again." `409` `card_busy` while a run in progress holds the card: try again
+        after the run (decision 2026-12-13). Entered in the security log (`PaymentCreate`, "Recurring charge in doubt settled
+        as <outcome>, reference <reference>."). Feature `RecurringCharges` on `/workflow/jobs`.'
       tags:
       - Workflow billing charges
       x-since: '1.0'
@@ -130990,6 +131011,10 @@ components:
           type: string
           maxLength: 20
           description: What the client gives the processor as its order, invoice or reference number, never used twice.
+        ProcessorReference:
+          type: string
+          description: Another number the processor was given for it, as `sendCardTransaction` brought it. Only to search
+            by at the processor.
         Kind:
           $ref: '#/components/schemas/CardTransactionKind'
         Source:
@@ -131127,6 +131152,12 @@ components:
           - 'null'
           format: int64
           description: The ledger save that writes it.
+        DateNextDue:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: 'Only in the answer to `NotCharged` for a recurring charge: as in `resolveRecurringChargeInDoubt`.'
       x-core: true
     CardTransactionAccountState:
       type: string
@@ -224946,6 +224977,16 @@ components:
         DateTimeCharge:
           type: string
           format: date-time
+        DateNextDue:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: 'Only in the answer to `NotCharged`: the first day, today included, on which a `RecurringCharges` run,
+            automatic or not, would charge the card, worked out as the run itself finds the cards due, with the dates of the
+            recurring charge, the last payment and what is owed as they are now. Today: the next run charges it, also one
+            later today. `null`: none does, as things are: the recurring charge has stopped or is not active, or nothing is
+            owed and the card is not charged without a balance.'
     WorkflowRecurringChargeDue:
       type: object
       description: 'One card or bank account due, as a row of the Recurring Charges list. *Bold* (decision 2026-12-12), as
