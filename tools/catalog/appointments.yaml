@@ -461,7 +461,8 @@ domains:
                   default: false
                   description: >-
                     The window stays open, or puts it on the pinboard: something needs the appointment's key. The entry of the new or
-                    changed appointment is not made; `cancelNewAppointment` takes a new one back.
+                    changed appointment is not made; `cancelNewAppointment` takes a new one back. The save that makes the appointment as a
+                    draft does not ask for its procedures yet, neither one (`no_procedures`) nor those its type requires; every later save does.
                 IsPinned:
                   type: boolean
                   default: false
