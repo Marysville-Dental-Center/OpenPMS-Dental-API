@@ -34080,7 +34080,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/EmployerCreate'
+              $ref: '#/components/schemas/EmployerNew'
       responses:
         '201':
           description: Created.
@@ -141784,6 +141784,20 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    EmployerNew:
+      allOf:
+      - $ref: '#/components/schemas/EmployerCreate'
+      - type: object
+        properties:
+          Source:
+            type: string
+            enum:
+            - Api
+            - Ins834
+            default: Api
+            description: 'Where the employer comes from, for the security log: `Ins834` for one an insurance enrollment file
+              names.'
+      x-core: true
     EmployerUpdate:
       type: object
       description: The Employer fields to change; fields left out keep their value.
