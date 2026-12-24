@@ -181,13 +181,13 @@ Operation: `listMedLabs` · since 1.0 · permission: `ChartModule`
 
 Reads one HL7 message (`ORU`) of a medical lab by the lab interface that is enabled in HL7 Defs, and stores each order in it with its results, specimens, facilities and embedded files.
 
-**The patient** is the one whose number the message has (PID.2); else the one the alternate number (PID.4) is known for, when the name and the birth date fit; else the only patient with that name and birth date. With none the orders are stored without a patient (`Unmatched`), and `moveMedLabsToPatient` gives them one. The alternate number of a patient found by the first way is kept (`oidexternals`). **The provider** is found by the national provider ID, the Medicaid ID or the name. A facility the practice does not have yet is added.
+**The patient** is the one whose number the message has (PID.2); else the one the alternate number (PID.4) is known for, when the name and the birth date fit; else the only patient with that name and birth date: of two, neither. With none the orders are stored without a patient (`Unmatched`), and `moveMedLabsToPatient` gives them one. The alternate number of a patient found by the first way is kept (`oidexternals`). **The provider** is found by the national provider ID, the Medicaid ID or the name. A facility the practice does not have yet is added.
 
-**Embedded files** become documents of the patient, in the image category the interface names, else the first one. A file that cannot be stored leaves its result without one and is counted.
+**Embedded files** (PDF, told by their content) become documents of the patient, in the image category the interface names, else the first one, under a name the service makes. A file that is damaged, of another kind or cannot be stored leaves its result without one and is counted. A file or a note of an order without a result stays with that order: the note is in the order's `NoteLab`; the file has a result of its own with nothing but `DocNum` (`ResultStatus` `F`, no value and no note), which no report shows.
 
-**The message** is archived in the practice's file store under a name made from its text, which is the orders' `FileName`. So a message is taken once: the same text again answers the orders it made before, and changes nothing. One that stopped on its way is finished by the same request.
+**The message** is archived in the practice's file store under a name made from its text, which is the orders' `FileName`. So a message is taken once: the same text again answers the orders it made before, and changes nothing. One that stopped on its way is finished by the same request. Where images are kept in the database no copy is kept, and the name alone tells it.
 
-Refused before anything is written: no lab interface enabled (`409` `no_lab_interface`); a text that is no such message, or whose segments are not in the interface's order (`400`, with the reason); a file store that cannot be reached (`503` `store_unavailable`). An order without results is taken. Enters the security log.
+Refused before anything is written: no lab interface enabled (`409` `no_lab_interface`); a text that is no such message, or whose segments are not in the interface's order (`400`, with the segment and its place, never its content); a file store that cannot be reached (`503` `store_unavailable`). An order without results is taken. Enters the security log.
 
 Operation: `importMedLabMessage` · since 1.0 · permission: `Setup`
 
@@ -216,7 +216,7 @@ The one-time work Medical Labs asks for before its first use: the messages of al
 
 Each message is read and checked before the first write. One that cannot be read, or has no order in it, is counted, and its orders stay as they are. A message whose segments are not in the interface's order (`400`), or no lab interface enabled (`409` `no_lab_interface`), stops the work with nothing changed.
 
-Then the orders are made anew, with the same `FileName`, but for those a patient has already. Last, the old orders of the messages that were read are deleted, with those without a patient of the same specimen, as `deleteMedLabReport` deletes; then the preference is turned on, also when some messages could not be read, and the program's computers read the preferences again. A run that stopped is finished by the same request: no patient gets an order twice.
+Then the orders are made anew, with the same `FileName`, but for those a patient has already. Last, the old orders of the messages that were read are deleted, with their results, documents and the documents' files; then the preference is turned on, also when some messages could not be read, and the program's computers read the preferences again. A run that stopped is finished by the same request: no patient gets an order twice.
 
 Enters the security log, with the four numbers of the answer.
 
