@@ -1129,14 +1129,20 @@ Request body (`application/json`): [TaskListCreate](#tasklistcreate)
 
 **Count each list's open and unread tasks, for the task list tree.**
 
-For each active list under `Parent` (the main trunk when left out): its open tasks and the tasks unread by the user, including the lists below it.
+For each active list under `Parent`, or on the trunk `Trunk` names: its open tasks and the tasks unread by the user, including the lists below it. Where the practice does not track new tasks by user (`TasksNewTrackedByUser`), and on the `Repeating`, `Day`, `Week` and `Month` trunks always, a task counts as unread while its status is New. A task that is done is never unread.
 
 Operation: `listTaskListCounts` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Parent` | query | integer (int64) | Only items whose Parent is this value. |
-| `UserNum` | query | integer (int64) | The user whose unread tasks are counted; the caller when left out. |
+| `Trunk` | query | one of `Main`, `Subscribed`, `Repeating`, `Day`, `Week`, `Month` | Without `Parent`, whose lists: `Main`; `Subscribed`, the lists the caller subscribes to; `Repeating`; or the lists of the day, the week from Sunday or the calendar month of `Date`. `Repeating` and the three dated ones count no reminders, whatever `TaskType` says. Not used with `Parent`. |
+| `Date` | query | string (date) | For the trunks `Day`, `Week` and `Month` (422 without it there). |
+| `TaskType` | query | one of `Normal`, `Reminder`, `All` | `Normal`: every task but the reminders due later. `Reminder`: the reminders, also those due later. `All`: every task. |
+| `UserNum` | query | integer (int64) | The user whose unread tasks are counted, in every list. Left out, the caller; but in a list that is somebody's inbox, on the trunk `Main`, and in all lists under `Parent` when `TopTaskListNum` is an inbox, the user whose inbox it is. |
+| `TopTaskListNum` | query | integer (int64) | The list on the trunk through which the user came to `Parent`; `Parent` itself when it is on the trunk. Left out, the list at the top above `Parent`. |
+| `ClinicNum` | query | integer (int64) | The clinic the client is on; its tasks are counted as `getMyTasks` filters them. It leaves out no list. |
+| `IncludeArchived` | query | boolean | Also the archived lists, and the lists below them. |
 
 | Response | Meaning |
 |---|---|
@@ -1485,6 +1491,28 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /tasks/Mine`
+
+**The tasks the caller follows, with what a pop-up needs.**
+
+Every task that is not done in a list the caller subscribes to or in a list below one, each once however many subscriptions lead to it, with the future reminders. All of them in one answer, for a client that starts or whose user changes; or, with `TaskNums`, those of them that are the caller's, after an event: a task that was asked for and is not in the answer is done, deleted, or none the caller follows at this clinic. After `task.popup` a client pops up each task of the answer, unless it is open there already, `IsListBlocked`, a reminder due later, or, for a task that is no reminder, the caller wrote the last note (without notes: is its author).
+
+Operation: `getMyTasks` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `TaskNums` | query | array of integer (int64) | Only these tasks (at most 1000); left out, all. |
+| `ClinicNum` | query | integer (int64) | The clinic the client is on. Tasks of other clinics or regions are left out as the practice (`TasksGlobalFilterType`) and each task's list (`GlobalTaskFilterType`) say; the region is the clinic's. Left out or 0, or in a practice without clinics, nothing is left out. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The tasks, by `TaskNum`. (application/json: [MyTaskList](#mytasklist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `POST /tasks/RefreshDated`
@@ -2127,6 +2155,26 @@ The Commlog fields to change; fields left out keep their value.
 | `ProgramNum` | integer (int64), or null | refers to `program.ProgramNum` · FK to program.ProgramNum. This will be 0 unless CommSource is set to ProgramLink |
 | `ReferralNum` | integer (int64), or null | refers to `referral.ReferralNum` · FK to referral.ReferralNum |
 | `CommReferralBehavior` | [EnumCommReferralBehavior](enums.md#enumcommreferralbehavior) | Changes how this referral commlog displays within grids |
+
+### MyTaskList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [MyTask](#mytask) | **required** |
+| `BlockedMakesSound` | boolean | **required** · The caller still wants to hear a pop-up that is blocked. |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### MyTask
+
+| Field | Type | Notes |
+|---|---|---|
+| `Task` | [Task](#task) | **required** |
+| `TaskETag` | string | **required** · The `ETag` of `Task`, for `If-Match`. |
+| `IsUnread` | boolean | **required** · Whether the caller has an unread mark on it. |
+| `IsNew` | boolean | **required** · Whether a client shows it as new to the caller: `IsUnread` where the practice tracks new tasks by user (`TasksNewTrackedByUser`), else the status New. |
+| `LastNoteUserNum` | integer (int64), or null | **required** · The author of its last note; null without notes. |
+| `IsListBlocked` | boolean | **required** · The caller blocks the pop-ups of its list. |
+| `IsListArchived` | boolean | **required** · Its list, or one above it, is archived. A client that starts passes such a task over. |
 
 ### NextLink
 

@@ -84492,8 +84492,10 @@ paths:
       - Tasks and Notes
       x-since: '1.0'
       x-permission: []
-      description: 'For each active list under `Parent` (the main trunk when left out): its open tasks and the tasks unread
-        by the user, including the lists below it.'
+      description: 'For each active list under `Parent`, or on the trunk `Trunk` names: its open tasks and the tasks unread
+        by the user, including the lists below it. Where the practice does not track new tasks by user (`TasksNewTrackedByUser`),
+        and on the `Repeating`, `Day`, `Week` and `Month` trunks always, a task counts as unread while its status is New.
+        A task that is done is never unread.'
       parameters:
       - name: Parent
         in: query
@@ -84501,13 +84503,68 @@ paths:
         schema:
           type: integer
           format: int64
+      - name: Trunk
+        in: query
+        description: 'Without `Parent`, whose lists: `Main`; `Subscribed`, the lists the caller subscribes to; `Repeating`;
+          or the lists of the day, the week from Sunday or the calendar month of `Date`. `Repeating` and the three dated ones
+          count no reminders, whatever `TaskType` says. Not used with `Parent`.'
+        schema:
+          type: string
+          enum:
+          - Main
+          - Subscribed
+          - Repeating
+          - Day
+          - Week
+          - Month
+          default: Main
+      - name: Date
+        in: query
+        description: For the trunks `Day`, `Week` and `Month` (422 without it there).
+        schema:
+          type: string
+          format: date
+      - name: TaskType
+        in: query
+        description: '`Normal`: every task but the reminders due later. `Reminder`: the reminders, also those due later. `All`:
+          every task.'
+        schema:
+          type: string
+          enum:
+          - Normal
+          - Reminder
+          - All
+          default: Normal
       - name: UserNum
         in: query
-        description: The user whose unread tasks are counted; the caller when left out.
+        description: The user whose unread tasks are counted, in every list. Left out, the caller; but in a list that is somebody's
+          inbox, on the trunk `Main`, and in all lists under `Parent` when `TopTaskListNum` is an inbox, the user whose inbox
+          it is.
         schema:
           type: integer
           format: int64
           minimum: 1
+      - name: TopTaskListNum
+        in: query
+        description: The list on the trunk through which the user came to `Parent`; `Parent` itself when it is on the trunk.
+          Left out, the list at the top above `Parent`.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: ClinicNum
+        in: query
+        description: The clinic the client is on; its tasks are counted as `getMyTasks` filters them. It leaves out no list.
+        schema:
+          type: integer
+          format: int64
+          minimum: 0
+      - name: IncludeArchived
+        in: query
+        description: Also the archived lists, and the lists below them.
+        schema:
+          type: boolean
+          default: false
       responses:
         '200':
           description: The counts.
@@ -85210,6 +85267,57 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tasks/Mine:
+    get:
+      operationId: getMyTasks
+      summary: The tasks the caller follows, with what a pop-up needs.
+      tags:
+      - Tasks and Notes
+      x-since: '1.0'
+      x-permission: []
+      description: 'Every task that is not done in a list the caller subscribes to or in a list below one, each once however
+        many subscriptions lead to it, with the future reminders. All of them in one answer, for a client that starts or whose
+        user changes; or, with `TaskNums`, those of them that are the caller''s, after an event: a task that was asked for
+        and is not in the answer is done, deleted, or none the caller follows at this clinic. After `task.popup` a client
+        pops up each task of the answer, unless it is open there already, `IsListBlocked`, a reminder due later, or, for a
+        task that is no reminder, the caller wrote the last note (without notes: is its author).'
+      parameters:
+      - name: TaskNums
+        in: query
+        description: Only these tasks (at most 1000); left out, all.
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          maxItems: 1000
+      - name: ClinicNum
+        in: query
+        description: The clinic the client is on. Tasks of other clinics or regions are left out as the practice (`TasksGlobalFilterType`)
+          and each task's list (`GlobalTaskFilterType`) say; the region is the clinic's. Left out or 0, or in a practice without
+          clinics, nothing is left out.
+        schema:
+          type: integer
+          format: int64
+          minimum: 0
+      responses:
+        '200':
+          description: The tasks, by `TaskNum`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyTaskList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Problem'
   /tasks/RefreshDated:
@@ -164767,6 +164875,59 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MyAlertItem'
+      x-core: true
+    MyTask:
+      type: object
+      required:
+      - Task
+      - TaskETag
+      - IsUnread
+      - IsNew
+      - LastNoteUserNum
+      - IsListBlocked
+      - IsListArchived
+      properties:
+        Task:
+          $ref: '#/components/schemas/Task'
+        TaskETag:
+          type: string
+          description: The `ETag` of `Task`, for `If-Match`.
+        IsUnread:
+          type: boolean
+          description: Whether the caller has an unread mark on it.
+        IsNew:
+          type: boolean
+          description: 'Whether a client shows it as new to the caller: `IsUnread` where the practice tracks new tasks by
+            user (`TasksNewTrackedByUser`), else the status New.'
+        LastNoteUserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The author of its last note; null without notes.
+        IsListBlocked:
+          type: boolean
+          description: The caller blocks the pop-ups of its list.
+        IsListArchived:
+          type: boolean
+          description: Its list, or one above it, is archived. A client that starts passes such a task over.
+      x-core: true
+    MyTaskList:
+      type: object
+      required:
+      - Items
+      - BlockedMakesSound
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyTask'
+        BlockedMakesSound:
+          type: boolean
+          description: The caller still wants to hear a pop-up that is blocked.
+        ServerDateTime:
+          $ref: '#/components/schemas/ServerDateTime'
       x-core: true
     NextLink:
       type:
