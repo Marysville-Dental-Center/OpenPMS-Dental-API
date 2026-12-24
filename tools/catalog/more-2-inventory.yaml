@@ -231,7 +231,35 @@ domains:
             event: supply.updated
             request: none
             response: SupplyStockRepaired
+          - name: MaintenanceCheck
+            scope: collection
+            operationId: runSuppliesMaintenanceCheck
+            summary: Run one of the program's maintenance checks of the supplies.
+            description: >-
+              `DatesNoZeros`, which the program's Database Maintenance runs over every table, looks here at those of supplies, stock, orders and counts: a date of zeros becomes the empty date. `Check` counts what it finds and writes nothing;
+              `Fix` fixes. No other check of the program writes these tables; what stock needs is `repairSupplyStock`. The log is the program's text, with numbers only.
+            permission: [Setup]
+            request:
+              type: object
+              required: [Check, Mode]
+              properties:
+                Check: {$ref: '#/components/schemas/SuppliesMaintenanceCheckName'}
+                Mode: {type: string, enum: [Check, Fix]}
+                Verbose: {type: boolean, default: false, description: A line even when nothing is found.}
+            response: SuppliesMaintenanceCheckResult
         schemas:
+          SuppliesMaintenanceCheckName:
+            type: string
+            description: The check, by the program's method name.
+            enum: [DatesNoZeros]
+          SuppliesMaintenanceCheckResult:
+            type: object
+            required: [Check, Mode, NumberFound, Log]
+            properties:
+              Check: {$ref: '#/components/schemas/SuppliesMaintenanceCheckName'}
+              Mode: {type: string, enum: [Check, Fix]}
+              NumberFound: {type: integer, description: 'Rows found, or fixed.'}
+              Log: {type: string, description: The program's log text.}
           SupplySave:
             allOf:
               - {$ref: '#/components/schemas/SupplyUpdate'}
@@ -367,7 +395,8 @@ domains:
               type: object
               properties:
                 Reason: {type: string, maxLength: 255, description: 'Required.'}
-            response: self
+            response: SupplyCountPosted
+            response_description: The count as it is stored, and how many lines were adjusted.
           - name: Resume
             operationId: resumeSupplyCount
             summary: Go on with a stock count whose post did not finish.
@@ -389,6 +418,14 @@ domains:
               properties:
                 Reason: {type: string, minLength: 1, maxLength: 255, description: 'Not required.'}
             response: self
+        schemas:
+          SupplyCountPosted:
+            allOf:
+              - {$ref: '#/components/schemas/SupplyCount'}
+              - type: object
+                required: [LinesAdjusted]
+                properties:
+                  LinesAdjusted: {type: integer, minimum: 0, description: 'The lines whose difference went into stock: all of the count, also those written before a stop that was gone on with, or before a post that failed and was sent again.'}
 
       - path: supplycountlines
         table: SupplyCountLine

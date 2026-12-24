@@ -21452,8 +21452,9 @@ paths:
         \ arrive before the clock-in: refused, it is sent again. When it is still refused after some 15 minutes, or is `older_than_last`,\
         \ the client sends it once more with `GiveUp`: if it cannot be recorded now either, the\nalert `late_punch.<PunchKey>`\
         \ is raised for those with `TimecardsEditAll`, with the employee, the punch, its time and the reason, and the answer\
-        \ has `IsGivenUp`; a person then corrects the time card. The client keeps the punch until an answer has its rows or\
-        \ `IsGivenUp`.\n"
+        \ has `IsGivenUp`; a person then corrects the time card. It is raised once, however often the punch is given up, also\
+        \ after it was resolved; a refusal without `GiveUp` raises and keeps nothing. The client keeps the punch until an\
+        \ answer has its rows or `IsGivenUp`.\n"
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -91395,6 +91396,63 @@ paths:
         and its place in the list. It stays in `v1` because `v1` changes only by addition.'
       deprecated: true
       x-not-served: true
+  /supplies/MaintenanceCheck:
+    post:
+      operationId: runSuppliesMaintenanceCheck
+      summary: Run one of the program's maintenance checks of the supplies.
+      tags:
+      - Inventory
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: '`DatesNoZeros`, which the program''s Database Maintenance runs over every table, looks here at those of
+        supplies, stock, orders and counts: a date of zeros becomes the empty date. `Check` counts what it finds and writes
+        nothing; `Fix` fixes. No other check of the program writes these tables; what stock needs is `repairSupplyStock`.
+        The log is the program''s text, with numbers only.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Check
+              - Mode
+              properties:
+                Check:
+                  $ref: '#/components/schemas/SuppliesMaintenanceCheckName'
+                Mode:
+                  type: string
+                  enum:
+                  - Check
+                  - Fix
+                Verbose:
+                  type: boolean
+                  default: false
+                  description: A line even when nothing is found.
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuppliesMaintenanceCheckResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /supplies/Move:
     post:
       operationId: moveSupplies
@@ -92410,11 +92468,11 @@ paths:
                   description: Required.
       responses:
         '200':
-          description: The result.
+          description: The count as it is stored, and how many lines were adjusted.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SupplyCount'
+                $ref: '#/components/schemas/SupplyCountPosted'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -212774,6 +212832,34 @@ components:
         Note:
           type: string
           description: Any note regarding supplier. Could hold address, CC info, etc
+    SuppliesMaintenanceCheckName:
+      type: string
+      description: The check, by the program's method name.
+      enum:
+      - DatesNoZeros
+      x-core: true
+    SuppliesMaintenanceCheckResult:
+      type: object
+      required:
+      - Check
+      - Mode
+      - NumberFound
+      - Log
+      properties:
+        Check:
+          $ref: '#/components/schemas/SuppliesMaintenanceCheckName'
+        Mode:
+          type: string
+          enum:
+          - Check
+          - Fix
+        NumberFound:
+          type: integer
+          description: Rows found, or fixed.
+        Log:
+          type: string
+          description: The program's log text.
+      x-core: true
     Supply:
       type: object
       description: A dental or office supply item, from one supplier, in a category (a definition), with its catalog number,
@@ -213104,6 +213190,19 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    SupplyCountPosted:
+      allOf:
+      - $ref: '#/components/schemas/SupplyCount'
+      - type: object
+        required:
+        - LinesAdjusted
+        properties:
+          LinesAdjusted:
+            type: integer
+            minimum: 0
+            description: 'The lines whose difference went into stock: all of the count, also those written before a stop that
+              was gone on with, or before a post that failed and was sent again.'
+      x-core: true
     SupplyCountStatus:
       type: string
       enum:

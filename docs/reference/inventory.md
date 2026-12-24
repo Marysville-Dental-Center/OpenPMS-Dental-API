@@ -190,6 +190,31 @@ Request body (`application/json`): [SupplyCreate](#supplycreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /supplies/MaintenanceCheck`
+
+**Run one of the program's maintenance checks of the supplies.**
+
+`DatesNoZeros`, which the program's Database Maintenance runs over every table, looks here at those of supplies, stock, orders and counts: a date of zeros becomes the empty date. `Check` counts what it finds and writes nothing; `Fix` fixes. No other check of the program writes these tables; what stock needs is `repairSupplyStock`. The log is the program's text, with numbers only.
+
+Operation: `runSuppliesMaintenanceCheck` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [SuppliesMaintenanceCheckResult](#suppliesmaintenancecheckresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /supplies/Move`
 
 **Move supplies up or down in their category.**
@@ -695,7 +720,7 @@ Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `200` | The result. (application/json: [SupplyCount](#supplycount)) |
+| `200` | The count as it is stored, and how many lines were adjusted. (application/json: [SupplyCountPosted](#supplycountposted)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -1645,6 +1670,15 @@ The Supplier fields to change; fields left out keep their value.
 | `Website` | string | The supplier's website address. |
 | `Note` | string | Any note regarding supplier. Could hold address, CC info, etc |
 
+### SuppliesMaintenanceCheckResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `Check` | [SuppliesMaintenanceCheckName](enums.md#suppliesmaintenancecheckname) | **required** |
+| `Mode` | one of `Check`, `Fix` | **required** |
+| `NumberFound` | integer | **required** · Rows found, or fixed. |
+| `Log` | string | **required** · The program's log text. |
+
 ### Supply
 
 A dental or office supply item, from one supplier, in a category (a definition), with its catalog number, price, bar code, the stock level an order fills up to (`LevelDesired`) and, with inventory tracking on, the quantity on hand.
@@ -1747,6 +1781,14 @@ The SupplyCountLine fields to change; fields left out keep their value.
 | `Items` | array of [SupplyCount](#supplycount) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### SupplyCountPosted
+
+All of: [SupplyCount](#supplycount), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `LinesAdjusted` | integer | **required** · The lines whose difference went into stock: all of the count, also those written before a stop that was gone on with, or before a post that failed and was sent again. |
 
 ### SupplyCreate
 

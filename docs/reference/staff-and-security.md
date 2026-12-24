@@ -321,7 +321,7 @@ says that it waited, and when it was recorded. The checks above hold for its own
   else it is 403 `timecard_not_own`; the client keeps it until such a user is signed in there, and `GiveUp` raises the alert for it too. The entry in the security log is made by the sender and names the other user by number.
 
 With two computers in one outage the clock-out can arrive before the clock-in: refused, it is sent again. When it is still refused after some 15 minutes, or is `older_than_last`, the client sends it once more with `GiveUp`: if it cannot be recorded now either, the
-alert `late_punch.<PunchKey>` is raised for those with `TimecardsEditAll`, with the employee, the punch, its time and the reason, and the answer has `IsGivenUp`; a person then corrects the time card. The client keeps the punch until an answer has its rows or `IsGivenUp`.
+alert `late_punch.<PunchKey>` is raised for those with `TimecardsEditAll`, with the employee, the punch, its time and the reason, and the answer has `IsGivenUp`; a person then corrects the time card. It is raised once, however often the punch is given up, also after it was resolved; a refusal without `GiveUp` raises and keeps nothing. The client keeps the punch until an answer has its rows or `IsGivenUp`.
 
 Operation: `punchClockEvent` · since 1.0 · permission: any signed-in user
 
