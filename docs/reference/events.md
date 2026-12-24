@@ -597,7 +597,9 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `reminderrule.updated` | `/reminderrules` | A clinical reminder rule was updated. | any signed-in user |
 | `reminderrule.deleted` | `/reminderrules` | A clinical reminder rule was deleted. | any signed-in user |
 | `oidinternal.updated` | `/oidinternals` | A object identifier was updated. | any signed-in user |
+| `medlab.created` | `/medlabs` | A medical lab order was created. | `ChartModule` |
 | `medlab.updated` | `/medlabs` | A medical lab order was updated. | `ChartModule` |
+| `medlab.deleted` | `/medlabs` | A medical lab order was deleted. | `ChartModule` |
 | `medlabresult.updated` | `/medlabresults` | A medical lab result was updated. | `ChartModule` |
 | `ucum.updated` | `/ucums` | A UCUM unit was updated. | any signed-in user |
 | `supplier.created` | `/suppliers` | A supplier was created. | any signed-in user |
