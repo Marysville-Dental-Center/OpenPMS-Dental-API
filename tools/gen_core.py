@@ -607,7 +607,8 @@ def build(catalog, tables, enums):
         paths[f"{p}/Save"] = {"post": {"operationId": opid(f"save{noun}"), "summary": f"Save a {one} with its rows.", "tags": [tag], "x-since": since,
             "x-permission": perms.get("update", perms.get("save", [])),
             "description": (node.get("description", "").strip() + " " if node.get("description") else "")
-                + f"`{key}` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `get{noun}Whole`, or of the last save. Everything is checked before the first write, "
+                + (f"`{key}` is required. `If-Match` is" if node.get("no_new") else f"`{key}` 0 or left out makes a new one; otherwise `If-Match` is")  # no_new: another operation makes one
+                + f" the `ETag` of `get{noun}Whole`, or of the last save. Everything is checked before the first write, "
                   "and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save "
                   "stop part-way, the record has changed: the same request is then refused with `412`.",
             "parameters": [{"$ref": f"{COMMON}/parameters/IdempotencyKey"},
