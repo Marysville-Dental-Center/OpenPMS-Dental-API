@@ -3647,6 +3647,14 @@ domains:
                 The caller's case, when the program checks other permissions in it (decision 2026-12-17, S8): `DepositEdit`, Edit
                 Deposit's save, delete and detach. Left out: the update as published.
               schema: {type: string, enum: [DepositEdit]}
+          delete:
+            - name: DeleteEobs
+              description: >-
+                true: a new payment is not kept, and its EOBs go with it. For any other payment it changes nothing: the EOBs attached refuse the
+                delete.
+              schema: {type: boolean, default: false}
+        answer_headers:
+          delete: {Openpms-Deleted-Eobs: DeletedEobs}
         descriptions:
           create: >-
             Records an insurance check or electronic payment with nothing attached yet (`IsPartial` true), as the
@@ -3699,12 +3707,30 @@ domains:
             as they are they are no change, others are 409 `deposit_finished`. **Written, in this order:** the new deposit with its log entry, or the amount of the one that is
             there; then the payment as above. This is a ledger save: `Idempotency-Key` is then required. A stop leaves a deposit without its payment, or a deposit whose amount is the
             new one and the payment's the old one; the same request sent again finishes it. Without the object nothing is different from before, and a server without the feature refuses it with 400.
-          delete: >-
+          delete: |
             Refused with 409 while an EOB is attached or the payment is on a deposit, except the payment's own automatic
             deposit (`ClaimPayments.HasAutoDeposit`, as `ClaimPayments.Delete` exempts it; decision 2026-12-17, S9); its
             claim procedures are detached first. A partial payment (`IsPartial`) needs no permission, as the batch window's
-            and Unfinalized Insurance Payments' delete check none (S8); any other needs `InsPayEdit`, as published. With the feature `ClaimsArea` on `/claims`, the payment's create, update and delete are the program's
+            and Unfinalized Insurance Payments' delete check none (S8); any other needs `InsPayEdit` for its `CheckDate`. With the feature `ClaimsArea` on `/claims`, the payment's create, update and delete are the program's
             insurance payment window's (`ClaimPayments`), step for step, with its security log (decision 2026-12-16).
+
+            **A new payment that is not kept** (`DeleteEobs`, decision 2026-12-24): the batch window that follows Finalize Payment, Create Check or the
+            ERA window's Batch is closed without OK, and the user has said yes to deleting the payment. Its EOBs are then deleted with it, in one
+            act and with no permission beyond the delete's own: such a payment is partial, so none. A payment is new when all of this holds, by the server's own
+            record and not by the client's word:
+            - `createClaimPaymentBatch` with `FinalizeClaimNum`, or `finalizeEraPayment` with `Partial`, made it for the same user, not longer
+              ago than the server allows (24 hours unless set otherwise), or since the user signed in when that is longer ago;
+            - it is partial and has been since: once finished (`IsPartial` false) or given its dates (`finalizeClaimPaymentDates`) it is
+              kept, also when it becomes partial again.
+
+            A payment made with `createClaimPayment`, or with `createClaimPaymentBatch` from a list of claims, is kept from the start. A kept payment
+            with EOBs is refused with the same 409 as without the parameter: its EOBs are deleted first, each with `deleteEobAttach`.
+
+            Everything is checked before anything is deleted: the permission, `If-Match`, the deposit, and that each EOB's file can be deleted (409 `file_in_use`; 503
+            `store_unavailable` when the store does not answer). Then go each EOB's file and its record, one EOB after the other, and the payment last. A
+            delete that was interrupted leaves the payment with the EOBs not yet deleted; the same request, with the same `If-Match`, finishes it. The
+            payment's entry in the security log says how many EOBs went with it, when there was one, and `Openpms-Deleted-Eobs` gives the number to the
+            client; both count those an interrupted request had deleted already.
         schemas:
           ClaimPaymentToCreate:
             description: A new insurance payment, and the automatic deposit made with it.
@@ -3758,7 +3784,7 @@ domains:
               days'.", and for `Source` `UnfinalizedInsPay` Create Check's: "... due to the Preference 'Show claims received
               after days (blank to disable)'."). `CheckAmt` is the attached rows' paid total, in the answer. No deposit and no security log here:
               the windows after it are `updateClaimPayment` (Edit Insurance Payment, logging `InsPayCreate`, and the batch
-              window's close), `deleteClaimPayment` on a Cancel, and after both OKs `finalizeClaimPaymentDates` (with
+              window's close), `deleteClaimPayment` on a Cancel (with `DeleteEobs` in the batch window), and after both OKs `finalizeClaimPaymentDates` (with
               `OnlyClaimNum` for This Claim Only).
             permission: [InsPayCreate]
             billing_write: true
@@ -4452,7 +4478,7 @@ domains:
               attached to it; no deposit and no security log, which Edit Insurance Payment's save writes. `PayType` and
               `Note` are not used. The program's windows after it are the claim payment operations: Edit Insurance
               Payment's save (`updateClaimPayment`, which finishes the payment), the batch window's, a Cancel in either
-              (`deleteClaimPayment`, the payment's EOB attachments first), and after both OKs the claim procedures' date
+              (`deleteClaimPayment`, in the batch window with `DeleteEobs`), and after both OKs the claim procedures' date
               finalized (`finalizeClaimPaymentDates`). Emits
               `claimpayment.created`. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the
               program owns the area.
@@ -4726,8 +4752,9 @@ domains:
             to a pre-authorization instead of a payment.
           delete: >-
             Removes the file, then the record. A file that cannot be removed is 409 `file_in_use`; one that is gone already is no error, and the same call finishes a delete that was interrupted.
-            A pre-authorization's is entered in the security log (`ImageDelete`), a payment's is not. The EOBs of a payment that is not kept are deleted here first, then the payment.
-            A payment's needs `InsPayCreate` or `InsPayEdit`, a pre-authorization's any of the three.
+            A payment's needs `InsPayEdit` for the payment's `CheckDate`, as changing the payment does, and is entered in the security log under `InsPayEdit`.
+            The EOBs of a new payment that is not kept go with it instead (`deleteClaimPayment`, `DeleteEobs`).
+            A pre-authorization's needs any one of the three and is entered in the security log under `ImageDelete`.
         actions:
           - name: Files
             scope: collection
@@ -4739,7 +4766,6 @@ domains:
 
               It belongs to one insurance payment or to one pre-authorization, never both or neither (422 `one_owner`; `not_a_preauth` for another claim). 422 `empty_file` without content, `hash_mismatch` when the bytes that came are not those of `Sha256`; 503 `store_unavailable` when the store does not answer, and nothing is made.
               `FileKey` makes the call safe to repeat: the same key and content are answered with the EOB that was made (409 `file_key_used` for another content or owner). A pre-authorization's is entered in the security log (`ImageCreate`), a payment's is not.
-              A payment's needs `InsPayCreate` or `InsPayEdit`, a pre-authorization's any of the three.
             permission: [ClaimView, InsPayCreate, InsPayEdit]
             store: true
             multipart: {part: Eob, types: '*/*'}

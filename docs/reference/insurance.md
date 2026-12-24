@@ -488,13 +488,19 @@ Operation: `listClaimPayments` · since 1.0 · permission: `ClaimView` or `Accou
 
 Records an insurance check or electronic payment with nothing attached yet (`IsPartial` true), as the batch-payment window does; attach received claim procedures by setting their `ClaimPaymentNum`. To pay claims in one step use `Batch`. `ClinicNum` defaults to headquarters, `PayType` and `PayGroup` to the first definitions of their kinds. `DepositNum` (decision 2026-12-17, S7): the deposit Edit Insurance Payment's OK inserted for it when the practice makes deposits automatically (`FormClaimPayEdit`), with the deposit checks `updateClaimPayment` states (the deposit's amount must equal its payments with this one's, `422`).
 
+**With `AutoDeposit`** (feature `AutoDeposit` on `/claimpayments`, decision 2026-12-24) one call makes the automatic deposit and the payment, so a payment that is refused leaves no deposit behind. Both are checked before the first write: the deposit's date is valid ("Please enter a valid Auto Deposit Date."), and `DepositSlips` reaches it. The deposit's amount is `CheckAmt`; it has no accounting transaction. No deposit is made when the payment's type is one that is left out of deposits (its value is `N`): `DepositNum` is then 0. With a `DepositNum` beside it, 400; when the practice makes no automatic deposits (`ShowAutoDeposit` off), 422 `auto_deposit_off`.
+
+**Written, in this order:** the deposit, its security log entry ("Auto Deposit created via the Edit Insurance Payment window: ..."), the payment on it, the payment's entry. With `AutoDeposit`, and only then, this is a ledger save (docs/style.md): `Idempotency-Key` is required. A stop leaves a deposit without its payment; the same request sent again makes the payment on that deposit, and never a second one of either.
+
+**Without `AutoDeposit`** nothing is different from before. A server that doesn't list the feature refuses the object with 400 and writes nothing; it never ignores it. A client tests for the feature first, and without it makes the deposit as before.
+
 Operation: `createClaimPayment` · since 1.0 · permission: `InsPayCreate` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): [ClaimPaymentCreate](#claimpaymentcreate)
+Request body (`application/json`): [ClaimPaymentToCreate](#claimpaymenttocreate)
 
 | Response | Meaning |
 |---|---|
@@ -510,7 +516,7 @@ Request body (`application/json`): [ClaimPaymentCreate](#claimpaymentcreate)
 
 **Pay one or more received claims with one insurance payment.**
 
-Before calling, the claims' procedures carry their final `InsPayAmt` and are marked received, and the claims are received (`R`). Every received, unattached procedure of the listed claims is attached; the payment is partial when `CheckAmt` differs from their total. When the practice makes deposits automatically, one is created. Refused with 409 when a claim has nothing received to attach. **The program's selection** (`FinalizeClaimNum`, decision 2026-12-16; then `ClaimNums` and `CheckAmt` are not given): Edit Claim's Batch and This Claim Only (`FormClaimEdit.FinalizePayment`) and Unfinalized Insurance Payments' Create Check (`FormRpUnfinalizedInsPay`). Refused with `409` and the program's words when `ClaimPaymentBatchOnly` is on ("Please use Batch Insurance in Manage Module to Finalize Payments.") or the claim has no row `Received`, `Supplemental`, `CapComplete` or `CapClaim` ("There are no valid received payments for this claim."). The payment is made as the program makes it: `CheckDate` today, `IsPartial` true, the claim's clinic (Create Check: the report row's clinic, `ClinicNum`), the carrier of the claim's plan. Both refusals are the program's in all three callers: Edit Claim's Batch and This Claim Only (`FinalizePayment`) and Create Check (`createCheckToolStripMenuItem_Click`) each refuse on `ClaimPaymentBatchOnly` and on a claim with no such row before they make the payment (decision 2026-12-17: the C# shows Create Check refuses too); `Source` gives each caller its own words where they differ. Then `ClaimProcs.AttachAllOutstandingToPayment`: every row on no payment, not a transfer, with one of those statuses and an amount paid gets the payment; with `ThisClaimOnly`, only that claim's rows, and also those paid nothing whose `DateCP` is within `ClaimPaymentNoShowZeroDate` days of today when that is not negative; without it (Batch, Create Check) every such row of every claim, as the program attaches them. No row attached: nothing is made (`409` `nothing_to_attach`, "There are no insurance payments to attach. Older insurance payments may be filtered out due to the Preference 'Show $0 claim payments in batch ins for number days'.", and for `Source` `UnfinalizedInsPay` Create Check's: "... due to the Preference 'Show claims received after days (blank to disable)'."). `CheckAmt` is the attached rows' paid total, in the answer. No deposit and no security log here: the windows after it are `updateClaimPayment` (Edit Insurance Payment, logging `InsPayCreate`, and the batch window's close), `deleteClaimPayment` on a Cancel, and after both OKs `finalizeClaimPaymentDates` (with `OnlyClaimNum` for This Claim Only).
+Before calling, the claims' procedures carry their final `InsPayAmt` and are marked received, and the claims are received (`R`). Every received, unattached procedure of the listed claims is attached; the payment is partial when `CheckAmt` differs from their total. When the practice makes deposits automatically, one is created. Refused with 409 when a claim has nothing received to attach. **The program's selection** (`FinalizeClaimNum`, decision 2026-12-16; then `ClaimNums` and `CheckAmt` are not given): Edit Claim's Batch and This Claim Only (`FormClaimEdit.FinalizePayment`) and Unfinalized Insurance Payments' Create Check (`FormRpUnfinalizedInsPay`). Refused with `409` and the program's words when `ClaimPaymentBatchOnly` is on ("Please use Batch Insurance in Manage Module to Finalize Payments.") or the claim has no row `Received`, `Supplemental`, `CapComplete` or `CapClaim` ("There are no valid received payments for this claim."). The payment is made as the program makes it: `CheckDate` today, `IsPartial` true, the claim's clinic (Create Check: the report row's clinic, `ClinicNum`), the carrier of the claim's plan. Both refusals are the program's in all three callers: Edit Claim's Batch and This Claim Only (`FinalizePayment`) and Create Check (`createCheckToolStripMenuItem_Click`) each refuse on `ClaimPaymentBatchOnly` and on a claim with no such row before they make the payment (decision 2026-12-17: the C# shows Create Check refuses too); `Source` gives each caller its own words where they differ. Then `ClaimProcs.AttachAllOutstandingToPayment`: every row on no payment, not a transfer, with one of those statuses and an amount paid gets the payment; with `ThisClaimOnly`, only that claim's rows, and also those paid nothing whose `DateCP` is within `ClaimPaymentNoShowZeroDate` days of today when that is not negative; without it (Batch, Create Check) every such row of every claim, as the program attaches them. No row attached: nothing is made (`409` `nothing_to_attach`, "There are no insurance payments to attach. Older insurance payments may be filtered out due to the Preference 'Show $0 claim payments in batch ins for number days'.", and for `Source` `UnfinalizedInsPay` Create Check's: "... due to the Preference 'Show claims received after days (blank to disable)'."). `CheckAmt` is the attached rows' paid total, in the answer. No deposit and no security log here: the windows after it are `updateClaimPayment` (Edit Insurance Payment, logging `InsPayCreate`, and the batch window's close), `deleteClaimPayment` on a Cancel (with `DeleteEobs` in the batch window), and after both OKs `finalizeClaimPaymentDates` (with `OnlyClaimNum` for This Claim Only).
 
 Operation: `createClaimPaymentBatch` · since 1.0 · permission: `InsPayCreate` · billing write (see the proposal, section 8)
 
@@ -578,6 +584,8 @@ Operation: `getClaimPayment` · since 1.0 · permission: `ClaimView` or `Account
 
 `ClinicNum` cannot change once claims are attached. A `CheckAmt` that no longer equals the attached amounts makes the payment partial. With the feature `ClaimsArea` on `/claims` (decision 2026-12-16), as the program's windows save it (`ClaimPayments.Update`): a `CheckDate` changed with claims attached moves their claim procedures' `DateCP` to it, transfers excepted (`ClaimProcs.SynchDateCP`, Edit Insurance Payment's save); `DepositNum` attaches the payment to a deposit or detaches it (0), as Edit Deposit's save, its delete and its detach write it (`FormDepositEdit.SaveToDB`, `Deposits.Delete`, `Deposits.DetachFromDeposit`), and the amount of a payment on a deposit cannot change ("Not allowed to change the amount on checks attached to deposits.", `422`): when the practice makes deposits automatically, the deposit's amount must still equal its payments with this one's; `IsPartial` false finishes the payment, as the batch window's close does when its amount equals the attached total (`422` when it does not), true makes it partial again. The security log is the window's: `InsPayCreate` for the first save of a payment `createClaimPaymentBatch` made from a claim (`FinalizeClaimNum`) or `finalizeEraPayment` made with `Partial` (Edit Insurance Payment's `IsCreateLogEntry`), `InsPayEdit` with the previous and new amounts otherwise. **Permissions, by case, as the program checks them** (decision 2026-12-17, S8; the listed permissions are the ones some case needs; the operation checks the case's, `403` otherwise): `Context` `DepositEdit`, Edit Deposit's save, delete and detach (`FormDepositEdit`, `Deposits`), needs only `DepositSlips`, and `DepositNum` is then the only field (`422` otherwise); the payment's first save (`IsCreateLogEntry`: a payment just made by Finalize Payment, Create Check or a new batch payment) needs `InsPayCreate`, as Edit Insurance Payment checks it; every other update needs `InsPayEdit`, as published.
 
+**With `AutoDeposit`** (feature `AutoDeposit` on `/claimpayments`, decision 2026-12-24) the automatic deposit is saved with the payment in one call; not with a `Context` (400). A payment on no deposit gets one, as in `createClaimPayment`. For one that has its automatic deposit, the deposit's amount follows a changed `CheckAmt`, but only while the deposit is still an automatic one: `ShowAutoDeposit` is on, this payment is alone on it, without a patient payment, and it has no accounting transaction; otherwise a changed amount is 422 `deposit_amount`, as without the object, and the deposit keeps its amount. The other fields of a deposit that is there are changed with `saveDeposit`: sent as they are they are no change, others are 409 `deposit_finished`. **Written, in this order:** the new deposit with its log entry, or the amount of the one that is there; then the payment as above. This is a ledger save: `Idempotency-Key` is then required. A stop leaves a deposit without its payment, or a deposit whose amount is the new one and the payment's the old one; the same request sent again finishes it. Without the object nothing is different from before, and a server without the feature refuses it with 400.
+
 Operation: `updateClaimPayment` · since 1.0 · permission: `InsPayEdit` or `InsPayCreate` or `DepositSlips` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
@@ -585,8 +593,9 @@ Operation: `updateClaimPayment` · since 1.0 · permission: `InsPayEdit` or `Ins
 | `ClaimPaymentNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 | `Context` | query | one of `DepositEdit` | The caller's case, when the program checks other permissions in it (decision 2026-12-17, S8): `DepositEdit`, Edit Deposit's save, delete and detach. Left out: the update as published. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): [ClaimPaymentUpdate](#claimpaymentupdate)
+Request body (`application/json`): [ClaimPaymentToUpdate](#claimpaymenttoupdate)
 
 | Response | Meaning |
 |---|---|
@@ -595,6 +604,7 @@ Request body (`application/json`): [ClaimPaymentUpdate](#claimpaymentupdate)
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -603,7 +613,29 @@ Request body (`application/json`): [ClaimPaymentUpdate](#claimpaymentupdate)
 
 **Delete a insurance payment.**
 
-Refused with 409 while an EOB is attached or the payment is on a deposit, except the payment's own automatic deposit (`ClaimPayments.HasAutoDeposit`, as `ClaimPayments.Delete` exempts it; decision 2026-12-17, S9); its claim procedures are detached first. A partial payment (`IsPartial`) needs no permission, as the batch window's and Unfinalized Insurance Payments' delete check none (S8); any other needs `InsPayEdit`, as published. With the feature `ClaimsArea` on `/claims`, the payment's create, update and delete are the program's insurance payment window's (`ClaimPayments`), step for step, with its security log (decision 2026-12-16).
+Refused with 409 while an EOB is attached or the payment is on a deposit, except the payment's own automatic
+deposit (`ClaimPayments.HasAutoDeposit`, as `ClaimPayments.Delete` exempts it; decision 2026-12-17, S9); its
+claim procedures are detached first. A partial payment (`IsPartial`) needs no permission, as the batch window's
+and Unfinalized Insurance Payments' delete check none (S8); any other needs `InsPayEdit` for its `CheckDate`. With the feature `ClaimsArea` on `/claims`, the payment's create, update and delete are the program's
+insurance payment window's (`ClaimPayments`), step for step, with its security log (decision 2026-12-16).
+
+**A new payment that is not kept** (`DeleteEobs`, decision 2026-12-24): the batch window that follows Finalize Payment, Create Check or the
+ERA window's Batch is closed without OK, and the user has said yes to deleting the payment. Its EOBs are then deleted with it, in one
+act and with no permission beyond the delete's own: such a payment is partial, so none. A payment is new when all of this holds, by the server's own
+record and not by the client's word:
+- `createClaimPaymentBatch` with `FinalizeClaimNum`, or `finalizeEraPayment` with `Partial`, made it for the same user, not longer
+  ago than the server allows (24 hours unless set otherwise), or since the user signed in when that is longer ago;
+- it is partial and has been since: once finished (`IsPartial` false) or given its dates (`finalizeClaimPaymentDates`) it is
+  kept, also when it becomes partial again.
+
+A payment made with `createClaimPayment`, or with `createClaimPaymentBatch` from a list of claims, is kept from the start. A kept payment
+with EOBs is refused with the same 409 as without the parameter: its EOBs are deleted first, each with `deleteEobAttach`.
+
+Everything is checked before anything is deleted: the permission, `If-Match`, the deposit, and that each EOB's file can be deleted (409 `file_in_use`; 503
+`store_unavailable` when the store does not answer). Then go each EOB's file and its record, one EOB after the other, and the payment last. A
+delete that was interrupted leaves the payment with the EOBs not yet deleted; the same request, with the same `If-Match`, finishes it. The
+payment's entry in the security log says how many EOBs went with it, when there was one, and `Openpms-Deleted-Eobs` gives the number to the
+client; both count those an interrupted request had deleted already.
 
 Operation: `deleteClaimPayment` · since 1.0 · permission: `InsPayEdit` · billing write (see the proposal, section 8)
 
@@ -611,6 +643,7 @@ Operation: `deleteClaimPayment` · since 1.0 · permission: `InsPayEdit` · bill
 |---|---|---|---|
 | `ClaimPaymentNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `DeleteEobs` | query | boolean | true: a new payment is not kept, and its EOBs go with it. For any other payment it changes nothing: the EOBs attached refuse the delete. |
 
 | Response | Meaning |
 |---|---|
@@ -2738,7 +2771,6 @@ Request body (`application/json`): [EobAttachCreate](#eobattachcreate)
 
 It belongs to one insurance payment or to one pre-authorization, never both or neither (422 `one_owner`; `not_a_preauth` for another claim). 422 `empty_file` without content, `hash_mismatch` when the bytes that came are not those of `Sha256`; 503 `store_unavailable` when the store does not answer, and nothing is made.
 `FileKey` makes the call safe to repeat: the same key and content are answered with the EOB that was made (409 `file_key_used` for another content or owner). A pre-authorization's is entered in the security log (`ImageCreate`), a payment's is not.
-A payment's needs `InsPayCreate` or `InsPayEdit`, a pre-authorization's any of the three.
 
 Operation: `attachEob` · since 1.0 · permission: `ClaimView` or `InsPayCreate` or `InsPayEdit`
 
@@ -2782,7 +2814,7 @@ Operation: `getEobAttach` · since 1.0 · permission: `ClaimView`
 
 **Delete a EOB attachment.**
 
-Removes the file, then the record. A file that cannot be removed is 409 `file_in_use`; one that is gone already is no error, and the same call finishes a delete that was interrupted. A pre-authorization's is entered in the security log (`ImageDelete`), a payment's is not. The EOBs of a payment that is not kept are deleted here first, then the payment. A payment's needs `InsPayCreate` or `InsPayEdit`, a pre-authorization's any of the three.
+Removes the file, then the record. A file that cannot be removed is 409 `file_in_use`; one that is gone already is no error, and the same call finishes a delete that was interrupted. A payment's needs `InsPayEdit` for the payment's `CheckDate`, as changing the payment does, and is entered in the security log under `InsPayEdit`. The EOBs of a new payment that is not kept go with it instead (`deleteClaimPayment`, `DeleteEobs`). A pre-authorization's needs any one of the three and is entered in the security log under `ImageDelete`.
 
 Operation: `deleteEobAttach` · since 1.0 · permission: `ClaimView` or `InsPayCreate` or `InsPayEdit`
 
@@ -3216,7 +3248,7 @@ Request body (`application/json`): object
 
 **Make the insurance payment of a posted ERA, as the ERA window's finalize does.**
 
-Once every claim of the ERA is received and the amounts equal the ERA's (`TryFinalizeBatchPayment`): one insurance payment for the ERA's check or transfer, its claim rows attached, the deposit when the practice makes them automatically, the security log `InsPayCreate`, the ERA's status; `409` with the program's words when it cannot be finalized yet. **The ERA window's Batch** (`Partial` true, decision 2026-12-16): the program's `EtransL.FinalizeBatchPayment` before its windows. Preauthorizations of the ERA neither matched nor detached are detached first, after the program's question (`409` `question` `detach_era_preauths`: "There are preauths that have not been attached to an internal claim or have not been detached from the ERA. Would you like to automatically detach and ignore these preauths?", `Yes` or `No`; `No` makes nothing); refused with `409` and the program's words when every claim is detached or a preauthorization (no payment), a claim is not matched or not received, or a claim procedure is not `Received`, `Supplemental` or `CapClaim`. Then `Etranss.TryFinalizeBatchPayment` without automation: the partial insurance payment (`IsPartial` true, `CheckDate` today, the claim's clinic, the payer's name, the ERA's check or trace number, the payment type from the ERA's payment method, `CheckAmt` the paid amounts of the claim procedures on no payment yet; the amounts are not compared with the ERA's), and those claim procedures, transfers excepted, attached to it; no deposit and no security log, which Edit Insurance Payment's save writes. `PayType` and `Note` are not used. The program's windows after it are the claim payment operations: Edit Insurance Payment's save (`updateClaimPayment`, which finishes the payment), the batch window's, a Cancel in either (`deleteClaimPayment`, the payment's EOB attachments first), and after both OKs the claim procedures' date finalized (`finalizeClaimPaymentDates`). Emits `claimpayment.created`. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area.
+Once every claim of the ERA is received and the amounts equal the ERA's (`TryFinalizeBatchPayment`): one insurance payment for the ERA's check or transfer, its claim rows attached, the deposit when the practice makes them automatically, the security log `InsPayCreate`, the ERA's status; `409` with the program's words when it cannot be finalized yet. **The ERA window's Batch** (`Partial` true, decision 2026-12-16): the program's `EtransL.FinalizeBatchPayment` before its windows. Preauthorizations of the ERA neither matched nor detached are detached first, after the program's question (`409` `question` `detach_era_preauths`: "There are preauths that have not been attached to an internal claim or have not been detached from the ERA. Would you like to automatically detach and ignore these preauths?", `Yes` or `No`; `No` makes nothing); refused with `409` and the program's words when every claim is detached or a preauthorization (no payment), a claim is not matched or not received, or a claim procedure is not `Received`, `Supplemental` or `CapClaim`. Then `Etranss.TryFinalizeBatchPayment` without automation: the partial insurance payment (`IsPartial` true, `CheckDate` today, the claim's clinic, the payer's name, the ERA's check or trace number, the payment type from the ERA's payment method, `CheckAmt` the paid amounts of the claim procedures on no payment yet; the amounts are not compared with the ERA's), and those claim procedures, transfers excepted, attached to it; no deposit and no security log, which Edit Insurance Payment's save writes. `PayType` and `Note` are not used. The program's windows after it are the claim payment operations: Edit Insurance Payment's save (`updateClaimPayment`, which finishes the payment), the batch window's, a Cancel in either (`deleteClaimPayment`, in the batch window with `DeleteEobs`), and after both OKs the claim procedures' date finalized (`finalizeClaimPaymentDates`). Emits `claimpayment.created`. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area.
 
 Operation: `finalizeEraPayment` · since 1.0 · permission: `InsPayCreate` · billing write (see the proposal, section 8)
 
@@ -5104,24 +5136,6 @@ Each row represents a single check from the insurance company. The amount may be
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
 | `PayGroup` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. The payment group for this claim payment |
 
-### ClaimPaymentCreate
-
-Fields for a new ClaimPayment.
-
-| Field | Type | Notes |
-|---|---|---|
-| `CheckDate` | string (date), or null | Date the check was entered into this system, not the date on the check |
-| `CheckAmt` | number, money | **required** · The amount of the check |
-| `CheckNum` | string | The check number |
-| `BankBranch` | string | Bank and branch |
-| `Note` | string | Note for this check if needed. text, as the published 25.3 and 26.1 documentation says. Open Dental 25.3.48 databases still had varchar(255); the 26.1 fork migration step widens it |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0 if no clinic (unassigned) |
-| `DepositNum` | integer (int64), or null | refers to `deposit.DepositNum` · FK to deposit.DepositNum. 0 if not attached to any deposits |
-| `CarrierName` | string | Descriptive name of the carrier just for reporting purposes. We use this because the CarrierNums could conceivably be different for the different claimprocs attached |
-| `DateIssued` | string (date), or null | Date that the carrier issued the check. Date on the check |
-| `PayType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. 0 if not attached to any definitions |
-| `PayGroup` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. The payment group for this claim payment |
-
 ### ClaimPaymentEntry
 
 An insurance payment entered on a claim, as Edit Claim's payment buttons enter it. **`ByTotal`** (decision 2026-12-17): the total row is read from `Procedures`, the row with `ClaimProcNum` 0, a `RowKey` and `NewRow` `Total`, carrying its `PayPlanNum`, `Remarks` and `ClaimPaymentTracking`; the top-level `InsPayAmt`, `WriteOff` and `DedApplied` are the same amounts, and when both are sent they must match (`422` otherwise). When no total row is sent, the top-level amounts make it, its payment plan as below. The total row's `PayPlanNum` must be one of the claim's valid insurance payment plans (`PayPlans.GetValidInsPayPlans`; `422` otherwise); when it is given, `insurance_payment_plan` is not asked; that question is asked only when it is missing or null and more than one plan is valid (one valid plan is taken, none leaves it 0). For `receiveEraClaim`, `Mode` is `Supplemental` when `previewEraClaim` answered `IsSupplemental`, and `ByProcedure` otherwise. **The rows' other columns** (decision 2026-12-17, S1): the Deductible button (`ClaimPayEntry.MoveDeductible`, which moves `DedApplied`, `InsPayAmt` and `InsPayEst` between rows) and the Claim Procedure window opened on a row of By Procedure, Pay in Place, By Total's total row or the ERA claim payment window (`FormClaimProc`, not saving) change `InsPayEst`, `ProvNum`, `ProcDate`, the row's own `DateCP`, `CodeSent`, `FeeBilled` and the four estimate overrides; each is optional, left out unchanged, and checked with `saveClaimProc`'s permission for the same column; the client sends only what the window changed. **`ByTotal`'s dates** (S2): the entry's `DateCP` is the total row's, as typed in its Claim Procedure window; the procedure rows get only `DateEntry`, their `DateCP` unchanged (`FormClaimEdit`). **`ByTotal`'s edge cases** (S3): with `ClaimPayByTotalSplitsAuto` the client sends the split rows only, and no total row is made; `ByTotal` with zero amounts and no total row (the total row deleted in its Claim Procedure window) is accepted: the procedure rows are received with no payment and no total row is made, as the program leaves them.
@@ -5143,6 +5157,54 @@ An insurance payment entered on a claim, as Edit Claim's payment buttons enter i
 | `Items` | array of [ClaimPayment](#claimpayment) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### ClaimPaymentToCreate
+
+A new insurance payment, and the automatic deposit made with it.
+
+All of: [ClaimPaymentCreate](#claimpaymentcreate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `AutoDeposit` | [ClaimPaymentAutoDeposit](#claimpaymentautodeposit) |  |
+
+### ClaimPaymentAutoDeposit
+
+The automatic deposit of an insurance payment. Only with the feature `AutoDeposit` on `/claimpayments`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `DateDeposit` | string (date) | **required** |
+| `Batch` | string |  |
+| `DepositAccountNum` | integer (int64) | The automatic deposit account, a definition; 0 for none. |
+
+### ClaimPaymentCreate
+
+Fields for a new ClaimPayment.
+
+| Field | Type | Notes |
+|---|---|---|
+| `CheckDate` | string (date), or null | Date the check was entered into this system, not the date on the check |
+| `CheckAmt` | number, money | **required** · The amount of the check |
+| `CheckNum` | string | The check number |
+| `BankBranch` | string | Bank and branch |
+| `Note` | string | Note for this check if needed. text, as the published 25.3 and 26.1 documentation says. Open Dental 25.3.48 databases still had varchar(255); the 26.1 fork migration step widens it |
+| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0 if no clinic (unassigned) |
+| `DepositNum` | integer (int64), or null | refers to `deposit.DepositNum` · FK to deposit.DepositNum. 0 if not attached to any deposits |
+| `CarrierName` | string | Descriptive name of the carrier just for reporting purposes. We use this because the CarrierNums could conceivably be different for the different claimprocs attached |
+| `DateIssued` | string (date), or null | Date that the carrier issued the check. Date on the check |
+| `PayType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. 0 if not attached to any definitions |
+| `PayGroup` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. The payment group for this claim payment |
+
+### ClaimPaymentToUpdate
+
+The fields of an insurance payment to change, and its automatic deposit.
+
+All of: [ClaimPaymentUpdate](#claimpaymentupdate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `AutoDeposit` | [ClaimPaymentAutoDeposit](#claimpaymentautodeposit) |  |
 
 ### ClaimPaymentUpdate
 

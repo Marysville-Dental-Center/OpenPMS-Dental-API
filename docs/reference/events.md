@@ -520,6 +520,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `repeatcharge.updated` | `/repeatcharges` | A repeating charge was updated. | `AccountModule` |
 | `repeatcharge.deleted` | `/repeatcharges` | A repeating charge was deleted. | `AccountModule` |
 | `statementprod.updated` | `/statementprods` | A statement production item was updated. | `AccountModule` |
+| `cardtransaction.recorded` | `/cardtransactions` | The result of a card transaction was recorded, or changed later. | `AccountModule` |
 | `procbutton.created` | `/procbuttons` | A procedure button was created. | any signed-in user |
 | `procbutton.updated` | `/procbuttons` | A procedure button was updated. | any signed-in user |
 | `procbutton.deleted` | `/procbuttons` | A procedure button was deleted. | any signed-in user |

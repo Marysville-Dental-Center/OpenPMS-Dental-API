@@ -523,6 +523,62 @@ Type 23, Predetermination EOB (regular and embedded) are not included because th
 | `PaymentReconciliation_16` | 131072 |
 | `Attachment_09` | 262144 |
 
+## CardTransactionAccountState
+
+What became of an approval on the account. `Nothing`: there is nothing to write, or not yet. `Unfinished`: it is being written, or the write stopped. `NeedsPerson`: an approval that a person has to settle: reported by another client than the one that started it, or late with a payment that may be this one already. `PaymentDeleted`: a person deleted the payment and kept the charge.
+
+| Value | Stored as |
+|---|---|
+| `Nothing` |  |
+| `Unfinished` |  |
+| `Written` |  |
+| `NeedsPerson` |  |
+| `PaymentDeleted` |  |
+
+## CardTransactionKind
+
+`Authorize` holds an amount; `Force` charges one that was authorized by voice; `SaveCard` stores the card with the processor, without a payment.
+
+| Value | Stored as |
+|---|---|
+| `Sale` |  |
+| `Authorize` |  |
+| `Force` |  |
+| `DebitSale` |  |
+| `Refund` |  |
+| `Void` |  |
+| `SaveCard` |  |
+
+## CardTransactionSource
+
+The processor and way, by the names of `CreditCardSource`: X-Charge, X-Web, PayConnect, PaySimple by card and by bank account, Global Payments V1 by terminal and by web page, Global Payments V2. `CareCredit` is started by `openCareCreditPage` only.
+
+| Value | Stored as |
+|---|---|
+| `XServer` |  |
+| `XWeb` |  |
+| `PayConnect` |  |
+| `PaySimple` |  |
+| `PaySimpleACH` |  |
+| `EdgeExpressRCM` |  |
+| `EdgeExpressCNP` |  |
+| `MeetInTheCloudTerminal` |  |
+| `CareCredit` |  |
+
+## CardTransactionState
+
+`InDoubt`: sent, and nobody knows the outcome. `NotCharged`: a person found that it was not charged.
+
+| Value | Stored as |
+|---|---|
+| `Prepared` |  |
+| `Sent` |  |
+| `Approved` |  |
+| `Declined` |  |
+| `NotSent` |  |
+| `InDoubt` |  |
+| `NotCharged` |  |
+
 ## ChartLetterStatus
 
 
@@ -3330,14 +3386,25 @@ Value sets for interventions. This will limit the codes in FormInterventionEdit 
 
 ## LedgerSaveStep
 
-A step of a ledger save: the adjustments, the payment splits' provider, the records for the collection agency, the late charges of statements, the delete, the security log, the aging. More are added with the operations that need them.
+A step of a ledger save: the adjustments, the installment plan, the payment, its splits (or their provider), the recurring charge's row, the accounting transaction, a plan's overpayment, the saved card, X-Web's row, the mark on the card transaction, the deposit, its number on the payments, the insurance payment, the records for the collection agency, the late charges of statements, the delete, the security log, the aging. More are added with the operations that need them.
 
 | Value | Stored as |
 |---|---|
 | `Adjustments` |  |
+| `InstallmentPlan` |  |
+| `Payment` |  |
 | `Splits` |  |
+| `RecurringCharge` |  |
+| `Accounting` |  |
+| `PlanOverpayment` |  |
+| `SavedCard` |  |
+| `WebAnswer` |  |
 | `Collections` |  |
 | `LateCharges` |  |
+| `CardTransaction` |  |
+| `Deposit` |  |
+| `DepositPayments` |  |
+| `InsurancePayment` |  |
 | `Delete` |  |
 | `Logs` |  |
 | `Aging` |  |

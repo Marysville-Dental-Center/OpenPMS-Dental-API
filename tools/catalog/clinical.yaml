@@ -480,7 +480,8 @@ domains:
               runs over every table, look here at procedures, their notes and codes, and ortho cases. The last looks at
               procedure notes for the character 0; its `Fix`, the window's Spec Char button, takes it out, and also takes what is not
               plain text out of the procedures' surfaces, which the program's check does not count. A signed note stays as it is, because
-              the signature is made over the text: `Log` says how many there are, and `NumberFound` does not count them.
+              the signature is made over the text: `Log` says how many there are, and `NumberFound` does not count them. So does `DatesNoZeros`
+              with the dates of a group note's procedure once a note of it is signed, whose keys `Log` names.
             permission: [Setup]
             request:
               type: object
@@ -2273,7 +2274,8 @@ domains:
               `Breakdown` is there for `PerioMeasureDuplicateMissingTeeth`, where it is the same as `Check`, as in the program. A mode a
               check does not have is refused (400). `DatesNoZeros` and `SpecialCharactersInNotes`, which the program runs over every
               table, look at the tables of the chart and the clinical records here; the `Fix` of the second is the window's Spec Char
-              button. The answer carries the program's log text.
+              button. `DatesNoZeros` leaves the date of a signed orthodontic visit as it is: `Log` names its key, and `NumberFound` does not
+              count it. The answer carries the program's log text.
             permission: [Setup]
             request:
               type: object

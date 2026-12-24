@@ -220,6 +220,12 @@ tags:
   description: 'Account-side records that are not ledger entries themselves: installment plans, payment plan templates, repeating
     charges, the record of which items a statement listed, and the late-charge links. Posting repeating charges and late charges
     makes procedures and adjustments, which are billing writes.'
+- name: Card Transactions
+  description: Cards charged at the desk by the client, on the computer the terminal is on, and the cards saved for a patient.
+    The client talks to the card processor; the API is told before and after, so that no charge is without a trace and an
+    approved one is on the account whatever happens to the client. No card number is ever sent to the API, and no answer,
+    log, error or kept request holds a token, except the one answer that starts a charge on a saved card. Not the `payments/`
+    part, whose charges the API makes itself.
 - name: Chart Setup
   description: 'How the Chart module is set up: procedure buttons (each charting one or more codes or auto codes) and the
     quick buttons, providers'' default notes and times per code, the colours that mark procedure codes on appointments, prescription
@@ -1600,10 +1606,18 @@ paths:
         \ with the\n   vendor's status in the problem (`422` \"Training Suspended\"); another failed answer, `502` `upstream_failed`;\n\
         \   the vendor unreachable, `503`. During the refusal cooldown (60 seconds after a refusal of the credentials;\n \
         \  `testSystemProgramLink`) no call is made: the row made in step 5 becomes `CreatedError` with the refusal's\n  \
-        \ message, and the answer is `409` `credentials_rejected` (decision 2026-12-12).\n\nThe client opens `PageUrl` (every\
-        \ page: QuickScreen, application, lookup, purchase, refund, the self-service\npurchase link, reports, admin); no credential\
-        \ reaches it. The row is then pulled back by the `CareCreditResults`\njob, or at once with `pullbackCareCreditResponse`\
-        \ when the window closes. Emits `carecredit.response.updated`.\n"
+        \ message, and the answer is `409` `credentials_rejected` (decision 2026-12-12).\n\n*A purchase paid to the account*\
+        \ (`Payment`, with `LandingPage` `PR`, once the feature `CardTransactions` is listed on\n`/cardtransactions`; in place\
+        \ of a stored `PayNum`, 422 with both): the payment is sent as a draft and is not\nwritten before the purchase is\
+        \ made. It is checked as in `startCardTransaction`, `same_amount_today` included\n(409 `question`, answered in `Answers`),\
+        \ and kept as a card transaction (`Source` `CareCredit`), whose number\nthe answer has. When CareCredit's answer is\
+        \ `Completed`, read as the window closes or by the\n`CareCreditResults` job, days later too, the payment is written\
+        \ as `recordCardTransactionResult` writes one,\ndated the day CareCredit completed it, and refused for nothing. Any\
+        \ other end, or a page the patient never\nfinishes, leaves no payment. Such a transaction waits as long as CareCredit's\
+        \ own row does, so another\npurchase page for the patient is not refused meanwhile. A page opened with a stored `PayNum`\
+        \ works as before.\n\nThe client opens `PageUrl` (every page: QuickScreen, application, lookup, purchase, refund,\
+        \ the self-service\npurchase link, reports, admin); no credential reaches it. The row is then pulled back by the `CareCreditResults`\n\
+        job, or at once with `pullbackCareCreditResponse` when the window closes. Emits `carecredit.response.updated`.\n"
       tags:
       - CareCredit
       x-since: '1.0'
@@ -4772,7 +4786,7 @@ paths:
 
 
         **Permission.** `AdjustmentCreate` on the date of every item. A list of nothing but amounts of 0 needs `AdjustmentCreate`
-        or `AdjustmentEditZero`, whatever the dates.
+        or `AdjustmentEditZero`, whatever the dates; the global lock holds for the dates of a list of either kind.
 
 
         **What is left of a procedure** is worked out once with all items on it. `CountCredits` says which credits count:
@@ -11963,6 +11977,501 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /cardtransactions:
+    get:
+      operationId: listCardTransactions
+      summary: List card transactions, declined ones and those in doubt too.
+      tags:
+      - Card Transactions
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      description: 'Every try at the desk, newest first: the only place a declined one is listed. Never a token.'
+      parameters:
+      - name: PatNum
+        in: query
+        description: Only this patient's.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: PayNum
+        in: query
+        description: Only those of this payment.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: State
+        in: query
+        description: Only those in this state.
+        schema:
+          $ref: '#/components/schemas/CardTransactionState'
+      - name: AccountState
+        in: query
+        description: Only those whose account is in this state.
+        schema:
+          $ref: '#/components/schemas/CardTransactionAccountState'
+      - name: DateFrom
+        in: query
+        description: Only those started on or after this day.
+        schema:
+          type: string
+          format: date
+      - name: DateTo
+        in: query
+        description: Only those started on or before this day.
+        schema:
+          type: string
+          format: date
+      - name: ComputerName
+        in: query
+        description: Only those of this computer, for a client that starts again.
+        schema:
+          type: string
+      - name: AfterNum
+        in: query
+        description: 'The next page: those older than this `CardTransactionNum`.'
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: Limit
+        in: query
+        description: At most this many.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          default: 100
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardTransactionList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+  /cardtransactions/Start:
+    post:
+      operationId: startCardTransaction
+      summary: Check a card transaction and get the number the processor is given.
+      tags:
+      - Card Transactions
+      x-since: '1.0'
+      x-permission:
+      - PaymentCreate
+      - PaymentEdit
+      - InsPayCreate
+      - InsPayEdit
+      - AccountModule
+      description: 'The first of three calls: `startCardTransaction`, `sendCardTransaction` just before the request goes to
+        the processor, and
+
+        `recordCardTransactionResult` with its answer. Nothing is written to the ledger here.
+
+
+        **Everything that could refuse the payment is checked now, before money moves,** with `savePayment`''s rules and questions:
+        the date
+
+        and its limits (`PaymentCreate`; `PaymentEdit` for a stored payment), the global lock, the splits, and, where the
+        payment''s type
+
+        has a deposit account, the accounting lock and the rules of a transaction there is already.
+
+        A `Refund` is checked in the same way, at the refund''s own day (`PayDate`; with `XWeb` always today); the lock
+
+        of the original payment doesn''t matter. Only a `Void` is exempt: it needs `PaymentCreate`, whatever day limit that
+        has, and
+
+        no lock refuses it. An insurer''s card (`ClaimPaymentCarrier`) needs `InsPayCreate` or `InsPayEdit` at `PayDate`,
+        a
+
+        `SaveCard` needs `AccountModule`.
+
+
+        **One payment for each approved charge.** `Payment.PayNum` names a stored payment that has no approved charge yet,
+        for example one
+
+        entered before the card was run. A payment that has one is refused with 409 `payment_charged`: a further sale or refund
+        is
+
+        sent without `PayNum` and makes a payment of its own. For a stored payment on a deposit `Amount` is the payment''s
+        own (422).
+
+
+        **Never charged twice.** While a transaction of the same patient, processor and amount is `Sent` or `InDoubt`, another
+        is refused
+
+        with 409 `card_transaction_open`, and `references` names the one there is. That holds for every processor. When the
+        patient has a completed
+
+        card payment of the amount dated today, by any processor, `same_amount_today` is asked before a `Sale`, `Force` or
+        `DebitSale`; it
+
+        is a question, never a refusal. An original that was voided whole already is 409 `card_transaction_voided`.
+
+
+        **The token.** With `CreditCardNum` the answer has that card''s token for the processor, to charge it and to be forgotten
+        then. It
+
+        is in this answer only. The answer kept for the same request sent again is without it, and the token is read again;
+        so is the
+
+        masked number.
+
+
+        `Idempotency-Key` is required. A transaction that is never sent ends as `NotSent` by itself.
+
+        '
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CardTransactionStart'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardTransactionStarted'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /cardtransactions/{CardTransactionNum}:
+    get:
+      operationId: getCardTransaction
+      summary: Get one card transaction.
+      tags:
+      - Card Transactions
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      parameters:
+      - name: CardTransactionNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardTransaction'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+  /cardtransactions/{CardTransactionNum}/Result:
+    post:
+      operationId: recordCardTransactionResult
+      summary: Record what the processor answered, and with an approval write the payment.
+      tags:
+      - Card Transactions
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      description: "**An approval is never refused,** not for a lock, a date, a permission or the state the transaction is\
+        \ in: the money has\nmoved. It is stored with the transaction first, in the server's own database.\n\n**Storing it\
+        \ is not writing it.** The payment is written at once only when the transaction had been `Sent` and the result comes\
+        \ from the client that\nstarted it, or from the server itself, which asked the processor. That client is known by\
+        \ what the server knows by itself: the user who started it, whose right to make the\npayment was checked then; or\
+        \ the session or client certificate it was started with, where that certificate is registered for one workstation.\
+        \ Any other approval makes the\ntransaction `Approved` with `AccountState` `NeedsPerson` and writes nothing to the\
+        \ ledger; the alert `card_transaction_late.<CardTransactionNum>` names who\nreported it, and a person with `PaymentCreate`\
+        \ has it written or links a payment (`settleCardTransaction`). A computer's name never counts, it is the client's\
+        \ own word, and neither does a\ncertificate that several workstations share: `ComputerName` is only for staff to read\
+        \ in the list. The payment is in the name of the user who started the\ntransaction; the security log names whoever\
+        \ reported or settled it when that is another.\n\n**What an approval writes, in this order:** the payment (amount\
+        \ approved, type, day, note, source, the processor's transaction\nnumber, receipt, merchant fee, the completed mark;\
+        \ `ProcessStatus` `OfficeProcessed`); its splits; its accounting transaction; the\nrecurring charge's row and a payment\
+        \ plan's overpayment; the saved card; X-Web's own row; the collection agency's record; the security\nlog; then the\
+        \ aging. This is a ledger save (docs/style.md).\n- *A sale, force or debit sale* takes the payment and splits sent\
+        \ with `startCardTransaction`. Approved for less, the splits\n  are cut from the last one, and `IsPartial` says so;\
+        \ for more, the last split takes the difference. A stored payment on a deposit keeps its amount (`DepositAmountKept`).\n\
+        - *A refund* is a payment of its own, negative, on no deposit: with the splits sent, else the original's turned round,\
+        \ in\n  their order until the amount is reached.\n- *A void* is a payment of its own, dated today, on no deposit,\
+        \ with the original's splits turned round. Its accounting transaction is the\n  opposite of the original's: the same\
+        \ two accounts, debit and credit exchanged, the amount voided, the void's day. It goes by the\n  transaction the original\
+        \ has, also when the practice has since stopped linking payments to accounting. The original and\n  its transaction\
+        \ don't change. The void of a transaction without a payment writes none.\n- *An authorization* moves no money and\
+        \ writes no payment; `savePayment` takes its `CardTransactionNum` when the payment is saved.\n- *An insurer's card*\
+        \ writes no payment: `NoteText` is for the insurance payment's note, saved with that.\n- *`SaveCard`* writes the saved\
+        \ card.\n\n**Without an accounting transaction** (`AccountingTransactionSkipped`, with the reason, and the alert `card_transaction_by_hand.<CardTransactionNum>`):\
+        \ when the\nday or the payment's transaction was locked after the start; for a void also when the original's transaction\
+        \ doesn't have exactly one\ndebit and one credit of the payment's amount, when more was voided than that, or when\
+        \ an account of it is inactive or gone.\nThe payment is written all the same, and a person enters the transaction\
+        \ by hand.\n\n**The other results.** `Declined` ends the transaction and writes no payment; the try stays in the list.\
+        \ `NotSent`: the request never left. `Unknown` makes\nit `InDoubt` and raises the alert `card_transaction_in_doubt.<CardTransactionNum>`.\
+        \ Each is in the security log (`CreditCardTerminal`:\nprocessor, kind, amount, reference). They are 409 `card_transaction_state`\
+        \ when the transaction has another end already.\n\n**An approval that comes late,** after the transaction was `InDoubt`,\
+        \ `NotSent` or settled as `NotCharged`, always makes it `Approved` and\nraises the alert `card_transaction_late.<CardTransactionNum>`.\
+        \ It closes by itself when the approval came from the client that started the transaction\nand nobody had settled\
+        \ it or entered a payment meanwhile (a slow customer at the terminal); in every other case it stays until a person\
+        \ closes it. By then staff may have entered the payment by hand. So, where\nit would be written at once, the server\
+        \ first looks for a payment of that patient and amount, dated from the transaction's day on, that belongs to no other\
+        \ card transaction:\n- *There is one:* none is written, `AccountState` is `NeedsPerson`, and the alert names it. A\
+        \ person links it or has another written (`settleCardTransaction`).\n- *There is one, but it belongs to another transaction:*\
+        \ the card was charged twice. The second payment is written too, and the alert says so (`IsSecondCharge`).\n- *There\
+        \ is none:* the payment is written.\n\nAn approval with another `TransactionID` than the one recorded is 409 `card_transaction_state`,\
+        \ and is not lost: the same alert names both.\n\n**What a stop leaves.** For every point between \"sent\" and \"everything\
+        \ written\":\n\n| The stop | What is stored | Who finishes it | What staff see |\n|---|---|---|---|\n| 1. Before `sendCardTransaction`\
+        \ is answered | `Prepared`. The processor was not asked | The server: `NotSent` after 15 minutes, a setting. If only\
+        \ the answer was lost, it is `Sent`: the client sends the same request again, and without that it goes on as 3 | Nothing\
+        \ on the account. The card can be run |\n| 2. Sent, and the client gets no answer | `Sent`; `InDoubt` once the client\
+        \ records `Unknown` | The client asks the processor by `Reference`, where it can be asked; else a person looks there\
+        \ and settles it | \"The card may have been charged. Check with the processor before you run it again.\" An alert.\
+        \ No payment. The same amount can't be run again while it is open |\n| 3. Sent, and the client or its computer stops\
+        \ before it reads the answer | `Sent`; the server makes it `InDoubt` after the processor's limit (2 minutes for a\
+        \ terminal, the life of a web page) | The client, at its next start on that computer, by `Reference`; the server,\
+        \ where it can ask the processor itself; else a person | As 2: the alert names the computer, the amount and the reference\
+        \ |\n| 4. The client has the answer, and it does not reach the server | As 3. The client keeps the transaction's number,\
+        \ the processor's number and the amount on its computer, no card data | The client sends the result until it is answered,\
+        \ also after its next start. Later than the limit it is a late approval | At the client: \"The card was charged. The\
+        \ payment is not recorded yet. Do not run the card again.\" After the limit the alert too |\n| 4a. As 3 or 4, and\
+        \ the approval is reported by another user, with nothing that shows it is the same computer; or it was never `Sent`\
+        \ | `Approved`, `AccountState` `NeedsPerson`, who reported it. Nothing on the account | A person with `PaymentCreate`,\
+        \ who looks at the processor's site and settles it: `Write` or `Link` | The alert, with the amount, the processor's\
+        \ number, who started it and who reported it |\n| 5. The result is stored, the payment is not | `Approved`, `AccountState`\
+        \ `Unfinished`: amount, processor's number, day, splits, never the note | The server by itself, at once when it runs\
+        \ again and then every minute; or the same request | In the list: approved, being written. After some minutes the\
+        \ alert `ledger_save_unfinished.<LedgerSaveNum>` |\n| 6. The payment is written, its splits are not, or not all |\
+        \ The payment. What the patients owe is not lower yet | As 5: the missing splits are added, none twice | The payment\
+        \ shows without all its splits, until it is finished |\n| 7. The splits are written, the accounting transaction is\
+        \ not, or has one entry | The account is right; accounting lacks the deposit | As 5: what is missing is added. Locked\
+        \ meanwhile: skipped | Nothing; when skipped, the alert to enter it by hand |\n| 8. The accounting is written, the\
+        \ saved card is not | The payment is whole. The token was in the request only | The same request only. The server\
+        \ finishes the rest without it | `IsCardSaved` false: the card must be saved again |\n| 9. The log or the aging is\
+        \ missing | Everything but that | As 5 | Balances of before, until it is finished |\n| 10. All is written, and the\
+        \ answer is lost | Everything | The same request is answered with the payment there is; nothing is written twice |\
+        \ Nothing |\n\nA void or a refund stops at the same points. In doubt it is the other way round: the money may have\
+        \ been given back while the account still\nshows it as paid, and the alert says that. An insurer's card has the points\
+        \ 1 to 4 only: approved, its `AccountState` is `Nothing`, and it\nis on no insurance payment until that window is\
+        \ saved. When the server finishes a payment without the client, its note is made from the processor's answer; the\
+        \ note staff\ntyped is only in the client's request and is added with `savePayment`. The day is the one stored with\
+        \ the result, whatever day it is finished.\n\n**What is kept.** Every token, and all but the last four digits of any\
+        \ card number, is taken out before anything is stored or logged, also from\n`PayNote`, `Receipt` and `NoteText`: there\
+        \ a card number is 12 to 19 digits, spaces and dashes aside, that pass the check digit and are not this transaction's\
+        \ own\n`TransactionID`, `AuthCode` or `Reference`, which a void needs. The receipt and the draft's splits are removed\
+        \ from the transaction once the payment has them; without a payment the splits stay 90 days, a setting, for a late\
+        \ approval, and one that comes after that is for a person (`NeedsPerson`). The token of `SavedCard`\ngoes into the\
+        \ saved card and nowhere else, and is left out of the request's fingerprint. `Idempotency-Key` is required.\n"
+      x-billing-write: true
+      x-billing-write-when: when `Result` is `Approved`
+      parameters:
+      - name: CardTransactionNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CardTransactionResult'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardTransaction'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /cardtransactions/{CardTransactionNum}/Send:
+    post:
+      operationId: sendCardTransaction
+      summary: Say that the request to the processor goes out now.
+      tags:
+      - Card Transactions
+      x-since: '1.0'
+      x-permission:
+      - PaymentCreate
+      - PaymentEdit
+      - InsPayCreate
+      - InsPayEdit
+      - AccountModule
+      description: '`Prepared` becomes `Sent`, once; 409 `card_transaction_state` otherwise. A client sends nothing to the
+        processor before it has this answer. The same request sent again, by its `Idempotency-Key`, is answered as before.'
+      parameters:
+      - name: CardTransactionNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      x-no-body: true
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardTransaction'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /cardtransactions/{CardTransactionNum}/Settle:
+    post:
+      operationId: settleCardTransaction
+      summary: Say what became of a card transaction in doubt, or what to do with a late approval.
+      tags:
+      - Card Transactions
+      x-since: '1.0'
+      x-permission:
+      - PaymentCreate
+      description: 'A person''s answer after looking at the processor''s own site or report. In the security log with who
+        gave it.
+
+
+        **For one `InDoubt`:** `Charged`, with the processor''s number and the amount, makes it `Approved` and writes what
+        an approval writes. If there is a payment that may be this one already (as for a late approval), the question `payment_exists`
+        is asked, unless `PayNum` names the payment, which is then linked. `NotCharged` ends it and writes nothing to the
+        ledger; an approval that comes later still wins.
+
+
+        **For one that `NeedsPerson`:** `Link` with the `PayNum` of the payment staff entered: nothing is written to the payment,
+        and a later void finds the processor''s number here. The payment must be the patient''s, of that amount, and of no
+        other card transaction (422). `Write` writes the payment.
+
+
+        **`Close`** closes the alert of a late approval, a second charge or an accounting transaction left out, once a person
+        has dealt with it. Another action than the state allows is 409 `card_transaction_state`. The writing is a ledger save:
+        `Idempotency-Key` is required.'
+      x-billing-write: true
+      x-billing-write-when: when `Action` is `Charged` or `Write`
+      parameters:
+      - name: CardTransactionNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Action
+              properties:
+                Action:
+                  type: string
+                  enum:
+                  - Charged
+                  - NotCharged
+                  - Link
+                  - Write
+                  - Close
+                TransactionID:
+                  type: string
+                  maxLength: 100
+                  description: The processor's number for it; required with `Charged`.
+                Amount:
+                  type: number
+                  x-money: true
+                  exclusiveMinimum: 0
+                  description: The amount charged; required with `Charged`.
+                PayNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                  description: 'With `Link`, or with `Charged`: the payment that is this transaction''s.'
+                Answers:
+                  type: object
+                  additionalProperties:
+                    type: string
+                    enum:
+                    - 'Yes'
+                    - 'No'
+                  description: The questions answered, by code.
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardTransaction'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /carriers:
     get:
       operationId: listCarriers
@@ -13099,7 +13608,8 @@ paths:
         fix. `Breakdown` is there for `PerioMeasureDuplicateMissingTeeth`, where it is the same as `Check`, as in the program.
         A mode a check does not have is refused (400). `DatesNoZeros` and `SpecialCharactersInNotes`, which the program runs
         over every table, look at the tables of the chart and the clinical records here; the `Fix` of the second is the window''s
-        Spec Char button. The answer carries the program''s log text.'
+        Spec Char button. `DatesNoZeros` leaves the date of a signed orthodontic visit as it is: `Log` names its key, and
+        `NumberFound` does not count it. The answer carries the program''s log text.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -14596,7 +15106,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ClaimPaymentCreate'
+              $ref: '#/components/schemas/ClaimPaymentToCreate'
       responses:
         '201':
           description: Created.
@@ -14626,7 +15136,26 @@ paths:
         step use `Batch`. `ClinicNum` defaults to headquarters, `PayType` and `PayGroup` to the first definitions of their
         kinds. `DepositNum` (decision 2026-12-17, S7): the deposit Edit Insurance Payment''s OK inserted for it when the practice
         makes deposits automatically (`FormClaimPayEdit`), with the deposit checks `updateClaimPayment` states (the deposit''s
-        amount must equal its payments with this one''s, `422`).'
+        amount must equal its payments with this one''s, `422`).
+
+
+        **With `AutoDeposit`** (feature `AutoDeposit` on `/claimpayments`, decision 2026-12-24) one call makes the automatic
+        deposit and the payment, so a payment that is refused leaves no deposit behind. Both are checked before the first
+        write: the deposit''s date is valid ("Please enter a valid Auto Deposit Date."), and `DepositSlips` reaches it. The
+        deposit''s amount is `CheckAmt`; it has no accounting transaction. No deposit is made when the payment''s type is
+        one that is left out of deposits (its value is `N`): `DepositNum` is then 0. With a `DepositNum` beside it, 400; when
+        the practice makes no automatic deposits (`ShowAutoDeposit` off), 422 `auto_deposit_off`.
+
+
+        **Written, in this order:** the deposit, its security log entry ("Auto Deposit created via the Edit Insurance Payment
+        window: ..."), the payment on it, the payment''s entry. With `AutoDeposit`, and only then, this is a ledger save (docs/style.md):
+        `Idempotency-Key` is required. A stop leaves a deposit without its payment; the same request sent again makes the
+        payment on that deposit, and never a second one of either.
+
+
+        **Without `AutoDeposit`** nothing is different from before. A server that doesn''t list the feature refuses the object
+        with 400 and writes nothing; it never ignores it. A client tests for the feature first, and without it makes the deposit
+        as before.'
       x-billing-write: true
   /claimpayments/Batch:
     post:
@@ -14658,8 +15187,9 @@ paths:
         out due to the Preference ''Show $0 claim payments in batch ins for number days''.", and for `Source` `UnfinalizedInsPay`
         Create Check''s: "... due to the Preference ''Show claims received after days (blank to disable)''."). `CheckAmt`
         is the attached rows'' paid total, in the answer. No deposit and no security log here: the windows after it are `updateClaimPayment`
-        (Edit Insurance Payment, logging `InsPayCreate`, and the batch window''s close), `deleteClaimPayment` on a Cancel,
-        and after both OKs `finalizeClaimPaymentDates` (with `OnlyClaimNum` for This Claim Only).'
+        (Edit Insurance Payment, logging `InsPayCreate`, and the batch window''s close), `deleteClaimPayment` on a Cancel
+        (with `DeleteEobs` in the batch window), and after both OKs `finalizeClaimPaymentDates` (with `OnlyClaimNum` for This
+        Claim Only).'
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -14843,12 +15373,13 @@ paths:
           type: string
           enum:
           - DepositEdit
+      - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ClaimPaymentUpdate'
+              $ref: '#/components/schemas/ClaimPaymentToUpdate'
       responses:
         '200':
           description: The updated item.
@@ -14867,6 +15398,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
         '422':
@@ -14889,7 +15422,20 @@ paths:
         `Context` `DepositEdit`, Edit Deposit''s save, delete and detach (`FormDepositEdit`, `Deposits`), needs only `DepositSlips`,
         and `DepositNum` is then the only field (`422` otherwise); the payment''s first save (`IsCreateLogEntry`: a payment
         just made by Finalize Payment, Create Check or a new batch payment) needs `InsPayCreate`, as Edit Insurance Payment
-        checks it; every other update needs `InsPayEdit`, as published.'
+        checks it; every other update needs `InsPayEdit`, as published.
+
+
+        **With `AutoDeposit`** (feature `AutoDeposit` on `/claimpayments`, decision 2026-12-24) the automatic deposit is saved
+        with the payment in one call; not with a `Context` (400). A payment on no deposit gets one, as in `createClaimPayment`.
+        For one that has its automatic deposit, the deposit''s amount follows a changed `CheckAmt`, but only while the deposit
+        is still an automatic one: `ShowAutoDeposit` is on, this payment is alone on it, without a patient payment, and it
+        has no accounting transaction; otherwise a changed amount is 422 `deposit_amount`, as without the object, and the
+        deposit keeps its amount. The other fields of a deposit that is there are changed with `saveDeposit`: sent as they
+        are they are no change, others are 409 `deposit_finished`. **Written, in this order:** the new deposit with its log
+        entry, or the amount of the one that is there; then the payment as above. This is a ledger save: `Idempotency-Key`
+        is then required. A stop leaves a deposit without its payment, or a deposit whose amount is the new one and the payment''s
+        the old one; the same request sent again finishes it. Without the object nothing is different from before, and a server
+        without the feature refuses it with 400.'
       x-billing-write: true
     delete:
       operationId: deleteClaimPayment
@@ -14901,9 +15447,19 @@ paths:
       - InsPayEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - name: DeleteEobs
+        in: query
+        description: 'true: a new payment is not kept, and its EOBs go with it. For any other payment it changes nothing:
+          the EOBs attached refuse the delete.'
+        schema:
+          type: boolean
+          default: false
       responses:
         '204':
           description: Deleted.
+          headers:
+            Openpms-Deleted-Eobs:
+              $ref: '#/components/headers/DeletedEobs'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -14916,12 +15472,28 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Refused with 409 while an EOB is attached or the payment is on a deposit, except the payment's own automatic
-        deposit (`ClaimPayments.HasAutoDeposit`, as `ClaimPayments.Delete` exempts it; decision 2026-12-17, S9); its claim
-        procedures are detached first. A partial payment (`IsPartial`) needs no permission, as the batch window's and Unfinalized
-        Insurance Payments' delete check none (S8); any other needs `InsPayEdit`, as published. With the feature `ClaimsArea`
-        on `/claims`, the payment's create, update and delete are the program's insurance payment window's (`ClaimPayments`),
-        step for step, with its security log (decision 2026-12-16).
+      description: "Refused with 409 while an EOB is attached or the payment is on a deposit, except the payment's own automatic\n\
+        deposit (`ClaimPayments.HasAutoDeposit`, as `ClaimPayments.Delete` exempts it; decision 2026-12-17, S9); its\nclaim\
+        \ procedures are detached first. A partial payment (`IsPartial`) needs no permission, as the batch window's\nand Unfinalized\
+        \ Insurance Payments' delete check none (S8); any other needs `InsPayEdit` for its `CheckDate`. With the feature `ClaimsArea`\
+        \ on `/claims`, the payment's create, update and delete are the program's\ninsurance payment window's (`ClaimPayments`),\
+        \ step for step, with its security log (decision 2026-12-16).\n\n**A new payment that is not kept** (`DeleteEobs`,\
+        \ decision 2026-12-24): the batch window that follows Finalize Payment, Create Check or the\nERA window's Batch is\
+        \ closed without OK, and the user has said yes to deleting the payment. Its EOBs are then deleted with it, in one\n\
+        act and with no permission beyond the delete's own: such a payment is partial, so none. A payment is new when all\
+        \ of this holds, by the server's own\nrecord and not by the client's word:\n- `createClaimPaymentBatch` with `FinalizeClaimNum`,\
+        \ or `finalizeEraPayment` with `Partial`, made it for the same user, not longer\n  ago than the server allows (24\
+        \ hours unless set otherwise), or since the user signed in when that is longer ago;\n- it is partial and has been\
+        \ since: once finished (`IsPartial` false) or given its dates (`finalizeClaimPaymentDates`) it is\n  kept, also when\
+        \ it becomes partial again.\n\nA payment made with `createClaimPayment`, or with `createClaimPaymentBatch` from a\
+        \ list of claims, is kept from the start. A kept payment\nwith EOBs is refused with the same 409 as without the parameter:\
+        \ its EOBs are deleted first, each with `deleteEobAttach`.\n\nEverything is checked before anything is deleted: the\
+        \ permission, `If-Match`, the deposit, and that each EOB's file can be deleted (409 `file_in_use`; 503\n`store_unavailable`\
+        \ when the store does not answer). Then go each EOB's file and its record, one EOB after the other, and the payment\
+        \ last. A\ndelete that was interrupted leaves the payment with the EOBs not yet deleted; the same request, with the\
+        \ same `If-Match`, finishes it. The\npayment's entry in the security log says how many EOBs went with it, when there\
+        \ was one, and `Openpms-Deleted-Eobs` gives the number to the\nclient; both count those an interrupted request had\
+        \ deleted already.\n"
       x-billing-write: true
     parameters:
     - name: ClaimPaymentNum
@@ -22792,6 +23364,439 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /creditcards:
+    get:
+      operationId: listCreditCards
+      summary: List a patient's saved cards, in their order.
+      tags:
+      - Card Transactions
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      parameters:
+      - name: PatNum
+        in: query
+        description: The patient.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        required: true
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedCardList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createCreditCard
+      summary: Add a card to a patient by hand, or a card once more for another recurring charge.
+      tags:
+      - Card Transactions
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      description: 'The Save of the program''s Edit Credit Card window for a new card: last in the patient''s order, the source
+        `None`, and without a token. A card the processor stores comes from a card transaction instead (`SaveCard`, or a sale
+        that saves it). With `CopyOfCreditCardNum` it is the same patient''s card once more, with its token, which the server
+        copies and never answers, so that it can have a second recurring charge. Checked as in `updateCreditCard`. Open to
+        whoever has the Account module, and in the security log (`CreditCardEdit`).'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SavedCardCreate'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedCard'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /creditcards/DefaultProcedures:
+    post:
+      operationId: setDefaultCardProcedures
+      summary: Put the default procedures on every saved card.
+      tags:
+      - Card Transactions
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'The program''s Default CC Procedures: every card whose recurring charge has not stopped, that is not left
+        out of it (`ExcludeProcSync`) and that was not made in the patient portal gets these procedures in place of its own.
+        The security log has the codes and how many cards. A stop leaves some cards with the old ones; the same request finishes
+        it.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ProcCodes
+              properties:
+                ProcCodes:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: string
+                    maxLength: 15
+                  description: Existing codes; none clears them.
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - Changed
+                properties:
+                  Changed:
+                    type: integer
+                    description: How many cards were changed.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /creditcards/Order:
+    post:
+      operationId: setCreditCardOrder
+      summary: Set the order of a patient's saved cards.
+      tags:
+      - Card Transactions
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      description: '`CreditCardNums` has every card of the patient, the default one first; 409 `record_changed` when a card
+        was added, moved or deleted meanwhile. Only a card whose place changes is written, and only its place.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              - CreditCardNums
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                CreditCardNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedCardList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /creditcards/{CreditCardNum}:
+    get:
+      operationId: getCreditCard
+      summary: Get one saved card.
+      tags:
+      - Card Transactions
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      parameters:
+      - name: CreditCardNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedCard'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: updateCreditCard
+      summary: Change a saved card or its recurring charge.
+      tags:
+      - Card Transactions
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      description: 'The Save of the program''s Edit Credit Card window. Fields left out keep their value, and a field sent
+        as it is served is neither checked nor
+
+        written, so a change by the recurring charges job is never undone.
+
+
+        **Checked:** at least 5 characters in `CCNumberMasked`, and no whole card number (422 `card_number`): any text with
+        12 to 19 digits, spaces and dashes aside. Such
+
+        a text is not stored, logged or answered, not in the error either, and is taken out before the request''s fingerprint
+        is made. An expiration, but for a
+
+        bank account. For a recurring charge: a start date and an amount above 0, one not without the other, also with a payment
+        plan; a day for
+
+        a charge on fixed days of the month, or a weekday and which one; a start date that changes on a card with a recurring
+        charge is
+
+        today or later. Question `stop_before_start`, when the recurring charge stops before it starts, and `procedure_on_other_card`,
+        when
+
+        a procedure added is on another active card of the patient.
+
+
+        **The token.** The client changes the expiration at the processor first. Where a token can''t outlive the change it
+        is dropped here:
+
+        PayConnect''s with another month or year of expiration, PaySimple''s with another expiration or ZIP. A new one comes
+        with the next card transaction.
+
+
+        The card is locked while it changes, so no recurring charge runs on it meanwhile (409 `record_busy`). In the security
+        log, what changed, from
+
+        what to what, with card numbers masked; of a token only that it changed.
+
+
+        **A whole number stored by an older version** is never answered: `CCNumberMasked` then has all but the last four digits
+        replaced, here, in the lists and in the log.
+
+        Sent back as it was served it is no change, and the stored number stays as it is, until it is decided what becomes
+        of such numbers.
+
+        '
+      parameters:
+      - name: CreditCardNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SavedCardUpdate'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedCard'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteCreditCard
+      summary: Delete a saved card.
+      tags:
+      - Card Transactions
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      description: 'The client deletes the card at the processor first, unless `IsTokenShared`: another saved card has the
+        same token and needs it. A refusal there keeps the card here. The cards after it move up. The security log has the
+        recurring charge that went with it. **X-Web:** the token in the processor''s answer to this card''s deletion is removed
+        in the same call: that one `xwebresponse` row, named by `XWebResponseNum`, gets an empty `Alias` and the note "Deleted
+        CreditCard: <CreditCardNum>". No other row''s alias is touched, because a return finds the card by it. Written in
+        this order: that row, the security log, the card, the others'' order. The same request with the same `If-Match` finishes
+        a delete that stopped, and answers 204. While a card transaction on the card is open it is 409 `card_transaction_open`.'
+      parameters:
+      - name: CreditCardNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: XWebResponseNum
+        in: query
+        description: The X-Web answer that deleted the card; it must be this patient's and a deletion.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /creditcards/{CreditCardNum}/Move:
+    post:
+      operationId: moveCreditCard
+      summary: Move a saved card to another patient.
+      tags:
+      - Card Transactions
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      description: It becomes the last card of the other patient. Refused with 409 `recurring_charge` while it has a recurring
+        charge, and with 409 `card_transaction_open` while a card transaction on it is open. In the security log of both patients
+        (`CreditCardMove`).
+      parameters:
+      - name: CreditCardNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                  description: The patient it moves to.
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedCard'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
   /cvxs:
     get:
       operationId: listCvxs
@@ -24218,6 +25223,87 @@ paths:
       description: A deposit slip for patient payments and insurance payments not yet deposited; `Amount` is their total.
         Partial insurance payments and payments of zero cannot be deposited. `BankAccountInfo` defaults to the practice's
         bank number.
+  /deposits/Save:
+    post:
+      operationId: saveDeposit
+      summary: Save a deposit slip with the payments on it.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - DepositSlips
+      description: "The Save of the program's Edit Deposit Slip window. A new deposit is sent without `DepositNum` and with\
+        \ its payments; a stored one with it and `If-Match`.\n\n**What may change.** A stored deposit takes its date, bank\
+        \ account, memo, batch and automatic deposit account; its payments and amount never change again. Sent as they are\
+        \ served they are\nno change; others are 409 `deposit_finished`. The one exception is a draft: a slip that is printed\
+        \ or e-mailed before it is saved is stored with `IsDraft`, without an accounting\ntransaction or a log entry. The\
+        \ user who made it may still change what is on it, by sending both lists whole, as often as it is printed; the save\
+        \ without `IsDraft` finishes it under the same number, and closing the window\ndeletes it. A draft left for a day\
+        \ raises the alert `deposit_draft.<DepositNum>`, which closes when it is finished or deleted.\n\n**Checked, in this\
+        \ order,** all before the first write:\n- The date is valid; a new deposit has at least one payment.\n- The permission:\
+        \ `DepositSlips` on the date of a new deposit; on the stored date and on the new one of a stored one. The practice's\
+        \ lock date does not count for deposits. It is asked before a draft is made, too.\n- Where the save makes an accounting\
+        \ transaction, its date is not in the locked time of accounting (409 `accounting_locked`), and `AccountNum` is one\
+        \ of the practice's deposit accounts.\n  It makes one when deposits are linked to the program's own accounting, the\
+        \ amount is above 0, and the practice does not use QuickBooks.\n- Questions: `slip_full`, more than 32 payments; with\
+        \ QuickBooks `quickbooks_slip_full`, more than 18.\n- No payment is on another deposit (409 `already_deposited`).\
+        \ Every payment is there, with the amount the client shows (409 `payments_changed`): the deposit's amount is their\
+        \ sum. An insurance payment that is\n  partial or 0 is not deposited (422).\n\n**Written, in this order:** the deposit;\
+        \ its number on the patient payments, and only where they are on none; the same on the insurance payments; for a draft,\
+        \ the number taken off what is no\nlonger chosen; the accounting transaction with its two entries; the security log:\
+        \ one entry for every save but a draft's, for a new deposit with \"New\". Of a payment nothing but the deposit's number\
+        \ is written. This is a ledger save: `Idempotency-Key` is required.\n*A stop* leaves a deposit with only some of its\
+        \ payments, or without its accounting transaction or log entry. The same request sent again finishes it; there is\
+        \ never a second deposit\nand never a second transaction. A payment that somebody else deposits or deletes between\
+        \ the check and the write takes the save back: the server takes the number off the payments of\nthis new deposit and\
+        \ deletes it, and answers 409 `already_deposited` or `payments_changed`. Either names\neach of those payments by its\
+        \ number, in `payments` (`PayNums` and `ClaimPaymentNums`), so the client can say which one somebody else has. For\
+        \ a draft it takes back only this save's changes.\n\n**QuickBooks** stays the client's work and comes after the save,\
+        \ so a deposit is never there and not here. When QuickBooks has taken it, the client saves the deposit again with\n\
+        `SentToQuickBooks`: that writes the log entry and, for QuickBooks Online, sets the mark on the deposit, which is never\
+        \ taken off. When QuickBooks refuses it, the user decides whether to keep the deposit or\ndelete it.\n"
+      x-billing-write: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+        description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
+          it has changed since.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DepositSave'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepositSaved'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
   /deposits/{DepositNum}:
     get:
       operationId: getDeposit
@@ -24310,8 +25396,20 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Its payments become undeposited again. Refused with 409 when accounting entries older than two days or
-        reconciled entries are linked to it.
+      description: 'The Delete of the program''s Edit Deposit Slip window. Needs `DepositSlips` on the deposit''s date. Its
+        payments can be deposited again.
+
+
+        **Refused,** before anything is written: with an accounting transaction that is in the locked time, reconciled or
+        more than 48 hours old (409 `accounting_locked`); it is detached or deleted in the accounting part first.
+
+
+        **Written, in this order:** one security log entry (`DepositSlips`: its date, "Deleted", the amount, and how many
+        payments were on it), its accounting transaction with the entries, the deposit''s number on its patient payments,
+        then on its insurance payments, the deposit. A draft that is deleted has no entry. This is a ledger save (docs/style.md),
+        known by the deposit and the `ETag` instead of a key. A stop leaves a deposit with a log entry that says it was deleted,
+        without its accounting transaction, or with only some of its payments; the same request with the same `If-Match` finishes
+        it and answers 204, also when the deposit itself is gone already.'
     parameters:
     - name: DepositNum
       in: path
@@ -24320,6 +25418,45 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /deposits/{DepositNum}/Whole:
+    get:
+      operationId: getDepositWhole
+      summary: Get one deposit with its payments.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - DepositSlips
+      description: The deposit, what is on it, and its accounting transaction; its `ETag` covers them all and is what `saveDeposit`
+        and `deleteDeposit` take.
+      parameters:
+      - name: DepositNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepositWhole'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
   /dictcustoms:
     get:
       operationId: listDictCustoms
@@ -27818,17 +28955,17 @@ paths:
       x-since: '1.0'
       x-permission:
       - ImageCreate
-      description: 'Either `DocNum` or `MountNum`, into a category of the same or another patient. The API copies the file.
-        A copy has everything of its original (description, date, type, teeth, provider, note, heading, crop, rotation, brightness
-        and contrast, filters, trim) but the signature. **An X-ray brings its 16-bit original**, to another patient too: when
-        the image named, or one in the mount, is the display image of a pair, its original is copied as well, into the original''s
-        own category, as a single image, and the two copies are linked as the first two are. Of an original that is named
-        itself, or is in the mount, only that is copied, linked to nothing. The measuring scale is always copied, the other
-        drawings with `WithDrawings`. `MountItemNum` puts a single image into an empty slot (409 `slot_taken`), whose teeth
-        it takes when it has none; a mount''s copy has its slots with their teeth, texts and camera guides. All or none: when
-        one file cannot be copied (409 `file_missing`, 503 `store_unavailable`) nothing is left behind, and that holds for
-        an original too. Each new document is entered in the security log (`ImageCreate`). Emits `document.created` for each,
-        and `mount.created`.'
+      description: 'Either `DocNum` or `MountNum`, into a category of the same or another patient, but no chart letter (409
+        `chart_letter`). The API copies the file. A copy has everything of its original (description, date, type, teeth, provider,
+        note, heading, crop, rotation, brightness and contrast, filters, trim) but the signature. **An X-ray brings its 16-bit
+        original**, to another patient too: when the image named, or one in the mount, is the display image of a pair, its
+        original is copied as well, into the original''s own category, as a single image, and the two copies are linked as
+        the first two are. Of an original that is named itself, or is in the mount, only that is copied, linked to nothing.
+        The measuring scale is always copied, the other drawings with `WithDrawings`, but never findings without a place (`getImageAnalysis`).
+        `MountItemNum` puts a single image into an empty slot (409 `slot_taken`), whose teeth it takes when it has none; a
+        mount''s copy has its slots with their teeth, texts and camera guides. All or none: when one file cannot be copied
+        (409 `file_missing`, 503 `store_unavailable`) nothing is left behind, and that holds for an original too. Each new
+        document is entered in the security log (`ImageCreate`). Emits `document.created` for each, and `mount.created`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -28121,15 +29258,16 @@ paths:
       x-since: '1.0'
       x-permission:
       - ImageDelete
-      description: 'Either `Documents` or `Mount`. Every record keeps its number and all that is on it: category, date, teeth,
-        provider, type, note, signature, filters, drawings, the other image of a pair, which goes along, whether the two are
-        single, unmounted or in a slot. A pair''s other image that is in a mount which stays leaves that mount first, as `takeImageOutOfMount`
-        does. All checks for all of them come first: `ImageDelete` with its date limit for each image (a mount''s own date
-        for the mount), and `SignedImageEdit` where one is signed; 409 `on_a_task`, `on_a_lab_order`, `on_a_sheet`, `on_a_statement`
-        and `saved_treatment_plan`, with `DocNum` of the first refused; 409 `same_patient`; 412 when one has changed since
-        it was read. Then every file is copied into the other patient''s folder and compared, then the records change, all
-        or none, then the old files go: a stop leaves a file too many, never an image less. Entered in the security log of
-        both patients. Emits `document.updated` for each, and `mount.updated`.'
+      description: 'A chart letter stays in its chart (409 `chart_letter`). Either `Documents` or `Mount`. Every record keeps
+        its number and all that is on it: category, date, teeth, provider, type, note, signature, filters, drawings, the other
+        image of a pair, which goes along, whether the two are single, unmounted or in a slot. A pair''s other image that
+        is in a mount which stays leaves that mount first, as `takeImageOutOfMount` does. All checks for all of them come
+        first: `ImageDelete` with its date limit for each image (a mount''s own date for the mount), and `SignedImageEdit`
+        where one is signed; 409 `on_a_task`, `on_a_lab_order`, `on_a_sheet`, `on_a_statement` and `saved_treatment_plan`,
+        with `DocNum` of the first refused; 409 `same_patient`; 412 when one has changed since it was read. Then every file
+        is copied into the other patient''s folder and compared, then the records change, all or none, then the old files
+        go: a stop leaves a file too many, never an image less. Entered in the security log of both patients. Emits `document.updated`
+        for each, and `mount.updated`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -28309,13 +29447,14 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: 'All checks come first, for the other image of a pair too; then the file goes, then the record. The same
-        call finishes a delete that was interrupted. Removes the record and the file and its thumbnail from the store, with
-        the other image of a pair (a 16-bit original and its display image) and what the program keeps for each (adjustments,
-        drawings, analysis requests). Refused with 409 while a sheet shows the document (`on_a_sheet`), a task has it attached
-        (`on_a_task`) or a lab order has it (`on_a_lab_order`); a statement that refers to it lets go of it, as in the program.
-        The PDF of a saved treatment plan may be deleted: the plan keeps its `DocNum`. A file that cannot be removed is 409
-        `file_in_use`. `ImageDelete` keeps its date limit against `DateCreated`; a signed document also needs `SignedImageEdit`.
-        Always entered in the security log, also when the file was gone already.'
+        call finishes a delete that was interrupted. A chart letter is never deleted here (409 `chart_letter`): `deleteChartLetter`
+        keeps it for the audit trail. Removes the record and the file and its thumbnail from the store, with the other image
+        of a pair (a 16-bit original and its display image) and what the program keeps for each (adjustments, drawings, analysis
+        requests). Refused with 409 while a sheet shows the document (`on_a_sheet`), a task has it attached (`on_a_task`)
+        or a lab order has it (`on_a_lab_order`); a statement that refers to it lets go of it, as in the program. The PDF
+        of a saved treatment plan may be deleted: the plan keeps its `DocNum`. A file that cannot be removed is 409 `file_in_use`.
+        `ImageDelete` keeps its date limit against `DateCreated`; a signed document also needs `SignedImageEdit`. Always entered
+        in the security log, also when the file was gone already.'
     parameters:
     - name: DocNum
       in: path
@@ -28359,9 +29498,11 @@ paths:
         4. Plus `(Xpos + Width/2, Ypos + Height/2)` of the item.
 
 
-        Out of the mount is the exact inverse. A point may be negative or outside of its slot: the crop hides that part. The
-        size of a text stays. The server reads `w` and `h` from the file''s header (PNG, JPEG, TIFF, BMP, DICOM), without
-        an orientation that a photo''s header may note.
+        Out of the mount is the exact inverse. A point may be negative or outside of its slot. Findings are shown only while
+        their image is in a slot, not in the unmounted area, and only the part within the slot; a person''s
+
+        own drawing on the mount stays where it was drawn. The size of a text stays. The server reads `w` and `h` from the
+        file''s header (PNG, JPEG, TIFF, BMP, DICOM), without an orientation that a photo''s header may note.
 
         Of a file whose header it cannot read it takes the size a client gave (`prepareDocumentImage`, or with the call).
         When there is none, a change of an image with findings is refused as a whole (422 `image_size_required`), because
@@ -28369,6 +29510,13 @@ paths:
 
         opens the image, gives its size, and asks again. An image without findings needs no size. Of a pair the findings are
         the display image''s.
+
+
+        **A finding without a place** is one that a client kept when its image left a mount and the image''s size could not
+        be read: `MountNum` -1 in the table. It is shown nowhere, so no operation answers it. It stays as it is when
+
+        the image or the mount is changed, saved, copied (the copy does not get it) or moved, it needs no size, and `saveImageAnalysis`
+        does not replace it. It goes with `deleteImageAnalysis`, and with the image.
 
         '
       parameters:
@@ -28414,8 +29562,8 @@ paths:
         own (409 `analysis_changed`), so that a late answer never writes over a newer one''s. Findings are always sent in
         the original image''s own pixels, wherever the image is and whatever picture of it was sent (of a DICOM file one through
         its window): the server puts them where it is at that moment (`getImageAnalysis`), so an answer that comes after the
-        image was moved, turned or cropped is right too, and the client need not know. A person''s drawings are never touched.
-        Not logged; one `document.updated` for all.'
+        image was moved, turned or cropped is right too, and the client need not know. A person''s drawings are never touched,
+        nor are findings without a place (`getImageAnalysis`). Not logged; one `document.updated` for all.'
       parameters:
       - name: DocNum
         in: path
@@ -28465,8 +29613,9 @@ paths:
       x-since: '1.0'
       x-permission:
       - ImageEdit
-      description: Needs `ImageEdit` with its date limit, and `SignedImageEdit` for a signed image, as erasing a drawing does.
-        The image may then be sent again. A person's drawings stay. Not logged. Emits `document.updated`.
+      description: All of them, also those without a place (`getImageAnalysis`), of which an image may have nothing else.
+        Needs `ImageEdit` with its date limit, and `SignedImageEdit` for a signed image, as erasing a drawing does. The image
+        may then be sent again. A person's drawings stay. Not logged. Emits `document.updated`.
       parameters:
       - name: DocNum
         in: path
@@ -29047,7 +30196,8 @@ paths:
         renames the file in the patient''s folder and the record together, keeping the extension, and removes the stale thumbnail.
         Refused with 409 `name_taken` if another file or record has the new name (compared without case, as the practice''s
         file server does), `file_missing` if the file is not in the folder, and `file_in_use` if it cannot be renamed. `ImageEdit`
-        keeps its date limit, and a signed document needs `SignedImageEdit` as well. The `DocNum` stays.'
+        keeps its date limit, and a signed document needs `SignedImageEdit` as well. The `DocNum` stays. A chart letter keeps
+        its name (409 `chart_letter`).'
       parameters:
       - name: DocNum
         in: path
@@ -38517,8 +39667,6 @@ paths:
         for another content or owner). A pre-authorization''s is entered in the security log (`ImageCreate`), a payment''s
         is not.
 
-        A payment''s needs `InsPayCreate` or `InsPayEdit`, a pre-authorization''s any of the three.
-
         '
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -38620,9 +39768,10 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: Removes the file, then the record. A file that cannot be removed is 409 `file_in_use`; one that is gone
-        already is no error, and the same call finishes a delete that was interrupted. A pre-authorization's is entered in
-        the security log (`ImageDelete`), a payment's is not. The EOBs of a payment that is not kept are deleted here first,
-        then the payment. A payment's needs `InsPayCreate` or `InsPayEdit`, a pre-authorization's any of the three.
+        already is no error, and the same call finishes a delete that was interrupted. A payment's needs `InsPayEdit` for
+        the payment's `CheckDate`, as changing the payment does, and is entered in the security log under `InsPayEdit`. The
+        EOBs of a new payment that is not kept go with it instead (`deleteClaimPayment`, `DeleteEobs`). A pre-authorization's
+        needs any one of the three and is entered in the security log under `ImageDelete`.
     parameters:
     - name: EobAttachNum
       in: path
@@ -40283,8 +41432,8 @@ paths:
         with the ERA''s), and those claim procedures, transfers excepted, attached to it; no deposit and no security log,
         which Edit Insurance Payment''s save writes. `PayType` and `Note` are not used. The program''s windows after it are
         the claim payment operations: Edit Insurance Payment''s save (`updateClaimPayment`, which finishes the payment), the
-        batch window''s, a Cancel in either (`deleteClaimPayment`, the payment''s EOB attachments first), and after both OKs
-        the claim procedures'' date finalized (`finalizeClaimPaymentDates`). Emits `claimpayment.created`. Feature `ClaimsArea`
+        batch window''s, a Cancel in either (`deleteClaimPayment`, in the batch window with `DeleteEobs`), and after both
+        OKs the claim procedures'' date finalized (`finalizeClaimPaymentDates`). Emits `claimpayment.created`. Feature `ClaimsArea`
         on `/claims`; `409` `claims_owned_by_program` while the program owns the area.'
       x-billing-write: true
       parameters:
@@ -49328,9 +50477,10 @@ paths:
           $ref: '#/components/responses/Problem'
       description: '`PatNum` must be a guarantor; a family has at most one installment plan (409 otherwise, checked under
         the family''s lock, so two workstations never make two). `DateAgreement` and `DateFirstPayment` default to today,
-        `APR` to 0. The payment and the rate may be any number from -100,000,000 to 100,000,000. The plan is written, then
-        its security log entry (`PayPlanEdit`: the amount, dates and rate, never the note). A stop between the two leaves
-        a plan without its entry; the request sent again is then refused as a second plan.'
+        `APR` to 0. The payment and the rate may be any number from -100,000,000 to 100,000,000. **Written, in this order:**
+        the plan, then its security log entry (`PayPlanEdit`: the amount, dates and rate, never the note). This is a ledger
+        save (docs/style.md): `Idempotency-Key` is required. A stop between the two leaves a plan without its entry; the same
+        request sent again adds the entry and answers with the plan, and is not refused as a second one.'
   /installmentplans/{InstallmentPlanNum}:
     get:
       operationId: getInstallmentPlan
@@ -49368,6 +50518,7 @@ paths:
       - AccountModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -49398,8 +50549,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-      description: The security log entry says what changed, from what to what, and of the note only that it was edited; nothing
-        changed writes nothing.
+      description: 'The security log entry says what changed, from what to what, and of the note only that it was edited;
+        nothing changed writes nothing. **Written, in this order:** the plan, then the entry. This is a ledger save: `Idempotency-Key`
+        is required. A stop between the two leaves the change without its entry; the same request sent again adds it, with
+        the values from before the change, and is not answered with 412.'
     delete:
       operationId: deleteInstallmentPlan
       summary: Delete a installment plan.
@@ -49426,6 +50579,9 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: The plan goes and the security log keeps its amount, dates and rate. The account's balance does not change.
+        **Written, in this order:** the security log entry, then the plan goes. This is a ledger save, known by the plan and
+        the `ETag` instead of a key. A stop between the two leaves the plan, with an entry that says it was deleted; the same
+        request with the same `If-Match` finishes it and answers 204, also when the plan itself is gone already.
     parameters:
     - name: InstallmentPlanNum
       in: path
@@ -52495,6 +53651,8 @@ paths:
       x-permission:
       - AdjustmentCreate
       - AdjustmentEdit
+      - PaymentCreate
+      - PaymentEdit
       - AccountModule
       description: 'For a save whose client does not send it again. `Finish` writes the steps that are missing, in the name
         of the user who began the save; it is refused with 409 `record_changed` when what the save wrote has been changed
@@ -56566,11 +57724,11 @@ paths:
         out that has an image is refused (409 `slot_has_image`). A slot''s text needs a font size, and `RotateOnAcquire` is
         0, 90, 180 or 270 (422). Permissions, dates, the images'' category and the security log are as in `updateMount`. One
         line for the whole save, also when only the layout changed, and none when nothing did. The findings of an analysis
-        service move with the images whose slot was moved or resized (`getImageAnalysis`). `MountNum` is required. `If-Match`
-        is the `ETag` of `getMountWhole`, or of the last save. Everything is checked before the first write, and an error
-        names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer
-        is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with
-        `412`.'
+        service move with the images whose slot was moved or resized (`getImageAnalysis`); those without a place are neither
+        answered nor changed. `MountNum` is required. `If-Match` is the `ETag` of `getMountWhole`, or of the last save. Everything
+        is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served
+        is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed:
+        the same request is then refused with `412`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       - name: If-Match
@@ -64885,6 +66043,179 @@ paths:
         is recomputed. A payment approved through the `payments/` part carries its processor reference in `ExternalId`, so
         it is posted once.'
       x-billing-write: true
+  /payments/IncomeTransfer:
+    post:
+      operationId: createIncomeTransfer
+      summary: Work out a family's income transfer, and make it.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - PaymentCreate
+      description: 'The program''s Income Transfer Manager: money that is with the wrong provider, patient or clinic, or not
+        on a charge, is moved to what is owed, on one payment of 0. `Rigorous` goes by what is attached to what; `Fifo` puts
+        the family''s whole credit on its oldest charges, and is refused with 422 where the practice enforces rigorous accounting
+        fully. Needs `PaymentCreate` on `DateAsOf`.
+
+
+        With `PreviewOnly` nothing is written: the answer has the splits, the warnings, and `Basis`, a value worked out from
+        everything the calculation read. The transfer is then made by the same request without `PreviewOnly` and with that
+        `Basis`; when the account has changed since, it is 409 `account_changed`, and the client shows a new preview. Without
+        a `Basis` it is made as it is worked out now.
+
+
+        Refused with 409 `transfer_refused` and the reasons in `Errors`: a payment plan of the family that doesn''t add up,
+        negative production that must be allocated by hand, income on a deleted procedure. What can''t be moved because the
+        practice allows no prepayment with a provider is in `Warnings`. Nothing to move writes nothing, and `Payment` is `null`.
+
+
+        **Written, in this order:** the payment, its splits, the security log (with the logic used); then the aging. This
+        is a ledger save: `Idempotency-Key` is required. A stop leaves a payment without all its splits; the same request
+        sent again finishes it with the splits it began with, and does not work them out anew.'
+      x-billing-write: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              - Logic
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                  description: A patient of the family, who gets the payment.
+                DateAsOf:
+                  type: string
+                  format: date
+                  description: The date of the transfer, and the last day that counts; left out, today.
+                ClinicNum:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  description: The clinic the user works in; the payment's own follows the practice's setting.
+                Logic:
+                  type: string
+                  enum:
+                  - Rigorous
+                  - Fifo
+                PreviewOnly:
+                  type: boolean
+                  default: false
+                Basis:
+                  type: string
+                  maxLength: 100
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncomeTransferMade'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /payments/Save:
+    post:
+      operationId: savePayment
+      summary: Save a payment with its splits.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - PaymentCreate
+      - PaymentEdit
+      - SplitCreatePastLockDate
+      description: "The Save of the program's Edit Payment window, for a new payment, a stored one, an income transfer (`PayType`\
+        \ `null`, amount 0), unearned money that is allocated, and a transfer to\nanother provider. There is no payment before\
+        \ it is saved: a window that is closed leaves nothing. A new payment is sent without `PayNum`; a stored one with it\
+        \ and `If-Match`.\n\n**Checked, in this order,** all before the first write:\n- The date: valid, and not after today\
+        \ unless the practice allows it (`FutureTransDatesAllowed`, `AccountAllowFutureDebits`).\n- The amount: 0 for an income\
+        \ transfer; else a payment type. The payment type and the splits' providers, clinics, procedures, adjustments, plans\
+        \ and charges exist.\n- Each split: an unearned type or a provider; not both a procedure and an adjustment; no unearned\
+        \ type of planned treatment with a payment plan; a plan's prepayment names no\n  procedure or adjustment. Where the\
+        \ practice enforces it (`RigorousAccounting`, Enforce Fully), a procedure, adjustment, plan or unearned type, and\
+        \ no unearned type on\n  a completed procedure unless it was edited with Edit Anyway.\n- Questions: `overpaid_procedure`,\
+        \ `negative_unearned` (the family's unearned money would fall below 0), `transfer_from_unpaid_procedure`, `plan_overpaid`\
+        \ (answered in\n  `PlanOverpayment`).\n- An income transfer takes no more from a source than the practice's limit\
+        \ allows (`IncomeTransfersLimitToPatPayments`).\n- The permission: `PaymentCreate` on the date of a new payment; `PaymentEdit`\
+        \ on the stored date and on the new one of a stored one. With `SplitCreatePastLockDate` alone,\n  splits may be added\
+        \ to a stored payment and nothing else changes.\n- The splits add up to the amount. On a deposit the amount can't\
+        \ change.\n- The accounting transaction, where payments are linked to accounting: it is not made, changed or removed\
+        \ in the locked time; its amount is not changed when it is\n  reconciled or more than 48 hours old; and it must have\
+        \ its two entries. An income transfer has none and changes none.\n\n**The first save after a card charge.** Sent with\
+        \ the `CardTransactionNum`, by the user who started it, within a day of the approval, and with the day the payment\
+        \ was recorded with, it is\nnot refused for that day or for accounting: the money has moved. An accounting transaction\
+        \ that can't be made or changed is left out, with\n`AccountingTransactionSkipped` and the alert a card transaction\
+        \ has. With another day, or later, it is checked like any other.\n\n**What a card transaction owns** does not change\
+        \ here: source, processor's number, completed mark, receipt, processing state, and the merchant fee of a card payment.\
+        \ Sent as they are\nserved they are no change; another value is 400. `IsProcessed` is\ntaken only while the stored\
+        \ payment came from online and is not the office's own.\n\n**Written, in this order:** a new payment, then its splits;\
+        \ for a stored one its splits first, then the payment. Then the row of a recurring charge, the accounting transaction,\
+        \ what\na plan's overpayment becomes (a transfer of its own), the collection agency's record, the security log (one\
+        \ entry for the payment, one for each split added, changed or\ndeleted); then the aging of every family with a split,\
+        \ before or after. This is a ledger save: `Idempotency-Key` is required.\n*A stop* leaves a new payment without all\
+        \ its splits, a stored one with new splits that don't add up to its old amount, or either without its accounting transaction,\
+        \ log entry or new\naging. The same request sent again finishes it; no split and no accounting transaction is ever\
+        \ there twice. A change by someone else since the `ETag` is 412, and nothing is written.\n"
+      x-billing-write: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+        description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
+          it has changed since.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentSave'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentSaved'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
   /payments/{PayNum}:
     get:
       operationId: getPayment
@@ -64965,6 +66296,12 @@ paths:
       - PaymentEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - name: ConfirmedCardKept
+        in: query
+        description: The user was told of the approved card charge and keeps it.
+        schema:
+          type: boolean
+          default: false
       responses:
         '204':
           description: Deleted.
@@ -64980,8 +66317,20 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Removes the payment and all its splits. Refused with 409 while the payment is on a deposit with a non-zero
-        amount. The family's aging is recomputed.
+      description: 'The Delete of the program''s Edit Payment window. Needs `PaymentEdit` on the payment''s date.
+
+
+        **Refused,** before anything is written: on a deposit, unless the amount is 0 (409 `on_deposit`); with an accounting
+        transaction that is in the locked time, reconciled or more than 48 hours old (409 `accounting_locked`). An approved
+        card charge that was not voided is asked about (409 `question` `card_transaction`): void it, or send `ConfirmedCardKept`;
+        the card transaction then stays in its list, approved, marked `PaymentDeleted`.
+
+
+        **Written, in this order:** one security log entry for the payment, its splits, the link of a recurring charge to
+        it, its accounting transaction, the mark on the card transaction, the payment; then the aging of every family it had
+        a split in. This is a ledger save (docs/style.md), known by the payment and the `ETag` instead of a key. A stop leaves
+        a payment without its splits, or without its accounting transaction; the same request with the same `If-Match` finishes
+        it and answers 204, also when the payment itself is gone already.'
       x-billing-write: true
     parameters:
     - name: PayNum
@@ -65084,10 +66433,18 @@ paths:
       x-since: '1.0'
       x-permission:
       - PaymentCreate
-      description: Creates a payment dated today for the negative of the original amount (or of `PayAmt` for a partial refund),
-        with one negative split for each split it reverses, so the ledger shows both. Refused with 409 for payments attached
-        to payment plans or that already have negative splits. A card refund through the processor is `payments/{id}/Refund`
-        in the payments part, which then posts it here.
+      description: 'The Add Refund of the program''s Account module. Makes a payment dated today for the negative of the original
+        amount (or of `PayAmt` for a partial refund), with one negative split for each split it reverses, in their order until
+        the amount is reached, so the ledger shows both; or with the `Splits` staff set. For work that was not performed,
+        `Adjustments` takes the production off in the same save. Refused with 409 for a payment with a payment plan or with
+        a split of 0 or below. A refund to a card goes through `startCardTransaction` (`Refund`) instead, which makes its
+        own payment.
+
+
+        Checked as in `savePayment` for a new payment, and as in `createAdjustments` for the adjustments. **Written, in this
+        order:** the adjustments, the payment, its splits, its accounting transaction, the security log; then the aging. This
+        is a ledger save: `Idempotency-Key` is required. A stop leaves the adjustments without the refund, or a refund without
+        all its splits; the same request sent again finishes it. `If-Match` is the `ETag` of `getPaymentWhole`.'
       x-billing-write: true
       parameters:
       - name: PayNum
@@ -65098,6 +66455,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/IfMatch'
       requestBody:
         required: true
         content:
@@ -65116,6 +66474,32 @@ paths:
                   description: The refund's payment type; the original's if left out.
                 PayNote:
                   type: string
+                Splits:
+                  type: array
+                  maxItems: 1000
+                  items:
+                    $ref: '#/components/schemas/PaymentDraftSplit'
+                  description: The refund's splits, negative; they add up to it.
+                DepositAccountNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  description: As in `savePayment`.
+                Adjustments:
+                  type: array
+                  maxItems: 500
+                  items:
+                    $ref: '#/components/schemas/AdjustmentCreate'
+                  description: 'For work not performed: the adjustments that take it off the account.'
+                Answers:
+                  type: object
+                  additionalProperties:
+                    type: string
+                    enum:
+                    - 'Yes'
+                    - 'No'
+                  description: The questions answered, by code.
       responses:
         '200':
           description: The new negative payment.
@@ -65135,6 +66519,47 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /payments/{PayNum}/Whole:
+    get:
+      operationId: getPaymentWhole
+      summary: Get one payment with its splits.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      description: The payment, its splits, and what decides what may change; its `ETag` covers them all and is what `savePayment`,
+        `refundPayment` and `deletePayment` take.
+      parameters:
+      - name: PayNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentWhole'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Problem'
   /payortypes:
@@ -70658,7 +72083,8 @@ paths:
         every table, look here at procedures, their notes and codes, and ortho cases. The last looks at procedure notes for
         the character 0; its `Fix`, the window''s Spec Char button, takes it out, and also takes what is not plain text out
         of the procedures'' surfaces, which the program''s check does not count. A signed note stays as it is, because the
-        signature is made over the text: `Log` says how many there are, and `NumberFound` does not count them.'
+        signature is made over the text: `Log` says how many there are, and `NumberFound` does not count them. So does `DatesNoZeros`
+        with the dates of a group note''s procedure once a note of it is signed, whose keys `Log` names.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -82985,7 +84411,8 @@ paths:
 
 
         **The revision** (`RevID`) goes up by one when a field was added or taken away, in any language, or the text of a
-        `StaticText` changed; not when fields only move or change otherwise. Sheets made from an older one are told apart
+        `StaticText` changed; a field is told by its number, not by how many there are, so one added and one taken away in
+        the same save counts; not when fields only move or change otherwise. Sheets made from an older one are told apart
         by it. `DateTCreated` is the server''s time for a new layout.
 
 
@@ -89889,8 +91316,8 @@ paths:
         own: `Check` counts and writes nothing; `Fix` fixes. The log is the program''s text. `DatesNoZeros`, `TablesWithClinicNumNegative`
         and `SpecialCharactersInNotes`, which the program runs over every table, look here at the tables of tasks, commlogs,
         alerts, staff messages, signals and text messages; the `Fix` of the last is the window''s Spec Char button. It takes
-        the character 0 out of commlog notes. A signed entry stays as it is, because the signature is made over the text:
-        `Log` says how many there are, and `NumberFound` does not count them.'
+        the character 0 out of commlog notes. A signed entry keeps its text and its date, because the signature is made over
+        them: `Log` says how many there are, for `DatesNoZeros` with their keys, and `NumberFound` does not count them.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -124547,6 +125974,420 @@ components:
           type: boolean
           description: It had been added before; both documents are as they are now.
       x-core: true
+    CardTransaction:
+      type: object
+      description: One try to charge, refund, void or save a card at the desk. No token and no card number.
+      required:
+      - CardTransactionNum
+      - Reference
+      - Kind
+      - Source
+      - State
+      - AccountState
+      - ClinicNum
+      - ComputerName
+      - UserNum
+      - DateTimeStarted
+      properties:
+        CardTransactionNum:
+          type: integer
+          format: int64
+        Reference:
+          type: string
+          maxLength: 20
+          description: What the client gives the processor as its order, invoice or reference number, never used twice.
+        Kind:
+          $ref: '#/components/schemas/CardTransactionKind'
+        Source:
+          $ref: '#/components/schemas/CardTransactionSource'
+        State:
+          $ref: '#/components/schemas/CardTransactionState'
+        AccountState:
+          $ref: '#/components/schemas/CardTransactionAccountState'
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        ClinicNum:
+          type: integer
+          format: int64
+        Amount:
+          type:
+          - number
+          - 'null'
+          x-money: true
+          description: What was asked for.
+        AmountApproved:
+          type:
+          - number
+          - 'null'
+          x-money: true
+        IsPartial:
+          type: boolean
+          description: Approved for less than was asked; the splits were cut.
+        MerchantFee:
+          type:
+          - number
+          - 'null'
+          x-money: true
+        TransactionID:
+          type: string
+        AuthCode:
+          type: string
+        CardBrand:
+          type: string
+        CardLast4:
+          type: string
+        TerminalID:
+          type: string
+        ComputerName:
+          type: string
+        ClaimPaymentCarrier:
+          type: string
+        UserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: Who started it.
+        DateTimeStarted:
+          type: string
+          format: date-time
+        DateTimeSent:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        DateTimeResult:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        ReportedByUserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: Who reported the result; `null` when the server asked the processor itself.
+        SettledByUserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: Who settled it, where a person did.
+        PayNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The payment it made, or was linked to.
+        PossiblePayNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: 'With `NeedsPerson`: the payment that may be this one.'
+        CreditCardNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The saved card charged, or made.
+        IsCardSaved:
+          type: boolean
+        OriginalTransactionNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        VoidedByTransactionNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The approved void of it.
+        IsSecondCharge:
+          type: boolean
+          description: The card was charged twice for one payment, as far as the server can tell.
+        AccountingTransactionSkipped:
+          type: boolean
+        AccountingSkipReason:
+          type:
+          - string
+          - 'null'
+          enum:
+          - Locked
+          - EntriesDiffer
+          - AccountInactive
+          - null
+        DepositAmountKept:
+          type: boolean
+          description: The payment is on a deposit and kept its amount, though another was approved.
+        NoteText:
+          type: string
+          description: The processor's answer in the words of the program's payment note.
+        LedgerSaveNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The ledger save that writes it.
+      x-core: true
+    CardTransactionAccountState:
+      type: string
+      enum:
+      - Nothing
+      - Unfinished
+      - Written
+      - NeedsPerson
+      - PaymentDeleted
+      description: 'What became of an approval on the account. `Nothing`: there is nothing to write, or not yet. `Unfinished`:
+        it is being written, or the write stopped. `NeedsPerson`: an approval that a person has to settle: reported by another
+        client than the one that started it, or late with a payment that may be this one already. `PaymentDeleted`: a person
+        deleted the payment and kept the charge.'
+      x-core: true
+    CardTransactionKind:
+      type: string
+      enum:
+      - Sale
+      - Authorize
+      - Force
+      - DebitSale
+      - Refund
+      - Void
+      - SaveCard
+      description: '`Authorize` holds an amount; `Force` charges one that was authorized by voice; `SaveCard` stores the card
+        with the processor, without a payment.'
+      x-core: true
+    CardTransactionList:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CardTransaction'
+      x-core: true
+    CardTransactionResult:
+      type: object
+      required:
+      - Reference
+      - Result
+      properties:
+        Reference:
+          type: string
+          maxLength: 20
+          description: The transaction's own, so that a result is never recorded for another (422).
+        Result:
+          type: string
+          enum:
+          - Approved
+          - Declined
+          - NotSent
+          - Unknown
+        TransactionID:
+          type: string
+          maxLength: 100
+          description: The processor's number for it; required with `Approved`.
+        Amount:
+          type: number
+          x-money: true
+          minimum: 0
+          description: The amount approved; required with `Approved`, but for `SaveCard`.
+        MerchantFee:
+          type: number
+          x-money: true
+          minimum: 0
+          description: A surcharge the processor added.
+        AuthCode:
+          type: string
+          maxLength: 50
+        CardBrand:
+          type: string
+          maxLength: 50
+        CardLast4:
+          type: string
+          pattern: ^[0-9]{0,4}$
+        EntryMethod:
+          type: string
+          maxLength: 50
+        PayNote:
+          type: string
+          description: The payment's note, with what staff typed. Never kept with the transaction.
+        Receipt:
+          type: string
+        XWebResponseNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The `xwebresponse` row of X-Web or of Global Payments V1's page.
+        PaymentStatus:
+          type: string
+          description: A bank payment's status at PaySimple, as `payment.PaymentStatus`.
+        SavedCard:
+          type: object
+          description: The card, when it is to be saved with the patient or its token was renewed.
+          required:
+          - Token
+          properties:
+            Token:
+              type: string
+              writeOnly: true
+              x-secret: true
+            TokenExpiration:
+              type:
+              - string
+              - 'null'
+              format: date
+            MaskedNumber:
+              type: string
+              maxLength: 19
+            Expiration:
+              type:
+              - string
+              - 'null'
+              format: date
+            Zip:
+              type: string
+            CardHolderName:
+              type: string
+      x-core: true
+    CardTransactionSource:
+      type: string
+      enum:
+      - XServer
+      - XWeb
+      - PayConnect
+      - PaySimple
+      - PaySimpleACH
+      - EdgeExpressRCM
+      - EdgeExpressCNP
+      - MeetInTheCloudTerminal
+      - CareCredit
+      description: 'The processor and way, by the names of `CreditCardSource`: X-Charge, X-Web, PayConnect, PaySimple by card
+        and by bank account, Global Payments V1 by terminal and by web page, Global Payments V2. `CareCredit` is started by
+        `openCareCreditPage` only.'
+      x-core: true
+    CardTransactionStart:
+      type: object
+      required:
+      - Kind
+      - Source
+      - ClinicNum
+      - ComputerName
+      properties:
+        Kind:
+          $ref: '#/components/schemas/CardTransactionKind'
+        Source:
+          $ref: '#/components/schemas/CardTransactionSource'
+        ClinicNum:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The clinic whose account with the processor is used.
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The patient; `null` for an insurer's card. The same as the draft's.
+        Amount:
+          type: number
+          x-money: true
+          exclusiveMinimum: 0
+          description: Always positive, for a refund and a void too. Required but for `SaveCard`; for a `Void`, left out,
+            the original's.
+        TerminalID:
+          type: string
+          maxLength: 100
+          description: The terminal, where there is one.
+        ComputerName:
+          type: string
+          maxLength: 100
+          description: The computer the client runs on.
+        CreditCardNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: A saved card to charge, or whose token `SaveCard` renews. It must be the patient's.
+        Payment:
+          $ref: '#/components/schemas/PaymentDraft'
+        OriginalTransactionNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: 'For a `Void` or `Refund`: the card transaction it undoes.'
+        OriginalPayNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: For a `Void` or `Refund` of a payment made before there were card transactions.
+        ClaimPaymentCarrier:
+          type: string
+          maxLength: 255
+          description: 'For an insurer''s card: the carrier of the insurance payment it pays. There is then no `Payment`.'
+        PayDate:
+          type: string
+          format: date
+          description: The day of an insurance payment, or of a refund without a draft; left out, today.
+        Answers:
+          type: object
+          additionalProperties:
+            type: string
+            enum:
+            - 'Yes'
+            - 'No'
+          description: The questions answered, by code.
+      x-core: true
+    CardTransactionStarted:
+      type: object
+      required:
+      - CardTransaction
+      properties:
+        CardTransaction:
+          $ref: '#/components/schemas/CardTransaction'
+        Card:
+          type: object
+          description: The saved card to charge; only with `CreditCardNum`. Never stored or logged by the client.
+          properties:
+            Token:
+              type: string
+              x-secret: true
+            TokenExpiration:
+              type:
+              - string
+              - 'null'
+              format: date
+            Expiration:
+              type:
+              - string
+              - 'null'
+              format: date
+            Zip:
+              type: string
+        OriginalTransactionID:
+          type: string
+          description: 'For a `Void` or `Refund`: the processor''s number of the original, from its transaction, else its
+            payment. Empty when neither has it.'
+      x-core: true
+    CardTransactionState:
+      type: string
+      enum:
+      - Prepared
+      - Sent
+      - Approved
+      - Declined
+      - NotSent
+      - InDoubt
+      - NotCharged
+      description: '`InDoubt`: sent, and nobody knows the outcome. `NotCharged`: a person found that it was not charged.'
+      x-core: true
     Carrier:
       type: object
       description: Every InsPlan has a Carrier. The carrier stores the name and address.
@@ -127903,6 +129744,24 @@ components:
           x-references: definition.DefNum
           description: FK to definition.DefNum. The payment group for this claim payment
       x-key: ClaimPaymentNum
+    ClaimPaymentAutoDeposit:
+      type: object
+      description: The automatic deposit of an insurance payment. Only with the feature `AutoDeposit` on `/claimpayments`.
+      required:
+      - DateDeposit
+      properties:
+        DateDeposit:
+          type: string
+          format: date
+        Batch:
+          type: string
+          maxLength: 25
+        DepositAccountNum:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The automatic deposit account, a definition; 0 for none.
+      x-core: true
     ClaimPaymentCreate:
       type: object
       description: Fields for a new ClaimPayment.
@@ -128179,6 +130038,24 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    ClaimPaymentToCreate:
+      description: A new insurance payment, and the automatic deposit made with it.
+      allOf:
+      - $ref: '#/components/schemas/ClaimPaymentCreate'
+      - type: object
+        properties:
+          AutoDeposit:
+            $ref: '#/components/schemas/ClaimPaymentAutoDeposit'
+      x-core: true
+    ClaimPaymentToUpdate:
+      description: The fields of an insurance payment to change, and its automatic deposit.
+      allOf:
+      - $ref: '#/components/schemas/ClaimPaymentUpdate'
+      - type: object
+        properties:
+          AutoDeposit:
+            $ref: '#/components/schemas/ClaimPaymentAutoDeposit'
+      x-core: true
     ClaimPaymentUpdate:
       type: object
       description: The ClaimPayment fields to change; fields left out keep their value.
@@ -139746,6 +141623,108 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    DepositSave:
+      type: object
+      required:
+      - DateDeposit
+      properties:
+        DepositNum:
+          type: integer
+          format: int64
+          minimum: 1
+          description: A stored deposit, with `If-Match`; left out, a new one.
+        DateDeposit:
+          type: string
+          format: date
+        BankAccountInfo:
+          type: string
+          description: Left out of a new deposit, the bank number of the clinic the user works in, else the practice's.
+        Memo:
+          type: string
+        Batch:
+          type: string
+          maxLength: 25
+        DepositAccountNum:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The automatic deposit account, a definition; 0 for none.
+        Payments:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/DepositSavePayment'
+        ClaimPayments:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/DepositSaveClaimPayment'
+        AccountNum:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The account it is deposited into, for the accounting transaction; left out, the first of the practice's
+            deposit accounts.
+        IsDraft:
+          type: boolean
+          default: false
+          description: Printed before it is saved; see the operation.
+        SentToQuickBooks:
+          type: string
+          enum:
+          - Desktop
+          - Online
+          description: QuickBooks has just taken this stored deposit.
+        Answers:
+          type: object
+          additionalProperties:
+            type: string
+            enum:
+            - 'Yes'
+            - 'No'
+          description: The questions answered, by code.
+      x-core: true
+    DepositSaveClaimPayment:
+      type: object
+      required:
+      - ClaimPaymentNum
+      - CheckAmt
+      properties:
+        ClaimPaymentNum:
+          type: integer
+          format: int64
+          minimum: 1
+        CheckAmt:
+          type: number
+          x-money: true
+          description: As the client shows it; checked, not written.
+      x-core: true
+    DepositSavePayment:
+      type: object
+      required:
+      - PayNum
+      - PayAmt
+      properties:
+        PayNum:
+          type: integer
+          format: int64
+          minimum: 1
+        PayAmt:
+          type: number
+          x-money: true
+          description: As the client shows it; checked, not written.
+      x-core: true
+    DepositSaved:
+      allOf:
+      - $ref: '#/components/schemas/DepositWhole'
+      - type: object
+        required:
+        - LedgerSaveNum
+        properties:
+          LedgerSaveNum:
+            type: integer
+            format: int64
+      x-core: true
     DepositUpdate:
       type: object
       description: The Deposit fields to change; fields left out keep their value.
@@ -139778,6 +141757,54 @@ components:
           type: boolean
           description: Bool that indicates of a deposit has already been sent via QuickBooks Online. Defaults to false. Only
             true when successfully sent from FormDepositEdit.cs
+    DepositWhole:
+      type: object
+      required:
+      - Deposit
+      - Payments
+      - ClaimPayments
+      - IsDraft
+      - TransactionNum
+      - AccountNum
+      - DeleteRefusal
+      properties:
+        Deposit:
+          $ref: '#/components/schemas/Deposit'
+        Payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/DepositSavePayment'
+          description: By date, then number.
+        ClaimPayments:
+          type: array
+          items:
+            $ref: '#/components/schemas/DepositSaveClaimPayment'
+          description: By date, then number.
+        IsDraft:
+          type: boolean
+        TransactionNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: Its accounting transaction.
+        AccountNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The account it was deposited into.
+        DeleteRefusal:
+          type:
+          - string
+          - 'null'
+          enum:
+          - AccountingLocked
+          - OlderThan48Hours
+          - Reconciled
+          - null
+          description: Why the accounting transaction keeps it from being deleted.
+      x-core: true
     DepositWithItems:
       description: A new deposit and what it deposits.
       allOf:
@@ -161322,8 +163349,9 @@ components:
       x-core: true
     ImageDraw:
       type: object
-      description: A line, text, polygon or measuring scale drawn on one image (`DocNum`) or one mount (`MountNum`), in the
-        original image's pixel coordinates (`DrawingSegment`), so cropping and rotating do not move it.
+      description: 'A line, text, polygon or measuring scale drawn on one image (`DocNum`) or one mount (`MountNum`), in the
+        original image''s pixel coordinates (`DrawingSegment`), so cropping and rotating do not move it. Findings of an analysis
+        service that have no place (`getImageAnalysis`) are not answered here: not in the list, and 404 by number.'
       x-table: imagedraw
       properties:
         ImageDrawNum:
@@ -161893,6 +163921,36 @@ components:
       x-enum-values:
         Incoming: 0
         Outgoing: 1
+    IncomeTransferMade:
+      type: object
+      required:
+      - Payment
+      - Splits
+      - Warnings
+      - Errors
+      - Basis
+      properties:
+        Payment:
+          oneOf:
+          - $ref: '#/components/schemas/Payment'
+          - type: 'null'
+          description: '`null` in a preview, or when there is nothing to move.'
+        Splits:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentDraftSplit'
+        Warnings:
+          type: array
+          items:
+            type: string
+          description: In the program's words, with records by number.
+        Errors:
+          type: array
+          items:
+            type: string
+        Basis:
+          type: string
+      x-core: true
     InsBenefitType:
       type: string
       enum:
@@ -167040,15 +169098,28 @@ components:
       type: string
       enum:
       - Adjustments
+      - InstallmentPlan
+      - Payment
       - Splits
+      - RecurringCharge
+      - Accounting
+      - PlanOverpayment
+      - SavedCard
+      - WebAnswer
       - Collections
       - LateCharges
+      - CardTransaction
+      - Deposit
+      - DepositPayments
+      - InsurancePayment
       - Delete
       - Logs
       - Aging
-      description: 'A step of a ledger save: the adjustments, the payment splits'' provider, the records for the collection
-        agency, the late charges of statements, the delete, the security log, the aging. More are added with the operations
-        that need them.'
+      description: 'A step of a ledger save: the adjustments, the installment plan, the payment, its splits (or their provider),
+        the recurring charge''s row, the accounting transaction, a plan''s overpayment, the saved card, X-Web''s row, the
+        mark on the card transaction, the deposit, its number on the payments, the insurance payment, the records for the
+        collection agency, the late charges of statements, the delete, the security log, the aging. More are added with the
+        operations that need them.'
       x-core: true
     LegacyClaimSend:
       type: object
@@ -180907,6 +182978,144 @@ components:
       required:
       - PatNum
       - PayAmt
+    PaymentDraft:
+      type: object
+      description: 'A payment as it would be saved, with its splits. It has no note: what staff typed is sent when the payment
+        is written.'
+      required:
+      - PatNum
+      - PayDate
+      - Splits
+      properties:
+        PayNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The stored payment it is; `null` or left out for a new one.
+        PatNum:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The patient who pays.
+        PayDate:
+          type: string
+          format: date
+        PayType:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: 'The payment type; `null` for an income transfer. For a card, left out: the one of the processor''s
+            setup, else the first type.'
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: 'Left out: as `createPayment`.'
+        Splits:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          description: Every split it is to have; a stored one left out is deleted. They add up to the amount.
+          items:
+            $ref: '#/components/schemas/PaymentDraftSplit'
+        DepositAccountNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: 'The account the money is deposited to. Left out: a stored payment''s stays, a new one''s is the first
+            of its payment type. `null`: none, and an accounting transaction there is goes.'
+        IsRecurringCharge:
+          type: boolean
+          default: false
+          description: It pays the recurring charge of `CreditCardNum`.
+        RecurringChargeDate:
+          type:
+          - string
+          - 'null'
+          format: date
+        CreditCardNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The saved card of the recurring charge.
+        IsFromCollections:
+          type: boolean
+          default: false
+          description: It was received through the collection agency.
+        PlanOverpayment:
+          type: string
+          enum:
+          - Principal
+          - Prepayment
+          description: What becomes of an amount above what a dynamic payment plan's charges owe; asked with `plan_overpaid`.
+      x-core: true
+    PaymentDraftSplit:
+      type: object
+      required:
+      - PatNum
+      - SplitAmt
+      properties:
+        SplitNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The stored split it is; `null` or left out for a new one.
+        PatNum:
+          type: integer
+          format: int64
+          minimum: 1
+        SplitAmt:
+          type: number
+          x-money: true
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        ProcNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        AdjNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        PayPlanNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        PayPlanChargeNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        PayPlanDebitType:
+          $ref: '#/components/schemas/PayPlanDebitTypes'
+        UnearnedType:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        IsEditAnyway:
+          type: boolean
+          default: false
+          description: 'Staff edited it with Edit Anyway: a split with an unearned type may then have a completed procedure,
+            and the log entry says so.'
+      x-core: true
     PaymentList:
       type: object
       required:
@@ -180922,6 +183131,81 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    PaymentSave:
+      description: A payment as it is to be.
+      allOf:
+      - $ref: '#/components/schemas/PaymentDraft'
+      - type: object
+        required:
+        - PayAmt
+        properties:
+          PayAmt:
+            type: number
+            x-money: true
+          CheckNum:
+            type: string
+            maxLength: 25
+          BankBranch:
+            type: string
+            maxLength: 25
+          PayNote:
+            type: string
+          MerchantFee:
+            type: number
+            x-money: true
+            description: Of a payment without a card transaction.
+          IsProcessed:
+            type: boolean
+            description: 'Of a payment from online: the office has dealt with it.'
+          PaymentSource:
+            $ref: '#/components/schemas/CreditCardSource'
+          ExternalId:
+            type: string
+          IsCcCompleted:
+            type: boolean
+          Receipt:
+            type: string
+          ProcessStatus:
+            $ref: '#/components/schemas/ProcessStat'
+          CardTransactionNum:
+            type: integer
+            format: int64
+            minimum: 1
+            description: The card transaction it follows; or an approved authorization, which is then this payment's.
+          Answers:
+            type: object
+            additionalProperties:
+              type: string
+              enum:
+              - 'Yes'
+              - 'No'
+            description: The questions answered, by code.
+      x-core: true
+    PaymentSaved:
+      allOf:
+      - $ref: '#/components/schemas/PaymentWhole'
+      - type: object
+        required:
+        - LedgerSaveNum
+        properties:
+          TransferPayNums:
+            type: array
+            items:
+              type: integer
+              format: int64
+            description: The transfers made of a plan's overpayment.
+          Guarantors:
+            type: array
+            items:
+              type: integer
+              format: int64
+            description: The families whose aging was worked out.
+          AccountingTransactionSkipped:
+            type: boolean
+          LedgerSaveNum:
+            type: integer
+            format: int64
+      x-core: true
     PaymentStatus:
       type: string
       enum:
@@ -181017,6 +183301,31 @@ components:
           type: number
           x-money: true
           description: Stores any additional fees charged to the customer during a transaction. For display purposes only
+    PaymentWhole:
+      type: object
+      required:
+      - Payment
+      - Splits
+      properties:
+        Payment:
+          $ref: '#/components/schemas/Payment'
+        Splits:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaySplit'
+        CardTransactionNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: Its card transactions, void included.
+        TransactionNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: Its accounting transaction.
+      x-core: true
     PaymentWithSplits:
       description: A new payment, with its splits or how to allocate it.
       allOf:
@@ -194668,6 +196977,207 @@ components:
         LogicoyAccess: 1
         BambooAccess: 2
       description: RxType used to determine which bridge accesses patient history from PDMP. Rx is the default
+    SavedCard:
+      description: A card saved for a patient. Never its token, only whether there is one.
+      allOf:
+      - $ref: '#/components/schemas/SavedCardFields'
+      - type: object
+        required:
+        - CreditCardNum
+        - PatNum
+        - ItemOrder
+        - CCSource
+        - HasToken
+        properties:
+          CreditCardNum:
+            type: integer
+            format: int64
+          PatNum:
+            type: integer
+            format: int64
+          ClinicNum:
+            type:
+            - integer
+            - 'null'
+            format: int64
+          ItemOrder:
+            type: integer
+          CCSource:
+            $ref: '#/components/schemas/CreditCardSource'
+          HasToken:
+            type: boolean
+          TokensFor:
+            type: array
+            items:
+              type: string
+              enum:
+              - XCharge
+              - GlobalPaymentsV1
+              - GlobalPaymentsV2
+              - XWeb
+              - PayConnect
+              - PaySimple
+            description: The processors that have a token for it.
+          IsTokenShared:
+            type: boolean
+            description: Another saved card has the same token.
+          IsRecurring:
+            type: boolean
+            description: It has a start date, an amount and a frequency.
+      x-core: true
+    SavedCardCreate:
+      allOf:
+      - $ref: '#/components/schemas/SavedCardFields'
+      - type: object
+        required:
+        - PatNum
+        properties:
+          PatNum:
+            type: integer
+            format: int64
+            minimum: 1
+          ClinicNum:
+            type: integer
+            format: int64
+            minimum: 0
+            description: The clinic the user works in; 0 for none.
+          CopyOfCreditCardNum:
+            type: integer
+            format: int64
+            minimum: 1
+            description: The card this is once more.
+      x-core: true
+    SavedCardFields:
+      type: object
+      properties:
+        CCNumberMasked:
+          type: string
+          maxLength: 19
+          description: The number with all but its last four digits replaced; a whole one is refused, and never answered.
+        CCExpiration:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: Month and year count.
+        CardHolderName:
+          type: string
+          maxLength: 255
+        Address:
+          type: string
+          maxLength: 255
+        Zip:
+          type: string
+          maxLength: 255
+        Note:
+          type: string
+          maxLength: 255
+          description: A card number typed into it is masked before it is stored, and when it is read.
+        PaymentType:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The payment type of its recurring charges; `null` for the default.
+        ChargeAmt:
+          type: number
+          x-money: true
+          minimum: 0
+          description: The recurring charge; 0 for none.
+        DateStart:
+          type:
+          - string
+          - 'null'
+          format: date
+        DateStop:
+          type:
+          - string
+          - 'null'
+          format: date
+        PayPlanNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The payment plan the recurring charge pays.
+        ChargeFrequency:
+          type:
+          - object
+          - 'null'
+          description: When it is charged; one of the two.
+          properties:
+            DaysOfMonth:
+              type: array
+              minItems: 1
+              maxItems: 31
+              items:
+                type: integer
+                minimum: 1
+                maximum: 31
+            WeekDay:
+              type: object
+              required:
+              - Frequency
+              - Day
+              properties:
+                Frequency:
+                  type: string
+                  enum:
+                  - Every
+                  - EveryOther
+                  - First
+                  - Second
+                  - Third
+                  - Fourth
+                  - Fifth
+                Day:
+                  type: string
+                  enum:
+                  - Sunday
+                  - Monday
+                  - Tuesday
+                  - Wednesday
+                  - Thursday
+                  - Friday
+                  - Saturday
+        Procedures:
+          type: array
+          items:
+            type: string
+          description: The codes of the procedures charged to it.
+        ExcludeProcSync:
+          type: boolean
+          description: Left out when the default procedures are put on every card.
+        CanChargeWhenNoBal:
+          type: boolean
+          description: Charge it also when the patient owes nothing, where the practice allows that.
+        IsRecurringActive:
+          type: boolean
+        Answers:
+          type: object
+          writeOnly: true
+          additionalProperties:
+            type: string
+            enum:
+            - 'Yes'
+            - 'No'
+          description: The questions answered, by code.
+      x-core: true
+    SavedCardList:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SavedCard'
+      x-core: true
+    SavedCardUpdate:
+      description: The fields to change; fields left out keep their value.
+      allOf:
+      - $ref: '#/components/schemas/SavedCardFields'
+      x-core: true
     SchedStatus:
       type: string
       enum:
@@ -205569,6 +208079,10 @@ components:
         CareCreditWebResponseNum:
           type: integer
           format: int64
+        CardTransactionNum:
+          type: integer
+          format: int64
+          description: 'With a `Payment` draft: the card transaction that waits for the purchase.'
         PageUrl:
           type: string
           format: uri
@@ -205627,6 +208141,18 @@ components:
           format: int64
           minimum: 0
           description: The payment the payment window saved for a purchase; 0 for none.
+        Payment:
+          $ref: '#/components/schemas/PaymentDraft'
+          description: 'For a purchase, in place of `PayNum`: the payment to write once the purchase is completed; its amount
+            is `PurchaseAmount`.'
+        Answers:
+          type: object
+          additionalProperties:
+            type: string
+            enum:
+            - 'Yes'
+            - 'No'
+          description: The questions answered, by code.
         PurchaseAmount:
           type: number
           x-money: true
@@ -216965,6 +219491,11 @@ components:
       schema:
         type: integer
         format: int64
+    DeletedEobs:
+      description: How many EOBs were deleted with the payment, 0 for none. Only when `DeleteEobs` was sent.
+      schema:
+        type: integer
+        minimum: 0
     ETag:
       description: The object's version. Send it back in `If-Match` to update or delete it.
       schema:
@@ -219597,6 +222128,11 @@ x-events:
 - Type: statementprod.updated
   Resource: /statementprods
   Description: A statement production item was updated.
+  Permission:
+  - AccountModule
+- Type: cardtransaction.recorded
+  Resource: /cardtransactions
+  Description: The result of a card transaction was recorded, or changed later.
   Permission:
   - AccountModule
 - Type: procbutton.created

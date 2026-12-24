@@ -99,6 +99,9 @@ components:
         The refresh signals (`signalods`) the operation wrote, separated by commas, for a client that reads the signals and ignores its own. Left out when it
         wrote none.
       schema: {type: string, pattern: '^[0-9]+(,[0-9]+)*$'}
+    DeletedEobs:
+      description: How many EOBs were deleted with the payment, 0 for none. Only when `DeleteEobs` was sent.
+      schema: {type: integer, minimum: 0}
     IdempotentReplayed:
       description: Present and `true` when this response replays the first response to the same `Idempotency-Key`.
       schema: {type: boolean}
