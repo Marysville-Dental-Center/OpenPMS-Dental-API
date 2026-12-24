@@ -210,7 +210,9 @@ domains:
 
             **Another patient.** A message's order that is stored under another patient moves to `PatNum`: the earlier result was attached to the wrong
             patient. The answer's `MovedFromPatNum` says whose it was. The move enters the security log under both patients, and both get
-            `ehrlab.updated`. Its images stay attached to it, and stay documents of the patient they were filed under.
+            `ehrlab.updated`. Its images stay attached to it and stay documents of the patient they were filed under, for
+            one may be that patient's own: `ImagesLeftCount` says how many there are, and a person moves them (`moveImagesToPatient`) or detaches them
+            (`setEhrLabImages`).
           exclude: [IsCpoe]
           save:
             Source: {type: string, enum: [Window, Message], default: Window, description: Who entered it.}
@@ -219,6 +221,7 @@ domains:
             EvenIfOlder: {type: boolean, default: false, description: 'Only with `Message`: take it although the stored results are newer.'}
           answer:
             MovedFromPatNum: {type: [integer, 'null'], format: int64, description: 'The patient the order was stored under before this save, when that was another one; `null` when it did not move.'}
+            ImagesLeftCount: {type: integer, minimum: 0, description: 'How many images attached to an order that moved are documents of another patient than the new one; 0 when it did not move.'}
           children:
             - as: Notes
               table: EhrLabNote
