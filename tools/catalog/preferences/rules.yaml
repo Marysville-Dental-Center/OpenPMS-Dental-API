@@ -17,7 +17,7 @@ open_to_staff: {BackupReminderLastDateRun: today}
 
 # The permission a key's line in the security log is under, where the list does not say it (`logged (...)`) and it is another
 # than the key's own.
-logged_under: {SupplementalBackupEnabled: SupplementalBackup}
+logged_under: {SecurityLockIncludesAdmin: SecurityGlobal, SupplementalBackupEnabled: SupplementalBackup}
 
 # In place of the list's `Allowed`, until the list says it too: the windows of these offer hidden records as well.
 allowed:
