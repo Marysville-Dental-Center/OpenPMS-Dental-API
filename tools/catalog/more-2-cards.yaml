@@ -60,17 +60,16 @@ domains:
             scope: item
             operationId: recordCardTransactionResult
             summary: Record what the processor answered, and with an approval write the payment.
-            # open: a late approval by the user who started it, before anybody settled it or entered a payment (a slow customer at the
-            # terminal): whether its alert closes by itself. Written as it stands now: the alert stays until a person closes it.
             description: |
               **An approval is never refused,** not for a lock, a date, a permission or the state the transaction is in: the money has
               moved. It is stored with the transaction first, in the server's own database.
 
-              **Storing it is not writing it.** The payment is written at once only when the transaction had been `Sent` and the result comes from the user who
-              started it, whose right to make the payment was checked then, or from the server itself, which asked the processor. Any other approval makes the
+              **Storing it is not writing it.** The payment is written at once only when the transaction had been `Sent` and the result comes from the client that
+              started it, or from the server itself, which asked the processor. That client is known by what the server knows by itself: the user who started it, whose right to make the
+              payment was checked then; or the session or client certificate it was started with, where that certificate is registered for one workstation. Any other approval makes the
               transaction `Approved` with `AccountState` `NeedsPerson` and writes nothing to the ledger; the alert `card_transaction_late.<CardTransactionNum>` names who
-              reported it, and a person with `PaymentCreate` has it written or links a payment (`settleCardTransaction`). The computer does not count as proof: its name is the client's own word,
-              also in the session, and one certificate may serve several computers. The payment is in the name of the user who started the
+              reported it, and a person with `PaymentCreate` has it written or links a payment (`settleCardTransaction`). A computer's name never counts, it is the client's own word, and neither does a
+              certificate that several workstations share: `ComputerName` is only for staff to read in the list. The payment is in the name of the user who started the
               transaction; the security log names whoever reported or settled it when that is another.
 
               **What an approval writes, in this order:** the payment (amount approved, type, day, note, source, the processor's transaction
@@ -99,7 +98,8 @@ domains:
               processor, kind, amount, reference). They are 409 `card_transaction_state` when the transaction has another end already.
 
               **An approval that comes late,** after the transaction was `InDoubt`, `NotSent` or settled as `NotCharged`, always makes it `Approved` and
-              raises the alert `card_transaction_late.<CardTransactionNum>`, which stays until a person closes it. By then staff may have entered the payment by hand. So, where
+              raises the alert `card_transaction_late.<CardTransactionNum>`. It closes by itself when the approval came from the client that started the transaction
+              and nobody had settled it or entered a payment meanwhile (a slow customer at the terminal); in every other case it stays until a person closes it. By then staff may have entered the payment by hand. So, where
               it would be written at once, the server first looks for a payment of that patient and amount, dated from the transaction's day on, that belongs to no other card transaction:
               - *There is one:* none is written, `AccountState` is `NeedsPerson`, and the alert names it. A person links it or has another written (`settleCardTransaction`).
               - *There is one, but it belongs to another transaction:* the card was charged twice. The second payment is written too, and the alert says so (`IsSecondCharge`).
@@ -115,7 +115,7 @@ domains:
               | 2. Sent, and the client gets no answer | `Sent`; `InDoubt` once the client records `Unknown` | The client asks the processor by `Reference`, where it can be asked; else a person looks there and settles it | "The card may have been charged. Check with the processor before you run it again." An alert. No payment. The same amount can't be run again while it is open |
               | 3. Sent, and the client or its computer stops before it reads the answer | `Sent`; the server makes it `InDoubt` after the processor's limit (2 minutes for a terminal, the life of a web page) | The client, at its next start on that computer, by `Reference`; the server, where it can ask the processor itself; else a person | As 2: the alert names the computer, the amount and the reference |
               | 4. The client has the answer, and it does not reach the server | As 3. The client keeps the transaction's number, the processor's number and the amount on its computer, no card data | The client sends the result until it is answered, also after its next start. Later than the limit it is a late approval | At the client: "The card was charged. The payment is not recorded yet. Do not run the card again." After the limit the alert too |
-              | 4a. As 3 or 4, and another user reports the approval, for example the next one to sign in on that computer; or it was never `Sent` | `Approved`, `AccountState` `NeedsPerson`, who reported it. Nothing on the account | A person with `PaymentCreate`, who looks at the processor's site and settles it: `Write` or `Link` | The alert, with the amount, the processor's number, who started it and who reported it |
+              | 4a. As 3 or 4, and the approval is reported by another user, with nothing that shows it is the same computer; or it was never `Sent` | `Approved`, `AccountState` `NeedsPerson`, who reported it. Nothing on the account | A person with `PaymentCreate`, who looks at the processor's site and settles it: `Write` or `Link` | The alert, with the amount, the processor's number, who started it and who reported it |
               | 5. The result is stored, the payment is not | `Approved`, `AccountState` `Unfinished`: amount, processor's number, day, splits, never the note | The server by itself, at once when it runs again and then every minute; or the same request | In the list: approved, being written. After some minutes the alert `ledger_save_unfinished.<LedgerSaveNum>` |
               | 6. The payment is written, its splits are not, or not all | The payment. What the patients owe is not lower yet | As 5: the missing splits are added, none twice | The payment shows without all its splits, until it is finished |
               | 7. The splits are written, the accounting transaction is not, or has one entry | The account is right; accounting lacks the deposit | As 5: what is missing is added. Locked meanwhile: skipped | Nothing; when skipped, the alert to enter it by hand |
@@ -128,8 +128,9 @@ domains:
               is on no insurance payment until that window is saved. When the server finishes a payment without the client, its note is made from the processor's answer; the note staff
               typed is only in the client's request and is added with `savePayment`. The day is the one stored with the result, whatever day it is finished.
 
-              **What is kept.** Every token, and all but the last four digits of any card number, is taken out before anything is stored, also from
-              `Receipt` and `NoteText`. The receipt and the draft's splits are removed from the transaction once the payment has them; without a payment the splits stay 90 days, a setting, for a late approval, and one that comes after that is for a person (`NeedsPerson`). The token of `SavedCard`
+              **What is kept.** Every token, and all but the last four digits of any card number, is taken out before anything is stored or logged, also from
+              `PayNote`, `Receipt` and `NoteText`: there a card number is 12 to 19 digits, spaces and dashes aside, that pass the check digit and are not this transaction's own
+              `TransactionID`, `AuthCode` or `Reference`, which a void needs. The receipt and the draft's splits are removed from the transaction once the payment has them; without a payment the splits stay 90 days, a setting, for a late approval, and one that comes after that is for a person (`NeedsPerson`). The token of `SavedCard`
               goes into the saved card and nowhere else, and is left out of the request's fingerprint. `Idempotency-Key` is required.
             permission: [AccountModule]
             billing_write: 'when `Result` is `Approved`'
@@ -215,7 +216,7 @@ domains:
             enum: [Nothing, Unfinished, Written, NeedsPerson, PaymentDeleted]
             description: >-
               What became of an approval on the account. `Nothing`: there is nothing to write, or not yet. `Unfinished`: it is being written, or the write stopped. `NeedsPerson`: an
-              approval that a person has to settle: reported by another user than the one who started it, or late with a payment that may be this one already. `PaymentDeleted`: a person deleted the payment and kept the charge.
+              approval that a person has to settle: reported by another client than the one that started it, or late with a payment that may be this one already. `PaymentDeleted`: a person deleted the payment and kept the charge.
           PaymentDraftSplit:
             type: object
             required: [PatNum, SplitAmt]
@@ -410,7 +411,8 @@ domains:
               The Save of the program's Edit Credit Card window. Fields left out keep their value, and a field sent as it is served is neither checked nor
               written, so a change by the recurring charges job is never undone.
 
-              **Checked:** at least 5 characters in `CCNumberMasked`, and never a whole card number (422 `card_number`); an expiration, but for a
+              **Checked:** at least 5 characters in `CCNumberMasked`, and no whole card number (422 `card_number`): any text with 12 to 19 digits, spaces and dashes aside. Such
+              a text is not stored, logged or answered, not in the error either, and is taken out before the request's fingerprint is made. An expiration, but for a
               bank account. For a recurring charge: a start date and an amount above 0, one not without the other, also with a payment plan; a day for
               a charge on fixed days of the month, or a weekday and which one; a start date that changes on a card with a recurring charge is
               today or later. Question `stop_before_start`, when the recurring charge stops before it starts, and `procedure_on_other_card`, when
@@ -420,7 +422,10 @@ domains:
               PayConnect's with another month or year of expiration, PaySimple's with another expiration or ZIP. A new one comes with the next card transaction.
 
               The card is locked while it changes, so no recurring charge runs on it meanwhile (409 `record_busy`). In the security log, what changed, from
-              what to what; of a token only that it changed.
+              what to what, with card numbers masked; of a token only that it changed.
+
+              **A whole number stored by an older version** is never answered: `CCNumberMasked` then has all but the last four digits replaced, here, in the lists and in the log.
+              Sent back as it was served it is no change, and the stored number stays as it is, until it is decided what becomes of such numbers.
             permission: [AccountModule]
             etag: true
             request: {$ref: '#/components/schemas/SavedCardUpdate'}
@@ -496,12 +501,12 @@ domains:
           SavedCardFields:
             type: object
             properties:
-              CCNumberMasked: {type: string, maxLength: 19, description: 'The number with all but its last four digits replaced.'}
+              CCNumberMasked: {type: string, maxLength: 19, description: 'The number with all but its last four digits replaced; a whole one is refused, and never answered.'}
               CCExpiration: {type: [string, "null"], format: date, description: 'Month and year count.'}
               CardHolderName: {type: string, maxLength: 255}
               Address: {type: string, maxLength: 255}
               Zip: {type: string, maxLength: 255}
-              Note: {type: string, maxLength: 255}
+              Note: {type: string, maxLength: 255, description: 'A card number typed into it is masked before it is stored, and when it is read.'}
               PaymentType: {type: [integer, "null"], format: int64, description: 'The payment type of its recurring charges; `null` for the default.'}
               ChargeAmt: {type: number, x-money: true, minimum: 0, description: 'The recurring charge; 0 for none.'}
               DateStart: {type: [string, "null"], format: date}

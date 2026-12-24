@@ -121,7 +121,7 @@ serves the same list.
 - **Card transactions** (2026-12-24): a card is charged by the client, and the server knows of it before the processor does: `startCardTransaction`
   checks everything that could refuse the payment, `sendCardTransaction` comes just before the request, `recordCardTransactionResult` with its
   answer. An approval is stored before anything is written to the ledger and is never refused, but
-  it is written by itself only when the user who started the transaction reports it, else a person settles it; one whose outcome is not known is never sent
+  it is written by itself only when the client that started the transaction reports it, else a person settles it; one whose outcome is not known is never sent
   again and waits for a person. The table "What a stop leaves" in `recordCardTransactionResult` holds for every operation that writes a payment for a charge.
 - **An answer with a secret** (2026-12-24): where an answer has to hold a token (`x-secret: true`), the answer kept for `Idempotency-Key` is without it,
   and it is read again for the same request sent again. A secret in a request is left out of what is kept and of the request's fingerprint; everything else is in it, so
