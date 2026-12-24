@@ -2,7 +2,7 @@
 
 # Inventory
 
-Supplies, suppliers and supply orders, and the optional inventory tracking: every change of stock is a ledger row (opening, receipt, use, restore, count adjustment, adjustment, dispensing), stock per lot for supplies tracked by lot, stock counts, the default materials of procedure codes, and the completed procedures whose materials are still to be confirmed. A supply's and a lot's quantity on hand are always the sum of their ledger rows, so they are read-only here and change only through the actions below.
+Supplies, suppliers and supply orders, and the optional inventory tracking: every change of stock is a ledger row (opening, receipt, use, restore, count adjustment, adjustment, dispensing), stock per lot for supplies tracked by lot, stock counts, the default materials of procedure codes, and the completed procedures whose materials are still to be confirmed. A supply's and a lot's quantity on hand are always the sum of their ledger rows, so they are read-only here and change only through the actions below.  **How stock is written.** The ledger rows come first, one by one, and then each quantity is summed again from the rows, so two computers never overwrite each other's stock. Everything is checked before the first row. What follows the rows (dates, log entries) never makes the call fail. A stop part-way is finished by the same request with the same `Idempotency-Key`: the server knows which of its rows are written, and never writes one twice. A quantity on hand that a stop left behind is put right by the next movement of that supply, or by `repairSupplyStock`. Quantities have two decimals.  **Permissions** are the program's: anyone who may use the program keeps supplies, orders and needed supplies, counts stock and confirms the materials of a procedure just completed. Suppliers need `SupplierEdit`; adjusting by hand, correcting a lot, posting and discarding a count, and the repair `InventoryAdjust`; the default materials of a code `Setup`.
 
 [Reference index](README.md)
 
@@ -37,7 +37,7 @@ Operation: `createSupplier` · since 1.0 · permission: `SupplierEdit`
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): [SupplierCreate](#suppliercreate)
+Request body (`application/json`): [SupplierNew](#suppliernew)
 
 | Response | Meaning |
 |---|---|
@@ -71,6 +71,8 @@ Operation: `getSupplier` · since 1.0 · permission: any signed-in user
 
 **Update a supplier: only the fields sent change.**
 
+Only the fields sent change. A client that does not know the sign-in leaves `UserName` and `Password` out, and they stay; an empty text takes them away.
+
 Operation: `updateSupplier` · since 1.0 · permission: `SupplierEdit`
 
 | Parameter | In | Type | Notes |
@@ -79,7 +81,7 @@ Operation: `updateSupplier` · since 1.0 · permission: `SupplierEdit`
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): [SupplierUpdate](#supplierupdate)
+Request body (`application/json`): [SupplierChange](#supplierchange)
 
 | Response | Meaning |
 |---|---|
@@ -88,6 +90,7 @@ Request body (`application/json`): [SupplierUpdate](#supplierupdate)
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -115,9 +118,32 @@ Operation: `deleteSupplier` · since 1.0 · permission: `SupplierEdit`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `GET /suppliers/{SupplierNum}/SignIn`
+
+**Get the sign-in kept for a supplier's website.**
+
+For the window that edits the supplier: the user name, and whether there is a password. The password itself is in no answer, log or event.
+
+Operation: `getSupplierSignIn` · since 1.0 · permission: `SupplierEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `SupplierNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [SupplierSignIn](#suppliersignin)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /supplies`
 
 **List supplies.**
+
+Reading the list writes nothing. Supplies come by category and by their place in it.
 
 Operation: `listSupplies` · since 1.0 · permission: any signed-in user
 
@@ -130,6 +156,7 @@ Operation: `listSupplies` · since 1.0 · permission: any signed-in user
 | `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
 | `BarCodeOrID` | query | string | Only items whose BarCodeOrID is this value. |
 | `Search` | query | string | Only supplies whose description or catalog number contains this text. |
+| `Scan` | query | string | The supplies with this scanned code: by barcode, blanks around it aside; when none has it, by catalog number. Those not hidden come first. |
 
 | Response | Meaning |
 |---|---|
@@ -143,7 +170,9 @@ Operation: `listSupplies` · since 1.0 · permission: any signed-in user
 
 **Create a supply.**
 
-Operation: `createSupply` · since 1.0 · permission: `SupplyPurchases`
+**Deprecated** and never served: `saveSupply` adds a supply, with its opening stock, its tracking settings and its place in the list. It stays in `v1` because `v1` changes only by addition.
+
+Operation: `createSupply` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -161,13 +190,48 @@ Request body (`application/json`): [SupplyCreate](#supplycreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /supplies/Move`
+
+**Move supplies up or down in their category.**
+
+Up and Down of the supply list: the supplies chosen, next to each other in the list, change places with the one shown above or below them. All are of one category (422 `other_category`), and hidden ones in between keep their order. Every place of the category is written again where it changed. A stop leaves some supplies at their old place; the same request with the same `Idempotency-Key` finishes it.
+
+Operation: `moveSupplies` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /supplies/Receive`
 
 **Receive supplies from orders.**
 
-Records the quantities received for supply order items, each with its lot number and expiry date for a supply tracked by lot: adds receipt ledger rows, creates or updates lots, and sets the order items' `DateReceived` once fully received. Refused with 409 while inventory tracking is off.
+The Post of the program's Receive window, with inventory tracking on or off. An item that arrives in two lots has two lines.
 
-Operation: `receiveSupplies` · since 1.0 · permission: `SupplyPurchases`
+**Checked, in this order,** all before the first write:
+- Every order item is there (409 `item_deleted`: "An order item was deleted by another user."), and its order is placed (409 `order_not_placed`).
+- A supply tracked by lot has its lot number (422 `lot_required`).
+- A quantity above 9999 is refused (422): it is a barcode that was read into the wrong box.
+- More than was ordered, with what was received before, is asked (409 `question`, `more_than_ordered`).
+
+**Written, in this order:** the lots, found by their number or made, an expiry date that a lot does not have yet filled in; a receipt row for each line, at the order item's price; the quantities on hand; `DateReceived` of each item that is now received whole, and of the
+order when all its items are; for each order an entry in the security log (`SupplyPurchases`).
+*A stop* leaves some lines received, or dates missing. The same request with the same `Idempotency-Key` receives only the lines that are missing; a date that is missing is also set by the order's next receipt.
+
+Operation: `receiveSupplies` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -184,6 +248,68 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /supplies/RepairStock`
+
+**Put stock right from its ledger.**
+
+Repair Stock from Ledger of the program; safe at any time. In this order: what procedures that are no longer complete, or gone, still hold is put back, each only while it still holds exactly that ("Repair: procedure no longer complete"); such procedures are taken off the list of those awaiting materials; every quantity on hand, of supplies and lots, is summed again; one entry in the security log (`InventoryAdjust`) with the counts and the procedures by number. A stop is finished by running it again.
+
+Operation: `repairSupplyStock` · since 1.0 · permission: `InventoryAdjust`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [SupplyStockRepaired](#supplystockrepaired)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /supplies/Save`
+
+**Save a supply with its stock, its tracking settings and its place.**
+
+The Save of the program's Edit Supply window. A new supply is sent without `SupplyNum`, with its supplier, category and description; a stored one with it and `If-Match`. Fields left out of a stored one stay, and its supplier never changes (400 for another).
+
+**Checked, in this order,** all before the first write:
+- There is a description (422), and the supplier and the category exist.
+- `LevelOnHand` of a stored supply, when it is another than now, is refused while inventory tracking is on (409 `tracking_on`): stock then changes by counts and adjustments.
+- `InsertBefore` is a supply of the same category; one that is gone or elsewhere means last.
+
+**Written, in this order:** the supply, a new one with nothing on hand; for a quantity on a new supply its opening row ("Opening balance"), for a changed one of a stored supply the adjustment that `setSupplyOnHand` makes; the tracking settings, where an implant is always tracked by
+lot, and settings that all have their defaults make no row where there was none; the places in the category. A new supply comes before `InsertBefore`, or last. One that is hidden or shown again comes first in its category.
+Only the adjustment is entered in the security log.
+*A stop* leaves a supply without its opening stock, settings or place; the same request with the same `Idempotency-Key` writes the rest, and never a second supply.
+
+A movement of stock is no change of the supply for `If-Match`: a delivery received while the window is open refuses nothing.
+
+Operation: `saveSupply` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
+
+Request body (`application/json`): [SupplySave](#supplysave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [SupplySaved](#supplysaved)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /supplies/{SupplyNum}`
@@ -208,7 +334,9 @@ Operation: `getSupply` · since 1.0 · permission: any signed-in user
 
 **Update a supply: only the fields sent change.**
 
-Operation: `updateSupply` · since 1.0 · permission: `SupplyPurchases`
+Changes the fields sent and nothing of the stock, for example `OrderQty` from the ordering list. A description must stay (422), and a supply keeps its supplier (400 for another). A new category or place moves the others there. The window that edits a supply saves with `saveSupply`.
+
+Operation: `updateSupply` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -232,9 +360,9 @@ Request body (`application/json`): [SupplyUpdate](#supplyupdate)
 
 **Delete a supply.**
 
-Refused with 409 while the supply is on an order or, with inventory tracking on, has stock history (receipts, uses, counts, dispensing); hide it instead.
+Refused with 409 while the supply is on an order or has stock history (receipts, uses, counts, dispensing), also with tracking off; hide it instead. Deletes, in this order: its opening and adjustment rows, its lots, its tracking settings, its place among the default materials, the supply; then the others move up. A call that stopped part-way is finished by the same call.
 
-Operation: `deleteSupply` · since 1.0 · permission: `SupplyPurchases`
+Operation: `deleteSupply` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -255,9 +383,35 @@ Operation: `deleteSupply` · since 1.0 · permission: `SupplyPurchases`
 
 **Adjust a supply's stock by hand.**
 
-Adds an adjustment ledger row of `Quantity` (signed) for the supply, or for one lot of it, with the reason, and updates the quantity on hand. Refused with 409 while inventory tracking is off, and with 422 when a supply tracked by lot is adjusted without `SupplyLotNum`. Emits `supply.updated` and `supplyledger.created`.
+Adds an adjustment ledger row of `Quantity` (signed) for the supply, or for one lot of it, at the supply's price, with the reason, and updates the quantity on hand. Works with inventory tracking on or off. A supply tracked by lot may be adjusted without `SupplyLotNum`: that is its stock without a lot. A lot of another supply is 422, and a blank reason too. Entered in the security log with the reason (`InventoryAdjust`). Emits `supply.updated` and `supplyledger.created`.
 
 Operation: `adjustSupplyStock` · since 1.0 · permission: `InventoryAdjust`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `SupplyNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [Supply](#supply)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /supplies/{SupplyNum}/SetOnHand`
+
+**Set a supply's quantity on hand while tracking is off.**
+
+On Hand typed in a supply window. Only while inventory tracking is off (409 `tracking_on`). Adds an adjustment row ("On hand edited", without a lot) of what is missing to the ledger's sum as it is now, and an entry in the security log (`InventoryAdjust`); nothing when the quantity is the same.
+
+Operation: `setSupplyOnHand` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -281,7 +435,7 @@ Request body (`application/json`): object
 
 **List stock count lines.**
 
-Operation: `listSupplyCountLines` · since 1.0 · permission: `InventoryAdjust`
+Operation: `listSupplyCountLines` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -303,9 +457,9 @@ Operation: `listSupplyCountLines` · since 1.0 · permission: `InventoryAdjust`
 
 **Create a stock count line.**
 
-The count must be open (409). Sets `QtyProgram` to the current stock; a line for the same supply and lot is replaced.
+**Deprecated** and never served: `saveSupplyCountLine` saves a line, and starts the count when none is open. It stays in `v1` because `v1` changes only by addition.
 
-Operation: `createSupplyCountLine` · since 1.0 · permission: `InventoryAdjust`
+Operation: `createSupplyCountLine` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -323,11 +477,46 @@ Request body (`application/json`): [SupplyCountLineCreate](#supplycountlinecreat
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /supplycountlines/Save`
+
+**Save one counted line of the stock count.**
+
+One scan, or one quantity typed, saved as soon as it is counted.
+
+**The count:** `SupplyCountNum`, the one the client shows; when it is no longer open, the line is not saved (409 `count_not_open`), and never goes into another count without a word. Without `SupplyCountNum`, the open count, which is made with this
+line when there is none; one that is `Posting` is 409 `count_posting`.
+
+**The lot:** `SupplyLotNum`, a lot of this supply (422 for another's); or `LotNumber`, for a lot found while counting, which becomes one when the count is posted, or is the supply's lot when it has one of that number; neither means the stock without a lot.
+
+**The quantities:** `QtyCounted` is 0 or more and at most 9999 (422). With `IsAdded` it is above 0 and added to what the line has, in the same statement, so that two scanners both count. `QtyProgram` is read from the ledger at that
+moment. One line for each supply and lot; counting it again replaces it.
+
+The line is one statement: it is saved or it is not. The same request with the same `Idempotency-Key` never adds a scan twice.
+
+Operation: `saveSupplyCountLine` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [SupplyCountLine](#supplycountline)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /supplycountlines/{SupplyCountLineNum}`
 
 **Get one stock count line.**
 
-Operation: `getSupplyCountLine` · since 1.0 · permission: `InventoryAdjust`
+Operation: `getSupplyCountLine` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -345,7 +534,9 @@ Operation: `getSupplyCountLine` · since 1.0 · permission: `InventoryAdjust`
 
 **Update a stock count line: only the fields sent change.**
 
-Operation: `updateSupplyCountLine` · since 1.0 · permission: `InventoryAdjust`
+**Deprecated** and never served: `saveSupplyCountLine` counts a line again. It stays in `v1` because `v1` changes only by addition.
+
+Operation: `updateSupplyCountLine` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -369,7 +560,9 @@ Request body (`application/json`): [SupplyCountLineUpdate](#supplycountlineupdat
 
 **Delete a stock count line.**
 
-Operation: `deleteSupplyCountLine` · since 1.0 · permission: `InventoryAdjust`
+Takes a line out of an open count (409 `count_not_open` for another). A line that is gone already is 404, which a client takes as done.
+
+Operation: `deleteSupplyCountLine` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -390,7 +583,7 @@ Operation: `deleteSupplyCountLine` · since 1.0 · permission: `InventoryAdjust`
 
 **List stock counts.**
 
-Operation: `listSupplyCounts` · since 1.0 · permission: `InventoryAdjust`
+Operation: `listSupplyCounts` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -411,9 +604,9 @@ Operation: `listSupplyCounts` · since 1.0 · permission: `InventoryAdjust`
 
 **Create a stock count.**
 
-Opens a count, or returns 409 with the open one's number when a count is already open or posting.
+**Deprecated** and never served: `saveSupplyCountLine` starts the count with its first line, so that there is never an empty one. It stays in `v1` because `v1` changes only by addition.
 
-Operation: `createSupplyCount` · since 1.0 · permission: `InventoryAdjust`
+Operation: `createSupplyCount` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -435,7 +628,7 @@ Request body (`application/json`): [SupplyCountCreate](#supplycountcreate)
 
 **Get one stock count.**
 
-Operation: `getSupplyCount` · since 1.0 · permission: `InventoryAdjust`
+Operation: `getSupplyCount` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -453,7 +646,7 @@ Operation: `getSupplyCount` · since 1.0 · permission: `InventoryAdjust`
 
 **Discard a stock count without posting it.**
 
-Closes an open count as Discarded; stock does not change. Refused with 409 unless it is open.
+Closes an open count as Discarded; stock does not change, and the lines stay with it. Refused with 409 `count_not_open` unless it is open. Entered in the security log (`InventoryAdjust`): who started it, when, how many lines, and the reason, if one is sent.
 
 Operation: `discardSupplyCount` · since 1.0 · permission: `InventoryAdjust`
 
@@ -479,7 +672,17 @@ Request body (`application/json`): object
 
 **Post a stock count.**
 
-Sets each counted supply's (and lot's) stock to the counted quantity with count-adjustment ledger rows, records the posted quantities on the lines and closes the count as Posted. Refused with 409 unless the count is open. Emits `supplycount.updated` and `supplyledger.created`.
+Adds, for each line whose counted quantity is another than the program's when it was counted, a count adjustment of the difference; so what was used during the count is not counted twice.
+
+**Refused before anything is written:** without a `Reason` (422 `reason_required`); while the count has no line (409 `nothing_counted`); unless it is open (409 `count_not_open`).
+
+**Written, in this order:** the count's status `Posting`, in one statement, so of two computers one posts it and no line is saved into it any more; the lots found in the count; an adjustment row for each line that differs, which names its line; the quantities on hand; an entry in the
+security log for each such line (`InventoryAdjust`); the status `Posted`. A supply that was deleted since is passed over.
+
+*A stop:* the same request with the same `Idempotency-Key` goes on where it stopped. When the post fails, the server opens the count again: a line that was adjusted then shows no difference, and every other keeps the program's quantity of when it was counted, so posting again writes
+only the rest. When that was not possible either, the count stays `Posting`, and after 5 minutes anybody resumes it (`resumeSupplyCount`).
+
+Emits `supplycount.updated` and `supplyledger.created`.
 
 Operation: `postSupplyCount` · since 1.0 · permission: `InventoryAdjust`
 
@@ -501,11 +704,35 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /supplycounts/{SupplyCountNum}/Resume`
+
+**Go on with a stock count whose post did not finish.**
+
+An open count is answered as it is. One that has been `Posting` for more than 5 minutes is opened again as after a failed post (see `postSupplyCount`), with an entry in the security log (`InventoryAdjust`); before that it is 409 `count_posting`, because another computer may still be posting it. A closed one is 409 `count_not_open`. Running it again changes nothing.
+
+Operation: `resumeSupplyCount` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `SupplyCountNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [SupplyCount](#supplycount)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /supplyledgers`
 
 **List stock movements.**
 
-Operation: `listSupplyLedgers` · since 1.0 · permission: `SupplyPurchases` or `InventoryAdjust`
+Operation: `listSupplyLedgers` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -533,7 +760,7 @@ Operation: `listSupplyLedgers` · since 1.0 · permission: `SupplyPurchases` or 
 
 **Get one stock movement.**
 
-Operation: `getSupplyLedger` · since 1.0 · permission: `SupplyPurchases` or `InventoryAdjust`
+Operation: `getSupplyLedger` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -551,7 +778,7 @@ Operation: `getSupplyLedger` · since 1.0 · permission: `SupplyPurchases` or `I
 
 **List supply lots.**
 
-Operation: `listSupplyLots` · since 1.0 · permission: `SupplyPurchases` or `InventoryAdjust`
+Operation: `listSupplyLots` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -574,7 +801,7 @@ Operation: `listSupplyLots` · since 1.0 · permission: `SupplyPurchases` or `In
 
 **Get one supply lot.**
 
-Operation: `getSupplyLot` · since 1.0 · permission: `SupplyPurchases` or `InventoryAdjust`
+Operation: `getSupplyLot` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -592,7 +819,7 @@ Operation: `getSupplyLot` · since 1.0 · permission: `SupplyPurchases` or `Inve
 
 **Update a supply lot: only the fields sent change.**
 
-Corrects the lot number or the expiry date; the quantity changes only through stock movements.
+Corrects the lot number or the expiry date; the quantity changes only through stock movements. A lot number is required (422), and one that another lot of the supply has is 409 `lot_exists` ("This supply already has a lot with this number."), capitals and blanks around it aside. Entered in the security log (`InventoryAdjust`) with the old and the new values.
 
 Operation: `updateSupplyLot` · since 1.0 · permission: `InventoryAdjust`
 
@@ -636,6 +863,8 @@ Operation: `listSupplyNeededs` · since 1.0 · permission: any signed-in user
 ### `POST /supplyneededs`
 
 **Create a needed supply.**
+
+`DateAdded` left out is today.
 
 Operation: `createSupplyNeeded` · since 1.0 · permission: any signed-in user
 
@@ -722,7 +951,7 @@ Operation: `deleteSupplyNeeded` · since 1.0 · permission: any signed-in user
 
 **List supply order items.**
 
-Operation: `listSupplyOrderItems` · since 1.0 · permission: `SupplyPurchases`
+Operation: `listSupplyOrderItems` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -743,7 +972,9 @@ Operation: `listSupplyOrderItems` · since 1.0 · permission: `SupplyPurchases`
 
 **Create a supply order item.**
 
-Operation: `createSupplyOrderItem` · since 1.0 · permission: `SupplyPurchases`
+**Deprecated** and never served: `addSupplyOrderItems` adds supplies to an order. It stays in `v1` because `v1` changes only by addition.
+
+Operation: `createSupplyOrderItem` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -765,7 +996,7 @@ Request body (`application/json`): [SupplyOrderItemCreate](#supplyorderitemcreat
 
 **Get one supply order item.**
 
-Operation: `getSupplyOrderItem` · since 1.0 · permission: `SupplyPurchases`
+Operation: `getSupplyOrderItem` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -783,9 +1014,9 @@ Operation: `getSupplyOrderItem` · since 1.0 · permission: `SupplyPurchases`
 
 **Update a supply order item: only the fields sent change.**
 
-`DateReceived` is set by `POST /supplies/Receive`; setting it here only records the date.
+`DateReceived` is set by `POST /supplies/Receive`; setting it here only records the date. The order's total follows. A stop between the two leaves the old total, which the same request, or the next change of an item, puts right.
 
-Operation: `updateSupplyOrderItem` · since 1.0 · permission: `SupplyPurchases`
+Operation: `updateSupplyOrderItem` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -809,7 +1040,9 @@ Request body (`application/json`): [SupplyOrderItemUpdate](#supplyorderitemupdat
 
 **Delete a supply order item.**
 
-Operation: `deleteSupplyOrderItem` · since 1.0 · permission: `SupplyPurchases`
+Deletes the item, then writes the order's total. What was received of it stays in stock.
+
+Operation: `deleteSupplyOrderItem` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -830,7 +1063,7 @@ Operation: `deleteSupplyOrderItem` · since 1.0 · permission: `SupplyPurchases`
 
 **List supply orders.**
 
-Operation: `listSupplyOrders` · since 1.0 · permission: `SupplyPurchases`
+Operation: `listSupplyOrders` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -851,7 +1084,9 @@ Operation: `listSupplyOrders` · since 1.0 · permission: `SupplyPurchases`
 
 **Create a supply order.**
 
-Operation: `createSupplyOrder` · since 1.0 · permission: `SupplyPurchases`
+New Order: an order without items, not placed, for a supplier that exists. 409 `order_pending` while one of the supplier's is not placed. Entered in the security log (`SupplyPurchases`).
+
+Operation: `createSupplyOrder` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -869,11 +1104,42 @@ Request body (`application/json`): [SupplyOrderCreate](#supplyordercreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /supplyorders/CreateMany`
+
+**Make orders from supplies, one for each supplier.**
+
+Create Orders of the supply list, for the supplies chosen, or with `FromOrderQty` for those of the ones shown that have a quantity to order. Each supplier gets a new order that is not placed, by the signed-in user, also when there is another of that kind; each
+supply is an item, with its `OrderQty` (which may be 0 without `FromOrderQty`) and its price.
+
+With `FromOrderQty` and no quantity on any of them: 422 `nothing_to_order` ("Please enter quantities for supplies first."). A supply that is gone is 409 `supply_deleted`, before anything is written.
+
+**Written, supplier by supplier:** the entry in the security log (`SupplyPurchases`), the order, then each item and, with `FromOrderQty`, `OrderQty` 0 on its supply **after** the item is there; at the end the totals. *A stop* leaves orders without some of their items, or without their total; the same
+request with the same `Idempotency-Key` adds what is missing, and never a second order.
+
+Operation: `createSupplyOrders` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [SupplyOrdersCreated](#supplyorderscreated)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /supplyorders/{SupplyOrderNum}`
 
 **Get one supply order.**
 
-Operation: `getSupplyOrder` · since 1.0 · permission: `SupplyPurchases`
+Operation: `getSupplyOrder` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -891,14 +1157,16 @@ Operation: `getSupplyOrder` · since 1.0 · permission: `SupplyPurchases`
 
 **Update a supply order: only the fields sent change.**
 
-Operation: `updateSupplyOrder` · since 1.0 · permission: `SupplyPurchases`
+The Save of the program's Edit Order window. Taking `DatePlaced` away takes `UserNum` away too. Written, in this order: with `MarkItemsReceived`, `DateReceived` on the items that have none; the order; when it is placed now, an entry in the security log (`SupplyPurchases`) with the date, the amount, the shipping and the supplier. **It moves no stock:** only `receiveSupplies` does. A stop leaves items marked and the order not saved, or no entry; the same request with the same `Idempotency-Key` finishes it.
+
+Operation: `updateSupplyOrder` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `SupplyOrderNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
-Request body (`application/json`): [SupplyOrderUpdate](#supplyorderupdate)
+Request body (`application/json`): [SupplyOrderChange](#supplyorderchange)
 
 | Response | Meaning |
 |---|---|
@@ -907,6 +1175,7 @@ Request body (`application/json`): [SupplyOrderUpdate](#supplyorderupdate)
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -915,9 +1184,9 @@ Request body (`application/json`): [SupplyOrderUpdate](#supplyorderupdate)
 
 **Delete a supply order.**
 
-Deletes the order with its items.
+Deletes the order with its items, the items first, after an entry in the security log (`SupplyPurchases`) with the supplier. What was received stays in stock. A call that stopped part-way is finished by the same call.
 
-Operation: `deleteSupplyOrder` · since 1.0 · permission: `SupplyPurchases`
+Operation: `deleteSupplyOrder` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -932,6 +1201,32 @@ Operation: `deleteSupplyOrder` · since 1.0 · permission: `SupplyPurchases`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /supplyorders/{SupplyOrderNum}/AddItems`
+
+**Add supplies to an order.**
+
+One item for each supply, quantity 1 at the supply's price; a supply that is on the order already is passed over. Then the order's total. A stop leaves some not added: the same request adds the rest.
+
+Operation: `addSupplyOrderItems` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `SupplyOrderNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [SupplyOrder](#supplyorder)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /supplyproccodes`
@@ -959,6 +1254,8 @@ Operation: `listSupplyProcCodes` · since 1.0 · permission: any signed-in user
 
 **Create a procedure code material.**
 
+**Deprecated** and never served: `replaceSupplyProcCodes` saves the materials of a code together. It stays in `v1` because `v1` changes only by addition.
+
 Operation: `createSupplyProcCode` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -973,6 +1270,31 @@ Request body (`application/json`): [SupplyProcCodeCreate](#supplyproccodecreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /supplyproccodes/ReplaceForCode`
+
+**Save the default materials of a procedure code.**
+
+The whole list of one code, in its order; an empty one takes them all away, so `Items` is always sent. Each supply exists and comes once, with a quantity above 0 (422). The new rows are written before the old ones are deleted: a stop leaves rows twice, never a code without its materials, and the same request with the same `Idempotency-Key` finishes it.
+
+Operation: `replaceSupplyProcCodes` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [SupplyProcCodesSaved](#supplyproccodessaved)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -999,6 +1321,8 @@ Operation: `getSupplyProcCode` · since 1.0 · permission: any signed-in user
 
 **Update a procedure code material: only the fields sent change.**
 
+**Deprecated** and never served: `replaceSupplyProcCodes` saves the materials of a code together. It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateSupplyProcCode` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -1023,6 +1347,8 @@ Request body (`application/json`): [SupplyProcCodeUpdate](#supplyproccodeupdate)
 
 **Delete a procedure code material.**
 
+**Deprecated** and never served: `replaceSupplyProcCodes` saves the materials of a code together. It stays in `v1` because `v1` changes only by addition.
+
 Operation: `deleteSupplyProcCode` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -1044,7 +1370,7 @@ Operation: `deleteSupplyProcCode` · since 1.0 · permission: `Setup`
 
 **List procedures awaiting materials.**
 
-Operation: `listSupplyProcPendings` · since 1.0 · permission: `InventoryAdjust` or `ChartModule`
+Operation: `listSupplyProcPendings` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1066,9 +1392,28 @@ Operation: `listSupplyProcPendings` · since 1.0 · permission: `InventoryAdjust
 
 **Confirm the materials used for completed procedures.**
 
-Deducts the listed materials with use ledger rows (by lot first-in first-out where a lot is not given), and removes the procedures from the awaiting list. An implant tracked by lot needs its lot, or a reason (422 otherwise). Lines may be empty to confirm that nothing was used. Emits `supplyledger.created` and `supplyprocpending.deleted`.
+The OK of the program's Materials Used window, and its No Materials: `Lines` says what each procedure used **in the end**, not what to add. The server writes only the difference from what the procedure holds in the ledger, one call at a time for a procedure and for a supply. So confirming twice, on two computers at the same
+moment, or again after a stop, never takes twice. A procedure without a line used nothing.
 
-Operation: `confirmSupplyMaterials` · since 1.0 · permission: `InventoryAdjust` or `ChartModule`
+**Permission.** None for procedures on the list; `ProcCompleteEditMisc`, by the procedure's date, for one that is not on it, whose materials were confirmed before.
+
+**The lot of a line** is one of these: `SupplyLotNum`; `LotNumber`, as on the package, which is found or made when it is confirmed and not before; or neither, and then `Lot`. `Auto` keeps what the procedure holds in the lots it was taken from, and takes more from the lot that expires first (dated lots, then those without a date,
+then stock without a lot); of less, it gives back stock without a lot first, then the lot that expires last. `None` is stock without a lot.
+
+**Checked, in this order,** all before the first write:
+- Inventory tracking is on (409 `tracking_off`), and each line's procedure is in `ProcNums` (400). A procedure that is not complete, or gone, is passed over and named in `ProcNumsSkipped`.
+- The permission. The supplies exist; a lot is one of its supply (422); no quantity is above 9999 (422): that is a barcode read into the wrong box.
+- An implant that is taken now without a lot needs `ReasonImplantWithoutLot` (422 `implant_lot_required`, "The lot number of an implant is recorded with the procedure. Please enter the lot number from the package of <supply>.").
+- Lots named that hold less than is taken from them are asked about (409 `question`, `lot_short`). For one entered by its number, the supply's stock without a lot counts too.
+
+**Written, in this order:** new lots; for a supply tracked by lot whose lot holds less, two adjustments that move what is missing from the stock without a lot, as far as there is some; the `Use` rows at the supply's price and the `Restore` rows at the cost it was used at; the quantities on hand. Then the statuses are read again: a procedure reopened
+meanwhile gets back what this call took, and is named in `ProcNumsSkipped`. The procedures leave the list last, so one of a call that stopped is still on it. Then the security log (`InventoryAdjust`): the implants without a lot with the reason, and what was moved into a lot.
+*A stop* leaves some of the materials taken; the same request takes only what is missing.
+
+Emits
+`supplyledger.created` and `supplyprocpending.deleted`.
+
+Operation: `confirmSupplyMaterials` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1078,7 +1423,7 @@ Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `200` | The result. (application/json: [SupplyLedgerList](#supplyledgerlist)) |
+| `200` | The result. (application/json: [SupplyMaterialsConfirmed](#supplymaterialsconfirmed)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -1091,7 +1436,7 @@ Request body (`application/json`): object
 
 **Get one procedure awaiting materials.**
 
-Operation: `getSupplyProcPending` · since 1.0 · permission: `InventoryAdjust` or `ChartModule`
+Operation: `getSupplyProcPending` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1131,9 +1476,9 @@ Operation: `listSupplySettings` · since 1.0 · permission: any signed-in user
 
 **Create a supply tracking settings.**
 
-At most one per supply (409).
+**Deprecated** and never served: `saveSupply` saves the settings with their supply. It stays in `v1` because `v1` changes only by addition.
 
-Operation: `createSupplySetting` · since 1.0 · permission: `SupplyPurchases`
+Operation: `createSupplySetting` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1173,7 +1518,9 @@ Operation: `getSupplySetting` · since 1.0 · permission: any signed-in user
 
 **Update a supply tracking settings: only the fields sent change.**
 
-Operation: `updateSupplySetting` · since 1.0 · permission: `SupplyPurchases`
+**Deprecated** and never served: `saveSupply` saves the settings with their supply. It stays in `v1` because `v1` changes only by addition.
+
+Operation: `updateSupplySetting` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1197,7 +1544,9 @@ Request body (`application/json`): [SupplySettingUpdate](#supplysettingupdate)
 
 **Delete a supply tracking settings.**
 
-Operation: `deleteSupplySetting` · since 1.0 · permission: `SupplyPurchases`
+**Deprecated** and never served: `saveSupply` saves the settings with their supply, and they go with it. It stays in `v1` because `v1` changes only by addition.
+
+Operation: `deleteSupplySetting` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1218,7 +1567,7 @@ Operation: `deleteSupplySetting` · since 1.0 · permission: `SupplyPurchases`
 
 ### Supplier
 
-A company the practice buys supplies from. The sign-in kept for the supplier's website is never returned.
+A company the practice buys supplies from. The sign-in kept for the supplier's website is saved with the supplier. Its user name is answered by `getSupplierSignIn` alone, and the password never.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1231,17 +1580,14 @@ A company the practice buys supplies from. The sign-in kept for the supplier's w
 
 Never returned: `Password`, `UserName`.
 
-### SupplierCreate
+### SupplierChange
 
-Fields for a new Supplier.
+All of: [SupplierUpdate](#supplierupdate), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Name` | string | **required** |
-| `Phone` | string |  |
-| `CustomerId` | string | The practice's customer number with the supplier. |
-| `Website` | string | The supplier's website address. |
-| `Note` | string | Any note regarding supplier. Could hold address, CC info, etc |
+| `UserName` | string | The user name for its website. |
+| `Password` | string | The password for its website. |
 
 ### SupplierList
 
@@ -1258,6 +1604,34 @@ The URL of the next page, or null on the last page.
 ### ServerDateTime
 
 The server's time when the response was produced; use it as the next `DateTStamp`.
+
+### SupplierNew
+
+All of: [SupplierCreate](#suppliercreate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `UserName` | string | The user name for its website. |
+| `Password` | string | The password for its website. |
+
+### SupplierCreate
+
+Fields for a new Supplier.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Name` | string | **required** |
+| `Phone` | string |  |
+| `CustomerId` | string | The practice's customer number with the supplier. |
+| `Website` | string | The supplier's website address. |
+| `Note` | string | Any note regarding supplier. Could hold address, CC info, etc |
+
+### SupplierSignIn
+
+| Field | Type | Notes |
+|---|---|---|
+| `UserName` | string | **required** |
+| `HasPassword` | boolean | **required** |
 
 ### SupplierUpdate
 
@@ -1282,7 +1656,7 @@ A dental or office supply item, from one supplier, in a category (a definition),
 | `CatalogNumber` | string | The catalog item number that the supplier uses to identify the supply |
 | `Descript` | string | The description can be similar to the catalog, but not required. Typically includes qty per box/case, etc |
 | `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. User can define their own categories for supplies |
-| `ItemOrder` | integer (int32) | The zero-based order of this supply within it's category. Hidden supplies can be included in this order |
+| `ItemOrder` | integer (int32) | Its place in the category, from 0, hidden supplies among the others. The server keeps the places without gaps at every write. |
 | `LevelDesired` | number | Aka Stock Level. The level that a fresh order should bring item back up to. Can include fractions. If this is 0, then it will be displayed as having this field blank rather than showing 0. This simply gives a cleaner look |
 | `IsHidden` | boolean | If hidden, then this supply item won't normally show in the main list |
 | `Price` | number, money | The price per unit that the supplier charges for this supply. If this is 0.00, then no price will be displayed |
@@ -1295,7 +1669,7 @@ A dental or office supply item, from one supplier, in a category (a definition),
 
 ### SupplyCount
 
-One stock count. At most one count is open or posting at a time; its lines are saved as they are counted, so nothing is lost when a window closes. Posting adjusts stock to the counted quantities.
+One stock count. At most one count is open or posting at a time; its lines are saved as they are counted, so nothing is lost when a window closes, and any user goes on with it. The first line starts it (`saveSupplyCountLine`). Posting adjusts stock to the counted quantities. A closed count stays, with its lines.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1317,7 +1691,7 @@ Fields for a new SupplyCount.
 
 ### SupplyCountLine
 
-One counted line of a stock count: a supply and lot, the quantity the program had when it was counted and the counted quantity. A supply and lot counted again replaces its line.
+One counted line of a stock count: a supply and lot, the quantity the program had when it was counted and the counted quantity. A supply and lot counted again replaces its line. The lot number and the expiry date of a lot the practice has are those of the lot.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1384,7 +1758,7 @@ Fields for a new Supply.
 | `CatalogNumber` | string | The catalog item number that the supplier uses to identify the supply |
 | `Descript` | string | **required** · The description can be similar to the catalog, but not required. Typically includes qty per box/case, etc |
 | `Category` | integer (int64), or null | **required** · refers to `definition.DefNum` · FK to definition.DefNum. User can define their own categories for supplies |
-| `ItemOrder` | integer (int32) | The zero-based order of this supply within it's category. Hidden supplies can be included in this order |
+| `ItemOrder` | integer (int32) | Its place in the category, from 0, hidden supplies among the others. The server keeps the places without gaps at every write. |
 | `LevelDesired` | number | Aka Stock Level. The level that a fresh order should bring item back up to. Can include fractions. If this is 0, then it will be displayed as having this field blank rather than showing 0. This simply gives a cleaner look |
 | `IsHidden` | boolean | If hidden, then this supply item won't normally show in the main list |
 | `Price` | number, money | The price per unit that the supplier charges for this supply. If this is 0.00, then no price will be displayed |
@@ -1396,7 +1770,7 @@ Fields for a new Supply.
 
 ### SupplyLedger
 
-One movement of stock of one supply (and lot): a signed quantity, its type, the user and time, and the procedure, order item, count line or dispensing it belongs to. Rows are never edited or deleted; they are added by `Adjust`, `Receive`, confirming or restoring materials, posting counts and dispensing.
+One movement of stock of one supply (and lot): a signed quantity, its type, the user and time, and the procedure, order item, count line or dispensing it belongs to. Rows are never edited or deleted; they are added by `Adjust`, `Receive`, confirming or restoring materials, posting counts and dispensing. What a procedure holds of a supply and lot is minus the sum of its `Use` and `Restore` rows.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1433,7 +1807,7 @@ One movement of stock of one supply (and lot): a signed quantity, its type, the 
 
 ### SupplyLot
 
-One lot of a supply tracked by lot: lot number, expiry date and quantity on hand (the sum of the lot's ledger rows). Created when a lot is received or counted.
+One lot of a supply tracked by lot: lot number, expiry date and quantity on hand (the sum of the lot's ledger rows). Created when a lot is received or counted, or when its number is entered with the materials of a procedure. Lots are used in the order of their expiry date, then those without one, then stock without a lot.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1461,6 +1835,14 @@ The SupplyLot fields to change; fields left out keep their value.
 |---|---|---|
 | `LotNumber` | string | The manufacturer's lot (batch) number, as printed on the package |
 | `DateExpiry` | string (date), or null | The expiry date printed on the package. 0001-01-01 when the lot has none |
+
+### SupplyMaterialsConfirmed
+
+All of: [SupplyLedgerList](#supplyledgerlist), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProcNumsSkipped` | array of integer (int64) | **required** · Procedures that were not complete: nothing was taken for them. |
 
 ### SupplyNeeded
 
@@ -1500,18 +1882,27 @@ The SupplyNeeded fields to change; fields left out keep their value.
 
 ### SupplyOrder
 
-One order to one supplier, with its items in `supplyorderitems`. `AmountTotal` is the sum of the items.
+One order to one supplier, with its items in `supplyorderitems`. `AmountTotal` is set to the sum of the items whenever one of them changes. `DatePlaced` `null` is an order that is not placed yet; the program keeps a date after the year 2200 for it, which is read so and written so.
 
 | Field | Type | Notes |
 |---|---|---|
 | `SupplyOrderNum` | integer (int64) | read-only · Primary key |
 | `SupplierNum` | integer (int64), or null | set on create only · refers to `supplier.SupplierNum` · FK to supplier.SupplierNum |
-| `DatePlaced` | string (date), or null | A date greater than 2200 (eg 2500), is considered a max date. A max date is used for an order that was started but has not yet been placed. This puts it at the end of the list where it belongs, but it will display as blank. Only one unplaced order is allowed per supplier |
+| `DatePlaced` | string (date), or null | `null` while the order is not placed. |
 | `Note` | string |  |
-| `AmountTotal` | number, money | read-only · The sum of all the amounts of each item on the order. If any of the item prices are zero, then it won't auto calculate this total. This will allow the user to manually put in the total without having it get deleted |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. User that placed the order, is editable |
+| `AmountTotal` | number, money | read-only · The sum of the items, or a total typed over it (`updateSupplyOrder`) until an item changes. |
+| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · Who placed it; nobody while it is not placed. |
 | `ShippingCharge` | number, money | The order's shipping charge |
-| `DateReceived` | string (date), or null | The date the order was received. If the SupplyOrder existed before updating to version 19.4, then this value will be set to the date the office updated to 19.4 |
+| `DateReceived` | string (date), or null | When it was received; `null` before. It moves no stock. |
+
+### SupplyOrderChange
+
+All of: [SupplyOrderUpdate](#supplyorderupdate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `AmountTotal` | number, money | A total typed over the sum of the items; it stays until an item changes. |
+| `MarkItemsReceived` | boolean | With a `DateReceived`: the items that have none get it too. The client asks the user when it enters the date and some items have none. |
 
 ### SupplyOrderCreate
 
@@ -1520,11 +1911,11 @@ Fields for a new SupplyOrder.
 | Field | Type | Notes |
 |---|---|---|
 | `SupplierNum` | integer (int64), or null | **required** · set on create only · refers to `supplier.SupplierNum` · FK to supplier.SupplierNum |
-| `DatePlaced` | string (date), or null | A date greater than 2200 (eg 2500), is considered a max date. A max date is used for an order that was started but has not yet been placed. This puts it at the end of the list where it belongs, but it will display as blank. Only one unplaced order is allowed per supplier |
+| `DatePlaced` | string (date), or null | `null` while the order is not placed. |
 | `Note` | string |  |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. User that placed the order, is editable |
+| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · Who placed it; nobody while it is not placed. |
 | `ShippingCharge` | number, money | The order's shipping charge |
-| `DateReceived` | string (date), or null | The date the order was received. If the SupplyOrder existed before updating to version 19.4, then this value will be set to the date the office updated to 19.4 |
+| `DateReceived` | string (date), or null | When it was received; `null` before. It moves no stock. |
 
 ### SupplyOrderItem
 
@@ -1583,11 +1974,17 @@ The SupplyOrder fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `DatePlaced` | string (date), or null | A date greater than 2200 (eg 2500), is considered a max date. A max date is used for an order that was started but has not yet been placed. This puts it at the end of the list where it belongs, but it will display as blank. Only one unplaced order is allowed per supplier |
+| `DatePlaced` | string (date), or null | `null` while the order is not placed. |
 | `Note` | string |  |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. User that placed the order, is editable |
+| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · Who placed it; nobody while it is not placed. |
 | `ShippingCharge` | number, money | The order's shipping charge |
-| `DateReceived` | string (date), or null | The date the order was received. If the SupplyOrder existed before updating to version 19.4, then this value will be set to the date the office updated to 19.4 |
+| `DateReceived` | string (date), or null | When it was received; `null` before. It moves no stock. |
+
+### SupplyOrdersCreated
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [SupplyOrder](#supplyorder) | **required** · The orders made. |
 
 ### SupplyProcCode
 
@@ -1631,9 +2028,15 @@ The SupplyProcCode fields to change; fields left out keep their value.
 | `Quantity` | number | The default quantity, in the supply's units |
 | `ItemOrder` | integer (int32) | Zero-based order of the material within the code |
 
+### SupplyProcCodesSaved
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [SupplyProcCode](#supplyproccode) | **required** · The materials of the code, in order. |
+
 ### SupplyProcPending
 
-A procedure completed while inventory tracking was on, whose code has default materials not yet confirmed. Completing a procedure never deducts stock by itself; confirming its materials does.
+A procedure completed while inventory tracking was on, whose code has default materials not yet confirmed. Completing a procedure never deducts stock by itself; confirming its materials does.  **Who writes what, so that nothing is taken twice.** Every operation that completes procedures (`completeAppointment`, `createProcedures`, `changeProcedureStatuses` and the others, and the server's own jobs) puts them on this list and answers which it completed; the client then opens the materials of those that are on it. A procedure is put on the list only by the call that changed its status, or when it holds no materials: a completion that is sent again after the materials were confirmed never asks for them again. Only `confirmSupplyMaterials` takes from stock. A procedure that is reopened, invalidated or deleted gets back exactly what it still holds, with tracking off too, and leaves the list.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1651,9 +2054,37 @@ A procedure completed while inventory tracking was on, whose code has default ma
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### SupplySave
+
+All of: [SupplyUpdate](#supplyupdate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SupplyNum` | integer (int64) | A stored supply, with `If-Match`; left out, a new one. |
+| `LevelOnHand` | number | What is on hand. On a new supply its opening stock. |
+| `Settings` | [SupplySaveSettings](#supplysavesettings) |  |
+| `InsertBefore` | integer (int64), or null | For a new supply: the one it comes before; left out, last. |
+
+### SupplySaveSettings
+
+Fields left out stay as they are.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ReorderLevel` | number | The low-stock alert is raised at or below it; 0 for none. |
+| `IsLotTracked` | boolean |  |
+| `IsImplant` | boolean | Makes it tracked by lot too. |
+
+### SupplySaved
+
+| Field | Type | Notes |
+|---|---|---|
+| `Supply` | [Supply](#supply) | **required** |
+| `Settings` | [SupplySetting](#supplysetting) or null | **required** · `null` while all have their defaults. |
+
 ### SupplySetting
 
-The inventory tracking settings of one supply: the reorder level that raises a low-stock alert (null: no alert), whether it is tracked by lot, and whether it is an implant (whose lot must be recorded when used). A supply without a row has the defaults.
+The inventory tracking settings of one supply: the reorder level that raises a low-stock alert (0: no alert), whether it is tracked by lot, and whether it is an implant (whose lot must be recorded when used). A supply without a row has the defaults. They are saved with their supply (`saveSupply`).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1692,6 +2123,15 @@ The SupplySetting fields to change; fields left out keep their value.
 | `IsLotTracked` | boolean | True when the supply's stock is kept per lot, with lot numbers and expiry dates |
 | `IsImplant` | boolean | True for implant-type items: the lot used is recorded with the patient's procedure for traceability. Implies IsLotTracked |
 
+### SupplyStockRepaired
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProcNums` | array of integer (int64) | **required** · Procedures no longer complete whose materials were put back. |
+| `CountAwaiting` | integer | **required** · Procedures taken off the list of those awaiting materials. |
+| `CountSupplies` | integer | **required** · Supplies whose quantity on hand changed. |
+| `CountLots` | integer | **required** · Lots whose quantity on hand changed. |
+
 ### SupplyUpdate
 
 The Supply fields to change; fields left out keep their value.
@@ -1702,7 +2142,7 @@ The Supply fields to change; fields left out keep their value.
 | `CatalogNumber` | string | The catalog item number that the supplier uses to identify the supply |
 | `Descript` | string | The description can be similar to the catalog, but not required. Typically includes qty per box/case, etc |
 | `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. User can define their own categories for supplies |
-| `ItemOrder` | integer (int32) | The zero-based order of this supply within it's category. Hidden supplies can be included in this order |
+| `ItemOrder` | integer (int32) | Its place in the category, from 0, hidden supplies among the others. The server keeps the places without gaps at every write. |
 | `LevelDesired` | number | Aka Stock Level. The level that a fresh order should bring item back up to. Can include fractions. If this is 0, then it will be displayed as having this field blank rather than showing 0. This simply gives a cleaner look |
 | `IsHidden` | boolean | If hidden, then this supply item won't normally show in the main list |
 | `Price` | number, money | The price per unit that the supplier charges for this supply. If this is 0.00, then no price will be displayed |

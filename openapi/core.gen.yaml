@@ -155,7 +155,19 @@ x-tags:
     row (opening, receipt, use, restore, count adjustment, adjustment, dispensing), stock per lot for supplies tracked by
     lot, stock counts, the default materials of procedure codes, and the completed procedures whose materials are still to
     be confirmed. A supply''s and a lot''s quantity on hand are always the sum of their ledger rows, so they are read-only
-    here and change only through the actions below.'
+    here and change only through the actions below.
+
+
+    **How stock is written.** The ledger rows come first, one by one, and then each quantity is summed again from the rows,
+    so two computers never overwrite each other''s stock. Everything is checked before the first row. What follows the rows
+    (dates, log entries) never makes the call fail. A stop part-way is finished by the same request with the same `Idempotency-Key`:
+    the server knows which of its rows are written, and never writes one twice. A quantity on hand that a stop left behind
+    is put right by the next movement of that supply, or by `repairSupplyStock`. Quantities have two decimals.
+
+
+    **Permissions** are the program''s: anyone who may use the program keeps supplies, orders and needed supplies, counts
+    stock and confirms the materials of a procedure just completed. Suppliers need `SupplierEdit`; adjusting by hand, correcting
+    a lot, posting and discarding a count, and the repair `InventoryAdjust`; the default materials of a code `Setup`.'
 - name: Equipment Maintenance
   description: 'The maintenance board: every piece of equipment, room, system or compliance routine the practice maintains
     on a schedule, each with a checklist and result fields, and the history of each time it was done. Completions are never
@@ -2702,7 +2714,7 @@ x-events:
   Permission: *id188
 - Type: supplyledger.created
   Resource: /supplies
-  Description: A stock movement was recorded for a supply.
+  Description: Set a supply's quantity on hand while tracking is off.
   Permission: *id188
 - Type: supplysetting.created
   Resource: /supplysettings
@@ -2719,14 +2731,11 @@ x-events:
 - Type: supplylot.updated
   Resource: /supplylots
   Description: A supply lot was updated.
-  Permission: &id374
-  - SupplyPurchases
-  - InventoryAdjust
+  Permission: &id374 []
 - Type: supplycount.created
   Resource: /supplycounts
   Description: A stock count was created.
-  Permission: &id190
-  - InventoryAdjust
+  Permission: &id190 []
 - Type: supplycount.updated
   Resource: /supplycounts
   Description: A stock count was updated.
@@ -2734,8 +2743,7 @@ x-events:
 - Type: supplycountline.created
   Resource: /supplycountlines
   Description: A stock count line was created.
-  Permission: &id191
-  - InventoryAdjust
+  Permission: &id191 []
 - Type: supplycountline.updated
   Resource: /supplycountlines
   Description: A stock count line was updated.
@@ -2759,8 +2767,7 @@ x-events:
 - Type: supplyorder.created
   Resource: /supplyorders
   Description: A supply order was created.
-  Permission: &id193
-  - SupplyPurchases
+  Permission: &id193 []
 - Type: supplyorder.updated
   Resource: /supplyorders
   Description: A supply order was updated.
@@ -2772,8 +2779,7 @@ x-events:
 - Type: supplyorderitem.created
   Resource: /supplyorderitems
   Description: A supply order item was created.
-  Permission: &id194
-  - SupplyPurchases
+  Permission: &id194 []
 - Type: supplyorderitem.updated
   Resource: /supplyorderitems
   Description: A supply order item was updated.
@@ -2797,9 +2803,7 @@ x-events:
 - Type: supplyprocpending.updated
   Resource: /supplyprocpendings
   Description: A procedure awaiting materials was updated.
-  Permission: &id375
-  - InventoryAdjust
-  - ChartModule
+  Permission: &id375 []
 - Type: maintitem.created
   Resource: /maintitems
   Description: A maintenance item was created.
@@ -20985,16 +20989,18 @@ paths:
         \ becomes both the entered and the displayed time. Nobody has to approve it; the entry in the security log\nsays that\
         \ it waited, and when it was recorded. The checks above hold for its own time, and besides:\n- It is not before the\
         \ latest time stored on the employee's rows (409 `older_than_last`), and not more than 2 minutes ahead of the server's\
-        \ clock (422 `time_ahead`).\n- `PressedByUserNum` is the user who pressed the button, as the client says; the server\
-        \ cannot verify it. So it gives no right that the signed-in user who sends the punch does not have, with one exception:\
-        \ a user's punch for their own\n  employee is recorded whoever sends it. Any other punch the sender may not make is\
-        \ 403 `timecard_not_own`; the client keeps it until a user who may is signed in there, and `GiveUp` raises the alert\
-        \ for it too. The entry in the security log is made by\n  the sender and names the other user by number.\n\nWith two\
-        \ computers in one outage the clock-out can arrive before the clock-in: refused, it is sent again. When it is still\
-        \ refused after some 15 minutes, or is `older_than_last`, the client sends it once more with `GiveUp`: if it cannot\
-        \ be recorded now either, the\nalert `late_punch.<PunchKey>` is raised for those with `TimecardsEditAll`, with the\
-        \ employee, the punch, its time and the reason, and the answer has `IsGivenUp`; a person then corrects the time card.\
-        \ The client keeps the punch until an answer has its rows or `IsGivenUp`.\n"
+        \ clock (422 `time_ahead`).\n- Who may send it follows the table of the resource. With `TimecardSecurityEnabled` off\
+        \ any staff user may punch for anyone, so no punch is refused for who sends it, late or not. With it on, `PressedByUserNum`,\
+        \ the user who pressed the button as the\n  client says, which the server cannot verify, gives no right that the signed-in\
+        \ user who sends the punch does not have, with one exception: a user's punch for their own employee is recorded whoever\
+        \ sends it. Any other needs a sender with `TimecardsEditAll`,\n  else it is 403 `timecard_not_own`; the client keeps\
+        \ it until such a user is signed in there, and `GiveUp` raises the alert for it too. The entry in the security log\
+        \ is made by the sender and names the other user by number.\n\nWith two computers in one outage the clock-out can\
+        \ arrive before the clock-in: refused, it is sent again. When it is still refused after some 15 minutes, or is `older_than_last`,\
+        \ the client sends it once more with `GiveUp`: if it cannot be recorded now either, the\nalert `late_punch.<PunchKey>`\
+        \ is raised for those with `TimecardsEditAll`, with the employee, the punch, its time and the reason, and the answer\
+        \ has `IsGivenUp`; a person then corrects the time card. The client keeps the punch until an answer has its rows or\
+        \ `IsGivenUp`.\n"
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -89392,7 +89398,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/SupplierCreate'
+              $ref: '#/components/schemas/SupplierNew'
       responses:
         '201':
           description: Created.
@@ -89459,7 +89465,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/SupplierUpdate'
+              $ref: '#/components/schemas/SupplierChange'
       responses:
         '200':
           description: The updated item.
@@ -89478,12 +89484,16 @@ paths:
           $ref: common.yaml#/components/responses/Forbidden
         '404':
           $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
         '422':
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: Only the fields sent change. A client that does not know the sign-in leaves `UserName` and `Password` out,
+        and they stay; an empty text takes them away.
     delete:
       operationId: deleteSupplier
       summary: Delete a supplier.
@@ -89518,6 +89528,42 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /suppliers/{SupplierNum}/SignIn:
+    get:
+      operationId: getSupplierSignIn
+      summary: Get the sign-in kept for a supplier's website.
+      tags:
+      - Inventory
+      x-since: '1.0'
+      x-permission:
+      - SupplierEdit
+      description: 'For the window that edits the supplier: the user name, and whether there is a password. The password itself
+        is in no answer, log or event.'
+      parameters:
+      - name: SupplierNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierSignIn'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /supplies:
     get:
       operationId: listSupplies
@@ -89557,6 +89603,14 @@ paths:
         schema:
           type: string
           maxLength: 255
+      - name: Scan
+        in: query
+        description: 'The supplies with this scanned code: by barcode, blanks around it aside; when none has it, by catalog
+          number. Those not hidden come first.'
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
       responses:
         '200':
           description: A page of items.
@@ -89572,14 +89626,14 @@ paths:
           $ref: common.yaml#/components/responses/BadRequest
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: Reading the list writes nothing. Supplies come by category and by their place in it.
     post:
       operationId: createSupply
       summary: Create a supply.
       tags:
       - Inventory
       x-since: '1.0'
-      x-permission:
-      - SupplyPurchases
+      x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -89612,6 +89666,72 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: `saveSupply` adds a supply, with its opening stock, its tracking settings
+        and its place in the list. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
+  /supplies/Move:
+    post:
+      operationId: moveSupplies
+      summary: Move supplies up or down in their category.
+      tags:
+      - Inventory
+      x-since: '1.0'
+      x-permission: []
+      description: 'Up and Down of the supply list: the supplies chosen, next to each other in the list, change places with
+        the one shown above or below them. All are of one category (422 `other_category`), and hidden ones in between keep
+        their order. Every place of the category is written again where it changed. A stop leaves some supplies at their old
+        place; the same request with the same `Idempotency-Key` finishes it.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - SupplyNums
+              - Direction
+              - SupplyNumPast
+              properties:
+                SupplyNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  uniqueItems: true
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                Direction:
+                  type: string
+                  enum:
+                  - Up
+                  - Down
+                SupplyNumPast:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                  description: The supply shown just above (`Up`) or below (`Down`) them, past which they go. The client knows
+                    it, because its list may leave hidden ones out.
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /supplies/Receive:
     post:
       operationId: receiveSupplies
@@ -89619,11 +89739,33 @@ paths:
       tags:
       - Inventory
       x-since: '1.0'
-      x-permission:
-      - SupplyPurchases
-      description: 'Records the quantities received for supply order items, each with its lot number and expiry date for a
-        supply tracked by lot: adds receipt ledger rows, creates or updates lots, and sets the order items'' `DateReceived`
-        once fully received. Refused with 409 while inventory tracking is off.'
+      x-permission: []
+      description: 'The Post of the program''s Receive window, with inventory tracking on or off. An item that arrives in
+        two lots has two lines.
+
+
+        **Checked, in this order,** all before the first write:
+
+        - Every order item is there (409 `item_deleted`: "An order item was deleted by another user."), and its order is placed
+        (409 `order_not_placed`).
+
+        - A supply tracked by lot has its lot number (422 `lot_required`).
+
+        - A quantity above 9999 is refused (422): it is a barcode that was read into the wrong box.
+
+        - More than was ordered, with what was received before, is asked (409 `question`, `more_than_ordered`).
+
+
+        **Written, in this order:** the lots, found by their number or made, an expiry date that a lot does not have yet filled
+        in; a receipt row for each line, at the order item''s price; the quantities on hand; `DateReceived` of each item that
+        is now received whole, and of the
+
+        order when all its items are; for each order an entry in the security log (`SupplyPurchases`).
+
+        *A stop* leaves some lines received, or dates missing. The same request with the same `Idempotency-Key` receives only
+        the lines that are missing; a date that is missing is also set by the order''s next receipt.
+
+        '
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -89660,6 +89802,14 @@ paths:
                         - string
                         - 'null'
                         format: date
+                Answers:
+                  type: object
+                  additionalProperties:
+                    type: string
+                    enum:
+                    - 'Yes'
+                    - 'No'
+                  description: 'The question answered: `more_than_ordered`.'
       responses:
         '200':
           description: The result.
@@ -89679,6 +89829,125 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '422':
           $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /supplies/RepairStock:
+    post:
+      operationId: repairSupplyStock
+      summary: Put stock right from its ledger.
+      tags:
+      - Inventory
+      x-since: '1.0'
+      x-permission:
+      - InventoryAdjust
+      description: 'Repair Stock from Ledger of the program; safe at any time. In this order: what procedures that are no
+        longer complete, or gone, still hold is put back, each only while it still holds exactly that ("Repair: procedure
+        no longer complete"); such procedures are taken off the list of those awaiting materials; every quantity on hand,
+        of supplies and lots, is summed again; one entry in the security log (`InventoryAdjust`) with the counts and the procedures
+        by number. A stop is finished by running it again.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      x-no-body: true
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplyStockRepaired'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /supplies/Save:
+    post:
+      operationId: saveSupply
+      summary: Save a supply with its stock, its tracking settings and its place.
+      tags:
+      - Inventory
+      x-since: '1.0'
+      x-permission: []
+      description: 'The Save of the program''s Edit Supply window. A new supply is sent without `SupplyNum`, with its supplier,
+        category and description; a stored one with it and `If-Match`. Fields left out of a stored one stay, and its supplier
+        never changes (400 for another).
+
+
+        **Checked, in this order,** all before the first write:
+
+        - There is a description (422), and the supplier and the category exist.
+
+        - `LevelOnHand` of a stored supply, when it is another than now, is refused while inventory tracking is on (409 `tracking_on`):
+        stock then changes by counts and adjustments.
+
+        - `InsertBefore` is a supply of the same category; one that is gone or elsewhere means last.
+
+
+        **Written, in this order:** the supply, a new one with nothing on hand; for a quantity on a new supply its opening
+        row ("Opening balance"), for a changed one of a stored supply the adjustment that `setSupplyOnHand` makes; the tracking
+        settings, where an implant is always tracked by
+
+        lot, and settings that all have their defaults make no row where there was none; the places in the category. A new
+        supply comes before `InsertBefore`, or last. One that is hidden or shown again comes first in its category.
+
+        Only the adjustment is entered in the security log.
+
+        *A stop* leaves a supply without its opening stock, settings or place; the same request with the same `Idempotency-Key`
+        writes the rest, and never a second supply.
+
+
+        A movement of stock is no change of the supply for `If-Match`: a delivery received while the window is open refuses
+        nothing.
+
+        '
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+        description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
+          it has changed since.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplySave'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplySaved'
+          headers:
+            ETag:
+              $ref: common.yaml#/components/headers/ETag
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        '412':
+          $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
   /supplies/{SupplyNum}:
@@ -89713,8 +89982,7 @@ paths:
       tags:
       - Inventory
       x-since: '1.0'
-      x-permission:
-      - SupplyPurchases
+      x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
@@ -89747,14 +90015,16 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: Changes the fields sent and nothing of the stock, for example `OrderQty` from the ordering list. A description
+        must stay (422), and a supply keeps its supplier (400 for another). A new category or place moves the others there.
+        The window that edits a supply saves with `saveSupply`.
     delete:
       operationId: deleteSupply
       summary: Delete a supply.
       tags:
       - Inventory
       x-since: '1.0'
-      x-permission:
-      - SupplyPurchases
+      x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       responses:
@@ -89772,8 +90042,10 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Refused with 409 while the supply is on an order or, with inventory tracking on, has stock history (receipts,
-        uses, counts, dispensing); hide it instead.
+      description: 'Refused with 409 while the supply is on an order or has stock history (receipts, uses, counts, dispensing),
+        also with tracking off; hide it instead. Deletes, in this order: its opening and adjustment rows, its lots, its tracking
+        settings, its place among the default materials, the supply; then the others move up. A call that stopped part-way
+        is finished by the same call.'
     parameters:
     - name: SupplyNum
       in: path
@@ -89791,9 +90063,10 @@ paths:
       x-since: '1.0'
       x-permission:
       - InventoryAdjust
-      description: Adds an adjustment ledger row of `Quantity` (signed) for the supply, or for one lot of it, with the reason,
-        and updates the quantity on hand. Refused with 409 while inventory tracking is off, and with 422 when a supply tracked
-        by lot is adjusted without `SupplyLotNum`. Emits `supply.updated` and `supplyledger.created`.
+      description: 'Adds an adjustment ledger row of `Quantity` (signed) for the supply, or for one lot of it, at the supply''s
+        price, with the reason, and updates the quantity on hand. Works with inventory tracking on or off. A supply tracked
+        by lot may be adjusted without `SupplyLotNum`: that is its stock without a lot. A lot of another supply is 422, and
+        a blank reason too. Entered in the security log with the reason (`InventoryAdjust`). Emits `supply.updated` and `supplyledger.created`.'
       parameters:
       - name: SupplyNum
         in: path
@@ -89819,7 +90092,7 @@ paths:
                   - 'null'
                   format: int64
                   minimum: 1
-                  description: The lot, for a supply tracked by lot.
+                  description: The lot; without it, the stock without a lot.
                 Quantity:
                   type: number
                   description: The change in stock; negative removes stock. Not zero.
@@ -89827,6 +90100,58 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 255
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supply'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /supplies/{SupplyNum}/SetOnHand:
+    post:
+      operationId: setSupplyOnHand
+      summary: Set a supply's quantity on hand while tracking is off.
+      tags:
+      - Inventory
+      x-since: '1.0'
+      x-permission: []
+      description: On Hand typed in a supply window. Only while inventory tracking is off (409 `tracking_on`). Adds an adjustment
+        row ("On hand edited", without a lot) of what is missing to the ledger's sum as it is now, and an entry in the security
+        log (`InventoryAdjust`); nothing when the quantity is the same.
+      parameters:
+      - name: SupplyNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - LevelOnHand
+              properties:
+                LevelOnHand:
+                  type: number
       responses:
         '200':
           description: The result.
@@ -89898,8 +90223,7 @@ paths:
       tags:
       - Inventory
       x-since: '1.0'
-      x-permission:
-      - InventoryAdjust
+      x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -89932,8 +90256,106 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: The count must be open (409). Sets `QtyProgram` to the current stock; a line for the same supply and lot
-        is replaced.
+      description: '**Deprecated** and never served: `saveSupplyCountLine` saves a line, and starts the count when none is
+        open. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
+  /supplycountlines/Save:
+    post:
+      operationId: saveSupplyCountLine
+      summary: Save one counted line of the stock count.
+      tags:
+      - Inventory
+      x-since: '1.0'
+      x-permission: []
+      description: 'One scan, or one quantity typed, saved as soon as it is counted.
+
+
+        **The count:** `SupplyCountNum`, the one the client shows; when it is no longer open, the line is not saved (409 `count_not_open`),
+        and never goes into another count without a word. Without `SupplyCountNum`, the open count, which is made with this
+
+        line when there is none; one that is `Posting` is 409 `count_posting`.
+
+
+        **The lot:** `SupplyLotNum`, a lot of this supply (422 for another''s); or `LotNumber`, for a lot found while counting,
+        which becomes one when the count is posted, or is the supply''s lot when it has one of that number; neither means
+        the stock without a lot.
+
+
+        **The quantities:** `QtyCounted` is 0 or more and at most 9999 (422). With `IsAdded` it is above 0 and added to what
+        the line has, in the same statement, so that two scanners both count. `QtyProgram` is read from the ledger at that
+
+        moment. One line for each supply and lot; counting it again replaces it.
+
+
+        The line is one statement: it is saved or it is not. The same request with the same `Idempotency-Key` never adds a
+        scan twice.
+
+        '
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - SupplyNum
+              - QtyCounted
+              properties:
+                SupplyCountNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 1
+                SupplyNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                SupplyLotNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 1
+                LotNumber:
+                  type: string
+                  maxLength: 255
+                DateExpiry:
+                  type:
+                  - string
+                  - 'null'
+                  format: date
+                  description: With `LotNumber`.
+                QtyCounted:
+                  type: number
+                  minimum: 0
+                IsAdded:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplyCountLine'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /supplycountlines/{SupplyCountLineNum}:
     get:
       operationId: getSupplyCountLine
@@ -89966,8 +90388,7 @@ paths:
       tags:
       - Inventory
       x-since: '1.0'
-      x-permission:
-      - InventoryAdjust
+      x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
@@ -90000,14 +90421,17 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: `saveSupplyCountLine` counts a line again. It stays in `v1` because `v1`
+        changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteSupplyCountLine
       summary: Delete a stock count line.
       tags:
       - Inventory
       x-since: '1.0'
-      x-permission:
-      - InventoryAdjust
+      x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       responses:
@@ -90025,6 +90449,8 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: Takes a line out of an open count (409 `count_not_open` for another). A line that is gone already is 404,
+        which a client takes as done.
     parameters:
     - name: SupplyCountLineNum
       in: path
@@ -90076,8 +90502,7 @@ paths:
       tags:
       - Inventory
       x-since: '1.0'
-      x-permission:
-      - InventoryAdjust
+      x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -90110,7 +90535,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Opens a count, or returns 409 with the open one's number when a count is already open or posting.
+      description: '**Deprecated** and never served: `saveSupplyCountLine` starts the count with its first line, so that there
+        is never an empty one. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
   /supplycounts/{SupplyCountNum}:
     get:
       operationId: getSupplyCount
@@ -90154,7 +90582,9 @@ paths:
       x-since: '1.0'
       x-permission:
       - InventoryAdjust
-      description: Closes an open count as Discarded; stock does not change. Refused with 409 unless it is open.
+      description: 'Closes an open count as Discarded; stock does not change, and the lines stay with it. Refused with 409
+        `count_not_open` unless it is open. Entered in the security log (`InventoryAdjust`): who started it, when, how many
+        lines, and the reason, if one is sent.'
       parameters:
       - name: SupplyCountNum
         in: path
@@ -90170,13 +90600,12 @@ paths:
           application/json:
             schema:
               type: object
-              required:
-              - Reason
               properties:
                 Reason:
                   type: string
                   minLength: 1
                   maxLength: 255
+                  description: Not required.
       responses:
         '200':
           description: The result.
@@ -90207,9 +90636,33 @@ paths:
       x-since: '1.0'
       x-permission:
       - InventoryAdjust
-      description: Sets each counted supply's (and lot's) stock to the counted quantity with count-adjustment ledger rows,
-        records the posted quantities on the lines and closes the count as Posted. Refused with 409 unless the count is open.
+      description: 'Adds, for each line whose counted quantity is another than the program''s when it was counted, a count
+        adjustment of the difference; so what was used during the count is not counted twice.
+
+
+        **Refused before anything is written:** without a `Reason` (422 `reason_required`); while the count has no line (409
+        `nothing_counted`); unless it is open (409 `count_not_open`).
+
+
+        **Written, in this order:** the count''s status `Posting`, in one statement, so of two computers one posts it and
+        no line is saved into it any more; the lots found in the count; an adjustment row for each line that differs, which
+        names its line; the quantities on hand; an entry in the
+
+        security log for each such line (`InventoryAdjust`); the status `Posted`. A supply that was deleted since is passed
+        over.
+
+
+        *A stop:* the same request with the same `Idempotency-Key` goes on where it stopped. When the post fails, the server
+        opens the count again: a line that was adjusted then shows no difference, and every other keeps the program''s quantity
+        of when it was counted, so posting again writes
+
+        only the rest. When that was not possible either, the count stays `Posting`, and after 5 minutes anybody resumes it
+        (`resumeSupplyCount`).
+
+
         Emits `supplycount.updated` and `supplyledger.created`.
+
+        '
       parameters:
       - name: SupplyCountNum
         in: path
@@ -90229,6 +90682,50 @@ paths:
                 Reason:
                   type: string
                   maxLength: 255
+                  description: Required.
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplyCount'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /supplycounts/{SupplyCountNum}/Resume:
+    post:
+      operationId: resumeSupplyCount
+      summary: Go on with a stock count whose post did not finish.
+      tags:
+      - Inventory
+      x-since: '1.0'
+      x-permission: []
+      description: An open count is answered as it is. One that has been `Posting` for more than 5 minutes is opened again
+        as after a failed post (see `postSupplyCount`), with an entry in the security log (`InventoryAdjust`); before that
+        it is 409 `count_posting`, because another computer may still be posting it. A closed one is 409 `count_not_open`.
+        Running it again changes nothing.
+      parameters:
+      - name: SupplyCountNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      x-no-body: true
       responses:
         '200':
           description: The result.
@@ -90257,9 +90754,7 @@ paths:
       tags:
       - Inventory
       x-since: '1.0'
-      x-permission: &id373
-      - SupplyPurchases
-      - InventoryAdjust
+      x-permission: &id373 []
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -90475,7 +90970,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Corrects the lot number or the expiry date; the quantity changes only through stock movements.
+      description: Corrects the lot number or the expiry date; the quantity changes only through stock movements. A lot number
+        is required (422), and one that another lot of the supply has is 409 `lot_exists` ("This supply already has a lot
+        with this number."), capitals and blanks around it aside. Entered in the security log (`InventoryAdjust`) with the
+        old and the new values.
     parameters:
     - name: SupplyLotNum
       in: path
@@ -90549,6 +91047,7 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '`DateAdded` left out is today.'
   /supplyneededs/{SupplyNeededNum}:
     get:
       operationId: getSupplyNeeded
@@ -90690,8 +91189,7 @@ paths:
       tags:
       - Inventory
       x-since: '1.0'
-      x-permission:
-      - SupplyPurchases
+      x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -90724,6 +91222,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: `addSupplyOrderItems` adds supplies to an order. It stays in `v1` because
+        `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
   /supplyorderitems/{SupplyOrderItemNum}:
     get:
       operationId: getSupplyOrderItem
@@ -90756,8 +91258,7 @@ paths:
       tags:
       - Inventory
       x-since: '1.0'
-      x-permission:
-      - SupplyPurchases
+      x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
@@ -90790,15 +91291,16 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: '`DateReceived` is set by `POST /supplies/Receive`; setting it here only records the date.'
+      description: '`DateReceived` is set by `POST /supplies/Receive`; setting it here only records the date. The order''s
+        total follows. A stop between the two leaves the old total, which the same request, or the next change of an item,
+        puts right.'
     delete:
       operationId: deleteSupplyOrderItem
       summary: Delete a supply order item.
       tags:
       - Inventory
       x-since: '1.0'
-      x-permission:
-      - SupplyPurchases
+      x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       responses:
@@ -90816,6 +91318,7 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: Deletes the item, then writes the order's total. What was received of it stays in stock.
     parameters:
     - name: SupplyOrderItemNum
       in: path
@@ -90867,8 +91370,7 @@ paths:
       tags:
       - Inventory
       x-since: '1.0'
-      x-permission:
-      - SupplyPurchases
+      x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -90895,6 +91397,79 @@ paths:
           $ref: common.yaml#/components/responses/Unauthorized
         '403':
           $ref: common.yaml#/components/responses/Forbidden
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      description: 'New Order: an order without items, not placed, for a supplier that exists. 409 `order_pending` while one
+        of the supplier''s is not placed. Entered in the security log (`SupplyPurchases`).'
+  /supplyorders/CreateMany:
+    post:
+      operationId: createSupplyOrders
+      summary: Make orders from supplies, one for each supplier.
+      tags:
+      - Inventory
+      x-since: '1.0'
+      x-permission: []
+      description: 'Create Orders of the supply list, for the supplies chosen, or with `FromOrderQty` for those of the ones
+        shown that have a quantity to order. Each supplier gets a new order that is not placed, by the signed-in user, also
+        when there is another of that kind; each
+
+        supply is an item, with its `OrderQty` (which may be 0 without `FromOrderQty`) and its price.
+
+
+        With `FromOrderQty` and no quantity on any of them: 422 `nothing_to_order` ("Please enter quantities for supplies
+        first."). A supply that is gone is 409 `supply_deleted`, before anything is written.
+
+
+        **Written, supplier by supplier:** the entry in the security log (`SupplyPurchases`), the order, then each item and,
+        with `FromOrderQty`, `OrderQty` 0 on its supply **after** the item is there; at the end the totals. *A stop* leaves
+        orders without some of their items, or without their total; the same
+
+        request with the same `Idempotency-Key` adds what is missing, and never a second order.
+
+        '
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - SupplyNums
+              properties:
+                SupplyNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 5000
+                  uniqueItems: true
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                FromOrderQty:
+                  type: boolean
+                  default: false
+                  description: Leave out those with `OrderQty` 0, and set it to 0 on the others.
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplyOrdersCreated'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
         '409':
           $ref: common.yaml#/components/responses/Conflict
         '422':
@@ -90933,8 +91508,7 @@ paths:
       tags:
       - Inventory
       x-since: '1.0'
-      x-permission:
-      - SupplyPurchases
+      x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
@@ -90942,7 +91516,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/SupplyOrderUpdate'
+              $ref: '#/components/schemas/SupplyOrderChange'
       responses:
         '200':
           description: The updated item.
@@ -90961,20 +91535,26 @@ paths:
           $ref: common.yaml#/components/responses/Forbidden
         '404':
           $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
         '422':
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: 'The Save of the program''s Edit Order window. Taking `DatePlaced` away takes `UserNum` away too. Written,
+        in this order: with `MarkItemsReceived`, `DateReceived` on the items that have none; the order; when it is placed
+        now, an entry in the security log (`SupplyPurchases`) with the date, the amount, the shipping and the supplier. **It
+        moves no stock:** only `receiveSupplies` does. A stop leaves items marked and the order not saved, or no entry; the
+        same request with the same `Idempotency-Key` finishes it.'
     delete:
       operationId: deleteSupplyOrder
       summary: Delete a supply order.
       tags:
       - Inventory
       x-since: '1.0'
-      x-permission:
-      - SupplyPurchases
+      x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       responses:
@@ -90992,7 +91572,8 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Deletes the order with its items.
+      description: Deletes the order with its items, the items first, after an entry in the security log (`SupplyPurchases`)
+        with the supplier. What was received stays in stock. A call that stopped part-way is finished by the same call.
     parameters:
     - name: SupplyOrderNum
       in: path
@@ -91001,6 +91582,64 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /supplyorders/{SupplyOrderNum}/AddItems:
+    post:
+      operationId: addSupplyOrderItems
+      summary: Add supplies to an order.
+      tags:
+      - Inventory
+      x-since: '1.0'
+      x-permission: []
+      description: 'One item for each supply, quantity 1 at the supply''s price; a supply that is on the order already is
+        passed over. Then the order''s total. A stop leaves some not added: the same request adds the rest.'
+      parameters:
+      - name: SupplyOrderNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - SupplyNums
+              properties:
+                SupplyNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  uniqueItems: true
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplyOrder'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /supplyproccodes:
     get:
       operationId: listSupplyProcCodes
@@ -91079,6 +91718,76 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: `replaceSupplyProcCodes` saves the materials of a code together. It stays
+        in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
+  /supplyproccodes/ReplaceForCode:
+    post:
+      operationId: replaceSupplyProcCodes
+      summary: Save the default materials of a procedure code.
+      tags:
+      - Inventory
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'The whole list of one code, in its order; an empty one takes them all away, so `Items` is always sent.
+        Each supply exists and comes once, with a quantity above 0 (422). The new rows are written before the old ones are
+        deleted: a stop leaves rows twice, never a code without its materials, and the same request with the same `Idempotency-Key`
+        finishes it.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - CodeNum
+              - Items
+              properties:
+                CodeNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                Items:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    required:
+                    - SupplyNum
+                    - Quantity
+                    properties:
+                      SupplyNum:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                      Quantity:
+                        type: number
+                        exclusiveMinimum: 0
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplyProcCodesSaved'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /supplyproccodes/{SupplyProcCodeNum}:
     get:
       operationId: getSupplyProcCode
@@ -91145,6 +91854,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: `replaceSupplyProcCodes` saves the materials of a code together. It stays
+        in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteSupplyProcCode
       summary: Delete a procedure code material.
@@ -91170,6 +91883,10 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: `replaceSupplyProcCodes` saves the materials of a code together. It stays
+        in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: SupplyProcCodeNum
       in: path
@@ -91224,12 +91941,57 @@ paths:
       tags:
       - Inventory
       x-since: '1.0'
-      x-permission:
-      - InventoryAdjust
-      - ChartModule
-      description: Deducts the listed materials with use ledger rows (by lot first-in first-out where a lot is not given),
-        and removes the procedures from the awaiting list. An implant tracked by lot needs its lot, or a reason (422 otherwise).
-        Lines may be empty to confirm that nothing was used. Emits `supplyledger.created` and `supplyprocpending.deleted`.
+      x-permission: []
+      description: 'The OK of the program''s Materials Used window, and its No Materials: `Lines` says what each procedure
+        used **in the end**, not what to add. The server writes only the difference from what the procedure holds in the ledger,
+        one call at a time for a procedure and for a supply. So confirming twice, on two computers at the same
+
+        moment, or again after a stop, never takes twice. A procedure without a line used nothing.
+
+
+        **Permission.** None for procedures on the list; `ProcCompleteEditMisc`, by the procedure''s date, for one that is
+        not on it, whose materials were confirmed before.
+
+
+        **The lot of a line** is one of these: `SupplyLotNum`; `LotNumber`, as on the package, which is found or made when
+        it is confirmed and not before; or neither, and then `Lot`. `Auto` keeps what the procedure holds in the lots it was
+        taken from, and takes more from the lot that expires first (dated lots, then those without a date,
+
+        then stock without a lot); of less, it gives back stock without a lot first, then the lot that expires last. `None`
+        is stock without a lot.
+
+
+        **Checked, in this order,** all before the first write:
+
+        - Inventory tracking is on (409 `tracking_off`), and each line''s procedure is in `ProcNums` (400). A procedure that
+        is not complete, or gone, is passed over and named in `ProcNumsSkipped`.
+
+        - The permission. The supplies exist; a lot is one of its supply (422); no quantity is above 9999 (422): that is a
+        barcode read into the wrong box.
+
+        - An implant that is taken now without a lot needs `ReasonImplantWithoutLot` (422 `implant_lot_required`, "The lot
+        number of an implant is recorded with the procedure. Please enter the lot number from the package of <supply>.").
+
+        - Lots named that hold less than is taken from them are asked about (409 `question`, `lot_short`). For one entered
+        by its number, the supply''s stock without a lot counts too.
+
+
+        **Written, in this order:** new lots; for a supply tracked by lot whose lot holds less, two adjustments that move
+        what is missing from the stock without a lot, as far as there is some; the `Use` rows at the supply''s price and the
+        `Restore` rows at the cost it was used at; the quantities on hand. Then the statuses are read again: a procedure reopened
+
+        meanwhile gets back what this call took, and is named in `ProcNumsSkipped`. The procedures leave the list last, so
+        one of a call that stopped is still on it. Then the security log (`InventoryAdjust`): the implants without a lot with
+        the reason, and what was moved into a lot.
+
+        *A stop* leaves some of the materials taken; the same request takes only what is missing.
+
+
+        Emits
+
+        `supplyledger.created` and `supplyprocpending.deleted`.
+
+        '
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -91274,19 +92036,44 @@ paths:
                         - 'null'
                         format: int64
                         minimum: 1
+                      LotNumber:
+                        type: string
+                        maxLength: 255
+                        description: 'Instead of `SupplyLotNum`: the number on the package.'
+                      DateExpiry:
+                        type:
+                        - string
+                        - 'null'
+                        format: date
+                        description: With `LotNumber`, for a lot that is new.
+                      Lot:
+                        type: string
+                        enum:
+                        - Auto
+                        - None
+                        default: Auto
+                        description: 'Without a lot named: the server chooses, or stock without a lot.'
                       Quantity:
                         type: number
                         exclusiveMinimum: 0
                 ReasonImplantWithoutLot:
                   type: string
                   maxLength: 255
+                Answers:
+                  type: object
+                  additionalProperties:
+                    type: string
+                    enum:
+                    - 'Yes'
+                    - 'No'
+                  description: 'The question answered: `lot_short`.'
       responses:
         '200':
           description: The result.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SupplyLedgerList'
+                $ref: '#/components/schemas/SupplyMaterialsConfirmed'
         '400':
           $ref: common.yaml#/components/responses/BadRequest
         '401':
@@ -91383,8 +92170,7 @@ paths:
       tags:
       - Inventory
       x-since: '1.0'
-      x-permission:
-      - SupplyPurchases
+      x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -91417,7 +92203,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: At most one per supply (409).
+      description: '**Deprecated** and never served: `saveSupply` saves the settings with their supply. It stays in `v1` because
+        `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
   /supplysettings/{SupplySettingNum}:
     get:
       operationId: getSupplySetting
@@ -91450,8 +92239,7 @@ paths:
       tags:
       - Inventory
       x-since: '1.0'
-      x-permission:
-      - SupplyPurchases
+      x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
@@ -91484,14 +92272,17 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: `saveSupply` saves the settings with their supply. It stays in `v1` because
+        `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteSupplySetting
       summary: Delete a supply tracking settings.
       tags:
       - Inventory
       x-since: '1.0'
-      x-permission:
-      - SupplyPurchases
+      x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       responses:
@@ -91509,6 +92300,10 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: `saveSupply` saves the settings with their supply, and they go with it.
+        It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: SupplySettingNum
       in: path
@@ -153410,7 +154205,8 @@ components:
       x-core: true
     Supplier:
       type: object
-      description: A company the practice buys supplies from. The sign-in kept for the supplier's website is never returned.
+      description: A company the practice buys supplies from. The sign-in kept for the supplier's website is saved with the
+        supplier. Its user name is answered by `getSupplierSignIn` alone, and the password never.
       x-table: supplier
       properties:
         SupplierNum:
@@ -153435,6 +154231,22 @@ components:
       x-excluded-fields:
       - Password
       - UserName
+    SupplierChange:
+      allOf:
+      - $ref: '#/components/schemas/SupplierUpdate'
+      - type: object
+        properties:
+          UserName:
+            type: string
+            maxLength: 255
+            writeOnly: true
+            description: The user name for its website.
+          Password:
+            type: string
+            maxLength: 255
+            writeOnly: true
+            description: The password for its website.
+      x-core: true
     SupplierCreate:
       type: object
       description: Fields for a new Supplier.
@@ -153461,6 +154273,33 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    SupplierNew:
+      allOf:
+      - $ref: '#/components/schemas/SupplierCreate'
+      - type: object
+        properties:
+          UserName:
+            type: string
+            maxLength: 255
+            writeOnly: true
+            description: The user name for its website.
+          Password:
+            type: string
+            maxLength: 255
+            writeOnly: true
+            description: The password for its website.
+      x-core: true
+    SupplierSignIn:
+      type: object
+      required:
+      - UserName
+      - HasPassword
+      properties:
+        UserName:
+          type: string
+        HasPassword:
+          type: boolean
+      x-core: true
     SupplierUpdate:
       type: object
       description: The Supplier fields to change; fields left out keep their value.
@@ -153507,7 +154346,8 @@ components:
         ItemOrder: &id3135
           type: integer
           format: int32
-          description: The zero-based order of this supply within it's category. Hidden supplies can be included in this order
+          description: Its place in the category, from 0, hidden supplies among the others. The server keeps the places without
+            gaps at every write.
         LevelDesired: &id3136
           type: number
           description: Aka Stock Level. The level that a fresh order should bring item back up to. Can include fractions.
@@ -153550,7 +154390,8 @@ components:
     SupplyCount:
       type: object
       description: One stock count. At most one count is open or posting at a time; its lines are saved as they are counted,
-        so nothing is lost when a window closes. Posting adjusts stock to the counted quantities.
+        so nothing is lost when a window closes, and any user goes on with it. The first line starts it (`saveSupplyCountLine`).
+        Posting adjusts stock to the counted quantities. A closed count stays, with its lines.
       x-table: supplycount
       properties:
         SupplyCountNum:
@@ -153609,7 +154450,8 @@ components:
     SupplyCountLine:
       type: object
       description: 'One counted line of a stock count: a supply and lot, the quantity the program had when it was counted
-        and the counted quantity. A supply and lot counted again replaces its line.'
+        and the counted quantity. A supply and lot counted again replaces its line. The lot number and the expiry date of
+        a lot the practice has are those of the lot.'
       x-table: supplycountline
       properties:
         SupplyCountLineNum:
@@ -153783,7 +154625,8 @@ components:
       type: object
       description: 'One movement of stock of one supply (and lot): a signed quantity, its type, the user and time, and the
         procedure, order item, count line or dispensing it belongs to. Rows are never edited or deleted; they are added by
-        `Adjust`, `Receive`, confirming or restoring materials, posting counts and dispensing.'
+        `Adjust`, `Receive`, confirming or restoring materials, posting counts and dispensing. What a procedure holds of a
+        supply and lot is minus the sum of its `Use` and `Restore` rows.'
       x-table: supplyledger
       properties:
         SupplyLedgerNum:
@@ -153960,7 +154803,8 @@ components:
     SupplyLot:
       type: object
       description: 'One lot of a supply tracked by lot: lot number, expiry date and quantity on hand (the sum of the lot''s
-        ledger rows). Created when a lot is received or counted.'
+        ledger rows). Created when a lot is received or counted, or when its number is entered with the materials of a procedure.
+        Lots are used in the order of their expiry date, then those without one, then stock without a lot.'
       x-table: supplylot
       properties:
         SupplyLotNum:
@@ -154033,6 +154877,20 @@ components:
       properties:
         LotNumber: *id3157
         DateExpiry: *id3158
+    SupplyMaterialsConfirmed:
+      allOf:
+      - $ref: '#/components/schemas/SupplyLedgerList'
+      - type: object
+        required:
+        - ProcNumsSkipped
+        properties:
+          ProcNumsSkipped:
+            type: array
+            items:
+              type: integer
+              format: int64
+            description: 'Procedures that were not complete: nothing was taken for them.'
+      x-core: true
     SupplyNeeded:
       type: object
       description: A supply someone typed in as needed, in free text, for whoever places orders.
@@ -154083,7 +154941,9 @@ components:
         DateAdded: *id3160
     SupplyOrder:
       type: object
-      description: One order to one supplier, with its items in `supplyorderitems`. `AmountTotal` is the sum of the items.
+      description: One order to one supplier, with its items in `supplyorderitems`. `AmountTotal` is set to the sum of the
+        items whenever one of them changes. `DatePlaced` `null` is an order that is not placed yet; the program keeps a date
+        after the year 2200 for it, which is read so and written so.
       x-table: supplyorder
       properties:
         SupplyOrderNum:
@@ -154104,16 +154964,13 @@ components:
           - string
           - 'null'
           format: date
-          description: A date greater than 2200 (eg 2500), is considered a max date. A max date is used for an order that
-            was started but has not yet been placed. This puts it at the end of the list where it belongs, but it will display
-            as blank. Only one unplaced order is allowed per supplier
+          description: '`null` while the order is not placed.'
         Note: &id3163
           type: string
         AmountTotal:
           type: number
           x-money: true
-          description: The sum of all the amounts of each item on the order. If any of the item prices are zero, then it won't
-            auto calculate this total. This will allow the user to manually put in the total without having it get deleted
+          description: The sum of the items, or a total typed over it (`updateSupplyOrder`) until an item changes.
           readOnly: true
         UserNum: &id3164
           type:
@@ -154121,7 +154978,7 @@ components:
           - 'null'
           format: int64
           x-references: userod.UserNum
-          description: FK to userod.UserNum. User that placed the order, is editable
+          description: Who placed it; nobody while it is not placed.
         ShippingCharge: &id3165
           type: number
           x-money: true
@@ -154131,9 +154988,23 @@ components:
           - string
           - 'null'
           format: date
-          description: The date the order was received. If the SupplyOrder existed before updating to version 19.4, then this
-            value will be set to the date the office updated to 19.4
+          description: When it was received; `null` before. It moves no stock.
       x-key: SupplyOrderNum
+    SupplyOrderChange:
+      allOf:
+      - $ref: '#/components/schemas/SupplyOrderUpdate'
+      - type: object
+        properties:
+          AmountTotal:
+            type: number
+            x-money: true
+            description: A total typed over the sum of the items; it stays until an item changes.
+          MarkItemsReceived:
+            type: boolean
+            default: false
+            description: 'With a `DateReceived`: the items that have none get it too. The client asks the user when it enters
+              the date and some items have none.'
+      x-core: true
     SupplyOrderCreate:
       type: object
       description: Fields for a new SupplyOrder.
@@ -154249,6 +155120,17 @@ components:
         UserNum: *id3164
         ShippingCharge: *id3165
         DateReceived: *id3166
+    SupplyOrdersCreated:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplyOrder'
+          description: The orders made.
+      x-core: true
     SupplyProcCode:
       type: object
       description: 'A default material of a procedure code: the supply and the quantity a procedure with the code usually
@@ -154318,10 +155200,33 @@ components:
         SupplyNum: *id3173
         Quantity: *id3174
         ItemOrder: *id3175
+    SupplyProcCodesSaved:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplyProcCode'
+          description: The materials of the code, in order.
+      x-core: true
     SupplyProcPending:
       type: object
-      description: A procedure completed while inventory tracking was on, whose code has default materials not yet confirmed.
-        Completing a procedure never deducts stock by itself; confirming its materials does.
+      description: 'A procedure completed while inventory tracking was on, whose code has default materials not yet
+
+        confirmed. Completing a procedure never deducts stock by itself; confirming its materials does.
+
+
+        **Who writes what, so that nothing is taken twice.** Every operation that completes procedures (`completeAppointment`,
+        `createProcedures`, `changeProcedureStatuses` and the others, and the server''s own jobs) puts them on this list and
+        answers which it completed; the client then opens the materials of those that are on it. A
+
+        procedure is put on the list only by the call that changed its status, or when it holds no materials: a completion
+        that is sent again after the materials were confirmed never asks for them again. Only `confirmSupplyMaterials` takes
+        from stock. A procedure that is reopened, invalidated or deleted
+
+        gets back exactly what it still holds, with tracking off too, and leaves the list.'
       x-table: supplyprocpending
       properties:
         SupplyProcPendingNum:
@@ -154388,11 +155293,62 @@ components:
         ProcNum: *id3176
         PatNum: *id3177
         UserNum: *id3178
+    SupplySave:
+      allOf:
+      - $ref: '#/components/schemas/SupplyUpdate'
+      - type: object
+        properties:
+          SupplyNum:
+            type: integer
+            format: int64
+            minimum: 1
+            description: A stored supply, with `If-Match`; left out, a new one.
+          LevelOnHand:
+            type: number
+            description: What is on hand. On a new supply its opening stock.
+          Settings:
+            $ref: '#/components/schemas/SupplySaveSettings'
+          InsertBefore:
+            type:
+            - integer
+            - 'null'
+            format: int64
+            minimum: 1
+            description: 'For a new supply: the one it comes before; left out, last.'
+      x-core: true
+    SupplySaveSettings:
+      type: object
+      description: Fields left out stay as they are.
+      properties:
+        ReorderLevel:
+          type: number
+          minimum: 0
+          description: The low-stock alert is raised at or below it; 0 for none.
+        IsLotTracked:
+          type: boolean
+        IsImplant:
+          type: boolean
+          description: Makes it tracked by lot too.
+      x-core: true
+    SupplySaved:
+      type: object
+      required:
+      - Supply
+      - Settings
+      properties:
+        Supply:
+          $ref: '#/components/schemas/Supply'
+        Settings:
+          anyOf:
+          - $ref: '#/components/schemas/SupplySetting'
+          - type: 'null'
+          description: '`null` while all have their defaults.'
+      x-core: true
     SupplySetting:
       type: object
-      description: 'The inventory tracking settings of one supply: the reorder level that raises a low-stock alert (null:
-        no alert), whether it is tracked by lot, and whether it is an implant (whose lot must be recorded when used). A supply
-        without a row has the defaults.'
+      description: 'The inventory tracking settings of one supply: the reorder level that raises a low-stock alert (0: no
+        alert), whether it is tracked by lot, and whether it is an implant (whose lot must be recorded when used). A supply
+        without a row has the defaults. They are saved with their supply (`saveSupply`).'
       x-table: supplysetting
       properties:
         SupplySettingNum:
@@ -154453,6 +155409,30 @@ components:
         ReorderLevel: *id3180
         IsLotTracked: *id3181
         IsImplant: *id3182
+    SupplyStockRepaired:
+      type: object
+      required:
+      - ProcNums
+      - CountAwaiting
+      - CountSupplies
+      - CountLots
+      properties:
+        ProcNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: Procedures no longer complete whose materials were put back.
+        CountAwaiting:
+          type: integer
+          description: Procedures taken off the list of those awaiting materials.
+        CountSupplies:
+          type: integer
+          description: Supplies whose quantity on hand changed.
+        CountLots:
+          type: integer
+          description: Lots whose quantity on hand changed.
+      x-core: true
     SupplyUpdate:
       type: object
       description: The Supply fields to change; fields left out keep their value.

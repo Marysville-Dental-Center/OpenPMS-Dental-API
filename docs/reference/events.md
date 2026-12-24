@@ -606,29 +606,29 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `supply.created` | `/supplies` | A supply was created. | any signed-in user |
 | `supply.updated` | `/supplies` | A supply was updated. | any signed-in user |
 | `supply.deleted` | `/supplies` | A supply was deleted. | any signed-in user |
-| `supplyledger.created` | `/supplies` | A stock movement was recorded for a supply. | any signed-in user |
+| `supplyledger.created` | `/supplies` | Set a supply's quantity on hand while tracking is off. | any signed-in user |
 | `supplysetting.created` | `/supplysettings` | A supply tracking settings was created. | any signed-in user |
 | `supplysetting.updated` | `/supplysettings` | A supply tracking settings was updated. | any signed-in user |
 | `supplysetting.deleted` | `/supplysettings` | A supply tracking settings was deleted. | any signed-in user |
-| `supplylot.updated` | `/supplylots` | A supply lot was updated. | `SupplyPurchases`, `InventoryAdjust` |
-| `supplycount.created` | `/supplycounts` | A stock count was created. | `InventoryAdjust` |
-| `supplycount.updated` | `/supplycounts` | A stock count was updated. | `InventoryAdjust` |
-| `supplycountline.created` | `/supplycountlines` | A stock count line was created. | `InventoryAdjust` |
-| `supplycountline.updated` | `/supplycountlines` | A stock count line was updated. | `InventoryAdjust` |
-| `supplycountline.deleted` | `/supplycountlines` | A stock count line was deleted. | `InventoryAdjust` |
+| `supplylot.updated` | `/supplylots` | A supply lot was updated. | any signed-in user |
+| `supplycount.created` | `/supplycounts` | A stock count was created. | any signed-in user |
+| `supplycount.updated` | `/supplycounts` | A stock count was updated. | any signed-in user |
+| `supplycountline.created` | `/supplycountlines` | A stock count line was created. | any signed-in user |
+| `supplycountline.updated` | `/supplycountlines` | A stock count line was updated. | any signed-in user |
+| `supplycountline.deleted` | `/supplycountlines` | A stock count line was deleted. | any signed-in user |
 | `supplyneeded.created` | `/supplyneededs` | A needed supply was created. | any signed-in user |
 | `supplyneeded.updated` | `/supplyneededs` | A needed supply was updated. | any signed-in user |
 | `supplyneeded.deleted` | `/supplyneededs` | A needed supply was deleted. | any signed-in user |
-| `supplyorder.created` | `/supplyorders` | A supply order was created. | `SupplyPurchases` |
-| `supplyorder.updated` | `/supplyorders` | A supply order was updated. | `SupplyPurchases` |
-| `supplyorder.deleted` | `/supplyorders` | A supply order was deleted. | `SupplyPurchases` |
-| `supplyorderitem.created` | `/supplyorderitems` | A supply order item was created. | `SupplyPurchases` |
-| `supplyorderitem.updated` | `/supplyorderitems` | A supply order item was updated. | `SupplyPurchases` |
-| `supplyorderitem.deleted` | `/supplyorderitems` | A supply order item was deleted. | `SupplyPurchases` |
+| `supplyorder.created` | `/supplyorders` | A supply order was created. | any signed-in user |
+| `supplyorder.updated` | `/supplyorders` | A supply order was updated. | any signed-in user |
+| `supplyorder.deleted` | `/supplyorders` | A supply order was deleted. | any signed-in user |
+| `supplyorderitem.created` | `/supplyorderitems` | A supply order item was created. | any signed-in user |
+| `supplyorderitem.updated` | `/supplyorderitems` | A supply order item was updated. | any signed-in user |
+| `supplyorderitem.deleted` | `/supplyorderitems` | A supply order item was deleted. | any signed-in user |
 | `supplyproccode.created` | `/supplyproccodes` | A procedure code material was created. | any signed-in user |
 | `supplyproccode.updated` | `/supplyproccodes` | A procedure code material was updated. | any signed-in user |
 | `supplyproccode.deleted` | `/supplyproccodes` | A procedure code material was deleted. | any signed-in user |
-| `supplyprocpending.updated` | `/supplyprocpendings` | A procedure awaiting materials was updated. | `InventoryAdjust`, `ChartModule` |
+| `supplyprocpending.updated` | `/supplyprocpendings` | A procedure awaiting materials was updated. | any signed-in user |
 | `maintitem.created` | `/maintitems` | A maintenance item was created. | any signed-in user |
 | `maintitem.updated` | `/maintitems` | A maintenance item was updated. | any signed-in user |
 | `maintitem.deleted` | `/maintitems` | A maintenance item was deleted. | any signed-in user |

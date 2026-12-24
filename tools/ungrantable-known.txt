@@ -25,21 +25,3 @@ listPaymentsTerminals
 # ProcEdit
 createProcGroupItem
 deleteProcMultiVisit
-# SupplyPurchases
-createSupply
-createSupplyOrder
-createSupplyOrderItem
-createSupplySetting
-deleteSupply
-deleteSupplyOrder
-deleteSupplyOrderItem
-deleteSupplySetting
-getSupplyOrder
-getSupplyOrderItem
-listSupplyOrderItems
-listSupplyOrders
-receiveSupplies
-updateSupply
-updateSupplyOrder
-updateSupplyOrderItem
-updateSupplySetting

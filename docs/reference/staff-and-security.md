@@ -316,9 +316,9 @@ request says; one that stopped part-way is finished with the time it had. So nob
 and sends it when the server is back, each employee's oldest first. It **counts as made**, at the time that computer's clock had: `DateTime` becomes both the entered and the displayed time. Nobody has to approve it; the entry in the security log
 says that it waited, and when it was recorded. The checks above hold for its own time, and besides:
 - It is not before the latest time stored on the employee's rows (409 `older_than_last`), and not more than 2 minutes ahead of the server's clock (422 `time_ahead`).
-- `PressedByUserNum` is the user who pressed the button, as the client says; the server cannot verify it. So it gives no right that the signed-in user who sends the punch does not have, with one exception: a user's punch for their own
-  employee is recorded whoever sends it. Any other punch the sender may not make is 403 `timecard_not_own`; the client keeps it until a user who may is signed in there, and `GiveUp` raises the alert for it too. The entry in the security log is made by
-  the sender and names the other user by number.
+- Who may send it follows the table of the resource. With `TimecardSecurityEnabled` off any staff user may punch for anyone, so no punch is refused for who sends it, late or not. With it on, `PressedByUserNum`, the user who pressed the button as the
+  client says, which the server cannot verify, gives no right that the signed-in user who sends the punch does not have, with one exception: a user's punch for their own employee is recorded whoever sends it. Any other needs a sender with `TimecardsEditAll`,
+  else it is 403 `timecard_not_own`; the client keeps it until such a user is signed in there, and `GiveUp` raises the alert for it too. The entry in the security log is made by the sender and names the other user by number.
 
 With two computers in one outage the clock-out can arrive before the clock-in: refused, it is sent again. When it is still refused after some 15 minutes, or is `older_than_last`, the client sends it once more with `GiveUp`: if it cannot be recorded now either, the
 alert `late_punch.<PunchKey>` is raised for those with `TimecardsEditAll`, with the employee, the punch, its time and the reason, and the answer has `IsGivenUp`; a person then corrects the time card. The client keeps the punch until an answer has its rows or `IsGivenUp`.
