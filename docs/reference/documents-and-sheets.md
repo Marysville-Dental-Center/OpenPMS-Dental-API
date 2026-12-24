@@ -2289,6 +2289,8 @@ Operation: `deleteSheetFieldDef` · since 1.0 · permission: `Setup`
 
 **List sheet fields.**
 
+A sheet's fields are in the order of `SheetFieldNum`. A signature box's value is bound to the values of all others in that order, so they are written only together (`saveSheet`).
+
 Operation: `listSheetFields` · since 1.0 · permission: `FamilyModule` or `ChartModule`
 
 | Parameter | In | Type | Notes |
@@ -2312,6 +2314,8 @@ Operation: `listSheetFields` · since 1.0 · permission: `FamilyModule` or `Char
 ### `POST /sheetfields`
 
 **Create a sheet field.**
+
+**Deprecated** and never served: A field is written with its sheet (`saveSheet`): by itself it would leave a signature over other values. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `createSheetField` · since 1.0 · permission: `SheetEdit`
 
@@ -2353,7 +2357,7 @@ Operation: `getSheetField` · since 1.0 · permission: `FamilyModule` or `ChartM
 
 **Update a sheet field: only the fields sent change.**
 
-Input fields, check boxes and output text take a new `FieldValue`. A signature box's value is bound to the other fields' values, so changing a field invalidates signatures already made; signing is the forms part's job.
+**Deprecated** and never served: A field is written with its sheet (`saveSheet`): by itself it would leave a signature over other values. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `updateSheetField` · since 1.0 · permission: `SheetEdit`
 
@@ -2379,6 +2383,8 @@ Request body (`application/json`): [SheetFieldUpdate](#sheetfieldupdate)
 
 **Delete a sheet field.**
 
+**Deprecated** and never served: A field is written with its sheet (`saveSheet`): by itself it would leave a signature over other values. It stays in `v1` because `v1` changes only by addition.
+
 Operation: `deleteSheetField` · since 1.0 · permission: `SheetEdit`
 
 | Parameter | In | Type | Notes |
@@ -2400,7 +2406,7 @@ Operation: `deleteSheetField` · since 1.0 · permission: `SheetEdit`
 
 **List sheets.**
 
-Deleted sheets are left out unless `IsDeleted=true`. A sheet's fields are in `sheetfields`.
+Deleted sheets are left out unless `IsDeleted=true`. A sheet's fields are in `sheetfields`, or with the sheet in `getSheetWhole`.
 
 Operation: `listSheets` · since 1.0 · permission: `FamilyModule` or `ChartModule`
 
@@ -2431,7 +2437,7 @@ Operation: `listSheets` · since 1.0 · permission: `FamilyModule` or `ChartModu
 
 **Create a sheet.**
 
-Records a sheet as given (an import, or a sheet the caller laid out); to make one from a sheet definition, filled from the patient's records, use `FromDef`.
+**Deprecated** and never served: A sheet is written with its fields (`saveSheet`, `createSheets`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `createSheet` · since 1.0 · permission: `SheetEdit`
 
@@ -2447,6 +2453,31 @@ Request body (`application/json`): [SheetCreate](#sheetcreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /sheets/ClearKiosk`
+
+**Take all of a patient's sheets off the shared device's queue.**
+
+When the patient is done, or the device is closed. `ShowInTerminal` becomes 0 for each. Without a queue nothing changes.
+
+Operation: `clearKioskSheets` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -2468,6 +2499,113 @@ Request body (`application/json`): object
 | Response | Meaning |
 |---|---|
 | `200` | The result. (application/json: [SheetWithFields](#sheetwithfields)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /sheets/Log`
+
+**Enter in the security log what was made of a sheet outside of it.**
+
+The API writes the sentence, with the sheet's description and date. A sheet that is made only to be printed is named by `PatNum`, `Description` and `DateTimeSheet` instead of `SheetNum`.
+
+Operation: `logSheetOutput` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /sheets/Save`
+
+**Save a filled sheet with its fields and signatures, in one save.**
+
+`SheetNum` left out makes a new sheet, which any signed-in user may. An existing one needs `SheetEdit`, with its date limit against the date that is stored, unless the layout passes the limit
+(`BypassGlobalLock`), and `If-Match`: the `ETag` of `getSheetWhole` or of the last save. A save that changes nothing writes nothing. Payment plans, statements and treatment plans are no sheets and are not saved here (422 `not_kept`).
+
+**A signed sheet is locked.** A sheet is signed when one of its boxes has a signature, valid or not. What was signed is every value of the sheet, so while a signature stays:
+
+- no value changes, and no field is added or removed: 409 `signed`, unless `ClearSignatures` is true. Then every signature that this save does not make anew is removed together with the first changed value, which is entered in the
+  security log. `ClearSignatures` without a changed value removes nothing;
+- a signature is not replaced or cleared either without `ClearSignatures`. A box that is still empty can always be signed: the others stay valid;
+- nothing else about the fields that would give the values another meaning is written: see `Fields`;
+- the date, description, note, submitted date, place in the queue, patient, text size and a restore can change. They are not part of what was signed.
+
+With `InKiosk` a signed sheet cannot be unlocked at all.
+
+**Fields.** `Fields` is the whole list, or it is left out and no field changes. A field with its `SheetFieldNum` is that field, one without is new; what a field does not send stays, so its number alone is enough. Only a `Drawing` and a
+`PatImage` can be left out, and are deleted then; 422 `fields_missing` for any other, and nothing is written. Of an existing field `FieldValue`, the font and the place can change; of a `PatImage` also `FieldName`. The rest is as it was
+when the sheet was made (422 `field_fixed`): a layout is changed in its definition, and what makes a field required, restricted to providers or part of a group is not lifted while filling. The text of a locked field (`IsLocked`) stays (422 `field_locked`),
+but for an auto note put in where the value named one. While a signature stays, a sent place is left aside: a client works it out again from the text. Parameters come first in a new sheet and never change. A `PatImage` that is new or changed names a document or a mount of this patient (422 `other_patient_image`).
+
+**Signatures** are given with their box (`Signature`), and are made last: over the values as they are stored, in the order of `SheetFieldNum`. A signature stays valid as long as those do. So the API stores a text as it was sent, with its line ends and
+spaces, updates existing fields in place and never writes them anew, and gives new ones their numbers in the order sent. 422 `not_storable` for a text the practice's database cannot hold as it is, before anything is written.
+A box restricted to providers needs a signer who is linked to one (403 `providers_only`); an electronic signature needs a box that allows it (422 `no_digital_signature`). After a change of user at a box `Openpms-Signer` has that person; with more than one, each
+box names its own in `SignerUserNum`. `UserSigned` keeps that person when they are a provider, and the security log says who signed. The box's own `FieldValue`, `DateTimeSig` and `UserSigned` are not taken from the request.
+
+**Required fields** are checked (422 `field_required`, with the field) unless `RequiredSkipped`: a box's signature, a text, a check box, one of a group. In a patient form `State` has two letters or none (422 `state_invalid`), checked always except with `ToKiosk`.
+
+**A letter kept as a PDF.** A referral letter with a chart or a table of procedures cannot be opened again as a sheet: the client files its PDF first (`createDocument`) and makes the sheet with its `DocNum` and its parameters only. Such a sheet takes no fields later (409 `kept_as_document`).
+
+**When it stops part-way:** an existing sheet loses its signatures before the first value changes, so it can be left unsigned, but never with a signature over other values; send it again after reading it. A new sheet shows only when it is complete.
+
+Entered in the security log (`SheetEdit`), once for a save that changed something; a change of patient in both charts. The copy of the sheet in Images is the client's (`createDocument`).
+
+Operation: `saveSheet` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Signer` | header | string | As the shared header of that name, for one person or more: `Bearer <access token>` of each, at most 10, separated by commas. Rows that name nobody are the first one's; the signed-in user needs no place here. |
+| `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
+
+Request body (`application/json`): [SheetSave](#sheetsave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The sheet as stored. (application/json: [SheetWhole](#sheetwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /sheets/SaveNew`
+
+**Save several new sheets, unopened.**
+
+For forms sent to a shared device and for letters to many patients. Each is saved as `saveSheet` saves a new one, but nothing is required yet and nothing is signed. A sheet is saved whole or not at all, and the answer has them in the order sent; the same request again (`Idempotency-Key`) goes on after the last one that was saved. Everything is checked before the first is written. Each is entered in the security log.
+
+Operation: `createSheets` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -2498,7 +2636,7 @@ Operation: `getSheet` · since 1.0 · permission: `FamilyModule` or `ChartModule
 
 **Update a sheet: only the fields sent change.**
 
-Changes the sheet's own fields. Sheets the practice treats as locked by date need `SheetEdit` within its limit.
+**Deprecated** and never served: A sheet is written with its fields (`saveSheet`), which keeps or clears its signatures. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `updateSheet` · since 1.0 · permission: `SheetEdit`
 
@@ -2524,9 +2662,9 @@ Request body (`application/json`): [SheetUpdate](#sheetupdate)
 
 **Delete a sheet.**
 
-Marks the sheet deleted (`IsDeleted`) and takes it off the shared device's queue; the row is kept.
+Marks the sheet deleted (`IsDeleted`), signed or not; the row and its fields are kept, and `saveSheet` can restore it. It leaves the shared device's queue, and those of the patient behind it move up. The screening made from a screening sheet is deleted with it. Needs `SheetDelete` with its date limit against `DateTimeSheet`, unless the layout passes the limit (`BypassGlobalLock`); a sheet without a patient needs no permission. The document of a letter kept as a PDF (`DocNum`) stays until `deleteDocument`. Entered in the security log of the patient it is stored under.
 
-Operation: `deleteSheet` · since 1.0 · permission: `SheetDelete`
+Operation: `deleteSheet` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2541,6 +2679,27 @@ Operation: `deleteSheet` · since 1.0 · permission: `SheetDelete`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /sheets/{SheetNum}/Whole`
+
+**Get one sheet with its fields and the state of its signatures.**
+
+The `ETag` is what `saveSheet` takes.
+
+Operation: `getSheetWhole` · since 1.0 · permission: `FamilyModule` or `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `SheetNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [SheetWhole](#sheetwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ## Schemas
@@ -3996,6 +4155,44 @@ The SheetField fields to change; fields left out keep their value.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### SheetSave
+
+| Field | Type | Notes |
+|---|---|---|
+| `SheetNum` | integer (int64), or null | Left out or `null`: a new sheet. |
+| `Sheet` | [SheetUpdate](#sheetupdate) | **required** · What is left out stays. Of an existing sheet the date, description, note, patient, submitted date, `ShowInTerminal`, the font and `IsDeleted` (`false` restores it; `deleteSheet` deletes) can change; the rest is as it was when the sheet was made (422 `sheet_fixed`). `DateTSheetEdited` is the server's. A new patient form, medical history or consent that is saved with a signature and without `DateTimeSubmitted` counts as submitted now. |
+| `Fields` | array of [SheetFieldSave](#sheetfieldsave) | Required for a new sheet. |
+| `ClearSignatures` | boolean | The person unlocked the signed sheet and knows that its signatures go when a value changes. |
+| `RequiredSkipped` | boolean | The sheet is saved to be printed, sent by e-mail, made a PDF or sent to a shared device, although something required may be missing. |
+| `ToKiosk` | boolean | Put it at the end of the patient's queue for a shared device: `ShowInTerminal` becomes the next number, at most 255. Not for a letter kept as a PDF (409 `kept_as_document`). |
+| `InKiosk` | boolean | The patient fills it on a shared device, where a staff member is signed in. `ClearSignatures` is refused then (409 `signed`), and so are an electronic signature and another signer (422 `not_in_kiosk`). |
+
+### SheetFieldSave
+
+All of: [SheetFieldUpdate](#sheetfieldupdate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SheetFieldNum` | integer (int64), or null | Left out or `null`: a new field. |
+| `FieldType` | [SheetFieldType](enums.md#sheetfieldtype) | Required for a new field; never changes. |
+| `Signature` | [FormBoxSignature](#formboxsignature) |  |
+
+### FormBoxSignature
+
+What was done in one signature box; left out, its signature stays. One of `Strokes`, `Digital`, `Device` and `Clear`. The API binds strokes and electronic signatures to the form's values itself, the way the program verifies them.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Strokes` | [TreatPlanStrokes](#treatplanstrokes) |  |
+| `BoxWidth` | number | Width of the box the strokes were drawn in. |
+| `BoxHeight` | number |  |
+| `Digital` | boolean | An electronic signature of who signs: the server writes who and when. |
+| `DigitalAt` | string (date-time) | With `Digital`, when the button was pressed, as the client shows it: at most a day back and two minutes ahead of the server's clock. The time of the save when left out. |
+| `Device` | object | A signature pad's own encrypted text, which the server cannot open. |
+| `SignerUserNum` | integer (int64), or null | Who signs, when `Openpms-Signer` has more than one person: one of them or the signed-in user (400 `not_a_signer`). The first person of the header when left out. |
+| `SignerByDomain` | boolean | The other person signed in with a domain account; the security log says so. |
+| `Clear` | boolean |  |
+
 ### SheetUpdate
 
 The Sheet fields to change; fields left out keep their value.
@@ -4024,6 +4221,22 @@ The Sheet fields to change; fields left out keep their value.
 | `RevID` | integer (int32) | Revision ID. Used to determine in conjunction with PrefillMode for eClipboard to determine whether to show a patient a new form or have them update their last filled out form. Must match up with SheetDef RevID to show a previously filled out form |
 | `WebFormSheetID` | integer (int64), or null | refers to `webforms_sheet.SheetID` · Only set when this sheet was created from a Web Form. FK to webforms_sheet.SheetID within the Web Forms server. Used to determine if this particular Web Form has been retrieved before in order to avoid creating duplicate sheet entries for a single Web Form |
 | `DateTimeSubmitted` | string (date-time), or null | Added in Open Dental 25.4: when the patient submitted the sheet. MinValue when it was not submitted |
+
+### SheetWhole
+
+| Field | Type | Notes |
+|---|---|---|
+| `Sheet` | [Sheet](#sheet) | **required** |
+| `Fields` | array of [SheetField](#sheetfield) | **required** · In the order of `SheetFieldNum`, parameters among them. |
+| `Signatures` | array of [SheetSignatureState](#sheetsignaturestate) | **required** · One for each signature box. |
+
+### SheetSignatureState
+
+| Field | Type | Notes |
+|---|---|---|
+| `SheetFieldNum` | integer (int64) | **required** |
+| `IsSigned` | boolean | **required** |
+| `Valid` | boolean, or null | **required** · Whether it is still bound to the values as they are stored. `null` for an empty box, and for a signature pad's, which only the client can open. |
 
 ### SheetWithFields
 

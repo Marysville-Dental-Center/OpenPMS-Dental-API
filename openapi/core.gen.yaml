@@ -80655,6 +80655,8 @@ paths:
           $ref: common.yaml#/components/responses/BadRequest
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: A sheet's fields are in the order of `SheetFieldNum`. A signature box's value is bound to the values of
+        all others in that order, so they are written only together (`saveSheet`).
     post:
       operationId: createSheetField
       summary: Create a sheet field.
@@ -80695,6 +80697,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: A field is written with its sheet (`saveSheet`): by itself it would leave
+        a signature over other values. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
   /sheetfields/{SheetFieldNum}:
     get:
       operationId: getSheetField
@@ -80761,8 +80767,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Input fields, check boxes and output text take a new `FieldValue`. A signature box's value is bound to
-        the other fields' values, so changing a field invalidates signatures already made; signing is the forms part's job.
+      description: '**Deprecated** and never served: A field is written with its sheet (`saveSheet`): by itself it would leave
+        a signature over other values. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteSheetField
       summary: Delete a sheet field.
@@ -80788,6 +80796,10 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: A field is written with its sheet (`saveSheet`): by itself it would leave
+        a signature over other values. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: SheetFieldNum
       in: path
@@ -80871,7 +80883,8 @@ paths:
           $ref: common.yaml#/components/responses/BadRequest
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Deleted sheets are left out unless `IsDeleted=true`. A sheet's fields are in `sheetfields`.
+      description: Deleted sheets are left out unless `IsDeleted=true`. A sheet's fields are in `sheetfields`, or with the
+        sheet in `getSheetWhole`.
     post:
       operationId: createSheet
       summary: Create a sheet.
@@ -80912,8 +80925,52 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Records a sheet as given (an import, or a sheet the caller laid out); to make one from a sheet definition,
-        filled from the patient's records, use `FromDef`.
+      description: '**Deprecated** and never served: A sheet is written with its fields (`saveSheet`, `createSheets`). It
+        stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
+  /sheets/ClearKiosk:
+    post:
+      operationId: clearKioskSheets
+      summary: Take all of a patient's sheets off the shared device's queue.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission: []
+      description: When the patient is done, or the device is closed. `ShowInTerminal` becomes 0 for each. Without a queue
+        nothing changes.
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /sheets/FromDef:
     post:
       operationId: createSheetFromDef
@@ -80963,6 +81020,242 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SheetWithFields'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /sheets/Log:
+    post:
+      operationId: logSheetOutput
+      summary: Enter in the security log what was made of a sheet outside of it.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission: []
+      description: The API writes the sentence, with the sheet's description and date. A sheet that is made only to be printed
+        is named by `PatNum`, `Description` and `DateTimeSheet` instead of `SheetNum`.
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Kind
+              properties:
+                Kind:
+                  type: string
+                  enum:
+                  - PdfCreated
+                  - KioskCopyFailed
+                  description: '- `PdfCreated`: a PDF was made and opened.
+
+                    - `KioskCopyFailed`: the copy for Images could not be saved at the shared device, where nobody of the
+                    staff sees it.
+
+                    '
+                SheetNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 1
+                PatNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 1
+                Description:
+                  type: string
+                  maxLength: 255
+                DateTimeSheet:
+                  type: string
+                  format: date-time
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /sheets/Save:
+    post:
+      operationId: saveSheet
+      summary: Save a filled sheet with its fields and signatures, in one save.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission: []
+      description: "`SheetNum` left out makes a new sheet, which any signed-in user may. An existing one needs `SheetEdit`,\
+        \ with its date limit against the date that is stored, unless the layout passes the limit\n(`BypassGlobalLock`), and\
+        \ `If-Match`: the `ETag` of `getSheetWhole` or of the last save. A save that changes nothing writes nothing. Payment\
+        \ plans, statements and treatment plans are no sheets and are not saved here (422 `not_kept`).\n\n**A signed sheet\
+        \ is locked.** A sheet is signed when one of its boxes has a signature, valid or not. What was signed is every value\
+        \ of the sheet, so while a signature stays:\n\n- no value changes, and no field is added or removed: 409 `signed`,\
+        \ unless `ClearSignatures` is true. Then every signature that this save does not make anew is removed together with\
+        \ the first changed value, which is entered in the\n  security log. `ClearSignatures` without a changed value removes\
+        \ nothing;\n- a signature is not replaced or cleared either without `ClearSignatures`. A box that is still empty can\
+        \ always be signed: the others stay valid;\n- nothing else about the fields that would give the values another meaning\
+        \ is written: see `Fields`;\n- the date, description, note, submitted date, place in the queue, patient, text size\
+        \ and a restore can change. They are not part of what was signed.\n\nWith `InKiosk` a signed sheet cannot be unlocked\
+        \ at all.\n\n**Fields.** `Fields` is the whole list, or it is left out and no field changes. A field with its `SheetFieldNum`\
+        \ is that field, one without is new; what a field does not send stays, so its number alone is enough. Only a `Drawing`\
+        \ and a\n`PatImage` can be left out, and are deleted then; 422 `fields_missing` for any other, and nothing is written.\
+        \ Of an existing field `FieldValue`, the font and the place can change; of a `PatImage` also `FieldName`. The rest\
+        \ is as it was\nwhen the sheet was made (422 `field_fixed`): a layout is changed in its definition, and what makes\
+        \ a field required, restricted to providers or part of a group is not lifted while filling. The text of a locked field\
+        \ (`IsLocked`) stays (422 `field_locked`),\nbut for an auto note put in where the value named one. While a signature\
+        \ stays, a sent place is left aside: a client works it out again from the text. Parameters come first in a new sheet\
+        \ and never change. A `PatImage` that is new or changed names a document or a mount of this patient (422 `other_patient_image`).\n\
+        \n**Signatures** are given with their box (`Signature`), and are made last: over the values as they are stored, in\
+        \ the order of `SheetFieldNum`. A signature stays valid as long as those do. So the API stores a text as it was sent,\
+        \ with its line ends and\nspaces, updates existing fields in place and never writes them anew, and gives new ones\
+        \ their numbers in the order sent. 422 `not_storable` for a text the practice's database cannot hold as it is, before\
+        \ anything is written.\nA box restricted to providers needs a signer who is linked to one (403 `providers_only`);\
+        \ an electronic signature needs a box that allows it (422 `no_digital_signature`). After a change of user at a box\
+        \ `Openpms-Signer` has that person; with more than one, each\nbox names its own in `SignerUserNum`. `UserSigned` keeps\
+        \ that person when they are a provider, and the security log says who signed. The box's own `FieldValue`, `DateTimeSig`\
+        \ and `UserSigned` are not taken from the request.\n\n**Required fields** are checked (422 `field_required`, with\
+        \ the field) unless `RequiredSkipped`: a box's signature, a text, a check box, one of a group. In a patient form `State`\
+        \ has two letters or none (422 `state_invalid`), checked always except with `ToKiosk`.\n\n**A letter kept as a PDF.**\
+        \ A referral letter with a chart or a table of procedures cannot be opened again as a sheet: the client files its\
+        \ PDF first (`createDocument`) and makes the sheet with its `DocNum` and its parameters only. Such a sheet takes no\
+        \ fields later (409 `kept_as_document`).\n\n**When it stops part-way:** an existing sheet loses its signatures before\
+        \ the first value changes, so it can be left unsigned, but never with a signature over other values; send it again\
+        \ after reading it. A new sheet shows only when it is complete.\n\nEntered in the security log (`SheetEdit`), once\
+        \ for a save that changed something; a change of patient in both charts. The copy of the sheet in Images is the client's\
+        \ (`createDocument`).\n"
+      x-signer: many
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - name: Openpms-Signer
+        in: header
+        required: false
+        schema:
+          type: string
+        description: 'As the shared header of that name, for one person or more: `Bearer <access token>` of each, at most
+          10, separated by commas. Rows that name nobody are the first one''s; the signed-in user needs no place here.'
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+        description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
+          it has changed since.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SheetSave'
+      responses:
+        '200':
+          description: The sheet as stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SheetWhole'
+          headers:
+            ETag:
+              $ref: common.yaml#/components/headers/ETag
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        '412':
+          $ref: common.yaml#/components/responses/PreconditionFailed
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /sheets/SaveNew:
+    post:
+      operationId: createSheets
+      summary: Save several new sheets, unopened.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission: []
+      description: For forms sent to a shared device and for letters to many patients. Each is saved as `saveSheet` saves
+        a new one, but nothing is required yet and nothing is signed. A sheet is saved whole or not at all, and the answer
+        has them in the order sent; the same request again (`Idempotency-Key`) goes on after the last one that was saved.
+        Everything is checked before the first is written. Each is entered in the security log.
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Sheets
+              properties:
+                Sheets:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: object
+                    required:
+                    - Sheet
+                    - Fields
+                    properties:
+                      Sheet:
+                        $ref: '#/components/schemas/SheetUpdate'
+                      Fields:
+                        type: array
+                        maxItems: 5000
+                        items:
+                          $ref: '#/components/schemas/SheetFieldSave'
+                      ToKiosk:
+                        type: boolean
+                        default: false
+                        description: Put it at the end of the patient's queue for a shared device.
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - SheetNums
+                properties:
+                  SheetNums:
+                    type: array
+                    items:
+                      type: integer
+                      format: int64
         '400':
           $ref: common.yaml#/components/responses/BadRequest
         '401':
@@ -81043,16 +81336,17 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Changes the sheet's own fields. Sheets the practice treats as locked by date need `SheetEdit` within its
-        limit.
+      description: '**Deprecated** and never served: A sheet is written with its fields (`saveSheet`), which keeps or clears
+        its signatures. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteSheet
       summary: Delete a sheet.
       tags:
       - Documents and Sheets
       x-since: '1.0'
-      x-permission:
-      - SheetDelete
+      x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       responses:
@@ -81070,7 +81364,12 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Marks the sheet deleted (`IsDeleted`) and takes it off the shared device's queue; the row is kept.
+      description: Marks the sheet deleted (`IsDeleted`), signed or not; the row and its fields are kept, and `saveSheet`
+        can restore it. It leaves the shared device's queue, and those of the patient behind it move up. The screening made
+        from a screening sheet is deleted with it. Needs `SheetDelete` with its date limit against `DateTimeSheet`, unless
+        the layout passes the limit (`BypassGlobalLock`); a sheet without a patient needs no permission. The document of a
+        letter kept as a PDF (`DocNum`) stays until `deleteDocument`. Entered in the security log of the patient it is stored
+        under.
     parameters:
     - name: SheetNum
       in: path
@@ -81079,6 +81378,45 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /sheets/{SheetNum}/Whole:
+    get:
+      operationId: getSheetWhole
+      summary: Get one sheet with its fields and the state of its signatures.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - FamilyModule
+      - ChartModule
+      description: The `ETag` is what `saveSheet` takes.
+      parameters:
+      - name: SheetNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SheetWhole'
+          headers:
+            ETag:
+              $ref: common.yaml#/components/headers/ETag
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /sigbutdefs:
     get:
       operationId: listSigButDefs
@@ -115634,6 +115972,64 @@ components:
         OrthoChart: 4
         GroupNote: 5
       description: Enum representing where the field def should be hidden.
+    FormBoxSignature:
+      type: object
+      description: What was done in one signature box; left out, its signature stays. One of `Strokes`, `Digital`, `Device`
+        and `Clear`. The API binds strokes and electronic signatures to the form's values itself, the way the program verifies
+        them.
+      properties:
+        Strokes:
+          $ref: '#/components/schemas/TreatPlanStrokes'
+        BoxWidth:
+          type: number
+          exclusiveMinimum: 0
+          description: Width of the box the strokes were drawn in.
+        BoxHeight:
+          type: number
+          exclusiveMinimum: 0
+        Digital:
+          type: boolean
+          default: false
+          description: 'An electronic signature of who signs: the server writes who and when.'
+        DigitalAt:
+          type: string
+          format: date-time
+          description: 'With `Digital`, when the button was pressed, as the client shows it: at most a day back and two minutes
+            ahead of the server''s clock. The time of the save when left out.'
+        Device:
+          type: object
+          description: A signature pad's own encrypted text, which the server cannot open.
+          required:
+          - Signature
+          - KeySha256
+          properties:
+            Signature:
+              type: string
+              minLength: 1
+              maxLength: 65535
+              pattern: ^[0-9A-Fa-f\s]+$
+            KeySha256:
+              type: string
+              pattern: ^[0-9a-f]{64}$
+              description: 'The SHA-256 of the text the pad encrypted with, in UTF-8: the values of all fields but the signature
+                boxes, joined in the order they are stored in. It must be that of the form as this call leaves it (409 `key_changed`,
+                before anything is written).'
+        SignerUserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: 'Who signs, when `Openpms-Signer` has more than one person: one of them or the signed-in user (400
+            `not_a_signer`). The first person of the header when left out.'
+        SignerByDomain:
+          type: boolean
+          default: false
+          description: The other person signed in with a domain account; the security log says so.
+        Clear:
+          type: boolean
+          default: false
+      x-core: true
     FormPat:
       type: object
       description: A questionnaire a patient filled out with the program's old questionnaire feature, dated; its answers are
@@ -142450,6 +142846,25 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    SheetFieldSave:
+      allOf:
+      - $ref: '#/components/schemas/SheetFieldUpdate'
+      - type: object
+        properties:
+          SheetFieldNum:
+            type:
+            - integer
+            - 'null'
+            format: int64
+            minimum: 1
+            description: 'Left out or `null`: a new field.'
+          FieldType:
+            allOf:
+            - $ref: '#/components/schemas/SheetFieldType'
+            description: Required for a new field; never changes.
+          Signature:
+            $ref: '#/components/schemas/FormBoxSignature'
+      x-core: true
     SheetFieldType:
       type: string
       enum:
@@ -142536,6 +142951,72 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    SheetSave:
+      type: object
+      required:
+      - Sheet
+      properties:
+        SheetNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: 'Left out or `null`: a new sheet.'
+        Sheet:
+          allOf:
+          - $ref: '#/components/schemas/SheetUpdate'
+          description: What is left out stays. Of an existing sheet the date, description, note, patient, submitted date,
+            `ShowInTerminal`, the font and `IsDeleted` (`false` restores it; `deleteSheet` deletes) can change; the rest is
+            as it was when the sheet was made (422 `sheet_fixed`). `DateTSheetEdited` is the server's. A new patient form,
+            medical history or consent that is saved with a signature and without `DateTimeSubmitted` counts as submitted
+            now.
+        Fields:
+          type: array
+          minItems: 1
+          maxItems: 5000
+          items:
+            $ref: '#/components/schemas/SheetFieldSave'
+          description: Required for a new sheet.
+        ClearSignatures:
+          type: boolean
+          default: false
+          description: The person unlocked the signed sheet and knows that its signatures go when a value changes.
+        RequiredSkipped:
+          type: boolean
+          default: false
+          description: The sheet is saved to be printed, sent by e-mail, made a PDF or sent to a shared device, although something
+            required may be missing.
+        ToKiosk:
+          type: boolean
+          default: false
+          description: 'Put it at the end of the patient''s queue for a shared device: `ShowInTerminal` becomes the next number,
+            at most 255. Not for a letter kept as a PDF (409 `kept_as_document`).'
+        InKiosk:
+          type: boolean
+          default: false
+          description: The patient fills it on a shared device, where a staff member is signed in. `ClearSignatures` is refused
+            then (409 `signed`), and so are an electronic signature and another signer (422 `not_in_kiosk`).
+      x-core: true
+    SheetSignatureState:
+      type: object
+      required:
+      - SheetFieldNum
+      - IsSigned
+      - Valid
+      properties:
+        SheetFieldNum:
+          type: integer
+          format: int64
+        IsSigned:
+          type: boolean
+        Valid:
+          type:
+          - boolean
+          - 'null'
+          description: Whether it is still bound to the values as they are stored. `null` for an empty box, and for a signature
+            pad's, which only the client can open.
+      x-core: true
     SheetTypeEnum:
       type: string
       enum:
@@ -142626,6 +143107,26 @@ components:
         RevID: *id2961
         WebFormSheetID: *id2962
         DateTimeSubmitted: *id2963
+    SheetWhole:
+      type: object
+      required:
+      - Sheet
+      - Fields
+      - Signatures
+      properties:
+        Sheet:
+          $ref: '#/components/schemas/Sheet'
+        Fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/SheetField'
+          description: In the order of `SheetFieldNum`, parameters among them.
+        Signatures:
+          type: array
+          items:
+            $ref: '#/components/schemas/SheetSignatureState'
+          description: One for each signature box.
+      x-core: true
     SheetWithFields:
       type: object
       required:
