@@ -137,8 +137,8 @@ domains:
               the brightness and contrast, crop, rotation, flip, filters and drawings are in the record and not in the bytes. Who shows the image applies them. Every operation that gives or sends a picture makes one of a DICOM file and never hands out the file itself. The
               `ETag` stands for the content: with `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404
               `file_missing` when the record has no file or it is not in the store; 503 `store_unavailable` when the store does not answer.
-              Never cached by anything between (`Cache-Control: private, no-cache`).
-            permission: [ImagingModule]
+              Never cached by anything between (`Cache-Control: private, no-cache`). With `ChartModule` alone only a chart letter's file (403 for another).
+            permission: [ImagingModule, ChartModule]
             file: true
             store: true
             query:
@@ -387,6 +387,166 @@ domains:
             if_match: true
             event: document.updated
             response: none
+          - name: ChartLetters
+            scope: collection
+            method: GET
+            operationId: listChartLetters
+            summary: List a patient's chart letters.
+            description: |
+              A chart letter is a letter kept in the chart like a note: a document without an image category. Each save of its text is a new version, a document of its own; the one before it and a deleted letter are kept for the audit trail and never change again.
+
+              By date, then `DocNum`. Without `History` only the current versions. `ChartLetterHash` is the content's hash as it was saved: a client that finds an edited copy on its computer sees by it whether the copy was ever stored.
+            permission: [ChartModule]
+            query:
+              - {name: PatNum, required: true, description: 'The patient.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: History, description: 'true: replaced versions and deleted letters too.', schema: {type: boolean, default: false}}
+            response:
+              type: object
+              required: [Items]
+              properties:
+                Items: {type: array, items: {$ref: '#/components/schemas/ChartLetter'}}
+          - name: ChartLetters
+            scope: collection
+            method: POST
+            operationId: createChartLetter
+            summary: Save a new chart letter.
+            description: |
+              `multipart/form-data` with a `Letter` JSON part and a `File` part: the letter as the client merged it from its template. The API writes the file, reads it back and compares it, and only then makes the document, so there is no letter without its file.
+
+              422 `empty_file` without content, `hash_mismatch` when the bytes that came are not those of `Sha256`, `in_future` for a later date than now; 503 `store_unavailable` when the store does not answer, and nothing is made.
+              `FileKey` makes the call safe to repeat: the same key and content are answered with the letter that was made (409 `file_key_used` for another content or patient). `ProcComplCreate` for today. Entered in the security log (`ImageCreate`).
+            permission: [ProcComplCreate]
+            store: true
+            multipart: {part: Letter, types: '*/*'}
+            event: document.created
+            event_description: A document was created.
+            request: ChartLetterNew
+            response: ChartLetter
+            response_description: The letter.
+            etag: true
+          - name: ChartLetters/Recover
+            scope: collection
+            method: POST
+            operationId: recoverChartLetterEdit
+            summary: Store an edit of a chart letter that was saved after the client stopped watching it.
+            description: |
+              `multipart/form-data` with an `Edit` JSON part and a `File` part. For an edited copy that a client finds on its computer, once the user has said that it is to be stored.
+
+              Is the version it was made from (`BaseDocNum`) still the current one, the edit becomes the next version, as with `saveChartLetterVersion`. Is it replaced, deleted or not of this patient, the edit becomes a letter of its own, so that neither edit hides the other: with the version's date, provider and description, and "(recovered edit)" after it;
+              when this patient has no such version, with `Title`, the patient's primary provider and the time now. `Result` says which. The same content as the current version changes nothing.
+
+              `ProcCompleteNote` with its date limit against the version's date (today's without one), and for a letter of its own `ProcComplCreate` for today as well (403). Refusals and `FileKey` as in `createChartLetter`. Entered in the security log, with a line that it was recovered.
+            permission: [ProcCompleteNote]
+            store: true
+            multipart: {part: Edit, types: '*/*'}
+            event: document.created
+            event_description: A document was created.
+            request: ChartLetterRecovery
+            response: ChartLetterRecovered
+            response_description: What became of it.
+          - name: ChartLetter
+            scope: item
+            method: GET
+            operationId: getChartLetter
+            summary: Get a chart letter, and whether its file and signature are still as saved.
+            description: >-
+              The API reads the file. `File` is `Changed` when it no longer gives the stored hash, so that somebody changed it outside the program (a client then calls `logChartLetterMismatch`), and `Missing` when it is not in the store.
+              404 for a document that is no chart letter; 503 `store_unavailable` when the store does not answer.
+            permission: [ChartModule]
+            store: true
+            response: ChartLetterState
+            etag: true
+          - name: ChartLetter
+            scope: item
+            method: PUT
+            operationId: updateChartLetter
+            summary: Change a chart letter's date, description or provider, sign it, or clear its signature.
+            description: |
+              In place, in the current version (409 `not_current`). Its content changes only with `saveChartLetterVersion`; who last changed the content, the file and its hash stay. A field that is left out stays. 422 `in_future` for a later date than now.
+
+              **Signing.** The signature is bound to the hash of the file. The API reads the file and signs only when it still gives the stored hash: 409 `file_changed` when not, `file_missing` when there is none; save it as a new version first. The other changes need no file. At most one of `Strokes`, `Digital`, `Device` and `Clear`.
+
+              `ProcCompleteNote` with its date limit against the letter's date and, when the day changes, against the new one too. Entered in the security log (`ImageEdit`): the change, and in a line of its own that it was signed or its signature removed. When nothing changed, nothing is logged.
+            permission: [ProcCompleteNote]
+            store: true
+            if_match: true
+            event: document.updated
+            request: ChartLetterChange
+            response: ChartLetter
+            response_description: The letter.
+            etag: true
+          - name: ChartLetter
+            scope: item
+            method: DELETE
+            operationId: deleteChartLetter
+            summary: Delete a chart letter.
+            description: >-
+              Marks the current version as deleted (409 `not_current` for a replaced one); the document and its file are kept for the audit trail. One that is deleted already is left as it is, without an error. `ProcCompleteNote` with its date limit against the letter's date. Entered in
+              the security log (`ImageDelete`).
+            permission: [ProcCompleteNote]
+            if_match: true
+            event: document.updated
+            response: none
+          - name: ChartLetter/Versions
+            scope: item
+            method: POST
+            operationId: saveChartLetterVersion
+            summary: Save the edited text of a chart letter as its next version.
+            description: |
+              `multipart/form-data` with a `Version` JSON part and a `File` part. A client calls it for each save in the word processor, with the `DocNum` of the version that was edited. The new version is a document with the letter's date, description, provider and note as they are now, the new file, and no signature; the one before it becomes `Superseded`.
+              The file is written and compared first, then both documents change together: a letter never has two current versions, or a current one without its file.
+
+              The same content as the current version changes nothing and is answered with it. 409 `not_current` when somebody else saved a version or deleted the letter in the meantime; `recoverChartLetterEdit` then stores the edit as a letter of its own. `ProcCompleteNote` with its date limit against the letter's date. Refusals and `FileKey` as in `createChartLetter`.
+              Entered in the security log (`ImageEdit`), with both numbers.
+            permission: [ProcCompleteNote]
+            store: true
+            multipart: {part: Version, types: '*/*'}
+            event: document.created
+            event_description: A document was created.
+            request: ChartLetterVersion
+            response: ChartLetter
+            response_description: The current version.
+            etag: true
+          - name: ChartLetter/LogMismatch
+            scope: item
+            method: POST
+            operationId: logChartLetterMismatch
+            summary: Enter in the security log that a chart letter's file was changed outside the program.
+            description: The API reads the file itself, and logs (`ImageEdit`) only when it no longer gives the stored hash. A client calls it once for a version while it runs, and whenever it shows the letter's properties.
+            permission: [ChartModule]
+            store: true
+            response:
+              type: object
+              required: [Logged]
+              properties:
+                Logged: {type: boolean}
+          - name: MaintenanceCheck
+            scope: collection
+            method: POST
+            operationId: runImagesMaintenanceCheck
+            summary: Run one of the program's database maintenance checks that write documents and sheets.
+            description: |
+              As `runClaimsMaintenanceCheck`: `Check` counts what it finds and writes nothing; `Fix` writes the program's fix and its maintenance log rows (`dbmlog`) under the caller. A fix that changed something emits one `<noun>.updated` without a number for what it changed.
+
+              - `DatesNoZeros`: these tables only.
+              - `DocumentWithInvalidDate`: a document dated 0001-01-01 is dated 0001-01-02, so that it can be deleted.
+              - `DocumentWithNoCategory`: gets the first image category that is not hidden (409 `no_image_category` without one). Chart letters have none on purpose.
+              - `SheetDepositSlips`: deletes the sheets of deposit slips, which are no longer kept.
+              - `SheetFieldsWithEmptyItemColor`: black, on sheets and layouts.
+              - `SheetsWithNoSheetFields`: deletes web forms that came without any field.
+              - `CreateDocumentsFromBase64Notes`: does what `convertDocumentNote` does for every document with its content in the note, each by itself, and enters each in the security log. One that is in a mount, whose patient or category is gone, or whose content cannot be read is left and named in `Log` by its number. Notes with an address are counted, not fetched.
+            permission: [Setup]
+            store: true
+            event: document.updated
+            request:
+              type: object
+              required: [Check, Mode]
+              properties:
+                Check: {$ref: '#/components/schemas/ImagesMaintenanceCheckName'}
+                Mode: {type: string, enum: [Check, Fix], description: '`Check` finds, `Fix` fixes.'}
+                Verbose: {type: boolean, default: false, description: 'A log line even when nothing is found.'}
+            response: ImagesMaintenanceCheckResult
+            response_description: What the check found or fixed.
           - name: Allocate
             scope: collection
             method: POST
@@ -784,6 +944,110 @@ domains:
                     Refused: {type: [string, 'null'], enum: [not_granted, date_locked, signed, not_found, null], description: 'Why it was not saved.'}
                     WindowingMin: {type: integer, format: int32, description: 'As stored now.'}
                     WindowingMax: {type: integer, format: int32}
+          ChartLetterStatus:
+            type: string
+            enum: [Current, Superseded, Deleted]
+          ChartLetter:
+            type: object
+            description: One version of a chart letter.
+            required: [DocNum, PatNum, DateCreated, Description, ProvNum, UserNum, FileName, Status, ChartLetterHash, IsSigned, ETag]
+            properties:
+              DocNum: {type: integer, format: int64}
+              PatNum: {type: integer, format: int64}
+              DateCreated: {type: string, format: date-time}
+              Description: {type: string}
+              ProvNum: {type: [integer, 'null'], format: int64}
+              UserNum: {type: [integer, 'null'], format: int64, description: 'Who last changed the content.'}
+              FileName: {type: string}
+              Status: {$ref: '#/components/schemas/ChartLetterStatus'}
+              ChartLetterHash: {type: string, description: 'The MD5 hash of the file as saved, 32 hexadecimal digits in capitals.'}
+              IsSigned: {type: boolean}
+              ETag: {type: string, description: 'For `updateChartLetter` and `deleteChartLetter`.'}
+          ChartLetterState:
+            allOf:
+              - {$ref: '#/components/schemas/ChartLetter'}
+              - type: object
+                required: [File, FileHash, Valid]
+                properties:
+                  File: {type: string, enum: [Match, Changed, Missing]}
+                  FileHash: {type: [string, 'null'], description: 'Of the file as it is now.'}
+                  Valid: {type: [boolean, 'null'], description: 'Whether the signature belongs to this content. Null without one, and for a signature pad''s, which only the client can open, with `FileHash` as its key text.'}
+          ChartLetterFile:
+            type: object
+            required: [Extension, FileKey, Sha256]
+            properties:
+              Extension: {type: string, pattern: '^\.[A-Za-z0-9]{1,10}$', description: 'For example `.docx`.'}
+              FileKey: {type: string, format: uuid, description: 'Made by the client once for this file, and sent again with it.'}
+              Sha256: {type: string, pattern: '^[0-9a-f]{64}$'}
+          ChartLetterNew:
+            allOf:
+              - {$ref: '#/components/schemas/ChartLetterFile'}
+              - type: object
+                required: [PatNum]
+                properties:
+                  PatNum: {type: integer, format: int64, minimum: 1}
+                  Description: {type: string, maxLength: 255}
+                  ProvNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'Left out: the user''s own provider, else the patient''s primary one.'}
+                  DateCreated: {type: string, format: date-time, description: 'Now if left out.'}
+          ChartLetterVersion:
+            type: object
+            required: [FileKey, Sha256]
+            description: The file keeps the letter's extension.
+            properties:
+              FileKey: {type: string, format: uuid, description: 'Made by the client once for this save, and sent again with it.'}
+              Sha256: {type: string, pattern: '^[0-9a-f]{64}$'}
+          ChartLetterRecovery:
+            allOf:
+              - {$ref: '#/components/schemas/ChartLetterFile'}
+              - type: object
+                required: [PatNum, BaseDocNum]
+                properties:
+                  PatNum: {type: integer, format: int64, minimum: 1}
+                  BaseDocNum: {type: integer, format: int64, minimum: 1, description: 'The version that was edited.'}
+                  Title: {type: string, maxLength: 255, description: 'The edited file''s name without its extension.'}
+          ChartLetterRecovered:
+            type: object
+            required: [Result, Letter]
+            properties:
+              Result: {type: string, enum: [NewVersion, SeparateLetter, Unchanged]}
+              Letter: {$ref: '#/components/schemas/ChartLetter'}
+          ChartLetterChange:
+            type: object
+            properties:
+              DateCreated: {type: string, format: date-time}
+              Description: {type: string, maxLength: 255}
+              ProvNum: {type: [integer, 'null'], format: int64, minimum: 1}
+              Strokes: {$ref: '#/components/schemas/TreatPlanStrokes'}
+              BoxWidth: {type: number, exclusiveMinimum: 0, description: 'Width of the box the strokes were drawn in.'}
+              BoxHeight: {type: number, exclusiveMinimum: 0}
+              Digital: {type: boolean, default: false, description: 'An electronic signature of the signed-in user: the server writes who and when.'}
+              Device:
+                type: object
+                description: A signature pad's own encrypted text, which the server cannot open.
+                required: [Signature, KeyText]
+                properties:
+                  Signature: {type: string, minLength: 1, maxLength: 65535, pattern: '^[0-9A-Fa-f\s]+$'}
+                  KeyText: {type: string, description: 'The hash the pad encrypted with; 409 `key_changed` when it is not the file''s.'}
+              Clear: {type: boolean, default: false}
+          ImagesMaintenanceCheckName:
+            type: string
+            description: A database maintenance check of the program whose fix writes documents or sheets, by the program's method name.
+            enum:
+              - DatesNoZeros
+              - DocumentWithInvalidDate
+              - DocumentWithNoCategory
+              - SheetDepositSlips
+              - SheetFieldsWithEmptyItemColor
+              - SheetsWithNoSheetFields
+              - CreateDocumentsFromBase64Notes
+          ImagesMaintenanceCheckResult:
+            type: object
+            required: [Check, Mode, NumberFound, Log]
+            properties:
+              Check: {$ref: '#/components/schemas/ImagesMaintenanceCheckName'}
+              Mode: {type: string, enum: [Check, Fix]}
+              NumberFound: {type: integer, minimum: 0, description: 'The rows the check found (for `Fix`, the rows it fixed).'}
+              Log: {type: string, description: 'The program''s log text for the check, IDs only.'}
           DocumentSignature:
             type: object
             properties:

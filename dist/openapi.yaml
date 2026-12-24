@@ -27298,6 +27298,202 @@ paths:
           $ref: '#/components/responses/Problem'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+  /documents/ChartLetters:
+    get:
+      operationId: listChartLetters
+      summary: List a patient's chart letters.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'A chart letter is a letter kept in the chart like a note: a document without an image category. Each save
+        of its text is a new version, a document of its own; the one before it and a deleted letter are kept for the audit
+        trail and never change again.
+
+
+        By date, then `DocNum`. Without `History` only the current versions. `ChartLetterHash` is the content''s hash as it
+        was saved: a client that finds an edited copy on its computer sees by it whether the copy was ever stored.
+
+        '
+      parameters:
+      - name: PatNum
+        in: query
+        description: The patient.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        required: true
+      - name: History
+        in: query
+        description: 'true: replaced versions and deleted letters too.'
+        schema:
+          type: boolean
+          default: false
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - Items
+                properties:
+                  Items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ChartLetter'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createChartLetter
+      summary: Save a new chart letter.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - ProcComplCreate
+      description: '`multipart/form-data` with a `Letter` JSON part and a `File` part: the letter as the client merged it
+        from its template. The API writes the file, reads it back and compares it, and only then makes the document, so there
+        is no letter without its file.
+
+
+        422 `empty_file` without content, `hash_mismatch` when the bytes that came are not those of `Sha256`, `in_future`
+        for a later date than now; 503 `store_unavailable` when the store does not answer, and nothing is made.
+
+        `FileKey` makes the call safe to repeat: the same key and content are answered with the letter that was made (409
+        `file_key_used` for another content or patient). `ProcComplCreate` for today. Entered in the security log (`ImageCreate`).
+
+        '
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - Letter
+              - File
+              properties:
+                Letter:
+                  $ref: '#/components/schemas/ChartLetterNew'
+                File:
+                  type: string
+                  contentMediaType: application/octet-stream
+            encoding:
+              Letter:
+                contentType: application/json
+              File:
+                contentType: '*/*'
+      responses:
+        '200':
+          description: The letter.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChartLetter'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /documents/ChartLetters/Recover:
+    post:
+      operationId: recoverChartLetterEdit
+      summary: Store an edit of a chart letter that was saved after the client stopped watching it.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - ProcCompleteNote
+      description: '`multipart/form-data` with an `Edit` JSON part and a `File` part. For an edited copy that a client finds
+        on its computer, once the user has said that it is to be stored.
+
+
+        Is the version it was made from (`BaseDocNum`) still the current one, the edit becomes the next version, as with `saveChartLetterVersion`.
+        Is it replaced, deleted or not of this patient, the edit becomes a letter of its own, so that neither edit hides the
+        other: with the version''s date, provider and description, and "(recovered edit)" after it;
+
+        when this patient has no such version, with `Title`, the patient''s primary provider and the time now. `Result` says
+        which. The same content as the current version changes nothing.
+
+
+        `ProcCompleteNote` with its date limit against the version''s date (today''s without one), and for a letter of its
+        own `ProcComplCreate` for today as well (403). Refusals and `FileKey` as in `createChartLetter`. Entered in the security
+        log, with a line that it was recovered.
+
+        '
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - Edit
+              - File
+              properties:
+                Edit:
+                  $ref: '#/components/schemas/ChartLetterRecovery'
+                File:
+                  type: string
+                  contentMediaType: application/octet-stream
+            encoding:
+              Edit:
+                contentType: application/json
+              File:
+                contentType: '*/*'
+      responses:
+        '200':
+          description: What became of it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChartLetterRecovered'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /documents/Copy:
     post:
       operationId: copyImages
@@ -27522,6 +27718,85 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /documents/MaintenanceCheck:
+    post:
+      operationId: runImagesMaintenanceCheck
+      summary: Run one of the program's database maintenance checks that write documents and sheets.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'As `runClaimsMaintenanceCheck`: `Check` counts what it finds and writes nothing; `Fix` writes the program''s
+        fix and its maintenance log rows (`dbmlog`) under the caller. A fix that changed something emits one `<noun>.updated`
+        without a number for what it changed.
+
+
+        - `DatesNoZeros`: these tables only.
+
+        - `DocumentWithInvalidDate`: a document dated 0001-01-01 is dated 0001-01-02, so that it can be deleted.
+
+        - `DocumentWithNoCategory`: gets the first image category that is not hidden (409 `no_image_category` without one).
+        Chart letters have none on purpose.
+
+        - `SheetDepositSlips`: deletes the sheets of deposit slips, which are no longer kept.
+
+        - `SheetFieldsWithEmptyItemColor`: black, on sheets and layouts.
+
+        - `SheetsWithNoSheetFields`: deletes web forms that came without any field.
+
+        - `CreateDocumentsFromBase64Notes`: does what `convertDocumentNote` does for every document with its content in the
+        note, each by itself, and enters each in the security log. One that is in a mount, whose patient or category is gone,
+        or whose content cannot be read is left and named in `Log` by its number. Notes with an address are counted, not fetched.
+
+        '
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Check
+              - Mode
+              properties:
+                Check:
+                  $ref: '#/components/schemas/ImagesMaintenanceCheckName'
+                Mode:
+                  type: string
+                  enum:
+                  - Check
+                  - Fix
+                  description: '`Check` finds, `Fix` fixes.'
+                Verbose:
+                  type: boolean
+                  default: false
+                  description: A log line even when nothing is found.
+      responses:
+        '200':
+          description: What the check found or fixed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImagesMaintenanceCheckResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /documents/MoveToPatient:
     post:
       operationId: moveImagesToPatient
@@ -27901,6 +28176,277 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+  /documents/{DocNum}/ChartLetter:
+    get:
+      operationId: getChartLetter
+      summary: Get a chart letter, and whether its file and signature are still as saved.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: The API reads the file. `File` is `Changed` when it no longer gives the stored hash, so that somebody changed
+        it outside the program (a client then calls `logChartLetterMismatch`), and `Missing` when it is not in the store.
+        404 for a document that is no chart letter; 503 `store_unavailable` when the store does not answer.
+      parameters:
+      - name: DocNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChartLetterState'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    put:
+      operationId: updateChartLetter
+      summary: Change a chart letter's date, description or provider, sign it, or clear its signature.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - ProcCompleteNote
+      description: 'In place, in the current version (409 `not_current`). Its content changes only with `saveChartLetterVersion`;
+        who last changed the content, the file and its hash stay. A field that is left out stays. 422 `in_future` for a later
+        date than now.
+
+
+        **Signing.** The signature is bound to the hash of the file. The API reads the file and signs only when it still gives
+        the stored hash: 409 `file_changed` when not, `file_missing` when there is none; save it as a new version first. The
+        other changes need no file. At most one of `Strokes`, `Digital`, `Device` and `Clear`.
+
+
+        `ProcCompleteNote` with its date limit against the letter''s date and, when the day changes, against the new one too.
+        Entered in the security log (`ImageEdit`): the change, and in a line of its own that it was signed or its signature
+        removed. When nothing changed, nothing is logged.
+
+        '
+      parameters:
+      - name: DocNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChartLetterChange'
+      responses:
+        '200':
+          description: The letter.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChartLetter'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    delete:
+      operationId: deleteChartLetter
+      summary: Delete a chart letter.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - ProcCompleteNote
+      description: Marks the current version as deleted (409 `not_current` for a replaced one); the document and its file
+        are kept for the audit trail. One that is deleted already is left as it is, without an error. `ProcCompleteNote` with
+        its date limit against the letter's date. Entered in the security log (`ImageDelete`).
+      parameters:
+      - name: DocNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /documents/{DocNum}/ChartLetter/LogMismatch:
+    post:
+      operationId: logChartLetterMismatch
+      summary: Enter in the security log that a chart letter's file was changed outside the program.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: The API reads the file itself, and logs (`ImageEdit`) only when it no longer gives the stored hash. A client
+        calls it once for a version while it runs, and whenever it shows the letter's properties.
+      parameters:
+      - name: DocNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      x-no-body: true
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - Logged
+                properties:
+                  Logged:
+                    type: boolean
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /documents/{DocNum}/ChartLetter/Versions:
+    post:
+      operationId: saveChartLetterVersion
+      summary: Save the edited text of a chart letter as its next version.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - ProcCompleteNote
+      description: '`multipart/form-data` with a `Version` JSON part and a `File` part. A client calls it for each save in
+        the word processor, with the `DocNum` of the version that was edited. The new version is a document with the letter''s
+        date, description, provider and note as they are now, the new file, and no signature; the one before it becomes `Superseded`.
+
+        The file is written and compared first, then both documents change together: a letter never has two current versions,
+        or a current one without its file.
+
+
+        The same content as the current version changes nothing and is answered with it. 409 `not_current` when somebody else
+        saved a version or deleted the letter in the meantime; `recoverChartLetterEdit` then stores the edit as a letter of
+        its own. `ProcCompleteNote` with its date limit against the letter''s date. Refusals and `FileKey` as in `createChartLetter`.
+
+        Entered in the security log (`ImageEdit`), with both numbers.
+
+        '
+      parameters:
+      - name: DocNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - Version
+              - File
+              properties:
+                Version:
+                  $ref: '#/components/schemas/ChartLetterVersion'
+                File:
+                  type: string
+                  contentMediaType: application/octet-stream
+            encoding:
+              Version:
+                contentType: application/json
+              File:
+                contentType: '*/*'
+      responses:
+        '200':
+          description: The current version.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChartLetter'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /documents/{DocNum}/ConvertNote:
     post:
       operationId: convertDocumentNote
@@ -27970,13 +28516,15 @@ paths:
       x-since: '1.0'
       x-permission:
       - ImagingModule
+      - ChartModule
       description: 'The bytes as stored, with the media type of the file''s extension, wherever the practice keeps its files.
         This is the file, not a picture of the document: a DICOM image is answered as DICOM (`application/dicom`), and the
         brightness and contrast, crop, rotation, flip, filters and drawings are in the record and not in the bytes. Who shows
         the image applies them. Every operation that gives or sends a picture makes one of a DICOM file and never hands out
         the file itself. The `ETag` stands for the content: with `If-None-Match` a client that keeps files is answered `304`
         when it has the current one. 404 `file_missing` when the record has no file or it is not in the store; 503 `store_unavailable`
-        when the store does not answer. Never cached by anything between (`Cache-Control: private, no-cache`).'
+        when the store does not answer. Never cached by anything between (`Cache-Control: private, no-cache`). With `ChartModule`
+        alone only a chart letter''s file (403 for another).'
       parameters:
       - name: DocNum
         in: path
@@ -37511,9 +38059,79 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-      description: 'Metadata only, like `documents`: the API assigns the file name in the file store''s EOB folder and returns
-        it; the client writes the scanned explanation of benefits there. `ClaimNumPreAuth` attaches it to a pre-authorization
-        instead of a payment.'
+      description: '**Deprecated** and never served: An EOB is recorded together with its file (`attachEob`). It stays in
+        `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
+  /eobattaches/Files:
+    post:
+      operationId: attachEob
+      summary: Attach a scanned or imported explanation of benefits, with its file.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimView
+      - InsPayCreate
+      - InsPayEdit
+      description: '`multipart/form-data` with an `Eob` JSON part and a `File` part. The API writes the file, reads it back
+        and compares it, and only then makes the record: there is no EOB without its file.
+
+
+        It belongs to one insurance payment or to one pre-authorization, never both or neither (422 `one_owner`; `not_a_preauth`
+        for another claim). 422 `empty_file` without content, `hash_mismatch` when the bytes that came are not those of `Sha256`;
+        503 `store_unavailable` when the store does not answer, and nothing is made.
+
+        `FileKey` makes the call safe to repeat: the same key and content are answered with the EOB that was made (409 `file_key_used`
+        for another content or owner). A pre-authorization''s is entered in the security log (`ImageCreate`), a payment''s
+        is not.
+
+        '
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - Eob
+              - File
+              properties:
+                Eob:
+                  $ref: '#/components/schemas/EobNew'
+                File:
+                  type: string
+                  contentMediaType: application/octet-stream
+            encoding:
+              Eob:
+                contentType: application/json
+              File:
+                contentType: '*/*'
+      responses:
+        '200':
+          description: The EOB.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EobAttach'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /eobattaches/{EobAttachNum}:
     get:
       operationId: getEobAttach
@@ -37548,6 +38166,8 @@ paths:
       - Insurance
       x-since: '1.0'
       x-permission:
+      - ClaimView
+      - InsPayCreate
       - InsPayEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
@@ -37566,7 +38186,10 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Removes the record; the client removes the file.
+      description: Removes the file, then the record. A file that cannot be removed is 409 `file_in_use`; one that is gone
+        already is no error, and the same call finishes a delete that was interrupted. A pre-authorization's is entered in
+        the security log (`ImageDelete`), a payment's is not. The EOBs of a payment that is not kept are deleted here first,
+        then the payment.
     parameters:
     - name: EobAttachNum
       in: path
@@ -37575,6 +38198,69 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /eobattaches/{EobAttachNum}/File:
+    get:
+      operationId: getEobFile
+      summary: Get an EOB's file.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimView
+      description: 'The bytes as stored, wherever the practice keeps its files. With `If-None-Match` a client that keeps files
+        is answered `304` when it has the current one. 404 `file_missing` when it is not in the store; 503 `store_unavailable`
+        when the store does not answer. Never cached by anything between (`Cache-Control: private, no-cache`).'
+      parameters:
+      - name: EobAttachNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: Attachment
+        in: query
+        description: 'true: answered as a file to be saved, under its own name.'
+        schema:
+          type: boolean
+          default: false
+      - name: Range
+        in: header
+        schema:
+          type: string
+          examples:
+          - bytes=0-
+        description: A part of the file, for a video.
+      responses:
+        '200':
+          description: The file.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                contentMediaType: application/octet-stream
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+        '206':
+          description: The part of the file asked for with `Range`.
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                contentMediaType: application/octet-stream
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /equipments:
     get:
       operationId: listEquipments
@@ -123941,6 +124627,235 @@ components:
           format: int64
           x-references: definition.DefNum
           description: FK to definition.DefNum
+    ChartLetter:
+      type: object
+      description: One version of a chart letter.
+      required:
+      - DocNum
+      - PatNum
+      - DateCreated
+      - Description
+      - ProvNum
+      - UserNum
+      - FileName
+      - Status
+      - ChartLetterHash
+      - IsSigned
+      - ETag
+      properties:
+        DocNum:
+          type: integer
+          format: int64
+        PatNum:
+          type: integer
+          format: int64
+        DateCreated:
+          type: string
+          format: date-time
+        Description:
+          type: string
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        UserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: Who last changed the content.
+        FileName:
+          type: string
+        Status:
+          $ref: '#/components/schemas/ChartLetterStatus'
+        ChartLetterHash:
+          type: string
+          description: The MD5 hash of the file as saved, 32 hexadecimal digits in capitals.
+        IsSigned:
+          type: boolean
+        ETag:
+          type: string
+          description: For `updateChartLetter` and `deleteChartLetter`.
+      x-core: true
+    ChartLetterChange:
+      type: object
+      properties:
+        DateCreated:
+          type: string
+          format: date-time
+        Description:
+          type: string
+          maxLength: 255
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+        Strokes:
+          $ref: '#/components/schemas/TreatPlanStrokes'
+        BoxWidth:
+          type: number
+          exclusiveMinimum: 0
+          description: Width of the box the strokes were drawn in.
+        BoxHeight:
+          type: number
+          exclusiveMinimum: 0
+        Digital:
+          type: boolean
+          default: false
+          description: 'An electronic signature of the signed-in user: the server writes who and when.'
+        Device:
+          type: object
+          description: A signature pad's own encrypted text, which the server cannot open.
+          required:
+          - Signature
+          - KeyText
+          properties:
+            Signature:
+              type: string
+              minLength: 1
+              maxLength: 65535
+              pattern: ^[0-9A-Fa-f\s]+$
+            KeyText:
+              type: string
+              description: The hash the pad encrypted with; 409 `key_changed` when it is not the file's.
+        Clear:
+          type: boolean
+          default: false
+      x-core: true
+    ChartLetterFile:
+      type: object
+      required:
+      - Extension
+      - FileKey
+      - Sha256
+      properties:
+        Extension:
+          type: string
+          pattern: ^\.[A-Za-z0-9]{1,10}$
+          description: For example `.docx`.
+        FileKey:
+          type: string
+          format: uuid
+          description: Made by the client once for this file, and sent again with it.
+        Sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+      x-core: true
+    ChartLetterNew:
+      allOf:
+      - $ref: '#/components/schemas/ChartLetterFile'
+      - type: object
+        required:
+        - PatNum
+        properties:
+          PatNum:
+            type: integer
+            format: int64
+            minimum: 1
+          Description:
+            type: string
+            maxLength: 255
+          ProvNum:
+            type:
+            - integer
+            - 'null'
+            format: int64
+            minimum: 1
+            description: 'Left out: the user''s own provider, else the patient''s primary one.'
+          DateCreated:
+            type: string
+            format: date-time
+            description: Now if left out.
+      x-core: true
+    ChartLetterRecovered:
+      type: object
+      required:
+      - Result
+      - Letter
+      properties:
+        Result:
+          type: string
+          enum:
+          - NewVersion
+          - SeparateLetter
+          - Unchanged
+        Letter:
+          $ref: '#/components/schemas/ChartLetter'
+      x-core: true
+    ChartLetterRecovery:
+      allOf:
+      - $ref: '#/components/schemas/ChartLetterFile'
+      - type: object
+        required:
+        - PatNum
+        - BaseDocNum
+        properties:
+          PatNum:
+            type: integer
+            format: int64
+            minimum: 1
+          BaseDocNum:
+            type: integer
+            format: int64
+            minimum: 1
+            description: The version that was edited.
+          Title:
+            type: string
+            maxLength: 255
+            description: The edited file's name without its extension.
+      x-core: true
+    ChartLetterState:
+      allOf:
+      - $ref: '#/components/schemas/ChartLetter'
+      - type: object
+        required:
+        - File
+        - FileHash
+        - Valid
+        properties:
+          File:
+            type: string
+            enum:
+            - Match
+            - Changed
+            - Missing
+          FileHash:
+            type:
+            - string
+            - 'null'
+            description: Of the file as it is now.
+          Valid:
+            type:
+            - boolean
+            - 'null'
+            description: Whether the signature belongs to this content. Null without one, and for a signature pad's, which
+              only the client can open, with `FileHash` as its key text.
+      x-core: true
+    ChartLetterStatus:
+      type: string
+      enum:
+      - Current
+      - Superseded
+      - Deleted
+      x-core: true
+    ChartLetterVersion:
+      type: object
+      required:
+      - FileKey
+      - Sha256
+      description: The file keeps the letter's extension.
+      properties:
+        FileKey:
+          type: string
+          format: uuid
+          description: Made by the client once for this save, and sent again with it.
+        Sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+      x-core: true
     ChartModuleHealthHistory:
       type: object
       required:
@@ -150919,6 +151834,40 @@ components:
           x-references: claim.ClaimNum
           description: 'FK to claim.ClaimNum. Added in Open Dental 25.2: the preauthorization this EOB is attached to instead
             of a claim payment. 0 for ordinary EOBs'
+    EobNew:
+      type: object
+      required:
+      - Extension
+      - FileKey
+      - Sha256
+      properties:
+        ClaimPaymentNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+        ClaimNumPreAuth:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+        DateTCreated:
+          type: string
+          format: date-time
+          description: Of an imported file the time it was last changed; now if left out.
+        Extension:
+          type: string
+          pattern: ^\.[A-Za-z0-9]{1,10}$
+        FileKey:
+          type: string
+          format: uuid
+          description: Made by the client once for this file, and sent again with it.
+        Sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+      x-core: true
     Equipment:
       type: object
       description: One piece of equipment with its serial number, purchase and sale dates, cost and market value (for property
@@ -159951,6 +160900,42 @@ components:
           type: integer
           format: int32
           minimum: 1
+      x-core: true
+    ImagesMaintenanceCheckName:
+      type: string
+      description: A database maintenance check of the program whose fix writes documents or sheets, by the program's method
+        name.
+      enum:
+      - DatesNoZeros
+      - DocumentWithInvalidDate
+      - DocumentWithNoCategory
+      - SheetDepositSlips
+      - SheetFieldsWithEmptyItemColor
+      - SheetsWithNoSheetFields
+      - CreateDocumentsFromBase64Notes
+      x-core: true
+    ImagesMaintenanceCheckResult:
+      type: object
+      required:
+      - Check
+      - Mode
+      - NumberFound
+      - Log
+      properties:
+        Check:
+          $ref: '#/components/schemas/ImagesMaintenanceCheckName'
+        Mode:
+          type: string
+          enum:
+          - Check
+          - Fix
+        NumberFound:
+          type: integer
+          minimum: 0
+          description: The rows the check found (for `Fix`, the rows it fixed).
+        Log:
+          type: string
+          description: The program's log text for the check, IDs only.
       x-core: true
     ImagesMove:
       type: object
@@ -216590,6 +217575,11 @@ x-events:
 - Type: eobattach.created
   Resource: /eobattaches
   Description: A EOB attachment was created.
+  Permission:
+  - ClaimView
+- Type: eobattach.updated
+  Resource: /eobattaches
+  Description: A EOB attachment was updated.
   Permission:
   - ClaimView
 - Type: eobattach.deleted

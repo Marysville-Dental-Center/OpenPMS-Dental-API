@@ -413,6 +413,90 @@ Request body (`application/json`): [CaptureOriginal](#captureoriginal)
 | `default` | An error. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
 
+### `GET /documents/ChartLetters`
+
+**List a patient's chart letters.**
+
+A chart letter is a letter kept in the chart like a note: a document without an image category. Each save of its text is a new version, a document of its own; the one before it and a deleted letter are kept for the audit trail and never change again.
+
+By date, then `DocNum`. Without `History` only the current versions. `ChartLetterHash` is the content's hash as it was saved: a client that finds an edited copy on its computer sees by it whether the copy was ever stored.
+
+Operation: `listChartLetters` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | query | integer (int64) | **required** · The patient. |
+| `History` | query | boolean | true: replaced versions and deleted letters too. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /documents/ChartLetters`
+
+**Save a new chart letter.**
+
+`multipart/form-data` with a `Letter` JSON part and a `File` part: the letter as the client merged it from its template. The API writes the file, reads it back and compares it, and only then makes the document, so there is no letter without its file.
+
+422 `empty_file` without content, `hash_mismatch` when the bytes that came are not those of `Sha256`, `in_future` for a later date than now; 503 `store_unavailable` when the store does not answer, and nothing is made.
+`FileKey` makes the call safe to repeat: the same key and content are answered with the letter that was made (409 `file_key_used` for another content or patient). `ProcComplCreate` for today. Entered in the security log (`ImageCreate`).
+
+Operation: `createChartLetter` · since 1.0 · permission: `ProcComplCreate`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`multipart/form-data`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The letter. (application/json: [ChartLetter](#chartletter)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
+### `POST /documents/ChartLetters/Recover`
+
+**Store an edit of a chart letter that was saved after the client stopped watching it.**
+
+`multipart/form-data` with an `Edit` JSON part and a `File` part. For an edited copy that a client finds on its computer, once the user has said that it is to be stored.
+
+Is the version it was made from (`BaseDocNum`) still the current one, the edit becomes the next version, as with `saveChartLetterVersion`. Is it replaced, deleted or not of this patient, the edit becomes a letter of its own, so that neither edit hides the other: with the version's date, provider and description, and "(recovered edit)" after it;
+when this patient has no such version, with `Title`, the patient's primary provider and the time now. `Result` says which. The same content as the current version changes nothing.
+
+`ProcCompleteNote` with its date limit against the version's date (today's without one), and for a letter of its own `ProcComplCreate` for today as well (403). Refusals and `FileKey` as in `createChartLetter`. Entered in the security log, with a line that it was recovered.
+
+Operation: `recoverChartLetterEdit` · since 1.0 · permission: `ProcCompleteNote`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`multipart/form-data`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What became of it. (application/json: [ChartLetterRecovered](#chartletterrecovered)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
 ### `POST /documents/Copy`
 
 **Make copies of images, or of a mount with its images.**
@@ -539,6 +623,40 @@ Request body (`application/json`): [DocumentImportRequest](#documentimportreques
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
+
+### `POST /documents/MaintenanceCheck`
+
+**Run one of the program's database maintenance checks that write documents and sheets.**
+
+As `runClaimsMaintenanceCheck`: `Check` counts what it finds and writes nothing; `Fix` writes the program's fix and its maintenance log rows (`dbmlog`) under the caller. A fix that changed something emits one `<noun>.updated` without a number for what it changed.
+
+- `DatesNoZeros`: these tables only.
+- `DocumentWithInvalidDate`: a document dated 0001-01-01 is dated 0001-01-02, so that it can be deleted.
+- `DocumentWithNoCategory`: gets the first image category that is not hidden (409 `no_image_category` without one). Chart letters have none on purpose.
+- `SheetDepositSlips`: deletes the sheets of deposit slips, which are no longer kept.
+- `SheetFieldsWithEmptyItemColor`: black, on sheets and layouts.
+- `SheetsWithNoSheetFields`: deletes web forms that came without any field.
+- `CreateDocumentsFromBase64Notes`: does what `convertDocumentNote` does for every document with its content in the note, each by itself, and enters each in the security log. One that is in a mount, whose patient or category is gone, or whose content cannot be read is left and named in `Log` by its number. Notes with an address are counted, not fetched.
+
+Operation: `runImagesMaintenanceCheck` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What the check found or fixed. (application/json: [ImagesMaintenanceCheckResult](#imagesmaintenancecheckresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `POST /documents/MoveToPatient`
 
@@ -737,6 +855,139 @@ Operation: `deleteImageAnalysis` · since 1.0 · permission: `ImageEdit`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `GET /documents/{DocNum}/ChartLetter`
+
+**Get a chart letter, and whether its file and signature are still as saved.**
+
+The API reads the file. `File` is `Changed` when it no longer gives the stored hash, so that somebody changed it outside the program (a client then calls `logChartLetterMismatch`), and `Missing` when it is not in the store. 404 for a document that is no chart letter; 503 `store_unavailable` when the store does not answer.
+
+Operation: `getChartLetter` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DocNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ChartLetterState](#chartletterstate)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
+### `PUT /documents/{DocNum}/ChartLetter`
+
+**Change a chart letter's date, description or provider, sign it, or clear its signature.**
+
+In place, in the current version (409 `not_current`). Its content changes only with `saveChartLetterVersion`; who last changed the content, the file and its hash stay. A field that is left out stays. 422 `in_future` for a later date than now.
+
+**Signing.** The signature is bound to the hash of the file. The API reads the file and signs only when it still gives the stored hash: 409 `file_changed` when not, `file_missing` when there is none; save it as a new version first. The other changes need no file. At most one of `Strokes`, `Digital`, `Device` and `Clear`.
+
+`ProcCompleteNote` with its date limit against the letter's date and, when the day changes, against the new one too. Entered in the security log (`ImageEdit`): the change, and in a line of its own that it was signed or its signature removed. When nothing changed, nothing is logged.
+
+Operation: `updateChartLetter` · since 1.0 · permission: `ProcCompleteNote`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DocNum` | path | integer (int64) | **required** ·  |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [ChartLetterChange](#chartletterchange)
+
+| Response | Meaning |
+|---|---|
+| `200` | The letter. (application/json: [ChartLetter](#chartletter)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
+### `DELETE /documents/{DocNum}/ChartLetter`
+
+**Delete a chart letter.**
+
+Marks the current version as deleted (409 `not_current` for a replaced one); the document and its file are kept for the audit trail. One that is deleted already is left as it is, without an error. `ProcCompleteNote` with its date limit against the letter's date. Entered in the security log (`ImageDelete`).
+
+Operation: `deleteChartLetter` · since 1.0 · permission: `ProcCompleteNote`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DocNum` | path | integer (int64) | **required** ·  |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /documents/{DocNum}/ChartLetter/LogMismatch`
+
+**Enter in the security log that a chart letter's file was changed outside the program.**
+
+The API reads the file itself, and logs (`ImageEdit`) only when it no longer gives the stored hash. A client calls it once for a version while it runs, and whenever it shows the letter's properties.
+
+Operation: `logChartLetterMismatch` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DocNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
+### `POST /documents/{DocNum}/ChartLetter/Versions`
+
+**Save the edited text of a chart letter as its next version.**
+
+`multipart/form-data` with a `Version` JSON part and a `File` part. A client calls it for each save in the word processor, with the `DocNum` of the version that was edited. The new version is a document with the letter's date, description, provider and note as they are now, the new file, and no signature; the one before it becomes `Superseded`.
+The file is written and compared first, then both documents change together: a letter never has two current versions, or a current one without its file.
+
+The same content as the current version changes nothing and is answered with it. 409 `not_current` when somebody else saved a version or deleted the letter in the meantime; `recoverChartLetterEdit` then stores the edit as a letter of its own. `ProcCompleteNote` with its date limit against the letter's date. Refusals and `FileKey` as in `createChartLetter`.
+Entered in the security log (`ImageEdit`), with both numbers.
+
+Operation: `saveChartLetterVersion` · since 1.0 · permission: `ProcCompleteNote`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DocNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`multipart/form-data`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The current version. (application/json: [ChartLetter](#chartletter)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
 ### `POST /documents/{DocNum}/ConvertNote`
 
 **Make a real file of one that is kept in a document's note.**
@@ -768,9 +1019,9 @@ Request body (`application/json`): object
 
 **Get a document's file.**
 
-The bytes as stored, with the media type of the file's extension, wherever the practice keeps its files. This is the file, not a picture of the document: a DICOM image is answered as DICOM (`application/dicom`), and the brightness and contrast, crop, rotation, flip, filters and drawings are in the record and not in the bytes. Who shows the image applies them. Every operation that gives or sends a picture makes one of a DICOM file and never hands out the file itself. The `ETag` stands for the content: with `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when the record has no file or it is not in the store; 503 `store_unavailable` when the store does not answer. Never cached by anything between (`Cache-Control: private, no-cache`).
+The bytes as stored, with the media type of the file's extension, wherever the practice keeps its files. This is the file, not a picture of the document: a DICOM image is answered as DICOM (`application/dicom`), and the brightness and contrast, crop, rotation, flip, filters and drawings are in the record and not in the bytes. Who shows the image applies them. Every operation that gives or sends a picture makes one of a DICOM file and never hands out the file itself. The `ETag` stands for the content: with `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when the record has no file or it is not in the store; 503 `store_unavailable` when the store does not answer. Never cached by anything between (`Cache-Control: private, no-cache`). With `ChartModule` alone only a chart letter's file (403 for another).
 
-Operation: `getDocumentFile` · since 1.0 · permission: `ImagingModule`
+Operation: `getDocumentFile` · since 1.0 · permission: `ImagingModule` or `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -3029,6 +3280,55 @@ Operation: `getSheetWhole` · since 1.0 · permission: `FamilyModule` or `ChartM
 | `DocumentOriginal` | [Document](#document) | **required** |
 | `IsRepeated` | boolean | **required** · It had been added before; both documents are as they are now. |
 
+### ChartLetter
+
+One version of a chart letter.
+
+| Field | Type | Notes |
+|---|---|---|
+| `DocNum` | integer (int64) | **required** |
+| `PatNum` | integer (int64) | **required** |
+| `DateCreated` | string (date-time) | **required** |
+| `Description` | string | **required** |
+| `ProvNum` | integer (int64), or null | **required** |
+| `UserNum` | integer (int64), or null | **required** · Who last changed the content. |
+| `FileName` | string | **required** |
+| `Status` | [ChartLetterStatus](enums.md#chartletterstatus) | **required** |
+| `ChartLetterHash` | string | **required** · The MD5 hash of the file as saved, 32 hexadecimal digits in capitals. |
+| `IsSigned` | boolean | **required** |
+| `ETag` | string | **required** · For `updateChartLetter` and `deleteChartLetter`. |
+
+### ChartLetterChange
+
+| Field | Type | Notes |
+|---|---|---|
+| `DateCreated` | string (date-time) |  |
+| `Description` | string |  |
+| `ProvNum` | integer (int64), or null |  |
+| `Strokes` | [TreatPlanStrokes](#treatplanstrokes) |  |
+| `BoxWidth` | number | Width of the box the strokes were drawn in. |
+| `BoxHeight` | number |  |
+| `Digital` | boolean | An electronic signature of the signed-in user: the server writes who and when. |
+| `Device` | object | A signature pad's own encrypted text, which the server cannot open. |
+| `Clear` | boolean |  |
+
+### ChartLetterRecovered
+
+| Field | Type | Notes |
+|---|---|---|
+| `Result` | one of `NewVersion`, `SeparateLetter`, `Unchanged` | **required** |
+| `Letter` | [ChartLetter](#chartletter) | **required** |
+
+### ChartLetterState
+
+All of: [ChartLetter](#chartletter), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `File` | one of `Match`, `Changed`, `Missing` | **required** |
+| `FileHash` | string, or null | **required** · Of the file as it is now. |
+| `Valid` | boolean, or null | **required** · Whether the signature belongs to this content. Null without one, and for a signature pad's, which only the client can open, with `FileHash` as its key text. |
+
 ### Document
 
 Represents a single document in the imaging module.
@@ -3835,6 +4135,15 @@ A drawing of the service. The fields are those of an image drawing.
 | `WithDrawings` | boolean |  |
 | `PixelWidth` | integer (int32) | As in `ImageSeen`, with `DocNum`. |
 | `PixelHeight` | integer (int32) |  |
+
+### ImagesMaintenanceCheckResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `Check` | [ImagesMaintenanceCheckName](enums.md#imagesmaintenancecheckname) | **required** |
+| `Mode` | one of `Check`, `Fix` | **required** |
+| `NumberFound` | integer | **required** · The rows the check found (for `Fix`, the rows it fixed). |
+| `Log` | string | **required** · The program's log text for the check, IDs only. |
 
 ### ImagesMove
 
