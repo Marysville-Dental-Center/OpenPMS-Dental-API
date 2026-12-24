@@ -40,11 +40,12 @@ domains:
 
               **A `Void` without an original** is one of a charge that is not here, run in the processor's own program or before it was recorded: neither `OriginalTransactionNum` nor `OriginalPayNum` is sent. For a patient it comes with a
               `Payment`, dated today, whose splits have the sign the void has; approved, that is the payment. For an insurer's card it has the `ClaimPaymentCarrier`, as a sale has. `OriginalTransactionID` is the number staff typed.
-              The server can't tell then whether that charge was voided before; the processor does.
+              Neither the server nor the program can tell whether that charge was voided before, and nobody is warned: the processor refuses a second void. A client asks before it sends another transaction after one whose outcome it doesn't know, a void too.
 
               **The amount entered at the terminal.** With `XServer` and `EdgeExpressRCM` `Amount` may be left out where staff enter it at the terminal; it comes with the result. The draft's splits add up to 0 then, one split of 0 is enough, and the last
-              one takes the amount approved. While any transaction of the patient with the processor is `Sent` or `InDoubt`, one without an amount is refused with 409 `card_transaction_open`, and the other way round. `same_amount_today` can't be asked
-              without an amount, so a client that knows it sends it.
+              one takes the amount approved. While any transaction of the patient with the processor is `Sent` or `InDoubt`, one without an amount is refused with 409 `card_transaction_open`, and the other way round. Without an
+              amount `same_amount_today` is asked before a sale when the patient has any completed card payment dated today, whatever its amount, and names those payments in `references`. Nothing more is asked when the terminal answers with the amount: the
+              money has been taken.
 
               **Never charged twice.** While a transaction of the same patient, processor and amount is `Sent` or `InDoubt`, another is refused
               with 409 `card_transaction_open`, and `references` names the one there is. That holds for every processor. When the patient has a completed
@@ -120,8 +121,8 @@ domains:
               - A repeat is answered with what is recorded. It asks no question (`same_amount_today` belongs to the start) and looks for no other payment.
               - `TransactionID`, `Amount`, `MerchantFee`, `XWebResponseNum`, `PaymentStatus`, `AuthCode`, `CardBrand`, `CardLast4` and `EntryMethod` are compared with what the first result brought, as it is kept here, not with the payment as it is now, which staff may
                 have changed since. One left out is no difference and blanks nothing. One that differs is 409 `card_transaction_state`: nothing changes, `references` names the payment there is, and the alert `card_transaction_late.<CardTransactionNum>` names both.
-              - `PayNote`, `AdjustmentNotes`, `Receipt` and `SavedCard` are never compared. They are used for what is not written yet, and never overwrite what is. Only a note that the server made without the client is replaced by the one a repeat brings, while it is still
-                exactly as the server wrote it.
+              - `PayNote`, `AdjustmentNotes`, `Receipt` and `SavedCard` are never compared. They are used for what is not written yet, and never overwrite what is. Only where the server wrote the payment without the
+                client are its note, a receipt that is missing, and the empty notes of a refund's adjustments replaced by what a repeat brings, each while it is still exactly as the server wrote it: compared and written in one statement, so staff's edit in between stays.
               - While the first is being written the repeat waits for it, and one that stopped is finished by it: it is the same save, and one payment. When that takes too long it is 409 `record_busy`, and the client sends it again.
               - By another user, the rule for who reports holds only while no result is recorded: `NeedsPerson`. Once one is, the answer is what is recorded, without another alert.
 
@@ -153,7 +154,7 @@ domains:
 
               A void or a refund stops at the same points. In doubt it is the other way round: the money may have been given back while the account still
               shows it as paid, and the alert says that. An insurer's card has the points 1 to 4 only: approved, its `AccountState` is `Nothing`, and it
-              is on no insurance payment until that window is saved. When the server finishes a payment without the client, its note is made from the processor's answer; the note staff
+              is on no insurance payment until that window is saved. When the server finishes a payment without the client, the adjustments of a refund are written with an empty note, and the alert `card_transaction_late.<CardTransactionNum>` says so; the payment's note is made from the processor's answer; the note staff
               typed is only in the client's request, and is added when the client sends the result again, or with `savePayment`. The day is the one stored with the result, whatever day it is finished.
 
               **What is kept.** Every token, and all but the last four digits of any card number, is taken out before anything is stored or logged, also from
@@ -300,7 +301,7 @@ domains:
               OriginalTransactionNum: {type: [integer, "null"], format: int64, description: 'For a `Void` or `Refund`: the card transaction it undoes.'}
               OriginalPayNum: {type: [integer, "null"], format: int64, description: 'For a `Void` or `Refund` of a payment made before there were card transactions.'}
               OriginalTransactionID: {type: string, maxLength: 100, description: 'For a `Void` of a charge that is not here: the processor''s number of it, as staff typed it.'}
-              Adjustments: {type: array, maxItems: 500, items: {$ref: '#/components/schemas/AdjustmentCreate'}, description: 'For a `Refund` of work not performed: the adjustments that take it off the account, checked now as in `createAdjustments` and written with the approval. Their notes are not kept: they come again in `AdjustmentNotes`.'}
+              Adjustments: {type: array, maxItems: 500, items: {$ref: '#/components/schemas/AdjustmentCreate'}, description: 'For a `Refund` of work not performed: the adjustments that take it off the account, checked now as in `createAdjustments` and written with the approval. Their notes are not kept: they come again in `AdjustmentNotes`, and are empty where the server finishes the refund without the client.'}
               ClaimPaymentCarrier: {type: string, maxLength: 255, description: 'For an insurer''s card: the carrier of the insurance payment it pays. There is then no `Payment`.'}
               PayDate: {type: string, format: date, description: 'The day of an insurance payment, or of a refund without a draft; left out, today.'}
               Answers: {type: object, additionalProperties: {type: string, enum: ['Yes', 'No']}, description: 'The questions answered, by code.'}
