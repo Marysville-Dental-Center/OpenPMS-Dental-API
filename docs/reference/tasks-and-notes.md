@@ -227,6 +227,8 @@ Request body (`application/json`): [AutoNoteUpdate](#autonoteupdate)
 
 **Delete a auto note.**
 
+Deletes the auto note, its procedure codes, and the value of every sheet field that names it (`AutoNoteNum:<n>`).
+
 Operation: `deleteAutoNote` · since 1.0 · permission: `AutoNoteQuickNoteEdit`
 
 | Parameter | In | Type | Notes |
@@ -1696,6 +1698,7 @@ A note template: text with prompts (`[Prompt:"<prompt description>"]`, naming `a
 | `AutoNoteName` | string | Name of AutoNote |
 | `MainText` | string | Was 'ControlsToInc' in previous versions |
 | `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. This is the AutoNoteCat definition category (DefCat=41), for categorizing autonotes. Uncategorized autonotes will be set to 0 |
+| `ProcCodes` | string | The procedure codes the note goes with: codes and ranges separated by commas (`D2330-D2394,D2950`), a range two codes with the same letters and as many digits. A visit with one of them gets the note as its group note when the patient arrives. Stored tidied: without spaces, empty or repeated items; a range that runs backwards is refused. Empty: none. Left out of an answer where the practice's database does not keep them yet; there a list that is not empty is refused with `409` `not_available`. |
 
 ### AutoNoteControl
 
@@ -1748,6 +1751,7 @@ Fields for a new AutoNote.
 | `AutoNoteName` | string | **required** · Name of AutoNote |
 | `MainText` | string | **required** · Was 'ControlsToInc' in previous versions |
 | `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. This is the AutoNoteCat definition category (DefCat=41), for categorizing autonotes. Uncategorized autonotes will be set to 0 |
+| `ProcCodes` | string | The procedure codes the note goes with: codes and ranges separated by commas (`D2330-D2394,D2950`), a range two codes with the same letters and as many digits. A visit with one of them gets the note as its group note when the patient arrives. Stored tidied: without spaces, empty or repeated items; a range that runs backwards is refused. Empty: none. Left out of an answer where the practice's database does not keep them yet; there a list that is not empty is refused with `409` `not_available`. |
 
 ### AutoNoteList
 
@@ -1766,6 +1770,7 @@ The AutoNote fields to change; fields left out keep their value.
 | `AutoNoteName` | string | Name of AutoNote |
 | `MainText` | string | Was 'ControlsToInc' in previous versions |
 | `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. This is the AutoNoteCat definition category (DefCat=41), for categorizing autonotes. Uncategorized autonotes will be set to 0 |
+| `ProcCodes` | string | The procedure codes the note goes with: codes and ranges separated by commas (`D2330-D2394,D2950`), a range two codes with the same letters and as many digits. A visit with one of them gets the note as its group note when the patient arrives. Stored tidied: without spaces, empty or repeated items; a range that runs backwards is refused. Empty: none. Left out of an answer where the practice's database does not keep them yet; there a list that is not empty is refused with `409` `not_available`. |
 
 ### Commlog
 

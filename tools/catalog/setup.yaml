@@ -182,6 +182,10 @@ domains:
                       ValueOld:
                         type: [string, 'null']
                         description: 'The value as last read, `null` when there was none: when the setting has another by now, nothing is written (`409` `changed_elsewhere`). Left out, the last save wins.'
+                      LogText:
+                        type: string
+                        maxLength: 4000
+                        description: 'With `EhrValueSetRelease` only: what the import did, in the program''s words. It begins the setting''s line in the security log, `<LogText>: EHR value-set import record: changed`, as one line. File names, counts and versions; never a patient''s data.'
             response: ProgramSettingsChanged
           - name: UpdateUserProgramSetting
             scope: collection

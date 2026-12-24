@@ -11070,6 +11070,7 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: Deletes the auto note, its procedure codes, and the value of every sheet field that names it (`AutoNoteNum:<n>`).
     parameters:
     - name: AutoNoteNum
       in: path
@@ -62257,6 +62258,12 @@ paths:
                         - 'null'
                         description: 'The value as last read, `null` when there was none: when the setting has another by
                           now, nothing is written (`409` `changed_elsewhere`). Left out, the last save wins.'
+                      LogText:
+                        type: string
+                        maxLength: 4000
+                        description: 'With `EhrValueSetRelease` only: what the import did, in the program''s words. It begins
+                          the setting''s line in the security log, `<LogText>: EHR value-set import record: changed`, as one
+                          line. File names, counts and versions; never a patient''s data.'
       responses:
         '200':
           description: The result.
@@ -104276,6 +104283,87 @@ paths:
           $ref: '#/components/responses/Forbidden'
         default:
           $ref: '#/components/responses/Problem'
+  /workflow/predeterminations/TakeCatchUp:
+    post:
+      operationId: takeWorkflowPredeterminationCatchUp
+      summary: Take, or renew, the right to run the catch-up of due predeterminations.
+      description: 'The catch-up (`listDueWorkflowPredeterminations`) runs on one computer at a time. A client takes it here
+        before it reads
+
+        what is due and again before each patient, and gives it back with `releaseWorkflowPredeterminationCatchUp`. It is
+        held
+
+        for ten minutes from the last take, by the database''s clock, so a program that was closed while it ran holds nothing
+        up.
+
+
+        `IsTaken` is `false`, and nothing changes, while another `Owner` holds it. A holder that finds it `false` has lost
+        it
+
+        and stops. It is kept where the program''s earlier releases keep theirs, in the same form, so that computers of both
+
+        exclude each other. Nothing is logged and no event is sent.
+
+        '
+      tags:
+      - Workflow predeterminations
+      x-since: '1.0'
+      x-permission:
+      - TPModule
+      - AppointmentsModule
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowPredeterminationCatchUpOwner'
+      responses:
+        '200':
+          description: Whether this owner holds it now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowPredeterminationCatchUp'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
+  /workflow/predeterminations/ReleaseCatchUp:
+    post:
+      operationId: releaseWorkflowPredeterminationCatchUp
+      summary: Give back the right to run the catch-up.
+      description: Frees it at once when this `Owner` holds it, else changes nothing.
+      tags:
+      - Workflow predeterminations
+      x-since: '1.0'
+      x-permission:
+      - TPModule
+      - AppointmentsModule
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowPredeterminationCatchUpOwner'
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
   /workflow/predeterminations/Decide:
     post:
       operationId: decideWorkflowPredeterminations
@@ -115477,6 +115565,15 @@ components:
           x-references: definition.DefNum
           description: FK to definition.DefNum. This is the AutoNoteCat definition category (DefCat=41), for categorizing
             autonotes. Uncategorized autonotes will be set to 0
+        ProcCodes:
+          type: string
+          maxLength: 4000
+          description: 'The procedure codes the note goes with: codes and ranges separated by commas (`D2330-D2394,D2950`),
+            a range two codes with the same letters and as many digits. A visit with one of them gets the note as its group
+            note when the patient arrives. Stored tidied: without spaces, empty or repeated items; a range that runs backwards
+            is refused. Empty: none. Left out of an answer where the practice''s database does not keep them yet; there a
+            list that is not empty is refused with `409` `not_available`.'
+          x-beside: true
       x-key: AutoNoteNum
     AutoNoteControl:
       type: object
@@ -115575,6 +115672,15 @@ components:
           x-references: definition.DefNum
           description: FK to definition.DefNum. This is the AutoNoteCat definition category (DefCat=41), for categorizing
             autonotes. Uncategorized autonotes will be set to 0
+        ProcCodes:
+          type: string
+          maxLength: 4000
+          description: 'The procedure codes the note goes with: codes and ranges separated by commas (`D2330-D2394,D2950`),
+            a range two codes with the same letters and as many digits. A visit with one of them gets the note as its group
+            note when the patient arrives. Stored tidied: without spaces, empty or repeated items; a range that runs backwards
+            is refused. Empty: none. Left out of an answer where the practice''s database does not keep them yet; there a
+            list that is not empty is refused with `409` `not_available`.'
+          x-beside: true
       required:
       - AutoNoteName
       - MainText
@@ -115612,6 +115718,15 @@ components:
           x-references: definition.DefNum
           description: FK to definition.DefNum. This is the AutoNoteCat definition category (DefCat=41), for categorizing
             autonotes. Uncategorized autonotes will be set to 0
+        ProcCodes:
+          type: string
+          maxLength: 4000
+          description: 'The procedure codes the note goes with: codes and ranges separated by commas (`D2330-D2394,D2950`),
+            a range two codes with the same letters and as many digits. A visit with one of them gets the note as its group
+            note when the patient arrives. Stored tidied: without spaces, empty or repeated items; a range that runs backwards
+            is refused. Empty: none. Left out of an answer where the practice''s database does not keep them yet; there a
+            list that is not empty is refused with `409` `not_available`.'
+          x-beside: true
     Automation:
       type: object
       description: 'A trigger (`Autotrigger`) and the action it causes (`AutoAction`): show a message, make a commlog, print
@@ -202347,6 +202462,29 @@ components:
           - 'null'
           maxLength: 4000
           description: The payer's notes on the estimate.
+    WorkflowPredeterminationCatchUp:
+      type: object
+      required:
+      - IsTaken
+      properties:
+        IsTaken:
+          type: boolean
+          description: Whether this owner holds the catch-up now.
+        DateTExpires:
+          type: string
+          format: date-time
+          description: When it ends unless it is taken again. Only when `IsTaken`.
+    WorkflowPredeterminationCatchUpOwner:
+      type: object
+      required:
+      - Owner
+      properties:
+        Owner:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 'One running program, for example `<computer>/<process ID>/<a random text>`: two on one computer are
+            two owners. Compared exactly.'
     WorkflowPredeterminationDecide:
       type: object
       required:

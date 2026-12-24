@@ -112,7 +112,8 @@ product, or says nothing useful, write a better one in the catalog entry's `fiel
 
 A value the server works out when reading, with no column of its own (the name the program shows for a user),
 goes in the entry's `computed:` map (`{Field: schema}`); it is read only and marked `x-computed: true`, and an
-implementation reads it some other way than as a column.
+implementation reads it some other way than as a column. A field that is written with the row but kept in a table of its
+own beside it (an auto note's procedure codes) goes in `beside:`, the same map, and is marked `x-beside: true`.
 
 ## Values
 
