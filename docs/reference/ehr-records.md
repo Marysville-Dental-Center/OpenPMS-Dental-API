@@ -32,6 +32,8 @@ Operation: `listEhrAmendments` · since 1.0 · permission: `ChartModule`
 
 **Create a record amendment.**
 
+`DateTRequest` is now when it is not sent, and so is `DateTAcceptDeny` when `IsAccepted` is answered.
+
 Operation: `createEhrAmendment` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
@@ -72,6 +74,8 @@ Operation: `getEhrAmendment` · since 1.0 · permission: `ChartModule`
 
 **Update a record amendment: only the fields sent change.**
 
+When the answer (`IsAccepted`) changes and `DateTAcceptDeny` is not sent, that is now.
+
 Operation: `updateEhrAmendment` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
@@ -95,6 +99,8 @@ Request body (`application/json`): [EhrAmendmentUpdate](#ehramendmentupdate)
 ### `DELETE /ehramendments/{EhrAmendmentNum}`
 
 **Delete a record amendment.**
+
+The scanned request's file is deleted first, then the amendment. 503 when the practice's files can't be reached; nothing is deleted then. Enters the security log.
 
 Operation: `deleteEhrAmendment` · since 1.0 · permission: `ChartModule`
 
@@ -136,6 +142,8 @@ Operation: `listEhrAptObses` · since 1.0 · permission: `ChartModule`
 ### `POST /ehraptobses`
 
 **Create a appointment observation.**
+
+The value type `Address` goes with the question `TreatFacilityLocation`, and only with it, and has no value; a `Coded` one needs its code and code system.
 
 Operation: `createEhrAptObs` · since 1.0 · permission: `ChartModule`
 
@@ -393,6 +401,8 @@ Operation: `getEhrMeasureEvent` · since 1.0 · permission: `ChartModule`
 
 **Update a measure event: only the fields sent change.**
 
+A changed date or `MoreInfo` enters the security log.
+
 Operation: `updateEhrMeasureEvent` · since 1.0 · permission: `EhrMeasureEventEdit`
 
 | Parameter | In | Type | Notes |
@@ -417,7 +427,9 @@ Request body (`application/json`): [EhrMeasureEventUpdate](#ehrmeasureeventupdat
 
 **Delete a measure event.**
 
-Operation: `deleteEhrMeasureEvent` · since 1.0 · permission: `EhrMeasureEventEdit`
+The delete enters the security log.
+
+Operation: `deleteEhrMeasureEvent` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -523,6 +535,8 @@ Request body (`application/json`): [EhrNotPerformedUpdate](#ehrnotperformedupdat
 ### `DELETE /ehrnotperformeds/{EhrNotPerformedNum}`
 
 **Delete a item not performed.**
+
+A vital signs exam that names it loses the link.
 
 Operation: `deleteEhrNotPerformed` · since 1.0 · permission: `ChartModule`
 
@@ -664,6 +678,31 @@ Request body (`application/json`): [EncounterCreate](#encountercreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /encounters/CreateFromProcedures`
+
+**Add encounters for completed procedures.**
+
+One encounter for each patient, provider and day with a completed procedure from `DateFrom` to `DateTo`, unless they have one of that code on that day.
+
+Operation: `createEncountersFromProcedures` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | Added. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -847,12 +886,12 @@ A request to amend a patient's record (from the patient, a provider or another p
 | Field | Type | Notes |
 |---|---|---|
 | `EhrAmendmentNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `IsAccepted` | [YN](enums.md#yn) | Y=accepted, N=denied, U=requested |
 | `Description` | string | Description or user-defined location of the amendment |
 | `Source` | [AmendmentSource](enums.md#amendmentsource) | Patient, Provider, Organization, Other. Required |
 | `SourceName` | string | User-defined name of the amendment source. For example, a patient name or organization name |
-| `FileName` | string | The file is stored in the A-Z folder in 'EhrAmendments' folder. This field stores the name of the file. The files are named automatically based on Date/time along with EhrAmendmentNum for uniqueness. This meets the requirement of "appending" to the patient's record |
+| `FileName` | string | The scanned request's file; blank for none. A scan sets it. |
 | `DateTRequest` | string (date-time), or null | Date and time of the amendment request |
 | `DateTAcceptDeny` | string (date-time), or null | Date and time of the amendment acceptance or denial. If there is a date here, then the IsAccepted will be set |
 | `DateTAppend` | string (date-time), or null | Date and time of the file being appended to the amendment or a link provided |
@@ -865,12 +904,12 @@ Fields for a new EhrAmendment.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `IsAccepted` | [YN](enums.md#yn) | Y=accepted, N=denied, U=requested |
 | `Description` | string | **required** · Description or user-defined location of the amendment |
 | `Source` | [AmendmentSource](enums.md#amendmentsource) | **required** · Patient, Provider, Organization, Other. Required |
-| `SourceName` | string | User-defined name of the amendment source. For example, a patient name or organization name |
-| `FileName` | string | The file is stored in the A-Z folder in 'EhrAmendments' folder. This field stores the name of the file. The files are named automatically based on Date/time along with EhrAmendmentNum for uniqueness. This meets the requirement of "appending" to the patient's record |
+| `SourceName` | string | **required** · User-defined name of the amendment source. For example, a patient name or organization name |
+| `FileName` | string | The scanned request's file; blank for none. A scan sets it. |
 | `DateTRequest` | string (date-time), or null | Date and time of the amendment request |
 | `DateTAcceptDeny` | string (date-time), or null | Date and time of the amendment acceptance or denial. If there is a date here, then the IsAccepted will be set |
 | `DateTAppend` | string (date-time), or null | Date and time of the file being appended to the amendment or a link provided |
@@ -889,12 +928,11 @@ The EhrAmendment fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `IsAccepted` | [YN](enums.md#yn) | Y=accepted, N=denied, U=requested |
 | `Description` | string | Description or user-defined location of the amendment |
 | `Source` | [AmendmentSource](enums.md#amendmentsource) | Patient, Provider, Organization, Other. Required |
 | `SourceName` | string | User-defined name of the amendment source. For example, a patient name or organization name |
-| `FileName` | string | The file is stored in the A-Z folder in 'EhrAmendments' folder. This field stores the name of the file. The files are named automatically based on Date/time along with EhrAmendmentNum for uniqueness. This meets the requirement of "appending" to the patient's record |
+| `FileName` | string | The scanned request's file; blank for none. A scan sets it. |
 | `DateTRequest` | string (date-time), or null | Date and time of the amendment request |
 | `DateTAcceptDeny` | string (date-time), or null | Date and time of the amendment acceptance or denial. If there is a date here, then the IsAccepted will be set |
 | `DateTAppend` | string (date-time), or null | Date and time of the file being appended to the amendment or a link provided |
@@ -906,7 +944,7 @@ One observation recorded at an appointment (a reason for visit, a symptom, a val
 | Field | Type | Notes |
 |---|---|---|
 | `EhrAptObsNum` | integer (int64) | read-only · Primary key |
-| `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. There can be an unlimited number of observations per appointment |
+| `AptNum` | integer (int64), or null | set on create only · refers to `appointment.AptNum` · FK to appointment.AptNum. There can be an unlimited number of observations per appointment |
 | `IdentifyingCode` | [EhrAptObsIdentifier](enums.md#ehraptobsidentifier) | - Used in HL7 OBX-3 for syndromic surveillance |
 | `ValType` | [EhrAptObsType](enums.md#ehraptobstype) | Used in HL7 OBX-2 for syndromic surveillance. Identifies the data type for the observation value in ValReported |
 | `ValReported` | string | The value of the observation. The value format must match the ValType. This field could be text, a datetime, a code, etc.. Used in HL7 OBX-5 for syndromic surveillance |
@@ -919,7 +957,7 @@ Fields for a new EhrAptObs.
 
 | Field | Type | Notes |
 |---|---|---|
-| `AptNum` | integer (int64), or null | **required** · refers to `appointment.AptNum` · FK to appointment.AptNum. There can be an unlimited number of observations per appointment |
+| `AptNum` | integer (int64), or null | **required** · set on create only · refers to `appointment.AptNum` · FK to appointment.AptNum. There can be an unlimited number of observations per appointment |
 | `IdentifyingCode` | [EhrAptObsIdentifier](enums.md#ehraptobsidentifier) | **required** · - Used in HL7 OBX-3 for syndromic surveillance |
 | `ValType` | [EhrAptObsType](enums.md#ehraptobstype) | **required** · Used in HL7 OBX-2 for syndromic surveillance. Identifies the data type for the observation value in ValReported |
 | `ValReported` | string | The value of the observation. The value format must match the ValType. This field could be text, a datetime, a code, etc.. Used in HL7 OBX-5 for syndromic surveillance |
@@ -940,7 +978,6 @@ The EhrAptObs fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. There can be an unlimited number of observations per appointment |
 | `IdentifyingCode` | [EhrAptObsIdentifier](enums.md#ehraptobsidentifier) | - Used in HL7 OBX-3 for syndromic surveillance |
 | `ValType` | [EhrAptObsType](enums.md#ehraptobstype) | Used in HL7 OBX-2 for syndromic surveillance. Identifies the data type for the observation value in ValReported |
 | `ValReported` | string | The value of the observation. The value format must match the ValType. This field could be text, a datetime, a code, etc.. Used in HL7 OBX-5 for syndromic surveillance |
@@ -954,7 +991,7 @@ A goal or instruction for a patient (`SnomedEducation`, a SNOMED CT code, with f
 | Field | Type | Notes |
 |---|---|---|
 | `EhrCarePlanNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `SnomedEducation` | string | Snomed code describing the type of educational instruction provided. Limited to terms descending from the Snomed 409073007 (Education Hierarchy) |
 | `Instructions` | string | Instructions provided to the patient |
 | `DatePlanned` | string (date), or null | This field does not help much with care plan instructions, but will be more helpful for other types of care plans if we expand in the future (for example, planned procedures). We also saw examples where this date was included in the human readable part of a CCD, but not in the machine readable part |
@@ -965,8 +1002,8 @@ Fields for a new EhrCarePlan.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
-| `SnomedEducation` | string | Snomed code describing the type of educational instruction provided. Limited to terms descending from the Snomed 409073007 (Education Hierarchy) |
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `SnomedEducation` | string | **required** · Snomed code describing the type of educational instruction provided. Limited to terms descending from the Snomed 409073007 (Education Hierarchy) |
 | `Instructions` | string | Instructions provided to the patient |
 | `DatePlanned` | string (date), or null | **required** · This field does not help much with care plan instructions, but will be more helpful for other types of care plans if we expand in the future (for example, planned procedures). We also saw examples where this date was included in the human readable part of a CCD, but not in the machine readable part |
 
@@ -984,7 +1021,6 @@ The EhrCarePlan fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `SnomedEducation` | string | Snomed code describing the type of educational instruction provided. Limited to terms descending from the Snomed 409073007 (Education Hierarchy) |
 | `Instructions` | string | Instructions provided to the patient |
 | `DatePlanned` | string (date), or null | This field does not help much with care plan instructions, but will be more helpful for other types of care plans if we expand in the future (for example, planned procedures). We also saw examples where this date was included in the human readable part of a CCD, but not in the machine readable part |
@@ -1059,7 +1095,7 @@ Something not done for a patient (a screening, a vaccine, a measurement; `CodeVa
 | Field | Type | Notes |
 |---|---|---|
 | `EhrNotPerformedNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `CodeValue` | string | This will be a FK to a specific code system table identified by the CodeSystem column. The code for this item from one of the code systems supported. Examples: 90656 or 442333005 |
 | `CodeSystem` | string | FK to codesystem.CodeSystemName. The code system name for this code. Possible values are: CPT, CVX, LOINC, SNOMEDCT |
@@ -1074,8 +1110,8 @@ Fields for a new EhrNotPerformed.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
-| `ProvNum` | integer (int64), or null | **required** · refers to `provider.ProvNum` · FK to provider.ProvNum |
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `CodeValue` | string | **required** · This will be a FK to a specific code system table identified by the CodeSystem column. The code for this item from one of the code systems supported. Examples: 90656 or 442333005 |
 | `CodeSystem` | string | **required** · FK to codesystem.CodeSystemName. The code system name for this code. Possible values are: CPT, CVX, LOINC, SNOMEDCT |
 | `CodeValueReason` | string | FK to ehrcode.CodeValue. This code may not exist in the ehrcode table, it may have been chosen from a bigger list of available codes. In that case, this will be a FK to a specific code system table identified by the CodeSystem column. The code for the reason the item was not performed from one of the code systems supported. Examples: 182856006 or 419808006 |
@@ -1097,7 +1133,6 @@ The EhrNotPerformed fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `CodeValue` | string | This will be a FK to a specific code system table identified by the CodeSystem column. The code for this item from one of the code systems supported. Examples: 90656 or 442333005 |
 | `CodeSystem` | string | FK to codesystem.CodeSystemName. The code system name for this code. Possible values are: CPT, CVX, LOINC, SNOMEDCT |
@@ -1144,7 +1179,7 @@ A visit with a provider, coded (`CodeValue` in `CodeSystem`) for the quality mea
 | Field | Type | Notes |
 |---|---|---|
 | `EncounterNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `CodeValue` | string | FK to ehrcode.CodeValue. This code may not exist in the ehrcode table, it may have been chosen from a bigger list of available codes. In that case, this will be a FK to a specific code system table identified by the CodeSystem column. The code for this item from one of the code systems supported. Examples: 185349003 or 406547006 |
 | `CodeSystem` | string | FK to codesystem.CodeSystemName. This will determine which specific code system table the CodeValue is a FK to. We only allow the following CodeSystems in this table: CDT, CPT, HCPCS, and SNOMEDCT |
@@ -1157,7 +1192,7 @@ Fields for a new Encounter.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `ProvNum` | integer (int64), or null | **required** · refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `CodeValue` | string | **required** · FK to ehrcode.CodeValue. This code may not exist in the ehrcode table, it may have been chosen from a bigger list of available codes. In that case, this will be a FK to a specific code system table identified by the CodeSystem column. The code for this item from one of the code systems supported. Examples: 185349003 or 406547006 |
 | `CodeSystem` | string | **required** · FK to codesystem.CodeSystemName. This will determine which specific code system table the CodeValue is a FK to. We only allow the following CodeSystems in this table: CDT, CPT, HCPCS, and SNOMEDCT |
@@ -1178,7 +1213,6 @@ The Encounter fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `CodeValue` | string | FK to ehrcode.CodeValue. This code may not exist in the ehrcode table, it may have been chosen from a bigger list of available codes. In that case, this will be a FK to a specific code system table identified by the CodeSystem column. The code for this item from one of the code systems supported. Examples: 185349003 or 406547006 |
 | `CodeSystem` | string | FK to codesystem.CodeSystemName. This will determine which specific code system table the CodeValue is a FK to. We only allow the following CodeSystems in this table: CDT, CPT, HCPCS, and SNOMEDCT |

@@ -33,6 +33,8 @@ Operation: `listReqNeededs` · since 1.0 · permission: any signed-in user
 
 **Create a course requirement.**
 
+400 `duplicate` when the class has a requirement of that description in the course.
+
 Operation: `createReqNeeded` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -49,6 +51,47 @@ Request body (`application/json`): [ReqNeededCreate](#reqneededcreate)
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `PUT /reqneededs`
+
+**Save the course requirements as a whole.**
+
+As the program's window saves. A new requirement with the description, class and course of another is refused (400 `duplicate`). Students' requirements made from one that goes stay. An item with its key is that row, one without is new, and a row left out is deleted. Everything is checked before the first write, and an error names its item by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. `409` `in_use` when a row left out is in use. The answer is the list as stored, in the order sent. Should a save stop part-way, the list has changed: the same request is then refused with `412`, and never adds a row twice.
+
+Operation: `replaceReqNeededs` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [ReqNeededWholeListUpdate](#reqneededwholelistupdate)
+
+| Response | Meaning |
+|---|---|
+| `200` | The list as stored. (application/json: [ReqNeededWholeList](#reqneededwholelist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /reqneededs/All`
+
+**All course requirements at once, with one ETag.**
+
+Every one of the course requirements, hidden ones too, by `Descript`, unpaged; its `ETag` is what `replaceReqNeededs` takes.
+
+Operation: `getAllReqNeededs` · since 1.0 · permission: any signed-in user
+
+| Response | Meaning |
+|---|---|
+| `200` | The whole list. (application/json: [ReqNeededWholeList](#reqneededwholelist)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `GET /reqneededs/{ReqNeededNum}`
@@ -97,7 +140,7 @@ Request body (`application/json`): [ReqNeededUpdate](#reqneededupdate)
 
 **Delete a course requirement.**
 
-Refused with 409 while a completed requirement refers to it.
+Students' requirements made from it stay.
 
 Operation: `deleteReqNeeded` · since 1.0 · permission: `Setup`
 
@@ -145,7 +188,9 @@ Operation: `listReqStudents` · since 1.0 · permission: any signed-in user
 
 **Create a completed requirement.**
 
-Operation: `createReqStudent` · since 1.0 · permission: `AppointmentEdit`
+`Descript` and `SchoolCourseNum` are copied from the requirement when left out.
+
+Operation: `createReqStudent` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -159,6 +204,31 @@ Request body (`application/json`): [ReqStudentCreate](#reqstudentcreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /reqstudents/SaveForAppointment`
+
+**Save the student requirements of an appointment.**
+
+`Items` are those the appointment has: one with its key is attached to it, with the instructor sent; one without is new, for the appointment's patient. `Removed` are deleted. Another one the appointment has and that is not sent stays as it is. The instructor of a completed requirement does not change.
+
+Operation: `saveAppointmentRequirements` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What the appointment has now. (application/json: [ReqStudentList](#reqstudentlist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -185,9 +255,9 @@ Operation: `getReqStudent` · since 1.0 · permission: any signed-in user
 
 **Update a completed requirement: only the fields sent change.**
 
-Setting `InstructorNum` and `DateCompleted` (the sign-off) needs `AdminDentalInstructors`.
+An appointment brings its patient; another patient without an appointment detaches the appointment.
 
-Operation: `updateReqStudent` · since 1.0 · permission: `AppointmentEdit` or `AdminDentalInstructors`
+Operation: `updateReqStudent` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -211,7 +281,9 @@ Request body (`application/json`): [ReqStudentUpdate](#reqstudentupdate)
 
 **Delete a completed requirement.**
 
-Operation: `deleteReqStudent` · since 1.0 · permission: `AppointmentEdit`
+Not by a student.
+
+Operation: `deleteReqStudent` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -315,7 +387,7 @@ Request body (`application/json`): [SchoolClassUpdate](#schoolclassupdate)
 
 **Delete a school class.**
 
-Refused with 409 while a student (provider) or a requirement refers to the class.
+Refused with 409 `in_use` while a student (provider) or a requirement refers to the class.
 
 Operation: `deleteSchoolClass` · since 1.0 · permission: `Setup`
 
@@ -422,7 +494,7 @@ Request body (`application/json`): [SchoolCourseUpdate](#schoolcourseupdate)
 
 **Delete a school course.**
 
-Refused with 409 while a requirement or a completed requirement refers to the course.
+Refused with 409 `in_use` while a requirement or a student's requirement refers to the course.
 
 Operation: `deleteSchoolCourse` · since 1.0 · permission: `Setup`
 
@@ -488,17 +560,44 @@ The ReqNeeded fields to change; fields left out keep their value.
 | `SchoolCourseNum` | integer (int64), or null | refers to `schoolcourse.SchoolCourseNum` · FK to schoolcourse.SchoolCourseNum. Never 0 |
 | `SchoolClassNum` | integer (int64), or null | refers to `schoolclass.SchoolClassNum` · FK to schoolclass.SchoolClassNum. Never 0 |
 
+### ReqNeededWholeList
+
+All course requirements, hidden ones too, by `Descript`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ReqNeeded](#reqneeded) | **required** |
+
+### ReqNeededWholeListUpdate
+
+The course requirements as they are to be, by `Descript`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ReqNeededListItem](#reqneededlistitem) | **required** |
+
+### ReqNeededListItem
+
+One of the course requirements in `replaceReqNeededs`: every field it writes, and its key, left out or `null` for a new one.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ReqNeededNum` | integer (int64), or null | The row's key; left out or `null` for a new one. |
+| `Descript` | string | **required** |
+| `SchoolCourseNum` | integer (int64), or null | **required** · refers to `schoolcourse.SchoolCourseNum` · FK to schoolcourse.SchoolCourseNum. Never 0 |
+| `SchoolClassNum` | integer (int64), or null | **required** · refers to `schoolclass.SchoolClassNum` · FK to schoolclass.SchoolClassNum. Never 0 |
+
 ### ReqStudent
 
-One requirement completed (or in progress) by a student (`ProvNum`) on a patient, attached to an appointment, and signed off by an instructor (`InstructorNum`, `DateCompleted`). A requirement may be completed several times.
+One requirement completed (or in progress) by a student (`ProvNum`) on a patient, attached to an appointment, and signed off by an instructor (`InstructorNum`, `DateCompleted`). A requirement may be completed several times. No permission guards it: a user whose provider is a student may change their own only, and of those only the patient and the appointment; an instructor may change those of no instructor and their own; other users may change all (403 `not_granted`).
 
 | Field | Type | Notes |
 |---|---|---|
 | `ReqStudentNum` | integer (int64) | read-only · Primary key |
-| `ReqNeededNum` | integer (int64), or null | refers to `reqneeded.ReqNeededNum` · FK to reqneeded.ReqNeededNum |
-| `Descript` | string |  |
-| `SchoolCourseNum` | integer (int64), or null | refers to `schoolcourse.SchoolCourseNum` · FK to schoolcourse.SchoolCourseNum. Never 0 |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. The student. Never 0 |
+| `ReqNeededNum` | integer (int64), or null | set on create only · refers to `reqneeded.ReqNeededNum` · FK to reqneeded.ReqNeededNum |
+| `Descript` | string | read-only |
+| `SchoolCourseNum` | integer (int64), or null | read-only · refers to `schoolcourse.SchoolCourseNum` · FK to schoolcourse.SchoolCourseNum. Never 0 |
+| `ProvNum` | integer (int64), or null | set on create only · refers to `provider.ProvNum` · FK to provider.ProvNum. The student. Never 0 |
 | `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `InstructorNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
@@ -511,10 +610,8 @@ Fields for a new ReqStudent.
 
 | Field | Type | Notes |
 |---|---|---|
-| `ReqNeededNum` | integer (int64), or null | **required** · refers to `reqneeded.ReqNeededNum` · FK to reqneeded.ReqNeededNum |
-| `Descript` | string |  |
-| `SchoolCourseNum` | integer (int64), or null | refers to `schoolcourse.SchoolCourseNum` · FK to schoolcourse.SchoolCourseNum. Never 0 |
-| `ProvNum` | integer (int64), or null | **required** · refers to `provider.ProvNum` · FK to provider.ProvNum. The student. Never 0 |
+| `ReqNeededNum` | integer (int64), or null | **required** · set on create only · refers to `reqneeded.ReqNeededNum` · FK to reqneeded.ReqNeededNum |
+| `ProvNum` | integer (int64), or null | **required** · set on create only · refers to `provider.ProvNum` · FK to provider.ProvNum. The student. Never 0 |
 | `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `InstructorNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
@@ -526,8 +623,6 @@ Fields for a new ReqStudent.
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [ReqStudent](#reqstudent) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### ReqStudentUpdate
 
@@ -535,10 +630,6 @@ The ReqStudent fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `ReqNeededNum` | integer (int64), or null | refers to `reqneeded.ReqNeededNum` · FK to reqneeded.ReqNeededNum |
-| `Descript` | string |  |
-| `SchoolCourseNum` | integer (int64), or null | refers to `schoolcourse.SchoolCourseNum` · FK to schoolcourse.SchoolCourseNum. Never 0 |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. The student. Never 0 |
 | `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `InstructorNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
@@ -562,7 +653,7 @@ Fields for a new SchoolClass.
 | Field | Type | Notes |
 |---|---|---|
 | `GradYear` | integer (int32) | **required** · The year this class will graduate |
-| `Descript` | string | **required** · Description of this class. eg Dental or Hygiene |
+| `Descript` | string | Description of this class. eg Dental or Hygiene |
 
 ### SchoolClassList
 
@@ -601,8 +692,8 @@ Fields for a new SchoolCourse.
 
 | Field | Type | Notes |
 |---|---|---|
-| `CourseID` | string | **required** · Alphanumeric. eg PEDO 732 |
-| `Descript` | string | **required** · eg: Pediatric Dentistry Clinic II |
+| `CourseID` | string | Alphanumeric. eg PEDO 732 |
+| `Descript` | string | eg: Pediatric Dentistry Clinic II |
 | `DateStart` | string (date), or null | The first day of the course. |
 | `DateEnd` | string (date), or null | The last day of the course. |
 | `SchoolClassNum` | integer (int64), or null | refers to `schoolclass.SchoolClassNum` · The class that takes the course; null for older courses. |

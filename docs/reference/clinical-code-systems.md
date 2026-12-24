@@ -208,6 +208,8 @@ Operation: `getUcum` · since 1.0 · permission: any signed-in user
 
 **Update a UCUM unit: only the fields sent change.**
 
+**Deprecated** and never served: The list of units comes from its own publisher and is only read. It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateUcum` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |

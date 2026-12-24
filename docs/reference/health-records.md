@@ -463,6 +463,31 @@ Operation: `listOIDInternals` · since 1.0 · permission: any signed-in user
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
+### `POST /oidinternals/Save`
+
+**Save the practice's object identifiers.**
+
+Sets the root of each kind sent, and leaves the others.
+
+Operation: `saveOidInternals` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | Every kind there is a row of. (application/json: [OidInternalRows](#oidinternalrows)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /oidinternals/{OIDInternalNum}`
 
 **Get one object identifier.**
@@ -485,7 +510,7 @@ Operation: `getOIDInternal` · since 1.0 · permission: any signed-in user
 
 **Update a object identifier: only the fields sent change.**
 
-`IDRoot` must be a valid OID (422 otherwise).
+**Deprecated** and never served: The roots are saved together (`saveOidInternals`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `updateOIDInternal` · since 1.0 · permission: `Setup`
 
@@ -530,6 +555,8 @@ Operation: `listReminderRules` · since 1.0 · permission: any signed-in user
 ### `POST /reminderrules`
 
 **Create a clinical reminder rule.**
+
+A problem, medication or allergy is named by `CriterionFK`; the others by `CriterionValue`: `male` or `female`, a lab result, or an age as `<18` or `>65`.
 
 Operation: `createReminderRule` · since 1.0 · permission: `Setup`
 
@@ -658,6 +685,8 @@ Operation: `listVaccineDefs` · since 1.0 · permission: any signed-in user
 
 **Create a vaccine definition.**
 
+A CVX code the manufacturer has already is refused (400 `duplicate`).
+
 Operation: `createVaccineDef` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -722,7 +751,7 @@ Request body (`application/json`): [VaccineDefUpdate](#vaccinedefupdate)
 
 **Delete a vaccine definition.**
 
-Refused with 409 while a patient's vaccine refers to it.
+Refused with 409 `in_use` while a patient's vaccine refers to it.
 
 Operation: `deleteVaccineDef` · since 1.0 · permission: `Setup`
 
@@ -765,6 +794,8 @@ Operation: `listVaccineObses` · since 1.0 · permission: `ChartModule`
 
 **Create a vaccine observation.**
 
+**Deprecated** and never served: The rows are written with the record they belong to (`saveVaccinePat`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `createVaccineObs` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
@@ -805,6 +836,8 @@ Operation: `getVaccineObs` · since 1.0 · permission: `ChartModule`
 
 **Update a vaccine observation: only the fields sent change.**
 
+**Deprecated** and never served: The rows are written with the record they belong to (`saveVaccinePat`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateVaccineObs` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
@@ -828,6 +861,8 @@ Request body (`application/json`): [VaccineObsUpdate](#vaccineobsupdate)
 ### `DELETE /vaccineobses/{VaccineObsNum}`
 
 **Delete a vaccine observation.**
+
+**Deprecated** and never served: The rows are written with the record they belong to (`saveVaccinePat`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `deleteVaccineObs` · since 1.0 · permission: `ChartModule`
 
@@ -874,6 +909,8 @@ Operation: `listVaccinePats` · since 1.0 · permission: `ChartModule`
 
 **Create a patient vaccine.**
 
+**Deprecated** and never served: The record is written with its rows (`saveVaccinePat`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `createVaccinePat` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
@@ -889,6 +926,33 @@ Request body (`application/json`): [VaccinePatCreate](#vaccinepatcreate)
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /vaccinepats/Save`
+
+**Save a patient vaccine with its rows.**
+
+`PatNum` is sent for a new vaccine only; `UserNum` is the user who enters it. One not administered needs a `Note` and has no `VaccineDefNum`; any other needs its vaccine. Observations with the same `Group` are one group; without it, an observation is one of its own. `VaccinePatNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getVaccinePatWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
+
+Operation: `saveVaccinePat` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `VaccinePatNum` is 0 or left out. The save is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [VaccinePatSave](#vaccinepatsave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The record as stored. (application/json: [VaccinePatWhole](#vaccinepatwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -914,6 +978,8 @@ Operation: `getVaccinePat` · since 1.0 · permission: `ChartModule`
 
 **Update a patient vaccine: only the fields sent change.**
 
+**Deprecated** and never served: The record is written with its rows (`saveVaccinePat`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateVaccinePat` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
@@ -938,7 +1004,7 @@ Request body (`application/json`): [VaccinePatUpdate](#vaccinepatupdate)
 
 **Delete a patient vaccine.**
 
-Deletes the vaccine with its observations.
+Deletes the vaccine with its observations. Enters the security log. Its rows go with it. `If-Match` is the `ETag` of `getVaccinePatWhole` or of the patient vaccine alone.
 
 Operation: `deleteVaccinePat` · since 1.0 · permission: `ChartModule`
 
@@ -955,6 +1021,26 @@ Operation: `deleteVaccinePat` · since 1.0 · permission: `ChartModule`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /vaccinepats/{VaccinePatNum}/Whole`
+
+**Get one patient vaccine with its rows.**
+
+The patient vaccine and every row it is saved with; its `ETag` is what `saveVaccinePat` takes.
+
+Operation: `getVaccinePatWhole` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `VaccinePatNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The record with its rows. (application/json: [VaccinePatWhole](#vaccinepatwhole)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ## Schemas
@@ -1173,12 +1259,12 @@ The URL of the next page, or null on the last page.
 
 ### OIDInternal
 
-The object identifier (OID) root the practice uses for one kind of record (patients, providers, procedures and so on) in documents it exchanges, such as continuity of care documents. There is one row per kind; the set is fixed, so rows are only read and updated.
+The object identifier (OID) root the practice uses for one kind of record (patients, providers, procedures and so on) in documents it exchanges, such as continuity of care documents. There is one row per kind, and the set of kinds is fixed; a kind that was never set may have none.
 
 | Field | Type | Notes |
 |---|---|---|
 | `OIDInternalNum` | integer (int64) | read-only · Primary key |
-| `IDType` | [IdentifierType](enums.md#identifiertype) | read-only · Internal data type to be associated with OIDRoot |
+| `IDType` | [IdentifierType](enums.md#identifiertype) | Internal data type to be associated with OIDRoot |
 | `IDRoot` | string | This is the root OID for this data type, when combined with extension, uniquely identifies a single object |
 
 ### OIDInternalList
@@ -1195,7 +1281,14 @@ The OIDInternal fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
+| `IDType` | [IdentifierType](enums.md#identifiertype) | Internal data type to be associated with OIDRoot |
 | `IDRoot` | string | This is the root OID for this data type, when combined with extension, uniquely identifies a single object |
+
+### OidInternalRows
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [OIDInternal](#oidinternal) | **required** |
 
 ### ReminderRule
 
@@ -1218,7 +1311,7 @@ Fields for a new ReminderRule.
 | `ReminderCriterion` | [EhrCriterion](enums.md#ehrcriterion) | **required** · Problem,Medication,Allergy,Age,Gender,LabResult |
 | `CriterionFK` | integer (int64) | Foreign key to disease.DiseaseDefNum, medicationpat.MedicationNum, or allergy.AllergyDefNum. Will be 0 if Age, Gender, or LabResult are the trigger |
 | `CriterionValue` | string | Only used if Age, Gender, or LabResult are the trigger. Examples: "&lt;25"(must include &lt; or &gt;), "Male"/"Female", "INR" (the simple description of the lab test) |
-| `Message` | string | **required** · Text that will show as the reminder |
+| `Message` | string | Text that will show as the reminder |
 
 ### ReminderRuleList
 
@@ -1262,7 +1355,7 @@ Fields for a new VaccineDef.
 |---|---|---|
 | `CVXCode` | string | **required** · RXA-5-1 |
 | `VaccineName` | string | **required** · Name of vaccine. RXA-5-2 |
-| `DrugManufacturerNum` | integer (int64), or null | refers to `drugmanufacturer.DrugManufacturerNum` · FK to drugmanufacturer.DrugManufacturerNum |
+| `DrugManufacturerNum` | integer (int64), or null | **required** · refers to `drugmanufacturer.DrugManufacturerNum` · FK to drugmanufacturer.DrugManufacturerNum |
 
 ### VaccineDefList
 
@@ -1284,12 +1377,12 @@ The VaccineDef fields to change; fields left out keep their value.
 
 ### VaccineObs
 
-An observation reported with a patient's vaccine (for example the funding eligibility or a vaccine information statement given), coded as for immunization reporting. Observations of one group share `VaccineObsNumGroup`.
+An observation reported with a patient's vaccine (for example the funding eligibility or a vaccine information statement given), coded as for immunization reporting. Observations of one group share `VaccineObsNumGroup`. Written with their vaccine (`saveVaccinePat`).
 
 | Field | Type | Notes |
 |---|---|---|
 | `VaccineObsNum` | integer (int64) | read-only · Primary key |
-| `VaccinePatNum` | integer (int64), or null | set on create only · refers to `vaccinepat.VaccinePatNum` · FK to vaccinepat.VaccinePatNum |
+| `VaccinePatNum` | integer (int64), or null | refers to `vaccinepat.VaccinePatNum` · FK to vaccinepat.VaccinePatNum |
 | `ValType` | [VaccineObsType](enums.md#vaccineobstype) | Coded, Dated, Numeric, Text, DateAndTime. Used in HL7 OBX-2 |
 | `IdentifyingCode` | [VaccineObsIdentifier](enums.md#vaccineobsidentifier) | Identifies the observation question. Used in HL7 OBX-3 |
 | `ValReported` | string | The observation value. The type of the value depends on the ValType. Used in HL7 OBX-5 |
@@ -1305,7 +1398,7 @@ Fields for a new VaccineObs.
 
 | Field | Type | Notes |
 |---|---|---|
-| `VaccinePatNum` | integer (int64), or null | **required** · set on create only · refers to `vaccinepat.VaccinePatNum` · FK to vaccinepat.VaccinePatNum |
+| `VaccinePatNum` | integer (int64), or null | refers to `vaccinepat.VaccinePatNum` · FK to vaccinepat.VaccinePatNum |
 | `ValType` | [VaccineObsType](enums.md#vaccineobstype) | **required** · Coded, Dated, Numeric, Text, DateAndTime. Used in HL7 OBX-2 |
 | `IdentifyingCode` | [VaccineObsIdentifier](enums.md#vaccineobsidentifier) | **required** · Identifies the observation question. Used in HL7 OBX-3 |
 | `ValReported` | string | The observation value. The type of the value depends on the ValType. Used in HL7 OBX-5 |
@@ -1329,6 +1422,7 @@ The VaccineObs fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
+| `VaccinePatNum` | integer (int64), or null | refers to `vaccinepat.VaccinePatNum` · FK to vaccinepat.VaccinePatNum |
 | `ValType` | [VaccineObsType](enums.md#vaccineobstype) | Coded, Dated, Numeric, Text, DateAndTime. Used in HL7 OBX-2 |
 | `IdentifyingCode` | [VaccineObsIdentifier](enums.md#vaccineobsidentifier) | Identifies the observation question. Used in HL7 OBX-3 |
 | `ValReported` | string | The observation value. The type of the value depends on the ValType. Used in HL7 OBX-5 |
@@ -1372,8 +1466,8 @@ Fields for a new VaccinePat.
 
 | Field | Type | Notes |
 |---|---|---|
-| `VaccineDefNum` | integer (int64), or null | **required** · refers to `vaccinedef.VaccineDefNum` · FK to vaccinedef.VaccineDefNum. Can be 0 if and only if CompletionStatus=NotAdministered, in which case CVX code is assumed to be 998 (not administered) and there is no manufacturer |
-| `DateTimeStart` | string (date-time), or null | **required** · The datetime that the vaccine was administered |
+| `VaccineDefNum` | integer (int64), or null | refers to `vaccinedef.VaccineDefNum` · FK to vaccinedef.VaccineDefNum. Can be 0 if and only if CompletionStatus=NotAdministered, in which case CVX code is assumed to be 998 (not administered) and there is no manufacturer |
+| `DateTimeStart` | string (date-time), or null | The datetime that the vaccine was administered |
 | `DateTimeEnd` | string (date-time), or null | Typically set to the same as DateTimeStart. User can change |
 | `AdministeredAmt` | number, money | Size of the dose of the vaccine. 0 indicates unknown and gets converted to 999 on HL7 output |
 | `DrugUnitNum` | integer (int64), or null | refers to `drugunit.DrugUnitNum` · FK to drugunit.DrugUnitNum. Unit of measurement of the AdministeredAmt. 0 represents null. When going out in HL7 RXA-7, the units must be valid UCUM or the export will be blocked. Sometime in the future, we may want to convert this column to a string and name it "UcumCode". For now left alone for backwards compatibility |
@@ -1400,6 +1494,50 @@ Fields for a new VaccinePat.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### VaccinePatSave
+
+A patient vaccine as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `VaccinePatNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `VaccineDefNum` | integer (int64), or null | refers to `vaccinedef.VaccineDefNum` · FK to vaccinedef.VaccineDefNum. Can be 0 if and only if CompletionStatus=NotAdministered, in which case CVX code is assumed to be 998 (not administered) and there is no manufacturer |
+| `DateTimeStart` | string (date-time), or null | The datetime that the vaccine was administered |
+| `DateTimeEnd` | string (date-time), or null | Typically set to the same as DateTimeStart. User can change |
+| `AdministeredAmt` | number, money | Size of the dose of the vaccine. 0 indicates unknown and gets converted to 999 on HL7 output |
+| `DrugUnitNum` | integer (int64), or null | refers to `drugunit.DrugUnitNum` · FK to drugunit.DrugUnitNum. Unit of measurement of the AdministeredAmt. 0 represents null. When going out in HL7 RXA-7, the units must be valid UCUM or the export will be blocked. Sometime in the future, we may want to convert this column to a string and name it "UcumCode". For now left alone for backwards compatibility |
+| `LotNumber` | string | Optional. Used in HL7 RXA-9.1 |
+| `Note` | string | Documentation sometimes required |
+| `FilledCity` | string | The city where the vaccine was filled. This can be different than the practice office city for historical vaccine information. Exported in HL7 ORC-3 |
+| `FilledST` | string | The state where the vaccine was filled. This can be different than the practice office state for historical vaccine infromation. Exported in HL7 ORC-3 |
+| `CompletionStatus` | [VaccineCompletionStatus](enums.md#vaccinecompletionstatus) | Exported in HL7 RXA-20. Corresponds to HL7 table 0322 (guide page 225) |
+| `AdministrationNoteCode` | [VaccineAdministrationNote](enums.md#vaccineadministrationnote) | Exported in HL7 RXA-9. Corresponds to CDC code set NIP001 (http://hl7v2-iz-testing.nist.gov/mu-immunization/) |
+| `ProvNumOrdering` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. The provider who ordered the vaccine. Exported in HL7 ORD-12 |
+| `ProvNumAdminister` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. The provider who administered the vaccine. Exported in HL7 RXA-10 |
+| `DateExpire` | string (date), or null | The date that the vaccine expires. Exported in HL7 RXA-16 |
+| `RefusalReason` | [VaccineRefusalReason](enums.md#vaccinerefusalreason) | Exported in HL7 RXA-18. Corresponds to CDC code set NIP002 (http://hl7v2-iz-testing.nist.gov/mu-immunization/) |
+| `ActionCode` | [VaccineAction](enums.md#vaccineaction) | Exported in HL7 RXA-21. Corresponds to HL7 table 0323 (guide page 225) |
+| `AdministrationRoute` | [VaccineAdministrationRoute](enums.md#vaccineadministrationroute) | Exported in HL7 RXR-1. Corresponds to HL7 table 0162 (guide page 200) |
+| `AdministrationSite` | [VaccineAdministrationSite](enums.md#vaccineadministrationsite) | Exported in HL7 RXR-2. Corresponds to HL7 table 0163 (guide page 201) |
+| `PatNum` | integer (int64) | The patient of a new vaccine; it does not change. |
+| `Observations` | array of [VaccineObsSave](#vaccineobssave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
+
+### VaccineObsSave
+
+One row of `Observations` as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `VaccineObsNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `ValType` | [VaccineObsType](enums.md#vaccineobstype) | Coded, Dated, Numeric, Text, DateAndTime. Used in HL7 OBX-2 |
+| `IdentifyingCode` | [VaccineObsIdentifier](enums.md#vaccineobsidentifier) | Identifies the observation question. Used in HL7 OBX-3 |
+| `ValReported` | string | The observation value. The type of the value depends on the ValType. Used in HL7 OBX-5 |
+| `ValCodeSystem` | [VaccineObsValCodeSystem](enums.md#vaccineobsvalcodesystem) | CVX, HL70064. The observation value code system when ValType is Coded. Used in HL7 OBX-5 |
+| `UcumCode` | string | Used in HL7 OBX-6 |
+| `DateObs` | string (date), or null | Date of observation. Used in HL7 OBX-14 |
+| `MethodCode` | string | Code from code set CDCPHINVS (this code system is not yet fully defined, so user has to enter manually). Used in HL7 OBX-17. Only required when IdentifyingCode is FundPgmEligCat |
+| `Group` | integer | Any number, the same for the observations of one group; it is not stored. |
+
 ### VaccinePatUpdate
 
 The VaccinePat fields to change; fields left out keep their value.
@@ -1424,3 +1562,13 @@ The VaccinePat fields to change; fields left out keep their value.
 | `ActionCode` | [VaccineAction](enums.md#vaccineaction) | Exported in HL7 RXA-21. Corresponds to HL7 table 0323 (guide page 225) |
 | `AdministrationRoute` | [VaccineAdministrationRoute](enums.md#vaccineadministrationroute) | Exported in HL7 RXR-1. Corresponds to HL7 table 0162 (guide page 200) |
 | `AdministrationSite` | [VaccineAdministrationSite](enums.md#vaccineadministrationsite) | Exported in HL7 RXR-2. Corresponds to HL7 table 0163 (guide page 201) |
+
+### VaccinePatWhole
+
+A patient vaccine, with the rows below it.
+
+All of: [VaccinePat](#vaccinepat), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Observations` | array of [VaccineObs](#vaccineobs) | By `VaccineObsNumGroup`. |
