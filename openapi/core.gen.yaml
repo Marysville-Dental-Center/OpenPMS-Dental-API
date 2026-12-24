@@ -38858,7 +38858,8 @@ paths:
 
         - `Copy`: the fees in effect today of `FeeSched`, clinic or group and `ProvNum` become those of `ToFeeSched`, `ToClinicNums`
         or `ToFeeSchedGroupNum`, and `ToProvNum`, from `DateEffective` on (`null`: always in effect); the fees there that
-        start on that day or later go. The new fees are written before the others are deleted.
+        start on that day or later go. The new fees are written before the others are deleted. A fee that is there already
+        with that day and amount is left as it is, without an entry in the audit trail (`Unchanged`).
 
         - `Increase`: the fees in effect on `AsOf` (today) are raised by `Percent` (-99 to 99) and rounded to `RoundTo` places.
         Without `DateEffective` those in effect today change in place and the others get a fee dated today; with it each gets
@@ -44830,6 +44831,11 @@ paths:
         not changed; a list sent is the whole list.
 
 
+        **The area moves whole.** While the feature `InsuranceSetupArea` is listed on `/insplans`, the program saves all of
+        insurance setup through the API: plans, subscriptions, coverages, benefits, carriers, fees, discount plans, clearinghouses
+        and the lists beside them.
+
+
         **Which plan is written.** `PlanNum` is the plan shown; another one than the subscription''s was picked from the list.
         Changed means a field of the plan, one of its benefits or a substitution; the patient''s own benefits do not count.
         Without `PatPlanNum`, or with `ForAll`, the plan shown is changed for everyone on it. Otherwise ("create new plan
@@ -44855,8 +44861,9 @@ paths:
         The carrier, the employer and, with Legacy Blue Book, a new plan''s out-of-network schedule are found or made last,
         after every check and answer. A new carrier takes what the window does not show (tax ID, ERA settings and so on) from
         the carrier shown before it was typed over: `Plan.CarrierNum` when one was picked, else the plan''s, and only when
-        the name or the electronic ID is still that carrier''s. With `IsBlankPlan` no carrier was shown: a new one takes nothing,
-        and the log entries say that there was none.
+        the name or the electronic ID is still that carrier''s. With `IsBlankPlan` the plan''s carrier was not shown: a new
+        one takes nothing, unless a carrier was picked after Blank Plan (`Plan.CarrierNum`), and the log entries say that
+        the plan had none.
 
 
         **Send an `Idempotency-Key`.** Nothing rolls back: a save that fails after its first write answers `save_stopped`
@@ -44900,7 +44907,9 @@ paths:
                   default: false
                   description: 'The window was started over with Blank Plan and shows `PlanNum`, the subscription''s own plan,
                     as an empty one: its carrier (`Carrier`, or `Plan.CarrierNum` also when it is the stored one) must be
-                    sent.'
+                    sent. Both: `Plan.CarrierNum` is the carrier picked after Blank Plan, and `Carrier` what was typed over
+                    it, so a new carrier is made from the one picked. `Carrier` alone: nothing was picked, and a new one takes
+                    nothing.'
                 IsNewPatPlan:
                   type: boolean
                   default: false
@@ -59780,14 +59789,15 @@ paths:
       - Insurance
       x-since: '1.0'
       x-permission: []
-      description: What importing insurance from a sheet and Add Many Patients write. The plan is `PlanNum`, or a new one
+      description: 'What importing insurance from a sheet and Add Many Patients write. The plan is `PlanNum`, or a new one
         of `NewPlan` for the carrier `CarrierNum` or named by `CarrierName` and `CarrierPhone` (found by exactly those, else
-        made), with the practice's default type and benefits. The subscription is `InsSubNum`, the last the subscriber has
+        made), with the practice''s default type and benefits. The subscription is `InsSubNum`, the last the subscriber has
         on that plan, or a new one with `SubscriberID`. Each patient of `Patients` is covered at `Ordinal`, in the place of
         `ReplacesPatPlanNum` when sent; one already covered through the subscription is left out. Estimates, `HasIns` and
         appointments follow, and a discount plan the patient had is dropped (see `dropDiscountPlanSub`). Everything is checked
-        before the first write. A new plan needs `InsPlanEdit` for a sheet. The client asks the user about differences between
-        a picked plan and the sheet before this.
+        before the first write. A new plan needs no permission of its own, for a sheet as for a family: importing a sheet
+        makes one whenever no plan was picked. The client asks the user about differences between a picked plan and the sheet
+        before this, and offers a new plan instead of the picked one only to a user with `InsPlanEdit`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:

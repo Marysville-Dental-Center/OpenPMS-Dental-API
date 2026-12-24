@@ -66,9 +66,18 @@ them (`getProcedureAttachments`) is accepted with its batch but not sent: its de
 
 A body that is not X12 (it does not start with a 106-character `ISA` segment) is `400`.
 `Idempotency-Key` is recommended: a retried submission replays the first acknowledgement instead of
-sending the claims twice; a second batch with the same `ISA13` and `GS06` within 14 days is answered
-with the first batch's acknowledgement (`Idempotent-Replayed: true`). Emits
-`clearinghouse.batch.accepted` or `clearinghouse.batch.rejected`.
+sending the claims twice.
+
+**The batch's numbers.** A client's batch numbers come round, and two computers may take the same one. A batch
+with the sender, `ISA13` and `GS06` of one received in the last 14 days is therefore compared with it:
+
+- it is the same batch (the same text but for the dates and times in `ISA`, `GS` and `BHT`): the client asks
+  again. The answer is the first acknowledgement, with `Idempotent-Replayed: true`, and nothing is sent twice.
+  So a `201` always speaks of the batch in the body;
+- it is another batch: `409` `batch_number_in_use`. Nothing of it was kept or sent, and its claims must not be
+  marked as sent; send them with the next batch number.
+
+Emits `clearinghouse.batch.accepted` or `clearinghouse.batch.rejected`.
 
 Operation: `submitClearinghouseBatch` · since 1.0 · permission: `ClaimSend`
 
@@ -84,6 +93,7 @@ Request body (`application/edi-x12`): [ClearinghouseX12](#clearinghousex12)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
 | `default` | An error. |
