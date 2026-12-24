@@ -295,7 +295,7 @@ domains:
                   required: [PrefName, ValueString]
                   properties:
                     PrefName: {type: string}
-                    ValueString: {type: [string, 'null'], description: '`null` for a credential.'}
+                    ValueString: {type: [string, 'null'], description: '`null` for a credential, and for every other key that is never read here.'}
               ProgramSettingsChanged: {type: array, items: {type: string}, description: The names of the program's settings that changed.}
           ProgramSettingsChanged:
             type: object

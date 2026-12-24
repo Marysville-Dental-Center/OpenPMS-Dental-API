@@ -73,12 +73,12 @@ def read(source=SOURCE):
     rows, seen = [], set()
     with open(source, encoding="utf-8", newline="") as fh:
         table = csv.DictReader(fh, delimiter="\t", quoting=csv.QUOTE_NONE)
-        if table.fieldnames != COLUMNS:
+        if table.fieldnames not in (COLUMNS, COLUMNS + ["Words"]):  # the second is the list that is to come; then the only one
             raise ValueError(f"other columns than expected: {table.fieldnames}")
         for row in table:
             name = row["PrefName"]
             if None in row or None in row.values() or not re.fullmatch(r"\w+", name) or name in seen:
-                raise ValueError(f"{name}: not a row of {len(COLUMNS)} columns, or listed twice")
+                raise ValueError(f"{name}: not a row of {len(table.fieldnames)} columns, or listed twice")
             seen.add(name)
             if row["Type"] not in TYPES or row["Kind"] not in KINDS:
                 raise ValueError(f"{name}: type {row['Type']!r} or kind {row['Kind']!r} is not known")
@@ -93,10 +93,10 @@ def read(source=SOURCE):
             row["How"], row["Permissions"] = permission(row, rules, known) if row["Kind"] != "program" else ("any", [])
             m = re.search(r"logged \((\w+)\)", row["Allowed"] + "; " + row["Notes"])
             row["LogPermission"] = m[1] if m else None
-            row["Words"] = words(row)
+            row["Words"] = rules["words"].get(name) or row.get("Words") or words(row)
             row["Remark"] = rules["notes"].get(name, "")
             rows.append(row)
-    named = [*rules["permission_of"], *rules["notes"], *(n for ns in rules["operations"].values() for n in ns)]
+    named = [*rules["permission_of"], *rules["notes"], *rules["words"], *(n for ns in rules["operations"].values() for n in ns)]
     named += [s for s in rules["stays_with_the_program"] if not s.endswith("*")]
     if missing := [n for n in named if n not in seen]:
         raise ValueError(f"rules.yaml names keys the list does not have: {missing}")

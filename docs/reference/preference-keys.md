@@ -210,7 +210,7 @@ of its row here. A new release may add keys and limits.
 | `TreatPlanSaveSignedToPdf` | bool | 0, 1 | `0` | `Setup` | "Save signed Treatment Plans to PDF". |
 | `TreatPlanSortByTooth` | bool | 0, 1 | `1` | `Setup` |  |
 | `TreatPlanPromptSave` | bool | 0, 1 | `1` | `Setup` | "When saving Treatment Plans, prompt for name change". |
-| `InsHistPerioScalingCode` | string | one code of the Insurance History lists, at most 15 characters, or blank; no row = blank | no row | `Setup` |  |
+| `InsHistPerioScalingCode` | string | one code of the Insurance History lists, at most 15 characters, or blank; no row = blank | no row | `Setup` | "Insurance History perio scaling procedure code". |
 | `InsChecksFrequency` | bool | 0, 1 | `1` | `Setup` | "Enable Insurance Frequency Checking". |
 | `DiscountPlanExamCodes` | list | codes of procedurecode with commas and no blanks; blank = none |  | `Setup` |  |
 | `DiscountPlanProphyCodes` | list | codes of procedurecode with commas and no blanks; blank = none |  | `Setup` |  |
@@ -309,7 +309,7 @@ of its row here. A new release may add keys and limits.
 | `PasswordsStrongIncludeSpecial` | bool | 0, 1 | `0` | `SecurityAdmin` | "Strong passwords require special character". |
 | `PasswordsWeakChangeToStrong` | bool | 0, 1 | `0` | `SecurityAdmin` | "Force password change if not strong". |
 | `SecurityLockIncludesAdmin` | bool | 0, 1 | `0` | `SecurityAdmin` | "Lock includes administrators". |
-| `SecurityLogOffAfterMinutes` | int | 0 or more minutes; blank = 0 = never | `0` | `SecurityAdmin` |  |
+| `SecurityLogOffAfterMinutes` | int | 0 or more minutes; blank = 0 = never | `0` | `SecurityAdmin` | "Automatic logoff time in minutes". |
 | `UserNameManualEntry` | bool | 0, 1 | `0` | `SecurityAdmin` | "Manually enter log on credentials". |
 | `PatientSelectSearchMinChars` | int | 1 to 10 | `1` | `Setup` |  |
 | `PatientSelectSearchPauseMs` | int | 1 to 10,000 ms | `1` | `Setup` |  |
@@ -529,27 +529,27 @@ of its row here. A new release may add keys and limits.
 | `FamilyBalancerTimeRun` | time | a valid time | `0001-01-01 00:00:00` | `Setup` and `SecurityAdmin` |  |
 | `FamilyBalancerChangedSinceNumDays` | int | 0 to 255 days | `0` | `Setup` and `SecurityAdmin` |  |
 | `FamilyBalancerDeleteAllTransfers` | bool | 0, 1 | `0` | `Setup` and `SecurityAdmin` |  |
-| `SecurityLockDate` | date | a date; 0001-01-01 = none; logged (SecurityGlobal) | `0001-01-01` | `SecurityAdmin` |  |
-| `SecurityLockDays` | int | 0 = none, 1 = today; above 3650 asks; logged (SecurityGlobal) | `0` | `SecurityAdmin` |  |
+| `SecurityLockDate` | date | a date; 0001-01-01 = none; logged (SecurityGlobal) | `0001-01-01` | `SecurityAdmin` | "Global Lock Date". |
+| `SecurityLockDays` | int | 0 = none, 1 = today; above 3650 asks; logged (SecurityGlobal) | `0` | `SecurityAdmin` | "Global Lock Days". |
 | `BackupExcludeImageFolder` | bool | 0, 1 | `0` | `Backup` |  |
 | `BackupFromPath` | string | a folder that ends with \ | `C:\mysql\data\` | `Backup` |  |
 | `BackupToPath` | string | a folder that ends with \ | `D:\Backups\` | `Backup` |  |
 | `BackupRestoreFromPath` | string | a folder that ends with \ | `D:\` | `Backup` |  |
 | `BackupRestoreToPath` | string | a folder that ends with \ | `C:\mysql\data\` | `Backup` |  |
 | `BackupRestoreAtoZToPath` | string | a folder that ends with \ | `C:\OpenDentalData\` | `Backup` |  |
-| `DomainLoginPath` | string | an LDAP address; logged |  | `SecurityAdmin` |  |
-| `DomainLoginEnabled` | bool | 0, 1 | `0` | `SecurityAdmin` |  |
-| `DomainObjectGuid` | string | read from the directory |  | any signed-in user | Any signed-in user while it is blank; to change it, `SecurityAdmin`. |
+| `DomainLoginPath` | string | an LDAP address; logged |  | `SecurityAdmin` | "Domain Path". |
+| `DomainLoginEnabled` | bool | 0, 1 | `0` | `SecurityAdmin` | "Domain Login Enabled". |
+| `DomainObjectGuid` | string | read from the directory |  | any signed-in user | Any signed-in user while it is blank and `DomainLoginEnabled` is on; otherwise `SecurityAdmin`. |
 | `ClinicListIsAlphabetical` | bool | 0, 1 | `0` | `ClinicEdit` |  |
-| `TimecardSecurityEnabled` | bool | 0, 1 | `0` | `SecurityAdmin` |  |
-| `TimecardUsersCantEditPastPayPeriods` | bool | 0, 1 | `0` | `SecurityAdmin` |  |
-| `TimecardUsersDontEditOwnCard` | bool | 0, 1 | `0` | `SecurityAdmin` |  |
-| `SecurityLogOffWithWindows` | bool | 0, 1 | `0` | `SecurityAdmin` |  |
-| `SecurityBadgesRequirePassword` | bool | 0, 1 | `1` | `SecurityAdmin` |  |
-| `DomainLoginForSigBoxes` | bool | 0, 1 | no row | `SecurityAdmin` |  |
-| `DefaultUserGroup` | long | usergroup; 0 = none; logged by the group's name | `0` | `SecurityAdmin` |  |
-| `SecurityLogOffAllowUserOverride` | bool | 0, 1 | `0` | `SecurityAdmin` |  |
-| `PatientMaintainedOnUserChange` | bool | 0, 1 | `0` | `SecurityAdmin` |  |
+| `TimecardSecurityEnabled` | bool | 0, 1 | `0` | `SecurityAdmin` | "Time card security enabled". |
+| `TimecardUsersCantEditPastPayPeriods` | bool | 0, 1 | `0` | `SecurityAdmin` | "Users cannot edit their own time card except current pay period". |
+| `TimecardUsersDontEditOwnCard` | bool | 0, 1 | `0` | `SecurityAdmin` | "Users cannot edit their own time card". |
+| `SecurityLogOffWithWindows` | bool | 0, 1 | `0` | `SecurityAdmin` | "Log off user on Windows lock". |
+| `SecurityBadgesRequirePassword` | bool | 0, 1 | `1` | `SecurityAdmin` | "When logging in with a badge, require a password". |
+| `DomainLoginForSigBoxes` | bool | 0, 1 | no row | `SecurityAdmin` | "Offer domain login in signature boxes' Change User". |
+| `DefaultUserGroup` | long | usergroup; 0 = none; logged by the group's name | `0` | `SecurityAdmin` | "Default User Group". |
+| `SecurityLogOffAllowUserOverride` | bool | 0, 1 | `0` | `SecurityAdmin` | "Allow user override for automatic logoff". |
+| `PatientMaintainedOnUserChange` | bool | 0, 1 | `0` | `SecurityAdmin` | "Maintain selected patient when changing users". |
 | `BackupReminderLastDateRun` | date | 9999-11-30 = no reminder; at start the program sets the day it reminded; logged | `2011-04-27` | any signed-in user | Any signed-in user may set today; every other date needs `SecurityAdmin`. |
 | `LanguageAndRegion` | string | a culture's name; asks to restart | `en-US` | `Setup` |  |
 | `SupplementalBackupEnabled` | bool | 0, 1 | `1` | any signed-in user | Only `0`. |

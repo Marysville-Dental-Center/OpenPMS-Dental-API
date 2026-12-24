@@ -144772,7 +144772,7 @@ components:
                 type:
                 - string
                 - 'null'
-                description: '`null` for a credential.'
+                description: '`null` for a credential, and for every other key that is never read here.'
         ProgramSettingsChanged:
           type: array
           items:
