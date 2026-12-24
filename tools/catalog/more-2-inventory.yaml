@@ -26,7 +26,7 @@ domains:
         label_one: supplier
         event: supplier
         description: >-
-          A company the practice buys supplies from. The sign-in kept for the supplier's website is saved with the supplier. Its user name is answered by `getSupplierSignIn` alone, and the password never.
+          A company the practice buys supplies from. The sign-in kept for the supplier's website is saved with the supplier. No read of a supplier has it: its user name is answered by `getSupplierSignIn`, and the password by `showSupplierPassword` alone, when somebody asks to see it.
         ops: [list, get, create, update, delete]
         exclude: [UserName]
         create_required: [Name]
@@ -47,9 +47,18 @@ domains:
             operationId: getSupplierSignIn
             summary: Get the sign-in kept for a supplier's website.
             description: >-
-              For the window that edits the supplier: the user name, and whether there is a password. The password itself is in no answer, log or event.
+              For the window that edits the supplier: the user name, and whether there is a password. The password itself is not in this answer (`showSupplierPassword`), and in no log or event.
             permission: [SupplierEdit]
             response: SupplierSignIn
+          - name: ShowPassword
+            operationId: showSupplierPassword
+            summary: Show the password kept for a supplier's website.
+            description: >-
+              The Show of the window that edits the supplier, for one supplier at a time. Each look is an entry in the security log (`SupplierEdit`, "Supplier #<SupplierNum>: website password shown."), which is written before the password is answered: when it cannot be written, there is no password in the answer.
+              Refused with 409 `no_password` when none is kept, without an entry. The answer has `Cache-Control: no-store` and is not kept for its `Idempotency-Key` either: the same request sent again is another look, with its own entry. A client shows the password and does not keep it.
+            permission: [SupplierEdit]
+            request: none
+            response: SupplierPassword
         schemas:
           SupplierNew:
             allOf:
@@ -65,6 +74,11 @@ domains:
                 properties:
                   UserName: {type: string, maxLength: 255, writeOnly: true, description: 'The user name for its website.'}
                   Password: {type: string, maxLength: 255, writeOnly: true, description: 'The password for its website.'}
+          SupplierPassword:
+            type: object
+            required: [Password]
+            properties:
+              Password: {type: string, readOnly: true, description: 'As it was typed.'}
           SupplierSignIn:
             type: object
             required: [UserName, HasPassword]
