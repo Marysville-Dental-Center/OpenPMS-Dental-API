@@ -405,7 +405,7 @@ domains:
               properties:
                 PatNum: {type: integer, format: int64}
                 Extension: {type: string, pattern: '^\.[A-Za-z0-9]{1,10}$', description: 'The file''s extension, for example `.jpg` or `.pdf`.'}
-                Label: {type: string, maxLength: 40, description: 'A word for the start of the name, such as `Photo` or `HealthHistory`; letters and digits only are kept.'}
+                Label: {type: string, maxLength: 40, description: 'A word for the start of the name, such as `Photo` or `HealthHistory`; letters and digits only are kept. A label that begins as the names of a patient''s own uploads do (`Headshot`, `PhotoId`, `InsuranceCardFront`, `InsuranceCardBack`, `Document`, in any case) gets `File_` before it: those names are only for what the patient gave (`uploadPatientMeImage`).'}
                 DateCreated: {type: string, format: date-time, description: 'The time in the name; now if left out.'}
             response: DocumentAllocation
           - name: Store
@@ -447,7 +447,7 @@ domains:
               type: object
               required: [Label]
               properties:
-                Label: {type: string, maxLength: 160, description: 'The new name without its extension; letters, digits, `-` and `_` are kept.'}
+                Label: {type: string, maxLength: 160, description: 'The new name without its extension; letters, digits, `-` and `_` are kept. One that begins as a patient''s own uploads do gets `File_` before it, as in `Allocate`; the answer has the name.'}
             response: self
           - name: Captures
             scope: collection
@@ -630,7 +630,7 @@ domains:
               Extension: {type: string, pattern: '^\.[A-Za-z0-9]{1,10}$', description: 'The file''s extension, for example `.jpg` or `.dcm`.'}
               FileKey: {type: string, format: uuid, description: 'Made by the client once for this file, and sent again with it.'}
               Sha256: {type: string, pattern: '^[0-9a-f]{64}$'}
-              Label: {type: string, maxLength: 40, description: 'As in `Allocate`: a word for the start of the name. Never a patient''s name: file names are logged.'}
+              Label: {type: string, maxLength: 40, description: 'As in `Allocate`, with `File_` before some: a word for the start of the name. Never a patient''s name: file names are logged.'}
               DateCreated: {type: string, format: date-time, description: 'The time in the name; now if left out.'}
               Reassign:
                 type: object
@@ -968,7 +968,7 @@ domains:
               ExternalGUID: {type: string, maxLength: 255, description: 'The capture''s identity in the importing program, unique per capture (for example `image:4711`).'}
               ExternalSource: {type: string, description: 'Which kind of program imported it.'}
               Extension: {type: string, pattern: '^\.[A-Za-z0-9]{1,10}$'}
-              Label: {type: string, maxLength: 160, description: 'The start of the file name (for example the image type and teeth).'}
+              Label: {type: string, maxLength: 160, description: 'The start of the file name (for example the image type and teeth); `File_` comes before some, as in `Allocate`.'}
               DocCategory: {type: integer, format: int64, description: 'An image-category definition.'}
               ImgType: {$ref: '#/components/schemas/ImageType'}
               Description: {type: string, maxLength: 255}
@@ -1474,7 +1474,7 @@ domains:
           delete: >-
             Marks the sheet deleted (`IsDeleted`), signed or not; the row and its fields are kept, and `saveSheet` can restore it. It leaves the
             shared device's queue, and those of the patient behind it move up. The screening made from a screening sheet is deleted with it. Needs `SheetDelete` with its date limit against `DateTimeSheet`, unless the layout passes
-            the limit (`BypassGlobalLock`); a sheet without a patient needs no permission. The document of a letter kept as a PDF (`DocNum`) stays until `deleteDocument`. Entered in the security log of the patient it
+            the limit (`BypassGlobalLock`); a sheet without a patient needs no permission. The PDF that a referral letter is kept as (`DocNum`) is deleted with it, file and record, without a permission of its own, and that is entered in the security log too. When it cannot be deleted, because another sheet shows it or its file is in use, the letter is deleted all the same and the PDF stays: a client reads the document afterwards, and tells the user. Entered in the security log of the patient it
             is stored under.
         actions:
           - name: Whole

@@ -2962,7 +2962,7 @@ Request body (`application/json`): [SheetUpdate](#sheetupdate)
 
 **Delete a sheet.**
 
-Marks the sheet deleted (`IsDeleted`), signed or not; the row and its fields are kept, and `saveSheet` can restore it. It leaves the shared device's queue, and those of the patient behind it move up. The screening made from a screening sheet is deleted with it. Needs `SheetDelete` with its date limit against `DateTimeSheet`, unless the layout passes the limit (`BypassGlobalLock`); a sheet without a patient needs no permission. The document of a letter kept as a PDF (`DocNum`) stays until `deleteDocument`. Entered in the security log of the patient it is stored under.
+Marks the sheet deleted (`IsDeleted`), signed or not; the row and its fields are kept, and `saveSheet` can restore it. It leaves the shared device's queue, and those of the patient behind it move up. The screening made from a screening sheet is deleted with it. Needs `SheetDelete` with its date limit against `DateTimeSheet`, unless the layout passes the limit (`BypassGlobalLock`); a sheet without a patient needs no permission. The PDF that a referral letter is kept as (`DocNum`) is deleted with it, file and record, without a permission of its own, and that is entered in the security log too. When it cannot be deleted, because another sheet shows it or its file is in use, the letter is deleted all the same and the PDF stays: a client reads the document afterwards, and tells the user. Entered in the security log of the patient it is stored under.
 
 Operation: `deleteSheet` · since 1.0 · permission: any signed-in user
 
@@ -3137,7 +3137,7 @@ All of: [DocumentAllocation](#documentallocation), the fields below.
 | `ExternalGUID` | string | **required** · The capture's identity in the importing program, unique per capture (for example `image:4711`). |
 | `ExternalSource` | string | Which kind of program imported it. |
 | `Extension` | string | **required** |
-| `Label` | string | The start of the file name (for example the image type and teeth). |
+| `Label` | string | The start of the file name (for example the image type and teeth); `File_` comes before some, as in `Allocate`. |
 | `DocCategory` | integer (int64) | **required** · An image-category definition. |
 | `ImgType` | [ImageType](enums.md#imagetype) |  |
 | `Description` | string |  |

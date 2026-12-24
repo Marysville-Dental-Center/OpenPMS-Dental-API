@@ -26945,8 +26945,10 @@ paths:
                 Label:
                   type: string
                   maxLength: 40
-                  description: A word for the start of the name, such as `Photo` or `HealthHistory`; letters and digits only
-                    are kept.
+                  description: 'A word for the start of the name, such as `Photo` or `HealthHistory`; letters and digits only
+                    are kept. A label that begins as the names of a patient''s own uploads do (`Headshot`, `PhotoId`, `InsuranceCardFront`,
+                    `InsuranceCardBack`, `Document`, in any case) gets `File_` before it: those names are only for what the
+                    patient gave (`uploadPatientMeImage`).'
                 DateCreated:
                   type: string
                   format: date-time
@@ -28204,7 +28206,8 @@ paths:
                 Label:
                   type: string
                   maxLength: 160
-                  description: The new name without its extension; letters, digits, `-` and `_` are kept.
+                  description: The new name without its extension; letters, digits, `-` and `_` are kept. One that begins
+                    as a patient's own uploads do gets `File_` before it, as in `Allocate`; the answer has the name.
       responses:
         '200':
           description: The result.
@@ -82836,12 +82839,14 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Marks the sheet deleted (`IsDeleted`), signed or not; the row and its fields are kept, and `saveSheet`
-        can restore it. It leaves the shared device's queue, and those of the patient behind it move up. The screening made
+      description: 'Marks the sheet deleted (`IsDeleted`), signed or not; the row and its fields are kept, and `saveSheet`
+        can restore it. It leaves the shared device''s queue, and those of the patient behind it move up. The screening made
         from a screening sheet is deleted with it. Needs `SheetDelete` with its date limit against `DateTimeSheet`, unless
-        the layout passes the limit (`BypassGlobalLock`); a sheet without a patient needs no permission. The document of a
-        letter kept as a PDF (`DocNum`) stays until `deleteDocument`. Entered in the security log of the patient it is stored
-        under.
+        the layout passes the limit (`BypassGlobalLock`); a sheet without a patient needs no permission. The PDF that a referral
+        letter is kept as (`DocNum`) is deleted with it, file and record, without a permission of its own, and that is entered
+        in the security log too. When it cannot be deleted, because another sheet shows it or its file is in use, the letter
+        is deleted all the same and the PDF stays: a client reads the document afterwards, and tells the user. Entered in
+        the security log of the patient it is stored under.'
     parameters:
     - name: SheetNum
       in: path
@@ -139946,7 +139951,8 @@ components:
         Label:
           type: string
           maxLength: 40
-          description: 'As in `Allocate`: a word for the start of the name. Never a patient''s name: file names are logged.'
+          description: 'As in `Allocate`, with `File_` before some: a word for the start of the name. Never a patient''s name:
+            file names are logged.'
         DateCreated:
           type: string
           format: date-time
@@ -140135,7 +140141,8 @@ components:
         Label:
           type: string
           maxLength: 160
-          description: The start of the file name (for example the image type and teeth).
+          description: The start of the file name (for example the image type and teeth); `File_` comes before some, as in
+            `Allocate`.
         DocCategory:
           type: integer
           format: int64
