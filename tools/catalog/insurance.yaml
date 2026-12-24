@@ -32,13 +32,15 @@ domains:
             Carriers in name order. `CarrierName` matches the start of the name, case-insensitively, so a client
             can offer the existing carriers while staff type, instead of creating a duplicate.
           create: >-
-            Only `CarrierName` is required; `State` and `Zip` are stored as sent. The phone number is stored in the
-            practice's format, a `TIN` of nine digits without its hyphen, and `PreAuthCodes` with an entry given twice kept
+            Only `CarrierName` is required; `State` and `Zip` are stored as sent. What a staff member typed is stored as typed;
+            from an application acting on its own, the name is stored without spaces around it, a state's two letters in capitals
+            and the phone number in the practice's format. A `TIN` of nine digits without its hyphen, and `PreAuthCodes` with an entry given twice kept
             once. Other values of `TIN`, `PreAuthCodes` and `ElectID` are stored as sent: the rules of `updateCarrier` are the
             client's to check here.
           update: >-
             Renaming a carrier renames it on every plan that uses it. `TIN` is nine digits, with or without the hyphen; one
-            stored otherwise is kept while its digits are not changed. `PreAuthCodes` is a list of procedure codes and ranges
+            stored otherwise is kept while its digits are not changed. The name and the phone number are stored as in
+            `createCarrier`. `PreAuthCodes` is a list of procedure codes and ranges
             separated by commas (`D2740,D6010-D6199`): spaces inside an entry, an empty entry and a range whose start is after
             its end are refused, an entry given twice is kept once. In Canada a CDAnet carrier needs an `ElectID` of exactly six
             digits, and the `ElectID` of a carrier with claim history cannot change.
@@ -180,6 +182,9 @@ domains:
           - FeeSched
           - {name: SecDateTEdit, description: 'Only plans changed at or after this time.', schema: {type: string, format: date-time}}
         permissions: {read: [FamilyModule, ClaimView, TPModule], create: [InsPlanEdit], update: [InsPlanEdit], delete: [InsPlanEdit]}
+        op_query:
+          delete:
+            - {name: PatNum, description: 'The patient whose window the plan is deleted from, named by the log entry; 0 from the list of plans. Left out: one the plan covered.', schema: {type: integer, format: int64, minimum: 0}}
         descriptions:
           create: >-
             A plan is shared by everyone the employer or group covers; a subscriber joins it through an
@@ -253,7 +258,8 @@ domains:
               The carrier, the employer and, with Legacy Blue Book, a new plan's out-of-network schedule are found or made last,
               after every check and answer. A new carrier takes what the window does not show (tax ID, ERA settings and so on)
               from the carrier shown before it was typed over: `Plan.CarrierNum` when one was picked, else the plan's, and only
-              when the name or the electronic ID is still that carrier's.
+              when the name or the electronic ID is still that carrier's. With `IsBlankPlan` no carrier was shown: a new one takes
+              nothing, and the log entries say that there was none.
 
 
               **Send an `Idempotency-Key`.** Nothing rolls back: a save that fails after its first write answers `save_stopped`
@@ -276,6 +282,7 @@ domains:
                 PlanNum: {type: integer, format: int64, minimum: 1, description: 'The plan shown.'}
                 PatPlanNum: {type: [integer, "null"], format: int64, description: 'The coverage edited; `null` from the list of plans.'}
                 IsNewPlan: {type: boolean, default: false, description: 'The subscription''s plan was made by `addPatientInsurance` for this edit.'}
+                IsBlankPlan: {type: boolean, default: false, description: 'The window was started over with Blank Plan and shows `PlanNum`, the subscription''s own plan, as an empty one: its carrier (`Carrier`, or `Plan.CarrierNum` also when it is the stored one) must be sent.'}
                 IsNewPatPlan: {type: boolean, default: false, description: 'The coverage was made for this edit.'}
                 CoverageLogged: {type: boolean, default: false, description: 'With `IsNewPatPlan`: the operation that made the coverage has written its `PatPlanCreate` entry (`addSuperFamilyInsurance`, one for the family), so this save writes none.'}
                 ForAll: {type: boolean, default: false, description: 'Change the plan for all its subscribers; false: a new plan if needed.'}
@@ -334,7 +341,7 @@ domains:
               What refers to the plans in `PlanNums` (subscriptions, appointments, claims, procedures' estimates, transaction
               history, payment plans, blue book rows, billing overrides this plan has none of its own for) refers to this plan
               after, and those plans are deleted with their benefits and substitutions. This plan's own benefits count from then
-              on. Only one merge runs at a time. Question `blue_book_rows_deleted`: with the Blue Book on and a plan kept that is not
+              on. The plans are merged, and named by the log entry, in the order of `PlanNums`. Only one merge runs at a time. Question `blue_book_rows_deleted`: with the Blue Book on and a plan kept that is not
               eligible for it, the merged plans' blue book rows are deleted. Estimates are not worked out again. A merge that
               stopped keeps what it merged; sending it again does the rest. Emits `insplan.updated` for this plan and
               `insplan.deleted` for each merged one.
@@ -471,7 +478,7 @@ domains:
                 PatNum: {type: integer, format: int64, minimum: 1}
                 CarrierName: {type: string, minLength: 1, maxLength: 255, description: 'The payer''s name in the file.'}
                 TIN: {type: string, maxLength: 255, description: 'The payer''s tax ID in the file.'}
-                SubscriberID: {type: string, minLength: 1, maxLength: 255}
+                SubscriberID: {type: string, maxLength: 255, description: 'As the file has it. A blank one is matched only with a blank one of the family.'}
                 GroupNum: {type: string, maxLength: 50}
                 Relationship: {$ref: '#/components/schemas/Relat'}
                 ReleaseInfo: {type: boolean, default: false}
@@ -537,7 +544,7 @@ domains:
             description: >-
               As `runClaimsMaintenanceCheck`, for the checks of the program's Database Maintenance whose fixes write these tables:
               `Check` counts what it finds and writes nothing; `Fix` writes the program's fix and its maintenance log rows
-              (`dbmlog`) under the caller. `DatesNoZeros` looks at these tables only.
+              (`dbmlog`) under the caller. `DatesNoZeros` looks at these tables only, the edit logs and the verification history among them.
               `CanadaCarriersCdaMissingInfo` finds nothing outside Canada, as in the program. A fix that changed something emits one
               `<noun>.updated` without a number for what it changed.
             permission: [Setup]
@@ -743,6 +750,9 @@ domains:
         create_required: [PlanNum, Subscriber, SubscriberID]
         read_only: [PlanNum]
         permissions: {read: [FamilyModule, ClaimView], create: [], update: [], delete: [InsPlanEdit]}
+        op_query:
+          delete:
+            - {name: PatNum, description: 'The patient whose window the subscription is deleted from, named by the log entry. Left out: one it covered, else the subscriber.', schema: {type: integer, format: int64, minimum: 0}}
         descriptions:
           list: >-
             `Subscriber` is the subscriber's `PatNum`. `SubscriberID` matches exactly, so a registration can find
@@ -824,7 +834,9 @@ domains:
             `Warnings` says so.
           update: >-
             `PatNum` cannot change: drop the coverage and add it again. Changing `Ordinal` reorders the patient's
-            other coverage the same way creating does. The patient's estimates are recomputed.
+            other coverage the same way creating does. The patient's estimates are recomputed. Not so for the orthodontic
+            fields (`OrthoAutoFeeBilledOverride`, `OrthoAutoNextClaimDate`), nor when `Ordinal` only takes one of two coverages at
+            the same position to a free one: that is written alone, with no edit log entry and no estimates.
           delete: >-
             Drops the coverage ("drop" in the client). The plan and the subscriber are kept, and claims already
             made are not affected. The later coverages move up, and the patient's estimates and appointments are brought up to
@@ -4750,13 +4762,16 @@ domains:
             description: >-
               The discounts of the patient's treatment planned procedures become 0, the subscription is deleted, and their treatment plans
               become insurance ones. With `SaveNote` a subscriber note that is not blank is kept as a commlog. The
-              operations that add insurance to a patient do this themselves, always keeping the note.
+              operations that add insurance to a patient do this themselves, always keeping the note. `ForInsurance` is for a client
+              that shows a patient who has both (from before): every discount plan of the patient goes, the notes are kept, and the
+              log entry says that it was dropped automatically. Refused with 409 (`no_insurance`) when the patient has no insurance.
             permission: []
             event: discountplansub.deleted
             request:
               type: object
               properties:
                 SaveNote: {type: boolean, default: false}
+                ForInsurance: {type: boolean, default: false, description: 'Dropped because the patient has insurance; `SaveNote` and `SubNote` say nothing then.'}
                 SubNote: {type: [string, "null"], description: 'With `SaveNote`: the note as it is typed in the window, kept instead of the stored one. Left out or `null`: the stored note.'}
             response: none
             response_description: Dropped.

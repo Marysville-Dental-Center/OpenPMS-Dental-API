@@ -11569,10 +11569,11 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: 'Only `CarrierName` is required; `State` and `Zip` are stored as sent. The phone number is stored in the
-        practice''s format, a `TIN` of nine digits without its hyphen, and `PreAuthCodes` with an entry given twice kept once.
-        Other values of `TIN`, `PreAuthCodes` and `ElectID` are stored as sent: the rules of `updateCarrier` are the client''s
-        to check here.'
+      description: 'Only `CarrierName` is required; `State` and `Zip` are stored as sent. What a staff member typed is stored
+        as typed; from an application acting on its own, the name is stored without spaces around it, a state''s two letters
+        in capitals and the phone number in the practice''s format. A `TIN` of nine digits without its hyphen, and `PreAuthCodes`
+        with an entry given twice kept once. Other values of `TIN`, `PreAuthCodes` and `ElectID` are stored as sent: the rules
+        of `updateCarrier` are the client''s to check here.'
   /carriers/FindOrCreate:
     post:
       operationId: findOrCreateCarrier
@@ -11782,10 +11783,11 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: 'Renaming a carrier renames it on every plan that uses it. `TIN` is nine digits, with or without the hyphen;
-        one stored otherwise is kept while its digits are not changed. `PreAuthCodes` is a list of procedure codes and ranges
-        separated by commas (`D2740,D6010-D6199`): spaces inside an entry, an empty entry and a range whose start is after
-        its end are refused, an entry given twice is kept once. In Canada a CDAnet carrier needs an `ElectID` of exactly six
-        digits, and the `ElectID` of a carrier with claim history cannot change.'
+        one stored otherwise is kept while its digits are not changed. The name and the phone number are stored as in `createCarrier`.
+        `PreAuthCodes` is a list of procedure codes and ranges separated by commas (`D2740,D6010-D6199`): spaces inside an
+        entry, an empty entry and a range whose start is after its end are refused, an entry given twice is kept once. In
+        Canada a CDAnet carrier needs an `ElectID` of exactly six digits, and the `ElectID` of a carrier with claim history
+        cannot change.'
     delete:
       operationId: deleteCarrier
       summary: Delete a insurance carrier.
@@ -24149,9 +24151,12 @@ paths:
       - Insurance
       x-since: '1.0'
       x-permission: []
-      description: The discounts of the patient's treatment planned procedures become 0, the subscription is deleted, and
+      description: 'The discounts of the patient''s treatment planned procedures become 0, the subscription is deleted, and
         their treatment plans become insurance ones. With `SaveNote` a subscriber note that is not blank is kept as a commlog.
-        The operations that add insurance to a patient do this themselves, always keeping the note.
+        The operations that add insurance to a patient do this themselves, always keeping the note. `ForInsurance` is for
+        a client that shows a patient who has both (from before): every discount plan of the patient goes, the notes are kept,
+        and the log entry says that it was dropped automatically. Refused with 409 (`no_insurance`) when the patient has no
+        insurance.'
       parameters:
       - name: DiscountSubNum
         in: path
@@ -24171,6 +24176,10 @@ paths:
                 SaveNote:
                   type: boolean
                   default: false
+                ForInsurance:
+                  type: boolean
+                  default: false
+                  description: Dropped because the patient has insurance; `SaveNote` and `SubNote` say nothing then.
                 SubNote:
                   type:
                   - string
@@ -38636,9 +38645,9 @@ paths:
       description: Refused with 409 if a fee already exists for the same schedule, code, clinic, provider and effective date.
         Clinic and provider overrides are refused on a global schedule. A fee needs `FeeSchedEdit`, and one with a provider
         `ProviderFeeEdit` too. A user restricted to clinics changes only those clinics' fees, and the default fees of a global
-        schedule. An `Amount` of -1 says there is no fee here. Existing procedures keep their fee; treatment-planned procedures
-        are re-priced only when the client updates fees. Where the clinic is in a fee schedule group, the group's other clinics
-        get the same fee.
+        schedule. An `Amount` of -1 says there is no fee here; one of 0 is stored without an entry in the audit trail. Existing
+        procedures keep their fee; treatment-planned procedures are re-priced only when the client updates fees. Where the
+        clinic is in a fee schedule group, the group's other clinics get the same fee.
   /fees/Lookup:
     get:
       operationId: lookupFee
@@ -38847,10 +38856,10 @@ paths:
         so that a run that was stopped can go on: 409 (`question`, `resume`; `Yes` goes on, `No` starts over).
 
         A clinic that is in a fee schedule group is cleared, copied to, increased and imported with its group (`FeeSchedGroupNum`;
-        409 `in_group`). The rules of `createFee` about providers and restricted users hold for the fees written. The answer
-        is the run, read with `getFeeToolRun` every second or two. One run at a time writes a schedule, and one the procedures:
-        409 (`already_running`, member `RunNum`). At its end it emits `fee.updated`, `procedure.updated` or `claimproc.updated`
-        without a number.'
+        409 `in_group`). `FeeSchedEdit` is enough for a provider''s fees too, and a user restricted to clinics chooses among
+        those, or any group. The answer is the run, read with `getFeeToolRun` every second or two. One run at a time writes
+        a schedule, and one the procedures: 409 (`already_running`, member `RunNum`). At its end it emits `fee.updated`, `procedure.updated`
+        or `claimproc.updated` without a number.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -39092,7 +39101,7 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: 'Only `Amount` changes: a fee from another day on is a row of its own. The other clinics of a fee schedule
-        group follow.'
+        group follow. The amount it has already writes nothing, no log entry either.'
     delete:
       operationId: deleteFee
       summary: Delete a fee.
@@ -44620,8 +44629,8 @@ paths:
                   description: The payer's tax ID in the file.
                 SubscriberID:
                   type: string
-                  minLength: 1
                   maxLength: 255
+                  description: As the file has it. A blank one is matched only with a blank one of the family.
                 GroupNum:
                   type: string
                   maxLength: 50
@@ -44703,9 +44712,9 @@ paths:
       - Setup
       description: 'As `runClaimsMaintenanceCheck`, for the checks of the program''s Database Maintenance whose fixes write
         these tables: `Check` counts what it finds and writes nothing; `Fix` writes the program''s fix and its maintenance
-        log rows (`dbmlog`) under the caller. `DatesNoZeros` looks at these tables only. `CanadaCarriersCdaMissingInfo` finds
-        nothing outside Canada, as in the program. A fix that changed something emits one `<noun>.updated` without a number
-        for what it changed.'
+        log rows (`dbmlog`) under the caller. `DatesNoZeros` looks at these tables only, the edit logs and the verification
+        history among them. `CanadaCarriersCdaMissingInfo` finds nothing outside Canada, as in the program. A fix that changed
+        something emits one `<noun>.updated` without a number for what it changed.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -44824,7 +44833,8 @@ paths:
         The carrier, the employer and, with Legacy Blue Book, a new plan''s out-of-network schedule are found or made last,
         after every check and answer. A new carrier takes what the window does not show (tax ID, ERA settings and so on) from
         the carrier shown before it was typed over: `Plan.CarrierNum` when one was picked, else the plan''s, and only when
-        the name or the electronic ID is still that carrier''s.
+        the name or the electronic ID is still that carrier''s. With `IsBlankPlan` no carrier was shown: a new one takes nothing,
+        and the log entries say that there was none.
 
 
         **Send an `Idempotency-Key`.** Nothing rolls back: a save that fails after its first write answers `save_stopped`
@@ -44863,6 +44873,12 @@ paths:
                   type: boolean
                   default: false
                   description: The subscription's plan was made by `addPatientInsurance` for this edit.
+                IsBlankPlan:
+                  type: boolean
+                  default: false
+                  description: 'The window was started over with Blank Plan and shows `PlanNum`, the subscription''s own plan,
+                    as an empty one: its carrier (`Carrier`, or `Plan.CarrierNum` also when it is the stored one) must be
+                    sent.'
                 IsNewPatPlan:
                   type: boolean
                   default: false
@@ -45101,6 +45117,14 @@ paths:
       - InsPlanEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - name: PatNum
+        in: query
+        description: 'The patient whose window the plan is deleted from, named by the log entry; 0 from the list of plans.
+          Left out: one the plan covered.'
+        schema:
+          type: integer
+          format: int64
+          minimum: 0
       responses:
         '204':
           description: Deleted.
@@ -45190,11 +45214,11 @@ paths:
       - InsPlanMerge
       description: 'What refers to the plans in `PlanNums` (subscriptions, appointments, claims, procedures'' estimates, transaction
         history, payment plans, blue book rows, billing overrides this plan has none of its own for) refers to this plan after,
-        and those plans are deleted with their benefits and substitutions. This plan''s own benefits count from then on. Only
-        one merge runs at a time. Question `blue_book_rows_deleted`: with the Blue Book on and a plan kept that is not eligible
-        for it, the merged plans'' blue book rows are deleted. Estimates are not worked out again. A merge that stopped keeps
-        what it merged; sending it again does the rest. Emits `insplan.updated` for this plan and `insplan.deleted` for each
-        merged one.'
+        and those plans are deleted with their benefits and substitutions. This plan''s own benefits count from then on. The
+        plans are merged, and named by the log entry, in the order of `PlanNums`. Only one merge runs at a time. Question
+        `blue_book_rows_deleted`: with the Blue Book on and a plan kept that is not eligible for it, the merged plans'' blue
+        book rows are deleted. Estimates are not worked out again. A merge that stopped keeps what it merged; sending it again
+        does the rest. Emits `insplan.updated` for this plan and `insplan.deleted` for each merged one.'
       parameters:
       - name: PlanNum
         in: path
@@ -45617,6 +45641,14 @@ paths:
       - InsPlanEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - name: PatNum
+        in: query
+        description: 'The patient whose window the subscription is deleted from, named by the log entry. Left out: one it
+          covered, else the subscriber.'
+        schema:
+          type: integer
+          format: int64
+          minimum: 0
       responses:
         '204':
           description: Deleted.
@@ -59918,7 +59950,9 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: '`PatNum` cannot change: drop the coverage and add it again. Changing `Ordinal` reorders the patient''s
-        other coverage the same way creating does. The patient''s estimates are recomputed.'
+        other coverage the same way creating does. The patient''s estimates are recomputed. Not so for the orthodontic fields
+        (`OrthoAutoFeeBilledOverride`, `OrthoAutoNextClaimDate`), nor when `Ordinal` only takes one of two coverages at the
+        same position to a free one: that is written alone, with no edit log entry and no estimates.'
     delete:
       operationId: deletePatPlan
       summary: Delete a patient coverage.
