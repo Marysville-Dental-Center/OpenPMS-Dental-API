@@ -375,7 +375,7 @@ def build(catalog, tables, enums):
                                     if res.get("create_if_match") else []),
                                 "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/" + res.get("create_request", cls + "Create")}}}},  # create_request: a schema in `schemas:` (e.g. allOf the Create schema plus options)
                                 "responses": responses("201", {"description": "Created.", "headers": {"ETag": {"$ref": f"{COMMON}/headers/ETag"}, "Location": {"$ref": f"{COMMON}/headers/Location"}},
-                                                               "content": {"application/json": {"schema": {"$ref": f"#/components/schemas/{cls}"}}}},
+                                                               "content": {"application/json": {"schema": {"$ref": "#/components/schemas/" + res.get("create_response", cls)}}}},  # create_response: as create_request, for a create that answers more than the row
                                                        ("400", "BadRequest"), *STD_READ, ("409", "Conflict"), *([("412", "PreconditionFailed")] if res.get("create_if_match") else []), ("422", "UnprocessableEntity"))}
                 if res.get("create_existing"):  # when a create answers a row that is there already, instead of 409
                     coll["post"]["responses"]["200"] = json_ok({"$ref": f"#/components/schemas/{cls}"}, res["create_existing"], etag=True)

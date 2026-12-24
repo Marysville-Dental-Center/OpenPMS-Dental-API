@@ -911,9 +911,9 @@ domains:
                 type: object
                 description: 'Not with `EFormAuto`: the medical history, as in `importHealthHistory` with the same form.'
                 properties:
-                  Allergies: {type: array, maxItems: 200, items: {$ref: '#/components/schemas/HealthImportAllergy'}}
-                  Problems: {type: array, maxItems: 200, items: {$ref: '#/components/schemas/HealthImportProblem'}}
-                  Medications: {type: array, maxItems: 200, items: {$ref: '#/components/schemas/HealthImportMedication'}}
+                  Allergies: {type: array, maxItems: 5000, items: {$ref: '#/components/schemas/HealthImportAllergy'}}
+                  Problems: {type: array, maxItems: 5000, items: {$ref: '#/components/schemas/HealthImportProblem'}}
+                  Medications: {type: array, maxItems: 5000, items: {$ref: '#/components/schemas/HealthImportMedication'}}
                   Vitals:
                     allOf: [{$ref: '#/components/schemas/HealthImportVitals'}]
                     description: The vital signs of an eForm.
