@@ -513,9 +513,12 @@ def build(catalog, tables, enums):
                     params.append({"$ref": f"{COMMON}/parameters/IdempotencyKey"})
                 if a.get("certificate_alone"):  # with a session, or without one by a registered client's certificate
                     op["security"] = [{"clientCertificate": [], "bearerToken": []}, {"clientCertificate": []}]
-                if a.get("signer"):  # 1: another person's session may sign (Openpms-Signer); 2: a second one too; required: always sent (style.md)
+                if a.get("signer"):  # 1: another person's session may sign (Openpms-Signer); 2: a second one too; required: always sent; many: several of them (style.md)
                     op["x-signer"] = a["signer"]
-                    params.append({"$ref": f"{COMMON}/parameters/Signer"} if a["signer"] != "required" else
+                    params.append({"$ref": f"{COMMON}/parameters/Signer"} if a["signer"] in (1, 2) else
+                                  {"name": "Openpms-Signer", "in": "header", "required": False, "schema": {"type": "string"},
+                                   "description": "As the shared header of that name, for one person or more: `Bearer <access token>` of each, at most 10, separated by commas, first who signs now."}
+                                  if a["signer"] == "many" else
                                   {"name": "Openpms-Signer", "in": "header", "required": True, "schema": {"type": "string"},
                                    "description": "`Bearer <access token>` of the person who signs, as in the shared header of that name."})
                     if a["signer"] == 2:

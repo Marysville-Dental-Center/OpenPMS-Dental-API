@@ -226,10 +226,10 @@ domains:
               row's date. Changed, added and removed cells, deleted rows and signatures enter the security log. Everything is checked before
               the first write, and the chart is freed last; a save that stopped part-way can be sent again.
               After a change of user in the chart's window `Openpms-Signer` is the person changed to: the chart may be theirs too, and the rows are
-              entered and signed by them, except those with `IsSigners` `false`. One save names one such person: a client saves what was
-              entered before it changes to a second one.
+              entered and signed by them, except those with `IsSigners` `false`. After more than one change of user the header has each of them,
+              and a row names its own in `SignerUserNum`.
             permission: [OrthoChartEditFull, OrthoChartEditUser]
-            signer: 1
+            signer: many
             event: orthochart.updated
             request:
               type: object
@@ -253,6 +253,7 @@ domains:
               DateTimeService: {type: [string, 'null'], format: date-time, description: 'Required for a new row; a stored one keeps its own when left out.'}
               ProvNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'Left out, it does not change.'}
               IsSigners: {type: boolean, default: true, description: 'Only with `Openpms-Signer`: `false` for a row the signed-in user changed before the change of user.'}
+              SignerUserNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'Who changed the row, and signs it: the signed-in user or a person of `Openpms-Signer` (400 `not_a_signer` for anyone else). `IsSigners` is not looked at then.'}
               Cells:
                 type: array
                 maxItems: 500
