@@ -354,6 +354,7 @@ domains:
         field_descriptions:
           PatNum: 'The guarantor of the family.'
           APR: 'The annual percentage rate, for example 12; finance charges use it for this family in place of the run''s.'
+          Note: 'Note. A card number typed into it, and the security code beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`, "What is kept".'
         descriptions:
           create: >-
             `PatNum` must be a guarantor; a family has at most one installment plan (409 otherwise, checked under the family's lock, so two

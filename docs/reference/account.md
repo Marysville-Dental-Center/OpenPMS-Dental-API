@@ -2763,7 +2763,7 @@ An adjustment in the patient account. Usually, adjustments are very simple, just
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `AdjType` | integer (int64), or null | refers to `definition.DefNum` · The adjustment type (a definition). Its value says how a client signs the amount: `+` adds, `-` subtracts, `dp` is a discount plan's, which subtracts. |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `AdjNote` | string | Note for this adjustment |
+| `AdjNote` | string | Note for this adjustment. A card number typed into it, and the security code beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`, "What is kept". Only the adjustment of a refund keeps the processor's number of its own card transaction, whole and of 14 digits or more. |
 | `ProcDate` | string (date), or null | The date of the procedure it is attached to, which the server sets; without one, any date. |
 | `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · The completed procedure it is attached to; `null` for none. |
 | `DateEntry` | string (date), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
@@ -2804,7 +2804,7 @@ Fields for a new Adjustment.
 | `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
 | `AdjType` | integer (int64), or null | **required** · refers to `definition.DefNum` · The adjustment type (a definition). Its value says how a client signs the amount: `+` adds, `-` subtracts, `dp` is a discount plan's, which subtracts. |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `AdjNote` | string | Note for this adjustment |
+| `AdjNote` | string | Note for this adjustment. A card number typed into it, and the security code beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`, "What is kept". Only the adjustment of a refund keeps the processor's number of its own card transaction, whole and of 14 digits or more. |
 | `ProcDate` | string (date), or null | The date of the procedure it is attached to, which the server sets; without one, any date. |
 | `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · The completed procedure it is attached to; `null` for none. |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
@@ -2833,7 +2833,7 @@ The Adjustment fields to change; fields left out keep their value.
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `AdjType` | integer (int64), or null | refers to `definition.DefNum` · The adjustment type (a definition). Its value says how a client signs the amount: `+` adds, `-` subtracts, `dp` is a discount plan's, which subtracts. |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `AdjNote` | string | Note for this adjustment |
+| `AdjNote` | string | Note for this adjustment. A card number typed into it, and the security code beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`, "What is kept". Only the adjustment of a refund keeps the processor's number of its own card transaction, whole and of 14 digits or more. |
 | `ProcDate` | string (date), or null | The date of the procedure it is attached to, which the server sets; without one, any date. |
 | `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · The completed procedure it is attached to; `null` for none. |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |

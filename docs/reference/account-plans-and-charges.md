@@ -724,7 +724,7 @@ A simple agreement for a family to pay a monthly amount, attached to the guarant
 | `DateFirstPayment` | string (date), or null | Date of first payment |
 | `MonthlyPayment` | number, money | Amount of monthly payment |
 | `APR` | number | The annual percentage rate, for example 12; finance charges use it for this family in place of the run's. |
-| `Note` | string | Note |
+| `Note` | string | Note. A card number typed into it, and the security code beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`, "What is kept". |
 
 ### InstallmentPlanCreate
 
@@ -737,7 +737,7 @@ Fields for a new InstallmentPlan.
 | `DateFirstPayment` | string (date), or null | Date of first payment |
 | `MonthlyPayment` | number, money | **required** · Amount of monthly payment |
 | `APR` | number | The annual percentage rate, for example 12; finance charges use it for this family in place of the run's. |
-| `Note` | string | Note |
+| `Note` | string | Note. A card number typed into it, and the security code beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`, "What is kept". |
 
 ### InstallmentPlanList
 
@@ -757,7 +757,7 @@ The InstallmentPlan fields to change; fields left out keep their value.
 | `DateFirstPayment` | string (date), or null | Date of first payment |
 | `MonthlyPayment` | number, money | Amount of monthly payment |
 | `APR` | number | The annual percentage rate, for example 12; finance charges use it for this family in place of the run's. |
-| `Note` | string | Note |
+| `Note` | string | Note. A card number typed into it, and the security code beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`, "What is kept". |
 
 ### NextLink
 

@@ -164,7 +164,8 @@ finished without it and `IsCardSaved` stays false. The same result sent again wi
   none, and none is made when a saved card has that token already; with Global Payments V2, when one of the patient's has it.
 
 **A stored payment that was changed meanwhile.** Where the transaction was started from a stored payment, and that payment has changed between the start and the approval (its amount, date, type, splits or deposit, or it was
-deleted), nothing is written to it: the approval is recorded, `AccountState` is `NeedsPerson`, `PossiblePayNum` names the payment, and a person links it or has it written (`settleCardTransaction`). The payment is
+deleted), nothing is written to it: the approval is recorded, `AccountState` is `NeedsPerson`, `PossiblePayNum` names the payment, and a person links it or has it written (`settleCardTransaction`). Of a payment that is gone,
+then or when a person gets to it, `PossiblePayNum` is `null`: there is none to link (422), and `Write` makes a new payment. The payment is
 compared as a whole with what it was at the start, so an edited note alone does it too. An approval is never refused, and nobody's change is overwritten.
 
 **Without an accounting transaction** (`AccountingTransactionSkipped`, with the reason, and the alert `card_transaction_by_hand.<CardTransactionNum>`): when the
@@ -223,7 +224,7 @@ typed is only in the client's request, and is added when the client sends the re
 `PayNote`, `Receipt` and `NoteText`: there a card number has a card company's first digits, that company's length
 (Visa 16 or 19; Mastercard, JCB 16; American Express 15; Discover, UnionPay 16 or 19; Diners 14) and the check digit, and is written in the company's own groups (4-4-4-4, 4-4-4-4-3, 4-6-5, 4-6-4, with spaces or dashes between) or in
 one group of digits, which has nothing behind it but the expiration and the security code. Dates, telephone numbers, claim numbers and the like, one or more in a row, are none and stay as typed. So does a card's expiration. The security code
-beside a card number is masked too: a last group of 3 digits (4 for American Express) after it or its expiration, and 3 or 4 digits after `cvv`, `cvc`, `cid` or `security code`; without a card number in the text nothing is. This transaction's own `TransactionID`, `AuthCode` or `Reference`, which a void needs, is never one where it has 14 digits or more and is the whole number there, spaces and dashes aside; a shorter one may be a part of a card number and exempts nothing. The receipt and the draft's splits are removed from the transaction once the payment has them; without a payment the splits stay 90 days, a setting, for a late approval, and one that comes after that is for a person (`NeedsPerson`). The token of `SavedCard`
+beside a card number is masked too: a last group of 3 digits (4 for American Express) after it or its expiration, and 3 or 4 digits after `cvv`, `cvc`, `cid` or `security code`; without a card number in the text nothing is. This transaction's own `TransactionID`, `AuthCode` or `Reference`, which a void needs, is never one where it has 14 digits or more and is the whole number there, spaces and dashes aside; a shorter one may be a part of a card number and exempts nothing. Digits behind ten or more X's are what is left of a number masked before, and begin no other. The receipt and the draft's splits are removed from the transaction once the payment has them; without a payment the splits stay 90 days, a setting, for a late approval, and one that comes after that is for a person (`NeedsPerson`). The token of `SavedCard`
 goes into the saved card and nowhere else, and is left out of the request's fingerprint. `Idempotency-Key` is required.
 
 Operation: `recordCardTransactionResult` · since 1.0 · permission: `AccountModule` · billing write (see the proposal, section 8)
@@ -627,7 +628,7 @@ Fields for a new Adjustment.
 | `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
 | `AdjType` | integer (int64), or null | **required** · refers to `definition.DefNum` · The adjustment type (a definition). Its value says how a client signs the amount: `+` adds, `-` subtracts, `dp` is a discount plan's, which subtracts. |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `AdjNote` | string | Note for this adjustment |
+| `AdjNote` | string | Note for this adjustment. A card number typed into it, and the security code beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`, "What is kept". Only the adjustment of a refund keeps the processor's number of its own card transaction, whole and of 14 digits or more. |
 | `ProcDate` | string (date), or null | The date of the procedure it is attached to, which the server sets; without one, any date. |
 | `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · The completed procedure it is attached to; `null` for none. |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
@@ -640,7 +641,7 @@ Fields for a new Adjustment.
 |---|---|---|
 | `CardTransaction` | [CardTransaction](#cardtransaction) | **required** |
 | `Card` | object | The saved card to charge; only with `CreditCardNum`. Never stored or logged by the client. |
-| `OriginalTransactionID` | string | For a `Void` or `Refund`: the processor's number of the original, from its transaction, else its payment. Empty when neither has it. |
+| `OriginalTransactionID` | string | For a `Void` or `Refund`: the processor's number of the original: from its card transaction, else from the processor's answers kept with the payment, else the payment's `ExternalId`, last its note. The number of an authorization gives way to that of the charge that completed it. Empty when there is none, or two different ones. |
 
 ### PaymentDraft
 

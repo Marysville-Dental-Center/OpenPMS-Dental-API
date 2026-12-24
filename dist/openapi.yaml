@@ -12575,36 +12575,38 @@ paths:
         \ changed meanwhile.** Where the transaction was started from a stored payment, and that payment has changed between\
         \ the start and the approval (its amount, date, type, splits or deposit, or it was\ndeleted), nothing is written to\
         \ it: the approval is recorded, `AccountState` is `NeedsPerson`, `PossiblePayNum` names the payment, and a person\
-        \ links it or has it written (`settleCardTransaction`). The payment is\ncompared as a whole with what it was at the\
-        \ start, so an edited note alone does it too. An approval is never refused, and nobody's change is overwritten.\n\n\
-        **Without an accounting transaction** (`AccountingTransactionSkipped`, with the reason, and the alert `card_transaction_by_hand.<CardTransactionNum>`):\
-        \ when the\nday or the payment's transaction was locked after the start; for a void also when the original's transaction\
-        \ doesn't have exactly one\ndebit and one credit of the payment's amount, when more was voided than that, or when\
-        \ an account of it is inactive or gone.\nThe payment is written all the same, and a person enters the transaction\
-        \ by hand.\n\n**The other results.** `Declined` ends the transaction and writes no payment; the try stays in the list.\
-        \ Global Payments V1's terminal may give a token for a card it declined: that card is saved from its `SavedCard`;\
-        \ any other\nprocessor's is left out with a decline. `NotSent`: the request never left. `Unknown` makes\nit `InDoubt`\
-        \ and raises the alert `card_transaction_in_doubt.<CardTransactionNum>`. Each is in the security log (`CreditCardTerminal`:\n\
-        processor, kind, amount, reference). They are 409 `card_transaction_state` when the transaction has another end already.\n\
-        \n**The same result again.** One approval is one card transaction. What makes two reports the same is the `CardTransactionNum`\
-        \ with its `Reference`, whatever the `Idempotency-Key`, the user or the computer. It is never the amount, the card\
-        \ or\nthe time: two charges of the same amount in one minute are two transactions and two payments. It is not `TransactionID`\
-        \ either: where a processor gives none the client sends the `Reference` there, and a void's may be the original's,\
-        \ so no payment is ever\nlooked up by it. Another `Reference` than the transaction's is 422.\n- A repeat is answered\
-        \ with what is recorded. It asks no question (`same_amount_today` belongs to the start) and looks for no other payment.\n\
-        - `TransactionID`, `Amount`, `MerchantFee`, `XWebResponseNum`, `PaymentStatus`, `AuthCode`, `CardBrand`, `CardLast4`\
-        \ and `EntryMethod` are compared with what the first result brought, as it is kept here, not with the payment as it\
-        \ is now, which staff may\n  have changed since. One left out is no difference and blanks nothing. One that differs\
-        \ is 409 `card_transaction_state`: nothing changes, `references` names the payment there is, and the alert `card_transaction_late.<CardTransactionNum>`\
-        \ names both.\n- `PayNote`, `AdjustmentNotes`, `Receipt` and `SavedCard` are never compared. They are used for what\
-        \ is not written yet, and never overwrite what is. Only where the server wrote the payment without the\n  client are\
-        \ its note, a receipt that is missing, and the empty notes of a refund's adjustments replaced by what a repeat brings,\
-        \ each while it is still exactly as the server wrote it: compared and written in one statement, so staff's edit in\
-        \ between stays.\n- While the first is being written the repeat waits for it, and one that stopped is finished by\
-        \ it: it is the same save, and one payment. When that takes too long it is 409 `record_busy`, and the client sends\
-        \ it again.\n- By another user, the rule for who reports holds only while no result is recorded: `NeedsPerson`. Once\
-        \ one is, the answer is what is recorded, without another alert.\n\n**An approval that comes late,** after the transaction\
-        \ was `InDoubt`, `NotSent` or settled as `NotCharged`, always makes it `Approved` and\nraises the alert `card_transaction_late.<CardTransactionNum>`.\
+        \ links it or has it written (`settleCardTransaction`). Of a payment that is gone,\nthen or when a person gets to\
+        \ it, `PossiblePayNum` is `null`: there is none to link (422), and `Write` makes a new payment. The payment is\ncompared\
+        \ as a whole with what it was at the start, so an edited note alone does it too. An approval is never refused, and\
+        \ nobody's change is overwritten.\n\n**Without an accounting transaction** (`AccountingTransactionSkipped`, with the\
+        \ reason, and the alert `card_transaction_by_hand.<CardTransactionNum>`): when the\nday or the payment's transaction\
+        \ was locked after the start; for a void also when the original's transaction doesn't have exactly one\ndebit and\
+        \ one credit of the payment's amount, when more was voided than that, or when an account of it is inactive or gone.\n\
+        The payment is written all the same, and a person enters the transaction by hand.\n\n**The other results.** `Declined`\
+        \ ends the transaction and writes no payment; the try stays in the list. Global Payments V1's terminal may give a\
+        \ token for a card it declined: that card is saved from its `SavedCard`; any other\nprocessor's is left out with a\
+        \ decline. `NotSent`: the request never left. `Unknown` makes\nit `InDoubt` and raises the alert `card_transaction_in_doubt.<CardTransactionNum>`.\
+        \ Each is in the security log (`CreditCardTerminal`:\nprocessor, kind, amount, reference). They are 409 `card_transaction_state`\
+        \ when the transaction has another end already.\n\n**The same result again.** One approval is one card transaction.\
+        \ What makes two reports the same is the `CardTransactionNum` with its `Reference`, whatever the `Idempotency-Key`,\
+        \ the user or the computer. It is never the amount, the card or\nthe time: two charges of the same amount in one minute\
+        \ are two transactions and two payments. It is not `TransactionID` either: where a processor gives none the client\
+        \ sends the `Reference` there, and a void's may be the original's, so no payment is ever\nlooked up by it. Another\
+        \ `Reference` than the transaction's is 422.\n- A repeat is answered with what is recorded. It asks no question (`same_amount_today`\
+        \ belongs to the start) and looks for no other payment.\n- `TransactionID`, `Amount`, `MerchantFee`, `XWebResponseNum`,\
+        \ `PaymentStatus`, `AuthCode`, `CardBrand`, `CardLast4` and `EntryMethod` are compared with what the first result\
+        \ brought, as it is kept here, not with the payment as it is now, which staff may\n  have changed since. One left\
+        \ out is no difference and blanks nothing. One that differs is 409 `card_transaction_state`: nothing changes, `references`\
+        \ names the payment there is, and the alert `card_transaction_late.<CardTransactionNum>` names both.\n- `PayNote`,\
+        \ `AdjustmentNotes`, `Receipt` and `SavedCard` are never compared. They are used for what is not written yet, and\
+        \ never overwrite what is. Only where the server wrote the payment without the\n  client are its note, a receipt that\
+        \ is missing, and the empty notes of a refund's adjustments replaced by what a repeat brings, each while it is still\
+        \ exactly as the server wrote it: compared and written in one statement, so staff's edit in between stays.\n- While\
+        \ the first is being written the repeat waits for it, and one that stopped is finished by it: it is the same save,\
+        \ and one payment. When that takes too long it is 409 `record_busy`, and the client sends it again.\n- By another\
+        \ user, the rule for who reports holds only while no result is recorded: `NeedsPerson`. Once one is, the answer is\
+        \ what is recorded, without another alert.\n\n**An approval that comes late,** after the transaction was `InDoubt`,\
+        \ `NotSent` or settled as `NotCharged`, always makes it `Approved` and\nraises the alert `card_transaction_late.<CardTransactionNum>`.\
         \ It closes by itself when the approval came from the client that started the transaction\nand nobody had settled\
         \ it or entered a payment meanwhile (a slow customer at the terminal); in every other case it stays until a person\
         \ closes it. By then staff may have entered the payment by hand. So, where\nit would be written at once, the server\
@@ -12661,10 +12663,11 @@ paths:
         \ of 3 digits (4 for American Express) after it or its expiration, and 3 or 4 digits after `cvv`, `cvc`, `cid` or\
         \ `security code`; without a card number in the text nothing is. This transaction's own `TransactionID`, `AuthCode`\
         \ or `Reference`, which a void needs, is never one where it has 14 digits or more and is the whole number there, spaces\
-        \ and dashes aside; a shorter one may be a part of a card number and exempts nothing. The receipt and the draft's\
-        \ splits are removed from the transaction once the payment has them; without a payment the splits stay 90 days, a\
-        \ setting, for a late approval, and one that comes after that is for a person (`NeedsPerson`). The token of `SavedCard`\n\
-        goes into the saved card and nowhere else, and is left out of the request's fingerprint. `Idempotency-Key` is required.\n"
+        \ and dashes aside; a shorter one may be a part of a card number and exempts nothing. Digits behind ten or more X's\
+        \ are what is left of a number masked before, and begin no other. The receipt and the draft's splits are removed from\
+        \ the transaction once the payment has them; without a payment the splits stay 90 days, a setting, for a late approval,\
+        \ and one that comes after that is for a person (`NeedsPerson`). The token of `SavedCard`\ngoes into the saved card\
+        \ and nowhere else, and is left out of the request's fingerprint. `Idempotency-Key` is required.\n"
       x-billing-write: true
       x-billing-write-when: when `Result` is `Approved`
       parameters:
@@ -123510,7 +123513,9 @@ components:
           description: FK to provider.ProvNum
         AdjNote:
           type: string
-          description: Note for this adjustment
+          description: Note for this adjustment. A card number typed into it, and the security code beside it, is masked before
+            it is stored, by the rule of `recordCardTransactionResult`, "What is kept". Only the adjustment of a refund keeps
+            the processor's number of its own card transaction, whole and of 14 digits or more.
         ProcDate:
           type:
           - string
@@ -123607,7 +123612,9 @@ components:
           description: FK to provider.ProvNum
         AdjNote:
           type: string
-          description: Note for this adjustment
+          description: Note for this adjustment. A card number typed into it, and the security code beside it, is masked before
+            it is stored, by the rule of `recordCardTransactionResult`, "What is kept". Only the adjustment of a refund keeps
+            the processor's number of its own card transaction, whole and of 14 digits or more.
         ProcDate:
           type:
           - string
@@ -123749,7 +123756,9 @@ components:
           description: FK to provider.ProvNum
         AdjNote:
           type: string
-          description: Note for this adjustment
+          description: Note for this adjustment. A card number typed into it, and the security code beside it, is masked before
+            it is stored, by the rule of `recordCardTransactionResult`, "What is kept". Only the adjustment of a refund keeps
+            the processor's number of its own card transaction, whole and of 14 digits or more.
         ProcDate:
           type:
           - string
@@ -131537,8 +131546,10 @@ components:
               type: string
         OriginalTransactionID:
           type: string
-          description: 'For a `Void` or `Refund`: the processor''s number of the original, from its transaction, else its
-            payment. Empty when neither has it.'
+          description: 'For a `Void` or `Refund`: the processor''s number of the original: from its card transaction, else
+            from the processor''s answers kept with the payment, else the payment''s `ExternalId`, last its note. The number
+            of an authorization gives way to that of the charge that completed it. Empty when there is none, or two different
+            ones.'
       x-core: true
     CardTransactionState:
       type: string
@@ -172515,7 +172526,8 @@ components:
             run's.
         Note:
           type: string
-          description: Note
+          description: Note. A card number typed into it, and the security code beside it, is masked before it is stored,
+            by the rule of `recordCardTransactionResult`, "What is kept".
       x-key: InstallmentPlanNum
     InstallmentPlanCreate:
       type: object
@@ -172551,7 +172563,8 @@ components:
             run's.
         Note:
           type: string
-          description: Note
+          description: Note. A card number typed into it, and the security code beside it, is masked before it is stored,
+            by the rule of `recordCardTransactionResult`, "What is kept".
       required:
       - PatNum
       - MonthlyPayment
@@ -172597,7 +172610,8 @@ components:
             run's.
         Note:
           type: string
-          description: Note
+          description: Note. A card number typed into it, and the security code beside it, is masked before it is stored,
+            by the rule of `recordCardTransactionResult`, "What is kept".
     InsuranceLimitMet:
       type: object
       description: 'A limit of the patient''s insurance met for a planned procedure on its estimate''s date of service, so
