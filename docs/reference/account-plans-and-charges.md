@@ -32,7 +32,7 @@ Operation: `listInstallmentPlans` · since 1.0 · permission: `AccountModule`
 
 **Create a installment plan.**
 
-`PatNum` must be a guarantor; a family has at most one installment plan (409 otherwise).
+`PatNum` must be a guarantor; a family has at most one installment plan (409 otherwise, checked under the family's lock, so two workstations never make two). `DateAgreement` and `DateFirstPayment` default to today, `APR` to 0. The payment and the rate may be any number from -100,000,000 to 100,000,000. The plan is written, then its security log entry (`PayPlanEdit`: the amount, dates and rate, never the note). A stop between the two leaves a plan without its entry; the request sent again is then refused as a second plan.
 
 Operation: `createInstallmentPlan` · since 1.0 · permission: `AccountModule`
 
@@ -74,6 +74,8 @@ Operation: `getInstallmentPlan` · since 1.0 · permission: `AccountModule`
 
 **Update a installment plan: only the fields sent change.**
 
+The security log entry says what changed, from what to what, and of the note only that it was edited; nothing changed writes nothing.
+
 Operation: `updateInstallmentPlan` · since 1.0 · permission: `AccountModule`
 
 | Parameter | In | Type | Notes |
@@ -97,6 +99,8 @@ Request body (`application/json`): [InstallmentPlanUpdate](#installmentplanupdat
 ### `DELETE /installmentplans/{InstallmentPlanNum}`
 
 **Delete a installment plan.**
+
+The plan goes and the security log keeps its amount, dates and rate. The account's balance does not change.
 
 Operation: `deleteInstallmentPlan` · since 1.0 · permission: `AccountModule`
 
@@ -470,11 +474,11 @@ A simple agreement for a family to pay a monthly amount, attached to the guarant
 | Field | Type | Notes |
 |---|---|---|
 | `InstallmentPlanNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · The guarantor of the family. |
 | `DateAgreement` | string (date), or null | Date payment plan agreement was made |
 | `DateFirstPayment` | string (date), or null | Date of first payment |
 | `MonthlyPayment` | number, money | Amount of monthly payment |
-| `APR` | number | Annual Percentage Rate. e.g. 12 |
+| `APR` | number | The annual percentage rate, for example 12; finance charges use it for this family in place of the run's. |
 | `Note` | string | Note |
 
 ### InstallmentPlanCreate
@@ -483,11 +487,11 @@ Fields for a new InstallmentPlan.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · The guarantor of the family. |
 | `DateAgreement` | string (date), or null | Date payment plan agreement was made |
 | `DateFirstPayment` | string (date), or null | Date of first payment |
 | `MonthlyPayment` | number, money | **required** · Amount of monthly payment |
-| `APR` | number | Annual Percentage Rate. e.g. 12 |
+| `APR` | number | The annual percentage rate, for example 12; finance charges use it for this family in place of the run's. |
 | `Note` | string | Note |
 
 ### InstallmentPlanList
@@ -507,7 +511,7 @@ The InstallmentPlan fields to change; fields left out keep their value.
 | `DateAgreement` | string (date), or null | Date payment plan agreement was made |
 | `DateFirstPayment` | string (date), or null | Date of first payment |
 | `MonthlyPayment` | number, money | Amount of monthly payment |
-| `APR` | number | Annual Percentage Rate. e.g. 12 |
+| `APR` | number | The annual percentage rate, for example 12; finance charges use it for this family in place of the run's. |
 | `Note` | string | Note |
 
 ### NextLink

@@ -4690,6 +4690,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - AdjustmentCreate
+      - AdjustmentEditZero
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -4697,7 +4698,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AdjustmentCreate'
+              $ref: '#/components/schemas/AdjustmentToCreate'
       responses:
         '201':
           description: Created.
@@ -4722,13 +4723,190 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-      description: '`AdjType` is an adjustment-type definition; its sign decides the amount''s: positive for a charge type,
-        negative for a credit type, or the request is refused. `AdjDate` cannot be in the future. `ProcNum` attaches the adjustment
-        to one of the patient''s procedures, and `ProcDate` then defaults to the procedure''s date. `ProvNum` defaults to
-        the patient''s primary provider and `ClinicNum` to the patient''s clinic. Discount-plan, sales-tax and late-charge
-        adjustments are made by the server when procedures are completed or statements run, not here. The family''s aging
-        is recomputed.'
+      description: 'The Save of the program''s Add Adjustment window.
+
+
+        **Fields.** `ProvNum` defaults to the procedure''s provider, without a procedure to the patient''s primary one; `ClinicNum`
+        to the procedure''s clinic, else the patient''s. The amount is stored as sent, also when its sign does not fit its
+        type, and every rule about a negative adjustment goes by the amount, not the type. A date after today is refused with
+        422 unless the practice allows it (`FutureTransDatesAllowed`). The type must be one that is not hidden and that the
+        user may use (`AdjustmentTypeDeny`). A discount plan''s type (`dp`) is not chosen here: the server makes those adjustments
+        when procedures are completed.
+
+
+        **The procedure** must be the patient''s and completed, not linked to an ortho case (409), and `ProcCompleteAddAdj`
+        must reach its date. One is required where the practice enforces it (`RigorousAdjustments`, Enforce Fully); a provider
+        or clinic other than the procedure''s then needs `Setup`.
+
+
+        **Permission.** `AdjustmentCreate` on `AdjDate`; for an amount of 0, `AdjustmentEditZero` is enough, whatever the
+        date. The global lock on `AdjDate` holds for both.
+
+
+        **Questions** are asked with 409 `question` and answered in `Answers`: `overpaid_procedure` (a negative adjustment
+        takes more than is left of the procedure''s patient portion; with the practice''s setting on Block it is refused with
+        422 instead, and on Allow nothing is asked), `collections_excluded` and `collections_synched` (the family is with
+        the collection agency, and the type is one that is not, or is, reported to it). Everything is checked before the first
+        write.
+
+
+        **Written, in this order:** the adjustment; for a family with the collection agency the record that keeps it from
+        being reported (`IsFromCollections`, or an excluded type); the security log; then the family''s aging is worked out.
+        This is a ledger save (docs/style.md): `Idempotency-Key` is required. A stop after the adjustment leaves it on the
+        account without that record, its log entry or the new aging; the same request sent again adds what is missing and
+        never a second adjustment.'
       x-billing-write: true
+  /adjustments/Many:
+    post:
+      operationId: createAdjustments
+      summary: Add several adjustments to one patient.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AdjustmentCreate
+      - AdjustmentEditZero
+      description: 'The Save of the program''s Add Multiple Adjustments window: a list of new adjustments of one patient,
+        checked whole and refused whole. An error names its item by place (`Items[3].AdjAmt`). Each item is checked as in
+        `createAdjustment`: type, date, provider, clinic, procedure.
+
+
+        **Permission.** `AdjustmentCreate` on the date of every item. A list of nothing but amounts of 0 needs `AdjustmentCreate`
+        or `AdjustmentEditZero`, whatever the dates.
+
+
+        **What is left of a procedure** is worked out once with all items on it. `CountCredits` says which credits count:
+        `Allocated`, those attached to the procedure, or `All`, also those attached to nothing, in the order the program allocates
+        them. Question `overpaid_procedures`, or a refusal with 422, by the same setting as `overpaid_procedure`; the text
+        has the number of procedures. `collections_excluded` and `collections_synched` are asked once each, when an item has
+        such a type.
+
+
+        **Written, in this order:** all adjustments in one statement, the records for the collection agency, one security
+        log entry with every amount; then the family''s aging. This is a ledger save: `Idempotency-Key` is required. A stop
+        can leave the adjustments, or some of them, without the rest; the same request sent again adds what is missing, and
+        none twice. Emits `adjustment.created` for each.'
+      x-billing-write: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              - Items
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  description: The adjustments, in the order they are written. `PatNum` in an item is that of the request.
+                  items:
+                    $ref: '#/components/schemas/AdjustmentCreate'
+                CountCredits:
+                  type: string
+                  enum:
+                  - Allocated
+                  - All
+                  description: 'Left out: `All` where the practice does not enforce rigorous adjustments, else `Allocated`.'
+                Answers:
+                  type: object
+                  additionalProperties:
+                    type: string
+                    enum:
+                    - 'Yes'
+                    - 'No'
+                  description: The questions answered, by code.
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdjustmentsMade'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /adjustments/SalesTax:
+    post:
+      operationId: createSalesTaxAdjustments
+      summary: Add the sales tax of procedures as adjustments.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      description: 'The Account module''s Add Sales Tax: for each procedure an adjustment of the practice''s sales tax type,
+        dated today, with the tax on the fee less the write-offs. The provider is the practice''s one for sales tax, else
+        the clinic''s default, else the practice''s. A code that is not marked taxable is taxed too: the user chose the procedures.
+        **Once for each procedure:** one that has an adjustment of that type already gets no second one, and the practice''s
+        own sales tax procedure gets none; `Skipped` names both. Refused with 409, and nothing written, when any procedure
+        is linked to an ortho case; with 422 when one is not completed or the practice has no sales tax type.
+
+
+        **Written, for each procedure in the order sent:** the adjustment, the record for the collection agency when the type
+        is excluded, the security log; then the aging of each family. This is a ledger save: `Idempotency-Key` is required.
+        A stop leaves the procedures that come after it without their tax; the same request sent again goes on there. Emits
+        `adjustment.created` for each.'
+      x-billing-write: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ProcNums
+              properties:
+                ProcNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdjustmentsMade'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /adjustments/{AdjNum}:
     get:
       operationId: getAdjustment
@@ -4766,12 +4944,13 @@ paths:
       - AdjustmentEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AdjustmentUpdate'
+              $ref: '#/components/schemas/AdjustmentToUpdate'
       responses:
         '200':
           description: The updated item.
@@ -4790,14 +4969,39 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-      description: The sign must still match the type. A discount-plan adjustment stays negative and keeps its type. Moving
-        it to another procedure also moves its procedure date. Changing a zero adjustment needs `AdjustmentEditZero`.
+      description: 'The Save of the program''s Edit Adjustment window. What `createAdjustment` checks is checked again for
+        what is stored after it, with these differences.
+
+
+        **Permission.** `AdjustmentEdit` on the stored date and on the new one, also for an amount of 0, and the use of the
+        stored type as well as the new one. A type that has been hidden since is refused (422), whatever else changes, until
+        another one is picked; a discount plan''s type is exempt.
+
+
+        **What can''t change** (400 when another value is sent): `PatNum`, `StatementNum`, `TaxTransID`, and the type of a
+        discount plan''s adjustment. An adjustment in a dynamic payment plan can''t be negative (422). While a payment split
+        or a payment plan holds the adjustment it is neither attached to a procedure, nor detached, nor moved to another (409).
+        Attached to another one, it takes that procedure''s date.
+
+
+        **Another provider** needs `PaymentEdit` on the date of the payment of every split on the adjustment. With rigorous
+        accounting enforced fully and a split of another provider than the new one, `split_provider_changed` is asked, once,
+        and all splits on the adjustment get the new provider; otherwise they keep theirs. Only the splits'' provider is written,
+        on the splits that are on the adjustment at the save.
+
+
+        A change is not recorded for the collection agency. **Written, in this order:** the adjustment, the splits'' provider,
+        the security log with what the amount is now; then the aging. This is a ledger save: `Idempotency-Key` is required.
+        A stop leaves splits with the old provider, or no log entry; the same request sent again finishes it. A change by
+        someone else since the `ETag` was read is 412, and nothing is written.'
       x-billing-write: true
     delete:
       operationId: deleteAdjustment
@@ -4807,6 +5011,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - AdjustmentEdit
+      - AdjustmentEditZero
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       responses:
@@ -4824,7 +5029,15 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Payment splits attached to the adjustment are detached first; the family's aging is recomputed.
+      description: 'Refused with 409, always, while a payment split is on the adjustment, or while it is in a payment plan;
+        both are read at the delete, not when a window was opened. Needs `AdjustmentEdit` on its date, or `AdjustmentEditZero`
+        for an adjustment of 0 entered today, and the use of its type.
+
+
+        **Written, in this order:** the security log, the late charge that statements name as this adjustment (0), then the
+        adjustment goes; then the family''s aging. This is a ledger save, known by the adjustment and the `ETag` instead of
+        a key. A stop leaves the adjustment on the account with a log entry that says it was deleted, or the old aging; the
+        same request with the same `If-Match` finishes it and answers 204, also when the adjustment itself is gone already.'
       x-billing-write: true
     parameters:
     - name: AdjNum
@@ -49113,7 +49326,11 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-      description: '`PatNum` must be a guarantor; a family has at most one installment plan (409 otherwise).'
+      description: '`PatNum` must be a guarantor; a family has at most one installment plan (409 otherwise, checked under
+        the family''s lock, so two workstations never make two). `DateAgreement` and `DateFirstPayment` default to today,
+        `APR` to 0. The payment and the rate may be any number from -100,000,000 to 100,000,000. The plan is written, then
+        its security log entry (`PayPlanEdit`: the amount, dates and rate, never the note). A stop between the two leaves
+        a plan without its entry; the request sent again is then refused as a second plan.'
   /installmentplans/{InstallmentPlanNum}:
     get:
       operationId: getInstallmentPlan
@@ -49181,6 +49398,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: The security log entry says what changed, from what to what, and of the note only that it was edited; nothing
+        changed writes nothing.
     delete:
       operationId: deleteInstallmentPlan
       summary: Delete a installment plan.
@@ -49206,6 +49425,7 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: The plan goes and the security log keeps its amount, dates and rate. The account's balance does not change.
     parameters:
     - name: InstallmentPlanNum
       in: path
@@ -52228,6 +52448,106 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /ledgersaves:
+    get:
+      operationId: listLedgerSaves
+      summary: List the ledger saves that stopped part-way.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      description: The saves of the ledger (docs/style.md, "Ledger saves") that began to write and did not finish, oldest
+        first. Each has an open `NeedsPerson` alert (code `ledger_save_unfinished.<LedgerSaveNum>`) once it is older than
+        the implementation's setting, and leaves this list when the same request finishes it or a person settles it.
+      parameters:
+      - name: PatNum
+        in: query
+        description: Only saves on this patient's family.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LedgerSaveList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+  /ledgersaves/{LedgerSaveNum}/Settle:
+    post:
+      operationId: settleLedgerSave
+      summary: Finish a ledger save that stopped, or close it as it is.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AdjustmentCreate
+      - AdjustmentEdit
+      - AccountModule
+      description: 'For a save whose client does not send it again. `Finish` writes the steps that are missing, in the name
+        of the user who began the save; it is refused with 409 `record_changed` when what the save wrote has been changed
+        or deleted since, so another person''s change is never undone. `Close` writes nothing to the ledger: a person has
+        looked at the account and put it right by hand. Either is in the security log, with the user who settled it, and resolves
+        the alert. Needs, beside a permission named here, the one the save itself asked for (403). A save that is finished
+        or closed already is answered as it stands.'
+      x-billing-write: true
+      x-billing-write-when: when `Action` is `Finish`
+      parameters:
+      - name: LedgerSaveNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Action
+              properties:
+                Action:
+                  type: string
+                  enum:
+                  - Finish
+                  - Close
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LedgerSave'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /lettermergefields:
     get:
       operationId: listLetterMergeFields
@@ -116643,7 +116963,7 @@ components:
         AdjAmt:
           type: number
           x-money: true
-          description: Amount of adjustment. Can be pos or neg
+          description: The amount, positive for more owed, negative for less. Stored with the sign it is sent with.
         PatNum:
           type:
           - integer
@@ -116657,7 +116977,8 @@ components:
           - 'null'
           format: int64
           x-references: definition.DefNum
-          description: FK to definition.DefNum
+          description: 'The adjustment type (a definition). Its value says how a client signs the amount: `+` adds, `-` subtracts,
+            `dp` is a discount plan''s, which subtracts.'
         ProvNum:
           type:
           - integer
@@ -116673,14 +116994,14 @@ components:
           - string
           - 'null'
           format: date
-          description: Procedure date. Not when the adjustment was entered
+          description: The date of the procedure it is attached to, which the server sets; without one, any date.
         ProcNum:
           type:
           - integer
           - 'null'
           format: int64
           x-references: procedurelog.ProcNum
-          description: FK to procedurelog.ProcNum. Only used if attached to a procedure. Otherwise, 0
+          description: The completed procedure it is attached to; `null` for none.
         DateEntry:
           type:
           - string
@@ -116701,7 +117022,7 @@ components:
           - 'null'
           format: int64
           x-references: statement.StatementNum
-          description: FK to statement.StatementNum. Only used when the statement in an invoice
+          description: The invoice it is on; `null` for none. Set by the statements' operations only.
         SecUserNumEntry:
           type:
           - integer
@@ -116739,7 +117060,7 @@ components:
         AdjAmt:
           type: number
           x-money: true
-          description: Amount of adjustment. Can be pos or neg
+          description: The amount, positive for more owed, negative for less. Stored with the sign it is sent with.
         PatNum:
           type:
           - integer
@@ -116753,7 +117074,8 @@ components:
           - 'null'
           format: int64
           x-references: definition.DefNum
-          description: FK to definition.DefNum
+          description: 'The adjustment type (a definition). Its value says how a client signs the amount: `+` adds, `-` subtracts,
+            `dp` is a discount plan''s, which subtracts.'
         ProvNum:
           type:
           - integer
@@ -116769,14 +117091,14 @@ components:
           - string
           - 'null'
           format: date
-          description: Procedure date. Not when the adjustment was entered
+          description: The date of the procedure it is attached to, which the server sets; without one, any date.
         ProcNum:
           type:
           - integer
           - 'null'
           format: int64
           x-references: procedurelog.ProcNum
-          description: FK to procedurelog.ProcNum. Only used if attached to a procedure. Otherwise, 0
+          description: The completed procedure it is attached to; `null` for none.
         ClinicNum:
           type:
           - integer
@@ -116790,7 +117112,7 @@ components:
           - 'null'
           format: int64
           x-references: statement.StatementNum
-          description: FK to statement.StatementNum. Only used when the statement in an invoice
+          description: The invoice it is on; `null` for none. Set by the statements' operations only.
         TaxTransID:
           type: integer
           format: int64
@@ -116816,6 +117138,56 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    AdjustmentToCreate:
+      description: A new adjustment, with what the window knows beside it.
+      allOf:
+      - $ref: '#/components/schemas/AdjustmentCreate'
+      - type: object
+        properties:
+          PercentOfFee:
+            type:
+            - number
+            - 'null'
+            minimum: 0
+            maximum: 1000
+            description: The percentage of the procedure's fee the client worked `AdjAmt` out from, at most two decimals;
+              only for the security log. Needs a procedure.
+          IsFromCollections:
+            type: boolean
+            default: false
+            description: It comes from a payment received through the collection agency, so it is not reported to the agency.
+          Answers:
+            type: object
+            additionalProperties:
+              type: string
+              enum:
+              - 'Yes'
+              - 'No'
+            description: The questions answered, by code.
+      x-core: true
+    AdjustmentToUpdate:
+      description: The fields of an adjustment to change, with what the window knows beside them. A field sent as it is served
+        is no change.
+      allOf:
+      - $ref: '#/components/schemas/AdjustmentUpdate'
+      - type: object
+        properties:
+          PercentOfFee:
+            type:
+            - number
+            - 'null'
+            minimum: 0
+            maximum: 1000
+            description: As in `createAdjustment`.
+          Answers:
+            type: object
+            additionalProperties:
+              type: string
+              enum:
+              - 'Yes'
+              - 'No'
+            description: The questions answered, by code.
+      x-core: true
     AdjustmentUpdate:
       type: object
       description: The Adjustment fields to change; fields left out keep their value.
@@ -116830,7 +117202,7 @@ components:
         AdjAmt:
           type: number
           x-money: true
-          description: Amount of adjustment. Can be pos or neg
+          description: The amount, positive for more owed, negative for less. Stored with the sign it is sent with.
         PatNum:
           type:
           - integer
@@ -116844,7 +117216,8 @@ components:
           - 'null'
           format: int64
           x-references: definition.DefNum
-          description: FK to definition.DefNum
+          description: 'The adjustment type (a definition). Its value says how a client signs the amount: `+` adds, `-` subtracts,
+            `dp` is a discount plan''s, which subtracts.'
         ProvNum:
           type:
           - integer
@@ -116860,14 +117233,14 @@ components:
           - string
           - 'null'
           format: date
-          description: Procedure date. Not when the adjustment was entered
+          description: The date of the procedure it is attached to, which the server sets; without one, any date.
         ProcNum:
           type:
           - integer
           - 'null'
           format: int64
           x-references: procedurelog.ProcNum
-          description: FK to procedurelog.ProcNum. Only used if attached to a procedure. Otherwise, 0
+          description: The completed procedure it is attached to; `null` for none.
         ClinicNum:
           type:
           - integer
@@ -116881,12 +117254,43 @@ components:
           - 'null'
           format: int64
           x-references: statement.StatementNum
-          description: FK to statement.StatementNum. Only used when the statement in an invoice
+          description: The invoice it is on; `null` for none. Set by the statements' operations only.
         TaxTransID:
           type: integer
           format: int64
           description: (Deprecated) Holds the Avalara transaction ID associated with this adjustment so that we can track
             reported adjustments. Not editable in the UI
+    AdjustmentsMade:
+      type: object
+      description: The adjustments a call made.
+      required:
+      - Items
+      - Skipped
+      properties:
+        Items:
+          type: array
+          description: Those made, in the order sent.
+          items:
+            $ref: '#/components/schemas/Adjustment'
+        Skipped:
+          type: array
+          description: The procedures that got none; always empty for `createAdjustments`.
+          items:
+            type: object
+            required:
+            - ProcNum
+            - Reason
+            properties:
+              ProcNum:
+                type: integer
+                format: int64
+              Reason:
+                type: string
+                enum:
+                - AlreadyTaxed
+                - IsSalesTax
+                description: It has a sales tax adjustment; it is the sales tax procedure.
+      x-core: true
     AlertCategory:
       type: object
       description: A named group of alert types that users subscribe to as one. The built-in categories (`IsHQCategory`) come
@@ -164454,7 +164858,7 @@ components:
           - 'null'
           format: int64
           x-references: patient.PatNum
-          description: FK to patient.PatNum
+          description: The guarantor of the family.
           x-write-once: true
         DateAgreement:
           type:
@@ -164474,7 +164878,8 @@ components:
           description: Amount of monthly payment
         APR:
           type: number
-          description: Annual Percentage Rate. e.g. 12
+          description: The annual percentage rate, for example 12; finance charges use it for this family in place of the
+            run's.
         Note:
           type: string
           description: Note
@@ -164489,7 +164894,7 @@ components:
           - 'null'
           format: int64
           x-references: patient.PatNum
-          description: FK to patient.PatNum
+          description: The guarantor of the family.
           x-write-once: true
         DateAgreement:
           type:
@@ -164509,7 +164914,8 @@ components:
           description: Amount of monthly payment
         APR:
           type: number
-          description: Annual Percentage Rate. e.g. 12
+          description: The annual percentage rate, for example 12; finance charges use it for this family in place of the
+            run's.
         Note:
           type: string
           description: Note
@@ -164554,7 +164960,8 @@ components:
           description: Amount of monthly payment
         APR:
           type: number
-          description: Annual Percentage Rate. e.g. 12
+          description: The annual percentage rate, for example 12; finance charges use it for this family in place of the
+            run's.
         Note:
           type: string
           description: Note
@@ -166561,6 +166968,88 @@ components:
           type: boolean
           description: As this gets more sophisticated, we will use this field to mark some phrases obsolete instead of just
             deleting them outright. That way, translators will still have access to them. For now, this is not used at all
+    LedgerSave:
+      type: object
+      description: A save of the ledger and how far it came. Numbers only; it holds no amount, note, name or card data.
+      required:
+      - LedgerSaveNum
+      - Operation
+      - State
+      - UserNum
+      - DateTimeStarted
+      - PatNums
+      - StepsDone
+      - StepsMissing
+      - Resources
+      properties:
+        LedgerSaveNum:
+          type: integer
+          format: int64
+        Operation:
+          type: string
+          description: The `operationId`, for example `createAdjustments`.
+        State:
+          type: string
+          enum:
+          - Running
+          - Stopped
+          - Finished
+          - Closed
+          description: '`Stopped` began to write and is not being worked on.'
+        UserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: Who began it; `null` for an application acting on its own.
+        DateTimeStarted:
+          type: string
+          format: date-time
+        PatNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The patients whose accounts it writes.
+        StepsDone:
+          type: array
+          items:
+            $ref: '#/components/schemas/LedgerSaveStep'
+        StepsMissing:
+          type: array
+          items:
+            $ref: '#/components/schemas/LedgerSaveStep'
+          description: The first may be done in part.
+        Resources:
+          type: array
+          items:
+            type: string
+          description: What it wrote so far, as paths, for example `/adjustments/15`.
+      x-core: true
+    LedgerSaveList:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LedgerSave'
+      x-core: true
+    LedgerSaveStep:
+      type: string
+      enum:
+      - Adjustments
+      - Splits
+      - Collections
+      - LateCharges
+      - Delete
+      - Logs
+      - Aging
+      description: 'A step of a ledger save: the adjustments, the payment splits'' provider, the records for the collection
+        agency, the late charges of statements, the delete, the security log, the aging. More are added with the operations
+        that need them.'
+      x-core: true
     LegacyClaimSend:
       type: object
       description: 'One batch the program sends through its own connection. Feature `ClaimsLegacySending` (decision 2026-12-23).

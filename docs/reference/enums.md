@@ -3328,6 +3328,20 @@ Value sets for interventions. This will limit the codes in FormInterventionEdit 
 | `Normal` | 2 |
 | `Above` | 3 |
 
+## LedgerSaveStep
+
+A step of a ledger save: the adjustments, the payment splits' provider, the records for the collection agency, the late charges of statements, the delete, the security log, the aging. More are added with the operations that need them.
+
+| Value | Stored as |
+|---|---|
+| `Adjustments` |  |
+| `Splits` |  |
+| `Collections` |  |
+| `LateCharges` |  |
+| `Delete` |  |
+| `Logs` |  |
+| `Aging` |  |
+
 ## LegacyRequestKind
 
 The requests of the program's own connections that are not a claim's send. Feature `ClaimsLegacySending`. Those of Canada's network will be added when it is served.

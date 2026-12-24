@@ -221,15 +221,25 @@ Operation: `listAdjustments` · since 1.0 · permission: `AccountModule`
 
 **Create a adjustment.**
 
-`AdjType` is an adjustment-type definition; its sign decides the amount's: positive for a charge type, negative for a credit type, or the request is refused. `AdjDate` cannot be in the future. `ProcNum` attaches the adjustment to one of the patient's procedures, and `ProcDate` then defaults to the procedure's date. `ProvNum` defaults to the patient's primary provider and `ClinicNum` to the patient's clinic. Discount-plan, sales-tax and late-charge adjustments are made by the server when procedures are completed or statements run, not here. The family's aging is recomputed.
+The Save of the program's Add Adjustment window.
 
-Operation: `createAdjustment` · since 1.0 · permission: `AdjustmentCreate` · billing write (see the proposal, section 8)
+**Fields.** `ProvNum` defaults to the procedure's provider, without a procedure to the patient's primary one; `ClinicNum` to the procedure's clinic, else the patient's. The amount is stored as sent, also when its sign does not fit its type, and every rule about a negative adjustment goes by the amount, not the type. A date after today is refused with 422 unless the practice allows it (`FutureTransDatesAllowed`). The type must be one that is not hidden and that the user may use (`AdjustmentTypeDeny`). A discount plan's type (`dp`) is not chosen here: the server makes those adjustments when procedures are completed.
+
+**The procedure** must be the patient's and completed, not linked to an ortho case (409), and `ProcCompleteAddAdj` must reach its date. One is required where the practice enforces it (`RigorousAdjustments`, Enforce Fully); a provider or clinic other than the procedure's then needs `Setup`.
+
+**Permission.** `AdjustmentCreate` on `AdjDate`; for an amount of 0, `AdjustmentEditZero` is enough, whatever the date. The global lock on `AdjDate` holds for both.
+
+**Questions** are asked with 409 `question` and answered in `Answers`: `overpaid_procedure` (a negative adjustment takes more than is left of the procedure's patient portion; with the practice's setting on Block it is refused with 422 instead, and on Allow nothing is asked), `collections_excluded` and `collections_synched` (the family is with the collection agency, and the type is one that is not, or is, reported to it). Everything is checked before the first write.
+
+**Written, in this order:** the adjustment; for a family with the collection agency the record that keeps it from being reported (`IsFromCollections`, or an excluded type); the security log; then the family's aging is worked out. This is a ledger save (docs/style.md): `Idempotency-Key` is required. A stop after the adjustment leaves it on the account without that record, its log entry or the new aging; the same request sent again adds what is missing and never a second adjustment.
+
+Operation: `createAdjustment` · since 1.0 · permission: `AdjustmentCreate` or `AdjustmentEditZero` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): [AdjustmentCreate](#adjustmentcreate)
+Request body (`application/json`): [AdjustmentToCreate](#adjustmenttocreate)
 
 | Response | Meaning |
 |---|---|
@@ -237,6 +247,64 @@ Request body (`application/json`): [AdjustmentCreate](#adjustmentcreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /adjustments/Many`
+
+**Add several adjustments to one patient.**
+
+The Save of the program's Add Multiple Adjustments window: a list of new adjustments of one patient, checked whole and refused whole. An error names its item by place (`Items[3].AdjAmt`). Each item is checked as in `createAdjustment`: type, date, provider, clinic, procedure.
+
+**Permission.** `AdjustmentCreate` on the date of every item. A list of nothing but amounts of 0 needs `AdjustmentCreate` or `AdjustmentEditZero`, whatever the dates.
+
+**What is left of a procedure** is worked out once with all items on it. `CountCredits` says which credits count: `Allocated`, those attached to the procedure, or `All`, also those attached to nothing, in the order the program allocates them. Question `overpaid_procedures`, or a refusal with 422, by the same setting as `overpaid_procedure`; the text has the number of procedures. `collections_excluded` and `collections_synched` are asked once each, when an item has such a type.
+
+**Written, in this order:** all adjustments in one statement, the records for the collection agency, one security log entry with every amount; then the family's aging. This is a ledger save: `Idempotency-Key` is required. A stop can leave the adjustments, or some of them, without the rest; the same request sent again adds what is missing, and none twice. Emits `adjustment.created` for each.
+
+Operation: `createAdjustments` · since 1.0 · permission: `AdjustmentCreate` or `AdjustmentEditZero` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [AdjustmentsMade](#adjustmentsmade)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /adjustments/SalesTax`
+
+**Add the sales tax of procedures as adjustments.**
+
+The Account module's Add Sales Tax: for each procedure an adjustment of the practice's sales tax type, dated today, with the tax on the fee less the write-offs. The provider is the practice's one for sales tax, else the clinic's default, else the practice's. A code that is not marked taxable is taxed too: the user chose the procedures. **Once for each procedure:** one that has an adjustment of that type already gets no second one, and the practice's own sales tax procedure gets none; `Skipped` names both. Refused with 409, and nothing written, when any procedure is linked to an ortho case; with 422 when one is not completed or the practice has no sales tax type.
+
+**Written, for each procedure in the order sent:** the adjustment, the record for the collection agency when the type is excluded, the security log; then the aging of each family. This is a ledger save: `Idempotency-Key` is required. A stop leaves the procedures that come after it without their tax; the same request sent again goes on there. Emits `adjustment.created` for each.
+
+Operation: `createSalesTaxAdjustments` · since 1.0 · permission: `AccountModule` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [AdjustmentsMade](#adjustmentsmade)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -263,7 +331,15 @@ Operation: `getAdjustment` · since 1.0 · permission: `AccountModule`
 
 **Update a adjustment: only the fields sent change.**
 
-The sign must still match the type. A discount-plan adjustment stays negative and keeps its type. Moving it to another procedure also moves its procedure date. Changing a zero adjustment needs `AdjustmentEditZero`.
+The Save of the program's Edit Adjustment window. What `createAdjustment` checks is checked again for what is stored after it, with these differences.
+
+**Permission.** `AdjustmentEdit` on the stored date and on the new one, also for an amount of 0, and the use of the stored type as well as the new one. A type that has been hidden since is refused (422), whatever else changes, until another one is picked; a discount plan's type is exempt.
+
+**What can't change** (400 when another value is sent): `PatNum`, `StatementNum`, `TaxTransID`, and the type of a discount plan's adjustment. An adjustment in a dynamic payment plan can't be negative (422). While a payment split or a payment plan holds the adjustment it is neither attached to a procedure, nor detached, nor moved to another (409). Attached to another one, it takes that procedure's date.
+
+**Another provider** needs `PaymentEdit` on the date of the payment of every split on the adjustment. With rigorous accounting enforced fully and a split of another provider than the new one, `split_provider_changed` is asked, once, and all splits on the adjustment get the new provider; otherwise they keep theirs. Only the splits' provider is written, on the splits that are on the adjustment at the save.
+
+A change is not recorded for the collection agency. **Written, in this order:** the adjustment, the splits' provider, the security log with what the amount is now; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves splits with the old provider, or no log entry; the same request sent again finishes it. A change by someone else since the `ETag` was read is 412, and nothing is written.
 
 Operation: `updateAdjustment` · since 1.0 · permission: `AdjustmentEdit` · billing write (see the proposal, section 8)
 
@@ -271,8 +347,9 @@ Operation: `updateAdjustment` · since 1.0 · permission: `AdjustmentEdit` · bi
 |---|---|---|---|
 | `AdjNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): [AdjustmentUpdate](#adjustmentupdate)
+Request body (`application/json`): [AdjustmentToUpdate](#adjustmenttoupdate)
 
 | Response | Meaning |
 |---|---|
@@ -281,6 +358,7 @@ Request body (`application/json`): [AdjustmentUpdate](#adjustmentupdate)
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -289,9 +367,11 @@ Request body (`application/json`): [AdjustmentUpdate](#adjustmentupdate)
 
 **Delete a adjustment.**
 
-Payment splits attached to the adjustment are detached first; the family's aging is recomputed.
+Refused with 409, always, while a payment split is on the adjustment, or while it is in a payment plan; both are read at the delete, not when a window was opened. Needs `AdjustmentEdit` on its date, or `AdjustmentEditZero` for an adjustment of 0 entered today, and the use of its type.
 
-Operation: `deleteAdjustment` · since 1.0 · permission: `AdjustmentEdit` · billing write (see the proposal, section 8)
+**Written, in this order:** the security log, the late charge that statements name as this adjustment (0), then the adjustment goes; then the family's aging. This is a ledger save, known by the adjustment and the `ETag` instead of a key. A stop leaves the adjustment on the account with a log entry that says it was deleted, or the old aging; the same request with the same `If-Match` finishes it and answers 204, also when the adjustment itself is gone already.
+
+Operation: `deleteAdjustment` · since 1.0 · permission: `AdjustmentEdit` or `AdjustmentEditZero` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -870,6 +950,53 @@ Request body (`application/json`): [FeeSchedUpdate](#feeschedupdate)
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /ledgersaves`
+
+**List the ledger saves that stopped part-way.**
+
+The saves of the ledger (docs/style.md, "Ledger saves") that began to write and did not finish, oldest first. Each has an open `NeedsPerson` alert (code `ledger_save_unfinished.<LedgerSaveNum>`) once it is older than the implementation's setting, and leaves this list when the same request finishes it or a person settles it.
+
+Operation: `listLedgerSaves` · since 1.0 · permission: `AccountModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | query | integer (int64) | Only saves on this patient's family. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [LedgerSaveList](#ledgersavelist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /ledgersaves/{LedgerSaveNum}/Settle`
+
+**Finish a ledger save that stopped, or close it as it is.**
+
+For a save whose client does not send it again. `Finish` writes the steps that are missing, in the name of the user who began the save; it is refused with 409 `record_changed` when what the save wrote has been changed or deleted since, so another person's change is never undone. `Close` writes nothing to the ledger: a person has looked at the account and put it right by hand. Either is in the security log, with the user who settled it, and resolves the alert. Needs, beside a permission named here, the one the save itself asked for (403). A save that is finished or closed already is answered as it stands.
+
+Operation: `settleLedgerSave` · since 1.0 · permission: `AdjustmentCreate` or `AdjustmentEdit` or `AccountModule` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `LedgerSaveNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [LedgerSave](#ledgersave)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -1937,36 +2064,18 @@ An adjustment in the patient account. Usually, adjustments are very simple, just
 |---|---|---|
 | `AdjNum` | integer (int64) | read-only · Primary key |
 | `AdjDate` | string (date), or null | The date that the adjustment shows in the patient account |
-| `AdjAmt` | number, money | Amount of adjustment. Can be pos or neg |
+| `AdjAmt` | number, money | The amount, positive for more owed, negative for less. Stored with the sign it is sent with. |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
-| `AdjType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
+| `AdjType` | integer (int64), or null | refers to `definition.DefNum` · The adjustment type (a definition). Its value says how a client signs the amount: `+` adds, `-` subtracts, `dp` is a discount plan's, which subtracts. |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `AdjNote` | string | Note for this adjustment |
-| `ProcDate` | string (date), or null | Procedure date. Not when the adjustment was entered |
-| `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum. Only used if attached to a procedure. Otherwise, 0 |
+| `ProcDate` | string (date), or null | The date of the procedure it is attached to, which the server sets; without one, any date. |
+| `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · The completed procedure it is attached to; `null` for none. |
 | `DateEntry` | string (date), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `StatementNum` | integer (int64), or null | refers to `statement.StatementNum` · FK to statement.StatementNum. Only used when the statement in an invoice |
+| `StatementNum` | integer (int64), or null | refers to `statement.StatementNum` · The invoice it is on; `null` for none. Set by the statements' operations only. |
 | `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. Set to the user logged in when the row was inserted at SecDateEntry date and time |
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
-| `TaxTransID` | integer (int64) | (Deprecated) Holds the Avalara transaction ID associated with this adjustment so that we can track reported adjustments. Not editable in the UI |
-
-### AdjustmentCreate
-
-Fields for a new Adjustment.
-
-| Field | Type | Notes |
-|---|---|---|
-| `AdjDate` | string (date), or null | **required** · The date that the adjustment shows in the patient account |
-| `AdjAmt` | number, money | **required** · Amount of adjustment. Can be pos or neg |
-| `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
-| `AdjType` | integer (int64), or null | **required** · refers to `definition.DefNum` · FK to definition.DefNum |
-| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `AdjNote` | string | Note for this adjustment |
-| `ProcDate` | string (date), or null | Procedure date. Not when the adjustment was entered |
-| `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum. Only used if attached to a procedure. Otherwise, 0 |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `StatementNum` | integer (int64), or null | refers to `statement.StatementNum` · FK to statement.StatementNum. Only used when the statement in an invoice |
 | `TaxTransID` | integer (int64) | (Deprecated) Holds the Avalara transaction ID associated with this adjustment so that we can track reported adjustments. Not editable in the UI |
 
 ### AdjustmentList
@@ -1977,6 +2086,47 @@ Fields for a new Adjustment.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### AdjustmentToCreate
+
+A new adjustment, with what the window knows beside it.
+
+All of: [AdjustmentCreate](#adjustmentcreate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PercentOfFee` | number, or null | The percentage of the procedure's fee the client worked `AdjAmt` out from, at most two decimals; only for the security log. Needs a procedure. |
+| `IsFromCollections` | boolean | It comes from a payment received through the collection agency, so it is not reported to the agency. |
+| `Answers` | object | The questions answered, by code. |
+
+### AdjustmentCreate
+
+Fields for a new Adjustment.
+
+| Field | Type | Notes |
+|---|---|---|
+| `AdjDate` | string (date), or null | **required** · The date that the adjustment shows in the patient account |
+| `AdjAmt` | number, money | **required** · The amount, positive for more owed, negative for less. Stored with the sign it is sent with. |
+| `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
+| `AdjType` | integer (int64), or null | **required** · refers to `definition.DefNum` · The adjustment type (a definition). Its value says how a client signs the amount: `+` adds, `-` subtracts, `dp` is a discount plan's, which subtracts. |
+| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
+| `AdjNote` | string | Note for this adjustment |
+| `ProcDate` | string (date), or null | The date of the procedure it is attached to, which the server sets; without one, any date. |
+| `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · The completed procedure it is attached to; `null` for none. |
+| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
+| `StatementNum` | integer (int64), or null | refers to `statement.StatementNum` · The invoice it is on; `null` for none. Set by the statements' operations only. |
+| `TaxTransID` | integer (int64) | (Deprecated) Holds the Avalara transaction ID associated with this adjustment so that we can track reported adjustments. Not editable in the UI |
+
+### AdjustmentToUpdate
+
+The fields of an adjustment to change, with what the window knows beside them. A field sent as it is served is no change.
+
+All of: [AdjustmentUpdate](#adjustmentupdate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PercentOfFee` | number, or null | As in `createAdjustment`. |
+| `Answers` | object | The questions answered, by code. |
+
 ### AdjustmentUpdate
 
 The Adjustment fields to change; fields left out keep their value.
@@ -1984,16 +2134,25 @@ The Adjustment fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `AdjDate` | string (date), or null | The date that the adjustment shows in the patient account |
-| `AdjAmt` | number, money | Amount of adjustment. Can be pos or neg |
+| `AdjAmt` | number, money | The amount, positive for more owed, negative for less. Stored with the sign it is sent with. |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
-| `AdjType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
+| `AdjType` | integer (int64), or null | refers to `definition.DefNum` · The adjustment type (a definition). Its value says how a client signs the amount: `+` adds, `-` subtracts, `dp` is a discount plan's, which subtracts. |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `AdjNote` | string | Note for this adjustment |
-| `ProcDate` | string (date), or null | Procedure date. Not when the adjustment was entered |
-| `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum. Only used if attached to a procedure. Otherwise, 0 |
+| `ProcDate` | string (date), or null | The date of the procedure it is attached to, which the server sets; without one, any date. |
+| `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · The completed procedure it is attached to; `null` for none. |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `StatementNum` | integer (int64), or null | refers to `statement.StatementNum` · FK to statement.StatementNum. Only used when the statement in an invoice |
+| `StatementNum` | integer (int64), or null | refers to `statement.StatementNum` · The invoice it is on; `null` for none. Set by the statements' operations only. |
 | `TaxTransID` | integer (int64) | (Deprecated) Holds the Avalara transaction ID associated with this adjustment so that we can track reported adjustments. Not editable in the UI |
+
+### AdjustmentsMade
+
+The adjustments a call made.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [Adjustment](#adjustment) | **required** · Those made, in the order sent. |
+| `Skipped` | array of object | **required** · The procedures that got none; always empty for `createAdjustments`. |
 
 ### Deposit
 
@@ -2226,6 +2385,28 @@ The Fee fields to change; fields left out keep their value.
 | `Inserted` | integer | **required** |
 | `Updated` | integer | **required** |
 | `Deleted` | integer | **required** |
+
+### LedgerSave
+
+A save of the ledger and how far it came. Numbers only; it holds no amount, note, name or card data.
+
+| Field | Type | Notes |
+|---|---|---|
+| `LedgerSaveNum` | integer (int64) | **required** |
+| `Operation` | string | **required** · The `operationId`, for example `createAdjustments`. |
+| `State` | one of `Running`, `Stopped`, `Finished`, `Closed` | **required** · `Stopped` began to write and is not being worked on. |
+| `UserNum` | integer (int64), or null | **required** · Who began it; `null` for an application acting on its own. |
+| `DateTimeStarted` | string (date-time) | **required** |
+| `PatNums` | array of integer (int64) | **required** · The patients whose accounts it writes. |
+| `StepsDone` | array of [LedgerSaveStep](enums.md#ledgersavestep) | **required** |
+| `StepsMissing` | array of [LedgerSaveStep](enums.md#ledgersavestep) | **required** · The first may be done in part. |
+| `Resources` | array of string | **required** · What it wrote so far, as paths, for example `/adjustments/15`. |
+
+### LedgerSaveList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [LedgerSave](#ledgersave) | **required** |
 
 ### NextLink
 

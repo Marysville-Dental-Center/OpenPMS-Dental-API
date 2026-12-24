@@ -3274,16 +3274,16 @@ An adjustment in the patient account. Usually, adjustments are very simple, just
 |---|---|---|
 | `AdjNum` | integer (int64) | read-only · Primary key |
 | `AdjDate` | string (date), or null | The date that the adjustment shows in the patient account |
-| `AdjAmt` | number, money | Amount of adjustment. Can be pos or neg |
+| `AdjAmt` | number, money | The amount, positive for more owed, negative for less. Stored with the sign it is sent with. |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
-| `AdjType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
+| `AdjType` | integer (int64), or null | refers to `definition.DefNum` · The adjustment type (a definition). Its value says how a client signs the amount: `+` adds, `-` subtracts, `dp` is a discount plan's, which subtracts. |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `AdjNote` | string | Note for this adjustment |
-| `ProcDate` | string (date), or null | Procedure date. Not when the adjustment was entered |
-| `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum. Only used if attached to a procedure. Otherwise, 0 |
+| `ProcDate` | string (date), or null | The date of the procedure it is attached to, which the server sets; without one, any date. |
+| `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · The completed procedure it is attached to; `null` for none. |
 | `DateEntry` | string (date), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `StatementNum` | integer (int64), or null | refers to `statement.StatementNum` · FK to statement.StatementNum. Only used when the statement in an invoice |
+| `StatementNum` | integer (int64), or null | refers to `statement.StatementNum` · The invoice it is on; `null` for none. Set by the statements' operations only. |
 | `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. Set to the user logged in when the row was inserted at SecDateEntry date and time |
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
 | `TaxTransID` | integer (int64) | (Deprecated) Holds the Avalara transaction ID associated with this adjustment so that we can track reported adjustments. Not editable in the UI |
