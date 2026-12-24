@@ -268,7 +268,7 @@ Request body (`application/json`): object
 
 **Save an image that was just taken, in its place, in one save.**
 
-For X-rays, camera photos, videos and scans, and for the two images of a 16-bit capture. The client gives the file or files first
+For X-rays, camera photos, videos and scans, and for a 16-bit capture with its display image or alone. The client gives the file or files first
 (`uploadDocumentFile`) and names them here; this one call then makes the document, puts it into its slot, links the images of a pair and sets the mount's provider.
 
 **Where it goes.** `MountItemNum`: an empty slot, whose rotation and teeth the image gets, and it is flipped when the mount flips what is
@@ -280,9 +280,12 @@ mount is this patient's (409 `mount_of_other_patient`; 404 when it is gone) and 
 the categories are image categories (422 `category_invalid`); every file was given for this patient and is in the store (409 `file_missing`); the slot is
 still empty (409 `slot_taken`).
 
-**An X-ray is two images wherever it goes** when the device gives 16 bits: the original as a DICOM file, and the 8-bit one that is worked with. That holds for a slot, an unmounted item and a single
-image alike, with teeth or without, and for one filed by `Recovery`. Both, their link and the place are saved, or nothing is; a client that must wait keeps both. Of a DICOM file only its type and size are checked, not what kind of image it says it is.
-One image alone stays possible: a device that gives 8 bits, photos, videos and scans.
+**An X-ray of 16 bits keeps its original wherever it goes**: in a slot, an unmounted item or as a single image, with teeth or without, and when it is filed by `Recovery`. It comes in one of two ways:
+
+- The device gives a display image too: the original as a DICOM file and the 8-bit image that is worked with, as a pair (`Original`, `Display`). Both, their link and the place are saved, or nothing is; a client that must wait keeps both.
+- It gives none: the DICOM file alone (`Single`) with its window, in the place itself. It is the original and also what staff see, through that window.
+
+Of a DICOM file only its type and size are checked, not what kind of image it says it is. An 8-bit image alone is for a device that gives no more, for photos, videos and scans. An original that is found after its 8-bit copy was filed is added with `addCaptureOriginal`.
 
 **Safe to send at any later time.** `CaptureKey` is made once, when the image arrives, and kept for good: a capture that was saved is always answered
 with its documents, also when its image was moved since, and nothing is made twice. A refused capture may be sent again with the same key and another place. After a stop part-way the same call finishes
@@ -291,11 +294,15 @@ becomes the capture's.
 
 **A client that cannot reach the API** (no connection, 502 to 504, 503 `store_unavailable`) keeps the image with this request, goes on, and sends both again later: first
 the mount if that had to wait too (`createMountFromDef` with its `MountKey`), then the file, then this. Any other refusal needs a person.
+It goes by itself only while the person who took the image is signed in on that computer. After that the image is one of the computer's unassigned captures: somebody with `ImageCreate` who is signed in there files it for the
+patient it was taken for, with a `Recovery` of the kind `Assigned` that names in `TakenByUserNum` who took it. No capture is ever saved in the name of a person who is not signed in.
 
-Entered in the security log (`ImageCreate`): the new document as every one, then `LogText`, which for a pair ends with the number of the original. `Recovery` adds the line of an image that staff filed
-from those kept on a computer.
+**Permission.** `ImageCreate`; for a `Recovery` of the kind `Reassigned` `ImageEdit` alone, with its date limit against `ReceivedAt`.
 
-Operation: `fileCapture` · since 1.0 · permission: `ImageCreate`
+Entered in the security log under that permission, by the person who is signed in: the new document as every one, then `LogText`, which for a pair ends with the number of the original. `Recovery` adds the line of an image that staff filed
+from those kept on a computer: the file, who took it and when, and for a reassigned one both patients, by number, and the reason.
+
+Operation: `fileCapture` · since 1.0 · permission: `ImageCreate` or `ImageEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -365,11 +372,52 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /documents/Captures/Originals`
+
+**Add the 16-bit original to an X-ray that was filed as an 8-bit copy.**
+
+For originals that stayed on a computer when a copy of 8 bits was filed. The client gives the DICOM file first (`uploadDocumentFile`) and names it here. The original becomes a document of its own in `DocCategory`, linked to the picture that is in the chart already.
+
+**The client answers for the match.** Before it asks, it makes the 8-bit copy again from the original and compares it with the picture in the chart, pixel for pixel. The server does not repeat that; it checks everything below.
+
+**The patient is the picture's**, as it is now: a picture that was moved to another patient, or whose patient was merged into another, gets its original there. A file that was given for somebody else is refused (409 `file_of_other_patient`);
+the client gives it again for the right patient and sends this with the same `CaptureKey`.
+
+**Refused, before the first write:** 404 when the picture is gone, and 409 `patient_deleted`; 409 `already_paired` when it has an original or is one (a link whose other document is gone or belongs to another patient does not count, and is replaced);
+422 `not_a_copy` when it is no radiograph, or a DICOM image itself; 422 `not_dicom`; 422 `category_invalid`; 409 `file_missing`.
+
+**The picture does not change**: neither its record, its `ETag` and its place, nor its drawings, claims or signature. A signature covers the picture's own file and note, so a signed picture is linked without `SignedImageEdit` and stays signed. The original gets the
+picture's date, provider, teeth, rotation and flip as they are now, is unsigned, and is a single image even when the picture is in a mount. From then on the two are deleted, moved and copied together.
+
+**Safe to send again**, however late: `CaptureKey` is kept for good, and an original that was added is answered with both documents. When they were deleted since, 409 `capture_deleted`. The document, its link and its log line are saved, or nothing is; after a stop part-way the same call finishes what is missing.
+
+Entered in the security log once (`ImageCreate`), with the numbers of both documents and `LogText`.
+
+Operation: `addCaptureOriginal` · since 1.0 · permission: `ImageCreate`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [CaptureOriginal](#captureoriginal)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [CaptureOriginalAdded](#captureoriginaladded)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
 ### `POST /documents/Copy`
 
 **Make copies of images, or of a mount with its images.**
 
-Either `DocNum` or `MountNum`, into a category of the same or another patient. The API copies the file. A copy has everything of its original (description, date, type, teeth, provider, note, heading, crop, rotation, brightness and contrast, filters, trim) but the signature. Of a pair only the image named, or the one in the mount, is copied, and the copy is linked to nothing. The measuring scale is always copied, the other drawings with `WithDrawings`. `MountItemNum` puts a single image into an empty slot (409 `slot_taken`), whose teeth it takes when it has none; a mount's copy has its slots with their teeth, texts and camera guides. All or none: when one file cannot be copied (409 `file_missing`, 503 `store_unavailable`) nothing is left behind. Each new document is entered in the security log (`ImageCreate`). Emits `document.created` for each, and `mount.created`.
+Either `DocNum` or `MountNum`, into a category of the same or another patient. The API copies the file. A copy has everything of its original (description, date, type, teeth, provider, note, heading, crop, rotation, brightness and contrast, filters, trim) but the signature. **An X-ray brings its 16-bit original**, to another patient too: when the image named, or one in the mount, is the display image of a pair, its original is copied as well, into the original's own category, as a single image, and the two copies are linked as the first two are. Of an original that is named itself, or is in the mount, only that is copied, linked to nothing. The measuring scale is always copied, the other drawings with `WithDrawings`. `MountItemNum` puts a single image into an empty slot (409 `slot_taken`), whose teeth it takes when it has none; a mount's copy has its slots with their teeth, texts and camera guides. All or none: when one file cannot be copied (409 `file_missing`, 503 `store_unavailable`) nothing is left behind, and that holds for an original too. Each new document is entered in the security log (`ImageCreate`). Emits `document.created` for each, and `mount.created`.
 
 Operation: `copyImages` · since 1.0 · permission: `ImageCreate`
 
@@ -397,8 +445,9 @@ Request body (`application/json`): [ImagesCopy](#imagescopy)
 
 `multipart/form-data` with a `Document` JSON part and a `File` part. The API gives it a folder and a name as `Allocate` does, writes it to the store under a temporary name, reads it back, compares it with what was sent, and only then gives it its name. It works the same for every kind of store. 422 `hash_mismatch` when the bytes that came are not those of `Sha256`, `empty_file` without any, `not_this_type` when a `.dcm` file is not a DICOM file (nothing in it is read), `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`, when the store does not answer or cannot be written: nothing is recorded then, and the client keeps the file and asks again.
 Nothing shows in the chart until `createDocument` records it. `FileKey`, made once for the file, makes the call safe to repeat at any time later: the same key and content are answered with the same name, and no second file is made (409 `file_key_used` for another content or patient). A file that nobody records within 24 hours is recorded by the API in the first image category, as one found in the patient's folder is (`adoptPatientFiles`), so that no image is lost; `discardDocumentFile` takes one back that is not wanted.
+Needs `ImageCreate`. With `ImageEdit` alone only a file for a `Reassign` is taken: a kept capture that is about to be filed for another patient. Such a file shows nowhere until `fileCapture` files it with a `Recovery` of the kind `Reassigned`; nothing else can record it (409 `for_reassign`), and after 24 hours without it the file is removed, not recorded: the client still has the capture.
 
-Operation: `uploadDocumentFile` · since 1.0 · permission: `ImageCreate`
+Operation: `uploadDocumentFile` · since 1.0 · permission: `ImageCreate` or `ImageEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -424,7 +473,7 @@ Request body (`multipart/form-data`): object
 
 Removes the file from the store. One that is gone already is no error; one that a document has is 409 `in_use`, and `deleteDocument` deletes it. Only who gave it may.
 
-Operation: `discardDocumentFile` · since 1.0 · permission: `ImageCreate`
+Operation: `discardDocumentFile` · since 1.0 · permission: `ImageCreate` or `ImageEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -642,7 +691,7 @@ Operation: `getImageAnalysis` · since 1.0 · permission: `ImagingModule`
 
 **Save how far an image's analysis is, and its findings.**
 
-The client talks to the service; this keeps the state of the request, one for an image, and with `Received` the whole list of findings, which replace those of the same service in one save. It starts a request with `Uploading`: 409 `analysis_running`, with the state, while another client's is `Uploading` or `Polling` and not timed out, and 409 `analysis_done` when the image has a result and may not be sent again. After that `RequestId` must be the request's own (409 `analysis_changed`), so that a late answer never writes over a newer one's. Findings are always sent in the original image's own pixels, wherever the image is: the server puts them where it is at that moment (`getImageAnalysis`), so an answer that comes after the image was moved, turned or cropped is right too, and the client need not know. A person's drawings are never touched. Not logged; one `document.updated` for all.
+The client talks to the service; this keeps the state of the request, one for an image, and with `Received` the whole list of findings, which replace those of the same service in one save. It starts a request with `Uploading`: 409 `analysis_running`, with the state, while another client's is `Uploading` or `Polling` and not timed out, and 409 `analysis_done` when the image has a result and may not be sent again. After that `RequestId` must be the request's own (409 `analysis_changed`), so that a late answer never writes over a newer one's. Findings are always sent in the original image's own pixels, wherever the image is and whatever picture of it was sent (of a DICOM file one through its window): the server puts them where it is at that moment (`getImageAnalysis`), so an answer that comes after the image was moved, turned or cropped is right too, and the client need not know. A person's drawings are never touched. Not logged; one `document.updated` for all.
 
 Operation: `saveImageAnalysis` · since 1.0 · permission: `ImagingModule`
 
@@ -719,7 +768,7 @@ Request body (`application/json`): object
 
 **Get a document's file.**
 
-The bytes as stored, with the media type of the file's extension, wherever the practice keeps its files. The `ETag` stands for the content: with `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when the record has no file or it is not in the store; 503 `store_unavailable` when the store does not answer. Never cached by anything between (`Cache-Control: private, no-cache`).
+The bytes as stored, with the media type of the file's extension, wherever the practice keeps its files. This is the file, not a picture of the document: a DICOM image is answered as DICOM (`application/dicom`), and the brightness and contrast, crop, rotation, flip, filters and drawings are in the record and not in the bytes. Who shows the image applies them. Every operation that gives or sends a picture makes one of a DICOM file and never hands out the file itself. The `ETag` stands for the content: with `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when the record has no file or it is not in the store; 503 `store_unavailable` when the store does not answer. Never cached by anything between (`Cache-Control: private, no-cache`).
 
 Operation: `getDocumentFile` · since 1.0 · permission: `ImagingModule`
 
@@ -1610,7 +1659,7 @@ Operation: `deleteMountItem` · since 1.0 · permission: `ImageEdit`
 
 **Turn every image taken for this slot from now on, in this mount and in new ones of its layout.**
 
-Changes the slot, and the slot with the same number in the layout `MountDefNum`: both, or neither. An image already in the slot stays as it is. 409 `not_in_layout` when the layout has no such slot, and 422 `not_a_slot` for a text or an unmounted item. The same rotation again changes nothing. Entered in the security log.
+Changes the slot, and the slot with the same number in the layout `MountDefNum`: both, or neither. An image already in the slot stays as it is. 409 `not_in_layout` when the layout has no such slot, and 422 `not_a_slot` for a text or an unmounted item. The same rotation again changes nothing. Entered in the security log; when that line cannot be written, neither is changed.
 
 Operation: `setSlotRotation` · since 1.0 · permission: `Setup`
 
@@ -2284,6 +2333,8 @@ Operation: `deleteSheetFieldDef` · since 1.0 · permission: `Setup`
 
 **List sheet fields.**
 
+A sheet's fields are in the order of `SheetFieldNum`. A signature box's value is bound to the values of all others in that order, so they are written only together (`saveSheet`).
+
 Operation: `listSheetFields` · since 1.0 · permission: `FamilyModule` or `ChartModule`
 
 | Parameter | In | Type | Notes |
@@ -2307,6 +2358,8 @@ Operation: `listSheetFields` · since 1.0 · permission: `FamilyModule` or `Char
 ### `POST /sheetfields`
 
 **Create a sheet field.**
+
+**Deprecated** and never served: A field is written with its sheet (`saveSheet`): by itself it would leave a signature over other values. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `createSheetField` · since 1.0 · permission: `SheetEdit`
 
@@ -2348,7 +2401,7 @@ Operation: `getSheetField` · since 1.0 · permission: `FamilyModule` or `ChartM
 
 **Update a sheet field: only the fields sent change.**
 
-Input fields, check boxes and output text take a new `FieldValue`. A signature box's value is bound to the other fields' values, so changing a field invalidates signatures already made; signing is the forms part's job.
+**Deprecated** and never served: A field is written with its sheet (`saveSheet`): by itself it would leave a signature over other values. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `updateSheetField` · since 1.0 · permission: `SheetEdit`
 
@@ -2374,6 +2427,8 @@ Request body (`application/json`): [SheetFieldUpdate](#sheetfieldupdate)
 
 **Delete a sheet field.**
 
+**Deprecated** and never served: A field is written with its sheet (`saveSheet`): by itself it would leave a signature over other values. It stays in `v1` because `v1` changes only by addition.
+
 Operation: `deleteSheetField` · since 1.0 · permission: `SheetEdit`
 
 | Parameter | In | Type | Notes |
@@ -2395,7 +2450,7 @@ Operation: `deleteSheetField` · since 1.0 · permission: `SheetEdit`
 
 **List sheets.**
 
-Deleted sheets are left out unless `IsDeleted=true`. A sheet's fields are in `sheetfields`.
+Deleted sheets are left out unless `IsDeleted=true`. A sheet's fields are in `sheetfields`, or with the sheet in `getSheetWhole`.
 
 Operation: `listSheets` · since 1.0 · permission: `FamilyModule` or `ChartModule`
 
@@ -2426,7 +2481,7 @@ Operation: `listSheets` · since 1.0 · permission: `FamilyModule` or `ChartModu
 
 **Create a sheet.**
 
-Records a sheet as given (an import, or a sheet the caller laid out); to make one from a sheet definition, filled from the patient's records, use `FromDef`.
+**Deprecated** and never served: A sheet is written with its fields (`saveSheet`, `createSheets`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `createSheet` · since 1.0 · permission: `SheetEdit`
 
@@ -2442,6 +2497,31 @@ Request body (`application/json`): [SheetCreate](#sheetcreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /sheets/ClearKiosk`
+
+**Take all of a patient's sheets off the shared device's queue.**
+
+When the patient is done, or the device is closed. `ShowInTerminal` becomes 0 for each. Without a queue nothing changes.
+
+Operation: `clearKioskSheets` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -2463,6 +2543,113 @@ Request body (`application/json`): object
 | Response | Meaning |
 |---|---|
 | `200` | The result. (application/json: [SheetWithFields](#sheetwithfields)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /sheets/Log`
+
+**Enter in the security log what was made of a sheet outside of it.**
+
+The API writes the sentence, with the sheet's description and date. A sheet that is made only to be printed is named by `PatNum`, `Description` and `DateTimeSheet` instead of `SheetNum`.
+
+Operation: `logSheetOutput` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /sheets/Save`
+
+**Save a filled sheet with its fields and signatures, in one save.**
+
+`SheetNum` left out makes a new sheet, which any signed-in user may. An existing one needs `SheetEdit`, with its date limit against the date that is stored, unless the layout passes the limit
+(`BypassGlobalLock`), and `If-Match`: the `ETag` of `getSheetWhole` or of the last save. A save that changes nothing writes nothing. Payment plans, statements and treatment plans are no sheets and are not saved here (422 `not_kept`).
+
+**A signed sheet is locked.** A sheet is signed when one of its boxes has a signature, valid or not. What was signed is every value of the sheet, so while a signature stays:
+
+- no value changes, and no field is added or removed: 409 `signed`, unless `ClearSignatures` is true. Then every signature that this save does not make anew is removed together with the first changed value, which is entered in the
+  security log. `ClearSignatures` without a changed value removes nothing;
+- a signature is not replaced or cleared either without `ClearSignatures`. A box that is still empty can always be signed: the others stay valid;
+- nothing else about the fields that would give the values another meaning is written: see `Fields`;
+- the date, description, note, submitted date, place in the queue, patient, text size and a restore can change. They are not part of what was signed.
+
+With `InKiosk` a signed sheet cannot be unlocked at all.
+
+**Fields.** `Fields` is the whole list, or it is left out and no field changes. A field with its `SheetFieldNum` is that field, one without is new; what a field does not send stays, so its number alone is enough. Only a `Drawing` and a
+`PatImage` can be left out, and are deleted then; 422 `fields_missing` for any other, and nothing is written. Of an existing field `FieldValue`, the font and the place can change; of a `PatImage` also `FieldName`. The rest is as it was
+when the sheet was made (422 `field_fixed`): a layout is changed in its definition, and what makes a field required, restricted to providers or part of a group is not lifted while filling. The text of a locked field (`IsLocked`) stays (422 `field_locked`),
+but for an auto note put in where the value named one. While a signature stays, a sent place is left aside: a client works it out again from the text. Parameters come first in a new sheet and never change. A `PatImage` that is new or changed names a document or a mount of this patient (422 `other_patient_image`).
+
+**Signatures** are given with their box (`Signature`), and are made last: over the values as they are stored, in the order of `SheetFieldNum`. A signature stays valid as long as those do. So the API stores a text as it was sent, with its line ends and
+spaces, updates existing fields in place and never writes them anew, and gives new ones their numbers in the order sent. 422 `not_storable` for a text the practice's database cannot hold as it is, before anything is written.
+A box restricted to providers needs a signer who is linked to one (403 `providers_only`); an electronic signature needs a box that allows it (422 `no_digital_signature`). After a change of user at a box `Openpms-Signer` has that person; with more than one, each
+box names its own in `SignerUserNum`. `UserSigned` keeps that person when they are a provider, and the security log says who signed. The box's own `FieldValue`, `DateTimeSig` and `UserSigned` are not taken from the request.
+
+**Required fields** are checked (422 `field_required`, with the field) unless `RequiredSkipped`: a box's signature, a text, a check box, one of a group. In a patient form `State` has two letters or none (422 `state_invalid`), checked always except with `ToKiosk`.
+
+**A letter kept as a PDF.** A referral letter with a chart or a table of procedures cannot be opened again as a sheet: the client files its PDF first (`createDocument`) and makes the sheet with its `DocNum` and its parameters only. Such a sheet takes no fields later (409 `kept_as_document`).
+
+**When it stops part-way:** an existing sheet loses its signatures before the first value changes, so it can be left unsigned, but never with a signature over other values; send it again after reading it. A new sheet shows only when it is complete.
+
+Entered in the security log (`SheetEdit`), once for a save that changed something; a change of patient in both charts. The copy of the sheet in Images is the client's (`createDocument`).
+
+Operation: `saveSheet` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Signer` | header | string | As the shared header of that name, for one person or more: `Bearer <access token>` of each, at most 10, separated by commas. Rows that name nobody are the first one's; the signed-in user needs no place here. |
+| `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
+
+Request body (`application/json`): [SheetSave](#sheetsave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The sheet as stored. (application/json: [SheetWhole](#sheetwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /sheets/SaveNew`
+
+**Save several new sheets, unopened.**
+
+For forms sent to a shared device and for letters to many patients. Each is saved as `saveSheet` saves a new one, but nothing is required yet and nothing is signed. A sheet is saved whole or not at all, and the answer has them in the order sent; the same request again (`Idempotency-Key`) goes on after the last one that was saved. Everything is checked before the first is written. Each is entered in the security log.
+
+Operation: `createSheets` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -2493,7 +2680,7 @@ Operation: `getSheet` · since 1.0 · permission: `FamilyModule` or `ChartModule
 
 **Update a sheet: only the fields sent change.**
 
-Changes the sheet's own fields. Sheets the practice treats as locked by date need `SheetEdit` within its limit.
+**Deprecated** and never served: A sheet is written with its fields (`saveSheet`), which keeps or clears its signatures. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `updateSheet` · since 1.0 · permission: `SheetEdit`
 
@@ -2519,9 +2706,9 @@ Request body (`application/json`): [SheetUpdate](#sheetupdate)
 
 **Delete a sheet.**
 
-Marks the sheet deleted (`IsDeleted`) and takes it off the shared device's queue; the row is kept.
+Marks the sheet deleted (`IsDeleted`), signed or not; the row and its fields are kept, and `saveSheet` can restore it. It leaves the shared device's queue, and those of the patient behind it move up. The screening made from a screening sheet is deleted with it. Needs `SheetDelete` with its date limit against `DateTimeSheet`, unless the layout passes the limit (`BypassGlobalLock`); a sheet without a patient needs no permission. The document of a letter kept as a PDF (`DocNum`) stays until `deleteDocument`. Entered in the security log of the patient it is stored under.
 
-Operation: `deleteSheet` · since 1.0 · permission: `SheetDelete`
+Operation: `deleteSheet` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2538,7 +2725,53 @@ Operation: `deleteSheet` · since 1.0 · permission: `SheetDelete`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `GET /sheets/{SheetNum}/Whole`
+
+**Get one sheet with its fields and the state of its signatures.**
+
+The `ETag` is what `saveSheet` takes.
+
+Operation: `getSheetWhole` · since 1.0 · permission: `FamilyModule` or `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `SheetNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [SheetWhole](#sheetwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ## Schemas
+
+### CaptureOriginal
+
+| Field | Type | Notes |
+|---|---|---|
+| `CaptureKey` | string (uuid) | **required** · Made by the client once for this original and kept with it before the first try; not the key the copy was filed with. |
+| `DocNumDisplay` | integer (int64) | **required** · The picture in the chart that was made from this original. |
+| `FileKey` | string (uuid) | **required** · Of `uploadDocumentFile`, given for the patient whose chart holds the picture now. |
+| `DocCategory` | integer (int64) | **required** · The category for originals. |
+| `WindowingMin` | integer (int32) | **required** |
+| `WindowingMax` | integer (int32) | **required** |
+| `Description` | string | If left out "16-bit original:" and the place of the picture. |
+| `ImagingDeviceNum` | integer (int64), or null |  |
+| `CaptureId` | string | The number that the device's own software gave the image. |
+| `Rendering` | string | How the picture in the chart was made. |
+| `LogText` | string | Where the original was kept and when it was taken, for the security log. Never a patient's name. |
+
+### CaptureOriginalAdded
+
+| Field | Type | Notes |
+|---|---|---|
+| `CaptureKey` | string (uuid) | **required** |
+| `Document` | [Document](#document) | **required** |
+| `DocumentOriginal` | [Document](#document) | **required** |
+| `IsRepeated` | boolean | **required** · It had been added before; both documents are as they are now. |
 
 ### Document
 
@@ -3186,7 +3419,7 @@ The EForm fields to change; fields left out keep their value.
 | `MountNum` | integer (int64), or null |  |
 | `MountItemNum` | integer (int64), or null | The slot. Only with `MountNum`. |
 | `Extra` | boolean | Into a new unmounted item of the mount. |
-| `Images` | array of [ImageCaptureFile](#imagecapturefile) | **required** · One image; or a 16-bit capture's `Original` and `Display`, one of each (422 `not_a_pair`). The display image goes to the place; the original is a single image beside it, linked to it, in its own category and never in the mount, with the same date, provider, teeth, rotation and flip, whatever these are. |
+| `Images` | array of [ImageCaptureFile](#imagecapturefile) | **required** · One image (`Single`), which may be a 16-bit DICOM file, in any place; or a 16-bit capture's `Original` and `Display`, one of each (422 `not_a_pair`). The display image goes to the place; the original is a single image beside it, linked to it, in its own category and never in the mount, with the same date, provider, teeth, rotation and flip, whatever these are. |
 | `DateCreated` | string (date-time) | When the image was taken, by the computer that took it; now if left out. |
 | `ProvNum` | integer (int64), or null | The provider of the image, and of the mount. Left out: the mount keeps its own. |
 | `ImgType` | one of `Radiograph`, `Photo`, `Document`, `File` |  |
@@ -3196,7 +3429,7 @@ The EForm fields to change; fields left out keep their value.
 | `Description` | string | Of a single or an `Extra` image; empty if left out. |
 | `ImagingDeviceNum` | integer (int64), or null |  |
 | `CaptureId` | string | The number that the device's own software gave the image. Kept with a pair. |
-| `Rendering` | string | How the display image was made. With a pair only. |
+| `Rendering` | string | How the display image was made; the first 32 characters are kept. With a pair only. |
 | `Adjustments` | string | The same: what was changed in the display image. |
 | `LogText` | string | The device, its software and how the image came, for the security log; without it no such line. Never a patient's name. |
 | `Recovery` | [ImageCaptureRecovery](#imagecapturerecovery) |  |
@@ -3209,7 +3442,7 @@ The EForm fields to change; fields left out keep their value.
 | `FileKey` | string (uuid) | **required** · Of `uploadDocumentFile`. |
 | `DocCategory` | integer (int64) | **required** · The original of a pair has a category of its own. |
 | `Description` | string | Of an `Original`; if left out "16-bit original:" and the place of the other. |
-| `WindowingMin` | integer (int32) |  |
+| `WindowingMin` | integer (int32) | The window a DICOM image is shown through. Without one the first client that shows it works it out (`prepareDocumentImage`). |
 | `WindowingMax` | integer (int32) |  |
 
 ### ImageCaptureFiled
@@ -3224,14 +3457,15 @@ The EForm fields to change; fields left out keep their value.
 
 ### ImageCaptureRecovery
 
-For an image that a person files from those kept on a computer, not for one that was only waiting for the API. `Reassigned` needs `ImageEdit`, with its date limit against `ReceivedAt`, as well, a `Reason`, and a patient other than `PatNumFrom` (422); it is a single image or a pair, without a mount and without teeth, and is logged for both patients.
+For an image that a person files from those kept on a computer, not for one that waited for the API and is sent while the person who took it is still signed in. `Reassigned` needs a `Reason` (422 `reason_required`) and a patient other than `PatNumFrom` (422); it is a single image or a pair, without a mount and without teeth, and is logged for both patients.
 
 | Field | Type | Notes |
 |---|---|---|
 | `Kind` | one of `Assigned`, `Recovered`, `Reassigned` | **required** · From the unassigned captures for the patient of its session; from the copies each computer keeps; for another patient. |
 | `PatNumFrom` | integer (int64), or null | With `Reassigned`: whose session it was; `null` when it is not known. |
-| `Reason` | string |  |
+| `Reason` | string | With `Reassigned`, as the person typed it. |
 | `ReceivedAt` | string (date-time) | **required** · When the image arrived. |
+| `TakenByUserNum` | integer (int64), or null | The user who took it, for the log, which has it by number; left out or `null` when the computer did not keep it. |
 | `Text` | string | **required** · The file in words, for the log: its name, session, source and slot. |
 | `CopyText` | string | When only an 8-bit copy of a 16-bit capture could be filed: that, and where the original is kept. |
 
@@ -3255,7 +3489,8 @@ A drawing of the service. The fields are those of an image drawing.
 | Field | Type | Notes |
 |---|---|---|
 | `MountNum` | integer (int64), or null |  |
-| `DocNums` | array of integer (int64) | **required** |
+| `DocNums` | array of integer (int64) | **required** · The copies of the image named, or of those in the mount. |
+| `Originals` | array of object | The copies of 16-bit originals, each with the copy it is linked to. Empty when none of the images has one. |
 
 ### ImagesCopy
 
@@ -3990,6 +4225,44 @@ The SheetField fields to change; fields left out keep their value.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### SheetSave
+
+| Field | Type | Notes |
+|---|---|---|
+| `SheetNum` | integer (int64), or null | Left out or `null`: a new sheet. |
+| `Sheet` | [SheetUpdate](#sheetupdate) | **required** · What is left out stays. Of an existing sheet the date, description, note, patient, submitted date, `ShowInTerminal`, the font and `IsDeleted` (`false` restores it; `deleteSheet` deletes) can change; the rest is as it was when the sheet was made (422 `sheet_fixed`). `DateTSheetEdited` is the server's. A new patient form, medical history or consent that is saved with a signature and without `DateTimeSubmitted` counts as submitted now. |
+| `Fields` | array of [SheetFieldSave](#sheetfieldsave) | Required for a new sheet. |
+| `ClearSignatures` | boolean | The person unlocked the signed sheet and knows that its signatures go when a value changes. |
+| `RequiredSkipped` | boolean | The sheet is saved to be printed, sent by e-mail, made a PDF or sent to a shared device, although something required may be missing. |
+| `ToKiosk` | boolean | Put it at the end of the patient's queue for a shared device: `ShowInTerminal` becomes the next number, at most 255. Not for a letter kept as a PDF (409 `kept_as_document`). |
+| `InKiosk` | boolean | The patient fills it on a shared device, where a staff member is signed in. `ClearSignatures` is refused then (409 `signed`), and so are an electronic signature and another signer (422 `not_in_kiosk`). |
+
+### SheetFieldSave
+
+All of: [SheetFieldUpdate](#sheetfieldupdate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SheetFieldNum` | integer (int64), or null | Left out or `null`: a new field. |
+| `FieldType` | [SheetFieldType](enums.md#sheetfieldtype) | Required for a new field; never changes. |
+| `Signature` | [FormBoxSignature](#formboxsignature) |  |
+
+### FormBoxSignature
+
+What was done in one signature box; left out, its signature stays. One of `Strokes`, `Digital`, `Device` and `Clear`. The API binds strokes and electronic signatures to the form's values itself, the way the program verifies them.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Strokes` | [TreatPlanStrokes](#treatplanstrokes) |  |
+| `BoxWidth` | number | Width of the box the strokes were drawn in. |
+| `BoxHeight` | number |  |
+| `Digital` | boolean | An electronic signature of who signs: the server writes who and when. |
+| `DigitalAt` | string (date-time) | With `Digital`, when the button was pressed, as the client shows it: at most a day back and two minutes ahead of the server's clock. The time of the save when left out. |
+| `Device` | object | A signature pad's own encrypted text, which the server cannot open. |
+| `SignerUserNum` | integer (int64), or null | Who signs, when `Openpms-Signer` has more than one person: one of them or the signed-in user (400 `not_a_signer`). The first person of the header when left out. |
+| `SignerByDomain` | boolean | The other person signed in with a domain account; the security log says so. |
+| `Clear` | boolean |  |
+
 ### SheetUpdate
 
 The Sheet fields to change; fields left out keep their value.
@@ -4018,6 +4291,22 @@ The Sheet fields to change; fields left out keep their value.
 | `RevID` | integer (int32) | Revision ID. Used to determine in conjunction with PrefillMode for eClipboard to determine whether to show a patient a new form or have them update their last filled out form. Must match up with SheetDef RevID to show a previously filled out form |
 | `WebFormSheetID` | integer (int64), or null | refers to `webforms_sheet.SheetID` · Only set when this sheet was created from a Web Form. FK to webforms_sheet.SheetID within the Web Forms server. Used to determine if this particular Web Form has been retrieved before in order to avoid creating duplicate sheet entries for a single Web Form |
 | `DateTimeSubmitted` | string (date-time), or null | Added in Open Dental 25.4: when the patient submitted the sheet. MinValue when it was not submitted |
+
+### SheetWhole
+
+| Field | Type | Notes |
+|---|---|---|
+| `Sheet` | [Sheet](#sheet) | **required** |
+| `Fields` | array of [SheetField](#sheetfield) | **required** · In the order of `SheetFieldNum`, parameters among them. |
+| `Signatures` | array of [SheetSignatureState](#sheetsignaturestate) | **required** · One for each signature box. |
+
+### SheetSignatureState
+
+| Field | Type | Notes |
+|---|---|---|
+| `SheetFieldNum` | integer (int64) | **required** |
+| `IsSigned` | boolean | **required** |
+| `Valid` | boolean, or null | **required** · Whether it is still bound to the values as they are stored. `null` for an empty box, and for a signature pad's, which only the client can open. |
 
 ### SheetWithFields
 
