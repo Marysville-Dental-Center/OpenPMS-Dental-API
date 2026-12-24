@@ -147,7 +147,7 @@ Operation: `listTaskHists` · since 1.0 · permission: `TaskEdit`
 
 **Delete the task history up to a time.**
 
-What a backup does with old data after it was copied. Entries written at `Through` or before are deleted; the tasks stay.
+What a backup does with old data after it was copied. Entries written at `Through` or before are deleted; the tasks stay. Entered in the security log (`Backup`), so the client writes no line for it.
 
 Operation: `deleteTaskHistory` · since 1.0 · permission: `Backup`
 
