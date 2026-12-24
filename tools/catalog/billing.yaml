@@ -247,7 +247,101 @@ domains:
                 PatNum: {type: [integer, "null"], format: int64, description: 'Only this patient''s rows; for `PaySplitUnearnedAttachedToCompletedProcedures`, `PaySplitWithInvalidPayNum` and `PaySplitWithMissingPayPlanCharge`.'}
                 Verbose: {type: boolean, default: false, description: 'A log line even when nothing is found.'}
             response: LedgerMaintenanceCheckResult
+          - name: ConversionTransfers
+            scope: collection
+            method: GET
+            operationId: listConversionIncomeTransfers
+            summary: List income transfers that may belong on the practice's conversion date.
+            description: >-
+              The list of the program's Conversion Payment Dates tool in Database Maintenance: payments of 0 without a payment type, with splits that add up to 0, dated after the conversion date or without a valid date, oldest first, each with what its splits are on.
+              Of an unfinished ledger save (`listLedgerSaves`) none is listed.
+            permission: [Setup]
+            query:
+              - {name: DateConversion, required: true, description: 'The day the practice''s earlier data were converted.', schema: {type: string, format: date}}
+            response: ConversionTransferList
+          - name: MoveToConversionDate
+            scope: collection
+            method: POST
+            operationId: moveConversionIncomeTransfers
+            summary: Date chosen income transfers on the conversion date.
+            description: |
+              The OK of the program's Conversion Payment Dates tool. The payment and every split of it get the conversion date; no amount changes. The user also needs `PaymentEdit` for the conversion date, with its date limit and the lock date (403). Each is looked at again first: one that `listConversionIncomeTransfers` would no longer list for this date is in `Skipped`.
+
+              **Written, one transfer after the other:** the splits, in one statement, then the payment, then the maintenance log (`dbmlog`) and the security log (`PaymentEdit`), each with the old date; at the end the aging of the families. The payment comes after its splits, so one that stopped in between is still listed. This is a ledger save:
+              `Idempotency-Key` is required. *A stop* leaves the transfers after it as they were; the same request sent again goes on there.
+            permission: [Setup]
+            billing_write: true
+            event: payment.dates_moved
+            event_description: Income transfers were dated on the conversion date.
+            request:
+              type: object
+              required: [DateConversion, PayNums]
+              properties:
+                DateConversion: {type: string, format: date}
+                PayNums: {type: array, minItems: 1, maxItems: 500, items: {type: integer, format: int64, minimum: 1}}
+            response: ConversionTransfersMoved
+          - name: DetachInvalidPayPlans
+            scope: collection
+            method: POST
+            operationId: detachInvalidPayPlanPayments
+            summary: Take payments off payment plans of the other kind.
+            description: |
+              The program's Detach Invalid Payment Plan Payments in Database Maintenance: patient payments on an insurance payment plan, and insurance payments on a patient's, come off the plan. The money stays where it is; only the plan is taken off. The answer names each, for staff to look at the accounts; nothing found is two empty lists.
+
+              **Written, in this order:** the splits, the claim procedures, each only while it is still on that plan; then the security log, one line for each (`PayPlanEdit`, with the plan and the amount), which the program does not write; then the aging. This is a ledger save: `Idempotency-Key` is required. *A stop* leaves some of them on their
+              plan or without their line; the same request sent again finishes it and names them all.
+            permission: [Setup]
+            billing_write: true
+            event: payplan.payments_detached
+            event_description: Payments were taken off payment plans of the other kind.
+            response: DetachedPlanPayments
         schemas:
+          ConversionTransfer:
+            type: object
+            required: [PayNum, PatNum, PayDate, DateEntry, SplitCounts, IsConversionTransfer]
+            properties:
+              PayNum: {type: integer, format: int64}
+              PatNum: {type: integer, format: int64}
+              PayDate: {type: [string, "null"], format: date, description: 'Null for one without a valid date.'}
+              DateEntry: {type: [string, "null"], format: date}
+              SplitCounts:
+                type: object
+                description: What its splits are on.
+                required: [Converted, AfterConversion, PayPlan, Unattached]
+                properties:
+                  Converted: {type: integer, description: 'Only on entries of the conversion date or before.'}
+                  AfterConversion: {type: integer, description: 'On a later entry, or on one that is gone.'}
+                  PayPlan: {type: integer}
+                  Unattached: {type: integer}
+              IsConversionTransfer: {type: boolean, description: 'It only moves money of the converted history; the window selects these.'}
+          ConversionTransferList:
+            type: object
+            required: [Items]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/ConversionTransfer'}}
+          ConversionTransfersMoved:
+            type: object
+            required: [Moved, Skipped, LedgerSaveNum]
+            properties:
+              Moved: {type: array, items: {type: integer, format: int64}, description: 'Their `PayNum`.'}
+              Skipped: {type: array, items: {type: integer, format: int64}, description: 'Changed since they were listed.'}
+              LedgerSaveNum: {type: integer, format: int64}
+          DetachedPlanPayments:
+            type: object
+            required: [Splits, ClaimProcs, LedgerSaveNum]
+            properties:
+              Splits: {type: array, items: {$ref: '#/components/schemas/DetachedPlanPayment'}, description: 'Patient payments taken off insurance payment plans.'}
+              ClaimProcs: {type: array, items: {$ref: '#/components/schemas/DetachedPlanPayment'}, description: 'Insurance payments taken off patient payment plans.'}
+              LedgerSaveNum: {type: integer, format: int64}
+          DetachedPlanPayment:
+            type: object
+            required: [Num, PatNum, Amount, Date, PayPlanNum]
+            properties:
+              Num: {type: integer, format: int64, description: 'The `SplitNum` or `ClaimProcNum`.'}
+              PatNum: {type: integer, format: int64}
+              Amount: {type: number, x-money: true}
+              Date: {type: [string, "null"], format: date}
+              PayPlanNum: {type: integer, format: int64, description: 'The plan it was on.'}
           LedgerMaintenanceCheckName:
             type: string
             description: A database maintenance check of the ledger, by the program's method name; the last is the API's own.
@@ -637,9 +731,9 @@ domains:
               Resources: {type: array, items: {type: string}, description: 'What it wrote so far, as paths, for example `/adjustments/15`.'}
           LedgerSaveStep:
             type: string
-            enum: [Adjustments, InstallmentPlan, Payment, Splits, RecurringCharge, Accounting, PlanOverpayment, SavedCard, WebAnswer, Collections, LateCharges, CardTransaction, Deposit, DepositPayments, InsurancePayment, PayPlan, PayPlanCharges, PayPlanLinks, Transfer, Delete, Logs, Aging]
+            enum: [Adjustments, InstallmentPlan, Payment, Splits, RecurringCharge, Accounting, PlanOverpayment, SavedCard, WebAnswer, Collections, LateCharges, CardTransaction, Deposit, DepositPayments, InsurancePayment, PayPlan, PayPlanCharges, PayPlanLinks, Transfer, BillingDay, RepeatCharge, Procedure, Commlogs, ClaimProcs, Delete, Logs, Aging]
             description: >-
-              A step of a ledger save: the adjustments, the installment plan, the payment, its splits (or their provider), the recurring charge's row, the accounting transaction, a plan's overpayment, the saved card, X-Web's row, the mark on the card transaction, the deposit, its number on the payments, the insurance payment, the payment plan, its charges, its production, the transfer of its prepayments, the records for the collection agency, the
+              A step of a ledger save: the adjustments, the installment plan, the payment, its splits (or their provider), the recurring charge's row, the accounting transaction, a plan's overpayment, the saved card, X-Web's row, the mark on the card transaction, the deposit, its number on the payments, the insurance payment, the payment plan, its charges, its production, the transfer of its prepayments, the patient's billing day, the repeating charge, the completed procedure, the commlogs, the claim procedures taken off a plan, the records for the collection agency, the
               late charges of statements, the delete, the security log, the aging. More are added with the operations that need them.
           LedgerSaveList:
             type: object

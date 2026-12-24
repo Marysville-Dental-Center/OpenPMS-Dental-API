@@ -257,9 +257,199 @@ domains:
         read_only: [PatNum]
         field_descriptions:
           UnearnedTypes: Comma-separated unearned (prepayment) types, as definition numbers, whose prepayments may pay this charge when `UsePrepay` is on.
-        permissions: {read: [AccountModule], create: [RepeatChargeCreate], update: [RepeatChargeUpdate], delete: [RepeatChargeDelete]}
+        permissions: {read: [AccountModule], create: [AccountModule], update: [AccountModule], delete: [AccountModule]}
         descriptions:
-          create: '`ProcCode` must be an existing procedure code. Entered in the security log.'
+          create: '`ProcCode` must be an existing procedure code. Entered in the security log. The program''s window saves with `saveRepeatCharge`.'
+          delete: >-
+            The Delete of the program's Repeating Charge window. The procedures it made stay. **Written, in this order:** the security log (`RepeatChargeDelete`, with the number, frequency, dates, amount and whether
+            it was enabled, never the note's text), then the charge goes. This is a ledger save, known by the charge and the `ETag` instead of a key: a stop between the two leaves the charge; the same request with the same `If-Match` finishes it and answers 204, also when the
+            charge itself is gone already.
+        actions:
+          - name: Save
+            scope: collection
+            method: POST
+            operationId: saveRepeatCharge
+            summary: Save a repeating charge with the patient's billing day.
+            description: |
+              The OK of the program's Repeating Charge window, for a new charge or a stored one (`RepeatChargeNum`, with `If-Match`). Fields left out of a stored one stay. It posts nothing to the account; the `RepeatingCharges` run does.
+
+              **Refused (422):** on a new one a code that is charged by tooth, surface or area (`ProcCode` must be of the whole mouth or of none); another code on a stored one; no `DateStart`; a `DateStart` more than three days before today, when it is not the stored one; `CreatesClaim` with an amount below 0;
+              an amount outside -100,000,000 to 100,000,000; an unearned type that is none of the practice's. 409 `patient_deleted`.
+
+              **Asked (409 `question`):** `start_after_stop`.
+
+              `BillingCycleDay` is the patient's and counts only while the practice bills by it (`BillingUseBillingCycleDay`); sent otherwise it is 422. Left out on a new charge of a patient who has no active one, it becomes the day of `DateStart`; left out in any other case it stays.
+
+              **Written, in this order:** the patient's billing day, when it changes, as `updatePatient` writes it; the charge; the security log (`RepeatChargeCreate`, or `RepeatChargeUpdate` with each field from what to what, and of the note only that it was edited; nothing changed writes nothing). This is a ledger save: `Idempotency-Key` is required.
+              *A stop* leaves the new billing day without the charge, or the charge without its log line; the same request sent again writes the rest, and never a second charge.
+            permission: [AccountModule]
+            if_match: optional
+            etag: true
+            event: repeatcharge.saved
+            event_description: A repeating charge was made or changed.
+            request: {$ref: '#/components/schemas/RepeatChargeSave'}
+            response: self
+          - name: AddNow
+            scope: item
+            method: POST
+            operationId: addRepeatChargeNow
+            summary: Post a repeating charge to the account today, besides its schedule.
+            description: |
+              The Add Manual of the program's Repeating Charge window: one completed procedure of today, as `createProcedures` with the source `RepeatingCharge` makes it, and with `UsePrepay` the family's prepayments moved onto it, as the `RepeatingCharges` run does. The fields the window shows and has not saved
+              go with the request; they count for this one procedure, and the stored charge does not change. 409 `run_in_progress` while a run of the `RepeatingCharges` job is queued or running.
+
+              **Written, in this order:** the procedure with all that `createProcedures` writes with it; the transfer (a payment of 0 with its splits, dated today); its security log; the aging of the families. This is a ledger save: `Idempotency-Key` is required. *A stop* leaves the procedure without the prepayment on it; the
+              same request sent again moves it, and never adds a second procedure.
+            permission: [ProcComplCreate]
+            billing_write: true
+            event: procedure.created
+            request:
+              type: object
+              properties:
+                ChargeAmt: {type: number, x-money: true}
+                Note: {type: string}
+                CopyNoteToProc: {type: boolean}
+                UsePrepay: {type: boolean}
+                UnearnedTypes: {type: array, items: {type: integer, format: int64, minimum: 1}, description: 'Empty: every type.'}
+            response: RepeatChargeAdded
+          - name: ChangeAmounts
+            scope: collection
+            method: POST
+            operationId: updateRepeatChargeAmounts
+            summary: Change the amount of all repeating charges of one code.
+            description: |
+              The program's Edit Multiple Repeating Charges, a tool of Database Maintenance: every charge of `ProcCode` with exactly the old amount, of all patients or of one super family, gets the new one. The client asks before it calls, and writes the list as a file when staff want one. Nothing found is an empty list, not an error.
+
+              **Written, in this order:** the amounts, each only while it is still the old one, so a charge that somebody changes at the same moment is left out; then for each a commlog of the financial type with the code and both amounts, and the security log (`RepeatChargeUpdate`). This is a ledger save: `Idempotency-Key` is required.
+              *A stop* leaves charges with the new amount and without their commlog or log line; the same request sent again adds what is missing, never one twice, and gives the whole list.
+            permission: [RepeatChargeTool]
+            event: repeatcharge.amounts_changed
+            event_description: The amount of all repeating charges of a code was changed.
+            request:
+              type: object
+              required: [ProcCode, ChargeAmt, NewChargeAmt]
+              properties:
+                ProcCode: {type: string, minLength: 1, maxLength: 15}
+                ChargeAmt: {type: number, x-money: true, minimum: 0}
+                NewChargeAmt: {type: number, x-money: true, minimum: 0, description: 'Another than `ChargeAmt` (422).'}
+                SuperFamilyHead: {type: [integer, "null"], format: int64, minimum: 1, description: 'The head of the super family; null for all patients.'}
+                DateStartFrom: {type: [string, "null"], format: date, description: 'Only charges that start on this day or later.'}
+                Which: {type: string, enum: [Enabled, Disabled, Both], default: Enabled}
+            response: RepeatChargeAmountsChanged
+        schemas:
+          RepeatChargeSave:
+            type: object
+            required: [PatNum]
+            description: A new charge needs `ProcCode`, `ChargeAmt` and `DateStart`.
+            properties:
+              RepeatChargeNum: {type: integer, format: int64, minimum: 1, description: 'A stored charge; left out, a new one.'}
+              PatNum: {type: integer, format: int64, minimum: 1, description: 'Never changes.'}
+              ProcCode: {type: string, minLength: 1, maxLength: 15}
+              ChargeAmt: {type: number, x-money: true}
+              DateStart: {type: string, format: date}
+              DateStop: {type: [string, "null"], format: date}
+              Frequency: {type: string, enum: [Monthly, Quarterly, Annually], default: Monthly}
+              Note: {type: string}
+              CopyNoteToProc: {type: boolean, default: false}
+              CreatesClaim: {type: boolean, default: false}
+              IsEnabled: {type: boolean, default: true}
+              UsePrepay: {type: boolean, default: false}
+              UnearnedTypes: {type: array, items: {type: integer, format: int64, minimum: 1}, description: 'The prepayment types that `UsePrepay` may use. Empty: every type.'}
+              BillingCycleDay: {type: integer, minimum: 1, maximum: 31}
+              Answers: {type: object, additionalProperties: {type: string, enum: ['Yes', 'No']}, description: 'The questions answered, by code.'}
+          RepeatChargeAdded:
+            type: object
+            required: [ProcNum, PayNum, LedgerSaveNum]
+            properties:
+              ProcNum: {type: integer, format: int64}
+              PayNum: {type: [integer, "null"], format: int64, description: 'The transfer of prepayments; null when there were none to use.'}
+              LedgerSaveNum: {type: integer, format: int64}
+          RepeatChargeAmountsChanged:
+            type: object
+            required: [Changed, LedgerSaveNum]
+            properties:
+              Changed:
+                type: array
+                items:
+                  type: object
+                  required: [RepeatChargeNum, PatNum, IsEnabled]
+                  properties:
+                    RepeatChargeNum: {type: integer, format: int64}
+                    PatNum: {type: integer, format: int64}
+                    IsEnabled: {type: boolean}
+              LedgerSaveNum: {type: integer, format: int64}
+
+      - path: payterminals
+        table: PayTerminal
+        key: PayTerminalNum
+        noun: PayTerminal
+        label: payment terminals
+        label_one: payment terminal
+        event: payterminal
+        description: >-
+          The card terminals of the practice, by clinic and card processor, as the program's payment windows offer them.
+        ops: [list, get, create, update, delete]
+        filters: [ClinicNum]
+        create_required: [TerminalID]
+        permissions: {read: [AccountModule], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          create: 'As the program''s window: 422 without a `TerminalID`, which is stored without spaces around it. Nothing is entered in the security log.'
+
+      - path: xchargetransactions
+        table: XChargeTransaction
+        key: XChargeTransactionNum
+        label: transactions of X-Charge's report
+        label_one: transaction of X-Charge's report
+        noun: XChargeTransaction
+        ops: []
+        description: The rows of X-Charge's transaction report, which the program's reconciliation compares with the payments. Its reports read them in the practice database.
+        actions:
+          - name: Import
+            scope: collection
+            method: POST
+            operationId: importXChargeTransactions
+            summary: Add the rows of an X-Charge transaction report.
+            description: |
+              The Import of the program's X-Charge Reconcile window. The program reads the file and sends its rows; empty ones are left out. One bad row refuses them all (400 or 422, with the row's place in the list), so a file is never taken in half because of one.
+
+              A row that is there already with the same batch, item, patient, time, type and amount is replaced, as in the program; one of an older version without seconds counts as the same. A row that is the same in every field is not added again, whatever its result. A card number with 12 digits or more is stored with
+              all but its last four masked.
+
+              **Written, row by row:** the new row, then the old one it replaces goes. *A stop* leaves the rows after it out, or one row twice; the same rows sent again put that right, so no key is needed.
+            permission: [Accounting]
+            request:
+              type: object
+              required: [Rows]
+              properties:
+                Rows: {type: array, minItems: 1, maxItems: 5000, items: {$ref: '#/components/schemas/XChargeReportRow'}}
+            response: XChargeRowsImported
+        schemas:
+          XChargeReportRow:
+            type: object
+            required: [TransType, Amount, Result, BatchNum, ItemNum, TransactionDateTime]
+            properties:
+              TransType: {type: string, maxLength: 255}
+              Amount: {type: number, x-money: true}
+              CCEntry: {type: string, maxLength: 255}
+              PatNum: {type: integer, format: int64, minimum: 0, default: 0, description: 'The number behind `PAT` in the report; 0 for none.'}
+              Result: {type: string, maxLength: 255}
+              ClerkID: {type: string, maxLength: 255}
+              ResultCode: {type: string, maxLength: 255}
+              Expiration: {type: string, maxLength: 255}
+              CCType: {type: string, maxLength: 255}
+              CreditCardNum: {type: string, maxLength: 255}
+              BatchNum: {type: string, maxLength: 255}
+              ItemNum: {type: string, maxLength: 255}
+              ApprCode: {type: string, maxLength: 255}
+              TransactionDateTime: {type: string, format: date-time}
+              BatchTotal: {type: number, x-money: true}
+          XChargeRowsImported:
+            type: object
+            required: [Added, Replaced, Unchanged]
+            properties:
+              Added: {type: integer, minimum: 0}
+              Replaced: {type: integer, minimum: 0}
+              Unchanged: {type: integer, minimum: 0}
 
       - path: statementprods
         table: StatementProd
