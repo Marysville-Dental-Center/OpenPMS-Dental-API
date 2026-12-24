@@ -30,7 +30,7 @@ permission_of:
 # A narrower permission for some values of a key, for the reference page; the service has the rule in code.
 notes:
   BackupReminderLastDateRun: 'Any signed-in user may set today; every other date needs `SecurityAdmin`.'
-  DomainObjectGuid: 'Any signed-in user while it is blank; to change it, `SecurityAdmin`.'
+  DomainObjectGuid: 'Any signed-in user while it is blank and `DomainLoginEnabled` is on; otherwise `SecurityAdmin`.'
   SupplementalBackupEnabled: 'Only `0`.'
   CentralManagerSyncCode: 'Only blank, which clears it.'
   TerminalClosePassword: 'Goes in only.'
