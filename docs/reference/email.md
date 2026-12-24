@@ -527,7 +527,7 @@ Request body (`application/json`): [EmailAttachCreate](#emailattachcreate)
 
 **Get the file name for a new outgoing attachment.**
 
-Returns a name in the email attachments folder's `Out` folder, unique and never used, made as the program makes it (`EmailAttaches.CreateAttach`: the date, the time, a random part and the cleaned displayed name, keeping its extension). The client writes the file there and then names it in a message's or template's `Attachments`; an unused name is simply not used. Paths are relative to the file store's root (`getDocumentStore`). For a store of the kind `Folder` alone: 409 `store_not_folder` for any other, where a client can't write the file itself. Feature `EmailArea`.
+Returns a name in the email attachments folder's `Out` folder, unique and never used, made as the program makes it (`EmailAttaches.CreateAttach`: the date, the time, a random part and the cleaned displayed name, keeping its extension). The client writes the file there and then names it in a message's or template's `Attachments`; an unused name is simply not used. Paths are relative to the file store's root (`getDocumentStore`). For a store of the kind `Folder` alone: 409 `store_not_folder` for any other, where the client gives the file with `uploadEmailAttach`. Feature `EmailArea`.
 
 Operation: `allocateEmailAttach` · since 1.0 · permission: `EmailSend`
 
@@ -547,6 +547,32 @@ Request body (`application/json`): object
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
+
+### `POST /emailattaches/Files`
+
+**Give the API a new file to attach to an email.**
+
+`multipart/form-data` with an `Attach` JSON part and a `File` part. The file gets a name as `allocateEmailAttach` makes it and is written to the store by the API, read back and compared with what was sent before it has that name. Works for every kind of store. Name it then in a message's or template's `Attachments` (`ActualFileName`). 422 `hash_mismatch` when the bytes that came are not those of `Sha256`, `empty_file` without any, `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`, when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` is false. `FileKey` makes the call safe to repeat: the same key and content of the same user are answered with the same name (409 `file_key_used` for anything else). A file given here that no message and no template names 7 days after it was given is removed; no other file ever is. A chart document needs no file: name its `DocNum`. Feature `EmailArea`.
+
+Operation: `uploadEmailAttach` · since 1.0 · permission: `EmailSend`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`multipart/form-data`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [EmailAttachFileStored](#emailattachfilestored)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `GET /emailattaches/{EmailAttachNum}`
 
@@ -586,6 +612,31 @@ Operation: `deleteEmailAttach` · since 1.0 · permission: `EmailSend`
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
+
+### `GET /emailattaches/{EmailAttachNum}/File`
+
+**Get an attachment's file.**
+
+The bytes as stored, wherever the practice keeps its files. With `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when it is not in the store; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. Never cached by anything between (`Cache-Control: private, no-cache`). Feature `EmailArea`.
+
+Operation: `getEmailAttachFile` · since 1.0 · permission: `EmailSend` or `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `EmailAttachNum` | path | integer (int64) | **required** ·  |
+| `Attachment` | query | boolean | true: answered as a file to be saved, under its displayed name. |
+| `Range` | header | string | A part of the file, for a video. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The file. (application/octet-stream: string) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+| `206` | The part of the file asked for with `Range`. (application/octet-stream: string) |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `GET /emailautographs`
 
@@ -725,7 +776,7 @@ Operation: `listEmailMessages` · since 1.0 · permission: `EmailSend` or `Chart
 
 **Create a email message.**
 
-Records an email without sending it: a draft (`Neither`), or a record a client makes of a message that goes no other way (a web mail message to the patient portal, an EHR summary record). With `Attachments`, they are recorded with it (each file allocated by `allocateEmailAttach` and written by the client, or a chart document copied by the server). To send, use `sendEmailMessage`; with `EmailArea`, `Sent`, `SentDirect`, received and acknowledgement values are refused here (422 `use_send`), since only the server sends and receives. Emits `emailmessage.created`.
+Records an email without sending it: a draft (`Neither`), or a record a client makes of a message that goes no other way (a web mail message to the patient portal, an EHR summary record). With `Attachments`, they are recorded with it (each file given with `uploadEmailAttach`, or allocated by `allocateEmailAttach` and written by the client, or a chart document copied by the server). To send, use `sendEmailMessage`; with `EmailArea`, `Sent`, `SentDirect`, received and acknowledgement values are refused here (422 `use_send`), since only the server sends and receives. Emits `emailmessage.created`.
 
 Operation: `createEmailMessage` · since 1.0 · permission: `EmailSend`
 
@@ -912,7 +963,8 @@ charges' failure email) all send this way, as the program's `EmailMessages.SendE
   plain message as text, unless the autograph is HTML, which makes the message HTML, the body and
   autograph rendered together from the program's markup (`MarkupEdit.TranslateToXhtml` for email).
   A client that already put the autograph in the body sends none.
-- *Attachments* (`Attachments`): files the client wrote at names `allocateEmailAttach` gave, files
+- *Attachments* (`Attachments`): files given with `uploadEmailAttach`, files the client wrote at names
+  `allocateEmailAttach` gave, files
   already in the email attachments folder (a draft's, a template's), or chart documents (`DocNum`),
   which the server copies into the folder. PDFs go base64-encoded. A file missing from the store is 422
   `attachment_missing`.
@@ -1363,7 +1415,7 @@ The EmailAddress fields to change; fields left out keep their value.
 
 ### EmailAttach
 
-One file attached to an email message or an email template: its name in the practice's file store (`ActualFileName`, relative to the email attachments folder `EmailAttachments`) and the name shown (`DisplayedFileName`). As for documents, a client writes an outgoing file itself, at the name the server gives (`allocateEmailAttach`); with `EmailArea` the server writes received files and copies chart documents.
+One file attached to an email message or an email template: its name in the practice's file store (`ActualFileName`, relative to the email attachments folder `EmailAttachments`) and the name shown (`DisplayedFileName`). As for documents, a client gives an outgoing file to the API (`uploadEmailAttach`), or, where the store is a folder that clients reach, writes it itself at the name the server gives (`allocateEmailAttach`); with `EmailArea` the server writes received files and copies chart documents.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1390,6 +1442,18 @@ Fields for a new EmailAttach.
 | `DisplayedFileName` | string | **required** · The name of the file that shows on the email. For example: tooth2.jpg |
 | `ActualFileName` | string | **required** · The actual file is stored in the A-Z folder in EmailAttachments. This field stores the sub directories and name of the file. The files are named automatically based on Date/time along with a random number. This ensures that they will be sequential as well as unique |
 | `EmailTemplateNum` | integer (int64), or null | refers to `emailtemplate.EmailTemplateNum` · FK to emailtemplate.EmailTemplateNum. 0 if EmailMessageNum is set, otherwise must have a value |
+
+### EmailAttachFileStored
+
+Where the file is. `ActualFileName` goes into `Attachments`.
+
+All of: [EmailAttachAllocation](#emailattachallocation), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `FileKey` | string (uuid) | **required** |
+| `Size` | integer (int64) | **required** |
+| `Sha256` | string | **required** |
 
 ### EmailAttachList
 
@@ -1531,7 +1595,7 @@ Never returned: `ProvNumWebMail`.
 
 ### EmailAttachSource
 
-One attachment to record: a file in the email attachments folder (`ActualFileName`, relative to it, as `allocateEmailAttach` gave it or a draft or template holds it), or a chart document (`DocNum`), which the server copies into the folder. Exactly one of the two (422 otherwise).
+One attachment to record: a file in the email attachments folder (`ActualFileName`, relative to it, as `uploadEmailAttach` or `allocateEmailAttach` gave it or a draft or template holds it), or a chart document (`DocNum`), which the server copies into the folder. Exactly one of the two (422 otherwise).
 
 | Field | Type | Notes |
 |---|---|---|

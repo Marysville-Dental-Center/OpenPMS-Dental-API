@@ -6132,6 +6132,14 @@ Used for insurance substitutions conditions of procedurecodes. Mostly for poster
 | `Never` | 3 |
 | `Posterior` | 4 |
 
+## SuppliesMaintenanceCheckName
+
+The check, by the program's method name.
+
+| Value | Stored as |
+|---|---|
+| `DatesNoZeros` |  |
+
 ## SupplyCountStatus
 
 The state of a stock count (supplycount.CountStatus). A fork-only enum: Open Dental has no such column, so the values start at 0. Stored in the database; never renumber.

@@ -101,7 +101,7 @@ domains:
               `multipart/form-data` with a `Document` JSON part and a `File` part. The API gives it a folder and a name as `Allocate` does,
               writes it to the store under a temporary name, reads it back, compares it with what was sent, and only then gives it its
               name. It works the same for every kind of store. 422 `hash_mismatch` when the bytes that came are not those of `Sha256`,
-              `empty_file` without any, `not_this_type` when a `.dcm` file is not a DICOM file (nothing in it is read), `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`, when the store does not answer or cannot be written:
+              `empty_file` without any, `not_this_type` when a `.dcm` file is not a DICOM file (nothing in it is read) or a `TreatPlanCopy` is no PDF, `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`, when the store does not answer or cannot be written:
               nothing is recorded then, and the client keeps the file and asks again. The same for 408 `upload_stopped`, when the file did not come to its end. 409 `files_not_accepted` while `AcceptsFiles` is false.
 
               Nothing shows in the chart until `createDocument` records it. `FileKey`, made once for the file, makes the call safe to
@@ -113,8 +113,8 @@ domains:
               `fileCapture` files it with a `Recovery` of the kind `Reassigned`; nothing else can record it (409 `for_reassign`), and after 24 hours without it the file is removed, not recorded: the client still has the capture.
 
               `Purpose` `TreatPlanCopy` is the practice's own copy of a treatment plan that is about to be signed (`signTreatPlan`, `PdfFileKey`); `TreatPlanSign` is enough for it, and it is a `.pdf`. Only that
-              operation takes it, for the same user and patient; anything else is refused with 409 `for_treat_plan`. It shows nowhere, and 24 hours after it was given it is removed if no signature took it. The purpose
-              of a file never changes: the same `FileKey` with another one is 409 `file_key_used`.
+              operation takes it, for the same user and patient; anything else is refused with 409 `for_treat_plan`. It waits apart from the patients' files and shows nowhere, and 24 hours after it was given it is removed if no signature took it. The purpose
+              of a file never changes: the same `FileKey` with another one is 409 `file_key_used`, and so is a `TreatPlanCopy` given again by another user.
             permission: [ImageCreate, ImageEdit, TreatPlanSign]
             store: true
             multipart: {part: Document, types: '*/*'}
@@ -430,7 +430,7 @@ domains:
             description: |
               `multipart/form-data` with a `Letter` JSON part and a `File` part: the letter as the client merged it from its template. The API writes the file, reads it back and compares it, and only then makes the document, so there is no letter without its file.
 
-              422 `empty_file` without content, `file_too_large` above `MaxFileBytes` (`getDocumentStore`), `hash_mismatch` when the bytes that came are not those of `Sha256`, `in_future` for a later date than now; 503 `store_unavailable` when the store does not answer, and nothing is made.
+              422 `empty_file` without content, `file_too_large` above `MaxFileBytes` (`getDocumentStore`), `hash_mismatch` when the bytes that came are not those of `Sha256`, `in_future` for a later date than now (up to two minutes ahead is a clock that differs, and is taken as now); 503 `store_unavailable` when the store does not answer, and nothing is made.
               `FileKey` makes the call safe to repeat: the same key and content are answered with the letter that was made (409 `file_key_used` for another content or patient). `ProcComplCreate` for today. Entered in the security log (`ImageCreate`).
             permission: [ProcComplCreate]
             store: true
@@ -514,7 +514,7 @@ domains:
               The file is written and compared first, then both documents change together: a letter never has two current versions, or a current one without its file.
 
               The same content as the current version changes nothing and is answered with it. 409 `not_current` when somebody else saved a version or deleted the letter in the meantime; `recoverChartLetterEdit` then stores the edit as a letter of its own. `ProcCompleteNote` with its date limit against the letter's date. Refusals and `FileKey` as in `createChartLetter`.
-              Entered in the security log (`ImageEdit`), with both numbers.
+              Entered in the security log (`ImageEdit`), with both numbers. Emits `document.updated` for the version before as well.
 
               The new version belongs to the user of the request (`UserNum`, and the log entry). A client that saves for the person who opened the letter, after somebody else has signed in on that computer, does so in that person's own session; no other user can be named.
             permission: [ProcCompleteNote]
@@ -658,7 +658,7 @@ domains:
               Of a DICOM file only its type and size are checked, not what kind of image it says it is. An 8-bit image alone is for a device that gives no more, for photos, videos and scans. An original that is found after its 8-bit copy was filed is added with `addCaptureOriginal`.
 
               **Safe to send at any later time.** `CaptureKey` is made once, when the image arrives, and kept for good: a capture that was saved is always answered
-              with its documents, also when its image was moved since, and nothing is made twice. A refused capture may be sent again with the same key and another place. After a stop part-way the same call finishes
+              with its documents, also when its image was moved since, and nothing is made twice. A key that `addCaptureOriginal` used is 409 `capture_key_used`. A refused capture may be sent again with the same key and another place. After a stop part-way the same call finishes
               what is missing. A file that waited more than 24 hours for this call, and that the API recorded by itself meanwhile, is not recorded twice: that document
               becomes the capture's.
 
@@ -696,7 +696,7 @@ domains:
               **The picture does not change**: neither its record, its `ETag` and its place, nor its drawings, claims or signature. A signature covers the picture's own file and note, so a signed picture is linked without `SignedImageEdit` and stays signed. The original gets the
               picture's date, provider, teeth, rotation and flip as they are now, is unsigned, and is a single image even when the picture is in a mount. From then on the two are deleted, moved and copied together.
 
-              **Safe to send again**, however late: `CaptureKey` is kept for good, and an original that was added is answered with both documents. When they were deleted since, 409 `capture_deleted`. The document, its link and its log line are saved, or nothing is; after a stop part-way the same call finishes what is missing.
+              **Safe to send again**, however late: `CaptureKey` is kept for good, and an original that was added is answered with both documents. When they were deleted since, 409 `capture_deleted`; a key that `fileCapture` used is 409 `capture_key_used`. The document, its link and its log line are saved, or nothing is; after a stop part-way the same call finishes what is missing.
 
               Entered in the security log once (`ImageCreate`), with the numbers of both documents and `LogText`.
             permission: [ImageCreate]
@@ -1830,8 +1830,8 @@ domains:
             operationId: createSheets
             summary: Save several new sheets, unopened.
             description: >-
-              For forms sent to a shared device and for letters to many patients. Each is saved as `saveSheet` saves a new one, but nothing is required yet and nothing is signed. A sheet is saved whole or not at all, and the answer has them in the order sent; the
-              same request again (`Idempotency-Key`) goes on after the last one that was saved. Everything is checked before the first is written. Each is entered in the security log.
+              For forms sent to a shared device and for letters to many patients. Each is saved as `saveSheet` saves a new one, but nothing is required yet and nothing is signed. All of them are saved or none is, and none shows before all are there; the answer has them in the order sent. Everything is checked before the first is written; when one cannot be
+              written, those before it are taken back, and the same request again starts anew. Each is entered in the security log.
             permission: []
             event: sheet.created
             event_description: A sheet was created.
@@ -2261,7 +2261,7 @@ domains:
         permissions: {read: [], create: [EFormEdit, Setup], update: [EFormEdit, Setup], delete: [Setup]}
         descriptions:
           delete: >-
-            Deletes the definition with its fields and their translations. Refused with 409 `in_use` while a due rule names it (`forms/rules`): delete the rule first. Forms already filled from the definition keep their own copy of its layout.
+            Deletes the definition with its fields and their translations. Refused with 409 `in_use` (`UsedBy` with the kind `FormRule`) while a due rule names it (`forms/rules`): delete the rule first. Forms already filled from the definition keep their own copy of its layout.
         actions:
           - name: Whole
             scope: item
@@ -2302,7 +2302,7 @@ domains:
             summary: Add several eForm definitions, the program's own or imported ones.
             description: >-
               With `OnlyIfNone` nothing is added when the practice has a definition already, also when two clients ask at the same time: so a client gives a new practice the program's own forms the first time their list is opened. Without it each is added beside those that are there; a description that is
-              taken, whatever its case, gets " (2)", " (3)" and so on. Everything is checked first (422, with the place in the list); a client reads the files itself and leaves out those that are no eForm. Each definition is added whole or not at all, and the same request again (`Idempotency-Key`) goes on after the last one added.
+              taken, whatever its case, gets " (2)", " (3)" and so on. Everything is checked first (422, with the place in the list); a client reads the files itself and leaves out those that are no eForm. All of them are added or none is: when one cannot be written, those before it are taken back, and the same request again starts anew.
               One with a `FileName` is entered in the security log (`EFormEdit`) as imported from it.
             permission: [Setup]
             event: eformdef.created
