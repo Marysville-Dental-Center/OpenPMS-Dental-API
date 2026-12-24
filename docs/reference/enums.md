@@ -3418,7 +3418,7 @@ A database maintenance check of the ledger, by the program's method name; the la
 
 ## LedgerSaveStep
 
-A step of a ledger save: the adjustments, the installment plan, the payment, its splits (or their provider), the recurring charge's row, the accounting transaction, a plan's overpayment, the saved card, X-Web's row, the mark on the card transaction, the deposit, its number on the payments, the insurance payment, the payment plan, its charges, its production, the transfer of its prepayments, the patient's billing day, the repeating charge, the completed procedure, the commlogs, the claim procedures taken off a plan, the records for the collection agency, the late charges of statements, the delete, the security log, the aging. More are added with the operations that need them.
+A step of a ledger save: the adjustments, the installment plan, the payment, its splits (or their provider), the recurring charge's row, the document of an accounting transaction, the transaction, its entries, a plan's overpayment, the saved card, X-Web's row, the mark on the card transaction, the deposit, its number on the payments, the insurance payment, the payment plan, its charges, its production, the transfer of its prepayments, the patient's billing day, the repeating charge, the completed procedure, the commlogs, the claim procedures taken off a plan, the records for the collection agency, the late charges of statements, the delete, the security log, the aging. More are added with the operations that need them.
 
 | Value | Stored as |
 |---|---|
@@ -3427,7 +3427,9 @@ A step of a ledger save: the adjustments, the installment plan, the payment, its
 | `Payment` |  |
 | `Splits` |  |
 | `RecurringCharge` |  |
+| `Document` |  |
 | `Accounting` |  |
+| `Entries` |  |
 | `PlanOverpayment` |  |
 | `SavedCard` |  |
 | `WebAnswer` |  |
