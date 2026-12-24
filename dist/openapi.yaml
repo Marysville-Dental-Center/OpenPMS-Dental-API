@@ -81252,6 +81252,83 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /screens/FromSheet:
+    post:
+      operationId: saveScreenFromSheet
+      summary: Save a screening from its filled exam sheet.
+      tags:
+      - Public Health
+      x-since: '1.0'
+      x-permission: []
+      description: 'A client calls it after it saved the sheet (`saveSheet`), each time. The sheet is a screening''s (`SheetType`
+        `Screening`) and names its group in the parameter `ScreenGroupNum` (422 `not_a_screening`); 409 `sheet_deleted` when
+        it was deleted, whose screening went with it.
+
+
+        **One screening for one sheet.** When the sheet has none yet, one is added at the end of the group; else that one
+        is brought up to date, so the call may be sent again. Another person needs a sheet of their own.
+
+
+        **What is taken from the sheet**, as it is stored, by the names of its fields: `Gender`, `Race/Ethnicity`, `GradeLevel`,
+        `Urgency`, `Birthdate`, `Age` (when it is empty, worked out from the birth date), `Comments`, and the boxes `CariesExperience`,
+        `EarlyChildCaries`, `ExistingSealants` and
+
+        `MissingAllTeeth`, checked or not. In the tooth chart `ChartSealantTreatment` a surface marked C means that there
+        are caries, and one marked S that sealants are needed. A value that is none of its list becomes unknown. A field that
+        the sheet does not have leaves the screening as it is.
+
+
+        It enters no procedure: the client enters those that were ticked with `createProcedures`, `Source` `Screening`, once
+        for each box that was not ticked before. Not entered in the security log, as the sheet is.
+
+        '
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - SheetNum
+              properties:
+                SheetNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                ScreenPatNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 1
+                  description: 'Of a new screening: the person on the group''s list (422 when not of that group). Left out
+                    for somebody who is not on it.'
+      responses:
+        '200':
+          description: The screening.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Screen'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /screens/{ScreenNum}:
     get:
       operationId: getScreen
