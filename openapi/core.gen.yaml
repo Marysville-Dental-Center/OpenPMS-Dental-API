@@ -12387,49 +12387,54 @@ paths:
         \ the original has, also when the practice has since stopped linking payments to accounting. The original and\n  its\
         \ transaction don't change. The void of a transaction without a payment writes none, unless it was started with a\
         \ draft: then that is the payment.\n  Its merchant fee is the original's with the opposite sign: the surcharge goes\
-        \ back too.\n- *An amount corrected in X-Charge* (`Adjust`) changes the payment it names: the amount, with its splits\
-        \ cut or raised as for a sale, the note, the receipt, and the amount of its accounting transaction. No payment is\
-        \ made.\n- *An authorization* moves no money and writes no payment; `savePayment` takes its `CardTransactionNum` when\
-        \ the payment is saved.\n- *An insurer's card* writes no payment: `NoteText` is for the insurance payment's note,\
-        \ saved with that.\n- *`SaveCard`* writes the saved card.\n- *A card saved by a transaction* is the patient's last,\
-        \ with the practice's default procedures (`DefaultCCProcs`); a stored card that gets its first X-Charge token is given\
-        \ them too. A card from X-Web or from Global Payments V1's web page has\n  none, and none is made when a saved card\
-        \ has that token already; with Global Payments V2, when one of the patient's has it.\n\n**A stored payment that was\
-        \ changed meanwhile.** Where the transaction was started from a stored payment, and that payment has changed between\
-        \ the start and the approval (its amount, date, type, splits or deposit, or it was\ndeleted), nothing is written to\
-        \ it: the approval is recorded, `AccountState` is `NeedsPerson`, `PossiblePayNum` names the payment, and a person\
-        \ links it or has it written (`settleCardTransaction`). Of a payment that is gone,\nthen or when a person gets to\
-        \ it, `PossiblePayNum` is `null`: there is none to link (422), and `Write` makes a new payment. The payment is\ncompared\
-        \ as a whole with what it was at the start, so an edited note alone does it too. An approval is never refused, and\
-        \ nobody's change is overwritten.\n\n**Without an accounting transaction** (`AccountingTransactionSkipped`, with the\
-        \ reason, and the alert `card_transaction_by_hand.<CardTransactionNum>`): when the\nday or the payment's transaction\
-        \ was locked after the start; for a void also when the original's transaction doesn't have exactly one\ndebit and\
-        \ one credit of the payment's amount, when more was voided than that, or when an account of it is inactive or gone.\n\
-        The payment is written all the same, and a person enters the transaction by hand.\n\n**The other results.** `Declined`\
-        \ ends the transaction and writes no payment; the try stays in the list. Global Payments V1's terminal may give a\
-        \ token for a card it declined: that card is saved from its `SavedCard`; any other\nprocessor's is left out with a\
-        \ decline. `NotSent`: the request never left. `Unknown` makes\nit `InDoubt` and raises the alert `card_transaction_in_doubt.<CardTransactionNum>`.\
-        \ Each is in the security log (`CreditCardTerminal`:\nprocessor, kind, amount, reference). They are 409 `card_transaction_state`\
-        \ when the transaction has another end already.\n\n**The same result again.** One approval is one card transaction.\
-        \ What makes two reports the same is the `CardTransactionNum` with its `Reference`, whatever the `Idempotency-Key`,\
-        \ the user or the computer. It is never the amount, the card or\nthe time: two charges of the same amount in one minute\
-        \ are two transactions and two payments. It is not `TransactionID` either: where a processor gives none the client\
-        \ sends the `Reference` there, and a void's may be the original's, so no payment is ever\nlooked up by it. Another\
-        \ `Reference` than the transaction's is 422.\n- A repeat is answered with what is recorded. It asks no question (`same_amount_today`\
-        \ belongs to the start) and looks for no other payment.\n- `TransactionID`, `Amount`, `MerchantFee`, `XWebResponseNum`,\
-        \ `PaymentStatus`, `AuthCode`, `CardBrand`, `CardLast4` and `EntryMethod` are compared with what the first result\
-        \ brought, as it is kept here, not with the payment as it is now, which staff may\n  have changed since. One left\
-        \ out is no difference and blanks nothing. One that differs is 409 `card_transaction_state`: nothing changes, `references`\
-        \ names the payment there is, and the alert `card_transaction_late.<CardTransactionNum>` names both.\n- `PayNote`,\
-        \ `AdjustmentNotes`, `Receipt` and `SavedCard` are never compared. They are used for what is not written yet, and\
-        \ never overwrite what is. Only where the server wrote the payment without the\n  client are its note, a receipt that\
-        \ is missing, and the empty notes of a refund's adjustments replaced by what a repeat brings, each while it is still\
-        \ exactly as the server wrote it: compared and written in one statement, so staff's edit in between stays.\n- While\
-        \ the first is being written the repeat waits for it, and one that stopped is finished by it: it is the same save,\
-        \ and one payment. When that takes too long it is 409 `record_busy`, and the client sends it again.\n- By another\
-        \ user, the rule for who reports holds only while no result is recorded: `NeedsPerson`. Once one is, the answer is\
-        \ what is recorded, without another alert.\n\n**An approval that comes late,** after the transaction was `InDoubt`,\
-        \ `NotSent` or settled as `NotCharged`, always makes it `Approved` and\nraises the alert `card_transaction_late.<CardTransactionNum>`.\
+        \ back too.\n  The void of a refund also takes off the adjustments that refund's approval wrote, in the same save,\
+        \ each with the log entry of `deleteAdjustment`: staff who cancel a refund before they finish it leave none. It takes\
+        \ off only those entered today, whatever `AdjDate` they have,\n  and each for itself: one that somebody has changed,\
+        \ that has a payment split or belongs to a payment plan, or whose `AdjDate` is locked by now stays as it is, and so\
+        \ do all of them on a later day. The void is never refused for that, and asks no\n  further permission. `DeletedAdjNums`\
+        \ and `KeptAdjNums` say which, and for one that stays there is the reason `RefundAdjustments` with the alert `card_transaction_by_hand.<CardTransactionNum>`.\n\
+        - *An amount corrected in X-Charge* (`Adjust`) changes the payment it names: the amount, with its splits cut or raised\
+        \ as for a sale, the note, the receipt, and the amount of its accounting transaction. No payment is made.\n- *An authorization*\
+        \ moves no money and writes no payment; `savePayment` takes its `CardTransactionNum` when the payment is saved.\n\
+        - *An insurer's card* writes no payment: `NoteText` is for the insurance payment's note, saved with that.\n- *`SaveCard`*\
+        \ writes the saved card.\n- *A card saved by a transaction* is the patient's last, with the practice's default procedures\
+        \ (`DefaultCCProcs`); a stored card that gets its first X-Charge token is given them too. A card from X-Web or from\
+        \ Global Payments V1's web page has\n  none, and none is made when a saved card has that token already; with Global\
+        \ Payments V2, when one of the patient's has it.\n\n**A stored payment that was changed meanwhile.** Where the transaction\
+        \ was started from a stored payment, and that payment has changed between the start and the approval (its amount,\
+        \ date, type, splits or deposit, or it was\ndeleted), nothing is written to it: the approval is recorded, `AccountState`\
+        \ is `NeedsPerson`, `PossiblePayNum` names the payment, and a person links it or has it written (`settleCardTransaction`).\
+        \ Of a payment that is gone,\nthen or when a person gets to it, `PossiblePayNum` is `null`: there is none to link\
+        \ (422), and `Write` makes a new payment. The payment is\ncompared as a whole with what it was at the start, so an\
+        \ edited note alone does it too. An approval is never refused, and nobody's change is overwritten.\n\n**Without an\
+        \ accounting transaction** (`AccountingTransactionSkipped`, with the reason, and the alert `card_transaction_by_hand.<CardTransactionNum>`):\
+        \ when the\nday or the payment's transaction was locked after the start; for a void also when the original's transaction\
+        \ doesn't have exactly one\ndebit and one credit of the payment's amount, when more was voided than that, or when\
+        \ an account of it is inactive or gone.\nThe payment is written all the same, and a person enters the transaction\
+        \ by hand.\n\n**The other results.** `Declined` ends the transaction and writes no payment; the try stays in the list.\
+        \ Global Payments V1's terminal may give a token for a card it declined: that card is saved from its `SavedCard`;\
+        \ any other\nprocessor's is left out with a decline. `NotSent`: the request never left. `Unknown` makes\nit `InDoubt`\
+        \ and raises the alert `card_transaction_in_doubt.<CardTransactionNum>`. Each is in the security log (`CreditCardTerminal`:\n\
+        processor, kind, amount, reference). They are 409 `card_transaction_state` when the transaction has another end already.\n\
+        \n**The same result again.** One approval is one card transaction. What makes two reports the same is the `CardTransactionNum`\
+        \ with its `Reference`, whatever the `Idempotency-Key`, the user or the computer. It is never the amount, the card\
+        \ or\nthe time: two charges of the same amount in one minute are two transactions and two payments. It is not `TransactionID`\
+        \ either: where a processor gives none the client sends the `Reference` there, and a void's may be the original's,\
+        \ so no payment is ever\nlooked up by it. Another `Reference` than the transaction's is 422.\n- A repeat is answered\
+        \ with what is recorded. It asks no question (`same_amount_today` belongs to the start) and looks for no other payment.\n\
+        - `TransactionID`, `Amount`, `MerchantFee`, `XWebResponseNum`, `PaymentStatus`, `AuthCode`, `CardBrand`, `CardLast4`\
+        \ and `EntryMethod` are compared with what the first result brought, as it is kept here, not with the payment as it\
+        \ is now, which staff may\n  have changed since. One left out is no difference and blanks nothing. One that differs\
+        \ is 409 `card_transaction_state`: nothing changes, `references` names the payment there is, and the alert `card_transaction_late.<CardTransactionNum>`\
+        \ names both.\n- `PayNote`, `AdjustmentNotes`, `Receipt` and `SavedCard` are never compared. They are used for what\
+        \ is not written yet, and never overwrite what is. Only where the server wrote the payment without the\n  client are\
+        \ its note, a receipt that is missing, and the empty notes of a refund's adjustments replaced by what a repeat brings,\
+        \ each while it is still exactly as the server wrote it: compared and written in one statement, so staff's edit in\
+        \ between stays.\n- While the first is being written the repeat waits for it, and one that stopped is finished by\
+        \ it: it is the same save, and one payment. When that takes too long it is 409 `record_busy`, and the client sends\
+        \ it again.\n- By another user, the rule for who reports holds only while no result is recorded: `NeedsPerson`. Once\
+        \ one is, the answer is what is recorded, without another alert.\n\n**An approval that comes late,** after the transaction\
+        \ was `InDoubt`, `NotSent` or settled as `NotCharged`, always makes it `Approved` and\nraises the alert `card_transaction_late.<CardTransactionNum>`.\
         \ It closes by itself when the approval came from the client that started the transaction\nand nobody had settled\
         \ it or entered a payment meanwhile (a slow customer at the terminal); in every other case it stays until a person\
         \ closes it. By then staff may have entered the payment by hand. So, where\nit would be written at once, the server\
@@ -12628,13 +12633,14 @@ paths:
 
         **`Close`** says that a person has dealt with it. It ends at once every reason of the transaction that is there now
         and that a person can end so (`LateApproval`, `SecondCharge`, `ResultDiffers`, `AccountingEntry`, `DepositAmount`,
-        `NotesMissing`), with their alerts. While the transaction is also `InDoubt`, `NeedsPerson` or `Unfinished`, `Close`
-        is refused. Each of those ends in its own way, by `Charged`, `NotCharged`, `Link`, `Write` or the ledger save, and
-        ends itself only: the other reasons are still there and can be closed then. A reason that arises after a `Close`,
-        such as another result that differs, is there again, with its alert. Another action than the state allows is 409 `card_transaction_state`.
-        The answer that was given already, said again with any `Idempotency-Key`, is answered with what is on record, and
-        goes on with a write that stopped. A recurring charge in doubt is no card transaction and is settled with `resolveRecurringChargeInDoubt`.
-        The writing is a ledger save: `Idempotency-Key` is required.'
+        `NotesMissing`, `RefundAdjustments`), with their alerts. While the transaction is also `InDoubt`, `NeedsPerson` or
+        `Unfinished`, `Close` is refused. Each of those ends in its own way, by `Charged`, `NotCharged`, `Link`, `Write` or
+        the ledger save, and ends itself only: the other reasons are still there and can be closed then. A reason that arises
+        after a `Close`, such as another result that differs, is there again, with its alert. Another action than the state
+        allows is 409 `card_transaction_state`. The answer that was given already, said again with any `Idempotency-Key`,
+        is answered with what is on record, and goes on with a write that stopped. A recurring charge in doubt is no card
+        transaction and is settled with `resolveRecurringChargeInDoubt`. The writing is a ledger save: `Idempotency-Key` is
+        required.'
       x-billing-write: true
       x-billing-write-when: when `Action` is `Charged` or `Write`
       parameters:
@@ -67615,9 +67621,9 @@ paths:
       description: 'The Add Refund of the program''s Account module. Makes a payment dated today, or on `PayDate`, for the
         negative of the original amount (or of `PayAmt` for a partial refund), with one negative split for each split it reverses,
         in their order until the amount is reached, so the ledger shows both; or with the `Splits` staff set. For work that
-        was not performed, `Adjustments` takes the production off in the same save. Refused with 409 for a payment with a
-        payment plan or with a split of 0 or below. A refund to a card goes through `startCardTransaction` (`Refund`) instead,
-        which makes its own payment.
+        was not performed, `Adjustments` takes the production off in the same save. Refused with 409 `refund_refused` for
+        a payment with a payment plan or with a split of 0 or below. A refund to a card goes through `startCardTransaction`
+        (`Refund`) instead, which makes its own payment.
 
 
         Checked as in `savePayment` for a new payment, and as in `createAdjustments` for the adjustments. **Written, in this
@@ -106515,6 +106521,19 @@ components:
         DepositAmountKept:
           type: boolean
           description: The payment is on a deposit and kept its amount, though another was approved.
+        DeletedAdjNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 'Of the `Void` of a refund: the adjustments of that refund that it took off.'
+        KeptAdjNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 'Of the `Void` of a refund: those that stayed, because they were not entered today, or were changed,
+            paid, put on a plan or locked since.'
         NoteText:
           type: string
           description: The processor's answer in the words of the program's payment note.
@@ -106556,6 +106575,7 @@ components:
       - AccountingEntry
       - DepositAmount
       - NotesMissing
+      - RefundAdjustments
       - Unfinished
       description: 'Why somebody has to act. `InDoubt`: nobody knows whether the card was charged; look at the processor,
         then `settleCardTransaction`. `NeedsPerson`: an approval that is not on the account until a person links or writes
@@ -106563,11 +106583,12 @@ components:
         twice for one payment. `ResultDiffers`: another result was reported than the one recorded. `AccountingEntry`: the
         accounting transaction was left out and is entered by hand. `DepositAmount`: the payment is on a deposit and kept
         its amount, though another was approved. `NotesMissing`: the server wrote a refund''s adjustments without their notes.
-        `Unfinished`: the payment is written in part and the server can''t go on, because somebody has changed what was written
-        since; a person puts the account right by hand and then ends the ledger save (`LedgerSaveNum`) with `settleLedgerSave`,
-        `Close`. While the server still finishes it by itself it is no reason, however long that takes: `AccountState` says
-        so. Every reason can end: `Close` of `settleCardTransaction` ends all but `InDoubt`, `NeedsPerson` and `Unfinished`.
-        There may be more reasons later: a client shows one it does not know with a general sentence.'
+        `RefundAdjustments`: a refund was voided and adjustments it had written are still on the account (`KeptAdjNums`);
+        see whether they are to stay. `Unfinished`: the payment is written in part and the server can''t go on, because somebody
+        has changed what was written since; a person puts the account right by hand and then ends the ledger save (`LedgerSaveNum`)
+        with `settleLedgerSave`, `Close`. While the server still finishes it by itself it is no reason, however long that
+        takes: `AccountState` says so. Every reason can end: `Close` of `settleCardTransaction` ends all but `InDoubt`, `NeedsPerson`
+        and `Unfinished`. There may be more reasons later: a client shows one it does not know with a general sentence.'
       x-core: true
     CardTransactionKind:
       type: string

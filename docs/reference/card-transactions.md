@@ -156,6 +156,9 @@ finished without it and `IsCardSaved` stays false. The same result sent again wi
   transaction the original has, also when the practice has since stopped linking payments to accounting. The original and
   its transaction don't change. The void of a transaction without a payment writes none, unless it was started with a draft: then that is the payment.
   Its merchant fee is the original's with the opposite sign: the surcharge goes back too.
+  The void of a refund also takes off the adjustments that refund's approval wrote, in the same save, each with the log entry of `deleteAdjustment`: staff who cancel a refund before they finish it leave none. It takes off only those entered today, whatever `AdjDate` they have,
+  and each for itself: one that somebody has changed, that has a payment split or belongs to a payment plan, or whose `AdjDate` is locked by now stays as it is, and so do all of them on a later day. The void is never refused for that, and asks no
+  further permission. `DeletedAdjNums` and `KeptAdjNums` say which, and for one that stays there is the reason `RefundAdjustments` with the alert `card_transaction_by_hand.<CardTransactionNum>`.
 - *An amount corrected in X-Charge* (`Adjust`) changes the payment it names: the amount, with its splits cut or raised as for a sale, the note, the receipt, and the amount of its accounting transaction. No payment is made.
 - *An authorization* moves no money and writes no payment; `savePayment` takes its `CardTransactionNum` when the payment is saved.
 - *An insurer's card* writes no payment: `NoteText` is for the insurance payment's note, saved with that.
@@ -287,7 +290,7 @@ A person's answer after looking at the processor's own site or report. In the se
 
 **For one that `NeedsPerson`:** `Link` with the `PayNum` of the payment staff entered: nothing is written to the payment, and a later void finds the processor's number here. The payment must be the patient's, of that amount, and of no other card transaction (422). `Write` writes the payment; when what the payment was for is no longer kept it is 409 `card_transaction_state`: staff enter the payment, then `Link`.
 
-**`Close`** says that a person has dealt with it. It ends at once every reason of the transaction that is there now and that a person can end so (`LateApproval`, `SecondCharge`, `ResultDiffers`, `AccountingEntry`, `DepositAmount`, `NotesMissing`), with their alerts. While the transaction is also `InDoubt`, `NeedsPerson` or `Unfinished`, `Close` is refused. Each of those ends in its own way, by `Charged`, `NotCharged`, `Link`, `Write` or the ledger save, and ends itself only: the other reasons are still there and can be closed then. A reason that arises after a `Close`, such as another result that differs, is there again, with its alert. Another action than the state allows is 409 `card_transaction_state`. The answer that was given already, said again with any `Idempotency-Key`, is answered with what is on record, and goes on with a write that stopped. A recurring charge in doubt is no card transaction and is settled with `resolveRecurringChargeInDoubt`. The writing is a ledger save: `Idempotency-Key` is required.
+**`Close`** says that a person has dealt with it. It ends at once every reason of the transaction that is there now and that a person can end so (`LateApproval`, `SecondCharge`, `ResultDiffers`, `AccountingEntry`, `DepositAmount`, `NotesMissing`, `RefundAdjustments`), with their alerts. While the transaction is also `InDoubt`, `NeedsPerson` or `Unfinished`, `Close` is refused. Each of those ends in its own way, by `Charged`, `NotCharged`, `Link`, `Write` or the ledger save, and ends itself only: the other reasons are still there and can be closed then. A reason that arises after a `Close`, such as another result that differs, is there again, with its alert. Another action than the state allows is 409 `card_transaction_state`. The answer that was given already, said again with any `Idempotency-Key`, is answered with what is on record, and goes on with a write that stopped. A recurring charge in doubt is no card transaction and is settled with `resolveRecurringChargeInDoubt`. The writing is a ledger save: `Idempotency-Key` is required.
 
 Operation: `settleCardTransaction` · since 1.0 · permission: `PaymentCreate` · billing write (see the proposal, section 8)
 
@@ -564,6 +567,8 @@ One try to charge, refund, void or save a card at the desk. No token and no card
 | `AccountingTransactionSkipped` | boolean |  |
 | `AccountingSkipReason` | one of `Locked`, `EntriesDiffer`, `AccountInactive`, `None`, or null |  |
 | `DepositAmountKept` | boolean | The payment is on a deposit and kept its amount, though another was approved. |
+| `DeletedAdjNums` | array of integer (int64) | Of the `Void` of a refund: the adjustments of that refund that it took off. |
+| `KeptAdjNums` | array of integer (int64) | Of the `Void` of a refund: those that stayed, because they were not entered today, or were changed, paid, put on a plan or locked since. |
 | `NoteText` | string | The processor's answer in the words of the program's payment note. |
 | `LedgerSaveNum` | integer (int64), or null | The ledger save that writes it. |
 | `DateNextDue` | string (date), or null | Only in the answer to `NotCharged` for a recurring charge: as in `resolveRecurringChargeInDoubt`. |

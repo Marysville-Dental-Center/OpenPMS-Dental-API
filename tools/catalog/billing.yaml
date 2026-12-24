@@ -183,7 +183,7 @@ domains:
             description: >-
               The Add Refund of the program's Account module. Makes a payment dated today, or on `PayDate`, for the negative of the original amount (or of `PayAmt` for a partial
               refund), with one negative split for each split it reverses, in their order until the amount is reached, so the ledger shows both; or with the `Splits` staff
-              set. For work that was not performed, `Adjustments` takes the production off in the same save. Refused with 409 for a payment with a payment plan or with a split of 0 or below.
+              set. For work that was not performed, `Adjustments` takes the production off in the same save. Refused with 409 `refund_refused` for a payment with a payment plan or with a split of 0 or below.
               A refund to a card goes through `startCardTransaction` (`Refund`) instead, which makes its own payment.
 
 

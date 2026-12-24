@@ -548,7 +548,7 @@ What became of an approval on the account. `Nothing`: there is nothing to write,
 
 ## CardTransactionActionReason
 
-Why somebody has to act. `InDoubt`: nobody knows whether the card was charged; look at the processor, then `settleCardTransaction`. `NeedsPerson`: an approval that is not on the account until a person links or writes it. `LateApproval`: it came late and is on the account; see that it is there once. `SecondCharge`: the card was charged twice for one payment. `ResultDiffers`: another result was reported than the one recorded. `AccountingEntry`: the accounting transaction was left out and is entered by hand. `DepositAmount`: the payment is on a deposit and kept its amount, though another was approved. `NotesMissing`: the server wrote a refund's adjustments without their notes. `Unfinished`: the payment is written in part and the server can't go on, because somebody has changed what was written since; a person puts the account right by hand and then ends the ledger save (`LedgerSaveNum`) with `settleLedgerSave`, `Close`. While the server still finishes it by itself it is no reason, however long that takes: `AccountState` says so. Every reason can end: `Close` of `settleCardTransaction` ends all but `InDoubt`, `NeedsPerson` and `Unfinished`. There may be more reasons later: a client shows one it does not know with a general sentence.
+Why somebody has to act. `InDoubt`: nobody knows whether the card was charged; look at the processor, then `settleCardTransaction`. `NeedsPerson`: an approval that is not on the account until a person links or writes it. `LateApproval`: it came late and is on the account; see that it is there once. `SecondCharge`: the card was charged twice for one payment. `ResultDiffers`: another result was reported than the one recorded. `AccountingEntry`: the accounting transaction was left out and is entered by hand. `DepositAmount`: the payment is on a deposit and kept its amount, though another was approved. `NotesMissing`: the server wrote a refund's adjustments without their notes. `RefundAdjustments`: a refund was voided and adjustments it had written are still on the account (`KeptAdjNums`); see whether they are to stay. `Unfinished`: the payment is written in part and the server can't go on, because somebody has changed what was written since; a person puts the account right by hand and then ends the ledger save (`LedgerSaveNum`) with `settleLedgerSave`, `Close`. While the server still finishes it by itself it is no reason, however long that takes: `AccountState` says so. Every reason can end: `Close` of `settleCardTransaction` ends all but `InDoubt`, `NeedsPerson` and `Unfinished`. There may be more reasons later: a client shows one it does not know with a general sentence.
 
 | Value | Stored as |
 |---|---|
@@ -560,6 +560,7 @@ Why somebody has to act. `InDoubt`: nobody knows whether the card was charged; l
 | `AccountingEntry` |  |
 | `DepositAmount` |  |
 | `NotesMissing` |  |
+| `RefundAdjustments` |  |
 | `Unfinished` |  |
 
 ## CardTransactionKind
