@@ -548,7 +548,7 @@ What became of an approval on the account. `Nothing`: there is nothing to write,
 
 ## CardTransactionKind
 
-`Authorize` holds an amount; `Force` charges one that was authorized by voice; `SaveCard` stores the card with the processor, without a payment.
+`Adjust` corrects the amount of a charge in X-Charge; `Authorize` holds an amount; `Force` charges one that was authorized by voice; `SaveCard` stores the card with the processor, without a payment.
 
 | Value | Stored as |
 |---|---|
@@ -559,6 +559,7 @@ What became of an approval on the account. `Nothing`: there is nothing to write,
 | `Refund` |  |
 | `Void` |  |
 | `SaveCard` |  |
+| `Adjust` |  |
 
 ## CardTransactionSource
 

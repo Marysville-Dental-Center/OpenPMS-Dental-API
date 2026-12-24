@@ -269,7 +269,7 @@ A payment as it would be saved, with its splits. It has no note: what staff type
 |---|---|---|
 | `SplitNum` | integer (int64), or null | The stored split it is; `null` or left out for a new one. |
 | `PatNum` | integer (int64) | **required** |
-| `SplitAmt` | number, money | **required** |
+| `SplitAmt` | number, money | **required** · Negative in a payment that gives money back: a refund, or the void of a charge. Positive in the void of a refund. A draft's splits add up to the amount with that sign. |
 | `ProvNum` | integer (int64), or null |  |
 | `ClinicNum` | integer (int64), or null |  |
 | `ProcNum` | integer (int64), or null |  |

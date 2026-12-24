@@ -2,7 +2,7 @@
 
 # Account
 
-The ledger: patient payments and how they are split, adjustments, payment plans and their charges, deposits, statements, fees and fee schedules, and computed views of a family's account (aging, balances, the ledger and the service-date view).
+The ledger: patient payments and how they are split, adjustments, payment plans and their charges, deposits, statements, fees and fee schedules, and computed views of a family's account (aging, balances, the ledger and the service-date view). Feature `LedgerArea` on `/payments` is listed once the API writes the whole ledger for the client: payments, card transactions and saved cards, adjustments, payment plans, deposits and repeating charges. The finance and late charge runs have features of their own on `/workflow/jobs`.
 
 [Reference index](README.md)
 
@@ -1192,6 +1192,8 @@ The program's Income Transfer Manager: money that is with the wrong provider, pa
 
 With `PreviewOnly` nothing is written: the answer has the splits, the warnings, and `Basis`, a value worked out from everything the calculation read. The transfer is then made by the same request without `PreviewOnly` and with that `Basis`; when the account has changed since, it is 409 `account_changed`, and the client shows a new preview. Without a `Basis` it is made as it is worked out now.
 
+`ClaimReceived` is the transfer the program makes by itself when Edit Claim closes on a received claim whose payment was entered: only between the procedures of `ClaimNum` and the family's unearned money, today. Where the practice doesn't want it (`IncomeTransfersMadeUponClaimReceived`), or nothing is to be moved, it writes nothing and `Payment` is `null`. The client calls it after `saveClaimEdit`, with the claim's `ClaimNum`, when the user has `PaymentCreate`.
+
 Refused with 409 `transfer_refused` and the reasons in `Errors`: a payment plan of the family that doesn't add up, negative production that must be allocated by hand, income on a deleted procedure. What can't be moved because the practice allows no prepayment with a provider is in `Warnings`. Nothing to move writes nothing, and `Payment` is `null`.
 
 **Written, in this order:** the payment, its splits, the security log (with the logic used); then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves a payment without all its splits; the same request sent again finishes it with the splits it began with, and does not work them out anew.
@@ -1435,7 +1437,7 @@ Request body (`application/json`): object or object
 
 **Refund a payment with an offsetting negative payment.**
 
-The Add Refund of the program's Account module. Makes a payment dated today for the negative of the original amount (or of `PayAmt` for a partial refund), with one negative split for each split it reverses, in their order until the amount is reached, so the ledger shows both; or with the `Splits` staff set. For work that was not performed, `Adjustments` takes the production off in the same save. Refused with 409 for a payment with a payment plan or with a split of 0 or below. A refund to a card goes through `startCardTransaction` (`Refund`) instead, which makes its own payment.
+The Add Refund of the program's Account module. Makes a payment dated today, or on `PayDate`, for the negative of the original amount (or of `PayAmt` for a partial refund), with one negative split for each split it reverses, in their order until the amount is reached, so the ledger shows both; or with the `Splits` staff set. For work that was not performed, `Adjustments` takes the production off in the same save. Refused with 409 for a payment with a payment plan or with a split of 0 or below. A refund to a card goes through `startCardTransaction` (`Refund`) instead, which makes its own payment.
 
 Checked as in `savePayment` for a new payment, and as in `createAdjustments` for the adjustments. **Written, in this order:** the adjustments, the payment, its splits, its accounting transaction, the security log; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves the adjustments without the refund, or a refund without all its splits; the same request sent again finishes it. `If-Match` is the `ETag` of `getPaymentWhole`.
 
@@ -1538,7 +1540,7 @@ Request body (`application/json`): [PayPlanChargeCreate](#payplanchargecreate)
 
 **Delete charges of a payment plan.**
 
-The program's Delete on a plan's charges, in its window and in the account. All are of one plan, which is not closed (409). A charge with a payment, a down payment's and a credit stay, and are in `NotDeleted` with the reason; the others are deleted all the same. **On a dynamic plan** the amount is not due again at once: the periods to come take it, each with no more than the plan's payment, so the plan lasts longer. A period that is past is not charged again. One exception: a charge deleted on the day it is due comes back with that day's run, or when the plan is opened that day; `zeroPayPlanCharges` keeps the day free.
+The program's Delete on a plan's charges, in its window and in the account. All are of one plan, which is not closed (409). A charge with a payment, a down payment's and a credit stay, and are in `NotDeleted` with the reason; the others are deleted all the same. **On a dynamic plan** the amount is not due again at once: the periods to come take it, each with no more than the plan's payment, so the plan lasts longer. Its period stays deleted, also on the day it is due: no run and no opening of the plan charges it again. The server keeps the deleted charge's date for that (`payplanperiodskipped`), written before the charge goes. Add Charge may still put one on that day.
 
 **Written, in this order:** one security log entry with the number and total of the charges; the charges; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves some of them; the same request sent again deletes the rest, and nothing that got a payment meanwhile.
 
@@ -3683,7 +3685,7 @@ A patient payment. Always has at least one split.
 |---|---|---|
 | `SplitNum` | integer (int64), or null | The stored split it is; `null` or left out for a new one. |
 | `PatNum` | integer (int64) | **required** |
-| `SplitAmt` | number, money | **required** |
+| `SplitAmt` | number, money | **required** · Negative in a payment that gives money back: a refund, or the void of a charge. Positive in the void of a refund. A draft's splits add up to the amount with that sign. |
 | `ProvNum` | integer (int64), or null |  |
 | `ClinicNum` | integer (int64), or null |  |
 | `ProcNum` | integer (int64), or null |  |

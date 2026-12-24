@@ -133,7 +133,7 @@ Request body (`application/json`): [WorkflowFamilyBalancerRequest](#workflowfami
 The Run of the Open PMS program's Billing/Finance Charges window: a run of the practice's `FinanceCharges` job, as "The billing charges" in `listWorkflowJobTypes` says. `Kind` `Finance` adds a month's interest on each family's overdue balance, `Billing` a fixed amount.
 
 **Asked (409 `question`):** `charged_recently`, when charges of the kind were last run less than 25 days before `ChargeDate`; `low_apr`, for finance charges with an `APR` below 2. **Refused:** no billing type, or a kind without its adjustment type in Setup (422); a `ChargeDate` in the future, unless the practice
-allows it (422), or in a locked period (403 `date_locked`); 409 `run_in_progress` while a run of the job is queued or running; 409 `run_stopped`, naming it, while a run of the same kind and `ChargeDate` stands that did not get to its end: undo it, or send `ContinueRunNum` alone.
+allows it (422), or in a locked period (403 `date_locked`); 409 `run_in_progress` while a run of the job is queued or running; 409 `run_stopped`, naming that run in `references` (its number is `num`), while a run of the same kind and `ChargeDate` stands that did not get to its end: undo it, or send `ContinueRunNum` alone.
 
 `ContinueRunNum` goes on with a run that stopped, with its settings; a family that run has dealt with is left out, whether it was charged or not. Answers at once with the run; `getBillingChargeRun` gives its progress and result, and `cancelWorkflowRun` is the window's Stop. Feature `FinanceCharges` on `/workflow/jobs`.
 
@@ -187,7 +187,7 @@ Request body (`application/json`): object
 
 The Run of the Open PMS program's Late Charges window: a run of the practice's `LateCharges` job, as "The billing charges" in `listWorkflowJobTypes` says. The client asks "Run Late Charges?" before it calls. The window's Save Defaults saves preferences and is not part of it.
 
-**Refused:** no billing type, no adjustment type for late charges in Setup, a `MaxCharge` of 0 or less or below `MinCharge` (422); a `ChargeDate` in the future, unless the practice allows it (422), or in a locked period (403 `date_locked`); 409 `run_in_progress` and `run_stopped` as for `runFinanceCharges`, and `ContinueRunNum` too.
+**Refused:** no billing type, no adjustment type for late charges in Setup, a `MaxCharge` of 0 or less or below `MinCharge` (422); a `ChargeDate` in the future, unless the practice allows it (422), or in a locked period (403 `date_locked`); 409 `run_in_progress` and `run_stopped`, both naming the run in `references`, as for `runFinanceCharges`, and `ContinueRunNum` too.
 Feature `LateCharges` on `/workflow/jobs`.
 
 Operation: `runLateCharges` · since 1.0 · permission: `Setup` · billing write (see the proposal, section 8)

@@ -57,6 +57,18 @@ entered before the card was run. A payment that has one is refused with 409 `pay
 sent without `PayNum` and makes a payment of its own. An authorization moves no money and is no charge: the sale or force that
 completes it names the payment it is for, and is written on that one. For a stored payment on a deposit `Amount` is the payment's own (422).
 
+**An amount corrected in X-Charge** (`Adjust`, `XServer` only) is about the charge a stored payment has, and changes that payment: `Payment.PayNum` names it, and `payment_charged` does not apply. It is
+checked as a change of that payment (`PaymentEdit` at its date, the lock, its accounting transaction); on a deposit it is 409 `on_deposit`. `same_amount_today` is not asked. A later void or refund goes by the corrected amount.
+
+**A `Void` without an original** is one of a charge that is not here, run in the processor's own program or before it was recorded: neither `OriginalTransactionNum` nor `OriginalPayNum` is sent. For a patient it comes with a
+`Payment`, dated today, whose splits have the sign the void has; approved, that is the payment. For an insurer's card it has the `ClaimPaymentCarrier`, as a sale has. `OriginalTransactionID` is the number staff typed.
+Neither the server nor the program can tell whether that charge was voided before, and nobody is warned: staff look in the processor's own list when in doubt. A client asks before it sends another transaction after one whose outcome it doesn't know, a void too.
+
+**The amount entered at the terminal.** With `XServer` and `EdgeExpressRCM` `Amount` may be left out where staff enter it at the terminal; it comes with the result. The draft's splits add up to 0 then, one split of 0 is enough, and the last
+one takes the amount approved. While any transaction of the patient with the processor is `Sent` or `InDoubt`, one without an amount is refused with 409 `card_transaction_open`, and the other way round. Without an
+amount `same_amount_today` is asked before a sale when the patient has any completed card payment dated today, whatever its amount, and names those payments in `references`. Nothing more is asked when the terminal answers with the amount: the
+money has been taken.
+
 **Never charged twice.** While a transaction of the same patient, processor and amount is `Sent` or `InDoubt`, another is refused
 with 409 `card_transaction_open`, and `references` names the one there is. That holds for every processor. When the patient has a completed
 card payment of the amount dated today, by any processor, `same_amount_today` is asked before a `Sale`, `Force` or `DebitSale`; it
@@ -122,7 +134,7 @@ certificate that several workstations share: `ComputerName` is only for staff to
 transaction; the security log names whoever reported or settled it when that is another.
 
 **What an approval writes, in this order:** the payment (amount approved, type, day, note, source, the processor's transaction
-number, receipt, merchant fee, the completed mark; `ProcessStatus` `OfficeProcessed`); its splits; its accounting transaction; the
+number, receipt, merchant fee, the completed mark; `ProcessStatus` `OfficeProcessed`); its splits; the adjustments sent with a refund; its accounting transaction; the
 recurring charge's row and a payment plan's overpayment; the saved card; X-Web's own row; the collection agency's record; the security
 log; then the aging. This is a ledger save (docs/style.md).
 - *A sale, force or debit sale* takes the payment and splits sent with `startCardTransaction`. Approved for less, the splits
@@ -132,19 +144,35 @@ log; then the aging. This is a ledger save (docs/style.md).
 - *A void* is a payment of its own, dated today, on no deposit, with the original's splits turned round. Its accounting transaction is the
   opposite of the original's: the same two accounts, debit and credit exchanged, the amount voided, the void's day. It goes by the
   transaction the original has, also when the practice has since stopped linking payments to accounting. The original and
-  its transaction don't change. The void of a transaction without a payment writes none.
+  its transaction don't change. The void of a transaction without a payment writes none, unless it was started with a draft: then that is the payment.
+  Its merchant fee is the original's with the opposite sign: the surcharge goes back too.
+- *An amount corrected in X-Charge* (`Adjust`) changes the payment it names: the amount, with its splits cut or raised as for a sale, the note, the receipt, and the amount of its accounting transaction. No payment is made.
 - *An authorization* moves no money and writes no payment; `savePayment` takes its `CardTransactionNum` when the payment is saved.
 - *An insurer's card* writes no payment: `NoteText` is for the insurance payment's note, saved with that.
 - *`SaveCard`* writes the saved card.
+- *A card saved by a transaction* is the patient's last, with the practice's default procedures (`DefaultCCProcs`); a stored card that gets its first X-Charge token is given them too. A card from X-Web or from Global Payments V1's web page has
+  none, and none is made when a saved card has that token already; with Global Payments V2, when one of the patient's has it.
 
 **Without an accounting transaction** (`AccountingTransactionSkipped`, with the reason, and the alert `card_transaction_by_hand.<CardTransactionNum>`): when the
 day or the payment's transaction was locked after the start; for a void also when the original's transaction doesn't have exactly one
 debit and one credit of the payment's amount, when more was voided than that, or when an account of it is inactive or gone.
 The payment is written all the same, and a person enters the transaction by hand.
 
-**The other results.** `Declined` ends the transaction and writes no payment; the try stays in the list. `NotSent`: the request never left. `Unknown` makes
+**The other results.** `Declined` ends the transaction and writes no payment; the try stays in the list. Global Payments V1's terminal may give a token for a card it declined: that card is saved from its `SavedCard`; any other
+processor's is left out with a decline. `NotSent`: the request never left. `Unknown` makes
 it `InDoubt` and raises the alert `card_transaction_in_doubt.<CardTransactionNum>`. Each is in the security log (`CreditCardTerminal`:
 processor, kind, amount, reference). They are 409 `card_transaction_state` when the transaction has another end already.
+
+**The same result again.** One approval is one card transaction. What makes two reports the same is the `CardTransactionNum` with its `Reference`, whatever the `Idempotency-Key`, the user or the computer. It is never the amount, the card or
+the time: two charges of the same amount in one minute are two transactions and two payments. It is not `TransactionID` either: where a processor gives none the client sends the `Reference` there, and a void's may be the original's, so no payment is ever
+looked up by it. Another `Reference` than the transaction's is 422.
+- A repeat is answered with what is recorded. It asks no question (`same_amount_today` belongs to the start) and looks for no other payment.
+- `TransactionID`, `Amount`, `MerchantFee`, `XWebResponseNum`, `PaymentStatus`, `AuthCode`, `CardBrand`, `CardLast4` and `EntryMethod` are compared with what the first result brought, as it is kept here, not with the payment as it is now, which staff may
+  have changed since. One left out is no difference and blanks nothing. One that differs is 409 `card_transaction_state`: nothing changes, `references` names the payment there is, and the alert `card_transaction_late.<CardTransactionNum>` names both.
+- `PayNote`, `AdjustmentNotes`, `Receipt` and `SavedCard` are never compared. They are used for what is not written yet, and never overwrite what is. Only where the server wrote the payment without the
+  client are its note, a receipt that is missing, and the empty notes of a refund's adjustments replaced by what a repeat brings, each while it is still exactly as the server wrote it: compared and written in one statement, so staff's edit in between stays.
+- While the first is being written the repeat waits for it, and one that stopped is finished by it: it is the same save, and one payment. When that takes too long it is 409 `record_busy`, and the client sends it again.
+- By another user, the rule for who reports holds only while no result is recorded: `NeedsPerson`. Once one is, the answer is what is recorded, without another alert.
 
 **An approval that comes late,** after the transaction was `InDoubt`, `NotSent` or settled as `NotCharged`, always makes it `Approved` and
 raises the alert `card_transaction_late.<CardTransactionNum>`. It closes by itself when the approval came from the client that started the transaction
@@ -154,7 +182,7 @@ it would be written at once, the server first looks for a payment of that patien
 - *There is one, but it belongs to another transaction:* the card was charged twice. The second payment is written too, and the alert says so (`IsSecondCharge`).
 - *There is none:* the payment is written.
 
-An approval with another `TransactionID` than the one recorded is 409 `card_transaction_state`, and is not lost: the same alert names both.
+An approval with another `TransactionID` or `Amount` than the one recorded is 409 `card_transaction_state`, and is not lost: the same alert names both.
 
 **What a stop leaves.** For every point between "sent" and "everything written":
 
@@ -165,17 +193,17 @@ An approval with another `TransactionID` than the one recorded is 409 `card_tran
 | 3. Sent, and the client or its computer stops before it reads the answer | `Sent`; the server makes it `InDoubt` after the processor's limit (2 minutes for a terminal, the life of a web page) | The client, at its next start on that computer, by `Reference`; the server, where it can ask the processor itself; else a person | As 2: the alert names the computer, the amount and the reference |
 | 4. The client has the answer, and it does not reach the server | As 3. The client keeps the transaction's number, the processor's number and the amount on its computer, no card data | The client sends the result until it is answered, also after its next start. Later than the limit it is a late approval | At the client: "The card was charged. The payment is not recorded yet. Do not run the card again." After the limit the alert too |
 | 4a. As 3 or 4, and the approval is reported by another user, with nothing that shows it is the same computer; or it was never `Sent` | `Approved`, `AccountState` `NeedsPerson`, who reported it. Nothing on the account | A person with `PaymentCreate`, who looks at the processor's site and settles it: `Write` or `Link` | The alert, with the amount, the processor's number, who started it and who reported it |
-| 5. The result is stored, the payment is not | `Approved`, `AccountState` `Unfinished`: amount, processor's number, day, splits, never the note | The server by itself, at once when it runs again and then every minute; or the same request | In the list: approved, being written. After some minutes the alert `ledger_save_unfinished.<LedgerSaveNum>` |
+| 5. The result is stored, the payment is not | `Approved`, `AccountState` `Unfinished`: amount, processor's number, day, splits, never the note | The server by itself, at once when it runs again and then every minute; or the same result sent again | In the list: approved, being written. After some minutes the alert `ledger_save_unfinished.<LedgerSaveNum>` |
 | 6. The payment is written, its splits are not, or not all | The payment. What the patients owe is not lower yet | As 5: the missing splits are added, none twice | The payment shows without all its splits, until it is finished |
 | 7. The splits are written, the accounting transaction is not, or has one entry | The account is right; accounting lacks the deposit | As 5: what is missing is added. Locked meanwhile: skipped | Nothing; when skipped, the alert to enter it by hand |
 | 8. The accounting is written, the saved card is not | The payment is whole. The token was in the request only | The same request only. The server finishes the rest without it | `IsCardSaved` false: the card must be saved again |
 | 9. The log or the aging is missing | Everything but that | As 5 | Balances of before, until it is finished |
-| 10. All is written, and the answer is lost | Everything | The same request is answered with the payment there is; nothing is written twice | Nothing |
+| 10. All is written, and the answer is lost | Everything | The same result, sent again with any `Idempotency-Key`, is answered with the payment there is; nothing is written twice | Nothing |
 
 A void or a refund stops at the same points. In doubt it is the other way round: the money may have been given back while the account still
 shows it as paid, and the alert says that. An insurer's card has the points 1 to 4 only: approved, its `AccountState` is `Nothing`, and it
-is on no insurance payment until that window is saved. When the server finishes a payment without the client, its note is made from the processor's answer; the note staff
-typed is only in the client's request and is added with `savePayment`. The day is the one stored with the result, whatever day it is finished.
+is on no insurance payment until that window is saved. When the server finishes a payment without the client, the adjustments of a refund are written with an empty note, and the alert `card_transaction_late.<CardTransactionNum>` says so; the payment's note is made from the processor's answer; the note staff
+typed is only in the client's request, and is added when the client sends the result again, or with `savePayment`. The day is the one stored with the result, whatever day it is finished.
 
 **What is kept.** Every token, and all but the last four digits of any card number, is taken out before anything is stored or logged, also from
 `PayNote`, `Receipt` and `NoteText`: there a card number is 12 to 19 digits, spaces and dashes aside, that pass the check digit and are not this transaction's own
@@ -526,14 +554,15 @@ One try to charge, refund, void or save a card at the desk. No token and no card
 |---|---|---|
 | `Reference` | string | **required** · The transaction's own, so that a result is never recorded for another (422). |
 | `Result` | one of `Approved`, `Declined`, `NotSent`, `Unknown` | **required** |
-| `TransactionID` | string | The processor's number for it; required with `Approved`. |
+| `TransactionID` | string | The processor's number for it; required with `Approved`. The `Reference`, where the processor gives none. It does not make two results the same. |
 | `Amount` | number, money | The amount approved; required with `Approved`, but for `SaveCard`. |
-| `MerchantFee` | number, money | A surcharge the processor added. |
+| `MerchantFee` | number, money | A surcharge the processor added, or gave back: always positive. For a `Void`, left out, the original's. |
 | `AuthCode` | string |  |
 | `CardBrand` | string |  |
 | `CardLast4` | string |  |
 | `EntryMethod` | string |  |
 | `PayNote` | string | The payment's note, with what staff typed. Never kept with the transaction. |
+| `AdjustmentNotes` | array of string | The notes of the `Adjustments` it was started with, in their order. Never kept with the transaction. |
 | `Receipt` | string |  |
 | `XWebResponseNum` | integer (int64), or null | The `xwebresponse` row of X-Web or of Global Payments V1's page. |
 | `PaymentStatus` | string | A bank payment's status at PaySimple, as `payment.PaymentStatus`. |
@@ -547,16 +576,36 @@ One try to charge, refund, void or save a card at the desk. No token and no card
 | `Source` | [CardTransactionSource](enums.md#cardtransactionsource) | **required** |
 | `ClinicNum` | integer (int64) | **required** · The clinic whose account with the processor is used. |
 | `PatNum` | integer (int64), or null | The patient; `null` for an insurer's card. The same as the draft's. |
-| `Amount` | number, money | Always positive, for a refund and a void too. Required but for `SaveCard`; for a `Void`, left out, the original's. |
+| `Amount` | number, money | Always positive, for a refund and a void too. Required but for `SaveCard`, and at a terminal where it is entered there; for a `Void`, left out, the original's. |
 | `TerminalID` | string | The terminal, where there is one. |
 | `ComputerName` | string | **required** · The computer the client runs on. |
 | `CreditCardNum` | integer (int64), or null | A saved card to charge, or whose token `SaveCard` renews. It must be the patient's. |
 | `Payment` | [PaymentDraft](#paymentdraft) |  |
 | `OriginalTransactionNum` | integer (int64), or null | For a `Void` or `Refund`: the card transaction it undoes. |
 | `OriginalPayNum` | integer (int64), or null | For a `Void` or `Refund` of a payment made before there were card transactions. |
+| `OriginalTransactionID` | string | For a `Void` of a charge that is not here: the processor's number of it, as staff typed it. |
+| `Adjustments` | array of [AdjustmentCreate](#adjustmentcreate) | For a `Refund` of work not performed: the adjustments that take it off the account, checked now as in `createAdjustments` and written with the approval. Their notes are not kept: they come again in `AdjustmentNotes`, and are empty where the server finishes the refund without the client. |
 | `ClaimPaymentCarrier` | string | For an insurer's card: the carrier of the insurance payment it pays. There is then no `Payment`. |
 | `PayDate` | string (date) | The day of an insurance payment, or of a refund without a draft; left out, today. |
 | `Answers` | object | The questions answered, by code. |
+
+### AdjustmentCreate
+
+Fields for a new Adjustment.
+
+| Field | Type | Notes |
+|---|---|---|
+| `AdjDate` | string (date), or null | **required** · The date that the adjustment shows in the patient account |
+| `AdjAmt` | number, money | **required** · The amount, positive for more owed, negative for less. Stored with the sign it is sent with. |
+| `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
+| `AdjType` | integer (int64), or null | **required** · refers to `definition.DefNum` · The adjustment type (a definition). Its value says how a client signs the amount: `+` adds, `-` subtracts, `dp` is a discount plan's, which subtracts. |
+| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
+| `AdjNote` | string | Note for this adjustment |
+| `ProcDate` | string (date), or null | The date of the procedure it is attached to, which the server sets; without one, any date. |
+| `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · The completed procedure it is attached to; `null` for none. |
+| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
+| `StatementNum` | integer (int64), or null | refers to `statement.StatementNum` · The invoice it is on; `null` for none. Set by the statements' operations only. |
+| `TaxTransID` | integer (int64) | (Deprecated) Holds the Avalara transaction ID associated with this adjustment so that we can track reported adjustments. Not editable in the UI |
 
 ### CardTransactionStarted
 
@@ -591,7 +640,7 @@ A payment as it would be saved, with its splits. It has no note: what staff type
 |---|---|---|
 | `SplitNum` | integer (int64), or null | The stored split it is; `null` or left out for a new one. |
 | `PatNum` | integer (int64) | **required** |
-| `SplitAmt` | number, money | **required** |
+| `SplitAmt` | number, money | **required** · Negative in a payment that gives money back: a refund, or the void of a charge. Positive in the void of a refund. A draft's splits add up to the amount with that sign. |
 | `ProvNum` | integer (int64), or null |  |
 | `ClinicNum` | integer (int64), or null |  |
 | `ProcNum` | integer (int64), or null |  |

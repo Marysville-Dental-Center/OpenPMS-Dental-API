@@ -423,6 +423,10 @@ The OK of the program's Repeating Charge window, for a new charge or a stored on
 **Refused (422):** on a new one a code that is charged by tooth, surface or area (`ProcCode` must be of the whole mouth or of none); another code on a stored one; no `DateStart`; a `DateStart` more than three days before today, when it is not the stored one; `CreatesClaim` with an amount below 0;
 an amount outside -100,000,000 to 100,000,000; an unearned type that is none of the practice's. 409 `patient_deleted`.
 
+**A distributor of the program** (the preference `DistributorKey` is on) has four fields more; anywhere else they are 422, and left out a stored charge keeps them. `Npi` (10 digits, and required on such a charge that has none), `ErxAccountId` (digits, a dash and five letters or digits, with or
+without `DS;` before it; may be empty) and `ProviderName` are for a code of `Z` and three digits or more. `ChargeAmtAlt` is for the codes of the online services 038, 040 and 050; once set it can't be taken away. A stored charge of a `Z` code that has a valid
+`ErxAccountId` may also go to another patient, by its `PatNum`; the billing day is then that patient's.
+
 **Asked (409 `question`):** `start_after_stop`.
 
 `BillingCycleDay` is the patient's and counts only while the practice bills by it (`BillingUseBillingCycleDay`); sent otherwise it is 422. Left out on a new charge of a patient who has no active one, it becomes the day of `DateStart`; left out in any other case it stays.
@@ -884,10 +888,12 @@ A charge added to a patient's account on a schedule (monthly by default) between
 | `CreatesClaim` | boolean | Set to true to have a claim automatically created for the patient with the procedure that is attached to this repeating charge |
 | `IsEnabled` | boolean | Set to false to disable the repeating charge. This allows patients to have repeating charges in their history that are not active. Used mainly for repeating charges with notes that should not be deleted |
 | `UsePrepay` | boolean | Set to true to use prepayments for repeating charges |
+| `Npi` | string | read-only · For a distributor of the program (the preference `DistributorKey`): the provider's NPI on an electronic prescription charge. Written by `saveRepeatCharge`. |
+| `ErxAccountId` | string | read-only · For a distributor: the electronic prescription account. Written by `saveRepeatCharge`. |
+| `ProviderName` | string | read-only · For a distributor: the provider's name as the prescription service gave it. Written by `saveRepeatCharge`. |
+| `ChargeAmtAlt` | number, money | read-only · For a distributor: another amount for some charges of its online services; -1 when it was never set. Written by `saveRepeatCharge`. |
 | `UnearnedTypes` | string | Comma-separated unearned (prepayment) types, as definition numbers, whose prepayments may pay this charge when `UsePrepay` is on. |
 | `Frequency` | [EnumRepeatChargeFrequency](enums.md#enumrepeatchargefrequency) | 0-Monthly, 1-Quarterly, 2-Annually |
-
-Never returned: `ChargeAmtAlt`, `ErxAccountId`, `Npi`, `ProviderName`.
 
 ### RepeatChargeAdded
 
@@ -938,7 +944,7 @@ A new charge needs `ProcCode`, `ChargeAmt` and `DateStart`.
 | Field | Type | Notes |
 |---|---|---|
 | `RepeatChargeNum` | integer (int64) | A stored charge; left out, a new one. |
-| `PatNum` | integer (int64) | **required** · Never changes. |
+| `PatNum` | integer (int64) | **required** · Never changes, but for a distributor's prescription charge. |
 | `ProcCode` | string |  |
 | `ChargeAmt` | number, money |  |
 | `DateStart` | string (date) |  |
@@ -951,6 +957,10 @@ A new charge needs `ProcCode`, `ChargeAmt` and `DateStart`.
 | `UsePrepay` | boolean |  |
 | `UnearnedTypes` | array of integer (int64) | The prepayment types that `UsePrepay` may use. Empty: every type. |
 | `BillingCycleDay` | integer |  |
+| `Npi` | string | Distributors only. |
+| `ErxAccountId` | string | Distributors only. |
+| `ProviderName` | string | Distributors only. |
+| `ChargeAmtAlt` | number, money | Distributors only. |
 | `Answers` | object | The questions answered, by code. |
 
 ### RepeatChargeUpdate
